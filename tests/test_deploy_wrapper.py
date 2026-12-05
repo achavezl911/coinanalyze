@@ -65,7 +65,11 @@ case "$url" in
     [ -z "${TARBALL_FALLA:-}" ] || exit 22
     while [ $# -gt 1 ]; do [ "$1" = -o ] && cp "$SB/github.tgz" "$2"; shift; done ;;
   */api/healthz)
-    [ -n "$captura" ] && [ -n "${CAPTURA_FALLA:-}" ] && exit 7
+    if [ -n "$captura" ] && [ -n "${CAPTURA_FALLA:-}" ]; then
+      # CAPTURA_FALLA=28: el tiempo agotado de --max-time, con el mensaje del curl real.
+      [ "$CAPTURA_FALLA" = 28 ] && { echo "curl: (28) Operation timed out after 20001 milliseconds with 0 bytes received" >&2; exit 28; }
+      exit 7
+    fi
     cuenta="$SB/healthz${captura:+.captura}.n"
     n=$(cat "$cuenta" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$cuenta"
     estado=ok; ingest_ts=$ahora; ingest_st=ok; ingest_det=x; ws_st=ok; extra=""
@@ -573,6 +577,20 @@ def test_sin_base_el_juicio_es_el_de_siempre(tmp_path):
     assert "ingest:ohlcv_1m reported 'degraded' after the restart: feed=ohlcv_1m" in log
     assert f"CRITICAL: automatic recovery smoke FAILED for {VIEJO}" in log
     assert _resultado(b)["resultado"] == "critico"
+    _sin_base_al_salir(b)
+
+
+def test_captura_con_tiempo_agotado_sigue_sin_base(tmp_path):
+    # R1: la captura se agota (curl sale 28 solo en ella): el despliegue no cuelga, sigue y acaba como sin base.
+    b = _banco(tmp_path)
+    r = _despliega(b, CAPTURA_FALLA="28")
+    assert r.returncode == 0, r.stderr
+    log = _log(b, "log/deploy.log")
+    assert "baseline: none (capture failed" in log
+    assert "Operation timed out" in log
+    assert int(_log(b, "healthz.n")) >= 1  # el humo de despues del reinicio corrio
+    res = _resultado(b)
+    assert (res["candidato"], res["resultado"]) == (NUEVO, "ok")
     _sin_base_al_salir(b)
 
 

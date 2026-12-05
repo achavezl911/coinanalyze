@@ -48,7 +48,10 @@ unset API_INTERNAL_TOKEN
 if [[ -n "$CAPTURE" ]]; then
   rm -f -- "$CAPTURE"
   CAPTURE_TMP=$(umask 077 && mktemp "$CAPTURE.XXXXXX")
-  curl --fail --silent --show-error "${CURL_HEADERS[@]}" "$BASE_URL/api/healthz" >"$CAPTURE_TMP"
+  # Una API que acepta y no contesta no cuelga el despliegue ANTES de parar nada: tope en segundos, entero > 0 o 20.
+  CAPTURE_MAX_TIME=${SMOKE_CAPTURE_MAX_TIME:-20}
+  [[ "$CAPTURE_MAX_TIME" =~ ^[0-9]+$ && "$CAPTURE_MAX_TIME" =~ [1-9] ]] || CAPTURE_MAX_TIME=20
+  curl --fail --silent --show-error --max-time "$CAPTURE_MAX_TIME" "${CURL_HEADERS[@]}" "$BASE_URL/api/healthz" >"$CAPTURE_TMP"
   python3 -c 'import json, sys; assert isinstance(json.load(open(sys.argv[1], encoding="utf-8")), dict)' "$CAPTURE_TMP"
   mv -f -- "$CAPTURE_TMP" "$CAPTURE"
   CAPTURE_TMP=""
