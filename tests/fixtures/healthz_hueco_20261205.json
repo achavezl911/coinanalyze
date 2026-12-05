@@ -1,0 +1,267 @@
+{
+ "fuente": "harness/estado/healthz-serie.jsonl de 143, lineas t=2026-12-05T18:50:02Z (antes) y 18:58:01Z (despues)",
+ "antes": {
+  "status": "degraded",
+  "missing_services": [],
+  "missing_symbols": [],
+  "informative_services": [
+   {
+    "service": "libro",
+    "status": "ok"
+   },
+   {
+    "service": "orderflow",
+    "status": "degraded"
+   }
+  ],
+  "services": [
+   {
+    "service": "api",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:50:02.077961Z",
+    "lag_seconds": 0.003897,
+    "detail": null
+   },
+   {
+    "service": "daily",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:02:02.777201Z",
+    "lag_seconds": 2879.304657,
+    "detail": "daily_candles=9,h4_candles=126,spot_candles=135,baselines=60,daily_rows=6,verdicts=3,outcomes=0,oi_daily=654,rolled_5m=0,cadencia_declarada=41,cadencia_omitida=2827,cadencia_recuperada=0,retencion=aplicada"
+   },
+   {
+    "service": "ingest",
+    "status": "degraded",
+    "updated_at": "2026-12-05T18:45:23.831973Z",
+    "lag_seconds": 278.249885,
+    "detail": "metrics_5m=ok:feed=metrics_5m,source_cutoff=2026-12-05T18:45:00+00:00,coverage=4300/4320,missing=20,sources=funding_rate@binance:response24h:864/864:m0|long_short_ratio@binance:response24h:844/864:m20|open_interest_5min@binance:response24h:864/864:m0|open_interest_5min@bybit:response24h:864/864:m0|predicted_funding_rate@binance:response24h:864/864:m0,rows={'oi': 936, 'oi_bybit': 936, 'funding': 936, 'predicted': 936, 'liquidations': 2297, 'long_short': 913},rejected=0,liquidations_history=ok;ohl"
+   },
+   {
+    "service": "ingest:liquidations_history",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:45:18.874209Z",
+    "lag_seconds": 283.207649,
+    "detail": "{\"accepted_rows\":2297,\"missing_symbols\":[],\"observed_symbol_names\":[\"BTCUSDT_PERP.A\",\"ETHUSDT_PERP.A\",\"SOLUSDT_PERP.A\"],\"observed_symbols\":3,\"reason\":\"complete_observation\",\"requested_symbol_names\":[\"BTCUSDT_PERP.A\",\"ETHUSDT_PERP.A\",\"SOLUSDT_PERP.A\"],\"requested_symbols\":3,\"returned_rows\":2297,\"source_cutoff_ts\":1796496300,\"source_start_ts\":1796229900}"
+   },
+   {
+    "service": "ingest:metrics_5m",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:45:23.831973Z",
+    "lag_seconds": 278.249885,
+    "detail": "feed=metrics_5m,source_cutoff=2026-12-05T18:45:00+00:00,coverage=4300/4320,missing=20,sources=funding_rate@binance:response24h:864/864:m0|long_short_ratio@binance:response24h:844/864:m20|open_interest_5min@binance:response24h:864/864:m0|open_interest_5min@bybit:response24h:864/864:m0|predicted_funding_rate@binance:response24h:864/864:m0,rows={'oi': 936, 'oi_bybit': 936, 'funding': 936, 'predicted': 936, 'liquidations': 2297, 'long_short': 913},rejected=0,liquidations_history=ok"
+   },
+   {
+    "service": "ingest:ohlcv_1m",
+    "status": "degraded",
+    "updated_at": "2026-12-05T18:49:05.517045Z",
+    "lag_seconds": 56.564813,
+    "detail": "feed=ohlcv_1m,source_cutoff=2026-12-05T18:49:00+00:00,coverage=4439/4440,missing=1,sources=ohlcv_1min@binance:persisted24h:4319/4320:m1|ohlcv_1min@binance:response40m:120/120:m0,rows=120,rollup_5m=21"
+   },
+   {
+    "service": "libro",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:49:43.445914Z",
+    "lag_seconds": 18.635944,
+    "detail": "libros=27/27 escritor=ok minutos_pendientes=0 avisos=70258138 avisos_fallidos=0 caidas=449 mal_formados=0"
+   },
+   {
+    "service": "orderflow",
+    "status": "degraded",
+    "updated_at": "2026-12-05T17:24:50.615460Z",
+    "lag_seconds": 5111.466398,
+    "detail": "venues=8/9 abajo=binance_usdm escritor=ok minutos_abiertos=78 cinta_pendiente=52168 duplicadas=0 descartadas=0 perdidas_cinta=0 caidas=8 mal_formados=0"
+   },
+   {
+    "service": "scalp",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:49:47.363458Z",
+    "lag_seconds": 14.7184,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A;trade_binance_BTC:0s,trade_bybit_BTC:0s,trade_binance_ETH:0s,trade_bybit_ETH:0s,trade_binance_SOL:0s,trade_bybit_SOL:0s;flush_trades:3s,flush_books:0s,flush_liquidations:16s,flush_signals:16s,flush_ledger:16s,flush_outcomes:16s;book_binance_BTC:0s,book_bybit_BTC:0s,book_binance_ETH:0s,book_bybit_ETH:0s,book_binance_SOL:0s,book_bybit_SOL:0s;liq_queue:0;liq_dropped:0;trade_buckets_rt:12;trade_buckets_minute:18;trade_dropped_buckets:0;trade_dropp"
+   },
+   {
+    "service": "scalp:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:49:47.363458Z",
+    "lag_seconds": 14.7184,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A;trade_binance_BTC:0s,trade_bybit_BTC:0s,trade_binance_ETH:0s,trade_bybit_ETH:0s,trade_binance_SOL:0s,trade_bybit_SOL:0s;flush_trades:3s,flush_books:0s,flush_liquidations:16s,flush_signals:16s,flush_ledger:16s,flush_outcomes:16s;book_binance_BTC:0s,book_bybit_BTC:0s,book_binance_ETH:0s,book_bybit_ETH:0s,book_binance_SOL:0s,book_bybit_SOL:0s;liq_queue:0;liq_dropped:0;trade_buckets_rt:12;trade_buckets_minute:18;trade_dropped_buckets:0;trade_dropp"
+   },
+   {
+    "service": "ws",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:49:51.456695Z",
+    "lag_seconds": 10.625163,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A minute=18 realtime=11 dropped_buckets=0 dropped_trades=0 last_event:binance=0s,bybit=0s"
+   },
+   {
+    "service": "ws-binance:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:49:51.461268Z",
+    "lag_seconds": 10.62059,
+    "detail": "last_event=0s"
+   },
+   {
+    "service": "ws-bybit:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:49:51.464599Z",
+    "lag_seconds": 10.617259,
+    "detail": "last_event=0s"
+   },
+   {
+    "service": "ws:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:49:51.456695Z",
+    "lag_seconds": 10.625163,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A minute=18 realtime=11 dropped_buckets=0 dropped_trades=0 last_event:binance=0s,bybit=0s"
+   }
+  ],
+  "symbols": [
+   {
+    "symbol": "BTCUSDT_PERP.A",
+    "latest_snapshot": "2026-12-05T18:49:05.491539Z",
+    "lag_seconds": 56.591686
+   },
+   {
+    "symbol": "ETHUSDT_PERP.A",
+    "latest_snapshot": "2026-12-05T18:49:05.501589Z",
+    "lag_seconds": 56.581636
+   },
+   {
+    "symbol": "SOLUSDT_PERP.A",
+    "latest_snapshot": "2026-12-05T18:49:05.512328Z",
+    "lag_seconds": 56.570897
+   }
+  ]
+ },
+ "despues": {
+  "status": "degraded",
+  "missing_services": [],
+  "missing_symbols": [],
+  "informative_services": [
+   {
+    "service": "libro",
+    "status": "ok"
+   },
+   {
+    "service": "orderflow",
+    "status": "degraded"
+   }
+  ],
+  "services": [
+   {
+    "service": "api",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:58:01.475532Z",
+    "lag_seconds": 0.002848,
+    "detail": null
+   },
+   {
+    "service": "daily",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:02:02.777201Z",
+    "lag_seconds": 3358.701179,
+    "detail": "daily_candles=9,h4_candles=126,spot_candles=135,baselines=60,daily_rows=6,verdicts=3,outcomes=0,oi_daily=654,rolled_5m=0,cadencia_declarada=41,cadencia_omitida=2827,cadencia_recuperada=0,retencion=aplicada"
+   },
+   {
+    "service": "ingest",
+    "status": "degraded",
+    "updated_at": "2026-12-05T18:55:20.329368Z",
+    "lag_seconds": 161.149012,
+    "detail": "metrics_5m=ok:feed=metrics_5m,source_cutoff=2026-12-05T18:55:00+00:00,coverage=4300/4320,missing=20,sources=funding_rate@binance:response24h:864/864:m0|long_short_ratio@binance:response24h:844/864:m20|open_interest_5min@binance:response24h:864/864:m0|open_interest_5min@bybit:response24h:864/864:m0|predicted_funding_rate@binance:response24h:864/864:m0,rows={'oi': 936, 'oi_bybit': 936, 'funding': 936, 'predicted': 936, 'liquidations': 2297, 'long_short': 913},rejected=0,liquidations_history=ok;ohl"
+   },
+   {
+    "service": "ingest:liquidations_history",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:55:18.739260Z",
+    "lag_seconds": 162.73912,
+    "detail": "{\"accepted_rows\":2297,\"missing_symbols\":[],\"observed_symbol_names\":[\"BTCUSDT_PERP.A\",\"ETHUSDT_PERP.A\",\"SOLUSDT_PERP.A\"],\"observed_symbols\":3,\"reason\":\"complete_observation\",\"requested_symbol_names\":[\"BTCUSDT_PERP.A\",\"ETHUSDT_PERP.A\",\"SOLUSDT_PERP.A\"],\"requested_symbols\":3,\"returned_rows\":2297,\"source_cutoff_ts\":1796496900,\"source_start_ts\":1796230500}"
+   },
+   {
+    "service": "ingest:metrics_5m",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:55:20.329368Z",
+    "lag_seconds": 161.149012,
+    "detail": "feed=metrics_5m,source_cutoff=2026-12-05T18:55:00+00:00,coverage=4300/4320,missing=20,sources=funding_rate@binance:response24h:864/864:m0|long_short_ratio@binance:response24h:844/864:m20|open_interest_5min@binance:response24h:864/864:m0|open_interest_5min@bybit:response24h:864/864:m0|predicted_funding_rate@binance:response24h:864/864:m0,rows={'oi': 936, 'oi_bybit': 936, 'funding': 936, 'predicted': 936, 'liquidations': 2297, 'long_short': 913},rejected=0,liquidations_history=ok"
+   },
+   {
+    "service": "ingest:ohlcv_1m",
+    "status": "degraded",
+    "updated_at": "2026-12-05T18:57:05.612303Z",
+    "lag_seconds": 55.866077,
+    "detail": "feed=ohlcv_1m,source_cutoff=2026-12-05T18:57:00+00:00,coverage=4439/4440,missing=1,sources=ohlcv_1min@binance:persisted24h:4319/4320:m1|ohlcv_1min@binance:response40m:120/120:m0,rows=120,rollup_5m=21"
+   },
+   {
+    "service": "libro",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:57:23.654262Z",
+    "lag_seconds": 37.824118,
+    "detail": "libros=27/27 escritor=ok minutos_pendientes=0 avisos=70300070 avisos_fallidos=0 caidas=449 mal_formados=0"
+   },
+   {
+    "service": "orderflow",
+    "status": "degraded",
+    "updated_at": "2026-12-05T17:24:50.615460Z",
+    "lag_seconds": 5590.86292,
+    "detail": "venues=8/9 abajo=binance_usdm escritor=ok minutos_abiertos=78 cinta_pendiente=52168 duplicadas=0 descartadas=0 perdidas_cinta=0 caidas=8 mal_formados=0"
+   },
+   {
+    "service": "scalp",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:57:48.050567Z",
+    "lag_seconds": 13.427813,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A;trade_binance_BTC:0s,trade_bybit_BTC:0s,trade_binance_ETH:0s,trade_bybit_ETH:0s,trade_binance_SOL:0s,trade_bybit_SOL:0s;flush_trades:3s,flush_books:1s,flush_liquidations:4s,flush_signals:9s,flush_ledger:9s,flush_outcomes:9s;book_binance_BTC:0s,book_bybit_BTC:0s,book_binance_ETH:0s,book_bybit_ETH:0s,book_binance_SOL:0s,book_bybit_SOL:0s;liq_queue:0;liq_dropped:0;trade_buckets_rt:12;trade_buckets_minute:18;trade_dropped_buckets:0;trade_dropped_t"
+   },
+   {
+    "service": "scalp:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:57:48.050567Z",
+    "lag_seconds": 13.427813,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A;trade_binance_BTC:0s,trade_bybit_BTC:0s,trade_binance_ETH:0s,trade_bybit_ETH:0s,trade_binance_SOL:0s,trade_bybit_SOL:0s;flush_trades:3s,flush_books:1s,flush_liquidations:4s,flush_signals:9s,flush_ledger:9s,flush_outcomes:9s;book_binance_BTC:0s,book_bybit_BTC:0s,book_binance_ETH:0s,book_bybit_ETH:0s,book_binance_SOL:0s,book_bybit_SOL:0s;liq_queue:0;liq_dropped:0;trade_buckets_rt:12;trade_buckets_minute:18;trade_dropped_buckets:0;trade_dropped_t"
+   },
+   {
+    "service": "ws",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:57:51.841429Z",
+    "lag_seconds": 9.636951,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A minute=18 realtime=10 dropped_buckets=0 dropped_trades=0 last_event:binance=0s,bybit=1s"
+   },
+   {
+    "service": "ws-binance:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:57:51.845076Z",
+    "lag_seconds": 9.633304,
+    "detail": "last_event=0s"
+   },
+   {
+    "service": "ws-bybit:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:57:51.847935Z",
+    "lag_seconds": 9.630445,
+    "detail": "last_event=1s"
+   },
+   {
+    "service": "ws:0/1",
+    "status": "ok",
+    "updated_at": "2026-12-05T18:57:51.841429Z",
+    "lag_seconds": 9.636951,
+    "detail": "symbols=BTCUSDT_PERP.A,ETHUSDT_PERP.A,SOLUSDT_PERP.A minute=18 realtime=10 dropped_buckets=0 dropped_trades=0 last_event:binance=0s,bybit=1s"
+   }
+  ],
+  "symbols": [
+   {
+    "symbol": "BTCUSDT_PERP.A",
+    "latest_snapshot": "2026-12-05T18:57:05.555287Z",
+    "lag_seconds": 55.923871
+   },
+   {
+    "symbol": "ETHUSDT_PERP.A",
+    "latest_snapshot": "2026-12-05T18:57:05.581698Z",
+    "lag_seconds": 55.89746
+   },
+   {
+    "symbol": "SOLUSDT_PERP.A",
+    "latest_snapshot": "2026-12-05T18:57:05.608173Z",
+    "lag_seconds": 55.870985
+   }
+  ]
+ }
+}
