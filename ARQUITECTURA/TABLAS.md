@@ -248,7 +248,7 @@ La escriben:
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:792`
-- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:547`
+- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:548`
 - `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:510`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
@@ -905,11 +905,11 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_assets` — la escriben 1: `app/db.py:247`
 - `market_feed_health_shard` — la escriben 2: `app/db.py:672`, `app/scalp_collector.py:712`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:600`, `app/daily_agg.py:600`
-- `orderflow_celda` — la escriben 2: `app/orderflow.py:615`, `app/orderflow.py:618`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1051`, `app/orderflow.py:120`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1017`, `app/orderflow.py:625`, `app/orderflow.py:693`, `app/orderflow.py:789`
-- `orderflow_grande` — la escriben 1: `app/orderflow.py:1014`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1022`, `app/orderflow.py:127`
+- `orderflow_celda` — la escriben 2: `app/orderflow.py:616`, `app/orderflow.py:619`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1052`, `app/orderflow.py:121`
+- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1018`, `app/orderflow.py:626`, `app/orderflow.py:694`, `app/orderflow.py:790`
+- `orderflow_grande` — la escriben 1: `app/orderflow.py:1015`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1023`, `app/orderflow.py:128`
 - `service_ownership` — la escriben 1: `app/db.py:283`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
