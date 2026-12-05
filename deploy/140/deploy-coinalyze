@@ -60,6 +60,18 @@ SMOKE_SLEEP=5
 SMOKE_REQUIRED_HEARTBEATS="api ingest ws scalp"
 SMOKE_SINCE=""
 SMOKE_PREFER=""
+# LINEA BASE (T3). Antes de parar o reiniciar nada, el healthz de ese momento se guarda en BASELINE (0600 root, se
+# borra al salir) y llega a cada smoke como SMOKE_BASELINE: lo que ya estaba mal antes no condena al despliegue, solo
+# lo que acaba PEOR. Sin base (humo sin «# smoke-captura: 1», API caida, captura fallida) el juicio es el de siempre.
+BASELINE_DIR=/run/coinalyze-deploy
+BASELINE="$BASELINE_DIR/healthz-antes.json"
+SMOKE_BASELINE_FILE=""
+SMOKE_TOLERATED=()
+SMOKE_LAST=""
+# El desenlace del ultimo deploy/rollback que llego a tocar algo (644 root, por rename; deployment.json no cambia):
+# {"ts", "candidato", "anterior", "resultado": "ok"|"revertido"|"critico", "motivo", "tolerados": [...]}.
+RESULT="${STATE%/*}/ultimo-despliegue.json"
+FAIL_REASON=""
 DB_QUIET_TRIES=20
 DB_QUIET_SLEEP=1
 PG_LOCK_TIMEOUT=15s
@@ -70,7 +82,7 @@ touch "$LOG"
 chmod 640 "$LOG"
 
 log(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG" >&2; }
-die(){ log "ERROR: $*"; exit "${2:-1}"; }
+die(){ log "ERROR: $*"; FAIL_REASON="$1"; exit "${2:-1}"; }
 
 [ "$(id -u)" -eq 0 ] || die "must run as root (via sudo)"
 
@@ -102,6 +114,35 @@ JSON
   chmod 644 "$STATE"
 }
 
+# write_result <candidato> <anterior> <ok|revertido|critico> <motivo>; los tolerados, los del ultimo smoke.
+write_result(){
+  local tmp
+  tmp="$(mktemp "$RESULT.XXXXXX")" || { log "WARNING: could not write $RESULT"; return 0; }
+  if python3 - "$tmp" "$@" "${SMOKE_TOLERATED[@]}" <<'PY' && chmod 644 "$tmp" && mv -f "$tmp" "$RESULT"; then
+import datetime
+import json
+import sys
+
+path, candidato, anterior, resultado, motivo, *tolerados = sys.argv[1:]
+doc = {
+    "ts": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "candidato": candidato,
+    "anterior": anterior,
+    "resultado": resultado,
+    "motivo": motivo,
+    "tolerados": tolerados,
+}
+with open(path, "w", encoding="utf-8") as handle:
+    json.dump(doc, handle, ensure_ascii=True)
+    handle.write("\n")
+PY
+    log "result $3 written to $RESULT"
+  else
+    rm -f "$tmp"
+    log "WARNING: could not write $RESULT"
+  fi
+}
+
 # Smoke = scripts/smoke_test.sh de un release (healthz «ok», latidos posteriores al reinicio, unidades
 # activas, simbolos, perfiles, /metrics y las rutas por simbolo). «degraded» solo se espera mientras sea por
 # un motivo de ARRANQUE conocido (smoke_test.sh sale con 75), como mucho SMOKE_MAX_WAIT segundos; un fallo
@@ -119,28 +160,54 @@ smoke_script(){
   return 1
 }
 
+# La base, con el smoke que juzgara (el del candidato en deploy, el del release del que se sale en rollback), y solo
+# si ese smoke la sabe tomar. Se llama ANTES de parar o reiniciar nada; si no sale, no hay base.
+capture_baseline(){
+  local script out
+  SMOKE_BASELINE_FILE=""
+  rm -f "$BASELINE"
+  if ! script="$(smoke_script)" || ! grep -q '^# smoke-captura: 1' "$script"; then
+    log "baseline: none (the smoke cannot capture one); judging as before"
+    return 0
+  fi
+  mkdir -p -m 0700 "$BASELINE_DIR"
+  if out="$(COINALYZE_ENV_FILE="$ENV_FILE" bash "$script" --captura "$BASELINE" "$SMOKE_URL" 2>&1)"; then
+    SMOKE_BASELINE_FILE="$BASELINE"
+    log "baseline: healthz captured before stopping anything ($BASELINE)"
+  else
+    rm -f "$BASELINE"
+    log "baseline: none (capture failed: $(printf '%s' "$out" | tail -n 1)); judging as before"
+  fi
+}
+
 smoke(){
-  local script rc out deadline
+  local script rc out deadline t
+  SMOKE_TOLERATED=()
+  SMOKE_LAST=""
   script="$(smoke_script)" || {
+    SMOKE_LAST="no smoke_test.sh with smoke-contract 2"
     log "smoke FAILED: no smoke_test.sh with smoke-contract 2 in the candidate or current release"
     return 1
   }
   deadline=$(( $(date +%s) + SMOKE_MAX_WAIT ))
   while :; do
     rc=0
-    out="$(COINALYZE_ENV_FILE="$ENV_FILE" DEPLOY_RESTART_EPOCH="$SMOKE_SINCE" \
+    out="$(COINALYZE_ENV_FILE="$ENV_FILE" DEPLOY_RESTART_EPOCH="$SMOKE_SINCE" SMOKE_BASELINE="$SMOKE_BASELINE_FILE" \
       REQUIRED_HEARTBEATS="$SMOKE_REQUIRED_HEARTBEATS" REQUIRED_SYSTEMD_SERVICES="${SERVICES[*]}" \
       bash "$script" "$SMOKE_URL" 2>&1)" || rc=$?
     if [ "$rc" -eq 0 ]; then
       log "smoke OK ($script)"
+      mapfile -t SMOKE_TOLERATED < <(printf '%s\n' "$out" | sed -n 's/^smoke: tolerated pre-existing: //p')
+      for t in "${SMOKE_TOLERATED[@]}"; do log "smoke: tolerated pre-existing: $t"; done
       return 0
     fi
+    SMOKE_LAST="$(printf '%s' "$out" | tail -n 1)"
     if [ "$rc" -eq 86 ]; then
-      log "smoke FAILED (definitive, rc=86): $(printf '%s' "$out" | tail -n 1)"
+      log "smoke FAILED (definitive, rc=86): $SMOKE_LAST"
       return 1
     fi
     if [ "$(date +%s)" -ge "$deadline" ]; then
-      log "smoke FAILED after ${SMOKE_MAX_WAIT}s (rc=$rc): $(printf '%s' "$out" | tail -n 1)"
+      log "smoke FAILED after ${SMOKE_MAX_WAIT}s (rc=$rc): $SMOKE_LAST"
       return 1
     fi
     sleep "$SMOKE_SLEEP"
@@ -466,6 +533,7 @@ do_rollback_to(){
 # It is armed only after backup, just before services are quiesced.
 DEPLOY_GUARD_ARMED=0
 DEPLOY_PREV=""
+DEPLOY_CANDIDATE=""
 DEPLOY_SERVICES_QUIESCED=0
 DEPLOY_SWITCHED=0
 DEPLOY_SUCCESS=0
@@ -478,6 +546,7 @@ deploy_exit_guard(){
   if [ "$DEPLOY_GUARD_ARMED" = 1 ] && [ "$DEPLOY_SUCCESS" != 1 ]; then
     trap - EXIT
     set +e
+    local motivo="${FAIL_REASON:-rc=$rc}${SMOKE_LAST:+: $SMOKE_LAST}"
 
     log "deployment aborted (rc=$rc); restoring previous release ${DEPLOY_PREV:-none}"
 
@@ -497,19 +566,26 @@ deploy_exit_guard(){
       start_services
     fi
 
+    # Con base, CRITICAL solo si el sistema acaba PEOR que antes de empezar: el smoke la compara con ella.
     if [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
       if smoke; then
         log "automatic recovery to $DEPLOY_PREV OK"
+        write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$motivo"
       else
         log "CRITICAL: automatic recovery smoke FAILED for $DEPLOY_PREV"
+        write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$motivo; recovery: ${SMOKE_LAST:-?}"
       fi
+    else
+      write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; no previous release to recover"
     fi
 
     # deployment.json intentionally remains unchanged on failed deploy.
+    rm -f "$BASELINE"
     exit "$rc"
   fi
 
   trap - EXIT
+  rm -f "$BASELINE"
   exit "$rc"
 }
 
@@ -598,7 +674,11 @@ cmd_deploy(){
   [ -n "$prev" ] && [ -d "$RELEASES/$prev" ] \
     || die "no valid previous release available before production mutation" 11
 
+  # Ultimo momento con todo en marcha: lo siguiente para o reinicia.
+  capture_baseline
+
   DEPLOY_PREV="$prev"
+  DEPLOY_CANDIDATE="$commit"
   DEPLOY_GUARD_ARMED=1
 
   local kept=()
@@ -641,6 +721,7 @@ cmd_deploy(){
   fi
 
   write_state "$commit" "$prev" "github-actions"
+  write_result "$commit" "$prev" ok "smoke OK"
   prune_releases
 
   DEPLOY_SUCCESS=1
@@ -662,17 +743,22 @@ cmd_rollback(){
   [ -n "$cur" ] && [ -d "$RELEASES/$cur" ] || die "current release is invalid ($cur)" 12
   # El smoke del release del que se sale (el mas nuevo): el del destino puede ser de antes del contrato 2.
   SMOKE_PREFER="$RELEASES/$cur/scripts/smoke_test.sh"
+  capture_baseline
 
   if do_rollback_to "$target"; then
     write_state "$target" "$cur" "manual-rollback"
+    write_result "$target" "$cur" ok "manual rollback; smoke OK"
     echo "ROLLBACK_OK to $target"
     return 0
   fi
 
+  local motivo="rollback target $target failed smoke${SMOKE_LAST:+: $SMOKE_LAST}"
   log "rollback target $target failed smoke; restoring original release $cur"
   if do_rollback_to "$cur"; then
     log "original release $cur restored after failed rollback"
+    write_result "$target" "$cur" revertido "$motivo"
   else
+    write_result "$target" "$cur" critico "$motivo; restore of $cur: ${SMOKE_LAST:-?}"
     die "CRITICAL: rollback failed and original release could not be restored" 13
   fi
 

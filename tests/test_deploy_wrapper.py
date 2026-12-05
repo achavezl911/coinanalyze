@@ -7,6 +7,7 @@ argv. Sin base ni red.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -41,8 +42,18 @@ esac
 # «ok»; ESCENA=muerto, siempre «degraded» (el colector no vuelve); ESCENA=error, el latido de ingest en error DESPUES
 # del reinicio; ESCENA=marca:N da N respuestas con el latido de ingest DESPUES del reinicio en «degraded» y su compuesto
 # de ARRANQUE (el de la foto de 11df0b4), y luego «ok»; ESCENA=marca-sigue, ese arranque siempre.
+# LINEA BASE (T3): la captura (`smoke_test.sh --captura`, se reconoce por el argv de quien llama a curl) cuenta aparte,
+# en healthz.captura.n, y ve el sistema sano de antes. ESCENA=hueco: siempre, tambien en la captura, el hueco del
+# 12-05 (ingest:ohlcv_1m degraded missing=1, latido al dia); ESCENA=hueco-roto, ademas ws en error mientras current
+# sea el candidato (NUEVO).
 CURL = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$SB/curl.argv"
+escena=$ESCENA
+captura=""
+if tr '\\0' ' ' < "/proc/$PPID/cmdline" | grep -q -- ' --captura '; then
+  captura=1
+  case "$escena" in hueco*) ;; *) escena=ok ;; esac
+fi
 url=${!#}
 ahora=$(date -u +%FT%TZ)
 case "$url" in
@@ -54,10 +65,17 @@ case "$url" in
     [ -z "${TARBALL_FALLA:-}" ] || exit 22
     while [ $# -gt 1 ]; do [ "$1" = -o ] && cp "$SB/github.tgz" "$2"; shift; done ;;
   */api/healthz)
-    n=$(cat "$SB/healthz.n" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$SB/healthz.n"
-    estado=ok; ingest_ts=$ahora; ingest_st=ok; ingest_det=x
+    [ -n "$captura" ] && [ -n "${CAPTURA_FALLA:-}" ] && exit 7
+    cuenta="$SB/healthz${captura:+.captura}.n"
+    n=$(cat "$cuenta" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$cuenta"
+    estado=ok; ingest_ts=$ahora; ingest_st=ok; ingest_det=x; ws_st=ok; extra=""
     marca='collector starting; awaiting successful cycle'
-    case "$ESCENA" in
+    case "$escena" in
+      hueco|hueco-roto)
+        estado=degraded
+        extra=$(printf ',{"service":"ingest:ohlcv_1m","status":"degraded","updated_at":"%s",' "$ahora")
+        extra="$extra\\"detail\\":\\"feed=ohlcv_1m,coverage=4439/4440,missing=1\\"}"
+        [ "$escena" = hueco-roto ] && [ "$(basename "$(readlink "$SB/opt/current")")" = "$NUEVO_SHA" ] && ws_st=error ;;
       arranca:*) [ "$n" -le "${ESCENA#arranca:}" ] && { estado=degraded; ingest_ts=1970-01-01T00:00:00Z; } ;;
       muerto) estado=degraded; ingest_ts=1970-01-01T00:00:00Z ;;
       error) estado=degraded; ingest_st=error ;;
@@ -69,7 +87,8 @@ case "$url" in
     printf '{"status":"%s","missing_services":[],"missing_symbols":[],"informative_services":[],"symbols":[],' "$estado"
     printf '"services":[{"service":"api","status":"ok","updated_at":"%s"},' "$ahora"
     printf '{"service":"ingest","status":"%s","updated_at":"%s","detail":"%s"},' "$ingest_st" "$ingest_ts" "$ingest_det"
-    printf '{"service":"ws","status":"ok","updated_at":"%s"},{"service":"scalp","status":"ok","updated_at":"%s"}]}' "$ahora" "$ahora"
+    printf '{"service":"ws","status":"%s","updated_at":"%s"},' "$ws_st" "$ahora"
+    printf '{"service":"scalp","status":"ok","updated_at":"%s"}%s]}' "$ahora" "$extra"
     ;;
   */api/symbols) printf '[{"symbol":"BTCUSDT_PERP.A"}]' ;;
   *) printf '{}' ;;
@@ -148,6 +167,8 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
         "SMOKE_MAX_WAIT": smoke_max, "SMOKE_SLEEP": 1,
     }
     texto = (ROOT / "deploy" / "140" / "deploy-coinalyze").read_text(encoding="utf-8")
+    if re.search(r"^BASELINE_DIR=", texto, flags=re.M):  # el envoltorio de antes de T3 no la tiene
+        rutas["BASELINE_DIR"] = sb / "run"  # el banco corre como root en 143: nunca la /run de verdad
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
         assert n == 1, k
@@ -156,7 +177,8 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     texto = texto.replace('[ "$(id -u)" -eq 0 ] ||', "true ||", 1)
     wrapper = sb / "deploy-coinalyze"
     _x(wrapper, texto)
-    env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "SB": str(sb), "ESCENA": "arranca:0", "GH_MAIN": NUEVO}
+    env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "SB": str(sb), "ESCENA": "arranca:0", "GH_MAIN": NUEVO,
+           "NUEVO_SHA": NUEVO}
     env.pop("FAILED_UNIT", None)
     return {"sb": sb, "app": app, "wrapper": wrapper, "env": env}
 
@@ -462,3 +484,107 @@ def test_dos_volcados_fallidos_seguidos_dejan_el_ultimo_predeploy_entero(tmp_pat
     enteros = [p for p in bk.glob("predeploy-*.sql.gz") if p.read_bytes() == b"entero"]
     assert previos[-1] in enteros, sorted(p.name for p in bk.iterdir())
     assert not list(bk.glob(f"*{NUEVO}*")), sorted(p.name for p in bk.iterdir())
+
+
+# LINEA BASE (T3, entregas/fable/20261205-2110-diseno-fase1.md B·T3): el healthz de antes de parar nada es la vara.
+def _rollback(b: dict, **env: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["bash", str(b["wrapper"]), "rollback"],
+                          env={**b["env"], **env}, text=True, capture_output=True, timeout=120, check=False)
+
+
+def _resultado(b: dict) -> dict:
+    f = b["sb"] / "ultimo-despliegue.json"
+    assert f.stat().st_mode & 0o777 == 0o644
+    assert [p.name for p in b["sb"].iterdir() if p.name.startswith("ultimo-despliegue.json.")] == []  # sin temporal
+    return json.loads(f.read_text(encoding="utf-8"))
+
+
+def _sin_base_al_salir(b: dict) -> None:
+    assert (b["sb"] / "run").is_dir() and not (b["sb"] / "run" / "healthz-antes.json").exists()
+
+
+HUECO_TOLERADO = "ingest:ohlcv_1m degraded missing 1->1"
+
+
+def test_caso1_un_hueco_de_antes_del_despliegue_no_lo_revierte(tmp_path):
+    b = _banco(tmp_path)
+    r = _despliega(b, ESCENA="hueco")
+    assert r.returncode == 0, _log(b, "log/deploy.log")[-1500:]
+    assert _current(b) == NUEVO
+    log = _log(b, "log/deploy.log")
+    assert f"smoke: tolerated pre-existing: {HUECO_TOLERADO}" in log
+    # La base se toma antes de parar o reiniciar nada, y una sola vez.
+    assert log.index("baseline: healthz captured before stopping anything") < log.index("current ->")
+    assert int(_log(b, "healthz.captura.n")) == 1
+    res = _resultado(b)
+    assert (res["candidato"], res["anterior"], res["resultado"]) == (NUEVO, VIEJO, "ok")
+    assert res["tolerados"] == [HUECO_TOLERADO]
+    assert set(json.loads(_log(b, "deployment.json"))) == {
+        "commit", "branch", "deployed_at", "previous_commit", "deployment_source"}
+    _sin_base_al_salir(b)
+
+
+def test_caso6_la_recuperacion_con_el_mismo_hueco_de_antes_no_es_critica(tmp_path):
+    b = _banco(tmp_path)
+    r = _despliega(b, ESCENA="hueco-roto")
+    assert r.returncode == 10
+    assert _current(b) == VIEJO
+    log = _log(b, "log/deploy.log")
+    assert "ws reported 'error' after the restart (before the deploy: 'ok')" in log
+    assert f"automatic recovery to {VIEJO} OK" in log
+    assert "CRITICAL" not in log
+    res = _resultado(b)
+    assert (res["candidato"], res["anterior"], res["resultado"]) == (NUEVO, VIEJO, "revertido")
+    assert res["motivo"].startswith(f"smoke test failed for {NUEVO}: healthz is 'degraded': ws reported 'error'")
+    assert res["tolerados"] == [HUECO_TOLERADO]
+    _sin_base_al_salir(b)
+
+
+def test_acabar_peor_que_antes_sigue_siendo_critico(tmp_path):
+    b = _banco(tmp_path, smoke_max=2)
+    r = _despliega(b, ESCENA="muerto")
+    assert r.returncode != 0
+    assert f"CRITICAL: automatic recovery smoke FAILED for {VIEJO}" in _log(b, "log/deploy.log")
+    res = _resultado(b)
+    assert res["resultado"] == "critico" and "recovery: " in res["motivo"]
+    _sin_base_al_salir(b)
+
+
+def test_el_rollback_toma_su_base_y_tolera_el_mismo_hueco(tmp_path):
+    b = _banco(tmp_path)
+    assert _despliega(b, ESCENA="hueco").returncode == 0
+    r = _rollback(b, ESCENA="hueco")
+    assert r.returncode == 0, _log(b, "log/deploy.log")[-1500:]
+    assert f"ROLLBACK_OK to {VIEJO}" in r.stdout
+    assert int(_log(b, "healthz.captura.n")) == 2
+    res = _resultado(b)
+    assert (res["candidato"], res["anterior"], res["resultado"]) == (VIEJO, NUEVO, "ok")
+    assert res["tolerados"] == [HUECO_TOLERADO]
+    _sin_base_al_salir(b)
+
+
+def test_sin_base_el_juicio_es_el_de_siempre(tmp_path):
+    # Captura fallida (API caida antes de empezar): no hay base, y el hueco de antes vuelve a condenar como hoy.
+    b = _banco(tmp_path)
+    r = _despliega(b, ESCENA="hueco", CAPTURA_FALLA="1")
+    assert r.returncode == 10
+    log = _log(b, "log/deploy.log")
+    assert "baseline: none (capture failed" in log
+    assert "ingest:ohlcv_1m reported 'degraded' after the restart: feed=ohlcv_1m" in log
+    assert f"CRITICAL: automatic recovery smoke FAILED for {VIEJO}" in log
+    assert _resultado(b)["resultado"] == "critico"
+    _sin_base_al_salir(b)
+
+
+def test_un_smoke_sin_la_marca_de_captura_no_recibe_el_argumento(tmp_path):
+    # Envoltorio nuevo con un humo de contrato 2 que no sabe capturar: ni --captura ni base; hoy, tal cual.
+    b = _banco(tmp_path)
+    smoke = b["sb"] / "fuente" / "scripts" / "smoke_test.sh"
+    smoke.write_text(re.sub(r"^# smoke-captura: 1.*\n", "", smoke.read_text(encoding="utf-8"), flags=re.M),
+                     encoding="utf-8")
+    _tar(b["sb"] / "fuente", b["sb"] / "github.tgz", "achavezl911-coinanalyze-aaaaaaa")
+    r = _despliega(b, ESCENA="arranca:1")
+    assert r.returncode == 0, _log(b, "log/deploy.log")[-1500:]
+    assert "baseline: none (the smoke cannot capture one)" in _log(b, "log/deploy.log")
+    assert _log(b, "healthz.captura.n") == ""
+    assert int(_log(b, "healthz.n")) == 2
