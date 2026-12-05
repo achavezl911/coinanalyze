@@ -401,6 +401,16 @@ def test_c_okx_agrega_como_el_canal_en_vivo():
     assert [op.id for op in ops] == ["902", "903", "904"]
 
 
+def test_d_okx_volumen_exacto_y_operaciones_no_no_cuadra_y_lo_dice():
+    """Medido contra 140: el volumen de OKX cuadra nivel a nivel y el numero de operaciones no (el vivo agrega por
+    orden agresora, que history-trades no trae). Eso NO cuadra, y el motivo lo nombra."""
+    acc = R.Acum(celdas={D(80000): [D(1), D(2), D(80000), D(160000), 3, 4]})
+    fila = {"nivel": "80000", "compra_base": D(1), "venta_base": D(2), "compra_usd": D(80000),
+            "venta_usd": D(160000), "compras": 5, "ventas": 4}
+    assert R._cuadra(acc, [fila]) == "volumen exacto en los 1 niveles, operaciones NO: vivo 9 fuente 7"
+    assert R._cuadra(acc, [{**fila, "compras": 3}]) is None
+
+
 async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
     """Una desconexion dentro de la parada: dos filas de data_gap con el minuto TS. Repuesto el hueco, las DOS pasan a
     recovered; una fila no se cierra mientras le quede un minuto sin 60 s (la 3 sigue mas alla de la ventana)."""

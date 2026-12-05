@@ -1,8 +1,9 @@
 """OF-1 REPONE: repone los minutos del order-flow que el servicio declaro incompletos, desde el historico PUBLICO de cada
 venue (sin claves), con un contraste previo contra minutos que el servicio si oyo enteros.
 
-USO (en 140, con el DSN del servicio):
-  python3 scripts/orderflow_repone.py --dsn DSN --desde 2026-12-04T23:00Z --hasta 2026-12-05T16:00Z
+USO (en 140, como el servicio: User=coinalyze, /opt/coinalyze/current, /etc/coinalyze/coinalyze.env; sin --dsn toma el
+suyo):
+  .venv/bin/python scripts/orderflow_repone.py [--dsn DSN] --desde 2026-12-04T23:00Z --hasta 2026-12-05T16:00Z
         [--venue okx_swap --venue bitget_usdt ...] [--contraste 5] [--escribe]
 
   sin --escribe   lista lo que haria (por venue y activo: minutos, el primero y el ultimo) y CONTRASTA si se le da
@@ -206,7 +207,10 @@ def _trozos(ini: int, fin: int) -> Iterator[tuple[int, int]]:
 def okx(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """history-trades, de la mas nueva hacia atras: type=2 (por ts) la primera, type=1 (por tradeId) despues; 100 por
     peticion. El canal trades en vivo AGREGA: un mensaje por orden agresora y precio, con la suma de sz y el tradeId
-    de la ULTIMA (medido 12-05 contra tres grandes de 140). Se agregan igual las seguidas con mismo ts, lado y px."""
+    de la ULTIMA (medido 12-05 contra tres grandes de 140). Se agregan igual las seguidas con mismo ts, lado y px.
+    LIMITE (medido 12-05 contra el footprint de 140, SOL 12-04 23:00-23:02Z): el volumen cuadra nivel a nivel, el
+    numero de operaciones NO (okx_spot vivo 993, crudas 1682, agregadas asi 812): history-trades no trae la orden
+    agresora, que es la clave del canal en vivo. El contraste falla por eso y OKX no se escribe."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
         filas, params = [], {"instId": inst, "type": 2, "after": b, "limit": 100}
@@ -454,6 +458,9 @@ def _cuadra(acc: Acum, filas: list) -> str | None:
                                   f["ventas"]] for f in filas}
     if base == acc.celdas:
         return None
+    if base.keys() == acc.celdas.keys() and all(base[n][:4] == acc.celdas[n][:4] for n in base):
+        vivo, fuente = (sum(c[4] + c[5] for c in x.values()) for x in (base, acc.celdas))
+        return f"volumen exacto en los {len(base)} niveles, operaciones NO: vivo {vivo} fuente {fuente}"
     for n in sorted(set(base) | set(acc.celdas)):
         if base.get(n) != acc.celdas.get(n):
             return f"nivel {n}: vivo {base.get(n)} fuente {acc.celdas.get(n)} ({len(base)} vs {len(acc.celdas)} niveles)"
@@ -610,6 +617,10 @@ def _momento(texto: str) -> datetime:
 async def _main(args: argparse.Namespace) -> int:
     import asyncpg
 
+    if not args.dsn:
+        from app.config import get_settings
+
+        args.dsn = get_settings().pg_dsn
     conn = await asyncpg.connect(args.dsn)
     try:
         await conn.execute("SET TIME ZONE 'UTC'")
@@ -628,7 +639,7 @@ async def _main(args: argparse.Namespace) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--dsn", required=True)
+    ap.add_argument("--dsn", help="por defecto el del servicio: app.config.get_settings().pg_dsn (su EnvironmentFile)")
     ap.add_argument("--desde", required=True)
     ap.add_argument("--hasta", required=True)
     ap.add_argument("--venue", action="append", choices=sorted(FUENTES), help="uno o varios; por defecto los nueve")
