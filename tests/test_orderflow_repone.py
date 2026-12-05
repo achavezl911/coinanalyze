@@ -386,3 +386,16 @@ def test_c_bybit_un_dia_no_publicado_queda_pendiente():
     red = RedMuestra("bybit_linear", [], {})
     with pytest.raises(R.Pendiente, match="2026-12-04"):
         list(R.FUENTES["bybit_linear"](red, "bybit_linear", "BTC", M0, M1))
+
+
+def test_c_okx_agrega_como_el_canal_en_vivo():
+    """El canal trades de OKX da UN mensaje por orden agresora y precio: la suma de sz y el tradeId de la ultima. El
+    historico da una fila por contrapartida: las seguidas con mismo ts, lado y precio se juntan; otro precio, no."""
+    t = ms(TS, 5)
+    filas = [_okx(900, t, "80000.1", "5000.4", "sell"), _okx(901, t, "80000.1", "0.02", "sell"),
+             _okx(902, t, "80000.1", "0.03", "sell"), _okx(903, t, "79999.9", "2", "sell"),
+             _okx(904, t, "79999.9", "1", "buy")]
+    ops = list(R.FUENTES["okx_swap"](RedOkx(filas, limite=100), "okx_swap", "BTC", ms(TS), ms(TS, 60)))
+    vivos = [_okx(902, t, "80000.1", "5000.45", "sell"), filas[3], filas[4]]
+    assert ops == [op for f in vivos for op in OF.interpreta("okx_swap", _okx_vivo(f))]
+    assert [op.id for op in ops] == ["902", "903", "904"]

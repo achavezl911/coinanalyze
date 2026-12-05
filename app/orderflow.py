@@ -8,8 +8,9 @@ para BTC, ETH y SOL, guardada de cuatro formas:
   orderflow_cinta      cada operacion, 48 h.
   orderflow_grande     las operaciones de al menos un umbral en USD por activo (config/orderflow.json), 365 dias.
   orderflow_cobertura  por minuto, venue y activo: segundos que la conexion ESTUVO entregando, operaciones,
-                       tardias, fuera de plazo y reconexiones. Un minuto con menos de 60 s se declara en data_gap
-                       y nunca se rellena.
+                       tardias, fuera de plazo y reconexiones. Un minuto con menos de 60 s se declara en data_gap;
+                       solo lo rellena scripts/orderflow_repone.py, desde el historico publico del venue, con
+                       contraste previo y marca de origen en su fila de data_gap (recovery_metadata.repone).
 
 Es un servicio APARTE de ws_collector y scalp_collector, de los que dependen las senales, DECIDE y el registro de
 entradas: si este cae, aquellos no se enteran.
