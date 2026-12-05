@@ -128,6 +128,11 @@ def lee_json(texto: str | bytes) -> Any:
     return json.loads(texto, parse_float=Decimal)
 
 
+def _json(valor: Any) -> dict:
+    """jsonb: asyncpg lo da en texto; el doble de las pruebas, ya en dict."""
+    return (json.loads(valor) if isinstance(valor, str) else valor) or {}
+
+
 def _vivo(venue: str, msg: dict) -> list[OF.Op]:
     """La fila historica, vestida como el mensaje EN VIVO de esa operacion, por el MISMO interpreta() del servicio."""
     return OF.interpreta(venue, json.dumps(msg, default=str))
@@ -342,6 +347,15 @@ DOC = {
 
 
 # ------------------------------------------------------------------------------------------- lo puro: que y como
+def minutos_de(g: dict) -> list[datetime]:
+    """Los minutos que toca una fila de data_gap: desde el del start_ts (truncado) hasta antes de end_ts."""
+    m, out = g["start_ts"].replace(second=0, microsecond=0), []
+    while m < g["end_ts"]:
+        out.append(m)
+        m += timedelta(minutes=1)
+    return out
+
+
 def elige(gaps: Iterable[dict], cob: dict, desde: datetime, hasta: datetime,
           ahora: datetime) -> dict[tuple[str, str], list[datetime]]:
     """Minutos a reponer por (venue, activo): los de las filas de data_gap del servicio y los parciales definitivos de
@@ -350,11 +364,7 @@ def elige(gaps: Iterable[dict], cob: dict, desde: datetime, hasta: datetime,
     limite = ahora - timedelta(seconds=60 + OF.REESCRIBE_S)
     out: dict[tuple[str, str], set[datetime]] = {}
     for g in gaps:
-        m = max(g["start_ts"], desde)
-        m = m.replace(second=0, microsecond=0) if m.second or m.microsecond else m
-        while m < min(g["end_ts"], hasta):
-            out.setdefault((g["venue"], g["symbol"]), set()).add(m)
-            m += timedelta(minutes=1)
+        out.setdefault((g["venue"], g["symbol"]), set()).update(m for m in minutos_de(g) if desde <= m < hasta)
     for (v, a, ts), (seg, definitivo) in cob.items():
         if seg < 60 and definitivo and desde <= ts < hasta:
             out.setdefault((v, a), set()).add(ts)
@@ -479,10 +489,15 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
     umbral = OF.carga_config()["grandes_usd"]
     pasos = {f["symbol"]: Decimal(f["paso"]) for f in await db.fetch(PASOS_SQL)}
     gaps = await db.fetch(GAPS_SQL, list(venues), desde, hasta)
-    cob = {(f["venue"], f["symbol"], f["ts"]): (f["segundos"], f["definitivo"])
-           for f in await db.fetch(COB_SQL, list(venues), desde, hasta)}
+    # la cobertura de TODO lo que tocan las filas del hueco, no solo de la ventana: una fila se da por repuesta
+    # cuando todos sus minutos tienen 60 s, esten o no en esta corrida
+    cob_desde = min([desde, *(g["start_ts"].replace(second=0, microsecond=0) for g in gaps)])
+    cob_hasta = max([hasta, *(g["end_ts"] for g in gaps)])
+    filas_cob = await db.fetch(COB_SQL, list(venues), cob_desde, cob_hasta)
+    cob = {(f["venue"], f["symbol"], f["ts"]): (f["segundos"], f["definitivo"]) for f in filas_cob}
+    oidas = {(f["venue"], f["symbol"], f["ts"]): f["operaciones"] for f in filas_cob}
     elegidos = elige(gaps, cob, desde, hasta, ahora)
-    inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}}
+    inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": []}
     for (v, a), ms in sorted(elegidos.items()):
         inf["elegidos"][f"{v}/{a}"] = len(ms)
         log(f"{v} {a}: {len(ms)} minutos por reponer, {ms[0].isoformat()} .. {ms[-1].isoformat()}")
@@ -504,29 +519,55 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
             continue
         for activo, ms in sorted(mios.items()):
             try:
-                await _escribe(db, red, venue, activo, ms, gaps, pasos[activo], umbral[activo], inf, log)
+                llenos = {ts for (v, a, ts), (seg, _) in cob.items() if (v, a) == (venue, activo) and seg >= 60}
+                oidos = {ts for (v, a, ts), n in oidas.items() if (v, a) == (venue, activo) and n}
+                await _escribe(db, red, venue, activo, ms, gaps, llenos, oidos, pasos[activo], umbral[activo], inf,
+                               log)
             except Pendiente as p:
                 inf["pendientes"].append(f"{venue} {activo} {p}")
                 log(f"{venue} {activo}: PENDIENTE, la fuente aun no publica el dia {p}; se completa en otra corrida")
     return inf
 
 
-async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], gaps: list, paso: Decimal,
-                   umbral: Decimal, inf: dict, log: Callable[[str], None]) -> None:
+def _contiene(acc: Acum, filas: list) -> str | None:
+    """Lo que el servicio oyo de un minuto parcial es un SUELO: cada celda viva tiene que estar en la de la fuente con
+    sus seis valores <=. Si no, a la fuente le falta algo y ese minuto no se escribe."""
+    for f in filas:
+        n = Decimal(f["nivel"])
+        vivo = [f["compra_base"], f["venta_base"], f["compra_usd"], f["venta_usd"], f["compras"], f["ventas"]]
+        fuente = acc.celdas.get(n)
+        if fuente is None or any(v > s for v, s in zip(vivo, fuente, strict=True)):
+            return f"nivel {n}: vivo {vivo} fuente {fuente}"
+    return None
+
+
+async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], gaps: list, llenos: set,
+                   oidos: set, paso: Decimal, umbral: Decimal, inf: dict, log: Callable[[str], None]) -> None:
+    """`llenos`: los minutos de (venue, activo) que ya tienen 60 s; se le anade cada minuto repuesto. Una fila de
+    data_gap pasa a recovered cuando todos sus minutos estan en `llenos` (un minuto puede estar en varias filas:
+    una desconexion dentro de una parada; se anotan todas). `oidos`: los minutos parciales con operaciones en vivo,
+    que la fuente tiene que contener (_contiene)."""
     mercado = OF.MERCADOS[venue].mercado
     filas = {g["id"]: g for g in gaps if (g["venue"], g["symbol"]) == (venue, activo)}
-    cuenta = {gid: dict((g["recovery_metadata"] or {}).get("repone") or {"repuestos": 0, "operaciones": 0})
+    cuenta = {gid: dict(_json(g["recovery_metadata"]).get("repone") or {"repuestos": 0, "operaciones": 0})
               for gid, g in filas.items()}
+    suyos = {gid: minutos_de(g) for gid, g in filas.items()}
     elegidos = set(minutos)
     for m, acc in reconstruye(red, venue, activo, minutos, paso, umbral):
         if m not in elegidos:
             continue
+        if m in oidos:
+            falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
+            if falta:
+                inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
+                log(f"{venue} {activo} {m.isoformat()}: la fuente trae MENOS que el vivo ({falta}); NO se escribe")
+                continue
         grandes = acc.grandes
         if venue in IDS_PROPIOS and grandes:
             ya = {(f["ts"], f["precio"], f["base"], f["compra"]) for f in await db.fetch(GRANDES_LEE_SQL, venue,
                                                                                          activo, m)}
             grandes = [g for g in grandes if (g[0], g[3], g[4], g[6]) not in ya]
-        gid = next((i for i, g in filas.items() if g["start_ts"] <= m < g["end_ts"]), None)
+        gids = [i for i, ms in suyos.items() if m in ms]
         meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat()}
         async with db.transaction():
             await db.execute(OF.HORA_CERROJO)
@@ -538,16 +579,17 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[dat
             await db.execute(COBERTURA_SQL, m, venue, activo, acc.ops)
             if grandes:
                 await db.execute(OF.GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
-            if gid is None:
+            if not gids:
                 await db.execute(GAP_SUELTO_SQL, venue, mercado, activo, m,
                                  f"orderflow: minuto parcial de {venue} repuesto", FUENTE,
                                  json.dumps({**meta, "minutos": 1, "repuestos": 1, "operaciones": acc.ops}))
-            else:
-                g, k = filas[gid], cuenta[gid]
-                total = int((g["end_ts"] - g["start_ts"]).total_seconds() // 60)
-                k.update(fuente=DOC[venue], minutos=total, repuestos=k["repuestos"] + 1,
+            llenos.add(m)
+            for gid in gids:
+                k = cuenta[gid]
+                k.update(fuente=DOC[venue], minutos=len(suyos[gid]), repuestos=k["repuestos"] + 1,
                          operaciones=k["operaciones"] + acc.ops, ultimo=m.isoformat())
-                await db.execute(GAP_REPUESTO_SQL, gid, json.dumps(k), k["repuestos"] >= total, FUENTE, RAZON)
+                completo = all(x in llenos for x in suyos[gid])
+                await db.execute(GAP_REPUESTO_SQL, gid, json.dumps(k), completo, FUENTE, RAZON)
         inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
                                "grandes": len(grandes), "escrito": True})
         if len(inf["minutos"]) % 60 == 0:
@@ -555,7 +597,7 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[dat
 
 
 def codigo(inf: dict) -> int:
-    if any(not c["cuadra"] for c in inf["contraste"].values()):
+    if any(not c["cuadra"] for c in inf["contraste"].values()) or inf["menos"]:
         return 1
     return 2 if inf["pendientes"] else 0
 

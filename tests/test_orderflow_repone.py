@@ -399,3 +399,32 @@ def test_c_okx_agrega_como_el_canal_en_vivo():
     vivos = [_okx(902, t, "80000.1", "5000.45", "sell"), filas[3], filas[4]]
     assert ops == [op for f in vivos for op in OF.interpreta("okx_swap", _okx_vivo(f))]
     assert [op.id for op in ops] == ["902", "903", "904"]
+
+
+async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
+    """Una desconexion dentro de la parada: dos filas de data_gap con el minuto TS. Repuesto el hueco, las DOS pasan a
+    recovered; una fila no se cierra mientras le quede un minuto sin 60 s (la 3 sigue mas alla de la ventana)."""
+    base = Base()
+    _planta(base)
+    base.gaps.append({"id": 2, "venue": "okx_swap", "symbol": "BTC", "start_ts": TS + timedelta(seconds=20),
+                      "end_ts": TS + timedelta(seconds=50), "status": "unrecoverable", "recovery_metadata": {}})
+    base.gaps.append({"id": 3, "venue": "okx_swap", "symbol": "BTC", "start_ts": TS + timedelta(minutes=1),
+                      "end_ts": TS + timedelta(minutes=9), "status": "unrecoverable", "recovery_metadata": {}})
+    await _repone(base, RedOkx(FILAS_OKX))
+    assert {g["id"]: g["status"] for g in base.gaps} == {1: "recovered", 2: "recovered", 3: "unrecoverable"}
+    assert [g["recovery_metadata"]["repone"]["repuestos"] for g in base.gaps] == [2, 1, 4]
+
+
+async def test_d_un_minuto_parcial_con_mas_en_vivo_que_en_la_fuente_no_se_escribe():
+    """Lo oido en vivo de un minuto parcial es un suelo: si la fuente trae menos (aqui, el vivo oyo DOS ventas a 80030
+    y la fuente una), ese minuto no se escribe, la corrida lo dice y sale con 1; el resto del hueco si."""
+    base = Base()
+    _planta(base)
+    t = TS + timedelta(minutes=1)
+    base.celdas[("okx_swap", "BTC", t)] = {D(80030): [D(0), D(26), D(0), D(2080780), 0, 2]}
+    base.cob[("okx_swap", "BTC", t)] = [20, 2, True]
+    inf, log = await _repone(base, RedOkx(FILAS_OKX))
+    assert [m["ts"] for m in inf["minutos"]] == [TS.isoformat()]
+    assert "MENOS" in log and R.codigo(inf) == 1
+    assert base.cob[("okx_swap", "BTC", t)] == [20, 2, True]
+    assert base.gaps[0]["status"] == "unrecoverable"
