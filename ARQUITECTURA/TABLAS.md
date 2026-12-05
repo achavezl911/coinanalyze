@@ -248,7 +248,7 @@ La escriben:
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:792`
-- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:508`
+- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:547`
 - `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:510`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
@@ -890,9 +890,9 @@ del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
 - `bot_crudo` — la escriben 2: `app/bot/servicio.py:1011`, `app/bot/servicio.py:1019`
-- `bot_estado` — la escriben 2: `app/bot/servicio.py:584`, `app/bot/vigia.py:340`
+- `bot_estado` — la escriben 2: `app/bot/servicio.py:584`, `app/bot/vigia.py:363`
 - `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1148`, `app/bot/servicio.py:1192`, `app/bot/servicio.py:1243`
-- `bot_evento` — la escriben 2: `app/bot/servicio.py:453`, `app/bot/vigia.py:333`
+- `bot_evento` — la escriben 2: `app/bot/servicio.py:453`, `app/bot/vigia.py:356`
 - `bot_llamada` — la escriben 1: `app/bot/servicio.py:639`
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1046`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
@@ -905,12 +905,11 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_assets` — la escriben 1: `app/db.py:247`
 - `market_feed_health_shard` — la escriben 2: `app/db.py:672`, `app/scalp_collector.py:712`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:600`, `app/daily_agg.py:600`
-- `orderflow_celda` — la escriben 2: `app/orderflow.py:562`, `app/orderflow.py:565`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:102`, `app/orderflow.py:902`
-- `orderflow_cinta` — la escriben 1: `app/orderflow.py:603`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:571`, `app/orderflow.py:621`, `app/orderflow.py:665`, `app/orderflow.py:868`
-- `orderflow_grande` — la escriben 2: `app/orderflow.py:609`, `app/orderflow.py:865`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:109`, `app/orderflow.py:873`
+- `orderflow_celda` — la escriben 2: `app/orderflow.py:615`, `app/orderflow.py:618`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1051`, `app/orderflow.py:120`
+- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1017`, `app/orderflow.py:625`, `app/orderflow.py:693`, `app/orderflow.py:789`
+- `orderflow_grande` — la escriben 1: `app/orderflow.py:1014`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1022`, `app/orderflow.py:127`
 - `service_ownership` — la escriben 1: `app/db.py:283`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`

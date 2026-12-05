@@ -49,12 +49,18 @@ NODO_OK = pathlib.Path("/var/lib/coinalyze-bot/respaldo-nodo.ok")  # lo toca el 
 RECUPERA_LATIDO = pathlib.Path("/var/lib/coinalyze-recupera/latido.json")  # lo escribe el recuperador tras cada corrida
 RECUPERA_MAX_MIN = 90  # corre cada 30 min: tres corridas sin latir
 RECUPERA_RELOJ_H = 12  # ohlcv 1min se sirve ~24 h: con menos de 12 h, que lo mire una persona
+# OF-1 ROBUSTO: el 2026-12-04 el colector de order-flow paso 16 h 30 min sin escribir con la unidad «running». Su ultima
+# operacion escrita: la cinta (el rol del puente la lee, sql/schema.sql: GRANT SELECT ON orderflow_cinta) por su
+# indice (symbol, ts DESC). BTC opera cada segundo en los nueve venues: 5 min sin una fila es que no escribe.
+ORDERFLOW_MIN = 5
+ORDERFLOW_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = 'BTC' AND ts > now() - interval '1 day'"
 
 
 def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_error: str | None, latido: datetime | None,
               parte_hoy: bool, informe_semana: bool, falla_informe: str | None, latido_min: int = LATIDO_MIN,
               bybit: dict | None = None, disco_libre: int | None = None, respaldo: dict | None = None,
-              nodo: datetime | None = None, informe_apagado: bool = False, recupera: dict | None | bool = False) -> dict:
+              nodo: datetime | None = None, informe_apagado: bool = False, recupera: dict | None | bool = False,
+              orderflow: dict | None | bool = False) -> dict:
     """{clave: texto} de lo que esta mal AHORA. Pura. disco_libre (bytes), respaldo (systemctl show) y nodo (mtime de
     NODO_OK) a None: no se pudieron leer (o quien llama no los mira); eso no es un problema, va por sin_juzgar.
     informe_apagado: existe informes/APAGADO, el informe semanal no se espera. recupera: el latido del recuperador (dict),
@@ -77,6 +83,13 @@ def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_er
     if base_error:
         out["base"] = f"la base no contesta: {base_error}"
         return out  # sin base no se puede mirar ni el latido ni el parte
+    if isinstance(orderflow, dict):  # {"ultimo": max(ts) de la cinta}; None: no se pudo leer; False: no se mira
+        ultimo = orderflow.get("ultimo")
+        if ultimo is None:
+            out["orderflow"] = "el colector de order-flow no escribe en el ultimo dia (orderflow_cinta sin filas de BTC)"
+        elif ahora - ultimo > timedelta(minutes=ORDERFLOW_MIN):
+            out["orderflow"] = (f"el colector de order-flow no escribe desde hace {int((ahora - ultimo).total_seconds() // 60)}"
+                                f" min (ultimo {ultimo:%H:%MZ}): coinalyze-orderflow en 140")
     if latido is None:
         out["latido"] = "el bot no ha latido nunca"
     elif ahora - latido > timedelta(minutes=latido_min):
@@ -142,7 +155,7 @@ def juicio_respaldo(r: dict | None) -> tuple[str, str]:
 
 
 def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: datetime | None = None,
-             recupera: dict | None | bool = False) -> dict:
+             recupera: dict | None | bool = False, orderflow: dict | None | bool = False) -> dict:
     """{clave: causa} de disco/respaldo/respaldo_nodo que no se pudieron juzgar: ni alarman ni resuelven un aviso en pie,
     y se publican."""
     out = {} if disco_libre is not None else {"disco": "disco: no pude leer el espacio libre de /"}
@@ -154,19 +167,21 @@ def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: datetime | No
     if recupera is None:
         for k in ("recupera_latido", "recupera_reloj"):
             out[k] = f"{k}: no existe o no puedo leer {RECUPERA_LATIDO}"
+    if orderflow is None:
+        out["orderflow"] = "orderflow: no pude leer la ultima fila de orderflow_cinta"
     return out
 
 
 def sin_juzgar(ahora: datetime, latido: datetime | None, bybit: dict | None, latido_min: int = LATIDO_MIN,
                disco_libre: int | None = None, respaldo: dict | None = None, nodo: datetime | None = None,
-               recupera: dict | None | bool = False) -> frozenset:
+               recupera: dict | None | bool = False, orderflow: dict | None | bool = False) -> frozenset:
     """Lo que AHORA no se puede dar por bueno aunque no salga como problema (remate 8, R2): «bybit» solo se resuelve con el
     bot latiendo, Bybit activo y un tic COMPLETO de hace <= BYBIT_MIN. Sin tic (recien arrancado), con Bybit apagado o con el
     latido parado, no se sabe: el aviso sigue en pie (antes, releer la clave borraba el tic y salia un «resuelto» falso)."""
     tic = _hora((bybit or {}).get("tic")) if isinstance(bybit, dict) else None
     bien = latido is not None and ahora - latido <= timedelta(minutes=latido_min) and isinstance(bybit, dict) \
         and bybit.get("activo") and tic is not None and ahora - tic <= timedelta(minutes=BYBIT_MIN)
-    return (frozenset() if bien else frozenset({"bybit"})) | frozenset(sin_leer(disco_libre, respaldo, nodo, recupera))
+    return (frozenset() if bien else frozenset({"bybit"})) | frozenset(sin_leer(disco_libre, respaldo, nodo, recupera, orderflow))
 
 
 def transicion(notificados: dict, actuales: dict, base_caida: bool = False, llegados: frozenset = frozenset(),
@@ -178,7 +193,7 @@ def transicion(notificados: dict, actuales: dict, base_caida: bool = False, lleg
     nuevos = {k: v for k, v in actuales.items() if k not in notificados}
     resueltos, caducados = [], []
     for k in notificados:
-        if k in actuales or k in inciertos or (base_caida and (k in ("latido", "bybit") or k.startswith(CON_FECHA))):
+        if k in actuales or k in inciertos or (base_caida and (k in ("latido", "bybit", "orderflow") or k.startswith(CON_FECHA))):
             continue
         (caducados if k.startswith(CON_FECHA) and k not in llegados else resueltos).append(k)
     return nuevos, resueltos, caducados
@@ -263,9 +278,10 @@ def disco_raiz() -> int | None:
 
 async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, conecta, estado_f: pathlib.Path,
                  ahora: datetime | None = None, disco_libre: int | None = None, respaldo: dict | None = None,
-                 nodo: datetime | None = None, recupera: dict | None | bool = False) -> dict:
+                 nodo: datetime | None = None, recupera: dict | None | bool = False, orderflow: bool = False) -> dict:
     """Una pasada del interruptor. conecta(): la conexion a la base (o lanza). Devuelve lo que publica. disco_libre,
-    respaldo y nodo los lee principal() (disco_raiz, unidad_respaldo, marca_nodo); a None, sin juzgar."""
+    respaldo y nodo los lee principal() (disco_raiz, unidad_respaldo, marca_nodo); a None, sin juzgar. orderflow: mirar
+    si el colector de order-flow escribe (si no se puede leer, sin juzgar: no da la base por caida)."""
     ahora = ahora or datetime.now(UTC)
     previo = lee_estado(estado_f)
     notificados = previo.get("notificados", {}) if isinstance(previo.get("notificados"), dict) else {}
@@ -288,10 +304,17 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         informe_semana = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)", sem)
     except (TimeoutError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
         base_error = f"{type(e).__name__} {limpia(str(e))[:120]}"
+    of_visto: dict | None | bool = False
+    if orderflow and db is not None and not base_error:
+        try:
+            of_visto = {"ultimo": await db.fetchval(ORDERFLOW_SQL)}
+        except (TimeoutError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
+            of_visto = None
+            print(f"CAUSA=VIGIA_ORDERFLOW {type(e).__name__} {limpia(str(e))[:120]}", flush=True)
     actuales = problemas(ahora, unidad, entorno.get("MONITOR_SERVICE_RESULT"), base_error, latido, parte_hoy, informe_semana,
                          falla.read_text(encoding="utf-8").strip()[:200] if falla.exists() else None,
                          int(entorno.get("VIGIA_LATIDO_MIN") or LATIDO_MIN), bybit, disco_libre, respaldo, nodo,
-                         pathlib.Path(informes, "APAGADO").exists(), recupera)
+                         pathlib.Path(informes, "APAGADO").exists(), recupera, of_visto)
     llegados = set()  # de los avisados con fecha que ya no salen, cuales llegaron de verdad (tarde)
     for k in [k for k in notificados if k.startswith(CON_FECHA) and k not in actuales]:
         if db is None or base_error:
@@ -306,7 +329,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
             base_error = f"{type(e).__name__} {limpia(str(e))[:120]}"
     nuevos, resueltos, caducados = transicion(notificados, actuales, base_error is not None, frozenset(llegados),
                                               sin_juzgar(ahora, latido, bybit, int(entorno.get("VIGIA_LATIDO_MIN") or LATIDO_MIN),
-                                                         disco_libre, respaldo, nodo, recupera))
+                                                         disco_libre, respaldo, nodo, recupera, of_visto))
     token, chat = entorno.get("TELEGRAM_BOT_TOKEN"), entorno.get("TELEGRAM_OUTPUT_CHAT_ID") or entorno.get("TELEGRAM_CHAT_ID")
     envio = previo.get("envio", {"ok": None, "ts": None})
     for tipo_msg, texto in mensajes(nuevos, resueltos, notificados, caducados):
@@ -332,7 +355,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         escribe_estado(estado_f, js({**previo, "notificados": notificados, "envio": envio}))
         await en_la_base(db, "INSERT INTO bot_evento (tipo, enviada, detalle) VALUES ('vigia', true, $1::jsonb)", js({"texto": texto}))
     publica = {"ts": ahora.isoformat(), "problemas": actuales, "notificados": notificados, "envio": envio,
-               "canal": "puente" if token and chat else "sin canal", "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera)}
+               "canal": "puente" if token and chat else "sin canal", "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto)}
     for texto in publica["sin_juzgar"].values():
         print(f"sin juzgar: {texto}", flush=True)
     escribe_estado(estado_f, js(publica))
@@ -358,7 +381,8 @@ async def principal():
     carpeta = pathlib.Path(os.environ.get("STATE_DIRECTORY") or "/var/lib/coinalyze-bot-vigia")
     async with httpx.AsyncClient() as http:
         p = await pasada(dict(os.environ), http, unidad_bot(), lambda: asyncpg.connect(dsn, timeout=10), carpeta / "estado.json",
-                         disco_libre=disco_raiz(), respaldo=unidad_respaldo(), nodo=marca_nodo(), recupera=lee_recupera())
+                         disco_libre=disco_raiz(), respaldo=unidad_respaldo(), nodo=marca_nodo(), recupera=lee_recupera(),
+                         orderflow=True)
     print(f"vigia: {len(p['problemas'])} problema(s) {sorted(p['problemas'])} · avisados {sorted(p['notificados'])}", flush=True)
 
 

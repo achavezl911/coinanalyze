@@ -32,8 +32,10 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 import random
 import signal
+import threading
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -68,7 +70,23 @@ ESCRIBE_S = 10.0  # primera escritura de un minuto, desde su cierre
 REESCRIBE_S = 70.0  # reescritura (si llegaron tardias) y cierre definitivo
 SILENCIO_S = 60.0  # sin una sola operacion en la conexion (3 activos) durante esto: se da por muerta
 FUTURO_MAX_S = 3600  # una operacion fechada mas alla de esto es basura, no un reloj adelantado
-CINTA_TOPE = 300_000  # filas de cinta retenidas en memoria si la base no acepta; el resto se cuenta
+# OF-1 ROBUSTO (140, 2026-12-04 17:07-17:20 CST): con la base atascada la cinta llego a 300000 filas y 162 minutos,
+# vuelca() lo mandaba TODO en una transaccion, el statement_timeout de 20 s la cancelaba y se reencolaba entera
+# (espiral), el OOM a 256M la reinicio y Pool.close() la dejo 16 h 30 min callada. Los topes, medidos en el repo
+# (c903dcc, tracemalloc): 517 B por fila de cinta y 111 B por operacion en las celdas del minuto. Una grande es la
+# fila de cinta con un campo mas (comparte sus objetos): se cuenta como una fila entera, ~600 B, no medido aparte.
+LOTE_FILAS = 2000  # filas por sentencia y por transaccion: ninguna crece con el atasco
+CINTA_TOPE = 60_000  # ~31 MB; lo que no cabe se cuenta (perdidas_cinta) y su minuto se declara queue_full
+GRANDES_TOPE = 10_000  # ~6 MB; idem (perdidas_grandes)
+MINUTOS_TOPE = 6  # minutos distintos en memoria (lo normal son 3); el mas viejo se tira entero y se declara
+VIVO_S = 180.0  # sin una escritura confirmada en la base durante esto, el proceso sale (70) y systemd lo rearranca
+VIGILA_CADA_S = 5.0
+SALIDA_VIGIA = 70
+# El apagado, acotado por pasos; la suma (25 s) cabe en el TimeoutStopSec=30s de la unidad.
+APAGA_TAREAS_S = 3.0
+APAGA_VUELCA_S = 12.0
+APAGA_POOL_S = 8.0
+APAGA_CERROJO_S = 2.0
 ZERO = Decimal(0)
 BASE_INVERSO = Decimal("1e-12")  # base derivada de un inverso (amount en USD / precio)
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -399,6 +417,10 @@ class Almacen:
         self.duplicadas = 0
         self.descartadas = 0
         self.perdidas_cinta = 0
+        self.perdidas_grandes = 0
+        self.perdidos_minutos = 0
+        self.perdidos: set[int] = set()  # minutos tirados por MINUTOS_TOPE: se escriben con 0 s y queue_full
+        self.rota: dict[tuple[str, str, int], int] = defaultdict(int)  # cinta/grandes que no cupieron, por minuto
         # A3 (DATOS A, F3-F2): la cobertura de arriba es de la CONEXION. Si el venue deja de servir UN activo y
         # los otros siguen, ese activo salia «60 s, 0 operaciones» para siempre. Un activo sin una operacion en
         # SILENCIO_S con la conexion abierta -la misma regla que tumba la conexion entera- se da por mudo desde
@@ -466,7 +488,7 @@ class Almacen:
             if minuto < self.primer_minuto:
                 self.descartadas += 1  # es de antes de este proceso: su minuto lo declara el arranque
                 continue
-            if minuto < self.proximo_final or ahora >= minuto + 60 + REESCRIBE_S:
+            if minuto < self.proximo_final or ahora >= minuto + 60 + REESCRIBE_S or minuto in self.perdidos:
                 # Su minuto ya se cerro: no entra en las celdas ni en la cinta, solo se cuenta.
                 self.fuera[clave] += 1
                 continue
@@ -499,8 +521,25 @@ class Almacen:
                 self.cinta.append(fila)
             else:
                 self.perdidas_cinta += 1
+                self.rota[clave] += 1
             if op.usd >= self.umbral[op.activo]:
-                self.grandes.append((*fila, self.umbral[op.activo]))
+                if len(self.grandes) < GRANDES_TOPE:
+                    self.grandes.append((*fila, self.umbral[op.activo]))
+                else:
+                    self.perdidas_grandes += 1
+                    self.rota[clave] += 1
+
+    def recorta(self) -> None:
+        """MINUTOS_TOPE: con la base caida ningun minuto se cierra y se acumulan. Los mas viejos se tiran enteros
+        (celdas e ids) y quedan en `perdidos`: se escriben con 0 segundos y data_gap queue_full. No se rellenan."""
+        distintos = sorted({k[2] for k in self.minutos})
+        if len(distintos) <= MINUTOS_TOPE:
+            return
+        tirados = set(distintos[:-MINUTOS_TOPE])
+        for clave in [k for k in self.minutos if k[2] in tirados]:
+            del self.minutos[clave]
+            self.perdidos_minutos += 1
+        self.perdidos |= tirados
 
 
 # --------------------------------------------------------------------------------------------- escritura
@@ -536,119 +575,204 @@ async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde
 async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[int], ahora: float,
                           final: bool, inicio: float) -> list[tuple[str, str, int, int]]:
     """Celdas (DELETE + INSERT) y cobertura (upsert) de cada (venue, activo) en esos minutos. Devuelve los que
-    hay que declarar como huecos: (venue, activo, minuto, segundos)."""
-    borrar, celdas, cobertura, huecos = [], [], [], []
+    hay que declarar como huecos: (venue, activo, minuto, segundos). Cada sentencia lleva como mucho LOTE_FILAS
+    filas; el llamante pone la transaccion (un grupo de minutos enteros: cada minuto, con sus celdas y su cobertura).
+    Un minuto tirado por MINUTOS_TOPE sale con 0 segundos, sin celdas y declarado queue_full; uno al que le falto
+    cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full."""
+    borrar, celdas, cobertura, huecos, llenos = [], [], [], [], []
     for minuto in minutos:
+        perdido = minuto in alm.perdidos
         for venue, cob in alm.coberturas.items():
             rec = cob.reconexiones(minuto)
             for activo in ACTIVOS:
-                seg = alm.segundos(venue, activo, minuto, ahora)
+                seg = 0 if perdido else alm.segundos(venue, activo, minuto, ahora)
                 mi = alm.minutos.get((venue, activo, minuto))
                 ts = _ts(minuto)
-                if mi is not None and (not final or not mi.escrito or mi.sucio or mi.segundos != seg):
+                if perdido:
+                    borrar.append((activo, ts, venue))
+                elif mi is not None and (not final or not mi.escrito or mi.sucio or mi.segundos != seg):
                     borrar.append((activo, ts, venue))
                     for nivel, (cb, vb, cu, vu, nc, nv) in mi.celdas.items():
                         celdas.append((ts, venue, activo, nivel, cb, vb, cu, vu, nc, nv))
                 cobertura.append((ts, venue, activo, seg, mi.ops if mi else 0, mi.tardias if mi else 0, rec,
                                   final))
+                if final and perdido:
+                    llenos.append((venue, activo, minuto, "el minuto no cupo en la memoria (MINUTOS_TOPE)"))
+                    continue
                 if final and seg < 60:
                     huecos.append((venue, activo, minuto, seg))
+                rotas = alm.rota.get((venue, activo, minuto), 0)
+                if final and rotas:
+                    llenos.append((venue, activo, minuto,
+                                   f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras"))
     if borrar:
         # OF-1b: reescribir un minuto deja vieja la suma de su hora; se le quita la marca en esta misma transaccion,
         # y la suma no se cruza con ella (HORA_CERROJO): sin marca, el footprint lee esa hora de minutos.
         await conn.execute(HORA_CERROJO)
-        await conn.execute(DESMARCA_SQL, *map(list, zip(*borrar, strict=True)))
-        await conn.executemany(
-            "DELETE FROM orderflow_celda WHERE symbol=$1 AND ts=$2 AND venue=$3", borrar)
-    if celdas:
+        for trozo in _trozos(borrar):
+            await conn.execute(DESMARCA_SQL, *map(list, zip(*trozo, strict=True)))
+            await conn.executemany(
+                "DELETE FROM orderflow_celda WHERE symbol=$1 AND ts=$2 AND venue=$3", trozo)
+    for trozo in _trozos(celdas):
         await conn.execute(
             """INSERT INTO orderflow_celda(ts,venue,symbol,nivel,compra_base,venta_base,compra_usd,venta_usd,
                                            compras,ventas)
                SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],$5::numeric[],
                                     $6::numeric[],$7::numeric[],$8::numeric[],$9::int[],$10::int[])""",
-            *map(list, zip(*celdas, strict=True)))
-    await conn.execute(
-        """INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,tardias,reconexiones,definitivo)
-           SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::smallint[],$5::int[],$6::int[],
-                                $7::smallint[],$8::bool[])
-           ON CONFLICT (symbol,ts,venue) DO UPDATE SET
-             segundos=EXCLUDED.segundos, operaciones=EXCLUDED.operaciones, tardias=EXCLUDED.tardias,
-             reconexiones=EXCLUDED.reconexiones, definitivo=EXCLUDED.definitivo, escrito=now()""",
-        *map(list, zip(*cobertura, strict=True)))
+            *map(list, zip(*trozo, strict=True)))
+    for trozo in _trozos(cobertura):
+        await conn.execute(
+            """INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,tardias,reconexiones,definitivo)
+               SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::smallint[],$5::int[],$6::int[],
+                                    $7::smallint[],$8::bool[])
+               ON CONFLICT (symbol,ts,venue) DO UPDATE SET
+                 segundos=EXCLUDED.segundos, operaciones=EXCLUDED.operaciones, tardias=EXCLUDED.tardias,
+                 reconexiones=EXCLUDED.reconexiones, definitivo=EXCLUDED.definitivo, escrito=now()""",
+            *map(list, zip(*trozo, strict=True)))
     for venue, activo, minuto, seg in huecos:
         evidencia = "collector_outage" if minuto < inicio else "disconnect"
         await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia,
                             f"orderflow: minuto con {seg} s de 60 cubiertos por la conexion de {venue}")
+    for venue, activo, minuto, motivo in llenos:
+        await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full", f"orderflow: {motivo}")
     return huecos
 
 
+def _trozos(filas: list) -> list[list]:
+    return [filas[i:i + LOTE_FILAS] for i in range(0, len(filas), LOTE_FILAS)]
+
+
+@contextlib.asynccontextmanager
+async def _conexion(pool: asyncpg.Pool) -> Any:
+    """Una conexion del pool que, si algo falla con ella en uso, se TERMINA en vez de volver al pool. El 2026-12-04
+    (17:17:20) una operacion abandonada a medias (timeout o cancelacion) dejo la conexion en ERROR_CONSUME y la
+    siguiente sentencia cayo con «cannot switch to state 12; another operation (2) is in progress»
+    (asyncpg/protocol/coreproto.pyx:868-871); despues, Pool.close() espero a una conexion que no volvia."""
+    async with pool.acquire() as conn:
+        try:
+            yield conn
+        except BaseException:
+            with contextlib.suppress(Exception):
+                conn.terminate()
+            raise
+
+
 async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen, ahora: float, inicio: float,
-                 *, apagando: bool = False) -> None:
-    """Un lote: la cinta y las grandes acumuladas, los minutos que tocan (primera escritura a ESCRIBE_S, final a
-    REESCRIBE_S; al apagar, todos los cerrados) y las tardias fuera de plazo. Todo o nada: si la base falla,
-    nada se da por escrito y el siguiente lote lo reintenta."""
+                 *, apagando: bool = False) -> bool:
+    """Lo pendiente, por bloques acotados y cada uno en su transaccion: los minutos que tocan (primera escritura a
+    ESCRIBE_S, final a REESCRIBE_S; al apagar, todos los cerrados) en grupos de minutos enteros -cada minuto con sus
+    celdas y su cobertura, atomico-, despues las grandes y la cinta en lotes de LOTE_FILAS y las tardias fuera de
+    plazo. Al primer fallo para: lo confirmado no se repite y lo demas lo reintenta la siguiente llamada. Ninguna
+    sentencia crece con el atasco (antes era UNA transaccion con todo, que el statement_timeout cancelaba entera).
+    Devuelve True si la base confirmo una escritura (o, sin nada pendiente, contesto)."""
+    if not apagando:
+        alm.recorta()
     limite_primera = int(ahora - ESCRIBE_S - 60) // 60 * 60
     limite_final = int(ahora - REESCRIBE_S - 60) // 60 * 60
     if apagando:
         limite_primera = limite_final = int(ahora - 60) // 60 * 60
     primeras = list(range(alm.proximo_primera, limite_primera + 60, 60))
     finales = list(range(alm.proximo_final, limite_final + 60, 60))
-    cinta, grandes, fuera = alm.cinta, alm.grandes, dict(alm.fuera)
-    alm.cinta, alm.grandes = [], []
+    solo_primera = sorted(set(primeras) - set(finales))
+    nada = not (primeras or finales or alm.cinta or alm.grandes or alm.fuera)
     try:
-        async with pool.acquire() as conn:
-            async with fenced_transaction(conn, own):
-                if cinta:
-                    await conn.execute(
-                        """INSERT INTO orderflow_cinta(ts,venue,symbol,precio,base,usd,compra,id)
-                           SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],
-                                                $5::numeric[],$6::numeric[],$7::bool[],$8::text[])""",
-                        *map(list, zip(*cinta, strict=True)))
-                if grandes:
-                    await conn.execute(
-                        """INSERT INTO orderflow_grande(ts,venue,symbol,precio,base,usd,compra,id,umbral_usd)
-                           SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],
-                                                $5::numeric[],$6::numeric[],$7::bool[],$8::text[],$9::numeric[])
-                           ON CONFLICT DO NOTHING""",
-                        *map(list, zip(*grandes, strict=True)))
-                solo_primera = sorted(set(primeras) - set(finales))
-                if solo_primera:
-                    await escribe_minutos(conn, alm, solo_primera, ahora, final=False, inicio=inicio)
-                if finales:
-                    await escribe_minutos(conn, alm, finales, ahora, final=True, inicio=inicio)
-                if fuera:
-                    await conn.executemany(
-                        "UPDATE orderflow_cobertura SET fuera=fuera+$4 WHERE symbol=$2 AND ts=$3 AND venue=$1",
-                        [(v, a, _ts(m), n) for (v, a, m), n in fuera.items()])
+        if nada:
+            async with _conexion(pool) as conn:
+                await conn.fetchval("SELECT 1")
+        for grupo, final in [*((g, True) for g in _grupos(alm, finales)),
+                             *((g, False) for g in _grupos(alm, solo_primera))]:
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                await escribe_minutos(conn, alm, grupo, ahora, final=final, inicio=inicio)
+            _escritos(alm, grupo, ahora, final)
+        await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
+        await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
+        while alm.fuera:
+            trozo = list(alm.fuera.items())[:LOTE_FILAS]
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                await conn.executemany(
+                    "UPDATE orderflow_cobertura SET fuera=fuera+$4 WHERE symbol=$2 AND ts=$3 AND venue=$1",
+                    [(v, a, _ts(m), n) for (v, a, m), n in trozo])
+            for clave, n in trozo:
+                alm.fuera[clave] -= n
+                if alm.fuera[clave] <= 0:
+                    del alm.fuera[clave]
     except ServiceOwnershipLost:
         raise
     except Exception:
-        # Nada se dio por escrito: la cinta vuelve delante de lo que llego mientras tanto.
-        alm.cinta = cinta + alm.cinta
-        alm.grandes = grandes + alm.grandes
-        if len(alm.cinta) > CINTA_TOPE:
-            alm.perdidas_cinta += len(alm.cinta) - CINTA_TOPE
-            del alm.cinta[: len(alm.cinta) - CINTA_TOPE]
-        LOGGER.exception("orderflow_flush_failed cinta=%d minutos=%d", len(alm.cinta), len(alm.minutos))
-        return
-    for clave, n in fuera.items():
-        alm.fuera[clave] -= n
-        if alm.fuera[clave] <= 0:
-            del alm.fuera[clave]
-    for minuto in primeras:
+        LOGGER.exception("orderflow_flush_failed cinta=%d grandes=%d minutos=%d", len(alm.cinta), len(alm.grandes),
+                         len(alm.minutos))
+        return False
+    return True
+
+
+GRANDES_SQL = """INSERT INTO orderflow_grande(ts,venue,symbol,precio,base,usd,compra,id,umbral_usd)
+   SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],
+                        $5::numeric[],$6::numeric[],$7::bool[],$8::text[],$9::numeric[])
+   ON CONFLICT DO NOTHING"""
+CINTA_SQL = """INSERT INTO orderflow_cinta(ts,venue,symbol,precio,base,usd,compra,id)
+   SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],
+                        $5::numeric[],$6::numeric[],$7::bool[],$8::text[])"""
+
+
+def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
+    """Minutos enteros, seguidos, hasta ~LOTE_FILAS filas (celdas + cobertura) por grupo."""
+    celdas: dict[int, int] = defaultdict(int)
+    for (_v, _a, m), mi in alm.minutos.items():
+        celdas[m] += len(mi.celdas)
+    fijas = len(alm.coberturas) * len(ACTIVOS)
+    grupos: list[list[int]] = []
+    filas = 0
+    for m in minutos:
+        n = fijas + celdas.get(m, 0)
+        if grupos and filas + n <= LOTE_FILAS:
+            grupos[-1].append(m)
+            filas += n
+        else:
+            grupos.append([m])
+            filas = n
+    return grupos
+
+
+def _escritos(alm: Almacen, grupo: list[int], ahora: float, final: bool) -> None:
+    """El grupo se confirmo: su estado en memoria avanza (y, si era el cierre, sale de ella)."""
+    hechos = set(grupo)
+    alm.proximo_primera = max(alm.proximo_primera, grupo[-1] + 60)
+    if not final:
         for (v, a, m), mi in alm.minutos.items():
-            if m == minuto:
+            if m in hechos:
                 mi.escrito, mi.sucio = True, False
                 mi.segundos = alm.segundos(v, a, m, ahora)
-    if primeras:
-        alm.proximo_primera = primeras[-1] + 60
-    if finales:
-        alm.proximo_final = finales[-1] + 60
-        cerrados = set(finales)
-        alm.minutos = {k: v for k, v in alm.minutos.items() if k[2] not in cerrados}
-        for cob in alm.coberturas.values():
-            cob.poda(alm.proximo_final - 120)
-        alm.poda_mudos(alm.proximo_final - 120)
+        return
+    alm.proximo_final = grupo[-1] + 60
+    alm.minutos = {k: v for k, v in alm.minutos.items() if k[2] not in hechos}
+    alm.perdidos -= hechos
+    for clave in [k for k in alm.rota if k[2] in hechos]:
+        del alm.rota[clave]
+    for cob in alm.coberturas.values():
+        cob.poda(alm.proximo_final - 120)
+    alm.poda_mudos(alm.proximo_final - 120)
+
+
+async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: list[tuple[Any, ...]], sql: str, *,
+                 reintenta_ambiguo: bool) -> None:
+    """Saca `cola` por delante en lotes de LOTE_FILAS, cada uno en su transaccion; un lote sale de la cola cuando la
+    base lo confirma. Si lo que falla es el COMMIT (la sentencia ya paso: conexion cortada al confirmar), no se sabe
+    si entro: la cinta no tiene clave con la que descartar el duplicado, asi que ese lote NO se reintenta y se cuenta;
+    las grandes (ON CONFLICT DO NOTHING) si."""
+    while cola:
+        lote = cola[:LOTE_FILAS]
+        pasada = False
+        try:
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                await conn.execute(sql, *map(list, zip(*lote, strict=True)))
+                pasada = True
+        except ServiceOwnershipLost:
+            raise
+        except Exception:
+            if not pasada or reintenta_ambiguo:
+                raise
+            LOGGER.exception("orderflow_commit_ambiguo filas=%d: no se reintenta (podria duplicar)", len(lote))
+        del cola[:len(lote)]
 
 
 async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | None, inicio: float) -> int:
@@ -758,8 +882,32 @@ async def escritor(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almace
                    salud: dict[str, Any]) -> None:
     while True:
         await asyncio.sleep(1.0)
-        await vuelca(pool, own, alm, time.time(), inicio)
-        salud["escrito"] = time.time()
+        if await vuelca(pool, own, alm, time.time(), inicio):
+            salud["escrito"] = time.time()
+
+
+def _salir(codigo: int) -> None:
+    os._exit(codigo)
+
+
+def guardian(salud: dict[str, Any], fin: threading.Event) -> None:
+    """El perro guardian, en un HILO (si el bucle de asyncio se cuelga, un vigilante dentro de el se cuelga con el):
+    sin una escritura confirmada en VIVO_S, el proceso sale con SALIDA_VIGIA y systemd (Restart=on-failure) lo
+    rearranca; y un apagado que pasa de su presupuesto acaba con os._exit. El 2026-12-04 la unidad siguio «running»
+    16 h 30 min sin escribir una fila."""
+    while not fin.wait(VIGILA_CADA_S):
+        ahora = time.time()
+        parando = salud.get("parando")
+        presupuesto = APAGA_TAREAS_S + APAGA_VUELCA_S + APAGA_POOL_S + APAGA_CERROJO_S + 2 * VIGILA_CADA_S
+        if parando is not None and ahora - parando > presupuesto:
+            LOGGER.critical("orderflow_guardian el apagado pasa de %.0f s: sale sin esperar", presupuesto)
+            _salir(1)
+            return
+        if parando is None and ahora - salud["escrito"] > VIVO_S:
+            LOGGER.critical("orderflow_guardian sin escribir en la base desde hace %.0f s: sale con %d",
+                            ahora - salud["escrito"], SALIDA_VIGIA)
+            _salir(SALIDA_VIGIA)
+            return
 
 
 def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
@@ -770,7 +918,8 @@ def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]
         f"venues={len(MERCADOS) - len(abajo)}/{len(MERCADOS)}"
         f"{' abajo=' + ','.join(abajo) if abajo else ''} escritor={'parado' if viejo else 'ok'} "
         f"minutos_abiertos={len(alm.minutos)} cinta_pendiente={len(alm.cinta)} duplicadas={alm.duplicadas} "
-        f"descartadas={alm.descartadas} perdidas_cinta={alm.perdidas_cinta} "
+        f"descartadas={alm.descartadas} perdidas_cinta={alm.perdidas_cinta} perdidas_grandes={alm.perdidas_grandes} "
+        f"perdidos_minutos={alm.perdidos_minutos} "
         f"caidas={sum(salud['caidas'].values())} mal_formados={sum(salud['mal_formados'].values())}"
     )
     return status, detail[:500]
@@ -781,7 +930,7 @@ async def latido(pool: asyncpg.Pool, own: ServiceOwnership, alm: Almacen, salud:
         await asyncio.sleep(20)
         try:
             status, detail = estado(alm, salud, time.time())
-            async with pool.acquire() as conn:
+            async with _conexion(pool) as conn:
                 await heartbeat_owned(conn, own, SERVICIO, status=status, detail=detail)
         except ServiceOwnershipLost:
             raise
@@ -926,10 +1075,12 @@ async def run() -> None:
                     {k: str(v) for k, v in pasos.items()}, {k: str(v) for k, v in config["grandes_usd"].items()},
                     declarados)
     except BaseException:
-        await pool.close()
-        await own.close()
+        await _cierra(pool, own)
         raise
-    salud: dict[str, Any] = {"ultimo": {}, "caidas": defaultdict(int), "mal_formados": defaultdict(int)}
+    salud: dict[str, Any] = {"ultimo": {}, "caidas": defaultdict(int), "mal_formados": defaultdict(int),
+                             "escrito": inicio}
+    fin = threading.Event()
+    threading.Thread(target=guardian, args=(salud, fin), name="orderflow-guardian", daemon=True).start()
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -943,23 +1094,51 @@ async def run() -> None:
     ]
     try:
         await wait_for_stop_or_lock_loss(stop, lock_monitor, critical_tasks=tuple(tareas))
+        LOGGER.info("orderflow_parada por senal")
+    except BaseException:
+        # Por que se para, ANTES de limpiar: el 2026-12-04 run() entro en su finally (cerrojo perdido o una tarea
+        # critica caida) y la causa nunca llego al journal porque el finally se colgo en Pool.close().
+        LOGGER.exception("orderflow_parada")
+        raise
     finally:
         # El instante en que se deja de escuchar, ANTES de cancelar nada: la cobertura acaba aqui.
-        parando = time.time()
-        for venue in alm.coberturas:
-            alm.cierra(venue, parando)
-        for tarea in tareas:
-            tarea.cancel()
-        lock_monitor.cancel()
-        await asyncio.gather(*tareas, lock_monitor, return_exceptions=True)
+        parando = salud["parando"] = time.time()
         try:
+            for venue in alm.coberturas:
+                alm.cierra(venue, parando)
+            for tarea in tareas:
+                tarea.cancel()
+            lock_monitor.cancel()
+            await _acota(asyncio.gather(*tareas, lock_monitor, return_exceptions=True), APAGA_TAREAS_S, "tareas")
             # Los minutos CERRADOS se escriben con su cobertura final; el que estaba en curso se pierde y lo
             # declara el proximo arranque. Escribirlo seria publicar media muestra como si fuera el minuto.
-            await vuelca(pool, own, alm, parando, inicio, apagando=True)
-        except Exception:
-            LOGGER.exception("orderflow_drain_failed")
-        await pool.close()
-        await own.close()
+            await _acota(vuelca(pool, own, alm, parando, inicio, apagando=True), APAGA_VUELCA_S, "vuelca")
+            await _cierra(pool, own)
+        finally:
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                loop.remove_signal_handler(sig)
+            fin.set()
+
+
+async def _acota(aw: Any, segundos: float, que: str) -> bool:
+    try:
+        await asyncio.wait_for(aw, segundos)
+        return True
+    except TimeoutError:
+        LOGGER.error("orderflow_apagado %s no acabo en %.1f s", que, segundos)
+    except Exception:
+        LOGGER.exception("orderflow_apagado %s fallo", que)
+    return False
+
+
+async def _cierra(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
+    """Pool.close() espera a cada conexion prestada sin limite (17:20:38: «Pool.close() is taking over 60 seconds» y
+    16 h 30 min callado): se le da APAGA_POOL_S y despues se terminan; igual la del cerrojo."""
+    if not await _acota(pool.close(), APAGA_POOL_S, "pool"):
+        pool.terminate()
+    if not await _acota(own.close(), APAGA_CERROJO_S, "cerrojo"):
+        with contextlib.suppress(Exception):
+            own.connection.terminate()
 
 
 if __name__ == "__main__":
