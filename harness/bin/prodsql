@@ -1,6 +1,9 @@
 #!/bin/sh
-# prodsql "<SQL>"  ->  SELECT en 140, sesion de SOLO LECTURA. La contrasena no viaja
-# por la linea de comandos: sale del coinalyze.env del propio 140, dentro de 140.
+# prodsql "<SQL>"  ->  SELECT en 140 con el rol coinalyze_ro, que NO PUEDE escribir (F1 X2).
+# La frontera es el privilegio: el rol solo tiene SELECT (sql/schema.sql, bloque final) y entra por el socket con
+# `peer` como el usuario del sistema coinalyze_ro (`runuser`). Sin clave, sin el fichero de entorno de la aplicacion
+# y SIN camino de vuelta al rol dueno: si el usuario o el rol faltan, o no tiene permiso, sale con error y lo dice.
+# `default_transaction_read_only` sigue en PGOPTIONS como segundo cinturon, no como frontera.
 set -eu
 # El env, por _entorno: desde la copia de root de 143 no carga uno que otro usuario puede cambiar (V45 N3).
 . "$(dirname "$(readlink -f "$0")")/_entorno"
@@ -11,13 +14,13 @@ case "$q" in
   *) echo "prodsql solo acepta consultas. Para escribir esta el espejo." >&2; exit 3 ;;
 esac
 enc=$(printf '%s' "$q" | base64 | tr -d '\n')
+RO=coinalyze_ro
 payload=$(cat <<PAYLOAD
-if [ -r /etc/coinalyze/coinalyze.env ]; then set -a; . /etc/coinalyze/coinalyze.env; set +a; fi
-export PGHOST=\${PG_HOST:-127.0.0.1} PGPORT=\${PG_PORT:-5432}
-export PGUSER=${PROD_PG_USER} PGDATABASE=${PROD_PG_DB}
-[ -n "\${PG_PASSWORD:-}" ] && export PGPASSWORD="\$PG_PASSWORD"
+command -v runuser >/dev/null 2>&1 || { echo "prodsql: falta el comando runuser en 140" >&2; exit 7; }
+id -u $RO >/dev/null 2>&1 || { echo "prodsql: falta el usuario del sistema $RO en 140: useradd de deploy/140/roles.sql" >&2; exit 7; }
+unset PGHOST PGHOSTADDR PGPORT PGUSER PGDATABASE PGPASSWORD PGPASSFILE PGSERVICE PGSERVICEFILE
 export PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=60000 -c timezone=UTC'
-printf %s '$enc' | base64 -d | psql -X -A -F'|' -t -v ON_ERROR_STOP=1 -q -f -
+printf %s '$enc' | base64 -d | runuser -u $RO -- psql -X -U $RO -d '${PROD_PG_DB}' -A -F'|' -t -v ON_ERROR_STOP=1 -q -f -
 PAYLOAD
 )
 penc=$(printf '%s' "$payload" | base64 | tr -d '\n')
@@ -66,9 +69,22 @@ salida=$(ssh -n -o BatchMode=yes -o ConnectTimeout=8 \
 
 printf '%s\n' "$salida" | "$(dirname "$(readlink -f "$0")")/_corta"
 
+# QUE FALTA, dicho (P19): el paso del dueno sin hacer o el despliegue que da los GRANT aun sin llegar no se tapan
+# volviendo al rol dueno; se nombran.
+pista() {
+  if grep -q "role \"$RO\" does not exist" "$err"; then
+    echo "prodsql: falta el rol $RO en la base de 140: deploy/140/roles.sql (lo pega el dueno)" >&2
+  elif grep -q 'permission denied for' "$err"; then
+    echo "prodsql: $RO no tiene ese permiso: los GRANT de sql/schema.sql (bloque final) llegan al desplegar" >&2
+  elif grep -q 'authentication failed' "$err"; then
+    echo "prodsql: $RO no entra por peer: el socket de 140 y pg_hba.conf" >&2
+  fi
+}
+
 # 1 · el rc del transporte y del SQL (ssh caido, clave mala, psql con ON_ERROR_STOP=1)
 if [ "$rc" != "0" ]; then
   cat "$err" >&2
+  pista
   exit "$rc"
 fi
 
@@ -78,6 +94,7 @@ fi
 # el dato de negocio nunca pasa por aqui. rc=5 lo distingue de un fallo de transporte.
 if grep -q 'ERROR:' "$err"; then
   cat "$err" >&2
+  pista
   exit 5
 fi
 exit 0
