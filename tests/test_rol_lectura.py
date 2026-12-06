@@ -211,7 +211,7 @@ def test_f_prodsql_entra_como_coinalyze_ro(tmp_path):
     assert r.returncode == 0 and r.stdout.strip() == "1", (r.returncode, r.stderr)
     assert (tmp_path / "runuser.args").read_text().splitlines()[:2] == ["-u", "coinalyze_ro"]
     a = (tmp_path / "psql.args").read_text().splitlines()
-    assert ["-U", "coinalyze_ro"] == a[a.index("-U"):a.index("-U") + 2], a
+    assert a[a.index("-U"):a.index("-U") + 2] == ["-U", "coinalyze_ro"], a
     assert a[-1] == "PGUSER= PGPASSWORD= PGHOST=", a[-1]
     assert (tmp_path / "psql.sql").read_text() == "SELECT 1"
 
