@@ -25,8 +25,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
 # El schema.sql de main (b460c4c) sale del de la rama: sin el bloque de ESTRUCTURA R2 y con la lista vieja. La CI
 # clona con profundidad 1 (sin b460c4c): donde el objeto existe, test_main_es_b460c4c comprueba que son los mismos bytes.
+# Tambien sin el bloque final del rol de lectura (F1 X2), posterior a b460c4c.
 MAIN_SQL = re.sub(r"-- ESTRUCTURA R2 >>>.*?-- <<< ESTRUCTURA R2\n", "", SCHEMA_SQL, flags=re.S).replace(
     "'validacion', 'vigia', 'estructura')),", "'validacion', 'vigia')),")
+MAIN_SQL = re.sub(r"\n\n-- ROL LECTURA >>>.*?-- <<< ROL LECTURA\n", "", MAIN_SQL, flags=re.S)
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual

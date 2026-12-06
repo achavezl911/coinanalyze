@@ -3642,3 +3642,61 @@ END
 $$;
 
 COMMIT;
+
+
+-- ROL LECTURA >>>
+-- =========================================================================================
+-- F1 X2 · EL ROL DE LECTURA DEL ARNES (coinalyze_ro). Bloque ADITIVO e idempotente; va el ULTIMO del fichero para ver
+-- todas las tablas. La frontera es el privilegio, no `default_transaction_read_only` (un SET la quita): el rol lee y
+-- nada mas. Lo crea el dueno en 140 (deploy/140/roles.sql); SOLO si existe, como la guarda de "coinalyze-ai" de
+-- arriba: en la CI y en una base nueva no hace nada.
+--   · SELECT tabla a tabla (padres, hojas, vistas) del esquema MENOS la lista privada: los checks leen hojas
+--     directamente (K01b), no basta el padre. Solo donde falta: aplicarlo otra vez no toca el catalogo.
+--   · La LISTA PRIVADA vive aqui y solo aqui (P5): de esas tablas el rol lee las columnas que cita algun check
+--     (K117-bot.py:147,209,217-218,261) mas la de tiempo. `count(*)` funciona; `detalle`, `pnl_usd`, precios y
+--     cantidades no. Cambiar la lista = cambiar este jsonb; la columna que sale se revoca en el siguiente despliegue.
+--   · ALTER DEFAULT PRIVILEGES: las particiones que la aplicacion crea en marcha (las crea el mismo rol que aplica
+--     este fichero, PG_USER de deploy-coinalyze) nacen legibles.
+-- `coinalyze.rol_lectura` solo lo cambian las pruebas (tests/test_rol_lectura.py), para no pisar un rol de todo el
+-- cluster; el despliegue no lo pone.
+-- =========================================================================================
+DO $$
+DECLARE
+    rol text := coalesce(nullif(current_setting('coinalyze.rol_lectura', true), ''), 'coinalyze_ro');
+    esquema text := current_schema();
+    privada jsonb := '{
+        "bot_evento":     ["ts", "tipo", "symbol", "minuto", "lado", "clase"],
+        "bot_llamada":    ["ts", "coste_usd", "tope_usd"],
+        "bot_operacion":  ["ts"],
+        "bot_evaluacion": ["ts"],
+        "bot_crudo":      ["ts"]
+    }';
+    t record;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = rol) THEN
+        RETURN;
+    END IF;
+    IF NOT has_schema_privilege(rol, esquema, 'USAGE') THEN
+        EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', esquema, rol);
+    END IF;
+    FOR t IN SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = esquema AND c.relkind IN ('r', 'p', 'v', 'm', 'f') AND NOT privada ? c.relname
+               AND NOT has_table_privilege(rol, c.oid, 'SELECT') LOOP
+        EXECUTE format('GRANT SELECT ON %I.%I TO %I', esquema, t.relname, rol);
+    END LOOP;
+    -- Privada: si lo legible no es EXACTAMENTE la lista, REVOKE (se lleva tambien las columnas) y GRANT de la lista.
+    FOR t IN SELECT c.oid, c.relname, ARRAY(SELECT jsonb_array_elements_text(privada -> c.relname)) AS lista
+             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = esquema AND privada ? c.relname LOOP
+        IF has_table_privilege(rol, t.oid, 'SELECT') OR EXISTS (
+               SELECT 1 FROM pg_attribute a WHERE a.attrelid = t.oid AND a.attnum > 0 AND NOT a.attisdropped
+                  AND has_column_privilege(rol, t.oid, a.attnum, 'SELECT') <> (a.attname = ANY (t.lista))) THEN
+            EXECUTE format('REVOKE SELECT ON %I.%I FROM %I', esquema, t.relname, rol);
+            EXECUTE format('GRANT SELECT (%s) ON %I.%I TO %I',
+                           (SELECT string_agg(quote_ident(x), ', ') FROM unnest(t.lista) x), esquema, t.relname, rol);
+        END IF;
+    END LOOP;
+    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON TABLES TO %I', esquema, rol);
+END
+$$;
+-- <<< ROL LECTURA
