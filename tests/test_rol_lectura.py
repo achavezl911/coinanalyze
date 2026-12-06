@@ -50,13 +50,20 @@ def banco():
         pytest.skip("TEST_DATABASE_URL is not configured")
     suf = uuid.uuid4().hex[:10]
     ro, du, base = f"ro_{suf}", f"du_{suf}", f"rol_lectura_{suf}"
+    # Solo se borra lo que se creo: en PostgreSQL 16+ DROP ROLE IF EXISTS pide CREATEROLE aunque el rol no exista,
+    # y donde no se pueden crear roles (la CI) el borrado incondicional convertia el skip en ERROR at setup.
+    roles: list[str] = []
+    bases: list[str] = []
 
     async def crea() -> str | None:
         adm = await asyncpg.connect(dsn)
         try:
             await adm.execute(f"CREATE ROLE {du} NOLOGIN NOSUPERUSER")
+            roles.append(du)
             await adm.execute(f"CREATE ROLE {ro} NOLOGIN NOSUPERUSER")
+            roles.append(ro)
             await adm.execute(f"CREATE DATABASE {base} OWNER {du} TEMPLATE template0")
+            bases.append(base)
         except asyncpg.InsufficientPrivilegeError as e:
             return f"el rol de las pruebas no puede crear roles ni bases: {e}"
         finally:
@@ -71,11 +78,14 @@ def banco():
         return None
 
     async def borra() -> None:
+        if not roles and not bases:
+            return
         adm = await asyncpg.connect(dsn)
         try:
-            await adm.execute(f"DROP DATABASE IF EXISTS {base} WITH (FORCE)")
-            await adm.execute(f"DROP ROLE IF EXISTS {ro}")
-            await adm.execute(f"DROP ROLE IF EXISTS {du}")
+            for b in bases:
+                await adm.execute(f"DROP DATABASE IF EXISTS {b} WITH (FORCE)")
+            for r in reversed(roles):
+                await adm.execute(f"DROP ROLE IF EXISTS {r}")
         finally:
             await adm.close()
 
