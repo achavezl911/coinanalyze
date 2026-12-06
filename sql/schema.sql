@@ -3644,6 +3644,7 @@ $$;
 COMMIT;
 
 
+-- ROL LECTURA >>>
 -- =========================================================================================
 -- F1 X2 · EL ROL DE LECTURA DEL ARNES (coinalyze_ro). Bloque ADITIVO e idempotente; va el ULTIMO del fichero para ver
 -- todas las tablas. La frontera es el privilegio, no `default_transaction_read_only` (un SET la quita): el rol lee y
@@ -3698,3 +3699,4 @@ BEGIN
     EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON TABLES TO %I', esquema, rol);
 END
 $$;
+-- <<< ROL LECTURA

@@ -26,7 +26,7 @@ fila=$("$PRODSQL" "SELECT current_user, r.rolsuper, r.rolcreaterole, r.rolcreate
   (SELECT count(*) FROM pg_class c WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f')
      AND c.relnamespace NOT IN ('pg_catalog'::regnamespace, 'information_schema'::regnamespace)
      AND has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')),
-  (SELECT count(*) FROM pg_class c WHERE c.relkind = 'S' AND has_sequence_privilege(c.oid, 'UPDATE')),
+  (SELECT count(*) FROM pg_class c WHERE CASE WHEN c.relkind = 'S' THEN has_sequence_privilege(c.oid, 'UPDATE') END),
   has_schema_privilege('public', 'CREATE'),
   has_column_privilege('bot_evento', 'detalle', 'SELECT')
   FROM pg_roles r WHERE r.rolname = current_user" 2>"$err")
