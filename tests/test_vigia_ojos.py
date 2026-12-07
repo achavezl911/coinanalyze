@@ -7,6 +7,7 @@ nada de lo que el vigia escribe; (d) healthz informa del latido del vigia y no c
 
 from __future__ import annotations
 
+import inspect
 import json
 import pathlib
 import subprocess
@@ -23,6 +24,15 @@ AHORA = datetime(2026, 12, 7, 6, 2, tzinfo=UTC)
 DEGRADADO = json.loads((pathlib.Path(__file__).parent / "fixtures" / "healthz_degradado_20261204.json").read_text())["h"]
 TOPE_SCALP = 536870912  # MemoryMax de coinalyze-scalp en 140: 512M
 VIVO = {"ActiveState": "active", "SubState": "running", "Result": "success"}
+# Los helpers aguantan el vigia de main (sin ojos): asi las pruebas caen alli por el sintoma (no avisa, no dice sin juzgar),
+# no por un nombre que falta.
+UNIDADES = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily", "coinalyze-libro",
+            "coinalyze-orderflow", "coinalyze-bot", "postgresql@17-main", "nginx")
+SIN_TOKEN = getattr(vigia, "SIN_TOKEN", "sin API_INTERNAL_TOKEN")
+
+
+def _ojos_kw(f, **kw) -> dict:
+    return {k: v for k, v in kw.items() if k in inspect.signature(f).parameters}
 
 
 def show(activa: str = "active", sub: str = "running", result: str = "success", n: int = 0, actual: str = "73400320",
@@ -35,7 +45,7 @@ def show(activa: str = "active", sub: str = "running", result: str = "success", 
 def sano() -> dict:
     """Unos ojos que lo ven todo bien (la forma de lee_ojos)."""
     return {"api": True, "healthz": {"status": "ok"}, "causa_api": None,
-            "unidades": {u: dict(ln.split("=", 1) for ln in show().splitlines()) for u in vigia.UNIDADES},
+            "unidades": {u: dict(ln.split("=", 1) for ln in show().splitlines()) for u in UNIDADES},
             "host": {"MemTotal": 8388608, "MemAvailable": 7549747, "SwapTotal": 1048576, "SwapFree": 838861},
             "despliegue": {"ts": "2026-12-06T10:00:00Z", "resultado": "ok"}, "causa_despliegue": None}
 
@@ -44,10 +54,10 @@ def juzga(pasadas: list[tuple[datetime, dict]]) -> tuple[dict, dict]:
     """-> (problemas, sin_leer) de la ultima de una serie de pasadas, con la memoria encadenada como en pasada()."""
     m = None
     for ahora, o in pasadas:
-        m = vigia.recuerda(ahora, o, m)
+        m = vigia.recuerda(ahora, o, m) if hasattr(vigia, "recuerda") else None
     ahora, o = pasadas[-1]
-    return (vigia.problemas(ahora, VIVO, None, None, ahora, True, True, None, ojos=o, memoria=m),
-            vigia.sin_leer(10**12, None, ahora, False, False, o))
+    return (vigia.problemas(ahora, VIVO, None, None, ahora, True, True, None, **_ojos_kw(vigia.problemas, ojos=o, memoria=m)),
+            vigia.sin_leer(10**12, None, ahora, False, False, **_ojos_kw(vigia.sin_leer, ojos=o)))
 
 
 def con(o: dict, **cambios) -> dict:
@@ -67,7 +77,7 @@ def test_a_healthz():
     assert "healthz" in p and "scalp" in p["healthz"] and "16 min" in p["healthz"]
     p, _ = juzga([(AHORA, mal), (AHORA + timedelta(minutes=15), mal)])
     assert "healthz" not in p  # «mas de» 15 min
-    p, s = juzga([(AHORA, con(sano(), api=None, healthz=None, causa_api=vigia.SIN_TOKEN))])
+    p, s = juzga([(AHORA, con(sano(), api=None, healthz=None, causa_api=SIN_TOKEN))])
     assert "healthz" not in p and "healthz" in s
 
 
@@ -77,7 +87,7 @@ def test_a_api():
     assert "api" in p and "2 pasadas" in p["api"]
     p, _ = juzga([(AHORA, caida)])
     assert "api" not in p
-    p, s = juzga([(AHORA, con(sano(), api=None, healthz=None, causa_api=vigia.SIN_TOKEN))])
+    p, s = juzga([(AHORA, con(sano(), api=None, healthz=None, causa_api=SIN_TOKEN))])
     assert "api" not in p and "api" in s
 
 
@@ -98,7 +108,8 @@ def test_a_unidad_del_bot_dice_lo_mismo_que_hoy():
     caido = {"ActiveState": "failed", "SubState": "failed", "Result": "exit-code"}
     o = unidad(sano(), "coinalyze-bot", ActiveState="failed")
     hoy = vigia.problemas(AHORA, caido, "exit-code", None, AHORA, True, True, None)
-    p = vigia.problemas(AHORA, caido, "exit-code", None, AHORA, True, True, None, ojos=o, memoria=vigia.recuerda(AHORA, o, None))
+    p = vigia.problemas(AHORA, caido, "exit-code", None, AHORA, True, True, None,
+                        **_ojos_kw(vigia.problemas, ojos=o, memoria=vigia.recuerda(AHORA, o, None) if hasattr(vigia, "recuerda") else None))
     assert p["unidad"] == hoy["unidad"] and "unidad:coinalyze-bot" not in p
 
 
@@ -181,15 +192,15 @@ class Banco:
         self.tmp, self.enviados, self.escrito, self.cabeceras = tmp, [], [], []
         self.reloj = {"ahora": AHORA}
         self.healthz: dict | Exception = {"status": "ok"}
-        self.systemd: dict[str, str] = {u: show() for u in vigia.UNIDADES}
+        self.systemd: dict[str, str] = {u: show() for u in UNIDADES}
         self.base: Exception | None = None
         self.entorno = {"TELEGRAM_BOT_TOKEN": "1:p", "TELEGRAM_CHAT_ID": "-1", "BOT_INFORMES": str(tmp),
                         "API_INTERNAL_TOKEN": "tok-de-prueba"} if entorno is None else entorno
         self.meminfo(8388608, 7549747, 1048576, 838861)
         self.despliegue({"ts": "2026-12-06T10:00:00Z", "candidato": "a" * 40, "anterior": "b" * 40, "resultado": "ok",
                          "motivo": "", "tolerados": []})
-        monkeypatch.setattr(vigia, "MEMINFO", tmp / "meminfo")
-        monkeypatch.setattr(vigia, "DESPLIEGUE", tmp / "ultimo-despliegue.json")
+        monkeypatch.setattr(vigia, "MEMINFO", tmp / "meminfo", raising=False)
+        monkeypatch.setattr(vigia, "DESPLIEGUE", tmp / "ultimo-despliegue.json", raising=False)
         monkeypatch.setattr(vigia.subprocess, "run", self.run)
 
     def run(self, argv, **_k):
@@ -225,7 +236,7 @@ class Banco:
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(self.responde)) as http:
             return await vigia.pasada(self.entorno, http, VIVO, conecta, self.tmp / "estado.json", self.reloj["ahora"],
-                                      disco_libre=10**12, orderflow=True, ojos=True)
+                                      disco_libre=10**12, orderflow=True, **_ojos_kw(vigia.pasada, ojos=True))
 
     def alertas(self) -> list[str]:
         return [t for t in self.enviados if "resuelto" not in t.lower()]
@@ -311,6 +322,7 @@ async def test_b_sano_no_avisa(tmp_path, monkeypatch):
     for t in (0, 5):
         p = await b.pasada(t)
     assert not b.enviados and p["problemas"] == {} and not [k for k in p["sin_juzgar"] if k in ("api", "healthz")]
+    assert vigia.UNIDADES == UNIDADES and not [k for k in p["sin_juzgar"] if k.split(":")[0] in ("unidad", "reinicios", "memoria")]
 
 
 # (c) ----------------------------------------------------------------------------------------------------------------
@@ -382,7 +394,7 @@ class _Pool:
         return self.c
 
 
-@pytest.mark.parametrize("lag,estado", [(60.0, "ok"), (api.VIGIA_MAX_AGE_S, "ok"), (api.VIGIA_MAX_AGE_S + 1, "stale"),
+@pytest.mark.parametrize("lag,estado", [(60.0, "ok"), (900.0, "ok"), (901.0, "stale"),
                                         (None, "ausente"), (asyncpg.InsufficientPrivilegeError("permission denied"), "sin_leer")])
 async def test_d_healthz_informa_del_vigia_sin_cambiar_su_status(monkeypatch, lag, estado):
     async def nada(*_a, **_k):
