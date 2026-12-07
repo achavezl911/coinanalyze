@@ -274,6 +274,24 @@ def ahora_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+PUBLICOS = ("symbol", "cantidad", "entrada", "marca", "liquidacion", "stop", "objetivo", "apalancamiento", "pnl_abierto")
+
+
+def posiciones_publicas(lista: list | None, leida: str | None, clave: bool) -> dict:
+    """Las posiciones ABIERTAS que el bot publica en bot_estado (legible por el rol de lectura, F1 X2): la ultima lista
+    BUENA de position/list con la hora de su lectura, que envejece si las siguientes fallan. Solo estos campos: ni
+    cartera, ni margen, ni ids, ni la clave; el historial y el PnL realizado siguen en las tablas privadas."""
+    if not clave:
+        return {"leida": None, "lista": [], "motivo": "sin clave de Bybit"}
+    out = []
+    for p in lista or []:
+        a = p.get("actualizada")
+        out.append({k: p.get(k) for k in PUBLICOS} | {
+            "lado": "largo" if p.get("lado") == 1 else "corto",
+            "actualizada": datetime.fromtimestamp(a / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if a else None})
+    return {"leida": leida if lista is not None else None, "lista": out}
+
+
 def semana_iso(t: datetime) -> str:
     a, s, _ = t.isocalendar()
     return f"{a}-W{s:02d}"
@@ -368,6 +386,7 @@ class Bot:
         self.vigia_retraso: dict = {}  # activo -> clave del retraso en curso (B2); avisados_vigia: las entregadas
         self.avisados_vigia: set = set()
         self.bybit_ultima = None  # la ultima lista buena de position/list: la seguridad sigue con ella si falla (B4)
+        self.bybit_leida = None  # cuando se leyo: va con la lista publicada (posiciones_publicas) para que se vea si envejece
         self.clave_buena = None  # cuando se leyo bien query-api por ultima vez; clave_sin_verificar: de cual se aviso (B4)
         self.clave_sin_verificar = None
         self.suspensas: set = set()  # claves en suspenso por una excepcion de la identidad (nada pagado sobre ellas)
@@ -576,6 +595,7 @@ class Bot:
             else:
                 self.estado.pop(k, None)
         self.estado["cargado"] = self.cargado
+        self.estado["posiciones"] = posiciones_publicas(self.bybit_ultima, self.bybit_leida, self.bybit is not None)
         # lo que ya no se ensena (resuelto o caducado hace mas de una hora) sale del estado: con una operacion por id
         # (evalua <id>, escala <id>) crecia sin fin (remate 5)
         ahora = datetime.now(UTC)
@@ -825,7 +845,7 @@ class Bot:
             self.anota("BYBIT", f"position/list ilegible: {type(e).__name__} {str(e)[:120]}", "position/list")
             return await self.seguridad_ultima()
         self.bien("position/list")
-        self.bybit_ultima = lista
+        self.bybit_ultima, self.bybit_leida = lista, ahora_iso()
         # 1 LA SEGURIDAD PRIMERO (remate 7, I3/I8): los avisos de sin stop, stop y liquidacion, sobre la lectura CRUDA y en su
         # propio try: no dependen de la identidad ni de sus excepciones
         disparados: list = []

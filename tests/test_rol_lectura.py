@@ -9,6 +9,7 @@ usuarios del sistema. Base y roles se borran al acabar.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import subprocess
 import urllib.parse
@@ -172,6 +173,19 @@ def test_e_sin_el_rol_el_bloque_no_hace_nada(banco):
     despues = _volcado(banco)
     assert despues == antes
     assert not any(fantasma in ln for ln in despues)
+
+
+def test_e2_las_posiciones_abiertas_si_y_bot_crudo_no(banco):
+    """(e2) BOT, posiciones (2026-12-07): el rol lee estado->'posiciones' de bot_estado (lo que publica el bot) y sigue
+    sin leer bot_crudo.detalle. Datos de mentira."""
+    p = '{"leida": "2026-12-07T00:00:05Z", "lista": [{"symbol": "BTCUSDT", "lado": "largo", "stop": 98000.0}]}'
+    _corre(_como(banco, banco["du"], "INSERT INTO bot_crudo (tipo, symbol, detalle) VALUES ('posicion', 'BTCUSDT', '{}')",
+                 f"""INSERT INTO bot_estado VALUES ('bot', now(), jsonb_build_object('posiciones', '{p}'::jsonb))
+                     ON CONFLICT (clave) DO UPDATE SET estado = excluded.estado RETURNING 1"""))
+    r = _corre(_como(banco, banco["ro"], "SELECT estado->'posiciones' FROM bot_estado WHERE clave = 'bot'"))
+    assert json.loads(r[0][0]) == json.loads(p)
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        _corre(_como(banco, banco["ro"], "SELECT detalle FROM bot_crudo LIMIT 1"))
 
 
 # ---- (f) prodsql: dobles, sin 140 ----------------------------------------------------------------------------------

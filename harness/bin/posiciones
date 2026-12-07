@@ -1,0 +1,58 @@
+#!/bin/sh
+# posiciones  ->  las posiciones ABIERTAS que el bot de 140 publica en bot_estado (clave 'bot', estado->'posiciones'),
+# leidas por prodsql con el rol de lectura. Una linea por posicion, con la distancia al SL y al TP desde la marca y la
+# edad de la lectura de Bybit (contra el now() de la base de 140, no contra el reloj de 143).
+# rc 0: lectura de 5 min o menos.  1: vieja.  2: el bot no tiene clave de Bybit.  3: no se puede leer o no se entiende.
+# Nunca calla: todo rc distinto de 0 dice por que en stderr.
+set -u
+d=$(dirname "$(readlink -f "$0")")
+out=$("$d/prodsql" "SELECT jsonb_build_object('ahora', now(), 'p', estado->'posiciones') FROM bot_estado WHERE clave = 'bot'")
+rc=$?
+if [ "$rc" != 0 ]; then
+  echo "posiciones: no se puede leer bot_estado por prodsql (rc=$rc)" >&2
+  exit 3
+fi
+py=$(cat <<'PY'
+import json, sys
+from datetime import datetime
+TOPE = 300
+
+
+def sale(rc, txt):
+    print("posiciones: " + txt, file=sys.stderr)
+    sys.exit(rc)
+
+
+def dist(x, marca):
+    return "-" if x is None or not marca else f"{x:g} ({(x - marca) / marca * 100:+.2f} %)"
+
+
+filas = [ln for ln in sys.stdin.read().splitlines() if ln.strip()]
+if len(filas) != 1:
+    sale(3, f"bot_estado sin la fila del bot ({len(filas)} filas)")
+try:
+    o = json.loads(filas[0])
+    ahora, p = datetime.fromisoformat(o['ahora']), o['p']
+    if p is None:
+        sale(3, "el bot no publica posiciones (un bot anterior a este cambio?)")
+    if p.get('motivo'):
+        sale(2, f"sin lectura: {p['motivo']}")
+    if not p.get('leida'):
+        sale(3, "el bot aun no tiene una lectura buena de position/list")
+    edad = int((ahora - datetime.fromisoformat(p['leida'].replace("Z", "+00:00"))).total_seconds())
+    lineas = []
+    for x in p['lista']:
+        m = x.get('marca')
+        lineas.append(f"{x['symbol']} {x['lado']} {x['cantidad']:g} x{x.get('apalancamiento') or 0:g}"
+                      f" · entrada {x.get('entrada')} · marca {m} · SL {dist(x.get('stop'), m)}"
+                      f" · TP {dist(x.get('objetivo'), m)} · liq {x.get('liquidacion') or '-'}"
+                      f" · pnl abierto {x.get('pnl_abierto')} · actualizada {x.get('actualizada')}")
+except (ValueError, KeyError, TypeError, AttributeError) as e:
+    sale(3, f"lo publicado no se entiende: {type(e).__name__} {str(e)[:120]}")
+print(f"leida {p['leida']} · hace {edad} s · {len(lineas)} abierta(s)")
+print("\n".join(lineas) if lineas else "sin posiciones abiertas")
+if edad > TOPE:
+    sale(1, f"lectura VIEJA: {edad} s (tope {TOPE} s); el bot no lee position/list o no late")
+PY
+)
+printf '%s' "$out" | python3 -I -c "$py"
