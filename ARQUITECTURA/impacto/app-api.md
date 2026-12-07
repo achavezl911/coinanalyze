@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-121 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+122 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
@@ -14,7 +14,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 2770 | 25 | **0** | 0 | **25** |
 | [`_orderflow`](#-orderflow) | 3907 | 15 | **0** | 0 | **15** |
 | [`_asienta_resultados`](#-asienta-resultados) | 158 | 0 | **0** | 14 ↑ | **0** |
-| [`health`](#health) | 4189 | 1 | **0** | 14 ↑ | **1** |
+| [`health`](#health) | 4207 | 1 | **0** | 14 ↑ | **1** |
+| [`latido_vigia`](#latido-vigia) | 4192 | 1 | **0** | 14 ↑ | **1** |
 | [`lifespan`](#lifespan) | 174 | 0 | **0** | 14 ↑ | **0** |
 | [`historical_interval_value`](#historical-interval-value) | 266 | 7 | **0** | 0 | **7** |
 | [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 296 | 7 | **0** | 0 | **7** |
@@ -49,15 +50,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`desk_state`](#desk-state) | 1665 | 1 | **0** | 0 | **1** |
 | [`divergences_endpoint`](#divergences-endpoint) | 2398 | 1 | **0** | 0 | **1** |
 | [`entradas`](#entradas) | 1501 | 1 | **0** | 0 | **1** |
-| [`espacio`](#espacio) | 4397 | 1 | **0** | 0 | **1** |
+| [`espacio`](#espacio) | 4417 | 1 | **0** | 0 | **1** |
 | [`external_macro_endpoint`](#external-macro-endpoint) | 2388 | 1 | **0** | 0 | **1** |
 | [`flow_spot_vs_perp`](#flow-spot-vs-perp) | 1962 | 1 | **0** | 0 | **1** |
-| [`flujo`](#flujo) | 4390 | 1 | **0** | 0 | **1** |
+| [`flujo`](#flujo) | 4410 | 1 | **0** | 0 | **1** |
 | [`funding_context_endpoint`](#funding-context-endpoint) | 2126 | 1 | **0** | 0 | **1** |
 | [`hypothesis`](#hypothesis) | 1584 | 1 | **0** | 0 | **1** |
-| [`index`](#index) | 4413 | 1 | **0** | 0 | **1** |
+| [`index`](#index) | 4433 | 1 | **0** | 0 | **1** |
 | [`level_breakout_endpoint`](#level-breakout-endpoint) | 2259 | 1 | **0** | 0 | **1** |
-| [`libro`](#libro) | 4405 | 1 | **0** | 0 | **1** |
+| [`libro`](#libro) | 4425 | 1 | **0** | 0 | **1** |
 | [`libro_cobertura`](#libro-cobertura) | 4133 | 1 | **0** | 0 | **1** |
 | [`libro_fotos`](#libro-fotos) | 4102 | 1 | **0** | 0 | **1** |
 | [`libro_honda`](#libro-honda) | 4119 | 1 | **0** | 0 | **1** |
@@ -69,9 +70,9 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`macro_context_endpoint`](#macro-context-endpoint) | 2381 | 1 | **0** | 0 | **1** |
 | [`market_impact_endpoint`](#market-impact-endpoint) | 1568 | 1 | **0** | 0 | **1** |
 | [`market_memory_endpoint`](#market-memory-endpoint) | 2405 | 1 | **0** | 0 | **1** |
-| [`mesa`](#mesa) | 4374 | 1 | **0** | 0 | **1** |
-| [`mesa_decide`](#mesa-decide) | 4318 | 1 | **0** | 0 | **1** |
-| [`mesa_entradas`](#mesa-entradas) | 4357 | 1 | **0** | 0 | **1** |
+| [`mesa`](#mesa) | 4394 | 1 | **0** | 0 | **1** |
+| [`mesa_decide`](#mesa-decide) | 4338 | 1 | **0** | 0 | **1** |
+| [`mesa_entradas`](#mesa-entradas) | 4377 | 1 | **0** | 0 | **1** |
 | [`metric_baselines`](#metric-baselines) | 1792 | 1 | **0** | 0 | **1** |
 | [`ohlcv`](#ohlcv) | 883 | 1 | **0** | 0 | **1** |
 | [`oi`](#oi) | 1233 | 1 | **0** | 0 | **1** |
@@ -87,7 +88,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`orderflow_sesiones`](#orderflow-sesiones) | 4012 | 1 | **0** | 0 | **1** |
 | [`orderflow_tpo`](#orderflow-tpo) | 4029 | 1 | **0** | 0 | **1** |
 | [`orderflow_vwap`](#orderflow-vwap) | 4045 | 1 | **0** | 0 | **1** |
-| [`panel`](#panel) | 4384 | 1 | **0** | 0 | **1** |
+| [`panel`](#panel) | 4404 | 1 | **0** | 0 | **1** |
 | [`passive_flow_endpoint`](#passive-flow-endpoint) | 2359 | 1 | **0** | 0 | **1** |
 | [`positioning`](#positioning) | 1576 | 1 | **0** | 0 | **1** |
 | [`price_barriers_endpoint`](#price-barriers-endpoint) | 2176 | 1 | **0** | 0 | **1** |
@@ -114,8 +115,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`signals_visibility`](#signals-visibility) | 3175 | 1 | **0** | 0 | **1** |
 | [`snapshot`](#snapshot) | 863 | 1 | **0** | 0 | **1** |
 | [`statistical_alerts`](#statistical-alerts) | 2084 | 1 | **0** | 0 | **1** |
-| [`stream`](#stream) | 4309 | 1 | **0** | 0 | **1** |
-| [`stream_generator`](#stream-generator) | 4261 | 1 | **0** | 0 | **1** |
+| [`stream`](#stream) | 4329 | 1 | **0** | 0 | **1** |
+| [`stream_generator`](#stream-generator) | 4281 | 1 | **0** | 0 | **1** |
 | [`structure`](#structure) | 2502 | 1 | **0** | 0 | **1** |
 | [`structure_detail_endpoint`](#structure-detail-endpoint) | 2374 | 1 | **0** | 0 | **1** |
 | [`swing_score_endpoint`](#swing-score-endpoint) | 2345 | 1 | **0** | 0 | **1** |
@@ -493,7 +494,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## health
 
-`app/api.py:4189` · clave completa `app.api.health`
+`app/api.py:4207` · clave completa `app.api.health`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 14** (mas ancha)
 
@@ -553,6 +554,69 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/metrics`](../rutas/metrics.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## latido_vigia
+
+`app/api.py:4192` · clave completa `app.api.latido_vigia`
+
+**Radio exacto: 1 rutas** de 94 · **cota superior: 14** (mas ancha)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/healthz`](../rutas/api-healthz.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 14 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `pipeline_heartbeat` — la escribe `app.db.heartbeat`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+**13 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## lifespan
 
@@ -1424,7 +1488,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## espacio
 
-`app/api.py:4397` · clave completa `app.api.espacio`
+`app/api.py:4417` · clave completa `app.api.espacio`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -1493,7 +1557,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flujo
 
-`app/api.py:4390` · clave completa `app.api.flujo`
+`app/api.py:4410` · clave completa `app.api.flujo`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -1562,7 +1626,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## index
 
-`app/api.py:4413` · clave completa `app.api.index`
+`app/api.py:4433` · clave completa `app.api.index`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -1608,7 +1672,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro
 
-`app/api.py:4405` · clave completa `app.api.libro`
+`app/api.py:4425` · clave completa `app.api.libro`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -1884,7 +1948,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa
 
-`app/api.py:4374` · clave completa `app.api.mesa`
+`app/api.py:4394` · clave completa `app.api.mesa`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -1907,7 +1971,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_decide
 
-`app/api.py:4318` · clave completa `app.api.mesa_decide`
+`app/api.py:4338` · clave completa `app.api.mesa_decide`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -1930,7 +1994,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_entradas
 
-`app/api.py:4357` · clave completa `app.api.mesa_entradas`
+`app/api.py:4377` · clave completa `app.api.mesa_entradas`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -2298,7 +2362,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## panel
 
-`app/api.py:4384` · clave completa `app.api.panel`
+`app/api.py:4404` · clave completa `app.api.panel`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -2919,7 +2983,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream
 
-`app/api.py:4309` · clave completa `app.api.stream`
+`app/api.py:4329` · clave completa `app.api.stream`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
@@ -2942,7 +3006,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream_generator
 
-`app/api.py:4261` · clave completa `app.api.stream_generator`
+`app/api.py:4281` · clave completa `app.api.stream_generator`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 1** (igual al exacto)
 
