@@ -70,3 +70,46 @@ def test_scalable_services_acquire_lifetime_locks_before_websockets() -> None:
 
     assert 'acquire_service_lock(settings, "ingest")' in Path("app/ingest.py").read_text()
     assert 'acquire_service_lock(settings, "daily")' in Path("app/daily_agg.py").read_text()
+
+
+# T4 A (PR 8): deploy/140/unidades.txt es la UNICA lista de lo que deploy-coinalyze instala en systemd de 140.
+def _manifiesto() -> list[tuple[str, str]]:
+    lineas = Path("deploy/140/unidades.txt").read_text(encoding="utf-8").splitlines()
+    return [tuple(x.split()) for x in lineas if x.strip() and not x.startswith("#")]
+
+
+def test_el_manifiesto_cubre_todas_las_unidades_de_140_y_sus_fuentes_existen() -> None:
+    m = _manifiesto()
+    assert all(len(x) == 2 for x in m), m
+    destinos = {d for _, d in m}
+    assert len(destinos) == len(m), "un destino repetido"
+    for src, _ in m:
+        assert Path(src).is_file(), src
+    unidades = {f"coinalyze-{u}.service" for u in ("api", "ingest", "ws", "scalp", "daily", "orderflow", "libro", "bot")}
+    unidades |= {f"coinalyze-{u}.{t}" for u in ("bot-vigia", "recupera", "backup") for t in ("service", "timer")}
+    unidades |= {"coinalyze-backup.service.d/10-current.conf", "postgresql@17-main.service.d/10-restart.conf",
+                 "nginx.service.d/10-restart.conf"}
+    assert destinos == unidades
+    # Lo que no entra, a proposito: el puente (no esta en el repo), las plantillas @ y libretas (de 143).
+    assert not any("ai-bridge" in d or "@." in d or "libretas" in d for d in destinos)
+    # Todo fichero de unidad de deploy/140 esta en el manifiesto (una unidad nueva no se queda sin instalar).
+    for p in Path("deploy/140").rglob("*"):
+        if p.suffix in (".service", ".timer", ".conf"):
+            assert str(p) in {s for s, _ in m}, p
+
+
+def test_las_unidades_del_manifiesto_corren_del_release_y_no_del_arbol_legado() -> None:
+    import re
+
+    for src, _ in _manifiesto():
+        lineas = Path(src).read_text(encoding="utf-8").splitlines()
+        texto = "\n".join(x for x in lineas if not x.lstrip().startswith(("#", ";")))  # las directivas, no los comentarios
+        for ruta in re.findall(r"/opt/coinalyze(?![\w-])(?:/[\w.@-]+)*", texto):
+            assert ruta == "/opt/coinalyze/current" or ruta.startswith("/opt/coinalyze/current/"), (src, ruta)
+
+
+def test_el_tope_de_orderflow_va_en_su_unidad_y_postgres_y_nginx_se_levantan_solos() -> None:
+    assert "MemoryMax=384M" in Path("deploy/140/coinalyze-orderflow.service").read_text(encoding="utf-8").splitlines()
+    for unidad in ("postgresql@17-main", "nginx"):
+        lineas = Path(f"deploy/140/{unidad}.service.d/10-restart.conf").read_text(encoding="utf-8").splitlines()
+        assert "[Service]" in lineas and "Restart=on-failure" in lineas and "RestartSec=5" in lineas, unidad

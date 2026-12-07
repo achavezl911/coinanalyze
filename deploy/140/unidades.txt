@@ -1,0 +1,22 @@
+# UNIDADES DE 140 (T4 A, P12: la maquina sale del repo). La UNICA lista de lo que deploy-coinalyze instala en systemd.
+# Una linea por fichero: <origen, relativo al release>  <destino, relativo a /etc/systemd/system>.
+# Lo lee install_units (deploy/140/deploy-coinalyze) y lo compara harness/checks/K125-las-unidades-que-derivan.sh.
+# FUERA, a proposito: coinalyze-ai-bridge.service (el puente, tercer arbol: no esta en el repo); las plantillas
+# coinalyze-{ws,scalp}@.service (no instaladas en 140); coinalyze-libretas.* (son de 143).
+deploy/systemd/coinalyze-api.service                  coinalyze-api.service
+deploy/systemd/coinalyze-ingest.service               coinalyze-ingest.service
+deploy/systemd/coinalyze-ws.service                   coinalyze-ws.service
+deploy/systemd/coinalyze-scalp.service                coinalyze-scalp.service
+deploy/systemd/coinalyze-daily.service                coinalyze-daily.service
+deploy/140/coinalyze-orderflow.service                coinalyze-orderflow.service
+deploy/140/coinalyze-libro.service                    coinalyze-libro.service
+deploy/140/coinalyze-bot.service                      coinalyze-bot.service
+deploy/140/coinalyze-bot-vigia.service                coinalyze-bot-vigia.service
+deploy/140/coinalyze-bot-vigia.timer                  coinalyze-bot-vigia.timer
+deploy/140/coinalyze-recupera.service                 coinalyze-recupera.service
+deploy/140/coinalyze-recupera.timer                   coinalyze-recupera.timer
+deploy/systemd/coinalyze-backup.service               coinalyze-backup.service
+deploy/systemd/coinalyze-backup.timer                 coinalyze-backup.timer
+deploy/140/coinalyze-backup.service.d/10-current.conf coinalyze-backup.service.d/10-current.conf
+deploy/140/postgresql@17-main.service.d/10-restart.conf postgresql@17-main.service.d/10-restart.conf
+deploy/140/nginx.service.d/10-restart.conf            nginx.service.d/10-restart.conf
