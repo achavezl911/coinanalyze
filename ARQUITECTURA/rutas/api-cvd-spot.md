@@ -61,17 +61,17 @@ LEE:
   - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:792`
+  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:793`
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:548`
-  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:510`
+  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:511`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:418`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:472`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:542`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:431`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:485`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:555`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:681`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:277`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:298`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:682`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

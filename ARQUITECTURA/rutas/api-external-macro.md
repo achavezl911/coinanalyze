@@ -32,8 +32,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:206`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:688`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:207`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:689`
 - `data_gap` — `sql/schema.sql:1496`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
@@ -47,9 +47,9 @@ LEE:
   - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:792`
+  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:793`
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:548`
-  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:510`
+  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:511`
 - `external_macro_observation` — `sql/schema.sql:1320`, 5 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:601`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:622`
@@ -57,12 +57,12 @@ LEE:
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:612`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:624`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:655`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:155`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:656`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:156`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:663`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:664`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

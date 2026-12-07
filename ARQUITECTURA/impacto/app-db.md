@@ -8,33 +8,33 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`assert_service_ownership`](#assert-service-ownership) | 301 | 0 | **0** | 63 ↑ | **0** |
-| [`fenced_transaction`](#fenced-transaction) | 333 | 0 | **0** | 63 ↑ | **0** |
-| [`heartbeat`](#heartbeat) | 409 | 1 | **14** | 51 ↑ | **14** |
-| [`heartbeat_owned`](#heartbeat-owned) | 431 | 0 | **0** | 50 ↑ | **0** |
-| [`heartbeat_component`](#heartbeat-component) | 443 | 0 | **14** | 48 ↑ | **14** |
-| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 792 | 0 | **0** | 36 ↑ | **0** |
-| [`acquire_service_lock`](#acquire-service-lock) | 262 | 0 | **0** | 28 ↑ | **0** |
-| [`create_pool`](#create-pool) | 162 | 0 | **0** | 28 ↑ | **0** |
-| [`heartbeat_shard`](#heartbeat-shard) | 522 | 0 | **14** | 28 ↑ | **14** |
-| [`monitor_service_lock`](#monitor-service-lock) | 343 | 0 | **0** | 28 ↑ | **0** |
-| [`read_db_identity`](#read-db-identity) | 69 | 0 | **0** | 28 ↑ | **0** |
-| [`sync_market_catalog`](#sync-market-catalog) | 235 | 0 | **0** | 28 ↑ | **0** |
-| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 649 | 0 | **11** | 27 ↑ | **11** |
-| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 768 | 0 | **0** | 27 ↑ | **0** |
-| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 374 | 0 | **0** | 21 ↑ | **0** |
-| [`db_identity`](#db-identity) | 64 | 1 | **0** | 14 ↑ | **1** |
-| [`heartbeat_max_age`](#heartbeat-max-age) | 95 | 1 | **0** | 14 ↑ | **1** |
-| [`required_heartbeat_failures`](#required-heartbeat-failures) | 110 | 5 | **0** | 14 ↑ | **5** |
-| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 599 | 0 | **11** | 11 | **11** |
-| [`mark_feed_connected`](#mark-feed-connected) | 571 | 0 | **11** | 11 | **11** |
-| [`mark_feed_degraded`](#mark-feed-degraded) | 629 | 0 | **0** | 11 ↑ | **0** |
-| [`mark_feed_error`](#mark-feed-error) | 639 | 0 | **0** | 11 ↑ | **0** |
-| [`mark_feed_shard_error`](#mark-feed-shard-error) | 817 | 0 | **0** | 11 ↑ | **0** |
+| [`assert_service_ownership`](#assert-service-ownership) | 314 | 0 | **0** | 63 ↑ | **0** |
+| [`fenced_transaction`](#fenced-transaction) | 346 | 0 | **0** | 63 ↑ | **0** |
+| [`heartbeat`](#heartbeat) | 422 | 1 | **14** | 51 ↑ | **14** |
+| [`heartbeat_owned`](#heartbeat-owned) | 444 | 0 | **0** | 50 ↑ | **0** |
+| [`heartbeat_component`](#heartbeat-component) | 456 | 0 | **14** | 48 ↑ | **14** |
+| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 805 | 0 | **0** | 36 ↑ | **0** |
+| [`acquire_service_lock`](#acquire-service-lock) | 275 | 0 | **0** | 28 ↑ | **0** |
+| [`create_pool`](#create-pool) | 175 | 0 | **0** | 28 ↑ | **0** |
+| [`heartbeat_shard`](#heartbeat-shard) | 535 | 0 | **14** | 28 ↑ | **14** |
+| [`monitor_service_lock`](#monitor-service-lock) | 356 | 0 | **0** | 28 ↑ | **0** |
+| [`read_db_identity`](#read-db-identity) | 82 | 0 | **0** | 28 ↑ | **0** |
+| [`sync_market_catalog`](#sync-market-catalog) | 248 | 0 | **0** | 28 ↑ | **0** |
+| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 662 | 0 | **11** | 27 ↑ | **11** |
+| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 781 | 0 | **0** | 27 ↑ | **0** |
+| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 387 | 0 | **0** | 21 ↑ | **0** |
+| [`db_identity`](#db-identity) | 77 | 1 | **0** | 14 ↑ | **1** |
+| [`heartbeat_max_age`](#heartbeat-max-age) | 108 | 1 | **0** | 14 ↑ | **1** |
+| [`required_heartbeat_failures`](#required-heartbeat-failures) | 123 | 5 | **0** | 14 ↑ | **5** |
+| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 612 | 0 | **11** | 11 | **11** |
+| [`mark_feed_connected`](#mark-feed-connected) | 584 | 0 | **11** | 11 | **11** |
+| [`mark_feed_degraded`](#mark-feed-degraded) | 642 | 0 | **0** | 11 ↑ | **0** |
+| [`mark_feed_error`](#mark-feed-error) | 652 | 0 | **0** | 11 ↑ | **0** |
+| [`mark_feed_shard_error`](#mark-feed-shard-error) | 830 | 0 | **0** | 11 ↑ | **0** |
 
 ## assert_service_ownership
 
-`app/db.py:301` · clave completa `app.db.assert_service_ownership`
+`app/db.py:314` · clave completa `app.db.assert_service_ownership`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 63** (mas ancha)
 
@@ -230,7 +230,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## fenced_transaction
 
-`app/db.py:333` · clave completa `app.db.fenced_transaction`
+`app/db.py:346` · clave completa `app.db.fenced_transaction`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 63** (mas ancha)
 
@@ -426,7 +426,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat
 
-`app/db.py:409` · clave completa `app.db.heartbeat`
+`app/db.py:422` · clave completa `app.db.heartbeat`
 
 **Radio exacto: 14 rutas** de 94 · **cota superior: 51** (mas ancha)
 
@@ -590,7 +590,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_owned
 
-`app/db.py:431` · clave completa `app.db.heartbeat_owned`
+`app/db.py:444` · clave completa `app.db.heartbeat_owned`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 50** (mas ancha)
 
@@ -731,11 +731,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 8 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat_component
 
-`app/db.py:443` · clave completa `app.db.heartbeat_component`
+`app/db.py:456` · clave completa `app.db.heartbeat_component`
 
 **Radio exacto: 14 rutas** de 94 · **cota superior: 48** (mas ancha)
 
@@ -885,11 +885,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## mark_feed_shard_degraded
 
-`app/db.py:792` · clave completa `app.db.mark_feed_shard_degraded`
+`app/db.py:805` · clave completa `app.db.mark_feed_shard_degraded`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 36** (mas ancha)
 
@@ -1003,7 +1003,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## acquire_service_lock
 
-`app/db.py:262` · clave completa `app.db.acquire_service_lock`
+`app/db.py:275` · clave completa `app.db.acquire_service_lock`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 28** (mas ancha)
 
@@ -1101,11 +1101,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 12 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## create_pool
 
-`app/db.py:162` · clave completa `app.db.create_pool`
+`app/db.py:175` · clave completa `app.db.create_pool`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 28** (mas ancha)
 
@@ -1202,11 +1202,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 13 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat_shard
 
-`app/db.py:522` · clave completa `app.db.heartbeat_shard`
+`app/db.py:535` · clave completa `app.db.heartbeat_shard`
 
 **Radio exacto: 14 rutas** de 94 · **cota superior: 28** (mas ancha)
 
@@ -1319,7 +1319,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## monitor_service_lock
 
-`app/db.py:343` · clave completa `app.db.monitor_service_lock`
+`app/db.py:356` · clave completa `app.db.monitor_service_lock`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 28** (mas ancha)
 
@@ -1414,11 +1414,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 12 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## read_db_identity
 
-`app/db.py:69` · clave completa `app.db.read_db_identity`
+`app/db.py:82` · clave completa `app.db.read_db_identity`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 28** (mas ancha)
 
@@ -1519,7 +1519,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sync_market_catalog
 
-`app/db.py:235` · clave completa `app.db.sync_market_catalog`
+`app/db.py:248` · clave completa `app.db.sync_market_catalog`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 28** (mas ancha)
 
@@ -1623,7 +1623,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_shard_health
 
-`app/db.py:649` · clave completa `app.db._mark_feed_shard_health`
+`app/db.py:662` · clave completa `app.db._mark_feed_shard_health`
 
 **Radio exacto: 11 rutas** de 94 · **cota superior: 27** (mas ancha)
 
@@ -1728,7 +1728,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_connected
 
-`app/db.py:768` · clave completa `app.db.mark_feed_shard_connected`
+`app/db.py:781` · clave completa `app.db.mark_feed_shard_connected`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 27** (mas ancha)
 
@@ -1820,7 +1820,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## wait_for_stop_or_lock_loss
 
-`app/db.py:374` · clave completa `app.db.wait_for_stop_or_lock_loss`
+`app/db.py:387` · clave completa `app.db.wait_for_stop_or_lock_loss`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 
@@ -1898,11 +1898,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 10 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## db_identity
 
-`app/db.py:64` · clave completa `app.db.db_identity`
+`app/db.py:77` · clave completa `app.db.db_identity`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 14** (mas ancha)
 
@@ -1965,7 +1965,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_max_age
 
-`app/db.py:95` · clave completa `app.db.heartbeat_max_age`
+`app/db.py:108` · clave completa `app.db.heartbeat_max_age`
 
 **Radio exacto: 1 rutas** de 94 · **cota superior: 14** (mas ancha)
 
@@ -2024,11 +2024,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## required_heartbeat_failures
 
-`app/db.py:110` · clave completa `app.db.required_heartbeat_failures`
+`app/db.py:123` · clave completa `app.db.required_heartbeat_failures`
 
 **Radio exacto: 5 rutas** de 94 · **cota superior: 14** (mas ancha)
 
@@ -2091,7 +2091,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_unhealthy
 
-`app/db.py:599` · clave completa `app.db._mark_feed_unhealthy`
+`app/db.py:612` · clave completa `app.db._mark_feed_unhealthy`
 
 **Radio exacto: 11 rutas** de 94 · **cota superior: 11** (igual al exacto)
 
@@ -2158,7 +2158,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_connected
 
-`app/db.py:571` · clave completa `app.db.mark_feed_connected`
+`app/db.py:584` · clave completa `app.db.mark_feed_connected`
 
 **Radio exacto: 11 rutas** de 94 · **cota superior: 11** (igual al exacto)
 
@@ -2225,7 +2225,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_degraded
 
-`app/db.py:629` · clave completa `app.db.mark_feed_degraded`
+`app/db.py:642` · clave completa `app.db.mark_feed_degraded`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 11** (mas ancha)
 
@@ -2283,7 +2283,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_error
 
-`app/db.py:639` · clave completa `app.db.mark_feed_error`
+`app/db.py:652` · clave completa `app.db.mark_feed_error`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 11** (mas ancha)
 
@@ -2341,7 +2341,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_error
 
-`app/db.py:817` · clave completa `app.db.mark_feed_shard_error`
+`app/db.py:830` · clave completa `app.db.mark_feed_shard_error`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 11** (mas ancha)
 

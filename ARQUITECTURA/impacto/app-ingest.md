@@ -8,31 +8,31 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_reconcile_persisted_cadence`](#-reconcile-persisted-cadence) | 457 | 0 | **0** | 51 ↑ | **0** |
-| [`_reconcile_response_cadence`](#-reconcile-response-cadence) | 623 | 0 | **0** | 51 ↑ | **0** |
-| [`finite`](#finite) | 47 | 0 | **0** | 49 ↑ | **0** |
-| [`rows_for`](#rows-for) | 90 | 0 | **0** | 49 ↑ | **0** |
-| [`valid_ts`](#valid-ts) | 60 | 0 | **0** | 49 ↑ | **0** |
-| [`_coverage_heartbeat_detail`](#-coverage-heartbeat-detail) | 691 | 0 | **0** | 48 ↑ | **0** |
-| [`barrido_cadencia_persistido`](#barrido-cadencia-persistido) | 572 | 0 | **0** | 48 ↑ | **0** |
-| [`publish_snapshot`](#publish-snapshot) | 368 | 0 | **0** | 48 ↑ | **0** |
-| [`rollup_ohlcv_5m`](#rollup-ohlcv-5m) | 185 | 0 | **40** | 48 ↑ | **40** |
-| [`upsert_ohlcv`](#upsert-ohlcv) | 102 | 0 | **40** | 48 ↑ | **40** |
-| [`ventana_barrido_cadencia`](#ventana-barrido-cadencia) | 542 | 0 | **0** | 48 ↑ | **0** |
-| [`ingest_ohlcv_cycle`](#ingest-ohlcv-cycle) | 750 | 0 | **0** | 47 ↑ | **0** |
-| [`_liquidation_history_observation`](#-liquidation-history-observation) | 653 | 0 | **0** | 18 ↑ | **0** |
-| [`ingest_metrics_cycle`](#ingest-metrics-cycle) | 818 | 0 | **0** | 18 ↑ | **0** |
-| [`source_response_buckets`](#source-response-buckets) | 67 | 0 | **0** | 18 ↑ | **0** |
-| [`upsert_liquidations`](#upsert-liquidations) | 294 | 0 | **5** | 18 ↑ | **5** |
-| [`upsert_long_short`](#upsert-long-short) | 327 | 0 | **3** | 18 ↑ | **3** |
-| [`upsert_ohlc_metric`](#upsert-ohlc-metric) | 241 | 0 | **0** | 18 ↑ | **0** |
-| [`run`](#run) | 1036 | 0 | **0** | 14 ↑ | **0** |
-| [`run_aligned_feed`](#run-aligned-feed) | 1010 | 0 | **0** | 14 ↑ | **0** |
-| [`seconds_until_aligned_run`](#seconds-until-aligned-run) | 1001 | 0 | **0** | 14 ↑ | **0** |
+| [`_reconcile_persisted_cadence`](#-reconcile-persisted-cadence) | 458 | 0 | **0** | 51 ↑ | **0** |
+| [`_reconcile_response_cadence`](#-reconcile-response-cadence) | 624 | 0 | **0** | 51 ↑ | **0** |
+| [`finite`](#finite) | 48 | 0 | **0** | 49 ↑ | **0** |
+| [`rows_for`](#rows-for) | 91 | 0 | **0** | 49 ↑ | **0** |
+| [`valid_ts`](#valid-ts) | 61 | 0 | **0** | 49 ↑ | **0** |
+| [`_coverage_heartbeat_detail`](#-coverage-heartbeat-detail) | 692 | 0 | **0** | 48 ↑ | **0** |
+| [`barrido_cadencia_persistido`](#barrido-cadencia-persistido) | 573 | 0 | **0** | 48 ↑ | **0** |
+| [`publish_snapshot`](#publish-snapshot) | 369 | 0 | **0** | 48 ↑ | **0** |
+| [`rollup_ohlcv_5m`](#rollup-ohlcv-5m) | 186 | 0 | **40** | 48 ↑ | **40** |
+| [`upsert_ohlcv`](#upsert-ohlcv) | 103 | 0 | **40** | 48 ↑ | **40** |
+| [`ventana_barrido_cadencia`](#ventana-barrido-cadencia) | 543 | 0 | **0** | 48 ↑ | **0** |
+| [`ingest_ohlcv_cycle`](#ingest-ohlcv-cycle) | 751 | 0 | **0** | 47 ↑ | **0** |
+| [`_liquidation_history_observation`](#-liquidation-history-observation) | 654 | 0 | **0** | 18 ↑ | **0** |
+| [`ingest_metrics_cycle`](#ingest-metrics-cycle) | 824 | 0 | **0** | 18 ↑ | **0** |
+| [`source_response_buckets`](#source-response-buckets) | 68 | 0 | **0** | 18 ↑ | **0** |
+| [`upsert_liquidations`](#upsert-liquidations) | 295 | 0 | **5** | 18 ↑ | **5** |
+| [`upsert_long_short`](#upsert-long-short) | 328 | 0 | **3** | 18 ↑ | **3** |
+| [`upsert_ohlc_metric`](#upsert-ohlc-metric) | 242 | 0 | **0** | 18 ↑ | **0** |
+| [`_corre`](#-corre) | 1057 | 0 | **0** | 14 ↑ | **0** |
+| [`run_aligned_feed`](#run-aligned-feed) | 1020 | 0 | **0** | 14 ↑ | **0** |
+| [`seconds_until_aligned_run`](#seconds-until-aligned-run) | 1011 | 0 | **0** | 14 ↑ | **0** |
 
 ## _reconcile_persisted_cadence
 
-`app/ingest.py:457` · clave completa `app.ingest._reconcile_persisted_cadence`
+`app/ingest.py:458` · clave completa `app.ingest._reconcile_persisted_cadence`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 51** (mas ancha)
 
@@ -177,7 +177,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _reconcile_response_cadence
 
-`app/ingest.py:623` · clave completa `app.ingest._reconcile_response_cadence`
+`app/ingest.py:624` · clave completa `app.ingest._reconcile_response_cadence`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 51** (mas ancha)
 
@@ -322,7 +322,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## finite
 
-`app/ingest.py:47` · clave completa `app.ingest.finite`
+`app/ingest.py:48` · clave completa `app.ingest.finite`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 49** (mas ancha)
 
@@ -465,7 +465,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rows_for
 
-`app/ingest.py:90` · clave completa `app.ingest.rows_for`
+`app/ingest.py:91` · clave completa `app.ingest.rows_for`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 49** (mas ancha)
 
@@ -608,7 +608,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## valid_ts
 
-`app/ingest.py:60` · clave completa `app.ingest.valid_ts`
+`app/ingest.py:61` · clave completa `app.ingest.valid_ts`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 49** (mas ancha)
 
@@ -751,7 +751,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _coverage_heartbeat_detail
 
-`app/ingest.py:691` · clave completa `app.ingest._coverage_heartbeat_detail`
+`app/ingest.py:692` · clave completa `app.ingest._coverage_heartbeat_detail`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 48** (mas ancha)
 
@@ -889,7 +889,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## barrido_cadencia_persistido
 
-`app/ingest.py:572` · clave completa `app.ingest.barrido_cadencia_persistido`
+`app/ingest.py:573` · clave completa `app.ingest.barrido_cadencia_persistido`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 48** (mas ancha)
 
@@ -1027,7 +1027,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## publish_snapshot
 
-`app/ingest.py:368` · clave completa `app.ingest.publish_snapshot`
+`app/ingest.py:369` · clave completa `app.ingest.publish_snapshot`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 48** (mas ancha)
 
@@ -1165,7 +1165,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rollup_ohlcv_5m
 
-`app/ingest.py:185` · clave completa `app.ingest.rollup_ohlcv_5m`
+`app/ingest.py:186` · clave completa `app.ingest.rollup_ohlcv_5m`
 
 **Radio exacto: 40 rutas** de 94 · **cota superior: 48** (mas ancha)
 
@@ -1345,7 +1345,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## upsert_ohlcv
 
-`app/ingest.py:102` · clave completa `app.ingest.upsert_ohlcv`
+`app/ingest.py:103` · clave completa `app.ingest.upsert_ohlcv`
 
 **Radio exacto: 40 rutas** de 94 · **cota superior: 48** (mas ancha)
 
@@ -1525,7 +1525,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ventana_barrido_cadencia
 
-`app/ingest.py:542` · clave completa `app.ingest.ventana_barrido_cadencia`
+`app/ingest.py:543` · clave completa `app.ingest.ventana_barrido_cadencia`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 48** (mas ancha)
 
@@ -1662,7 +1662,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ingest_ohlcv_cycle
 
-`app/ingest.py:750` · clave completa `app.ingest.ingest_ohlcv_cycle`
+`app/ingest.py:751` · clave completa `app.ingest.ingest_ohlcv_cycle`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 47** (mas ancha)
 
@@ -1790,11 +1790,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _liquidation_history_observation
 
-`app/ingest.py:653` · clave completa `app.ingest._liquidation_history_observation`
+`app/ingest.py:654` · clave completa `app.ingest._liquidation_history_observation`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 18** (mas ancha)
 
@@ -1871,7 +1871,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ingest_metrics_cycle
 
-`app/ingest.py:818` · clave completa `app.ingest.ingest_metrics_cycle`
+`app/ingest.py:824` · clave completa `app.ingest.ingest_metrics_cycle`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 18** (mas ancha)
 
@@ -1944,11 +1944,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## source_response_buckets
 
-`app/ingest.py:67` · clave completa `app.ingest.source_response_buckets`
+`app/ingest.py:68` · clave completa `app.ingest.source_response_buckets`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 18** (mas ancha)
 
@@ -2025,7 +2025,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## upsert_liquidations
 
-`app/ingest.py:294` · clave completa `app.ingest.upsert_liquidations`
+`app/ingest.py:295` · clave completa `app.ingest.upsert_liquidations`
 
 **Radio exacto: 5 rutas** de 94 · **cota superior: 18** (mas ancha)
 
@@ -2109,7 +2109,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## upsert_long_short
 
-`app/ingest.py:327` · clave completa `app.ingest.upsert_long_short`
+`app/ingest.py:328` · clave completa `app.ingest.upsert_long_short`
 
 **Radio exacto: 3 rutas** de 94 · **cota superior: 18** (mas ancha)
 
@@ -2191,7 +2191,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## upsert_ohlc_metric
 
-`app/ingest.py:241` · clave completa `app.ingest.upsert_ohlc_metric`
+`app/ingest.py:242` · clave completa `app.ingest.upsert_ohlc_metric`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 18** (mas ancha)
 
@@ -2266,74 +2266,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## run
+## _corre
 
-`app/ingest.py:1036` · clave completa `app.ingest.run`
-
-**Radio exacto: 0 rutas** de 94 · **cota superior: 14** (mas ancha)
-
-### Por llamada — 0 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-_ninguna ruta la ejecuta._
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 14 rutas · **cota superior**
-
-**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
-de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
-**de afectadas.**
-
-Ella o alguien que la llama hasta k=2 escribe:
-
-- `pipeline_heartbeat` — la escribe `app.db.heartbeat_component`
-- `service_ownership` — la escribe `app.db.acquire_service_lock`
-
-Y esas tablas las leen:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/data-confidence`](../rutas/api-data-confidence.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/healthz`](../rutas/api-healthz.md)
-- [`/api/liquidations`](../rutas/api-liquidations.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
-
-**14 rutas se enteran SOLO por el dato**, sin
-ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/data-confidence`](../rutas/api-data-confidence.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/healthz`](../rutas/api-healthz.md)
-- [`/api/liquidations`](../rutas/api-liquidations.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
-
-<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## run_aligned_feed
-
-`app/ingest.py:1010` · clave completa `app.ingest.run_aligned_feed`
+`app/ingest.py:1057` · clave completa `app.ingest._corre`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 14** (mas ancha)
 
@@ -2396,9 +2331,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## seconds_until_aligned_run
+## run_aligned_feed
 
-`app/ingest.py:1001` · clave completa `app.ingest.seconds_until_aligned_run`
+`app/ingest.py:1020` · clave completa `app.ingest.run_aligned_feed`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 14** (mas ancha)
 
@@ -2459,5 +2394,70 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## seconds_until_aligned_run
+
+`app/ingest.py:1011` · clave completa `app.ingest.seconds_until_aligned_run`
+
+**Radio exacto: 0 rutas** de 94 · **cota superior: 14** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 14 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `pipeline_heartbeat` — la escribe `app.db.heartbeat_component`
+- `service_ownership` — la escribe `app.db.acquire_service_lock`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+**14 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

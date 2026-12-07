@@ -8,17 +8,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_evidencia`](#-evidencia) | 834 | 0 | **0** | 21 ↑ | **0** |
-| [`_olvida`](#-olvida) | 864 | 0 | **0** | 21 ↑ | **0** |
-| [`_ts`](#-ts) | 823 | 0 | **0** | 21 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 827 | 0 | **21** | 21 | **21** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 907 | 0 | **0** | 21 ↑ | **0** |
-| [`escribe_minuto`](#escribe-minuto) | 843 | 0 | **0** | 21 ↑ | **0** |
-| [`vuelca`](#vuelca) | 875 | 0 | **0** | 21 ↑ | **0** |
+| [`_evidencia`](#-evidencia) | 835 | 0 | **0** | 21 ↑ | **0** |
+| [`_olvida`](#-olvida) | 865 | 0 | **0** | 21 ↑ | **0** |
+| [`_ts`](#-ts) | 824 | 0 | **0** | 21 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 828 | 0 | **21** | 21 | **21** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 908 | 0 | **0** | 21 ↑ | **0** |
+| [`escribe_minuto`](#escribe-minuto) | 844 | 0 | **0** | 21 ↑ | **0** |
+| [`vuelca`](#vuelca) | 876 | 0 | **0** | 21 ↑ | **0** |
 
 ## _evidencia
 
-`app/libro.py:834` · clave completa `app.libro._evidencia`
+`app/libro.py:835` · clave completa `app.libro._evidencia`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 
@@ -98,7 +98,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _olvida
 
-`app/libro.py:864` · clave completa `app.libro._olvida`
+`app/libro.py:865` · clave completa `app.libro._olvida`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 
@@ -179,7 +179,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/libro.py:823` · clave completa `app.libro._ts`
+`app/libro.py:824` · clave completa `app.libro._ts`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 
@@ -260,7 +260,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_hueco
 
-`app/libro.py:827` · clave completa `app.libro.declara_hueco`
+`app/libro.py:828` · clave completa `app.libro.declara_hueco`
 
 **Radio exacto: 21 rutas** de 94 · **cota superior: 21** (igual al exacto)
 
@@ -360,7 +360,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/libro.py:907` · clave completa `app.libro.declara_parada_anterior`
+`app/libro.py:908` · clave completa `app.libro.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 
@@ -436,11 +436,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## escribe_minuto
 
-`app/libro.py:843` · clave completa `app.libro.escribe_minuto`
+`app/libro.py:844` · clave completa `app.libro.escribe_minuto`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 
@@ -524,7 +524,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vuelca
 
-`app/libro.py:875` · clave completa `app.libro.vuelca`
+`app/libro.py:876` · clave completa `app.libro.vuelca`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 
@@ -601,5 +601,5 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
