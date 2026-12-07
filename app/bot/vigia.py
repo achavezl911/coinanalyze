@@ -6,9 +6,13 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
   base     que la base conteste
   latido   bot_estado 'bot' de hace <= LATIDO_MIN minutos
   parte    el parte del dia, pasada servicio.PARTE_HORA_UTC + 30 min
-  disco    (DISCO) espacio disponible en / (shutil.disk_usage) >= DISCO_MIN_GB
+  disco    (DISCO) espacio disponible en / (shutil.disk_usage) >= DISCO_MIN_GB: el ULTIMO aviso
+  disco_pct, disco_dias (fase 1, PR 5: T6 A) el aviso con margen: porcentaje libre y dias hasta lleno al ritmo de la misma
+           fase del dia (serie horaria en $STATE_DIRECTORY/disco.jsonl); umbrales junto a DISCO_PCT
   respaldo (DISCO) systemctl show coinalyze-backup.service: la ultima corrida acabo bien (LoadState, ActiveState, Result,
            ExecMainStatus, ExecMainExitTimestamp; ver juicio_respaldo). No se lista /var/backups/coinalyze: es 700 root
+  nodo     (fase 1, PR 5: T6 B) pool_nodo, archivo, fuera_nodo y nodo_mudo sobre NODO_JSON, que EMPUJA el nodo cada hora
+           (deploy/nodo/nodo-json.sh); el contrato v:1, en lee_nodo(). Sustituye a la marca vacia respaldo-nodo.ok
   informe  el semanal de la semana ISO, pasado su lunes a las 13:30Z (con la causa que dejo 143 si no llego)
   bybit    (remate 7) con Bybit activo y el bot latiendo, el ultimo tic de Bybit COMPLETO de hace <= BYBIT_MIN minutos: si
            la identidad o cualquier paso revienta cada minuto, el latido sigue y sin esto nadie lo veria. (Remate 8) sin
@@ -47,8 +51,29 @@ BYBIT_MIN = 5
 MARGEN_PARTE = timedelta(minutes=30)
 DISCO_MIN_GB = 5
 GB = 10**9
-NODO_MAX_H = 36  # el nodo copia cada dia: 36 h sin marca es una copia perdida con margen
-NODO_OK = pathlib.Path("/var/lib/coinalyze-bot/respaldo-nodo.ok")  # lo toca el nodo tras cada copia correcta
+# T6 (fase 1, PR 5) · VER VENIR EL DISCO Y EL NODO. Con solo DISCO_MIN_GB el aviso llegaba con medio dia de margen (la
+# cinta crece ~9-10 GB/dia) y el pool fino del nodo llego al 78 % sin aviso (X1). Umbrales (P5: aqui, una vez):
+#   disco_pct   libre < DISCO_PCT % de / (como df: disponible / (usado + disponible))
+#   disco_dias  libre / ritmo < DISCO_DIAS dias. ritmo: la ultima muestra horaria contra la de su MISMA hora hace k*24 h
+#               (k = DISCO_FASES..1, la mas lejana que haya, +-DISCO_HOLGURA): la copia diaria y los volcados previos al
+#               despliegue (~4-5 GB) dibujan un diente de sierra y solo la misma fase del dia es comparable. Sin 24 h de
+#               serie, sin juzgar; ritmo <= 0, nada
+#   pool_nodo   data_pct o meta_pct del pool fino del nodo >= POOL_PCT
+#   archivo     el ultimo .enc del archivo del nodo con mas de NODO_MAX_H, su sha256 que no cuadra, o libre_gb < ARCHIVO_MIN_GB
+#   fuera_nodo  el acuse de la copia fuera del nodo (lo rellena PR 7: hasta entonces null y sin juzgar); sha_ok falso, mal
+#   nodo_mudo   ts de nodo.json con mas de NODO_MUDO_H, o el fichero ausente o ilegible NODO_MUDO_H despues de la ultima
+#               lectura buena (o de la primera pasada que lo busco; en estado.json, «nodo»)
+DISCO_PCT = 20
+DISCO_DIAS = 14
+DISCO_SERIE = timedelta(days=15)
+DISCO_FASES = 7
+DISCO_HOLGURA = timedelta(minutes=30)
+POOL_PCT = 80
+ARCHIVO_MIN_GB = 100
+NODO_MAX_H = 36  # el nodo copia cada dia: 36 h sin un .enc nuevo es una copia perdida con margen
+NODO_MUDO_H = 3  # la tarea del nodo escribe cada hora: tres sin llegar
+NODO_JSON = pathlib.Path("/var/lib/coinalyze-bot/nodo.json")  # lo empuja el nodo (pct push + mv), 644 root
+CLAVES_NODO = ("pool_nodo", "archivo", "fuera_nodo", "nodo_mudo")
 RECUPERA_LATIDO = pathlib.Path("/var/lib/coinalyze-recupera/latido.json")  # lo escribe el recuperador tras cada corrida
 RECUPERA_MAX_MIN = 90  # corre cada 30 min: tres corridas sin latir
 RECUPERA_RELOJ_H = 12  # ohlcv 1min se sirve ~24 h: con menos de 12 h, que lo mire una persona
@@ -87,13 +112,16 @@ SIN_TOKEN = "sin API_INTERNAL_TOKEN en el entorno de la unidad: no pregunto a la
 def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_error: str | None, latido: datetime | None,
               parte_hoy: bool, informe_semana: bool, falla_informe: str | None, latido_min: int = LATIDO_MIN,
               bybit: dict | None = None, disco_libre: int | None = None, respaldo: dict | None = None,
-              nodo: datetime | None = None, informe_apagado: bool = False, recupera: dict | None | bool = False,
-              orderflow: dict | None | bool = False, ojos: dict | None = None, memoria: dict | None = None) -> dict:
-    """{clave: texto} de lo que esta mal AHORA. Pura. disco_libre (bytes), respaldo (systemctl show) y nodo (mtime de
-    NODO_OK) a None: no se pudieron leer (o quien llama no los mira); eso no es un problema, va por sin_juzgar.
+              nodo: dict | None | bool = False, informe_apagado: bool = False, recupera: dict | None | bool = False,
+              orderflow: dict | None | bool = False, ojos: dict | None = None, memoria: dict | None = None,
+              disco: dict | None | bool = False, nodo_visto: str | None = None) -> dict:
+    """{clave: texto} de lo que esta mal AHORA. Pura. disco_libre (bytes) y respaldo (systemctl show) a None: no se
+    pudieron leer (o quien llama no los mira); eso no es un problema, va por sin_juzgar.
     informe_apagado: existe informes/APAGADO, el informe semanal no se espera. recupera: el latido del recuperador (dict),
     None si no se pudo leer (sin juzgar) o False si quien llama no lo mira. ojos: lo que trae lee_ojos() (None: no se
-    mira) y memoria, lo que devuelve recuerda() con ese mismo ojos y ese mismo ahora."""
+    mira) y memoria, lo que devuelve recuerda() con ese mismo ojos y ese mismo ahora. disco: lo que trae mide_disco()
+    ({"libre", "usado", "serie"}; None: no se pudo leer). nodo: nodo.json leido por lee_nodo() (dict), None si no se pudo
+    leer; cualquier otro valor, no se mira. nodo_visto: lo que devuelve recuerda_nodo() con ese nodo y ese ahora."""
     out = _ojos(ahora, ojos, memoria or {}) if isinstance(ojos, dict) else {}
     if unidad is None:
         out["unidad"] = "no puedo preguntar a systemd por coinalyze-bot"
@@ -105,8 +133,10 @@ def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_er
     juicio, texto = juicio_respaldo(respaldo)
     if juicio == "mal":
         out["respaldo"] = texto
-    if nodo is not None and ahora - nodo > timedelta(hours=NODO_MAX_H):
-        out["respaldo_nodo"] = f"los respaldos no llegan al nodo desde hace {int((ahora - nodo).total_seconds() // 3600)} h"
+    if disco is None or isinstance(disco, dict):
+        out |= _disco(disco)[0]
+    if nodo is None or isinstance(nodo, dict):
+        out |= _nodo(ahora, nodo, nodo_visto)[0]
     if isinstance(recupera, dict):
         out |= _recupera(ahora, recupera)
     if base_error:
@@ -288,6 +318,112 @@ def _recupera(ahora: datetime, r: dict) -> dict:
     return out
 
 
+def _numero(x) -> float | None:
+    return float(x) if isinstance(x, int | float) and not isinstance(x, bool) else None
+
+
+def _serie(x) -> list:
+    """Las muestras {"ts", "usado"} de disco.jsonl, en orden; lo que no tiene esa forma se descarta."""
+    ms = [m for m in x if isinstance(m, dict) and _hora(m.get("ts")) and _hora(m["ts"]).tzinfo
+          and isinstance(m.get("usado"), int)] if isinstance(x, list) else []
+    return sorted(ms, key=lambda m: _hora(m["ts"]))
+
+
+def apunta_disco(ahora: datetime, serie: list, usado: int) -> list:
+    """La serie tras esta pasada. Pura. Una muestra por hora UTC (la de la primera pasada de la hora: el timer de 5 min la
+    deja en la misma fase cada dia) y fuera lo de mas de DISCO_SERIE."""
+    s = [m for m in _serie(serie) if timedelta(0) <= ahora - _hora(m["ts"]) <= DISCO_SERIE]
+    if not s or _hora(s[-1]["ts"]) < ahora.replace(minute=0, second=0, microsecond=0):
+        s.append({"ts": ahora.isoformat(), "usado": usado})
+    return s
+
+
+def ritmo_disco(serie: list) -> tuple[float | None, int | str]:
+    """-> (bytes/dia, k) de la ultima muestra contra la de su misma hora hace k*24 h (k = DISCO_FASES..1, la mas lejana que
+    haya), o (None, causa) si no hay ninguna: menos de 24 h de serie, o huecos justo en esa fase. Pura."""
+    s = _serie(serie)
+    if not s:
+        return None, "sin muestras en disco.jsonl"
+    t = _hora(s[-1]["ts"])
+    for k in range(DISCO_FASES, 0, -1):
+        cerca = [m for m in s if abs(_hora(m["ts"]) - (t - timedelta(days=k))) <= DISCO_HOLGURA]
+        if cerca:
+            m = min(cerca, key=lambda m: abs(_hora(m["ts"]) - (t - timedelta(days=k))))
+            return (s[-1]["usado"] - m["usado"]) * 86400 / (t - _hora(m["ts"])).total_seconds(), k
+    return None, f"la serie de disco.jsonl no tiene la muestra de la misma hora de hace 24 h (empieza {s[0]['ts'][:16]})"
+
+
+def _disco(d: dict | None) -> tuple[dict, dict]:
+    """-> (problemas, sin juzgar) de disco_pct y disco_dias. Pura. d: lo de mide_disco(), None si no se pudo leer."""
+    if not isinstance(d, dict) or not isinstance(d.get("libre"), int) or not isinstance(d.get("usado"), int):
+        return {}, {k: f"{k}: no pude leer el espacio de /" for k in ("disco_pct", "disco_dias")}
+    mal, sj, libre = {}, {}, d["libre"]
+    if libre * 100 < DISCO_PCT * (d["usado"] + libre):
+        mal["disco_pct"] = (f"disco: queda {100 * libre / (d['usado'] + libre):.0f} % libre en / ({libre / GB:.0f} GB;"
+                            f" umbral {DISCO_PCT} %)")
+    ritmo, k = ritmo_disco(d.get("serie"))
+    if ritmo is None:
+        sj["disco_dias"] = f"disco_dias: {k}"
+    elif ritmo > 0 and libre < DISCO_DIAS * ritmo:
+        mal["disco_dias"] = (f"disco: / se llena en {libre / ritmo:.1f} dias ({libre / GB:.0f} GB libres a {ritmo / GB:.1f}"
+                             f" GB/dia, misma hora de hace {k} d; umbral {DISCO_DIAS} dias)")
+    return mal, sj
+
+
+def recuerda_nodo(ahora: datetime, nodo, previa) -> str:
+    """La hora desde la que cuenta nodo_mudo si el fichero calla (va a estado.json como «nodo»): la de esta lectura si fue
+    buena; si no, la de la ultima buena o, si nunca la hubo, la de la primera pasada que lo busco. Pura."""
+    if isinstance(nodo, dict):
+        return ahora.isoformat()
+    visto = _hora(previa.get("visto")) if isinstance(previa, dict) else None
+    return visto.isoformat() if visto else ahora.isoformat()
+
+
+def _nodo(ahora: datetime, n: dict | None, visto: str | None) -> tuple[dict, dict]:
+    """-> (problemas, sin juzgar) de CLAVES_NODO. Pura. n: nodo.json leido (lee_nodo), None si no se pudo leer. Un campo
+    suelto ausente deja SU clave sin juzgar; el fichero entero callado es nodo_mudo (P2: el silencio del nodo es lo que hoy
+    no se ve)."""
+    mal, sj = {}, {}
+    if not isinstance(n, dict):
+        v = _hora(visto)
+        if v and ahora - v > timedelta(hours=NODO_MUDO_H):
+            mal["nodo_mudo"] = (f"el nodo calla: {NODO_JSON} no existe o no se lee desde {v:%m-%d %H:%MZ} (umbral {NODO_MUDO_H} h):"
+                                f" su tarea horaria no llega a 140")
+        return mal, {k: f"{k}: no existe o no puedo leer {NODO_JSON}" for k in CLAVES_NODO if k not in mal}
+    ts = _hora(n.get("ts"))
+    if ts is None or ahora - ts > timedelta(hours=NODO_MUDO_H):
+        mal["nodo_mudo"] = (f"el nodo calla: {NODO_JSON} es de {ts:%m-%d %H:%MZ}, hace {int((ahora - ts).total_seconds() // 3600)} h"
+                            f" (umbral {NODO_MUDO_H} h)" if ts else f"el nodo calla: {NODO_JSON} sin ts")
+        return mal, {k: f"{k}: {NODO_JSON} es viejo" for k in CLAVES_NODO if k != "nodo_mudo"}
+    p = n.get("pool") if isinstance(n.get("pool"), dict) else {}
+    pcts = {c: _numero(p.get(c)) for c in ("data_pct", "meta_pct")}
+    altos = [f"{c} {v:.1f} %" for c, v in pcts.items() if v is not None and v >= POOL_PCT]
+    if altos:
+        mal["pool_nodo"] = f"pool fino del nodo ({p.get('nombre')}): {', '.join(altos)} (umbral {POOL_PCT} %)"
+    elif None in pcts.values():
+        sj["pool_nodo"] = f"pool_nodo: nodo.json sin data_pct/meta_pct del pool ({p.get('nombre')}: ¿es ese el pool?)"
+    a = n.get("archivo") if isinstance(n.get("archivo"), dict) else {}
+    ultimo, libre, malas = _hora(a.get("ultimo_ts")), _numero(a.get("libre_gb")), []
+    if ultimo and ahora - ultimo > timedelta(hours=NODO_MAX_H):
+        malas.append(f"el ultimo .enc ({a.get('ultimo_enc')}) es de hace {int((ahora - ultimo).total_seconds() // 3600)} h"
+                     f" (umbral {NODO_MAX_H} h)")
+    if a.get("sha_ok") is False:
+        malas.append(f"el sha256 de {a.get('ultimo_enc')} no cuadra")
+    if libre is not None and libre < ARCHIVO_MIN_GB:
+        malas.append(f"quedan {libre:.0f} GB libres (umbral {ARCHIVO_MIN_GB} GB)")
+    if malas:
+        mal["archivo"] = "archivo del nodo: " + "; ".join(malas)
+    elif ultimo is None or libre is None or not isinstance(a.get("sha_ok"), bool):
+        sj["archivo"] = "archivo: nodo.json sin ultimo_ts, sha_ok o libre_gb del archivo"
+    f = n.get("fuera")
+    if isinstance(f, dict) and f.get("sha_ok") is False:
+        mal["fuera_nodo"] = f"la copia fuera del nodo ({f.get('fichero')}, acuse {f.get('acuse_ts')}): su sha256 no cuadra"
+    else:
+        sj["fuera_nodo"] = ("fuera_nodo: aun sin acuse de la copia fuera del nodo (lo rellena PR 7)" if f is None
+                            else "fuera_nodo: la antiguedad del acuse se juzga desde PR 7")
+    return mal, sj
+
+
 def _hora(x) -> datetime | None:
     try:
         return datetime.fromisoformat(str(x).replace("Z", "+00:00")) if x else None
@@ -313,16 +449,19 @@ def juicio_respaldo(r: dict | None) -> tuple[str, str]:
     return "bien", ""
 
 
-def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: datetime | None = None,
-             recupera: dict | None | bool = False, orderflow: dict | None | bool = False, ojos: dict | None = None) -> dict:
-    """{clave: causa} de disco/respaldo/respaldo_nodo (y de los ojos) que no se pudieron juzgar: ni alarman ni resuelven
-    un aviso en pie, y se publican."""
+def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: dict | None | bool = False,
+             recupera: dict | None | bool = False, orderflow: dict | None | bool = False, ojos: dict | None = None,
+             ahora: datetime | None = None, disco: dict | None | bool = False, nodo_visto: str | None = None) -> dict:
+    """{clave: causa} de disco/respaldo/nodo (y de los ojos) que no se pudieron juzgar: ni alarman ni resuelven un aviso
+    en pie, y se publican. Para juzgar el nodo hace falta ahora (nodo_mudo cuenta horas)."""
     out = {} if disco_libre is not None else {"disco": "disco: no pude leer el espacio libre de /"}
     juicio, texto = juicio_respaldo(respaldo)
     if juicio == "sin_juzgar":
         out["respaldo"] = texto
-    if nodo is None:
-        out["respaldo_nodo"] = f"respaldo_nodo: no existe o no puedo leer {NODO_OK}"
+    if disco is None or isinstance(disco, dict):
+        out |= _disco(disco)[1]
+    if (nodo is None or isinstance(nodo, dict)) and ahora is not None:
+        out |= _nodo(ahora, nodo, nodo_visto)[1]
     if recupera is None:
         for k in ("recupera_latido", "recupera_reloj"):
             out[k] = f"{k}: no existe o no puedo leer {RECUPERA_LATIDO}"
@@ -332,15 +471,17 @@ def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: datetime | No
 
 
 def sin_juzgar(ahora: datetime, latido: datetime | None, bybit: dict | None, latido_min: int = LATIDO_MIN,
-               disco_libre: int | None = None, respaldo: dict | None = None, nodo: datetime | None = None,
-               recupera: dict | None | bool = False, orderflow: dict | None | bool = False, ojos: dict | None = None) -> frozenset:
+               disco_libre: int | None = None, respaldo: dict | None = None, nodo: dict | None | bool = False,
+               recupera: dict | None | bool = False, orderflow: dict | None | bool = False, ojos: dict | None = None,
+               disco: dict | None | bool = False, nodo_visto: str | None = None) -> frozenset:
     """Lo que AHORA no se puede dar por bueno aunque no salga como problema (remate 8, R2): «bybit» solo se resuelve con el
     bot latiendo, Bybit activo y un tic COMPLETO de hace <= BYBIT_MIN. Sin tic (recien arrancado), con Bybit apagado o con el
     latido parado, no se sabe: el aviso sigue en pie (antes, releer la clave borraba el tic y salia un «resuelto» falso)."""
     tic = _hora((bybit or {}).get("tic")) if isinstance(bybit, dict) else None
     bien = latido is not None and ahora - latido <= timedelta(minutes=latido_min) and isinstance(bybit, dict) \
         and bybit.get("activo") and tic is not None and ahora - tic <= timedelta(minutes=BYBIT_MIN)
-    return (frozenset() if bien else frozenset({"bybit"})) | frozenset(sin_leer(disco_libre, respaldo, nodo, recupera, orderflow, ojos))
+    return (frozenset() if bien else frozenset({"bybit"})) | frozenset(sin_leer(disco_libre, respaldo, nodo, recupera, orderflow, ojos,
+                                                                                    ahora, disco, nodo_visto))
 
 
 def transicion(notificados: dict, actuales: dict, base_caida: bool = False, llegados: frozenset = frozenset(),
@@ -407,13 +548,62 @@ def unidad_respaldo() -> dict | None:
                            "ExecMainExitTimestamp")
 
 
-def marca_nodo(f: pathlib.Path = NODO_OK) -> datetime | None:
-    """mtime de la marca que el nodo toca tras cada copia correcta, o None si no existe o no se puede leer."""
+def lee_nodo(f: pathlib.Path = NODO_JSON) -> dict | None:
+    """nodo.json, o None si no existe, no se lee o no cumple el contrato v:1 (P1). CONTRATO v:1: lo escribe la tarea
+    horaria del NODO (deploy/nodo/nodo-json.sh) y lo empuja a 140 (pct push a .tmp + pct exec mv: atomico), 644 root, sin
+    secretos; lo lee solo este vigia. Un objeto JSON:
+      v        1 (otro valor: no se lee)
+      ts       UTC ISO con zona, cuando lo escribio el nodo (sin el o sin zona: no se lee)
+      pool     {"nombre": str, "data_pct": num|null, "meta_pct": num|null}  lvs del pool fino     -> pool_nodo
+      archivo  {"libre_gb": num|null, "n_enc": int|null, "ultimo_enc": str|null, "ultimo_ts": ISO|null,
+                "sha_ok": bool|null}  /mnt/archivo y el ultimo .enc contra su .sha256           -> archivo
+      fuera    null hasta PR 7; despues {"acuse_ts": ISO, "fichero": str, "sha_ok": bool}       -> fuera_nodo
+    Un campo null o ausente deja su clave sin juzgar; el fichero entero que falta o no se lee, nodo_mudo a las NODO_MUDO_H.
+    Fijado por tests/test_vigia_nodo.py (ESQUEMA_V1)."""
     try:
-        return datetime.fromtimestamp(f.stat().st_mtime, UTC)
-    except OSError as e:
+        n = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
         print(f"CAUSA=VIGIA_NODO {type(e).__name__}", flush=True)
         return None
+    ts = _hora(n.get("ts")) if isinstance(n, dict) else None
+    if not isinstance(n, dict) or n.get("v") != 1 or ts is None or ts.tzinfo is None:
+        print(f"CAUSA=VIGIA_NODO {f.name} fuera del contrato v:1 (v, ts con zona)", flush=True)
+        return None
+    return n
+
+
+def lee_serie(f: pathlib.Path) -> list:
+    """Las muestras de disco.jsonl (una por linea); una linea rota se salta, un fichero que falta es una serie vacia."""
+    try:
+        lineas = f.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    except OSError as e:
+        print(f"CAUSA=VIGIA_DISCO_SERIE {type(e).__name__}", flush=True)
+        return []
+    out = []
+    for ln in lineas:
+        try:
+            out.append(json.loads(ln))
+        except ValueError:
+            continue
+    return _serie(out)
+
+
+def mide_disco(f: pathlib.Path, ahora: datetime, uso) -> dict | None:
+    """{"libre", "usado", "serie"} para problemas(disco=...): la medida de ahora (shutil.disk_usage, o None si no se pudo
+    leer) apuntada en la serie horaria f (disco.jsonl, 15 dias). Si la serie no se puede escribir, se dice y se juzga con
+    la de memoria."""
+    if uso is None:
+        return None
+    previa = lee_serie(f)
+    serie = apunta_disco(ahora, previa, uso.used)
+    if serie != previa:
+        try:
+            escribe_estado(f, "".join(json.dumps(m) + "\n" for m in serie))
+        except OSError as e:
+            print(f"CAUSA=VIGIA_DISCO_SERIE {type(e).__name__}", flush=True)
+    return {"libre": uso.free, "usado": uso.used, "serie": serie}
 
 
 def lee_recupera(f: pathlib.Path = RECUPERA_LATIDO) -> dict | None:
@@ -426,10 +616,10 @@ def lee_recupera(f: pathlib.Path = RECUPERA_LATIDO) -> dict | None:
         return None
 
 
-def disco_raiz() -> int | None:
-    """Bytes disponibles en / para un usuario normal (f_bavail), o None si no se pueden leer."""
+def disco_raiz():
+    """shutil.disk_usage("/") (free: los bytes disponibles para un usuario normal, f_bavail), o None si no se lee."""
     try:
-        return shutil.disk_usage("/").free
+        return shutil.disk_usage("/")
     except OSError as e:
         print(f"CAUSA=VIGIA_DISCO {type(e).__name__}", flush=True)
         return None
@@ -497,10 +687,11 @@ async def lee_ojos(entorno: dict, http: httpx.AsyncClient) -> dict:
 
 async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, conecta, estado_f: pathlib.Path,
                  ahora: datetime | None = None, disco_libre: int | None = None, respaldo: dict | None = None,
-                 nodo: datetime | None = None, recupera: dict | None | bool = False, orderflow: bool = False,
-                 ojos: bool = False) -> dict:
+                 nodo: dict | None | bool = False, recupera: dict | None | bool = False, orderflow: bool = False,
+                 ojos: bool = False, disco: dict | None | bool = False) -> dict:
     """Una pasada del interruptor. conecta(): la conexion a la base (o lanza). Devuelve lo que publica. disco_libre,
-    respaldo y nodo los lee principal() (disco_raiz, unidad_respaldo, marca_nodo); a None, sin juzgar. orderflow: mirar
+    respaldo, disco y nodo los lee principal() (disco_raiz, unidad_respaldo, mide_disco, lee_nodo); a None, sin juzgar;
+    nodo a False (o cualquier otra cosa que no sea dict ni None), no se mira. orderflow: mirar
     si el colector de order-flow escribe (si no se puede leer, sin juzgar: no da la base por caida). ojos: mirar ademas
     healthz, la API, las UNIDADES, la memoria y el ultimo despliegue (lee_ojos)."""
     ahora = ahora or datetime.now(UTC)
@@ -527,6 +718,8 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         base_error = f"{type(e).__name__} {limpia(str(e))[:120]}"
     vistos = await lee_ojos(entorno, http) if ojos else None
     memoria = recuerda(ahora, vistos, previo.get("ojos")) if vistos is not None else None
+    mira_nodo = nodo is None or isinstance(nodo, dict)
+    nodo_visto = recuerda_nodo(ahora, nodo, previo.get("nodo")) if mira_nodo else None
     of_visto: dict | None | bool = False
     if orderflow and db is not None and not base_error:
         try:
@@ -537,7 +730,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
     actuales = problemas(ahora, unidad, entorno.get("MONITOR_SERVICE_RESULT"), base_error, latido, parte_hoy, informe_semana,
                          falla.read_text(encoding="utf-8").strip()[:200] if falla.exists() else None,
                          int(entorno.get("VIGIA_LATIDO_MIN") or LATIDO_MIN), bybit, disco_libre, respaldo, nodo,
-                         pathlib.Path(informes, "APAGADO").exists(), recupera, of_visto, vistos, memoria)
+                         pathlib.Path(informes, "APAGADO").exists(), recupera, of_visto, vistos, memoria, disco, nodo_visto)
     llegados = set()  # de los avisados con fecha que ya no salen, cuales llegaron de verdad (tarde)
     for k in [k for k in notificados if k.startswith(CON_FECHA) and k not in actuales]:
         if db is None or base_error:
@@ -555,7 +748,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
     nuevos, resueltos, caducados = transicion(notificados, actuales, base_error is not None, frozenset(llegados),
                                               inciertos(notificados, sin_juzgar(
                                                   ahora, latido, bybit, int(entorno.get("VIGIA_LATIDO_MIN") or LATIDO_MIN),
-                                                  disco_libre, respaldo, nodo, recupera, of_visto, vistos)))
+                                                  disco_libre, respaldo, nodo, recupera, of_visto, vistos, disco, nodo_visto)))
     token, chat = entorno.get("TELEGRAM_BOT_TOKEN"), entorno.get("TELEGRAM_OUTPUT_CHAT_ID") or entorno.get("TELEGRAM_CHAT_ID")
     envio = previo.get("envio", {"ok": None, "ts": None})
     for tipo_msg, texto in mensajes(nuevos, resueltos, notificados, caducados):
@@ -582,7 +775,9 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         await en_la_base(db, "INSERT INTO bot_evento (tipo, enviada, detalle) VALUES ('vigia', true, $1::jsonb)", js({"texto": texto}))
     publica = {"ts": ahora.isoformat(), "problemas": actuales, "notificados": notificados, "envio": envio,
                "canal": "puente" if token and chat else "sin canal",
-               "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto, vistos)}
+               "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto, vistos, ahora, disco, nodo_visto)}
+    if mira_nodo:  # desde cuando cuenta nodo_mudo si el fichero calla (recuerda_nodo)
+        publica["nodo"] = {"visto": nodo_visto}
     if memoria is not None:  # y cuando se aviso cada despliegue en pie (repite)
         publica["ojos"] = memoria | {"avisado": {k: ahora.isoformat() if k in nuevos else memoria["avisado"].get(k) or ahora.isoformat()
                                                  for k in notificados if k.startswith("despliegue:")}}
@@ -610,9 +805,11 @@ async def principal():
     dsn = os.environ.get("BOT_PG_DSN") or "postgresql:///coinalyze?host=/var/run/postgresql&user=coinalyze-ai"
     carpeta = pathlib.Path(os.environ.get("STATE_DIRECTORY") or "/var/lib/coinalyze-bot-vigia")
     async with httpx.AsyncClient() as http:
+        ahora, uso = datetime.now(UTC), disco_raiz()
         p = await pasada(dict(os.environ), http, unidad_bot(), lambda: asyncpg.connect(dsn, timeout=10), carpeta / "estado.json",
-                         disco_libre=disco_raiz(), respaldo=unidad_respaldo(), nodo=marca_nodo(), recupera=lee_recupera(),
-                         orderflow=True, ojos=True)
+                         ahora, disco_libre=uso.free if uso else None, respaldo=unidad_respaldo(), nodo=lee_nodo(),
+                         recupera=lee_recupera(), orderflow=True, ojos=True,
+                         disco=mide_disco(carpeta / "disco.jsonl", ahora, uso))
     print(linea_diario(p), flush=True)
 
 

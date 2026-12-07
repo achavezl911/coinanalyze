@@ -35,7 +35,7 @@ LEE:
 
 - `bot_estado` — `sql/schema.sql:3439`, 3 columnas
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
-  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:593`
+  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:684`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`

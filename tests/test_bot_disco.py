@@ -19,7 +19,7 @@ BIEN = {"LoadState": "loaded", "ActiveState": "inactive", "SubState": "dead", "R
         "ExecMainExitTimestamp": "Mon 2026-11-02 03:12:00 UTC"}
 CAYO = BIEN | {"ActiveState": "failed", "SubState": "failed", "Result": "exit-code", "ExecMainStatus": "1"}
 EN_CURSO = BIEN | {"ActiveState": "activating", "SubState": "start", "ExecMainExitTimestamp": ""}
-NODO = AHORA - timedelta(hours=7)  # la marca del nodo de la copia de esta madrugada
+NODO = AHORA - timedelta(hours=7)  # la antigua marca del nodo: hoy, un valor que no es nodo.json = no se miro
 
 
 def _p(disco_libre=None, respaldo=None, nodo=NODO) -> dict:
@@ -102,42 +102,15 @@ async def test_la_pasada_avisa_una_vez_publica_lo_no_leido_y_resuelve(tmp_path):
                            nodo=NODO)
     assert {"disco", "respaldo"} <= set(p["notificados"]) and len(enviados) == 1 and p["sin_juzgar"] == {}
     p = await vigia.pasada(e, _telegram(enviados), vivo, sin_base, f, AHORA + timedelta(minutes=5))  # no se pudo leer
-    assert set(p["sin_juzgar"]) == {"disco", "respaldo", "respaldo_nodo"} and {"disco", "respaldo"} <= set(p["notificados"])
+    assert set(p["sin_juzgar"]) == {"disco", "respaldo"} and {"disco", "respaldo"} <= set(p["notificados"])
     assert len(enviados) == 1
     p = await vigia.pasada(e, _telegram(enviados), vivo, sin_base, f, AHORA + timedelta(minutes=10), disco_libre=9 * GB,
                            respaldo=BIEN, nodo=NODO)
     assert not {"disco", "respaldo"} & set(p["notificados"]) and len(enviados) == 2 and "resuelto" in enviados[1]
 
 
-# --- P148 · respaldo_nodo: los completos viven en el nodo, y el nodo toca NODO_OK tras cada copia correcta ---
-
-def test_el_nodo_reciente_es_sano_y_resuelve():
-    assert _p(6 * GB, BIEN, NODO) == {} and "respaldo_nodo" not in _inciertos(6 * GB, BIEN, NODO)
-    assert "respaldo_nodo" not in _p(6 * GB, BIEN, AHORA - timedelta(hours=vigia.NODO_MAX_H))  # 36 h justas aun no
-    assert vigia.transicion({"respaldo_nodo": "x"}, {}, inciertos=_inciertos(6 * GB, BIEN, NODO)) == ({}, ["respaldo_nodo"], [])
-
-
-def test_el_nodo_viejo_es_problema_y_dice_cuantas_horas():
-    assert vigia.NODO_MAX_H == 36
-    p = _p(6 * GB, BIEN, AHORA - timedelta(hours=50, minutes=20))
-    assert p == {"respaldo_nodo": "los respaldos no llegan al nodo desde hace 50 h"}
-    assert "respaldo_nodo" in _p(6 * GB, BIEN, AHORA - timedelta(hours=36, seconds=1))
-
-
-def test_el_nodo_ausente_no_alarma_ni_resuelve(tmp_path):
-    assert vigia.marca_nodo(tmp_path / "no-existe.ok") is None
-    assert _p(6 * GB, BIEN, None) == {}  # nunca problema
-    inciertos = _inciertos(6 * GB, BIEN, None)
-    assert "respaldo_nodo" in inciertos and "respaldo_nodo" in vigia.sin_leer(6 * GB, BIEN, None)
-    assert vigia.transicion({"respaldo_nodo": "x"}, {}, inciertos=inciertos) == ({}, [], [])  # nunca sano
-
-
-def test_marca_nodo_lee_el_mtime(tmp_path):
-    import os
-    f = tmp_path / "respaldo-nodo.ok"
-    f.write_bytes(b"")
-    os.utime(f, (NODO.timestamp(), NODO.timestamp()))
-    assert vigia.marca_nodo(f) == NODO
+# --- P148 · respaldo_nodo se retiro en PR 5 (fase 1): lo cubre «archivo» sobre nodo.json v:1, en
+# tests/test_vigia_nodo.py. Aqui NODO (un datetime) queda como «no se miro el nodo». ---
 
 
 LUNES_TARDE = datetime(2026, 11, 2, 14, tzinfo=UTC)  # lunes, pasadas las 13:30Z: el informe ya se espera
