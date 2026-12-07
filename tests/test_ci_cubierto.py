@@ -47,6 +47,10 @@ PASOS_CONOCIDOS = {
     "Drop disposable test database": "no aplica en local",
     "JavaScript tests": "node --test tests/js/",
     "Checks del arnes (K15)": "harness/bin/verify",
+    "Arbol ya probado en su PR (push a main)": (
+        "no aplica en local: solo decide si main omite; su criterio, en tests/test_ci_arbol_probado.py"
+    ),
+    "Arbol probado (pull_request)": "no aplica en local: deja la marca del arbol que paso todo",
 }
 
 

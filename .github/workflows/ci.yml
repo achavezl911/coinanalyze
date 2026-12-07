@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read  # SOLO lectura: tools/ci_arbol_probado.py lista artefactos y corridas
 
 jobs:
   lint-and-test:
@@ -22,12 +23,46 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # CI · ARBOL YA PROBADO. Tras el squash, main lleva el MISMO arbol que su PR ya paso entero
+      # (refs/pull/N/merge); repetir pytest ahi costaba ~39 min de cola al despliegue. Si la corrida
+      # de PR dejo la marca `arbol-<HEAD^{tree}>` (ultimo paso de este job) y acabo en success,
+      # main se salta TODO lo de abajo y lo dice en el resumen. FALLA HACIA CORRER: API que falla o
+      # tarda, sin marca, arbol distinto, corrida no success o el guion que revienta dejan `omitir`
+      # en no o vacio, y entonces corre todo como siempre. El criterio, en el guion y sus pruebas
+      # (tests/test_ci_arbol_probado.py), no aqui.
+      - name: Arbol ya probado en su PR (push a main)
+        id: omision
+        if: github.event_name == 'push'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          arbol=$(git rev-parse 'HEAD^{tree}')
+          mkdir -p "$RUNNER_TEMP/omision" && printf '%s\n' "$arbol" > "$RUNNER_TEMP/omision/arbol.txt"
+          python3 -I tools/ci_arbol_probado.py --repo "$REPO" --arbol "$arbol"
+
+      # La omision deja su propia marca para que K19 diga POR QUE este main salio verde sin pruebas
+      # y compruebe la corrida de PR en que se apoyo. Sin continue-on-error a proposito: un main que
+      # omite y no lo puede declarar acaba en failure, no en un verde mudo.
+      - name: Marca de la omision (para K19)
+        if: steps.omision.outputs.omitir == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: omitido-arbol-${{ steps.omision.outputs.arbol }}-run-${{ steps.omision.outputs.run }}
+          path: ${{ runner.temp }}/omision/arbol.txt
+          retention-days: 7
+
       - name: Set up Node 20
+        if: steps.omision.outputs.omitir != 'si'
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
       - name: Create venv and install dependencies
+        if: steps.omision.outputs.omitir != 'si'
         run: |
           python3 -m venv .venv
           . .venv/bin/activate
@@ -36,11 +71,13 @@ jobs:
           pip install -e '.[dev]'
 
       - name: Ruff (lint)
+        if: steps.omision.outputs.omitir != 'si'
         run: |
           . .venv/bin/activate
           ruff check .
 
       - name: Compile all (syntax check)
+        if: steps.omision.outputs.omitir != 'si'
         run: |
           . .venv/bin/activate
           python -m compileall -q app
@@ -55,6 +92,7 @@ jobs:
       # pull_request.base.sha; si main avanzo despues, el diff trae ficheros de mas y corre todo.
       - name: Scope of the change (docs-only PR skips tests)
         id: alcance
+        if: steps.omision.outputs.omitir != 'si'
         env:
           EVENTO: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -101,10 +139,11 @@ jobs:
       # EL CRITERIO VIVE EN `harness/bin/barre-bases-ci`, NO AQUI: asi el control ejercita los
       # MISMOS BYTES que corre CI, en vez de una copia del criterio escrita en YAML.
       - name: Sweep leftover CI databases
+        if: steps.omision.outputs.omitir != 'si'
         run: bash harness/bin/barre-bases-ci "ci_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
 
       - name: Create disposable test database
-        if: steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
         id: testdb
         run: |
           set -eu
@@ -133,7 +172,7 @@ jobs:
       # --depth=1 SOLO AQUI: este checkout ya es superficial. En un clon completo ese mismo
       # mandato lo vuelve superficial y K93 sale NO MEDIDO (medido el 2026-10-03 en 143).
       - name: Fetch main for the reglamento history test
-        if: steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
         run: git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
 
       # CI RAPIDA · C2. EN PARALELO, un proceso por nucleo (pytest-xdist, version fija en
@@ -143,7 +182,7 @@ jobs:
       # CPU de tests/test_bot_simulador.py (de 44 a 167 s cada una) y, repartidas por lotes, un
       # proceso se quedo 25 min con la cola mientras los otros tres estaban parados.
       - name: Pytest
-        if: steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
         env:
           TEST_DATABASE_URL: "postgresql:///${{ steps.testdb.outputs.db }}?host=/var/run/postgresql"
         run: |
@@ -155,7 +194,7 @@ jobs:
         run: dropdb --host=/var/run/postgresql --if-exists "${{ steps.testdb.outputs.db }}"
 
       - name: JavaScript tests
-        if: steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
         run: node --test tests/js/
 
       # K15 · que un VERDE no vuelva a ROJO en silencio.
@@ -179,6 +218,7 @@ jobs:
       # crear el worktree, o si cualquier check queda en NOMED, el job falla. Un gate
       # que no puede medir no es un gate que pasa.
       - name: Checks del arnes (K15)
+        if: steps.omision.outputs.omitir != 'si'
         run: |
           set -uo pipefail
           # K31 SALE DE ESTE GATE EL 2026-08-27, por la regla que ya estaba escrita doce
@@ -268,3 +308,27 @@ jobs:
           if [ "$verde" -lt "$suelo" ]; then
             echo "::error::los VERDE bajan de $suelo (main) a $verde (PR)"; exit 1
           fi
+
+      # LA MARCA DEL ARBOL PROBADO, y por eso es lo ULTIMO: sin `if: always()` solo llega aqui si
+      # Pytest, JS y K15 pasaron. `pruebas == 'si'` deja fuera el camino de solo docs, que no
+      # corre pytest: su arbol NO queda marcado. En pull_request, HEAD es refs/pull/N/merge, o sea
+      # el arbol que el squash llevara a main si main no se mueve antes. Si la marca falla, el PR
+      # no cae: main simplemente no la encuentra y corre todo.
+      - name: Arbol probado (pull_request)
+        id: arbolpr
+        if: github.event_name == 'pull_request' && steps.alcance.outputs.pruebas == 'si'
+        continue-on-error: true
+        run: |
+          set -eu
+          arbol=$(git rev-parse 'HEAD^{tree}')
+          mkdir -p "$RUNNER_TEMP/arbolpr" && printf '%s\n' "$arbol" > "$RUNNER_TEMP/arbolpr/arbol.txt"
+          echo "arbol=$arbol" >> "$GITHUB_OUTPUT"
+
+      - name: Marca del arbol probado (pull_request)
+        if: steps.arbolpr.outputs.arbol != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: arbol-${{ steps.arbolpr.outputs.arbol }}
+          path: ${{ runner.temp }}/arbolpr/arbol.txt
+          retention-days: 7
