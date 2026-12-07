@@ -1,0 +1,24 @@
+# FASE 1 · PR 6 (T1) · K01b: la copia cifrada del ARCHIVO se RESTAURA. Descifra en 140 la ultima
+# coinalyze-full-*.tar.gz.enc de /mnt/k01b/copias (la clave no sale de 140: el .enc va por stdin), la restaura en
+# una base del TABLESPACE de /mnt/k01b/ts y la compara con 140 sin recorrer la cinta. Deja su linea en
+# /srv/coinanalyze/harness/estado/k01b.tsv (OK|FALLO|SIN JUZGAR, origen=archivo y los tiempos por etapa).
+# Como root: tiene la llave de ssh a 140 y es superusuario del Postgres de 143. Corre la COPIA CONGELADA de main.
+# Sin el montaje o sin copia sale SIN JUZGAR con la orden que falta (rc 2): no es un fallo de la unidad.
+# La instala el OPERADOR con deploy/143/instala.sh.
+[Unit]
+Description=Coinalyze K01b: restaurar la copia cifrada del archivo y compararla con 140
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/coinanalyze
+Environment=HOME=/root
+Environment=K01B_RESTAURA=1
+ExecStart=/bin/bash /opt/coinalyze-143/current/harness/checks/K01b-respaldo-cifrado.sh
+# rc 2 = SIN JUZGAR (falta montaje, copia, memoria o el cerrojo): la linea ya esta en el registro.
+SuccessExitStatus=2
+Nice=10
+IOSchedulingClass=idle
+# P17: el tiempo de una corrida real NO esta medido (base de ~32 GB, .enc de 4,26 GB). Techo holgado.
+TimeoutStartSec=12h

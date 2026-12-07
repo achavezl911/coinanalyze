@@ -3,7 +3,8 @@
 # sacan ramas de campana) y sale de una COPIA CONGELADA de main, de root y sin escritura para nadie mas:
 # /opt/coinalyze-143/<sha>, con /opt/coinalyze-143/current apuntando a la vigente. Desde esa copia instala el informe
 # semanal (coinalyze-bot-semanal), el respaldo de las libretas (coinalyze-libretas), el diario de entradas
-# (coinalyze-diario-cuarto y -dia, con el python del sistema: E-01), el vigia de 143 (coinalyze-vigia143, T5 B) y el cron de capta-healthz (K05),
+# (coinalyze-diario-cuarto y -dia, con el python del sistema: E-01), el vigia de 143 (coinalyze-vigia143, T5 B), la restauracion
+# del archivo (coinalyze-k01b, T1, con su TABLESPACE si /mnt/k01b/ts existe) y el cron de capta-healthz (K05),
 # y quita del crontab de root la linea vieja de capta-healthz (dos crons escribirian dos muestras por minuto).
 #
 # Lo corre el OPERADOR, como root:
@@ -18,7 +19,8 @@ CRON_FILE=/etc/cron.d/coinalyze-capta-healthz
 AVISO_ENV=/etc/coinalyze-143/aviso.env
 UNITS=(coinalyze-bot-semanal.service coinalyze-bot-semanal.timer coinalyze-libretas.service coinalyze-libretas.timer
        coinalyze-diario-cuarto.service coinalyze-diario-cuarto.timer coinalyze-diario-dia.service coinalyze-diario-dia.timer
-       coinalyze-vigia143.service coinalyze-vigia143.timer)
+       coinalyze-vigia143.service coinalyze-vigia143.timer coinalyze-k01b.service coinalyze-k01b.timer)
+K01B_TS=/mnt/k01b/ts
 
 die(){ echo "instala.sh: $*" >&2; exit 1; }
 log(){ echo "instala.sh: $*"; }
@@ -56,10 +58,25 @@ for u in "${UNITS[@]}"; do
 done
 systemctl daemon-reload
 systemctl enable --now coinalyze-bot-semanal.timer coinalyze-libretas.timer coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer \
-  coinalyze-vigia143.timer
+  coinalyze-vigia143.timer coinalyze-k01b.timer
 log "unidades instaladas: ${UNITS[*]}"
 # El vigia de 143 lee /etc/coinalyze-143/aviso.env (SIN «-»): sin el, cada pasada queda en failed (P19). Se dice aqui.
 [ -f "$AVISO_ENV" ] || log "AVISO: falta $AVISO_ENV (TELEGRAM_BOT_TOKEN, TELEGRAM_OUTPUT_CHAT_ID; 600 root): coinalyze-vigia143 quedara en failed"
+
+# 2b · el TABLESPACE de K01b (T1). Idempotente: si ya hay uno sobre $K01B_TS no hace nada. Sin el montaje lo dice y sigue:
+# K01b saldra SIN JUZGAR con la orden. El directorio lo deja el dueno con el montaje (postgres 700); aqui no se crea.
+if [ -d "$K01B_TS" ]; then
+  ts=$(psql -X -A -t -d postgres -c "SELECT spcname FROM pg_tablespace WHERE pg_tablespace_location(oid)='$K01B_TS'" | sed -n 1p) || ts=""
+  if [ -n "$ts" ]; then
+    log "TABLESPACE $ts ya esta sobre $K01B_TS"
+  elif psql -X -q -v ON_ERROR_STOP=1 -d postgres -c "CREATE TABLESPACE k01b LOCATION '$K01B_TS'"; then
+    log "TABLESPACE k01b creado sobre $K01B_TS"
+  else
+    log "AVISO: no pude crear el TABLESPACE k01b sobre $K01B_TS (dueno postgres, 700 y vacio?): K01b saldra SIN JUZGAR"
+  fi
+else
+  log "AVISO: no existe $K01B_TS (el dueno aun no ha montado /mnt/k01b): sin TABLESPACE, K01b saldra SIN JUZGAR"
+fi
 
 # 3 · el cron de capta-healthz, desde la copia; fuera la linea vieja del crontab de root.
 printf '%s\n' "# DATOS B: capta-healthz (K05) desde la copia congelada de main; lo instala deploy/143/instala.sh" \

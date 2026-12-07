@@ -21,6 +21,7 @@ COPIADOS = (
     "deploy/143/coinalyze-diario-cuarto.service", "deploy/143/coinalyze-diario-cuarto.timer",
     "deploy/143/coinalyze-diario-dia.service", "deploy/143/coinalyze-diario-dia.timer",
     "deploy/143/coinalyze-vigia143.service", "deploy/143/coinalyze-vigia143.timer", "tools/vigia143.py",
+    "deploy/143/coinalyze-k01b.service", "deploy/143/coinalyze-k01b.timer",
 )
 DIARIO = ("coinalyze-diario-cuarto.service", "coinalyze-diario-cuarto.timer",
           "coinalyze-diario-dia.service", "coinalyze-diario-dia.timer")
@@ -64,12 +65,16 @@ def _banco(tmp_path: Path) -> dict:
     _x(bin_ / "systemctl", '#!/bin/sh\necho "$*" >> "$SB/systemctl.log"\n')
     _x(bin_ / "chown", "#!/bin/sh\nexit 0\n")
     _x(bin_ / "crontab", CRONTAB)
+    # T1: el TABLESPACE de K01b NUNCA contra el Postgres de 143 ni sobre /mnt/k01b (son del operador): psql es un doble
+    # que anota y, si existe $SB/ts-creado, contesta que ya hay uno.
+    _x(bin_ / "psql", '#!/bin/sh\necho "$*" >> "$SB/psql.log"\n'
+                      'case "$*" in *"SELECT spcname"*) [ -f "$SB/ts-creado" ] && echo k01b ;; esac\nexit 0\n')
     (sb / "crontab").write_text("MAILTO=\"\"\n* * * * * /srv/coinanalyze/harness/bin/capta-healthz\n"
                                 "0 3 * * * /usr/local/bin/otra-cosa\n", encoding="utf-8")
     units = sb / "units"
     units.mkdir()
     rutas = {"REPO": repo, "BASE": sb / "opt143", "UNIT_DIR": units, "CRON_FILE": sb / "cron.d-capta",
-             "AVISO_ENV": sb / "etc143/aviso.env"}
+             "AVISO_ENV": sb / "etc143/aviso.env", "K01B_TS": sb / "k01b-ts"}
     texto = (ROOT / "deploy/143/instala.sh").read_text(encoding="utf-8")
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
@@ -136,6 +141,32 @@ def test_instala_el_vigia143_con_su_timer_y_aviso_env_sin_guion(tmp_path):
     (b["AVISO_ENV"]).parent.mkdir()
     b["AVISO_ENV"].write_text("", encoding="utf-8")
     assert "falta" not in _corre(b).stdout
+
+
+def test_instala_k01b_y_su_tablespace_solo_si_hay_montaje(tmp_path):
+    """FASE 1 · PR 6 (T1): la unidad y el timer de K01b, desde la copia; el TABLESPACE solo si el directorio del montaje
+    existe, una vez (idempotente), y sin el montaje lo dice y sigue."""
+    b = _banco(tmp_path)
+    r = _corre(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "no existe" in r.stdout and "SIN JUZGAR" in r.stdout
+    assert not (b["sb"] / "psql.log").exists()
+    srv = (b["units"] / "coinalyze-k01b.service").read_text(encoding="utf-8").splitlines()
+    tim = (b["units"] / "coinalyze-k01b.timer").read_text(encoding="utf-8").splitlines()
+    assert "ExecStart=/bin/bash /opt/coinalyze-143/current/harness/checks/K01b-respaldo-cifrado.sh" in srv
+    for linea in ("Environment=K01B_RESTAURA=1", "Nice=10", "IOSchedulingClass=idle", "SuccessExitStatus=2"):
+        assert linea in srv, linea
+    assert "OnCalendar=Sun *-*-* 19:30:00 UTC" in tim and "Unit=coinalyze-k01b.service" in tim
+    assert "coinalyze-k01b.timer" in (b["sb"] / "systemctl.log").read_text(encoding="utf-8")
+    b["K01B_TS"].mkdir()
+    r = _corre(b)
+    assert r.returncode == 0 and "TABLESPACE k01b creado" in r.stdout, r.stdout + r.stderr[-2000:]
+    assert f"CREATE TABLESPACE k01b LOCATION '{b['K01B_TS']}'" in (b["sb"] / "psql.log").read_text(encoding="utf-8")
+    (b["sb"] / "ts-creado").touch()
+    (b["sb"] / "psql.log").unlink()
+    r = _corre(b)
+    assert r.returncode == 0 and "ya esta sobre" in r.stdout, r.stdout
+    assert "CREATE TABLESPACE" not in (b["sb"] / "psql.log").read_text(encoding="utf-8")
 
 
 def test_un_sha_que_no_esta_en_main_no_se_instala(tmp_path):
