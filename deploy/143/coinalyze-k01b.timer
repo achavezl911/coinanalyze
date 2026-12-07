@@ -1,0 +1,13 @@
+# FASE 1 · PR 6 (T1) · K01b los domingos a las 19:30Z: lejos de la copia de 140 (23:00Z).
+# Las consultas a 140 se paran solas entre 23:00Z y 23:50Z y en el minuto :01 (C5, dentro del check).
+# Persistent: si 143 estaba apagado, corre al arrancar; DIAS_MAX=8 da un dia de holgura.
+[Unit]
+Description=Coinalyze K01b: la restauracion del archivo, los domingos
+
+[Timer]
+OnCalendar=Sun *-*-* 19:30:00 UTC
+Persistent=true
+Unit=coinalyze-k01b.service
+
+[Install]
+WantedBy=timers.target
