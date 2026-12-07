@@ -29,7 +29,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 CHECK = REPO / "harness" / "checks" / "K01b-respaldo-cifrado.sh"
 LINEA_B = 'B=/srv/coinanalyze/harness; . "$B/env"'
-HOY = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d")
+HOY = dt.datetime.now(dt.UTC).strftime("%Y%m%d")
 ENC = f"coinalyze-full-{HOY}T091733Z.tar.gz.enc"
 CIFRA = "-aes-256-cbc -pbkdf2 -iter 200000"
 
