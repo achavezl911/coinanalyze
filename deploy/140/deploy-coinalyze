@@ -416,7 +416,7 @@ units_plan_add(){
 
 DEPLOY_UNITS=0
 install_units(){
-  local rel="$1" modo="$2" lines src dst f u n=0
+  local rel="$1" modo="$2" lines src dst f u old n=0
   if [ -f "$UNITS_CHANGED_FILE" ]; then
     while IFS= read -r dst; do [ -z "$dst" ] || rm -f "$UNIT_DIR/$dst.prev"; done < "$UNITS_CHANGED_FILE"
   fi
@@ -432,12 +432,13 @@ install_units(){
     DEPLOY_UNITS=1
     echo "$dst" >> "$UNITS_CHANGED_FILE"
     mkdir -p "${f%/*}"
-    if [ -e "$f" ]; then cp -a "$f" "$f.prev"; fi
+    old="new file, none before"
+    if [ -e "$f" ]; then cp -a "$f" "$f.prev"; old="the old one is $dst.prev"; fi
     cp "$rel/$src" "$f.new"
     chmod 0644 "$f.new"
     mv -f "$f.new" "$f"
     n=$((n+1))
-    log "units: installed $dst from release $src (sha256 $(sha256sum < "$f" | cut -c1-12)); the old one is $dst.prev"
+    log "units: installed $dst from release $src (sha256 $(sha256sum < "$f" | cut -c1-12)); $old"
     if [ "$modo" = plan ]; then
       u="${dst%%/*}"; u="${u%.d}"
       units_plan_add "${u%.service}"
