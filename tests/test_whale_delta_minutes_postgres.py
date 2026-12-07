@@ -21,6 +21,7 @@ SELECT de la ruta no cambia, estas pruebas no pueden ponerse verdes.
 from __future__ import annotations
 
 import os
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -201,6 +202,7 @@ async def test_cero_filas_tiene_firma_propia_y_no_se_lee_como_completo(conn, mon
 # misma pregunta tuviera dos respuestas segun por donde entres.
 
 BUCKET_VIVO_MIN = 15
+SITIO_S = 30.0  # lo que el test necesita por delante en el cubo: siembra 9 filas y lee la ruta
 
 
 def _bucket_en_curso() -> datetime:
@@ -210,7 +212,14 @@ def _bucket_en_curso() -> datetime:
     servir missing_minutes NULO. La primera version restaba 15 minutos y alineaba DESPUES, con
     lo que el cubo podia acabar hasta 14 minutos antes de lo que yo creia: pasaba o fallaba
     segun el minuto del reloj en que corriera la suite. Paso varias veces por suerte antes de
-    fallar, que es exactamente la clase de test que no sirve."""
+    fallar, que es exactamente la clase de test que no sirve.
+
+    Y si al cubo le quedan menos de SITIO_S, espera al siguiente: sembrado a las :29:59 y leido a
+    las :30:00, el cubo ya habria terminado con 3 de 15 minutos (el borde de test_entradas_ruta)."""
+    ahora = datetime.now(UTC)
+    queda = 900 - ((ahora.minute % 15) * 60 + ahora.second + ahora.microsecond / 1e6)
+    if queda < SITIO_S:
+        time.sleep(queda + 0.5)
     ahora = datetime.now(UTC).replace(second=0, microsecond=0)
     return ahora - timedelta(minutes=ahora.minute % 15)
 
