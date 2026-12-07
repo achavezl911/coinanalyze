@@ -395,20 +395,33 @@ do_backup(){
   # Se vuelca a un temporal (fuera del patron predeploy-*) y solo uno ENTERO -rc 0 y la marca final de pg_dump en
   # formato plano- pasa a su nombre; uno a medias se borra y no se poda nada (PODA R2). Un temporal de un deploy
   # matado lo barre el siguiente (el flock garantiza que no es de otro en marcha).
-  find "$BACKUPDIR" -maxdepth 1 -type f -name '.predeploy-*.part' -delete
+  find "$BACKUPDIR" -maxdepth 1 \( -type f -o -type p \) -name '.predeploy-*.part*' -delete
   local out="$BACKUPDIR/predeploy-$1-$(date -u +%Y%m%d%H%M%S).sql.gz"
   local tmp="$BACKUPDIR/.${out##*/}.part"
-  if ! PGPASSWORD="${PG_PASSWORD:-}" pg_dump \
+  # La marca final se mira en el MISMO flujo: tee pasa una copia por un fifo a un tail -c 1024. Releer y descomprimir
+  # el fichero entero solo para verla costaba ~2 min. Cualquier rc distinto de 0 en la tuberia (pipefail) es fallo.
+  # gzip -1: en 143, sobre 1.1 GB de pg_dump plano, 102 MB/s contra 35 de -6 (el de antes) y un fichero ~21 % mayor.
+  local ok=1 st="" tpid
+  mkfifo -m 600 "$tmp.fifo"
+  tail -c 1024 < "$tmp.fifo" > "$tmp.tail" &
+  tpid=$!
+  PGPASSWORD="${PG_PASSWORD:-}" pg_dump \
     -h "${PG_HOST:-127.0.0.1}" \
     -p "${PG_PORT:-5432}" \
     -U "${PG_USER:?}" \
-    "${PG_DB:?}" | gzip > "$tmp" \
-    || ! gzip -dc "$tmp" | tail -c 1024 | grep -- '-- PostgreSQL database dump complete' >/dev/null; then
-    rm -f -- "$tmp"; die "DB backup failed" 5
+    "${PG_DB:?}" | tee -- "$tmp.fifo" | gzip -1 > "$tmp" || { st="${PIPESTATUS[*]}"; ok=0; }
+  # Un tee que no llego a abrir el fifo dejaria al tail esperando: con la tuberia caida, se le mata.
+  [ "$ok" = 1 ] || kill "$tpid" 2>/dev/null || true
+  wait "$tpid" || ok=0
+  grep -q -- '-- PostgreSQL database dump complete' "$tmp.tail" 2>/dev/null || ok=0
+  rm -f -- "$tmp.fifo" "$tmp.tail"
+  if [ "$ok" != 1 ]; then
+    rm -f -- "$tmp"; die "DB backup failed (${st:+pg_dump|tee|gzip rc: }${st:-no end marker})" 5
   fi
   mv -- "$tmp" "$out"
 
-  # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del release activo).
+  # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del ultimo despliegue que
+  # aplico esquema: los que no lo aplican no vuelcan).
   local f n=0
   while IFS= read -r -d '' f; do
     n=$((n + 1)); [ "$n" -le 2 ] && continue
@@ -653,9 +666,20 @@ cmd_deploy(){
 
   log "release built: $rel"
 
-  local prev
+  # RESPALDO SOLO CON ESQUEMA: el volcado previo (~13 min) es la red de un esquema aplicado; el rollback no lo usa. El
+  # camino se decide aqui, UNA vez y antes de mutar nada, y es el mismo que se ejecuta abajo. Primera corrida (sin
+  # current) o un release activo que no esta: se vuelca y se decide despues, como antes.
+  local prev planned=0 full=1
   prev="$(active_sha)"
-  do_backup "$commit"
+  if [ -L "$CURRENT" ] && [ -n "$prev" ] && [ -d "$RELEASES/$prev" ]; then
+    planned=1
+    plan_restarts "$rel" "$RELEASES/$prev" && full=0
+  fi
+  if [ "$full" = 1 ]; then
+    do_backup "$commit"
+  else
+    log "pre-deploy DB backup: skipped (no schema apply: sql/schema.sql identical to running release $prev)"
+  fi
 
   # FIRST-RUN migration: no current symlink yet -> snapshot the live tree.
   if [ ! -L "$CURRENT" ]; then
@@ -682,7 +706,10 @@ cmd_deploy(){
   DEPLOY_GUARD_ARMED=1
 
   local kept=()
-  if plan_restarts "$rel" "$RELEASES/$prev"; then
+  if [ "$planned" = 0 ]; then
+    plan_restarts "$rel" "$RELEASES/$prev" && full=0
+  fi
+  if [ "$full" = 0 ]; then
     # R1: el esquema no cambia -> nada se para ni se aplica; se cambia current y se reinicia solo el PLAN.
     DEPLOY_PARTIAL=1
     DEPLOY_RESTARTED=("${PLAN[@]}")

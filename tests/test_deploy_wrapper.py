@@ -464,16 +464,27 @@ def _previos(bk: Path) -> list[Path]:
     return previos
 
 
-@pytest.mark.parametrize("doble", sorted(A_MEDIAS))
+# RESPALDO SOLO CON ESQUEMA (12-07): la marca se mira en el mismo flujo (tee -> tail), asi que un gzip que cae despues
+# de leerlo todo tambien es un volcado fallido. Este doble deja pasar el `gzip -d` de tar.
+GZIP_CAE = '#!/bin/sh\ncase "$1" in -d*) exec {} "$@" ;; esac\ncat > /dev/null\nexit 1\n'
+
+
+@pytest.mark.parametrize("doble", [*sorted(A_MEDIAS), "gzip_cae"])
 def test_un_volcado_fallido_no_deja_el_fichero_a_medias_ni_poda(tmp_path, doble):
     b = _banco(tmp_path)
-    _x(b["sb"] / "bin" / "pg_dump", A_MEDIAS[doble])
+    if doble == "gzip_cae":
+        _x(b["sb"] / "bin" / "gzip", GZIP_CAE.format(shutil.which("gzip")))
+    else:
+        _x(b["sb"] / "bin" / "pg_dump", A_MEDIAS[doble])
     bk = b["sb"] / "backups"
     previos = _previos(bk)
     r = _despliega(b)
     assert r.returncode == 5, r.stderr[-2000:]
     assert sorted(p.name for p in bk.iterdir()) == sorted(p.name for p in previos), "ni a medias, ni temporal, ni poda"
     assert _current(b) == VIEJO and _log(b, "systemctl.log") == ""
+    # Ninguna mutacion: ni linea base (ni su captura del healthz), ni stop, ni switch_to.
+    assert not (b["sb"] / "run").exists() and "/api/healthz" not in _log(b, "curl.argv")
+    assert "baseline:" not in _log(b, "log/deploy.log")
 
 
 def test_dos_volcados_fallidos_seguidos_dejan_el_ultimo_predeploy_entero(tmp_path):
