@@ -933,8 +933,8 @@
     },
     "app.api.espacio": {
       "fichero": "app/api.py",
-      "linea": 4397,
-      "sitio": "`app/api.py:4397`"
+      "linea": 4417,
+      "sitio": "`app/api.py:4417`"
     },
     "app.api.external_macro_endpoint": {
       "fichero": "app/api.py",
@@ -948,8 +948,8 @@
     },
     "app.api.flujo": {
       "fichero": "app/api.py",
-      "linea": 4390,
-      "sitio": "`app/api.py:4390`"
+      "linea": 4410,
+      "sitio": "`app/api.py:4410`"
     },
     "app.api.funding_context_endpoint": {
       "fichero": "app/api.py",
@@ -958,8 +958,8 @@
     },
     "app.api.health": {
       "fichero": "app/api.py",
-      "linea": 4189,
-      "sitio": "`app/api.py:4189`"
+      "linea": 4207,
+      "sitio": "`app/api.py:4207`"
     },
     "app.api.historical_interval_value": {
       "fichero": "app/api.py",
@@ -973,13 +973,18 @@
     },
     "app.api.index": {
       "fichero": "app/api.py",
-      "linea": 4413,
-      "sitio": "`app/api.py:4413`"
+      "linea": 4433,
+      "sitio": "`app/api.py:4433`"
     },
     "app.api.latest_snapshot": {
       "fichero": "app/api.py",
       "linea": 715,
       "sitio": "`app/api.py:715`"
+    },
+    "app.api.latido_vigia": {
+      "fichero": "app/api.py",
+      "linea": 4192,
+      "sitio": "`app/api.py:4192`"
     },
     "app.api.level_breakout_endpoint": {
       "fichero": "app/api.py",
@@ -988,8 +993,8 @@
     },
     "app.api.libro": {
       "fichero": "app/api.py",
-      "linea": 4405,
-      "sitio": "`app/api.py:4405`"
+      "linea": 4425,
+      "sitio": "`app/api.py:4425`"
     },
     "app.api.libro_cobertura": {
       "fichero": "app/api.py",
@@ -1058,18 +1063,18 @@
     },
     "app.api.mesa": {
       "fichero": "app/api.py",
-      "linea": 4374,
-      "sitio": "`app/api.py:4374`"
+      "linea": 4394,
+      "sitio": "`app/api.py:4394`"
     },
     "app.api.mesa_decide": {
       "fichero": "app/api.py",
-      "linea": 4318,
-      "sitio": "`app/api.py:4318`"
+      "linea": 4338,
+      "sitio": "`app/api.py:4338`"
     },
     "app.api.mesa_entradas": {
       "fichero": "app/api.py",
-      "linea": 4357,
-      "sitio": "`app/api.py:4357`"
+      "linea": 4377,
+      "sitio": "`app/api.py:4377`"
     },
     "app.api.metric_baselines": {
       "fichero": "app/api.py",
@@ -1153,8 +1158,8 @@
     },
     "app.api.panel": {
       "fichero": "app/api.py",
-      "linea": 4384,
-      "sitio": "`app/api.py:4384`"
+      "linea": 4404,
+      "sitio": "`app/api.py:4404`"
     },
     "app.api.passive_flow_endpoint": {
       "fichero": "app/api.py",
@@ -1308,13 +1313,13 @@
     },
     "app.api.stream": {
       "fichero": "app/api.py",
-      "linea": 4309,
-      "sitio": "`app/api.py:4309`"
+      "linea": 4329,
+      "sitio": "`app/api.py:4329`"
     },
     "app.api.stream_generator": {
       "fichero": "app/api.py",
-      "linea": 4261,
-      "sitio": "`app/api.py:4261`"
+      "linea": 4281,
+      "sitio": "`app/api.py:4281`"
     },
     "app.api.structure": {
       "fichero": "app/api.py",
@@ -4213,7 +4218,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4397",
+        "sitio": "app/api.py:4417",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4258,7 +4263,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4390",
+        "sitio": "app/api.py:4410",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4303,7 +4308,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4189",
+        "sitio": "app/api.py:4207",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4380,7 +4385,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4413",
+        "sitio": "app/api.py:4433",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4408,6 +4413,56 @@
         "total": 3,
         "total_exacto": 3
       },
+      "app.api.latido_vigia": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.api.health"
+        ],
+        "por_llamada": [
+          "/api/healthz"
+        ],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:4192",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 1
+      },
       "app.api.level_breakout_endpoint": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -4431,7 +4486,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4405",
+        "sitio": "app/api.py:4425",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4715,7 +4770,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4374",
+        "sitio": "app/api.py:4394",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4730,7 +4785,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4318",
+        "sitio": "app/api.py:4338",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4745,7 +4800,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4357",
+        "sitio": "app/api.py:4377",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5013,7 +5068,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4384",
+        "sitio": "app/api.py:4404",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5616,7 +5671,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4309",
+        "sitio": "app/api.py:4329",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5633,7 +5688,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4261",
+        "sitio": "app/api.py:4281",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6006,6 +6061,1123 @@
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
+      },
+      "app.bot.servicio.Bot.latido": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [
+          "/api/healthz"
+        ],
+        "sitio": "app/bot/servicio.py:584",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido"
+          ]
+        },
+        "tablas_k0": [
+          "bot_estado"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.bot.servicio._sin_nul": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.cierre",
+          "app.bot.servicio.Bot.correccion",
+          "app.bot.servicio.Bot.en_crudo",
+          "app.bot.servicio.Bot.evalua",
+          "app.bot.servicio.Bot.evento",
+          "app.bot.servicio.Bot.latido",
+          "app.bot.servicio.Bot.operaciones",
+          "app.bot.servicio.Bot.opus",
+          "app.bot.servicio.js",
+          "app.bot.vigia.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:151",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_crudo": [
+            "app.bot.servicio.Bot.en_crudo"
+          ],
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido",
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre",
+            "app.bot.servicio.Bot.correccion",
+            "app.bot.servicio.Bot.evalua"
+          ],
+          "bot_evento": [
+            "app.bot.servicio.Bot.evento",
+            "app.bot.vigia.pasada"
+          ],
+          "bot_llamada": [
+            "app.bot.servicio.Bot.opus"
+          ],
+          "bot_operacion": [
+            "app.bot.servicio.Bot.operaciones"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.errores_vigentes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.latido",
+          "app.bot.servicio.Bot.texto_salud"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:310",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.js": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.cierre",
+          "app.bot.servicio.Bot.correccion",
+          "app.bot.servicio.Bot.en_crudo",
+          "app.bot.servicio.Bot.evalua",
+          "app.bot.servicio.Bot.evento",
+          "app.bot.servicio.Bot.latido",
+          "app.bot.servicio.Bot.operaciones",
+          "app.bot.servicio.Bot.opus",
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:161",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_crudo": [
+            "app.bot.servicio.Bot.en_crudo"
+          ],
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido",
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre",
+            "app.bot.servicio.Bot.correccion",
+            "app.bot.servicio.Bot.evalua"
+          ],
+          "bot_evento": [
+            "app.bot.servicio.Bot.evento",
+            "app.bot.vigia.pasada"
+          ],
+          "bot_llamada": [
+            "app.bot.servicio.Bot.opus"
+          ],
+          "bot_operacion": [
+            "app.bot.servicio.Bot.operaciones"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.limpia": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.anota",
+          "app.bot.servicio.Bot.atiende",
+          "app.bot.servicio.Bot.cierre",
+          "app.bot.servicio.Bot.correccion",
+          "app.bot.servicio.Bot.en_crudo",
+          "app.bot.servicio.Bot.evalua",
+          "app.bot.servicio.Bot.evento",
+          "app.bot.servicio.Bot.latido",
+          "app.bot.servicio.Bot.operaciones",
+          "app.bot.servicio.Bot.opus",
+          "app.bot.servicio.Bot.tic_telegram",
+          "app.bot.servicio.Formato.format",
+          "app.bot.servicio.Telegram.manda",
+          "app.bot.servicio.js",
+          "app.bot.vigia._ojos",
+          "app.bot.vigia.en_la_base",
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal",
+          "app.bot.vigia.problemas"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:138",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_crudo": [
+            "app.bot.servicio.Bot.en_crudo"
+          ],
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido",
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre",
+            "app.bot.servicio.Bot.correccion",
+            "app.bot.servicio.Bot.evalua"
+          ],
+          "bot_evento": [
+            "app.bot.servicio.Bot.evento",
+            "app.bot.vigia.pasada"
+          ],
+          "bot_llamada": [
+            "app.bot.servicio.Bot.opus"
+          ],
+          "bot_operacion": [
+            "app.bot.servicio.Bot.operaciones"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.posiciones_publicas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.latido"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:280",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.semana_iso": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.estado_informe",
+          "app.bot.servicio.Bot.tic_informe",
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal",
+          "app.bot.vigia.problemas"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:295",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia._entero": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia._ojos",
+          "app.bot.vigia.lee_meminfo",
+          "app.bot.vigia.lee_ojos",
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.problemas",
+          "app.bot.vigia.recuerda",
+          "app.bot.vigia.sin_leer",
+          "app.bot.vigia.sin_leer_ojos"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:145",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia._hora": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia._muestras",
+          "app.bot.vigia._ojos",
+          "app.bot.vigia._recupera",
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.problemas",
+          "app.bot.vigia.recuerda",
+          "app.bot.vigia.repite",
+          "app.bot.vigia.sin_juzgar"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:291",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia._muestras": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia._ojos",
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.problemas",
+          "app.bot.vigia.recuerda"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:153",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia._ojos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.problemas"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:196",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia._recupera": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.problemas"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:275",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia._systemctl_show": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.lee_ojos",
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal",
+          "app.bot.vigia.unidad_bot",
+          "app.bot.vigia.unidad_respaldo"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:392",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.disco_raiz": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:429",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.en_la_base": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:599",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.escribe_estado": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:385",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.inciertos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:262",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.juicio_respaldo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.problemas",
+          "app.bot.vigia.sin_juzgar",
+          "app.bot.vigia.sin_leer"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:298",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.lee_despliegue": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.lee_ojos",
+          "app.bot.vigia.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:475",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.lee_estado": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:373",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.lee_meminfo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.lee_ojos",
+          "app.bot.vigia.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:464",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.lee_ojos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:488",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.lee_recupera": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:419",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.linea_diario": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:619",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.marca_nodo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:410",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.mensajes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:361",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.pasada": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [
+          "/api/healthz"
+        ],
+        "sitio": "app/bot/vigia.py:498",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [
+          "bot_estado",
+          "bot_evento"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.bot.vigia.pregunta_api": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.lee_ojos",
+          "app.bot.vigia.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:438",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.principal": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:609",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.problemas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:87",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.recuerda": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:159",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.repite": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:267",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.sin_juzgar": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:334",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.sin_leer": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal",
+          "app.bot.vigia.sin_juzgar"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:316",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.sin_leer_ojos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.sin_juzgar",
+          "app.bot.vigia.sin_leer"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:239",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.transicion": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:346",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.unidad_bot": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:401",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.unidad_respaldo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:405",
+        "solo_por_tabla": [
+          "/api/healthz"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
       },
       "app.breakout._atr": {
         "cota_mas_ancha_que_k0": false,
@@ -33350,16 +34522,16 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 467,
+    "funciones_alcanzables": 468,
     "rutas": 94,
     "rutas_con_campos": 84,
     "rutas_sin_campos": 10,
-    "sin_clave_temporal": 27,
+    "sin_clave_temporal": 28,
     "sin_consumidor": 7,
     "sin_declarar": 26,
     "sin_llamada": 16,
     "solo_mencion": 9,
-    "tablas_alcanzadas": 35,
+    "tablas_alcanzadas": 36,
     "tablas_catalogo": 62
   },
   "rutas": [
@@ -33394,17 +34566,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4412,
+      "decorador_linea": 4432,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4419,
+      "fin": 4439,
       "forma": [],
       "handler": "app.api.index",
       "impacto_del_handler": 1,
-      "linea": 4413,
+      "linea": 4433,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -38020,22 +39192,18 @@
     {
       "camino": "/api/healthz",
       "campos": {
-        "database": "literal en app/api.py:4242",
-        "governed_services": "literal en app/api.py:4245",
-        "informative_services": "literal en app/api.py:4246",
-        "informative_services.failing": "literal en app/api.py:4252",
-        "informative_services.lag_seconds": "literal en app/api.py:4250",
-        "informative_services.max_age_seconds": "literal en app/api.py:4251",
-        "informative_services.service": "literal en app/api.py:4248",
-        "informative_services.status": "literal en app/api.py:4249",
-        "missing_services": "literal en app/api.py:4243",
-        "missing_symbols": "literal en app/api.py:4244",
-        "services": "literal en app/api.py:4256",
-        "status": "literal en app/api.py:4237",
-        "symbols": "literal en app/api.py:4257"
+        "database": "literal en app/api.py:4261",
+        "governed_services": "literal en app/api.py:4264",
+        "informative_services": "literal en app/api.py:4265",
+        "missing_services": "literal en app/api.py:4262",
+        "missing_symbols": "literal en app/api.py:4263",
+        "services": "literal en app/api.py:4276",
+        "status": "literal en app/api.py:4256",
+        "symbols": "literal en app/api.py:4277"
       },
       "campos_pendientes": [],
       "cierre": [
+        "app.api.latido_vigia",
         "app.api.records",
         "app.db.db_identity",
         "app.db.heartbeat",
@@ -38043,9 +39211,7 @@
         "app.db.required_heartbeat_failures"
       ],
       "cierre_indirecto": [],
-      "claves_temporales": [
-        "informative_services.max_age_seconds"
-      ],
+      "claves_temporales": [],
       "codigos": [],
       "consumidores": {
         "checks": {
@@ -38119,20 +39285,21 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4188,
+      "decorador_linea": 4206,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4258,
+      "fin": 4278,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.health",
       "impacto_del_handler": 14,
-      "linea": 4189,
+      "linea": 4207,
       "llama_directo": [
+        "app.api.latido_vigia",
         "app.api.records",
         "app.db.db_identity",
         "app.db.heartbeat",
@@ -38168,6 +39335,7 @@
         "pipeline_heartbeat"
       ],
       "tablas_lee": [
+        "bot_estado",
         "metrics_snapshot",
         "pipeline_heartbeat"
       ],
@@ -40274,7 +41442,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:4329",
+          "donde": "app/api.py:4349",
           "propio": true
         }
       ],
@@ -40345,17 +41513,17 @@
         "fichero": "declarada/api-mesa-decide.md",
         "secciones": []
       },
-      "decorador_linea": 4317,
+      "decorador_linea": 4337,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['frame', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4353,
+      "fin": 4373,
       "forma": [],
       "handler": "app.api.mesa_decide",
       "impacto_del_handler": 1,
-      "linea": 4318,
+      "linea": 4338,
       "llama_directo": [
         "app.ai_context.build_mesa_decide",
         "app.api.scalp_persistence",
@@ -40633,19 +41801,19 @@
         "fichero": "declarada/api-mesa-entradas.md",
         "secciones": []
       },
-      "decorador_linea": 4356,
+      "decorador_linea": 4376,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4370,
+      "fin": 4390,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.mesa_entradas",
       "impacto_del_handler": 1,
-      "linea": 4357,
+      "linea": 4377,
       "llama_directo": [
         "app.api.rechaza_parametros_desconocidos",
         "app.api.validate_symbol",
@@ -46953,17 +48121,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4308,
+      "decorador_linea": 4328,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4314,
+      "fin": 4334,
       "forma": [],
       "handler": "app.api.stream",
       "impacto_del_handler": 1,
-      "linea": 4309,
+      "linea": 4329,
       "llama_directo": [
         "app.api.stream_generator"
       ],
@@ -48706,17 +49874,17 @@
         "fichero": "declarada/espacio.md",
         "secciones": []
       },
-      "decorador_linea": 4396,
+      "decorador_linea": 4416,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4401,
+      "fin": 4421,
       "forma": [],
       "handler": "app.api.espacio",
       "impacto_del_handler": 1,
-      "linea": 4397,
+      "linea": 4417,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -48885,17 +50053,17 @@
         "fichero": "declarada/flujo.md",
         "secciones": []
       },
-      "decorador_linea": 4389,
+      "decorador_linea": 4409,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4393,
+      "fin": 4413,
       "forma": [],
       "handler": "app.api.flujo",
       "impacto_del_handler": 1,
-      "linea": 4390,
+      "linea": 4410,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -49008,17 +50176,17 @@
         "fichero": "declarada/libro.md",
         "secciones": []
       },
-      "decorador_linea": 4404,
+      "decorador_linea": 4424,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4409,
+      "fin": 4429,
       "forma": [],
       "handler": "app.api.libro",
       "impacto_del_handler": 1,
-      "linea": 4405,
+      "linea": 4425,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -49148,17 +50316,17 @@
         "fichero": "declarada/mesa.md",
         "secciones": []
       },
-      "decorador_linea": 4373,
+      "decorador_linea": 4393,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4380,
+      "fin": 4400,
       "forma": [],
       "handler": "app.api.mesa",
       "impacto_del_handler": 1,
-      "linea": 4374,
+      "linea": 4394,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -49351,17 +50519,17 @@
         "fichero": "declarada/panel.md",
         "secciones": []
       },
-      "decorador_linea": 4383,
+      "decorador_linea": 4403,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4386,
+      "fin": 4406,
       "forma": [],
       "handler": "app.api.panel",
       "impacto_del_handler": 1,
-      "linea": 4384,
+      "linea": 4404,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -49377,6 +50545,53 @@
     }
   ],
   "tablas": {
+    "bot_estado": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.bot.servicio.Bot.latido",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:604",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.bot.vigia.pasada",
+          "origen": "literal",
+          "sitio": "app/bot/vigia.py:593",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.api.latido_vigia",
+          "origen": "literal",
+          "sitio": "app/api.py:4195"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.carga",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:507"
+        },
+        {
+          "funcion": "app.bot.vigia.pasada",
+          "origen": "literal",
+          "sitio": "app/bot/vigia.py:515"
+        },
+        {
+          "funcion": "app.bot.vigia.pasada",
+          "origen": "literal",
+          "sitio": "app/bot/vigia.py:516"
+        },
+        {
+          "funcion": "app.bot.vigia.pasada",
+          "origen": "literal",
+          "sitio": "app/bot/vigia.py:522"
+        }
+      ],
+      "leida_por": [
+        "/api/healthz"
+      ]
+    },
     "daily_session_agg": {
       "escrita_por": [],
       "escritores_del_arbol": [
@@ -50124,7 +51339,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4278"
+          "sitio": "app/api.py:4298"
         },
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
@@ -50525,7 +51740,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4214"
+          "sitio": "app/api.py:4232"
         },
         {
           "funcion": "app.api.latest_snapshot",
@@ -51127,7 +52342,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4289"
+          "sitio": "app/api.py:4309"
         },
         {
           "funcion": "app.entradas.insumos.libro",
@@ -51230,7 +52445,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4208"
+          "sitio": "app/api.py:4226"
         },
         {
           "funcion": "app.db.heartbeat_component",
@@ -52038,7 +53253,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4267"
+          "sitio": "app/api.py:4287"
         },
         {
           "funcion": "app.scalp_logic.scalp_context",
@@ -52094,44 +53309,6 @@
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
           "sitio": "app/bot/servicio.py:1031"
-        }
-      ]
-    },
-    "bot_estado": {
-      "escritores": [
-        {
-          "funcion": "app.bot.servicio.Bot.latido",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:604",
-          "verbo": "INSERT"
-        },
-        {
-          "funcion": "app.bot.vigia.pasada",
-          "origen": "literal",
-          "sitio": "app/bot/vigia.py:363",
-          "verbo": "INSERT"
-        }
-      ],
-      "lectores": [
-        {
-          "funcion": "app.bot.servicio.Bot.carga",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:507"
-        },
-        {
-          "funcion": "app.bot.vigia.pasada",
-          "origen": "literal",
-          "sitio": "app/bot/vigia.py:294"
-        },
-        {
-          "funcion": "app.bot.vigia.pasada",
-          "origen": "literal",
-          "sitio": "app/bot/vigia.py:295"
-        },
-        {
-          "funcion": "app.bot.vigia.pasada",
-          "origen": "literal",
-          "sitio": "app/bot/vigia.py:301"
         }
       ]
     },
@@ -52210,7 +53387,7 @@
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:356",
+          "sitio": "app/bot/vigia.py:582",
           "verbo": "INSERT"
         }
       ],
@@ -52268,22 +53445,22 @@
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:302"
+          "sitio": "app/bot/vigia.py:523"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:304"
+          "sitio": "app/bot/vigia.py:525"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:324"
+          "sitio": "app/bot/vigia.py:547"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:325"
+          "sitio": "app/bot/vigia.py:548"
         }
       ]
     },

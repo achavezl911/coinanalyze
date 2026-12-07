@@ -17,6 +17,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
+| [`bot_estado`](#bot-estado) | 2 | 1 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 2 | 22 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
@@ -166,6 +167,19 @@ Y que bucle duerme con cual:
 | `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1495` |
 
 ## Detalle · quien escribe cada una
+
+### bot_estado
+
+`sql/schema.sql:3439`, 3 columnas.
+
+La escriben:
+
+- `app.bot.servicio.Bot.latido` — **INSERT** en `app/bot/servicio.py:604`
+- `app.bot.vigia.pasada` — **INSERT** en `app/bot/vigia.py:593`
+
+**Si cambia el contenido o el esquema de `bot_estado`, estas 1 rutas lo notan:**
+
+- [`/api/healthz`](rutas/api-healthz.md)
 
 ### daily_session_agg
 
@@ -890,9 +904,8 @@ del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
 - `bot_crudo` — la escriben 2: `app/bot/servicio.py:1031`, `app/bot/servicio.py:1039`
-- `bot_estado` — la escriben 2: `app/bot/servicio.py:604`, `app/bot/vigia.py:363`
 - `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1168`, `app/bot/servicio.py:1212`, `app/bot/servicio.py:1263`
-- `bot_evento` — la escriben 2: `app/bot/servicio.py:472`, `app/bot/vigia.py:356`
+- `bot_evento` — la escriben 2: `app/bot/servicio.py:472`, `app/bot/vigia.py:582`
 - `bot_llamada` — la escriben 1: `app/bot/servicio.py:659`
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1066`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`

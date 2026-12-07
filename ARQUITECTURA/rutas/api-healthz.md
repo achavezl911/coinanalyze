@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4189` (cuerpo hasta la 4258) · decorador en la linea 4188.
+Handler `health` · `app/api.py:4207` (cuerpo hasta la 4278) · decorador en la linea 4206.
 
 ## Parametros de entrada
 
@@ -12,23 +12,18 @@ _ninguno_
 
 ## Campos que publica
 
-13 campos derivados. La procedencia dice de donde sale cada uno.
+8 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:4242 |
-| `governed_services` | literal en app/api.py:4245 |
-| `informative_services` | literal en app/api.py:4246 |
-| `informative_services.failing` | literal en app/api.py:4252 |
-| `informative_services.lag_seconds` | literal en app/api.py:4250 |
-| `informative_services.max_age_seconds` | literal en app/api.py:4251 |
-| `informative_services.service` | literal en app/api.py:4248 |
-| `informative_services.status` | literal en app/api.py:4249 |
-| `missing_services` | literal en app/api.py:4243 |
-| `missing_symbols` | literal en app/api.py:4244 |
-| `services` | literal en app/api.py:4256 |
-| `status` | literal en app/api.py:4237 |
-| `symbols` | literal en app/api.py:4257 |
+| `database` | literal en app/api.py:4261 |
+| `governed_services` | literal en app/api.py:4264 |
+| `informative_services` | literal en app/api.py:4265 |
+| `missing_services` | literal en app/api.py:4262 |
+| `missing_symbols` | literal en app/api.py:4263 |
+| `services` | literal en app/api.py:4276 |
+| `status` | literal en app/api.py:4256 |
+| `symbols` | literal en app/api.py:4277 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -38,6 +33,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
+- `bot_estado` — `sql/schema.sql:3439`, 3 columnas
+  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
+  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:593`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:684`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
@@ -58,11 +56,12 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-5 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+6 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
+- `app.api.latido_vigia` — `app/api.py:4192`
 - `app.api.records` — `app/api.py:273`
 - `app.db.db_identity` — `app/db.py:64`
 - `app.db.heartbeat` — `app/db.py:409`
@@ -119,9 +118,9 @@ K43 · (1) ventana de construccion de la foto · (2) coverage de su propia serie
 **Es una candidata derivada de la firma, no la declaracion.** La decide una persona
 en el fichero de la capa declarada y puede corregirla con cita.
 
-Claves temporales entre los campos que publica:
-
-- `informative_services.max_age_seconds`
+**Ninguna clave temporal entre los campos derivados.** O no publica marca de
+tiempo, o sus campos no se pudieron derivar (mira arriba). Lo segundo NO es lo
+mismo que lo primero: la foto de produccion lo decide, no este documento.
 
 ## Capa DECLARADA
 
@@ -142,6 +141,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.db.heartbeat` | 1 | **14** | 51 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
+| `app.api.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
 | `app.db.db_identity` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.heartbeat_max_age` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |

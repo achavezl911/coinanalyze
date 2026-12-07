@@ -576,7 +576,7 @@ async def test_healthz_informa_de_orderflow_sin_degradar(monkeypatch, servicio, 
     health = await api.health()
     assert (health["status"] == "degraded") is degrada
     assert servicio in health["governed_services"]  # sigue gobernado: K05 lo ve
-    informados = [i["service"] for i in health["informative_services"]]
+    informados = [i["service"] for i in health["informative_services"] if i["service"] != "vigia"]
     assert informados == ([] if degrada else ["orderflow"])
     if not degrada:
         assert health["informative_services"][0]["failing"] is True

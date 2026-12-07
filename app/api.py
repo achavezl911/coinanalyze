@@ -4183,6 +4183,24 @@ async def libro_ultimo(
 # governed_services con su umbral, asi que K05 lo ve como a cualquiera- pero su fallo no pone degraded. OF-4a (campana
 # 144) anade el latido del libro, por lo mismo: un venue sin libro no tumba la API.
 HEALTHZ_INFORMATIVOS = ("orderflow", "libro")
+# Fase 1, PR 3 (T5 A): el latido del vigia de 140 es la fila 'vigia' de bot_estado, que escribe cada pasada (cada 5 min).
+# Se publica como informativo y nada mas: ni pone degraded, ni entra en governed_services (el smoke del despliegue no lo
+# juzga: un vigia parado no puede cerrar un despliegue). Edad maxima, aqui y solo aqui (P5): tres pasadas perdidas.
+VIGIA_MAX_AGE_S = 900.0
+
+
+async def latido_vigia(conn) -> dict[str, Any]:
+    """La entrada 'vigia' de informative_services. Sin fila: «ausente»; si no se puede leer: «sin_leer»."""
+    try:
+        lag = await conn.fetchval("SELECT EXTRACT(EPOCH FROM now()-ts)::float8 FROM bot_estado WHERE clave = 'vigia'")
+    except asyncpg.PostgresError as e:
+        return {"service": "vigia", "status": "sin_leer", "lag_seconds": None, "max_age_seconds": VIGIA_MAX_AGE_S,
+                "failing": True, "detail": type(e).__name__}
+    if lag is None:
+        return {"service": "vigia", "status": "ausente", "lag_seconds": None, "max_age_seconds": VIGIA_MAX_AGE_S, "failing": True}
+    lag = float(lag)
+    return {"service": "vigia", "status": "ok" if lag <= VIGIA_MAX_AGE_S else "stale", "lag_seconds": lag,
+            "max_age_seconds": VIGIA_MAX_AGE_S, "failing": lag > VIGIA_MAX_AGE_S}
 
 
 @app.get("/api/healthz")
@@ -4216,6 +4234,7 @@ async def health() -> dict[str, Any]:
             FROM metrics_snapshot GROUP BY symbol ORDER BY symbol
             """
         )
+        vigia = await latido_vigia(conn)
     by_service = {str(row["service"]): row for row in heartbeats}
     # Todo lo que late se vigila; ademas, lo de 'required' tiene que estar.
     thresholds = {
@@ -4252,7 +4271,8 @@ async def health() -> dict[str, Any]:
                 "failing": bool(required_heartbeat_failures([by_service[s]], {s: thresholds[s]})),
             }
             for s in informativos
-        ],
+        ]
+        + [vigia],
         "services": records(heartbeats),
         "symbols": records(latest),
     }
