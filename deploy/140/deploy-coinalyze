@@ -420,7 +420,8 @@ do_backup(){
   fi
   mv -- "$tmp" "$out"
 
-  # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del release activo).
+  # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del ultimo despliegue que
+  # aplico esquema: los que no lo aplican no vuelcan).
   local f n=0
   while IFS= read -r -d '' f; do
     n=$((n + 1)); [ "$n" -le 2 ] && continue
