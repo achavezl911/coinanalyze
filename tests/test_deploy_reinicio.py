@@ -9,6 +9,7 @@ MainPID de cada una tiene su cwd en $SB/proc/<pid>/cwd: el release del que corre
 
 from __future__ import annotations
 
+import gzip
 import os
 import re
 import shutil
@@ -209,6 +210,8 @@ def test_el_camino_completo_vuelca_antes_de_tocar_nada(tmp_path, motivo):
     assert r.returncode == 0, r.stderr[-2000:]
     hechos, quedan = _volcados(b)
     assert hechos == 1 and len(quedan) == 1 and quedan[0].startswith(f"predeploy-{NUEVO}-"), (hechos, quedan)
+    volcado = gzip.decompress((b["sb"] / "backups" / quedan[0]).read_bytes()).decode()
+    assert volcado.startswith("volcado\n") and volcado.endswith("\\unrestrict k\n"), "entero: el tee no se come nada"
     log = _log(b, "log/deploy.log")
     assert "skipped" not in log and log.index("pre-deploy DB backup: ") < log.index("baseline:")
     assert {*SERVICIOS, *PARTOF} <= _tocadas(b), _efectos(b)

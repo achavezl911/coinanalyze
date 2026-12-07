@@ -54,8 +54,12 @@ El workflow (en el runner self-hosted) hace:
 2. Extrae a `releases/<sha>` y valida rutas requeridas (pyproject, requirements.lock,
    sql/schema.sql, app, static, scripts/smoke_test.sh).
 3. Construye un `.venv` aislado del release.
-4. **Backup de BD** (`pg_dump | gzip` en `/var/backups/coinalyze`) — dentro del boundary,
-   sin ejecutar scripts del repo como root.
+4. **Backup de BD** (`pg_dump | gzip -1` en `/var/backups/coinalyze`) — dentro del boundary,
+   sin ejecutar scripts del repo como root. **Solo si el despliegue va a aplicar el esquema** (el camino
+   completo de `plan_restarts`: `sql/schema.sql` distinto, sin `scripts/cierre_imports.py` o este falla) o
+   en la primera corrida; el camino se decide antes del volcado y una vez. Si no, el log dice
+   `pre-deploy DB backup: skipped (no schema apply: ...)`. La marca final de `pg_dump` se comprueba en el
+   mismo flujo (tee → `tail -c`), sin releer el fichero; un volcado fallido es rc 5 sin haber tocado nada.
 5. Primer deploy: **snapshot de la instalación previa** como `releases/legacy-<ts>` (rollback).
 6. Aplica `schema.sql` (idempotente) como el rol `coinalyze` (no superusuario).
 7. Cambia `current` → `releases/<sha>` de forma atómica; repunta los units si hace falta.

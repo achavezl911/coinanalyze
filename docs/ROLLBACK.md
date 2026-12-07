@@ -63,9 +63,12 @@ smoke B falla → current -> A → restart → smoke A → estado registrado →
 
 Restaurar el código **no** revierte cambios de esquema. Por eso:
 
-- El wrapper hace `pg_dump` **antes** de cada deploy en `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz`.
-  El `<sha>` es el del release que **entra**, así que `predeploy-<current>` es la foto de la base
-  justo antes de que lo que corre ahora se pusiera a correr. **Ese volcado VIVE TRES DÍAS**
+- El wrapper hace `pg_dump` **antes** de cada deploy **que aplica el esquema** (desde el 2026-12-07; un
+  deploy sin cambio de `schema.sql` no toca la base y no vuelca: el log dice `skipped`) en
+  `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz`.
+  El `<sha>` es el del release que **entra**, así que `predeploy-<sha>` es la foto de la base
+  justo antes de que ese release aplicara su esquema; **puede no existir uno para `<current>`**: el
+  que vale es el del último deploy con cambio de esquema. **Ese volcado VIVE TRES DÍAS**
   (`PREDEPLOY_RETENTION_DAYS=3` en `scripts/backup.sh`, decisión de Alejandro del 2026-09-08;
   pesa ~419 MB y sin poda crecía a 1.17 GB/día). Lo borra el servicio diario
   `coinalyze-backup.timer`, a las 03:15 hora de 140. **No hay excepción para el release vivo:**
@@ -90,11 +93,12 @@ Son tres redes con tres vidas distintas. **Usa la primera que siga viva.**
 | red | qué recupera | cuánto vive | quién la poda |
 |---|---|---|---|
 | `releases/<sha>` | el **código** anterior | los **5** más recientes | `prune_releases`, en cada despliegue |
-| `predeploy-<sha>-<ts>.sql.gz` | la base **justo antes de ese despliegue**, sin cifrar | **3 días** | `backup.sh`, a diario a las 03:15 |
+| `predeploy-<sha>-<ts>.sql.gz` | la base **justo antes de ese despliegue** (solo los que aplican esquema), sin cifrar | **3 días** | `backup.sh`, a diario a las 03:15 |
 | `coinalyze-full-<ts>.tar.gz.enc` | la base entera + rootfs, **cifrada** | **14 días** | `backup.sh`, a diario a las 03:15 |
 
 ```
 día 0-3 desde el despliegue   predeploy-<sha> exacto. Pierdes sólo lo escrito desde el deploy.
+  (con esquema)               Un deploy sin cambio de esquema no vuelca: cuenta desde el último que sí.
 día 4 en adelante             ese volcado YA NO ESTÁ. Te queda el cifrado del día, que es de
                               las ~03:15: pierdes hasta 24 h y necesitas /etc/coinalyze/backup.key
 más de 14 días                no queda nada de la base. Sólo el código, si está entre los 5.

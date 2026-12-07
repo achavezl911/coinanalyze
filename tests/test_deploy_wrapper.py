@@ -466,7 +466,7 @@ def _previos(bk: Path) -> list[Path]:
 
 # RESPALDO SOLO CON ESQUEMA (12-07): la marca se mira en el mismo flujo (tee -> tail), asi que un gzip que cae despues
 # de leerlo todo tambien es un volcado fallido. Este doble deja pasar el `gzip -d` de tar.
-GZIP_CAE = '#!/bin/sh\n[ $# -gt 0 ] && exec {} "$@"\ncat > /dev/null\nexit 1\n'
+GZIP_CAE = '#!/bin/sh\ncase "$1" in -d*) exec {} "$@" ;; esac\ncat > /dev/null\nexit 1\n'
 
 
 @pytest.mark.parametrize("doble", [*sorted(A_MEDIAS), "gzip_cae"])
