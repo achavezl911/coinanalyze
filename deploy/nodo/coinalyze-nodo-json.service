@@ -1,0 +1,12 @@
+[Unit]
+Description=Coinalyze · nodo.json para el vigia de 140 (pool fino, disco de archivo y ultima copia; contrato v:1)
+# T6 (fase 1, PR 5). La instala el DUENO en el nodo (instruccion en la entrega de PR 5); el guion, en deploy/nodo/nodo-json.sh
+
+[Service]
+Type=oneshot
+# Environment=POOL=pve/data   el nombre del pool es INFERIDO: si `lvs` dice otro, aqui
+ExecStart=/bin/bash /root/coinalyze-nodo/nodo-json.sh
+StateDirectory=coinalyze-nodo-json
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=900

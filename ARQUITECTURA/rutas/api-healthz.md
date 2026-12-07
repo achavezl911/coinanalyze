@@ -35,7 +35,7 @@ LEE:
 
 - `bot_estado` — `sql/schema.sql:3439`, 3 columnas
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
-  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:593`
+  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:684`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
@@ -103,6 +103,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
+| **herramientas** | — | `tools/vigia143.py:7` |
 | **panel** | `static/js/07-decision-y-ciclos.js:245`, `static/js/07-decision-y-ciclos.js:406` | — |
 | **tests** | `tests/test_bot_r3.py:337`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:291`, `tests/test_deploy_wrapper.py:486` _(+1)_ | `tests/test_bot_r3.py:336`, `tests/test_bot_r3.py:338`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+5)_ |
 

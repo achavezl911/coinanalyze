@@ -1,0 +1,10 @@
+[Unit]
+Description=Coinalyze · nodo.json cada hora (a los :05; el vigia de 140 da al nodo por mudo con 3 h sin el)
+
+[Timer]
+OnCalendar=*-*-* *:05:00
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

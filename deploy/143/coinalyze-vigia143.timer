@@ -1,0 +1,11 @@
+# VIGIA 143 · cada 5 min, como el vigia de 140. Lo instala deploy/143/instala.sh.
+[Unit]
+Description=Coinalyze vigia de 143, cada 5 min
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=30s
+Unit=coinalyze-vigia143.service
+
+[Install]
+WantedBy=timers.target

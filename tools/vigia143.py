@@ -1,0 +1,245 @@
+"""VIGIA 143 (fase 1 · T5 B · P14): quien vigila no vive solo donde vive lo vigilado. Cada 5 min (coinalyze-vigia143.timer)
+juzga la serie de healthz que 143 YA capta y avisa por Telegram con credenciales PROPIAS de 143. No pregunta a 140: lee
+SOLO la serie.
+
+CONTRATO (P1)
+  Entrada: harness/estado/healthz-serie.jsonl, escrita por harness/bin/capta-healthz (un minuto = una linea
+    {"t": "<iso>Z", "h": <cuerpo de /api/healthz>}). Formas: h con "status" = RESPUESTA de healthz; h vacio ('"h":}')
+    o {"error": "sin respuesta"} = SIN RESPUESTA; cualquier otro cuerpo (p. ej. un 502 HTML de nginx, guardado tal
+    cual) = NO_HEALTHZ: 140 contesta pero no da healthz; cuenta como respuesta no-ok (healthz_largo), no como mudo;
+    linea sin "t" legible = ILEGIBLE: ni alarma ni tranquiliza (P2).
+  Claves (UMBRALES, una sola definicion, P5; todas disparan al PASAR el umbral, el umbral justo no):
+    140_mudo       mas de 10 min sin una RESPUESTA de healthz
+    vigia_parado   el latido "vigia" de informative_services, con su edad + la de la muestra, pasa su max_age_seconds
+                   (el umbral es el de 140, app/api.py:4189 VIGIA_MAX_AGE_S = 900 s, y llega en la propia linea), o falta
+    healthz_largo  status distinto de "ok" (o no_healthz) en todas las respuestas de mas de 30 min seguidos
+    captura_parada la serie no avanza en mas de 10 min (o no existe): el fallo es de 143, y entonces las tres de 140
+                   salen en sin_juzgar
+  Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}}, solo lo escribe este programa y solo tras
+    entregar el aviso (un envio fallido se reintenta en la pasada siguiente). Uno ilegible: se empieza de cero.
+  Salida: rc 0 pasada hecha; rc 1 aviso no entregado o faltan las variables (la unidad queda en failed, P19).
+  Entorno (de /etc/coinalyze-143/aviso.env, 600 root, lo pone el dueno): TELEGRAM_BOT_TOKEN y TELEGRAM_OUTPUT_CHAT_ID o,
+    si no hay, TELEGRAM_CHAT_ID (como app/bot/vigia.py:559). El token no se escribe nunca: ni log, ni argv, ni estado (P21).
+
+Nucleo puro con el reloj de quien llama (P7): problemas(). Deduplicacion: el patron transicion() del vigia de 140
+(app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y httpx y esto corre con el python del sistema (P8).
+Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F]   (--seco: juzga y dice, no envia ni guarda estado)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime, timedelta
+
+SERIE = pathlib.Path("/srv/coinanalyze/harness/estado/healthz-serie.jsonl")
+UMBRALES = {"140_mudo": timedelta(minutes=10), "healthz_largo": timedelta(minutes=30),
+            "captura_parada": timedelta(minutes=10)}
+DE_140 = ("140_mudo", "vigia_parado", "healthz_largo")
+TELEGRAM = "https://api.telegram.org"
+_T = re.compile(rb'^\{"t":"([0-9TZ:.+-]+)"')
+
+
+def _hora(x) -> datetime | None:
+    try:
+        d = datetime.fromisoformat(x.decode() if isinstance(x, bytes) else x)
+    except (TypeError, ValueError, UnicodeDecodeError):
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=UTC)
+
+
+def lee_linea(linea: bytes) -> tuple[datetime | None, str, dict | None]:
+    """-> (t, forma, h); forma: respuesta | no_healthz | sin_respuesta | ilegible. El printf de capta-healthz pega el
+    cuerpo crudo tras '"h":': vacio ('"h":}') o {"error": "sin respuesta"} = SIN RESPUESTA; HTML de nginx (502) u otro
+    cuerpo que no es un healthz = 140 contesta pero NO da healthz (no_healthz); sin "t" legible = ilegible."""
+    try:
+        d = json.loads(linea)
+        t, h = _hora(d["t"]), d["h"]
+    except (ValueError, KeyError, TypeError):
+        m = _T.match(linea)
+        t = _hora(m.group(1)) if m else None
+        if t is None:
+            return None, "ilegible", None
+        cuerpo = linea[m.end():].strip()
+        return t, ("sin_respuesta" if cuerpo in (b',"h":}', b',"h":') else "no_healthz"), None
+    if t is None:
+        return None, "ilegible", None
+    if isinstance(h, dict) and isinstance(h.get("status"), str):
+        return t, "respuesta", h
+    return t, ("sin_respuesta" if h == {"error": "sin respuesta"} else "no_healthz"), None
+
+
+def _min(d: timedelta) -> str:
+    return f"{int(d.total_seconds() // 60)} min"
+
+
+def _vigia(ahora: datetime, t: datetime, h: dict) -> tuple[str | None, str | None]:
+    """-> (problema, sin_juzgar) del latido 'vigia' de UNA respuesta."""
+    v = [x for x in h.get("informative_services") or [] if isinstance(x, dict) and x.get("service") == "vigia"]
+    if not v:
+        return "vigia_parado: healthz no trae el latido 'vigia' (el vigia de 140 no publica)", None
+    lag, tope = v[0].get("lag_seconds"), v[0].get("max_age_seconds")
+    if v[0].get("status") == "ausente":
+        return "vigia_parado: healthz dice que el vigia de 140 nunca latio ('ausente')", None
+    if not isinstance(lag, (int, float)) or not isinstance(tope, (int, float)):
+        return None, f"latido 'vigia' sin edad legible (status={v[0].get('status')!r})"
+    edad = lag + (ahora - t).total_seconds()
+    if edad > tope:
+        return f"vigia_parado: el vigia de 140 no late hace {int(edad // 60)} min (tope {int(tope // 60)})", None
+    return None, None
+
+
+def problemas(ahora: datetime, lineas: list[bytes] | None) -> tuple[dict, dict]:
+    """Nucleo puro. lineas = la serie (None: no se pudo leer el fichero). -> (problemas, sin_juzgar), clave -> texto."""
+    if lineas is None:
+        return {}, {k: "la serie no se pudo leer" for k in (*DE_140, "captura_parada")}
+    vistas = []  # (t, forma, h) de la mas nueva a la mas vieja, hasta la ultima respuesta 'ok'
+    ultima = None
+    for linea in reversed(lineas):
+        if not linea.strip():
+            continue
+        t, forma, h = lee_linea(linea)
+        if t is None or t > ahora + timedelta(minutes=1):
+            continue
+        ultima = ultima or t
+        vistas.append((t, forma, h))
+        if forma == "respuesta" and h.get("status") == "ok":
+            break
+    out, sj = {}, {}
+    if ultima is None or ahora - ultima > UMBRALES["captura_parada"]:
+        cuando = "la serie esta vacia o no existe" if ultima is None else f"ultima muestra {ultima:%H:%MZ}, hace {_min(ahora - ultima)}"
+        out["captura_parada"] = f"captura_parada: 143 no capta healthz ({cuando}); el fallo es de 143, no de 140"
+        return out, {k: "la captura de 143 esta parada" for k in DE_140}
+    # 140 contesto: un healthz, o algo que no lo es (502 de nginx), que cuenta como no-ok y nunca como 'sin respuesta'
+    resp = [(t, h or {"status": None}) for t, f, h in vistas if f in ("respuesta", "no_healthz")]
+    if not resp or ahora - resp[0][0] > UMBRALES["140_mudo"]:
+        desde = f"desde {resp[0][0]:%H:%MZ}" if resp else "en toda la serie"
+        out["140_mudo"] = f"140_mudo: healthz de 140 no responde {desde} (143 si capta: {ultima:%H:%MZ})"
+        return out, {"vigia_parado": "140 no responde", "healthz_largo": "140 no responde"}
+    t0, h0 = resp[0]
+    p, s = _vigia(ahora, t0, h0) if h0["status"] is not None else (None, "la API no da un healthz legible")
+    if p:
+        out["vigia_parado"] = p
+    if s:
+        sj["vigia_parado"] = s
+    if h0["status"] != "ok":
+        desde = t0
+        for t, h in resp:
+            if h["status"] == "ok":
+                break
+            desde = t
+        if ahora - desde > UMBRALES["healthz_largo"]:
+            falla = ", ".join(sorted(str(x) for x in h0.get("missing_services") or []))[:300]
+            como = (f"en '{h0['status']}'" if h0["status"] is not None
+                    else "contesta pero la API no da un healthz legible (p. ej. 502 de nginx)")
+            out["healthz_largo"] = (f"healthz_largo: 140 {como} desde {desde:%H:%MZ} ({_min(ahora - desde)})"
+                                    + (f"; falta: {falla}" if falla else ""))
+    return out, sj
+
+
+def transicion(notificados: dict, actuales: dict, inciertos: frozenset) -> tuple[dict, list]:
+    """El patron de app/bot/vigia.py:346-358: uno nuevo se avisa una vez; uno avisado que ya no sale se da por resuelto,
+    salvo si esta en sin_juzgar (no se pudo mirar)."""
+    nuevos = {k: v for k, v in actuales.items() if k not in notificados}
+    return nuevos, [k for k in notificados if k not in actuales and k not in inciertos]
+
+
+def mensajes(nuevos: dict, resueltos: list, notificados: dict) -> list[str]:
+    out = []
+    if nuevos:
+        out.append("VIGIA 143 (coinalyze-vigia143) · ALERTA\n" + "\n".join(f"- {t}" for t in nuevos.values())
+                   + "\n(aviso una vez; aviso otra cuando se arregle)")
+    if resueltos:
+        out.append("VIGIA 143 · resuelto\n" + "\n".join(f"- {notificados[k]}" for k in resueltos))
+    return out
+
+
+# ---- borde ----
+def lee_serie(f: pathlib.Path) -> list[bytes] | None:
+    try:
+        return f.read_bytes().split(b"\n")
+    except FileNotFoundError:
+        return []
+    except OSError as e:
+        print(f"CAUSA=VIGIA143_SERIE {f} ilegible ({type(e).__name__})", flush=True)
+        return None
+
+
+def lee_estado(f: pathlib.Path) -> dict:
+    try:
+        e = json.loads(f.read_text(encoding="utf-8"))
+        return e if isinstance(e, dict) and isinstance(e.get("notificados"), dict) else {"notificados": {}}
+    except FileNotFoundError:
+        return {"notificados": {}}
+    except (ValueError, OSError) as e:
+        print(f"CAUSA=VIGIA143_ESTADO {f.name} ilegible ({type(e).__name__}): empiezo de cero", flush=True)
+        return {"notificados": {}}
+
+
+def escribe_estado(f: pathlib.Path, estado: dict) -> None:
+    tmp = f.with_name(f.name + ".tmp")
+    tmp.write_text(json.dumps(estado, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, f)
+
+
+def envia(token: str, chat: str, texto: str, base: str = TELEGRAM) -> bool:
+    """El token va en la URL de la peticion y en ningun otro sitio; de un fallo se dice solo el tipo o el codigo."""
+    cuerpo = json.dumps({"chat_id": chat, "text": texto[:4000]}).encode()
+    req = urllib.request.Request(f"{base}/bot{token}/sendMessage", data=cuerpo,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status == 200
+    except urllib.error.HTTPError as e:
+        print(f"CAUSA=VIGIA143_TELEGRAM_{e.code} sendMessage no entrego", flush=True)
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        print(f"CAUSA=VIGIA143_TELEGRAM {type(e).__name__}", flush=True)
+    return False
+
+
+def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: dict | None = None) -> int:
+    a = argparse.ArgumentParser(description="vigia de 143: juzga la serie de healthz y avisa")
+    a.add_argument("--seco", action="store_true", help="juzga y dice; no envia ni guarda estado")
+    a.add_argument("--serie", type=pathlib.Path, default=SERIE)
+    a.add_argument("--estado", type=pathlib.Path,
+                   default=pathlib.Path(os.environ.get("STATE_DIRECTORY", "/var/lib/coinalyze-vigia143")) / "estado.json")
+    o = a.parse_args(argv)
+    entorno = os.environ if entorno is None else entorno
+    ahora = ahora or datetime.now(UTC)
+    actuales, sj = problemas(ahora, lee_serie(o.serie))
+    estado = lee_estado(o.estado)
+    notificados = estado["notificados"]
+    nuevos, resueltos = transicion(notificados, actuales, frozenset(sj))
+    print(f"vigia143 {ahora:%Y-%m-%dT%H:%M:%SZ}: {len(actuales)} problema(s), {len(sj)} sin juzgar, "
+          f"{len(nuevos)} nuevo(s), {len(resueltos)} resuelto(s)", flush=True)
+    for t in actuales.values():
+        print(f"  MAL {t}", flush=True)
+    for k, t in sj.items():
+        print(f"  SIN_JUZGAR {k}: {t}", flush=True)
+    textos = mensajes(nuevos, resueltos, notificados)
+    if o.seco:
+        for t in textos:
+            print("  (seco, no enviado) " + t.replace("\n", " | "), flush=True)
+        return 0
+    token = entorno.get("TELEGRAM_BOT_TOKEN")
+    chat = entorno.get("TELEGRAM_OUTPUT_CHAT_ID") or entorno.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        print("CAUSA=VIGIA143_SIN_CANAL faltan TELEGRAM_BOT_TOKEN y TELEGRAM_OUTPUT_CHAT_ID/TELEGRAM_CHAT_ID en "
+              "/etc/coinalyze-143/aviso.env", flush=True)
+        return 1
+    base = entorno.get("VIGIA143_TELEGRAM", TELEGRAM)  # solo las pruebas lo cambian (un servidor local)
+    if not all([envia(token, chat, t, base) for t in textos]):
+        return 1  # sin guardar: la pasada siguiente lo reintenta
+    escribe_estado(o.estado, {"notificados": {**{k: v for k, v in notificados.items() if k not in resueltos}, **nuevos},
+                              "pasada": f"{ahora:%Y-%m-%dT%H:%M:%SZ}"})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
