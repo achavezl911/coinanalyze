@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -52,14 +53,18 @@ async def test_el_bot_publica_y_un_fallo_conserva_la_anterior(base, monkeypatch)
     db, cuenta = _EnFila(base), {}
     # la segunda lectura no se entiende (result.list no es una lista): es una lectura FALLIDA (B4)
     bot = sv.Bot(ENTORNO, db, _mundo([[CON_TP_SL], "rota"], [], cuenta))
-    monkeypatch.setattr(sv, "ahora_iso", lambda: "2026-12-07T00:00:05Z")
+    # las horas plantadas salen del reloj REAL: latido() poda los errores con datetime.now(UTC) (errores_vigentes,
+    # CADUCA_H); una fecha fija caducaba el error de la segunda lectura a las ~7 h de esa fecha (CI de main 47769852909)
+    t0 = datetime.now(UTC).replace(microsecond=0)
+    h0, h1 = (t.strftime("%Y-%m-%dT%H:%M:%SZ") for t in (t0, t0 + timedelta(minutes=1)))
+    monkeypatch.setattr(sv, "ahora_iso", lambda: h0)
     await bot.tic_bybit()
     await _espera(bot)
     await bot.latido()
     p = await _publicado(base)
-    assert p["leida"] == "2026-12-07T00:00:05Z" and [x["objetivo"] for x in p["lista"]] == [104000.0]
+    assert p["leida"] == h0 and [x["objetivo"] for x in p["lista"]] == [104000.0]
     assert set(p["lista"][0]) == CAMPOS
-    monkeypatch.setattr(sv, "ahora_iso", lambda: "2026-12-07T00:01:05Z")
+    monkeypatch.setattr(sv, "ahora_iso", lambda: h1)
     await bot.tic_bybit()
     await _espera(bot)
     await bot.latido()
