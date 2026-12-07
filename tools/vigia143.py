@@ -4,14 +4,15 @@ SOLO la serie.
 
 CONTRATO (P1)
   Entrada: harness/estado/healthz-serie.jsonl, escrita por harness/bin/capta-healthz (un minuto = una linea
-    {"t": "<iso>Z", "h": <cuerpo de /api/healthz>}). Formas: h con "status" = RESPUESTA de healthz; h sin "status"
-    ({"error": "sin respuesta"}) = SIN RESPUESTA; linea no-JSON (p. ej. un 502 HTML de nginx, guardado tal cual) =
-    ILEGIBLE: ni alarma ni tranquiliza (P2), pero su "t" se lee para saber si la captura avanza.
+    {"t": "<iso>Z", "h": <cuerpo de /api/healthz>}). Formas: h con "status" = RESPUESTA de healthz; h vacio ('"h":}')
+    o {"error": "sin respuesta"} = SIN RESPUESTA; cualquier otro cuerpo (p. ej. un 502 HTML de nginx, guardado tal
+    cual) = NO_HEALTHZ: 140 contesta pero no da healthz; cuenta como respuesta no-ok (healthz_largo), no como mudo;
+    linea sin "t" legible = ILEGIBLE: ni alarma ni tranquiliza (P2).
   Claves (UMBRALES, una sola definicion, P5; todas disparan al PASAR el umbral, el umbral justo no):
     140_mudo       mas de 10 min sin una RESPUESTA de healthz
     vigia_parado   el latido "vigia" de informative_services, con su edad + la de la muestra, pasa su max_age_seconds
                    (el umbral es el de 140, app/api.py:4189 VIGIA_MAX_AGE_S = 900 s, y llega en la propia linea), o falta
-    healthz_largo  status distinto de "ok" en todas las respuestas de mas de 30 min seguidos
+    healthz_largo  status distinto de "ok" (o no_healthz) en todas las respuestas de mas de 30 min seguidos
     captura_parada la serie no avanza en mas de 10 min (o no existe): el fallo es de 143, y entonces las tres de 140
                    salen en sin_juzgar
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}}, solo lo escribe este programa y solo tras
@@ -54,16 +55,24 @@ def _hora(x) -> datetime | None:
 
 
 def lee_linea(linea: bytes) -> tuple[datetime | None, str, dict | None]:
-    """-> (t, forma, h); forma: respuesta | sin_respuesta | ilegible."""
+    """-> (t, forma, h); forma: respuesta | no_healthz | sin_respuesta | ilegible. El printf de capta-healthz pega el
+    cuerpo crudo tras '"h":': vacio ('"h":}') o {"error": "sin respuesta"} = SIN RESPUESTA; HTML de nginx (502) u otro
+    cuerpo que no es un healthz = 140 contesta pero NO da healthz (no_healthz); sin "t" legible = ilegible."""
     try:
         d = json.loads(linea)
         t, h = _hora(d["t"]), d["h"]
     except (ValueError, KeyError, TypeError):
         m = _T.match(linea)
-        return (_hora(m.group(1)) if m else None), "ilegible", None
-    if t is None or not isinstance(h, dict):
-        return t, "ilegible", None
-    return t, ("respuesta" if isinstance(h.get("status"), str) else "sin_respuesta"), h
+        t = _hora(m.group(1)) if m else None
+        if t is None:
+            return None, "ilegible", None
+        cuerpo = linea[m.end():].strip()
+        return t, ("sin_respuesta" if cuerpo in (b',"h":}', b',"h":') else "no_healthz"), None
+    if t is None:
+        return None, "ilegible", None
+    if isinstance(h, dict) and isinstance(h.get("status"), str):
+        return t, "respuesta", h
+    return t, ("sin_respuesta" if h == {"error": "sin respuesta"} else "no_healthz"), None
 
 
 def _min(d: timedelta) -> str:
@@ -107,16 +116,14 @@ def problemas(ahora: datetime, lineas: list[bytes] | None) -> tuple[dict, dict]:
         cuando = "la serie esta vacia o no existe" if ultima is None else f"ultima muestra {ultima:%H:%MZ}, hace {_min(ahora - ultima)}"
         out["captura_parada"] = f"captura_parada: 143 no capta healthz ({cuando}); el fallo es de 143, no de 140"
         return out, {k: "la captura de 143 esta parada" for k in DE_140}
-    resp = [(t, h) for t, f, h in vistas if f == "respuesta"]
-    reciente = [f for t, f, _ in vistas if ahora - t <= UMBRALES["140_mudo"]]
-    if reciente and all(f == "ilegible" for f in reciente):
-        return out, {k: f"{len(reciente)} lineas ilegibles y nada legible en {_min(UMBRALES['140_mudo'])}" for k in DE_140}
+    # 140 contesto: un healthz, o algo que no lo es (502 de nginx), que cuenta como no-ok y nunca como 'sin respuesta'
+    resp = [(t, h or {"status": None}) for t, f, h in vistas if f in ("respuesta", "no_healthz")]
     if not resp or ahora - resp[0][0] > UMBRALES["140_mudo"]:
         desde = f"desde {resp[0][0]:%H:%MZ}" if resp else "en toda la serie"
         out["140_mudo"] = f"140_mudo: healthz de 140 no responde {desde} (143 si capta: {ultima:%H:%MZ})"
         return out, {"vigia_parado": "140 no responde", "healthz_largo": "140 no responde"}
     t0, h0 = resp[0]
-    p, s = _vigia(ahora, t0, h0)
+    p, s = _vigia(ahora, t0, h0) if h0["status"] is not None else (None, "la API no da un healthz legible")
     if p:
         out["vigia_parado"] = p
     if s:
@@ -129,7 +136,9 @@ def problemas(ahora: datetime, lineas: list[bytes] | None) -> tuple[dict, dict]:
             desde = t
         if ahora - desde > UMBRALES["healthz_largo"]:
             falla = ", ".join(sorted(str(x) for x in h0.get("missing_services") or []))[:300]
-            out["healthz_largo"] = (f"healthz_largo: 140 en '{h0['status']}' desde {desde:%H:%MZ} ({_min(ahora - desde)})"
+            como = (f"en '{h0['status']}'" if h0["status"] is not None
+                    else "contesta pero la API no da un healthz legible (p. ej. 502 de nginx)")
+            out["healthz_largo"] = (f"healthz_largo: 140 {como} desde {desde:%H:%MZ} ({_min(ahora - desde)})"
                                     + (f"; falta: {falla}" if falla else ""))
     return out, sj
 

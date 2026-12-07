@@ -30,10 +30,16 @@ def _t(m: float) -> str:
     return f"{AHORA - timedelta(minutes=m):%Y-%m-%dT%H:%M:%SZ}"
 
 
+# r1: las dos formas que salen de las lineas 19-20 de harness/bin/capta-healthz (su printf, corrido con c="" y con
+# c=<el 502 de nginx con sus \r\n>), generadas y no escritas a mano: '"h":}' y '"h":<html>...}'
+VACIO, HTML_R1 = (ROOT / "tests/fixtures/healthz_serie_r1_formas.jsonl").read_bytes().splitlines()
+
+
 def linea(m: float, forma: str = "ok", lag: float | None = 30.0, vigia: bool = True) -> bytes:
-    """Una muestra de hace m minutos, con la forma real: ok | deg | sin | html."""
-    if forma == "html":
-        return HTML.replace(HTML[6:26], _t(m).encode())
+    """Una muestra de hace m minutos, con la forma real: ok | deg | sin | html | vacio."""
+    if forma in ("html", "vacio"):
+        x = HTML if forma == "html" else VACIO
+        return x.replace(x[6:26], _t(m).encode())
     if forma == "sin":
         return json.dumps({"t": _t(m), "h": {"error": "sin respuesta"}}).encode()
     h = json.loads(json.dumps((OK if forma == "ok" else DEG)["h"]))
@@ -53,7 +59,7 @@ def test_la_forma_real_se_lee():
     assert v.lee_linea(FIX[0])[1:] == ("respuesta", OK["h"]) and OK["h"]["status"] == "ok"
     assert v.lee_linea(FIX[1])[1] == "respuesta" and DEG["h"]["status"] == "degraded"
     t, forma, h = v.lee_linea(HTML)
-    assert (t, forma, h) == (datetime(2026, 12, 7, 0, 6, 1, tzinfo=UTC), "ilegible", None)
+    assert (t, forma, h) == (datetime(2026, 12, 7, 0, 6, 1, tzinfo=UTC), "no_healthz", None)  # r1: era 'ilegible'
     assert v.lee_linea(b'{"t":"2026-12-07T00:07:01Z","h":{"error":"sin respuesta"}}')[1] == "sin_respuesta"
     assert v.lee_linea(b"basura")[0:2] == (None, "ilegible")
 
@@ -98,10 +104,35 @@ def test_captura_parada_es_de_143_y_deja_sin_juzgar_lo_de_140():
 
 
 def test_lineas_ilegibles_salen_sin_juzgar_y_no_avisan():
-    p, sj = v.problemas(AHORA, serie((60, 11, "sin"), (10, 0, "html")))
-    assert p == {} and set(sj) == set(v.DE_140)
+    # r1: el 502 HTML ya no es ilegible (test_r1_*); ilegible es la linea sin "t": ni alarma ni tranquiliza
+    s = serie((60, 0, "ok"))
+    s[30:30] = s[-1:-1] = [b"basura", b'{"t":"no-es-hora","h":{}}']
+    assert v.problemas(AHORA, s) == ({}, {})
+    assert list(v.problemas(AHORA, serie((60, 11, "ok"))[:-1] + [b"basura"] * 10)[0]) == ["captura_parada"]
     p, sj = v.problemas(AHORA, None)
     assert p == {} and set(sj) == {*v.DE_140, "captura_parada"}
+
+
+def test_r1_las_formas_del_printf_real_se_leen():
+    assert v.lee_linea(VACIO) == (datetime(2026, 12, 7, 11, 28, 1, tzinfo=UTC), "sin_respuesta", None)
+    assert v.lee_linea(HTML_R1)[1] == "no_healthz" and v.lee_linea(HTML)[1] == "no_healthz"
+    assert v.lee_linea(b'{"t":"2026-12-07T00:07:01Z","h":{"detail":"Not Found"}}')[1] == "no_healthz"
+
+
+def test_r1_140_sin_contestar_cuerpo_vacio_9_min_nada_11_min_140_mudo():
+    # la ultima respuesta, hace N min; despues, una linea '"h":}' por minuto
+    assert v.problemas(AHORA, serie((60, 9, "ok"), (8, 0, "vacio"))) == ({}, {})
+    for n in (11, 30, 120):
+        p, sj = v.problemas(AHORA, serie((150, n, "ok"), (n - 1, 0, "vacio")))
+        assert list(p) == ["140_mudo"] and set(sj) == {"vigia_parado", "healthz_largo"}, n
+
+
+def test_r1_502_html_20_min_nada_40_min_healthz_largo():
+    p, sj = v.problemas(AHORA, serie((60, 20, "ok"), (19, 0, "html")))
+    assert p == {} and list(sj) == ["vigia_parado"]
+    p, sj = v.problemas(AHORA, serie((90, 40, "ok"), (39, 0, "html")))
+    assert list(p) == ["healthz_largo"] and "no da un healthz legible" in p["healthz_largo"]
+    assert "11:21Z" in p["healthz_largo"] and list(sj) == ["vigia_parado"]
 
 
 def test_un_aviso_al_aparecer_ninguno_al_repetir_y_otro_al_irse():
