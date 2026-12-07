@@ -54,6 +54,7 @@ jobs:
           name: omitido-arbol-${{ steps.omision.outputs.arbol }}-run-${{ steps.omision.outputs.run }}
           path: ${{ runner.temp }}/omision/arbol.txt
           retention-days: 7
+          overwrite: true  # un re-run del mismo run sube el mismo nombre: sin esto, failure
 
       - name: Set up Node 20
         if: steps.omision.outputs.omitir != 'si'
@@ -332,3 +333,4 @@ jobs:
           name: arbol-${{ steps.arbolpr.outputs.arbol }}
           path: ${{ runner.temp }}/arbolpr/arbol.txt
           retention-days: 7
+          overwrite: true  # un re-run del mismo run sube el mismo nombre: sin esto, failure
