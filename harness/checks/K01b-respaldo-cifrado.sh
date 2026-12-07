@@ -3,14 +3,36 @@
 # tiene que cuadrar contra 140. Es lo unico irreversible de la cola: si esto no vale,
 # no hay vuelta atras de nada.
 #
-# La prueba de verdad tarda ~2 min (descifrar 242 MB + pg_restore de 224 MB), asi que
-# NO se corre en cada verify. Se corre a mano con K01B_RESTAURA=1 y deja el resultado
-# en estado/k01b.tsv; el check normal solo mira ese registro y ROJEA si el respaldo
-# probado es viejo. Asi un respaldo que deje de producirse, o que deje de restaurar,
-# enrojece solo aunque nadie vuelva a lanzar la prueba.
+# La prueba de verdad NO se corre en cada verify: la corre cada domingo a las 19:30Z
+# coinalyze-k01b.timer (deploy/143) con K01B_RESTAURA=1, o el operador a mano, y deja el
+# resultado en estado/k01b.tsv; el check normal solo mira ese registro y ROJEA si el
+# respaldo probado es viejo. Cuanto tarda NO esta medido a tamano de produccion (P17): la
+# cifra de «~2 min» era de un volcado de 242 MB; la base de 140 pesa hoy 32 GB y el .enc
+# 4,26 GB (operador, 2026-12-07). La da la primera corrida real, en seg_* del registro.
 #
-# La clave NO sale de 140: se descifra en streaming por ssh y solo viaja el texto
-# claro hacia 143. Antes esto era PUERTA 2; dejo de serlo cuando el canal paso a root.
+# T1 (fase 1, PR 6) · SE RESTAURA LA COPIA DEL ARCHIVO, LA QUE SOBREVIVE A 140 (P11), Y SOBRE
+# EL DISCO DEL ARCHIVO: el 2026-11-29 fallo por espacio en el disco de 143 («could not extend
+# file», y tambien los temporales de base/pgsql_tmp). CONTRATO DEL MONTAJE (lo hace el dueno):
+#   /mnt/k01b          root 751, el directorio /mnt/archivo/k01b-143 del nodo
+#   /mnt/k01b/copias   root 750: enlace duro a la ultima coinalyze-full-*.tar.gz.enc y su
+#                      .enc.sha256 (640, grupo = root de 143). 143 NO ve el resto del archivo.
+#   /mnt/k01b/ts       postgres 700: un TABLESPACE de Postgres (lo crea deploy/143/instala.sh)
+#   /mnt/k01b/tmp      root 700: aqui se extrae el volcado, NUNCA en /tmp (es tmpfs en RAM)
+# MANDOS: K01B_ORIGEN (copias), K01B_TABLESPACE (ts: la base y sus temporales van al TABLESPACE
+# cuya LOCATION es este directorio), K01B_TMP (tmp), K01B_DESCIFRA (orden que lee el .enc por
+# stdin y escribe el tar.gz por stdout; solo pruebas, y entonces exige K01B_REG), K01B_SHA140
+# (orden que, con el nombre, imprime el .sha256 de 140; solo pruebas), K01B_MEMINFO,
+# K01B_LOCK, K01B_MD5_MAX_BYTES (1 GiB). K01B_SOLO_VENTANA=<epoch> imprime cuantos segundos
+# esperaria una consulta a 140 en ese instante y sale (prueba de la ventana).
+# REGISTRO: <ts>\tOK|FALLO|SIN JUZGAR\t<fecha del .enc o ->\t<detalle> · origen=archivo
+# enc=<nombre> seg_sha= seg_descifra= seg_restaura= seg_compara= tam_gb= base_gb=. Un SIN
+# JUZGAR (falta el montaje, la copia, el TABLESPACE, memoria, o 140 no contesta) lleva la
+# orden que falta y NO decide el veredicto: este sale de la ultima linea OK o FALLO.
+#
+# La clave NO sale de 140 y nadie la lee: el .enc del archivo entra por STDIN a
+# `ssh 140 openssl enc -d ... -pass file:/etc/coinalyze/backup.key` y el tar.gz vuelve por
+# stdout a `tar x` en /mnt/k01b/tmp. Antes de descifrar, el sha256 del .enc tiene que cuadrar
+# con su .sha256 del archivo y, si 140 aun guarda uno con ese nombre, tambien con el.
 #
 # La referencia NO puede ser el propio respaldo -un volcado truncado tambien restaura
 # y tambien cuenta-, asi que se compara md5 fila a fila de las particiones diarias YA
@@ -47,6 +69,25 @@ DIAS_MAX=${K01B_DIAS_MAX:-8}
 # La base local donde aterriza el respaldo. Se parametriza para que el CONTROL pueda montar
 # escenarios pequenos -una particion vaciada, una que no cuadra- sin bajar 242 MB cada vez.
 BASE=${K01B_BASE:-coinalyze_k01b}
+ORIGEN=${K01B_ORIGEN:-/mnt/k01b/copias}
+TSDIR=${K01B_TABLESPACE:-/mnt/k01b/ts}
+TMPD=${K01B_TMP:-/mnt/k01b/tmp}
+MEMINFO=${K01B_MEMINFO:-/proc/meminfo}
+MEM_MIN_KB=1572864                                    # 1,5 GiB: 143 comparte 6 GB con la CI
+LOCK=${K01B_LOCK:-/run/lock/coinalyze-k01b.lock}
+MD5_MAX=${K01B_MD5_MAX_BYTES:-1073741824}             # md5 fila a fila solo por debajo de 1 GiB en 140
+MONTAJE="el dueno, en el nodo: pct set 143 -mp<N> /mnt/archivo/k01b-143,mp=/mnt/k01b (con copias/ root 750, ts/ postgres 700, tmp/ root 700)"
+
+# NI 23:00Z-23:50Z NI EL MINUTO :01 PARA LAS CONSULTAS A 140 (C5): si toca, se espera. $1 = epoch UTC.
+ventana_espera() {
+  local hms h m s
+  hms=$(date -u -d "@$1" +%H:%M:%S); h=$((10#${hms:0:2})); m=$((10#${hms:3:2})); s=$((10#${hms:6:2}))
+  if [ "$h" -eq 23 ] && [ "$m" -lt 50 ]; then echo $(( (50 - m) * 60 - s ))
+  elif [ "$m" -eq 1 ]; then echo $(( 60 - s ))
+  else echo 0; fi
+}
+if [ -n "${K01B_SOLO_VENTANA:-}" ]; then ventana_espera "$K01B_SOLO_VENTANA"; exit 0; fi
+p140() { local w; w=$(ventana_espera "$(date -u +%s)"); [ "$w" -gt 0 ] && sleep "$w"; "$B/bin/prodsql" "$1"; }
 
 if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   # SALTAR LA RESTAURACION NO PUEDE ESCRIBIR EN EL REGISTRO DE TODOS. Sin descifrar ni
@@ -69,11 +110,31 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
          "registro compartido."
     exit 2
   fi
-  SP=$(mktemp -d /tmp/k01b.XXXXXX)
-  trap 'rm -rf "$SP"' EXIT
-  RERR="$SP/pg_restore.err"
-  : > "$RERR"
+  # LAS COSTURAS DE PRUEBA, LO MISMO: un descifrador o un sha de 140 de mentira no prueban la
+  # copia de produccion, y su veredicto no puede tocar el registro de todos.
+  if { [ -n "${K01B_DESCIFRA:-}" ] || [ -n "${K01B_SHA140:-}" ]; } && [ -z "${K01B_REG:-}" ]; then
+    echo "NO MEDIDO: K01B_DESCIFRA y K01B_SHA140 solo se pueden usar con K01B_REG apuntando a un registro" \
+         "propio. Una costura de prueba no es la copia del archivo descifrada en 140."
+    exit 2
+  fi
+  [ -n "${K01B_DESCIFRA:-}" ] && MARCA_REG="$MARCA_REG [DESCIFRADOR DE PRUEBA K01B_DESCIFRA, no la clave de 140]"
+  # LA LIMPIEZA CORRE PASE, FALLE O LO MATEN. Lo largo va en segundo plano con `wait`: bash no
+  # atiende un TERM mientras espera a un hijo en primer plano, y un pg_restore de horas dejaria
+  # la base y el volcado en el disco del archivo hasta acabar.
+  SP=""; HIJO=""; BORRA_BASE=no; MODO=local; COLA_T=""
+  limpia() {
+    if [ -n "$HIJO" ]; then pkill -TERM -P "$HIJO" 2>/dev/null; kill -TERM "$HIJO" 2>/dev/null; wait "$HIJO" 2>/dev/null; fi
+    [ "$BORRA_BASE" = si ] && psql -X -q -d postgres -c "DROP DATABASE IF EXISTS $BASE WITH (FORCE)" >/dev/null 2>&1
+    [ -n "$SP" ] && rm -rf -- "$SP"
+  }
+  trap limpia EXIT
+  trap 'exit 143' TERM; trap 'exit 130' INT; trap 'exit 129' HUP
+  fondo() { "$@" & HIJO=$!; wait "$HIJO"; local r=$?; HIJO=""; return "$r"; }
   restauro=si
+  if [ "${K01B_SALTA_RESTAURA:-0}" = "1" ] || [ -n "${K01B_DUMP:-}" ]; then
+    SP=$(mktemp -d /tmp/k01b.XXXXXX)
+    RERR="$SP/pg_restore.err"; : > "$RERR"
+  fi
   if [ "${K01B_SALTA_RESTAURA:-0}" = "1" ]; then
     fecha=${K01B_FECHA:-$(date -u +%Y%m%d)}
     rc=0
@@ -84,22 +145,97 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     [ -r "$K01B_DUMP" ] || { echo "NO MEDIDO: no puedo leer el volcado $K01B_DUMP"; exit 2; }
     fecha=${K01B_FECHA:-$(date -u +%Y%m%d)}
     MARCA_REG="$MARCA_REG [VOLCADO LOCAL $K01B_DUMP, no es el respaldo cifrado de 140]"
-    echo "restaurando el volcado local $K01B_DUMP en $BASE"
-    psql -X -q -d postgres -c "DROP DATABASE IF EXISTS $BASE" -c "CREATE DATABASE $BASE" >/dev/null 2>&1
-    pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" "$K01B_DUMP" >/dev/null 2>"$RERR"
+    echo "restaurando el volcado local $K01B_DUMP en $BASE" >&2
+    BORRA_BASE=si
+    psql -X -q -d postgres -c "DROP DATABASE IF EXISTS $BASE WITH (FORCE)" -c "CREATE DATABASE $BASE" >/dev/null 2>&1
+    fondo pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" "$K01B_DUMP" >/dev/null 2>"$RERR"
     rc=$?
   else
-  SSH="ssh -n -o BatchMode=yes -o ConnectTimeout=8 -i $PROD_SSH_KEY -o UserKnownHostsFile=$PROD_KNOWN_HOSTS $PROD_SSH_USER@$PROD_HOST"
-  enc=$($SSH "ls -1 /var/backups/coinalyze/coinalyze-full-*.tar.gz.enc | tail -1")
-  [ -n "$enc" ] || { echo "NO MEDIDO: no hay ningun .enc en 140"; exit 2; }
-  fecha=$(basename "$enc" | sed 's/coinalyze-full-\([0-9]\{8\}\)T.*/\1/')
-  echo "probando $(basename "$enc")"
-  $SSH "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/etc/coinalyze/backup.key -in $enc" \
-    | tar xzf - -C "$SP" database/coinalyze.dump || { echo "NO MEDIDO: fallo el descifrado"; exit 2; }
-  psql -X -q -d postgres -c "DROP DATABASE IF EXISTS $BASE" -c "CREATE DATABASE $BASE" >/dev/null 2>&1
-  # EL STDERR NO SE TIRA: es lo unico que dice QUE no se pudo crear (cabecera de este fichero).
-  pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" "$SP/database/coinalyze.dump" >/dev/null 2>"$RERR"
-  rc=$?
+    # --- LA COPIA DEL ARCHIVO (T1) ----------------------------------------------------------
+    MODO=archivo; fecha=-; ENC_N=-; T_SHA=-; T_DES=-; T_RES=-; T_CMP=-; TAM=-; BGB=-
+    cola_t() { printf 'origen=archivo enc=%s seg_sha=%s seg_descifra=%s seg_restaura=%s seg_compara=%s tam_gb=%s base_gb=%s' \
+                 "$ENC_N" "$T_SHA" "$T_DES" "$T_RES" "$T_CMP" "$TAM" "$BGB"; }
+    # SIN JUZGAR va al registro con la orden que falta y sale 2; no decide el veredicto (P2).
+    sin_juzgar() { printf '%s\tSIN JUZGAR\t%s\t%s · %s\n' "$(date -u +%FT%TZ)" "$fecha" "$1" "$(cola_t)" >> "$REG"
+                   echo "SIN JUZGAR: $1$MARCA_REG"; exit 2; }
+    fallo() { printf '%s\tFALLO\t%s\t%s · %s\n' "$(date -u +%FT%TZ)" "$fecha" "$1" "$(cola_t)" >> "$REG"
+              echo "FALLO: $1 · $(cola_t)$MARCA_REG"; exit 1; }
+    hex64() { grep -oE '[0-9a-f]{64}' | sed -n 1p; }
+    # DOS CORRIDAS NO: comparten la base y el directorio de trabajo. La que llega tarde no escribe.
+    if ! { exec 9>>"$LOCK"; } 2>/dev/null || ! flock -n 9; then
+      echo "SIN JUZGAR: otra corrida de K01b tiene el cerrojo $LOCK (o no puedo abrirlo); esta no hace nada$MARCA_REG"
+      exit 2
+    fi
+    # CON EL CERROJO, LA BASE ES MIA: si quedo una de una corrida anterior (matada sin trap), fuera.
+    BORRA_BASE=si
+    psql -X -q -d postgres -c "DROP DATABASE IF EXISTS $BASE WITH (FORCE)" >/dev/null 2>&1
+    mem=$(awk '/^MemAvailable:/ {print $2}' "$MEMINFO" 2>/dev/null)
+    [ -n "$mem" ] || sin_juzgar "no puedo leer MemAvailable de $MEMINFO"
+    [ "$mem" -ge "$MEM_MIN_KB" ] || sin_juzgar "MemAvailable $((mem / 1024)) MB, por debajo de 1,5 GB (143 la comparte con la CI): se repite a mano con K01B_RESTAURA=1 $0"
+    for d in "$ORIGEN" "$TSDIR" "$TMPD"; do
+      [ -d "$d" ] || sin_juzgar "falta el montaje del archivo: no existe $d. Lo monta $MONTAJE"
+    done
+    { [ -r "$ORIGEN" ] && [ -x "$ORIGEN" ] && [ -w "$TMPD" ]; } || sin_juzgar "no puedo leer $ORIGEN o escribir en $TMPD (soy $(id -un)): el montaje no tiene los duenos del contrato. Lo arregla $MONTAJE"
+    enc=$(ls -1 "$ORIGEN"/coinalyze-full-*.tar.gz.enc 2>/dev/null | sort | sed -n '$p')
+    [ -n "$enc" ] || sin_juzgar "no hay copia en $ORIGEN: la tarea de copias del nodo (dueno) deja ahi un enlace duro a la ultima coinalyze-full-*.tar.gz.enc y su .sha256"
+    ENC_N=$(basename "$enc")
+    fecha=$(printf '%s' "$ENC_N" | sed 's/coinalyze-full-\([0-9]\{8\}\)T.*/\1/')
+    TAM=$(awk -v b="$(stat -c %s "$enc")" 'BEGIN { printf "%.2f", b / 1073741824 }')
+    [ -r "$enc.sha256" ] || sin_juzgar "falta $ENC_N.sha256 en $ORIGEN: la tarea del nodo (dueno) lo deja junto al .enc"
+    TS=$(psql -X -A -t -d postgres -c "SELECT spcname FROM pg_tablespace WHERE pg_tablespace_location(oid)='$TSDIR'" 2>/dev/null | sed -n 1p)
+    [ -n "$TS" ] || sin_juzgar "no hay TABLESPACE sobre $TSDIR: el operador, como root, bash /srv/coinanalyze/repo/deploy/143/instala.sh (lo crea si $TSDIR existe)"
+    echo "probando $ENC_N del archivo ($ORIGEN, $TAM GB), base $BASE en el TABLESPACE $TS ($TSDIR)" >&2
+    # --- EL SHA256, ANTES DE DESCIFRAR (C4) ---
+    t0=$(date +%s)
+    s_enc=$(sha256sum "$enc" | hex64)
+    T_SHA=$(( $(date +%s) - t0 ))
+    s_arch=$(hex64 < "$enc.sha256")
+    { [ -n "$s_enc" ] && [ "$s_enc" = "$s_arch" ]; } || fallo "sha256 del .enc (${s_enc:-ilegible}) distinto del de su .sha256 del archivo (${s_arch:-ilegible}): no se descifra"
+    SSH="ssh -n -o BatchMode=yes -o ConnectTimeout=8 -i $PROD_SSH_KEY -o UserKnownHostsFile=$PROD_KNOWN_HOSTS $PROD_SSH_USER@$PROD_HOST"
+    if [ -n "${K01B_SHA140:-}" ]; then s140=$("$K01B_SHA140" "$ENC_N" 2>/dev/null); r=$?
+    elif [ -n "${K01B_DESCIFRA:-}" ]; then s140=""; r=0
+    else s140=$($SSH "cat /var/backups/coinalyze/$ENC_N.sha256 2>/dev/null; true" 2>/dev/null); r=$?; fi
+    [ "$r" -eq 0 ] || sin_juzgar "140 no contesta por ssh (rc=$r) y sin 140 no se descifra: se repite a mano con K01B_RESTAURA=1 $0"
+    s140=$(printf '%s\n' "$s140" | hex64)
+    if [ -n "$s140" ] && [ "$s140" != "$s_enc" ]; then
+      fallo "sha256 del .enc del archivo ($s_enc) distinto del .sha256 de 140 ($s140): no se descifra"
+    fi
+    # --- DESCIFRAR EN 140, EN FLUJO (C3): el .enc entra por stdin, el tar.gz sale por stdout ---
+    DESCIFRA=${K01B_DESCIFRA:-"ssh -o BatchMode=yes -o ConnectTimeout=8 -i $PROD_SSH_KEY -o UserKnownHostsFile=$PROD_KNOWN_HOSTS $PROD_SSH_USER@$PROD_HOST openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/etc/coinalyze/backup.key"}
+    SP=$(mktemp -d "$TMPD/k01b.XXXXXX") || sin_juzgar "no puedo crear un directorio en $TMPD"
+    RERR="$SP/pg_restore.err"; : > "$RERR"
+    descifra() {
+      bash -c "$DESCIFRA" < "$enc" 2>"$SP/descifra.err" | tar xzf - -C "$SP" database/coinalyze.dump 2>"$SP/tar.err"
+      echo "${PIPESTATUS[0]} ${PIPESTATUS[1]}" > "$SP/descifra.rc"
+    }
+    t0=$(date +%s)
+    fondo descifra
+    T_DES=$(( $(date +%s) - t0 ))
+    read -r rd rt < "$SP/descifra.rc" 2>/dev/null || { rd=?; rt=?; }
+    if [ "$rd" != 0 ] || [ "$rt" != 0 ] || [ ! -s "$SP/database/coinalyze.dump" ]; then
+      [ -z "${K01B_DESCIFRA:-}" ] && [ "$rd" = 255 ] && sin_juzgar "el ssh a 140 cayo durante el descifrado (rc=255): se repite a mano con K01B_RESTAURA=1 $0"
+      motivo=$(cat "$SP/descifra.err" "$SP/tar.err" 2>/dev/null | grep -v '^\*\*\*' | tr '\n' ' ' | cut -c1-240)
+      grep -qs 'No space left' "$SP/tar.err" && fallo "sin espacio en $TMPD al extraer el volcado (tar rc=$rt): $motivo"
+      fallo "el descifrado o la extraccion del .enc fallo (descifrado rc=$rd, tar rc=$rt): $motivo"
+    fi
+    # --- RESTAURAR EN UNA BASE DEL TABLESPACE, Y SUS TEMPORALES TAMBIEN (C2) ---
+    if ! psql -X -q -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE $BASE TABLESPACE $TS" >/dev/null 2>"$SP/create.err"; then
+      e=$(tr '\n' ' ' < "$SP/create.err" | cut -c1-240)
+      case "$e" in *"No space left"*) fallo "sin espacio en el TABLESPACE $TS ($TSDIR) al crear la base: $e" ;; esac
+      fallo "no pude crear la base $BASE en el TABLESPACE $TS: $e"
+    fi
+    export PGOPTIONS="${PGOPTIONS:-} -c temp_tablespaces=$TS"
+    t0=$(date +%s)
+    # EL STDERR NO SE TIRA: es lo unico que dice QUE no se pudo crear (cabecera de este fichero).
+    fondo pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" "$SP/database/coinalyze.dump" >/dev/null 2>"$RERR"
+    rc=$?
+    T_RES=$(( $(date +%s) - t0 ))
+    rm -rf -- "$SP/database"          # el volcado ya no hace falta: fuera de tmp/ antes de comparar
+    BGB=$(psql -X -A -t -d postgres -c "SELECT round(pg_database_size('$BASE') / 1073741824.0, 2)" 2>/dev/null | sed -n 1p)
+    if grep -qs 'No space left' "$RERR"; then
+      fallo "sin espacio en el TABLESPACE $TS ($TSDIR): pg_restore rc=$rc con $(grep -c '^pg_restore: error:' "$RERR") error(es), el primero: $(grep -m1 'No space left' "$RERR" | cut -c1-200)"
+    fi
+    t_cmp0=$(date +%s)
   fi
 
   # --- QUE NO PUDO CREAR LA RESTAURACION, POR SU NOMBRE Y SU TABLA ------------------------
@@ -148,10 +284,17 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   [ "$restauro" = no ] && COLA_FK=" · FK sin crear: NO MEDIDO (no se restauro nada)"
   # Particiones diarias YA CERRADAS (fecha anterior a la del respaldo) presentes en
   # LAS DOS. Se comparan todas las que haya, no una elegida a dedo.
+  # La lista de 140 trae el TAMANO de cada particion (decide md5 o count/min/max, abajo) y va con
+  # TODO=1 porque con ~500 particiones pasa de los 8 KB a los que prodsql corta.
+  declare -A TAM140=()
+  while IFS='|' read -r n z; do TAM140[$n]=$z; done < <(TODO=1 p140 "SELECT tablename||'|'||pg_total_relation_size(format('%I.%I',schemaname,tablename)::regclass) FROM pg_tables WHERE schemaname='public' AND tablename ~ '_p[0-9]{8}\$' AND substring(tablename from '[0-9]{8}\$') < '$fecha' ORDER BY 1" 2>/dev/null | grep -E '^[a-z][a-z0-9_]*\|[0-9]+$')
   comunes=$(comm -12 \
     <(psql -X -A -t -d "$BASE" -c "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename ~ '_p[0-9]{8}\$' AND substring(tablename from '[0-9]{8}\$') < '$fecha' ORDER BY 1" 2>/dev/null | grep -E '^[a-z]' | sort) \
-    <("$B/bin/prodsql" "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename ~ '_p[0-9]{8}\$' AND substring(tablename from '[0-9]{8}\$') < '$fecha' ORDER BY 1" 2>/dev/null | grep -E '^[a-z]' | sort))
-  [ -n "$comunes" ] || { echo "NO MEDIDO: ninguna particion cerrada en comun con 140"; exit 2; }
+    <(printf '%s\n' "${!TAM140[@]}" | grep -E '^[a-z]' | sort))
+  if [ -z "$comunes" ]; then
+    [ "$MODO" = archivo ] && sin_juzgar "ninguna particion cerrada en comun con 140 (o 140 no contesto a prodsql)"
+    echo "NO MEDIDO: ninguna particion cerrada en comun con 140"; exit 2
+  fi
   # Se compara SOLO el tramo que SIGUE VIVO en 140, no la particion entera. Motivo
   # medido el 2026-08-25: scalp_signal_snapshot_p20260822 tenia 6456 filas en el
   # respaldo y 5472 en 140, y no era un respaldo malo: la retencion habia borrado el
@@ -172,13 +315,39 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   # dice nada ni a favor ni en contra. Se declara NO JUZGADA, CON SU NOMBRE, y no se cuenta.
   # Eso incluye el caso que antes «pasaba» por casualidad -orderbook_snapshot_p20260913, 0
   # filas en los dos lados-: dos vacios que coinciden no son una prueba de nada.
-  fallos=""; probadas=0; vacias=""; sinvivas=0
+  # SIN RECORRER LA CINTA (T1): md5 fila a fila SOLO si la particion pesa menos de
+  # K01B_MD5_MAX_BYTES (1 GiB) en 140. Por encima -orderflow_cinta_p*, decenas de GB- un
+  # string_agg la leeria entera con 60 s de techo y la memoria de 140; ahi se compara
+  # count(*) y min/max(ts) del tramo vivo, que caza un respaldo truncado o con filas de menos.
+  fallos=""; probadas=0; vacias=""; sinvivas=0; n_md5=0; n_gr=0
   for t in $comunes; do
     col=$(psql -X -A -t -d "$BASE" -c "SELECT column_name FROM information_schema.columns WHERE table_name='$t' AND column_name='ts'" 2>/dev/null | grep -E '^ts$' | head -1)
+    if [ "${TAM140[$t]:-0}" -ge "$MD5_MAX" ]; then
+      # GRANDE: una sola lectura en 140 -count, min y max a la vez- y la misma en la copia,
+      # limitada al tramo que 140 conserva (la retencion borra por el principio).
+      if [ -n "$col" ]; then
+        b=$(p140 "SELECT count(*)||'|'||coalesce(min(ts)::text,'')||'|'||coalesce(max(ts)::text,'') FROM $t" 2>/dev/null | grep -E '^[0-9]+\|' | head -1)
+      else
+        b=$(p140 "SELECT count(*)||'||' FROM $t" 2>/dev/null | grep -E '^[0-9]+\|' | head -1)
+      fi
+      vivas=${b%%|*}
+      [ -z "$b" ] && { vacias="$vacias $t(140 no contesto)"; sinvivas=$((sinvivas+1)); continue; }
+      [ "$vivas" -eq 0 ] && { vacias="$vacias $t(0 filas vivas en 140: la retencion la vacio)"; sinvivas=$((sinvivas+1)); continue; }
+      filtro=""; desde=${b#*|}; desde=${desde%%|*}
+      [ -n "$col" ] && filtro="WHERE ts >= '$desde'"
+      if [ -n "$col" ]; then
+        a=$(psql -X -A -t -d "$BASE" -c "SET timezone='UTC'" -c "SELECT count(*)||'|'||coalesce(min(ts)::text,'')||'|'||coalesce(max(ts)::text,'') FROM $t $filtro" 2>/dev/null | grep -E '^[0-9]+\|' | head -1)
+      else
+        a=$(psql -X -A -t -d "$BASE" -c "SELECT count(*)||'||' FROM $t" 2>/dev/null | grep -E '^[0-9]+\|' | head -1)
+      fi
+      probadas=$((probadas+1)); n_gr=$((n_gr+1))
+      [ -n "$a" ] && [ "$a" = "$b" ] || fallos="$fallos $t(count|min|max del tramo vivo: $a vs $b)"
+      continue
+    fi
     # CUANTAS FILAS TIENE 140 HOY. Es lo que decide si hay algo que comparar, y se pregunta
     # SIEMPRE -con columna ts o sin ella-: una particion sin `ts` y vacia tenia el mismo
     # agujero por otro camino, porque su filtro tambien quedaba en nada.
-    vivas=$("$B/bin/prodsql" "SELECT count(*) FROM $t" 2>/dev/null | grep -E '^[0-9]+$' | head -1)
+    vivas=$(p140 "SELECT count(*) FROM $t" 2>/dev/null | grep -E '^[0-9]+$' | head -1)
     if [ -z "$vivas" ]; then
       vacias="$vacias $t(140 no contesto)"; sinvivas=$((sinvivas+1)); continue
     fi
@@ -186,7 +355,7 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
       vacias="$vacias $t(0 filas vivas en 140: la retencion la vacio)"; sinvivas=$((sinvivas+1)); continue
     fi
     if [ -n "$col" ]; then
-      desde=$("$B/bin/prodsql" "SELECT min(ts)::text FROM $t" 2>/dev/null | grep -E '^[0-9]{4}-' | head -1)
+      desde=$(p140 "SELECT min(ts)::text FROM $t" 2>/dev/null | grep -E '^[0-9]{4}-' | head -1)
       if [ -z "$desde" ]; then
         vacias="$vacias $t($vivas filas en 140 pero sin min(ts) legible)"; sinvivas=$((sinvivas+1)); continue
       fi
@@ -202,8 +371,8 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     # 52043ad7a8f53acff983b1b50bc8cd39 en America/Mexico_City y 83d0a377e7f763b94950e0f82e7be523
     # en UTC. Un comparador que depende de la zona de la sesion no compara datos, compara sesiones.
     a=$(psql -X -A -t -d "$BASE" -c "SET timezone='UTC'" -c "SET extra_float_digits=0" -c "SELECT count(*)||':'||coalesce(md5(string_agg(x::text,E'\n' ORDER BY x::text)),'vacia') FROM $t x $filtro" 2>/dev/null | grep -E '^[0-9]' | head -1)
-    b=$("$B/bin/prodsql" "SET timezone='UTC'; SET extra_float_digits=0; SELECT count(*)||':'||coalesce(md5(string_agg(x::text,E'\n' ORDER BY x::text)),'vacia') FROM $t x $filtro" 2>/dev/null | grep -E '^[0-9]' | head -1)
-    probadas=$((probadas+1))
+    b=$(p140 "SET timezone='UTC'; SET extra_float_digits=0; SELECT count(*)||':'||coalesce(md5(string_agg(x::text,E'\n' ORDER BY x::text)),'vacia') FROM $t x $filtro" 2>/dev/null | grep -E '^[0-9]' | head -1)
+    probadas=$((probadas+1)); n_md5=$((n_md5+1))
     [ -n "$a" ] && [ "$a" = "$b" ] || fallos="$fallos $t($a vs $b)"
   done
   COLA_V=""
@@ -213,7 +382,9 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   # brazo no ha ejercitado el respaldo: escribir OK ahi pondria VERDE a K01b durante ocho dias
   # citando una prueba que no probo nada, que es peor que no tenerla. NO se escribe en el
   # registro -ni OK ni FALLO-: no hay hecho sobre el respaldo que registrar.
+  if [ "$MODO" = archivo ]; then T_CMP=$(( $(date +%s) - t_cmp0 )); COLA_T=" · $(cola_t)"; fi
   if [ "$probadas" -eq 0 ]; then
+    [ "$MODO" = archivo ] && sin_juzgar "pg_restore rc=$rc, pero CERO particiones tenian dato vivo con el que comparar: esta prueba no ejercito el respaldo$COLA_FK$COLA_V"
     echo "NO MEDIDO: pg_restore rc=$rc, pero CERO particiones tenian dato vivo con el que" \
          "comparar, asi que esta prueba no ha ejercitado el respaldo y no puede decir ni que" \
          "vale ni que no. No se escribe en el registro.$COLA_FK$COLA_V$MARCA_REG"
@@ -225,11 +396,16 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
   # cambiara de criterio y devolviera 0 ignorando errores, el nombre sigue estando en el
   # stderr y aqui sigue condenando.
   if [ "$rc" -eq 0 ] && [ "$N_SIN_CREAR" -eq 0 ] && [ -z "${fallos// /}" ]; then
-    printf '%s\tOK\t%s\t%d particiones CON DATO cuadran fila a fila%s%s\n' "$(date -u +%FT%TZ)" "$fecha" "$probadas" "$COLA_FK" "$COLA_V" >> "$REG"
-    echo "OK: $probadas particiones cerradas CON DATO VIVO cuadran fila a fila con 140$COLA_FK$COLA_V$MARCA_REG"
+    if [ "$n_gr" -gt 0 ]; then
+      DET="$probadas particiones CON DATO cuadran ($n_md5 fila a fila por md5, $n_gr grande(s) por count/min/max del tramo vivo)"
+    else
+      DET="$probadas particiones CON DATO cuadran fila a fila"
+    fi
+    printf '%s\tOK\t%s\t%s%s%s%s\n' "$(date -u +%FT%TZ)" "$fecha" "$DET" "$COLA_FK" "$COLA_V" "$COLA_T" >> "$REG"
+    echo "OK: $DET con 140$COLA_FK$COLA_V$COLA_T$MARCA_REG"
   else
-    printf '%s\tFALLO\t%s\trc=%d%s%s%s\n' "$(date -u +%FT%TZ)" "$fecha" "$rc" "$COLA_FK" "$fallos" "$COLA_V" >> "$REG"
-    echo "FALLO: rc=$rc$COLA_FK$fallos · sobre $probadas particiones CON DATO$COLA_V$MARCA_REG"
+    printf '%s\tFALLO\t%s\trc=%d%s%s%s%s\n' "$(date -u +%FT%TZ)" "$fecha" "$rc" "$COLA_FK" "$fallos" "$COLA_V" "$COLA_T" >> "$REG"
+    echo "FALLO: rc=$rc$COLA_FK$fallos · sobre $probadas particiones CON DATO$COLA_V$COLA_T$MARCA_REG"
   fi
 fi
 
@@ -238,15 +414,22 @@ fi
 # asi que un OK ANTIGUO tapaba un FALLO RECIENTE y el check publicaba "restaurado y cuadrado"
 # citando una prueba vieja mientras la ultima habia fallado. Una prueba de respaldo que
 # ignora su propio fallo mas reciente es peor que no tenerla: afirma justo lo que no sabe.
-reciente=$(tail -1 "$REG")
+# Las lineas SIN JUZGAR (sin montaje, sin copia, sin memoria) NO deciden: el veredicto sale de la
+# ultima OK|FALLO, y si despues hubo un SIN JUZGAR se dice al final, para que nadie lo pierda.
+reciente=$(grep -P '\t(OK|FALLO)\t' "$REG" | tail -1)
+COLA_SJ=""
+case "$(tail -1 "$REG")" in
+  *"$(printf '\t')SIN JUZGAR$(printf '\t')"*) COLA_SJ=" · la ultima corrida quedo SIN JUZGAR: $(tail -1 "$REG" | cut -f4 | cut -c1-300)" ;;
+esac
+[ -n "$reciente" ] || { echo "nunca se ha restaurado un .enc con veredicto: lanza K01B_RESTAURA=1 $0$COLA_SJ"; exit 1; }
 case "$reciente" in
   *"$(printf '\t')FALLO$(printf '\t')"*)
-    echo "la prueba de restauracion MAS RECIENTE fallo: $reciente"; exit 1 ;;
+    echo "la prueba de restauracion MAS RECIENTE fallo: $reciente$COLA_SJ"; exit 1 ;;
 esac
 ultima=$(grep -P '\tOK\t' "$REG" | tail -1)
 [ -n "$ultima" ] || { echo "la ultima prueba de restauracion FALLO: $(tail -1 "$REG")"; exit 1; }
 probado=$(printf '%s' "$ultima" | cut -f3)
 edad=$(( ( $(date -u +%s) - $(date -u -d "$probado" +%s) ) / 86400 ))
 [ "$edad" -le "$DIAS_MAX" ] || {
-  echo "el ultimo .enc probado es del $probado, hace $edad dias (limite $DIAS_MAX)"; exit 1; }
-echo "respaldo cifrado del $probado restaurado y cuadrado contra 140 hace $edad dias"
+  echo "el ultimo .enc probado es del $probado, hace $edad dias (limite $DIAS_MAX)$COLA_SJ"; exit 1; }
+echo "respaldo cifrado del $probado restaurado y cuadrado contra 140 hace $edad dias$COLA_SJ"
