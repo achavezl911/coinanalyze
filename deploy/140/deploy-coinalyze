@@ -367,24 +367,100 @@ restart_units(){
   return "$rc"
 }
 
-ensure_units(){
-  local u changed=0
-  for u in "${SERVICES[@]}"; do
-    local f="$UNIT_DIR/$u.service"
-    [ -f "$f" ] || continue
-    if ! grep -q "$CURRENT" "$f"; then
-      cp -a "$f" "$f.pre-releases.bak" 2>/dev/null || true
-      sed -i \
-        -e "s#^WorkingDirectory=${APP_ROOT}\$#WorkingDirectory=${CURRENT}#" \
-        -e "s#${APP_ROOT}/\.venv#${CURRENT}/.venv#g" \
-        "$f"
-      changed=1
+# UNIDADES (T4 A, P12: la maquina sale del repo). $MANIFEST dice que fichero del release va a que destino bajo UNIT_DIR
+# (las unidades del repo apuntan ya a $CURRENT: no se reescribe nada). install_units instala SOLO lo que difiere byte a
+# byte del instalado: el instalado pasa a <destino>.prev, el del release entra por rename (0644), UN daemon-reload, y
+# en el camino parcial una unidad de deploy_units que cambia entra en PLAN. Un timer, un oneshot (backup, vigia,
+# recupera) o un drop-in de postgres/nginx NO se reinicia: daemon-reload basta; reiniciar el backup lo correria y
+# reiniciar postgres cortaria la base. Lo cambiado en ESTE despliegue queda en UNITS_CHANGED_FILE y los .prev de uno
+# anterior se borran al empezar: restore_units (rollback y guarda) deshace solo este despliegue, por intercambio
+# (un rollback del rollback lo vuelve a poner; un fichero nuevo sale a .prev). Release sin manifiesto (anterior a
+# PR 8): no se toca ninguna unidad, y se dice (P19).
+MANIFEST=deploy/140/unidades.txt
+UNITS_CHANGED_FILE="${STATE%/*}/unidades-cambiadas.txt"
+
+# Las lineas «origen destino» del manifiesto de un release, validadas; rc 1 (y al log) si alguna no vale.
+units_manifest(){
+  local rel="$1" src dst extra re='^[A-Za-z0-9@._-]+(\.d/[A-Za-z0-9@._-]+\.conf)?$'
+  while read -r src dst extra; do
+    case "$src" in ''|'#'*) continue ;; esac
+    if [ -z "$dst" ] || [ -n "$extra" ] || ! [[ "$dst" =~ $re ]] || case "$src" in /*|*..*) true ;; *) false ;; esac
+    then
+      log "units: bad line in $MANIFEST: $src $dst $extra"; return 1
     fi
-  done
-  if [ "$changed" = 1 ]; then
-    systemctl daemon-reload
-    log "systemd units repointed to $CURRENT"
+    [ -f "$rel/$src" ] || { log "units: $MANIFEST names $src, missing in the release"; return 1; }
+    printf '%s %s\n' "$src" "$dst"
+  done < "$rel/$MANIFEST"
+}
+
+# a <-> a.prev; cualquiera de los dos puede faltar.
+swap_prev(){
+  local f="$1" t="$1.swap"
+  if [ -e "$f" ] || [ -L "$f" ]; then mv -f "$f" "$t"; fi
+  if [ -e "$f.prev" ] || [ -L "$f.prev" ]; then mv -f "$f.prev" "$f"; fi
+  if [ -e "$t" ] || [ -L "$t" ]; then mv -f "$t" "$f.prev"; fi
+  return 0
+}
+
+# Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y arrastrada por la API: se deja.
+units_plan_add(){
+  local u="$1"
+  deploy_units | grep -xF "$u" >/dev/null || { log "units: $u changed -> daemon-reload only (not restarted)"; return 0; }
+  case " ${PLAN[*]} " in *" $u "*) log "restart plan: $u restart (planned; its unit file changed too)"; return 0 ;; esac
+  case " ${SERVICES[*]} " in
+    *" $u "*) ;;
+    *) systemctl is-active --quiet "$u" || { log "units: $u changed, not running -> left as is"; return 0; } ;;
+  esac
+  PLAN+=("$u"); log "restart plan: $u restart (its unit file changed)"
+}
+
+DEPLOY_UNITS=0
+install_units(){
+  local rel="$1" modo="$2" lines src dst f u n=0
+  if [ -f "$UNITS_CHANGED_FILE" ]; then
+    while IFS= read -r dst; do [ -z "$dst" ] || rm -f "$UNIT_DIR/$dst.prev"; done < "$UNITS_CHANGED_FILE"
   fi
+  : > "$UNITS_CHANGED_FILE"
+  if [ ! -f "$rel/$MANIFEST" ]; then
+    log "units: $rel has no $MANIFEST -> installed units left as they are (release before PR 8)"
+    return 0
+  fi
+  lines="$(units_manifest "$rel")" || die "bad unit manifest in $rel" 4
+  while read -r src dst; do
+    f="$UNIT_DIR/$dst"
+    cmp -s "$rel/$src" "$f" && continue
+    DEPLOY_UNITS=1
+    echo "$dst" >> "$UNITS_CHANGED_FILE"
+    mkdir -p "${f%/*}"
+    if [ -e "$f" ]; then cp -a "$f" "$f.prev"; fi
+    cp "$rel/$src" "$f.new"
+    chmod 0644 "$f.new"
+    mv -f "$f.new" "$f"
+    n=$((n+1))
+    log "units: installed $dst from release $src (sha256 $(sha256sum < "$f" | cut -c1-12)); the old one is $dst.prev"
+    if [ "$modo" = plan ]; then
+      u="${dst%%/*}"; u="${u%.d}"
+      units_plan_add "${u%.service}"
+    fi
+  done <<< "$lines"
+  if [ "$n" = 0 ]; then
+    log "units: the $(wc -l <<< "$lines") files of $MANIFEST already match the release"
+    return 0
+  fi
+  systemctl daemon-reload
+  log "units: $n changed, daemon-reload done"
+}
+
+# Deshace lo que instalo el ultimo despliegue (intercambio con los .prev) y recarga.
+restore_units(){
+  [ -s "$UNITS_CHANGED_FILE" ] || { log "units: nothing to restore (the last deploy changed no unit file)"; return 0; }
+  local dst
+  while IFS= read -r dst; do
+    [ -n "$dst" ] || continue
+    swap_prev "$UNIT_DIR/$dst"
+    log "units: $dst swapped with $dst.prev"
+  done < "$UNITS_CHANGED_FILE"
+  systemctl daemon-reload
 }
 
 do_backup(){
@@ -528,7 +604,7 @@ do_rollback_to(){
 
   log "rolling back to $target"
   switch_to "$RELEASES/$target"
-  ensure_units
+  restore_units
 
   # Services may currently be stopped or running; restart gives a known state.
   restart_services || return 1
@@ -566,6 +642,8 @@ deploy_exit_guard(){
     if [ "$DEPLOY_SWITCHED" = 1 ] && [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
       switch_to "$RELEASES/$DEPLOY_PREV"
     fi
+    # Las unidades que instalo ESTE despliegue vuelven antes de reiniciar nada.
+    [ "$DEPLOY_UNITS" = 1 ] && restore_units
 
     # If services were stopped, start them. If the candidate had already been
     # switched in and started, restart after restoring the old symlink so the
@@ -665,6 +743,10 @@ cmd_deploy(){
   find "$rel/.venv/bin" -type f -exec chmod 0750 {} + 2>/dev/null || true
 
   log "release built: $rel"
+  # Un manifiesto de unidades roto niega el despliegue AQUI, antes de respaldar, parar o mover nada.
+  if [ -f "$rel/$MANIFEST" ]; then
+    units_manifest "$rel" >/dev/null || die "bad unit manifest in $rel" 4
+  fi
 
   # RESPALDO SOLO CON ESQUEMA: el volcado previo (~13 min) es la red de un esquema aplicado; el rollback no lo usa. El
   # camino se decide aqui, UNA vez y antes de mutar nada, y es el mismo que se ejecuta abajo. Primera corrida (sin
@@ -713,11 +795,12 @@ cmd_deploy(){
     # R1: el esquema no cambia -> nada se para ni se aplica; se cambia current y se reinicia solo el PLAN.
     DEPLOY_PARTIAL=1
     DEPLOY_RESTARTED=("${PLAN[@]}")
+    install_units "$rel" plan
+    DEPLOY_RESTARTED=("${PLAN[@]}")
     mapfile -t kept < <(deploy_units | grep -vxF -f <(printf '%s\n' "${PLAN[@]}"))
     switch_to "$rel"
     DEPLOY_SWITCHED=1
     log "current -> $rel"
-    ensure_units
     restart_units "${PLAN[@]}"
     log "restarted: ${PLAN[*]}; kept running: ${kept[*]:-none} (no schema change; reasons above)"
   else
@@ -737,7 +820,7 @@ cmd_deploy(){
     DEPLOY_SWITCHED=1
     log "current -> $rel"
 
-    ensure_units
+    install_units "$rel" full
     start_services
     DEPLOY_SERVICES_QUIESCED=0
     log "restarted: $(deploy_units | tr '\n' ' ')(full path: stop all, schema, start all)"

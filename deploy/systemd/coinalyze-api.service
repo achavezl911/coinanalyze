@@ -7,10 +7,10 @@ Wants=network-online.target
 Type=simple
 User=coinalyze
 Group=coinalyze
-WorkingDirectory=/opt/coinalyze
+WorkingDirectory=/opt/coinalyze/current
 EnvironmentFile=/etc/coinalyze/coinalyze.env
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/coinalyze/.venv/bin/uvicorn app.api:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1 --timeout-graceful-shutdown 10
+ExecStart=/opt/coinalyze/current/.venv/bin/uvicorn app.api:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1 --timeout-graceful-shutdown 10
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=20s
