@@ -17,8 +17,10 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
 from test_deploy_wrapper import (
     NUEVO,
+    PG_DUMP_BUENO,
     ROOT,
     VIEJO,
     _banco,
@@ -167,6 +169,49 @@ def test_el_esquema_cambiado_para_todo_lo_aplica_y_arranca_todo(tmp_path):
         assert f"start {u}" in _efectos(b), u
     assert "-f " in _log(b, "psql.log")
     assert "sql/schema.sql changed" in r.stderr
+
+
+# RESPALDO SOLO CON ESQUEMA (12-07): el volcado previo (~13 min en 140) solo cuando el despliegue aplica el esquema,
+# por cualquiera de los tres motivos del camino completo. El pg_dump doble apunta cada llamada.
+def _cuenta_volcados(b: dict) -> dict:
+    _x(b["sb"] / "bin" / "pg_dump", PG_DUMP_BUENO.replace("\n", '\necho x >> "$SB/pg_dump.log"\n', 1))
+    return b
+
+
+def _volcados(b: dict) -> tuple[int, list[str]]:
+    hechos = len(_log(b, "pg_dump.log").splitlines())
+    bk = b["sb"] / "backups"
+    return hechos, sorted(p.name for p in bk.glob("predeploy-*.sql.gz")) if bk.is_dir() else []
+
+
+def test_sin_cambio_de_esquema_no_se_vuelca_y_el_log_lo_dice(tmp_path):
+    b = _cuenta_volcados(_banco_r1(tmp_path, {"app/api.py": "# cambio\n"}))
+    r = _despliega(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert _volcados(b) == (0, []), _volcados(b)
+    assert f"pre-deploy DB backup: skipped (no schema apply: sql/schema.sql identical to running release {VIEJO})" \
+        in _log(b, "log/deploy.log")
+    assert r.stderr.count("restart plan: coinalyze-api restart") == 1, "el plan se evalua una sola vez"
+
+
+@pytest.mark.parametrize("motivo", ["esquema", "sin_cierre", "cierre_falla"])
+def test_el_camino_completo_vuelca_antes_de_tocar_nada(tmp_path, motivo):
+    b = _banco_r1(tmp_path, {"sql/schema.sql": "SELECT 2;\n"} if motivo == "esquema" else {"app/api.py": "# c\n"})
+    if motivo != "esquema":
+        fuente = b["sb"] / "fuente"
+        if motivo == "sin_cierre":
+            (fuente / "scripts" / "cierre_imports.py").unlink()
+        else:
+            (fuente / "scripts" / "cierre_imports.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
+        _tar(fuente, b["sb"] / "github.tgz", "achavezl911-coinanalyze-aaaaaaa")
+    _cuenta_volcados(b)
+    r = _despliega(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    hechos, quedan = _volcados(b)
+    assert hechos == 1 and len(quedan) == 1 and quedan[0].startswith(f"predeploy-{NUEVO}-"), (hechos, quedan)
+    log = _log(b, "log/deploy.log")
+    assert "skipped" not in log and log.index("pre-deploy DB backup: ") < log.index("baseline:")
+    assert {*SERVICIOS, *PARTOF} <= _tocadas(b), _efectos(b)
 
 
 def test_el_codigo_de_un_colector_reinicia_ese_colector_y_la_api(tmp_path):
