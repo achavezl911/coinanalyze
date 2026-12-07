@@ -15,7 +15,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_los_checks_sh_del_indice_son_ejecutables():
     if not shutil.which("git") or not (RAIZ / ".git").exists():
         pytest.skip("sin git o sin el repositorio")
-    r = subprocess.run(["git", "-C", str(RAIZ), "ls-files", "-s", "--", "harness/checks/*.sh"],
+    # safe.directory: otro usuario que el dueno del arbol (github-runner sobre el de root en 143) daria rc 128
+    r = subprocess.run(["git", "-c", f"safe.directory={RAIZ}", "-C", str(RAIZ), "ls-files", "-s", "--", "harness/checks/*.sh"],
                        capture_output=True, text=True, check=True)
     filas = [ln.split(None, 3) for ln in r.stdout.splitlines()]
     assert filas, "git ls-files no ve ningun harness/checks/*.sh"
