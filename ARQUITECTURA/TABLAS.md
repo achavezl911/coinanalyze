@@ -175,7 +175,7 @@ Y que bucle duerme con cual:
 La escriben:
 
 - `app.bot.servicio.Bot.latido` — **INSERT** en `app/bot/servicio.py:604`
-- `app.bot.vigia.pasada` — **INSERT** en `app/bot/vigia.py:593`
+- `app.bot.vigia.pasada` — **INSERT** en `app/bot/vigia.py:788`
 
 **Si cambia el contenido o el esquema de `bot_estado`, estas 1 rutas lo notan:**
 
@@ -905,7 +905,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
 - `bot_crudo` — la escriben 2: `app/bot/servicio.py:1031`, `app/bot/servicio.py:1039`
 - `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1168`, `app/bot/servicio.py:1212`, `app/bot/servicio.py:1263`
-- `bot_evento` — la escriben 2: `app/bot/servicio.py:472`, `app/bot/vigia.py:582`
+- `bot_evento` — la escriben 2: `app/bot/servicio.py:472`, `app/bot/vigia.py:775`
 - `bot_llamada` — la escriben 1: `app/bot/servicio.py:659`
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1066`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
