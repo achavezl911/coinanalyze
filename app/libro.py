@@ -60,6 +60,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
+from app.guardian import Guardian
 from app.logging_setup import configure_logging
 from app.orderflow import Cobertura, nivel_de
 from app.partitioning import apply_temporal_retention
@@ -924,10 +925,15 @@ async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | No
 
 
 async def escritor(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen, libros: list[Libro],
-                   inicio: float, salud: dict[str, Any]) -> None:
+                   inicio: float, salud: dict[str, Any], guardia: Guardian) -> None:
     while True:
         await asyncio.sleep(1.0)
+        antes = alm.escrito
         await vuelca(pool, own, alm, libros, time.time(), inicio, salud)
+        # Cada minuto cerrado entra en su transaccion, con fotos o sin ellas: un minuto confirmado es el progreso del
+        # guardian. Una tabla bloqueada hace fallar la transaccion (lock_timeout) y no lo marca.
+        if alm.escrito != antes:
+            guardia.progreso()
 
 
 # --------------------------------------------------------------------------------------------- el relevo en vivo
@@ -1038,10 +1044,19 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
 
 
 async def run() -> None:
-    from app import libro_honda  # 151-A: la capa honda importa de aqui
-
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
+    # T4 B: el guardian comun (app/guardian.py), ANTES del cerrojo y del pool: un arranque colgado tambien se ve.
+    guardia = Guardian(SERVICIO).arranca()
+    try:
+        await _corre(settings, guardia)
+    finally:
+        guardia.cierra()
+
+
+async def _corre(settings: Any, guardia: Guardian) -> None:
+    from app import libro_honda  # 151-A: la capa honda importa de aqui
+
     own = await acquire_service_lock(settings, SERVICIO)
     pool = await create_pool(settings, application_name="coinalyze-libro", ownership=own)
     inicio = time.time()
@@ -1072,7 +1087,7 @@ async def run() -> None:
     lock_monitor = asyncio.create_task(monitor_service_lock(own), name="service-lock")
     tareas = [
         asyncio.create_task(fotografo(todos, alm), name="fotografo"),
-        asyncio.create_task(escritor(pool, own, alm, todos, inicio, salud), name="escritor"),
+        asyncio.create_task(escritor(pool, own, alm, todos, inicio, salud, guardia), name="escritor"),
         asyncio.create_task(relevo(pool, todos, bases, salud), name="relevo"),
         asyncio.create_task(latido(pool, own, todos, alm, salud), name="latido"),
         asyncio.create_task(poda(pool, own), name="poda"),

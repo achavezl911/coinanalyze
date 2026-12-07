@@ -25,6 +25,8 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from typing import NamedTuple
 
+import asyncpg
+
 from app.db import HEARTBEAT_MAX_AGES, heartbeat_max_age
 
 LOGGER = logging.getLogger(__name__)
@@ -37,6 +39,10 @@ VIVO_MARGEN_S = 60.0
 SALIDA_SIN_PROGRESO = 70
 SALIDA_SIN_PULSO = 71
 SALIDA_APAGADO = 1
+# Un ciclo que falla por ESTO no cuenta como progreso: es la base la que no confirma (cerrojo, timeout,
+# conexion rota) y reiniciar puede curarlo. Cualquier otro fallo es de la fuente -datos ajenos- y el
+# colector que lo deja anotado en su latido SI progresa (P15). ingest y daily lo usan en su rama de error.
+ERRORES_DE_BASE: tuple[type[BaseException], ...] = (asyncpg.PostgresError, asyncpg.InterfaceError)
 
 
 def vivo_s(servicio: str) -> float:

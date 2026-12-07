@@ -19,7 +19,10 @@ EnvironmentFile=/etc/coinalyze/coinalyze.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/opt/coinalyze/current/.venv/bin/python -m app.libro
 Restart=on-failure
-RestartSec=5s
+RestartSec=10
+WatchdogSec=90
+NotifyAccess=main
+WatchdogSignal=SIGKILL
 TimeoutStopSec=30s
 MemoryMax=384M
 CPUQuota=50%

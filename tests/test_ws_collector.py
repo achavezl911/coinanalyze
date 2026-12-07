@@ -226,7 +226,8 @@ def test_el_drenaje_de_apagado_pasa_el_instante_de_parada():
     # La primera version de este brazo pedia `ws_collector.main`, que NO EXISTE -el lazo se
     # llama `run`-, asi que el `if` nunca entraba y el caso pasaba en vacio. Ahora se nombran
     # las dos funciones y se exige que existan: un brazo que no puede fallar no es un brazo.
-    for modulo, lazo in ((ws_collector, "run"), (scalp_collector, "main")):
+    # PR 9 (T4 B): run/main solo arrancan el guardian; el cuerpo del lazo vive en `_corre`.
+    for modulo, lazo in ((ws_collector, "_corre"), (scalp_collector, "_corre")):
         fuente_lazo = inspect.getsource(getattr(modulo, lazo))
         assert "parando = time.time()" in fuente_lazo, lazo
         assert fuente_lazo.index("parando = time.time()") < fuente_lazo.index("task.cancel()"), lazo
