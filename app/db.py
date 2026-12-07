@@ -13,6 +13,19 @@ from app.partitioning import ensure_temporal_partitions
 
 INGEST_COMPONENT_MAX_AGES = {"ohlcv_1m": 180.0, "metrics_5m": 420.0}
 
+# T4 B · el umbral de latido de cada colector, una sola vez (P5). El guardian (app/guardian.py) le suma 60 s y eso es
+# su vivo_s. /api/healthz tiene aun los suyos en literales (app/api.py:4210-4220, fuera del PR 9): tests/test_guardian.py
+# los ata a esta tabla. orderflow y libro son informativos en healthz y alli caen en DEFAULT_HEARTBEAT_MAX_AGE; aqui
+# llevan 120 s para que su vivo_s sea 180 s, el VIVO_S que orderflow ya usaba.
+HEARTBEAT_MAX_AGES = {
+    "ws": 90.0,
+    "scalp": 90.0,
+    "daily": 3900.0,
+    "orderflow": 120.0,
+    "libro": 120.0,
+    **{f"ingest:{c}": a for c, a in INGEST_COMPONENT_MAX_AGES.items()},
+}
+
 # Umbral para un latido que no aparece en la lista de servicios requeridos. Existe
 # para que un colector nuevo quede vigilado el dia que empieza a latir, sin que
 # nadie tenga que acordarse de anadirlo a mano.
