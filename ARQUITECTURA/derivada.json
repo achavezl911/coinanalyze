@@ -39238,6 +39238,12 @@
             "harness/checks/K43-foto-unica.sh:138"
           ]
         },
+        "herramientas": {
+          "llamadas": [],
+          "menciones": [
+            "tools/vigia143.py:7"
+          ]
+        },
         "panel": {
           "llamadas": [
             "static/js/07-decision-y-ciclos.js:245",
@@ -39269,7 +39275,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 18,
-        "n_menciones": 16,
+        "n_menciones": 17,
         "sin_ninguno": false,
         "solo_mencion": false
       },
