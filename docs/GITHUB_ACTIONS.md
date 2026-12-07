@@ -9,6 +9,7 @@
 
 CI usa `python3` del sistema (3.13) creando un venv; instala `requirements.lock` + `.[dev]`.
 Falla ante tests rotos, lint sucio, dependencias que no instalan o errores de importación.
+En `push` a `main` omite todo si el árbol ya pasó entero en su PR (artefacto `arbol-<árbol>`, `tools/ci_arbol_probado.py`); ante cualquier duda corre todo.
 
 ## Runner self-hosted
 

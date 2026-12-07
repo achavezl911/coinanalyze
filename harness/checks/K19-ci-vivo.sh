@@ -18,7 +18,7 @@
 set -uo pipefail
 _REPO_LLAMANTE=${REPO:-}
 B=/srv/coinanalyze/harness; . "$B/env"
-REG="$B/estado/k19.tsv"
+REG=${K19_REG:-$B/estado/k19.tsv}   # K19-control lo desvia: no ensucia el registro real
 REPO=${_REPO_LLAMANTE:-${REPO:-/srv/coinanalyze/repo}}
 DIAS_MAX=${K19_DIAS_MAX:-7}
 
@@ -56,9 +56,10 @@ fi
 # sale como NO MEDIDO -falla abierto y se nota-, mientras que aqui fallaba CERRADO y se
 # leia como una regresion del CI. Medido el 2026-08-26 con el run 32983804997 en cola.
 ultimo=$(cd "$REPO" && gh run list --workflow=ci.yml --branch main --status completed --limit 1 \
-         --json conclusion,createdAt --jq '.[0] | "\(.conclusion) \(.createdAt)"' 2>/dev/null)
+         --json conclusion,createdAt,databaseId --jq '.[0] | "\(.conclusion) \(.createdAt) \(.databaseId)"' 2>/dev/null)
 [ -n "$ultimo" ] || { echo "NO MEDIDO: gh no devolvio runs de ci.yml en main"; exit 2; }
-estado=${ultimo%% *}; cuando=${ultimo##* }
+read -r estado cuando rid <<<"$ultimo"
+case "${rid:-}" in ''|*[!0-9]*) rid="" ;; esac
 # UN RUN QUE NUNCA ARRANCO NO MIDIO NADA. startup_failure y cancelled no dicen "los
 # tests fallaron": dicen que el job no llego a ejecutarse, o sea que esta afirmacion se
 # queda SIN MEDIR. Contarlo ROJO hace que K19 anuncie "nuestro CI esta roto" cuando lo
@@ -76,6 +77,30 @@ case "$estado" in
     sin_medir="el ultimo CI completado de main acabo en '$estado': el job no llego a ejecutarse, asi que si el CI pasa o no NO ESTA MEDIDO" ;;
   *) fallos="$fallos; el ultimo CI de main acabo en '$estado'" ;;
 esac
+
+# UN MAIN EN SUCCESS PUEDE NO HABER CORRIDO PRUEBAS (2026-12-07). Si su arbol ya paso entero en
+# el PR, ci.yml las omite y deja el artefacto `omitido-arbol-<arbol>-run-<run del PR>`. Ese
+# success es verdad, pero sin decirlo seria un VERDE sin sujeto: se nombra la corrida de PR en
+# que se apoyo y se exige que sea pull_request en success. Si los artefactos no se pueden leer,
+# no se sabe si este success probo algo: NO MEDIDO, no VERDE.
+nota=""
+if [ "$estado" = success ]; then
+  if [ -z "$rid" ] || ! marcas=$(cd "$REPO" && gh api "repos/{owner}/{repo}/actions/runs/$rid/artifacts" \
+                                   --jq '.artifacts[].name' 2>/dev/null); then
+    sin_medir="el ultimo CI de main (run ${rid:-sin id}) acabo en success, pero no se pudieron leer sus artefactos: si omitio las pruebas NO ESTA MEDIDO"
+  else
+    omision=$(printf '%s\n' "$marcas" | grep -E '^omitido-arbol-[0-9a-f]{40,64}-run-[0-9]+$' | head -1)
+    if [ -n "$omision" ]; then
+      prid=${omision##*-run-}; arbol=${omision#omitido-arbol-}; arbol=${arbol%-run-*}
+      pr=$(cd "$REPO" && gh run view "$prid" --json conclusion,event --jq '"\(.conclusion) \(.event)"' 2>/dev/null)
+      case "$pr" in
+        "success pull_request") nota=" SIN pruebas: arbol ${arbol:0:12} ya probado en el run $prid (pull_request, success)," ;;
+        "") sin_medir="el ultimo CI de main (run $rid) omitio las pruebas apoyandose en el run $prid, y ese run no se pudo leer" ;;
+        *) fallos="$fallos; el ultimo CI de main (run $rid) omitio las pruebas apoyandose en el run $prid, que es '$pr' y no 'success pull_request'" ;;
+      esac
+    fi
+  fi
+fi
 edad=$(( ( $(date -u +%s) - $(date -u -d "$cuando" +%s) ) / 86400 ))
 [ "$edad" -le "$DIAS_MAX" ] || fallos="$fallos; el ultimo CI de main es de hace $edad dias (limite $DIAS_MAX)"
 
@@ -108,4 +133,4 @@ EOF
 # que no se pudo medir.
 [ -z "${fallos# }" ] || { echo "${fallos#; }" | sed 's/^ //'; exit 1; }
 [ -z "${sin_medir:-}" ] || { echo "NO MEDIDO: $sin_medir. Lo demas si se midio: 1 listener, unit active, NRestarts=$ahora sin crecer, ningun run en cola por encima de $COLA_MAX min"; exit 2; }
-echo "1 listener, unit active, NRestarts=$ahora sin crecer, ultimo CI de main success hace $edad dias, ningun run en cola por encima de $COLA_MAX min"
+echo "1 listener, unit active, NRestarts=$ahora sin crecer, ultimo CI de main success$nota hace $edad dias, ningun run en cola por encima de $COLA_MAX min"

@@ -393,7 +393,10 @@ def test_b7_un_pr_desde_un_fork_no_corre_en_el_runner_de_143():
                 out.append(ln)
         return out
 
-    assert [ln.strip() for ln in bloque("permissions")] == ["contents: read"]
+    # EXACTAMENTE estos dos y de lectura: actions: read lo pide tools/ci_arbol_probado.py (listar
+    # artefactos y corridas). Cualquier write, cualquier otro permiso o un duplicado lo tumban.
+    permisos = sorted(ln.split("#", 1)[0].strip() for ln in bloque("permissions"))
+    assert permisos == ["actions: read", "contents: read"], permisos
     assert "  push:" in bloque("on")
     jobs = bloque("jobs")
     assert len([ln for ln in jobs if re.fullmatch(r"  [\w-]+:\s*", ln)]) == 1
