@@ -20,6 +20,7 @@ COPIADOS = (
     "harness/bin/capta-healthz", "harness/bin/respalda-libretas", "tools/bot/semanal.py",
     "deploy/143/coinalyze-diario-cuarto.service", "deploy/143/coinalyze-diario-cuarto.timer",
     "deploy/143/coinalyze-diario-dia.service", "deploy/143/coinalyze-diario-dia.timer",
+    "deploy/143/coinalyze-vigia143.service", "deploy/143/coinalyze-vigia143.timer", "tools/vigia143.py",
 )
 DIARIO = ("coinalyze-diario-cuarto.service", "coinalyze-diario-cuarto.timer",
           "coinalyze-diario-dia.service", "coinalyze-diario-dia.timer")
@@ -67,7 +68,8 @@ def _banco(tmp_path: Path) -> dict:
                                 "0 3 * * * /usr/local/bin/otra-cosa\n", encoding="utf-8")
     units = sb / "units"
     units.mkdir()
-    rutas = {"REPO": repo, "BASE": sb / "opt143", "UNIT_DIR": units, "CRON_FILE": sb / "cron.d-capta"}
+    rutas = {"REPO": repo, "BASE": sb / "opt143", "UNIT_DIR": units, "CRON_FILE": sb / "cron.d-capta",
+             "AVISO_ENV": sb / "etc143/aviso.env"}
     texto = (ROOT / "deploy/143/instala.sh").read_text(encoding="utf-8")
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
@@ -110,6 +112,30 @@ def test_instala_desde_la_copia_congelada_de_main(tmp_path):
     assert f"* * * * * root {b['BASE']}/current/harness/bin/capta-healthz" in cron
     crontab = (b["sb"] / "crontab").read_text(encoding="utf-8")
     assert "capta-healthz" not in crontab and "otra-cosa" in crontab and "MAILTO" in crontab
+
+
+def test_instala_el_vigia143_con_su_timer_y_aviso_env_sin_guion(tmp_path):
+    """PR 4 (T5 B): la unidad y el timer del vigia de 143 quedan instalados desde la copia y el timer, habilitado; la
+    unidad carga aviso.env SIN «-» (sin el fichero, failed: P19) y instala.sh dice que falta."""
+    b = _banco(tmp_path)
+    r = _corre(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    srv = (b["units"] / "coinalyze-vigia143.service").read_text(encoding="utf-8")
+    tim = (b["units"] / "coinalyze-vigia143.timer").read_text(encoding="utf-8")
+    assert srv == (ROOT / "deploy/143/coinalyze-vigia143.service").read_text(encoding="utf-8")
+    lineas = srv.splitlines()
+    assert "EnvironmentFile=/etc/coinalyze-143/aviso.env" in lineas
+    assert not any(x.startswith("EnvironmentFile=-") for x in lineas)
+    assert "ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/vigia143.py" in lineas
+    assert not any(a in x for x in lineas if not x.startswith("#") for a in DEL_ARBOL)
+    for dura in ("DynamicUser=yes", "NoNewPrivileges=yes", "ProtectSystem=strict", "StateDirectory=coinalyze-vigia143"):
+        assert dura in lineas, dura
+    assert "OnCalendar=*:0/5" in tim.splitlines() and "Unit=coinalyze-vigia143.service" in tim.splitlines()
+    assert "coinalyze-vigia143.timer" in (b["sb"] / "systemctl.log").read_text(encoding="utf-8")
+    assert "falta" in r.stdout and "aviso.env" in r.stdout
+    (b["AVISO_ENV"]).parent.mkdir()
+    b["AVISO_ENV"].write_text("", encoding="utf-8")
+    assert "falta" not in _corre(b).stdout
 
 
 def test_un_sha_que_no_esta_en_main_no_se_instala(tmp_path):

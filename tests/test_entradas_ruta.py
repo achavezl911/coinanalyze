@@ -107,13 +107,43 @@ async def test_registro_vacio_cuentas_a_cero_y_motivos_servidos(conn):
     assert set(solo_corto["por_lado"]) == {"corto"}
 
 
-async def test_de_punta_a_punta_sirve_disparados_y_sombras_por_lado_sin_fracciones(conn):
-    connection, _ = conn
+# EL TOPE DE RETRASO DEL ESCENARIO: DOS VELAS, como en test_entradas_vista (P138-1). T es el cuarto de hora en curso,
+# que pudo empezar hace casi 900 s: con un tope de 900, si el cuarto cambiaba entre T y el registro, el DISPARADO
+# entraba tardio -SOMBRA- y «vivos» llegaba vacio (CI del PR #320, run 47782642679: «assert [] == ['BTCUSDT_PERP.A']»).
+# No era la caducidad: un DISPARADO intradia vive 240 min (caducidad_min del reglamento).
+TOPE_S = 1800
+
+
+async def _planta_reloj(connection, cuarto, segundos: float) -> None:
+    """El reloj de la base del test, a `segundos` del cuarto de hora `cuarto` (negativos: antes de el)."""
+    desfase = await connection.fetchval(
+        "SELECT (($1::timestamptz + make_interval(secs => $2)) - pg_catalog.clock_timestamp())::text",
+        cuarto, float(segundos))
+    await connection.execute("SELECT set_config('reloj.desfase', $1, false)", desfase)
+
+
+# `reloj` = (al calcular T, al registrar), en segundos desde un cuarto de hora: (-1, +1) es el peor caso del reloj de
+# pared, T calculada 899 s dentro de su cuarto y el registro ya en el siguiente (retraso 901 s).
+@pytest.mark.parametrize("reloj", [None, (-1, 1)], ids=["pared", "cruza_el_cuarto"])
+async def test_de_punta_a_punta_sirve_disparados_y_sombras_por_lado_sin_fracciones(conn, reloj):
+    connection, schema = conn
+    if reloj is not None:
+        # el reloj plantado de test_entradas_vista: una clock_timestamp() en el esquema, delante de pg_catalog
+        await connection.execute(
+            f'CREATE FUNCTION "{schema}".clock_timestamp() RETURNS timestamptz LANGUAGE sql VOLATILE AS '
+            "$$ SELECT pg_catalog.clock_timestamp() + coalesce(current_setting('reloj.desfase', true), '0')::interval $$")
+        await connection.execute(f'SET search_path TO "{schema}", pg_catalog, public')
+        cuarto = await connection.fetchval(
+            "SELECT date_bin('15 minutes', pg_catalog.clock_timestamp(), TIMESTAMPTZ '1970-01-01 00:00:00+00')")
     await _con_esquema(connection)
+    if reloj is not None:
+        await _planta_reloj(connection, cuarto, reloj[0])
     T = await connection.fetchval(
         "SELECT date_bin('15 minutes', clock_timestamp(), TIMESTAMPTZ '1970-01-01 00:00:00+00')"
     )
-    doc = B.doc_de_prueba(T, tope_s=900)
+    if reloj is not None:
+        await _planta_reloj(connection, cuarto, reloj[1])
+    doc = B.doc_de_prueba(T, tope_s=TOPE_S)
     await B.sembrar(connection, T, B.insumos(T), "BTCUSDT_PERP.A", "BTC")
     await B.sembrar(connection, T, B.insumos(T, spot_vela=-1e6), "ETHUSDT_PERP.A", "ETH")
     await S.evaluar_vela(connection, T=T, doc=doc, huella_codigo=C.huella_codigo(), esperar=False)
