@@ -1,0 +1,177 @@
+"""PR 4 (fase 1 · T5 B): el vigia de 143 (tools/vigia143.py). Nucleo puro con reloj plantado sobre series con la FORMA
+REAL de harness/estado/healthz-serie.jsonl (tests/fixtures/healthz_serie_20261207.jsonl: una linea ok, una degraded y el
+502 HTML de nginx que capta-healthz guardo tal cual el 2026-12-07T00:06:01Z), y el borde con un Telegram local y un
+token plantado que no debe salir en nada de lo que el vigia escribe. Sin red de verdad y sin tocar 143.
+"""
+
+from __future__ import annotations
+
+import http.server
+import importlib.util
+import json
+import threading
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("vigia143", ROOT / "tools/vigia143.py")
+v = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(v)
+
+FIX = (ROOT / "tests/fixtures/healthz_serie_20261207.jsonl").read_bytes().splitlines()
+OK, DEG, HTML = json.loads(FIX[0]), json.loads(FIX[1]), FIX[2]
+AHORA = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
+TOKEN = "123456:PLANTADO-vigia143-no-debe-salir"
+
+
+def _t(m: float) -> str:
+    return f"{AHORA - timedelta(minutes=m):%Y-%m-%dT%H:%M:%SZ}"
+
+
+def linea(m: float, forma: str = "ok", lag: float | None = 30.0, vigia: bool = True) -> bytes:
+    """Una muestra de hace m minutos, con la forma real: ok | deg | sin | html."""
+    if forma == "html":
+        return HTML.replace(HTML[6:26], _t(m).encode())
+    if forma == "sin":
+        return json.dumps({"t": _t(m), "h": {"error": "sin respuesta"}}).encode()
+    h = json.loads(json.dumps((OK if forma == "ok" else DEG)["h"]))
+    inf = [x for x in h["informative_services"] if x["service"] != "vigia"]
+    if vigia:
+        inf.append({"service": "vigia", "status": "ok", "lag_seconds": lag, "max_age_seconds": 900.0, "failing": False})
+    h["informative_services"] = inf
+    return json.dumps({"t": _t(m), "h": h}, separators=(",", ":")).encode()
+
+
+def serie(*tramos: tuple[int, int, str]) -> list[bytes]:
+    """tramos (desde_min, hasta_min, forma): una muestra por minuto de hace `desde` a hace `hasta`, de vieja a nueva."""
+    return [linea(m, f) for d, h, f in tramos for m in range(d, h - 1, -1)] + [b""]
+
+
+def test_la_forma_real_se_lee():
+    assert v.lee_linea(FIX[0])[1:] == ("respuesta", OK["h"]) and OK["h"]["status"] == "ok"
+    assert v.lee_linea(FIX[1])[1] == "respuesta" and DEG["h"]["status"] == "degraded"
+    t, forma, h = v.lee_linea(HTML)
+    assert (t, forma, h) == (datetime(2026, 12, 7, 0, 6, 1, tzinfo=UTC), "ilegible", None)
+    assert v.lee_linea(b'{"t":"2026-12-07T00:07:01Z","h":{"error":"sin respuesta"}}')[1] == "sin_respuesta"
+    assert v.lee_linea(b"basura")[0:2] == (None, "ilegible")
+
+
+def test_todo_bien_con_un_502_html_en_medio():
+    s = serie((60, 20, "ok"), (19, 19, "html"), (18, 0, "ok"))
+    assert v.problemas(AHORA, s) == ({}, {})
+
+
+def test_140_mudo_pasa_de_10_min_y_el_umbral_justo_no_dispara():
+    p, sj = v.problemas(AHORA, serie((60, 11, "ok"), (10, 0, "sin")))
+    assert list(p) == ["140_mudo"] and set(sj) == {"vigia_parado", "healthz_largo"}
+    assert v.problemas(AHORA, serie((60, 10, "ok"), (9, 0, "sin"))) == ({}, {})
+
+
+def test_vigia_parado_por_edad_umbral_justo_y_ausente():
+    def una(lag, vigia=True):
+        return [linea(m, "ok") for m in range(30, 1, -1)] + [linea(1, "ok", lag=lag, vigia=vigia)]
+    assert v.problemas(AHORA, una(840.0)) == ({}, {})  # 840 s + 60 s de la muestra = 900: el tope justo
+    p, _ = v.problemas(AHORA, una(841.0))
+    assert list(p) == ["vigia_parado"] and "15 min" in p["vigia_parado"]
+    p, _ = v.problemas(AHORA, una(None, vigia=False))
+    assert list(p) == ["vigia_parado"] and "no trae" in p["vigia_parado"]
+    p, sj = v.problemas(AHORA, una(None))  # 'sin_leer' en 140: no se sabe la edad -> sin juzgar (P2)
+    assert p == {} and list(sj) == ["vigia_parado"]
+
+
+def test_healthz_largo_pasa_de_30_min_y_el_umbral_justo_no_dispara():
+    p, sj = v.problemas(AHORA, serie((90, 32, "ok"), (31, 0, "deg")))
+    assert list(p) == ["healthz_largo"] and "degraded" in p["healthz_largo"] and sj == {}
+    assert v.problemas(AHORA, serie((90, 31, "ok"), (30, 0, "deg"))) == ({}, {})
+    # las lineas sin respuesta o ilegibles en medio no cortan la racha: solo una respuesta 'ok'
+    p, _ = v.problemas(AHORA, serie((90, 41, "ok"), (40, 20, "deg"), (19, 19, "html"), (18, 18, "sin"), (17, 0, "deg")))
+    assert list(p) == ["healthz_largo"] and "11:20Z" in p["healthz_largo"]
+
+
+def test_captura_parada_es_de_143_y_deja_sin_juzgar_lo_de_140():
+    p, sj = v.problemas(AHORA, serie((60, 11, "ok")))
+    assert list(p) == ["captura_parada"] and "143" in p["captura_parada"] and set(sj) == set(v.DE_140)
+    assert v.problemas(AHORA, serie((60, 10, "ok"))) == ({}, {})
+    assert list(v.problemas(AHORA, [])[0]) == ["captura_parada"]
+
+
+def test_lineas_ilegibles_salen_sin_juzgar_y_no_avisan():
+    p, sj = v.problemas(AHORA, serie((60, 11, "sin"), (10, 0, "html")))
+    assert p == {} and set(sj) == set(v.DE_140)
+    p, sj = v.problemas(AHORA, None)
+    assert p == {} and set(sj) == {*v.DE_140, "captura_parada"}
+
+
+def test_un_aviso_al_aparecer_ninguno_al_repetir_y_otro_al_irse():
+    act = {"140_mudo": "140_mudo: x"}
+    nuevos, res = v.transicion({}, act, frozenset())
+    assert nuevos == act and res == []
+    assert v.transicion(act, act, frozenset()) == ({}, [])
+    assert v.transicion(act, {}, frozenset({"140_mudo"})) == ({}, [])  # no se pudo mirar: ni resuelto
+    assert v.transicion(act, {}, frozenset()) == ({}, ["140_mudo"])
+
+
+class _Telegram(http.server.BaseHTTPRequestHandler):
+    codigo = 200
+    recibidos: list = []
+
+    def do_POST(self):  # noqa: N802
+        n = int(self.headers["Content-Length"])
+        _Telegram.recibidos.append((self.path, json.loads(self.rfile.read(n))))
+        self.send_response(self.codigo)
+        self.end_headers()
+        self.wfile.write(b'{"ok":true}')
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture
+def telegram():
+    _Telegram.recibidos, _Telegram.codigo = [], 200
+    srv = http.server.HTTPServer(("127.0.0.1", 0), _Telegram)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield _Telegram, f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+
+
+def _pasada(tmp_path, base, s, ahora=AHORA, **env):
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(s))
+    entorno = {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_OUTPUT_CHAT_ID": "42", "VIGIA143_TELEGRAM": base, **env}
+    return v.main(["--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json")], ahora, entorno)
+
+
+def test_dos_pasadas_iguales_un_aviso_resuelto_otro_y_el_token_en_ninguna_parte(tmp_path, telegram, capsys):
+    tg, base = telegram
+    mudo = serie((60, 11, "ok"), (10, 0, "sin"))
+    assert _pasada(tmp_path, base, mudo) == 0
+    assert _pasada(tmp_path, base, mudo) == 0
+    assert len(tg.recibidos) == 1 and "ALERTA" in tg.recibidos[0][1]["text"] and "140_mudo" in tg.recibidos[0][1]["text"]
+    assert tg.recibidos[0][1]["chat_id"] == "42" and tg.recibidos[0][0] == f"/bot{TOKEN}/sendMessage"
+    assert _pasada(tmp_path, base, serie((60, 0, "ok"))) == 0
+    assert len(tg.recibidos) == 2 and "resuelto" in tg.recibidos[1][1]["text"]
+    assert _pasada(tmp_path, base, serie((60, 0, "ok"))) == 0 and len(tg.recibidos) == 2
+    # Telegram falla: rc 1 (la unidad en failed) y el estado sin tocar, para reintentar
+    tg.codigo = 401
+    antes = (tmp_path / "estado.json").read_bytes()
+    assert _pasada(tmp_path, base, mudo) == 1 and (tmp_path / "estado.json").read_bytes() == antes
+    sale = capsys.readouterr()
+    assert "VIGIA143_TELEGRAM_401" in sale.out
+    # P21: ni en la salida, ni en el estado, ni en los textos enviados
+    escrito = [sale.out, sale.err, antes.decode(), *(json.dumps(b) for _, b in tg.recibidos)]
+    escrito += [p.read_text(encoding="utf-8") for p in tmp_path.iterdir() if p.name != "serie.jsonl"]
+    assert sum(x.count(TOKEN) + x.count(TOKEN.split(":")[1]) for x in escrito) == 0
+
+
+def test_sin_credenciales_rc_1_y_lo_dice_y_seco_no_envia(tmp_path, telegram, capsys):
+    tg, base = telegram
+    s = serie((60, 11, "ok"), (10, 0, "sin"))
+    assert _pasada(tmp_path, base, s, TELEGRAM_BOT_TOKEN="") == 1
+    assert "VIGIA143_SIN_CANAL" in capsys.readouterr().out and not (tmp_path / "estado.json").exists()
+    assert v.main(["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json")],
+                  AHORA, {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "1", "VIGIA143_TELEGRAM": base}) == 0
+    out = capsys.readouterr().out
+    assert "MAL 140_mudo" in out and "no enviado" in out and TOKEN not in out
+    assert tg.recibidos == [] and not (tmp_path / "estado.json").exists()

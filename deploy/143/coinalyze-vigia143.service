@@ -1,0 +1,30 @@
+# VIGIA 143 (fase 1 · T5 B · P14) · juzga la serie de healthz que 143 ya capta (harness/estado/healthz-serie.jsonl) y
+# avisa por Telegram: 140_mudo, vigia_parado, healthz_largo, captura_parada (tools/vigia143.py). Credenciales PROPIAS
+# de 143 en /etc/coinalyze-143/aviso.env (600 root, lo pone el dueno): SIN «-» a proposito: sin el fichero la unidad
+# queda en failed, visible en systemctl --failed (P19). Corre la COPIA CONGELADA de main con el python del sistema;
+# usuario dinamico, solo lee la serie y escribe su estado en /var/lib/coinalyze-vigia143. Lo instala deploy/143/instala.sh.
+[Unit]
+Description=Coinalyze vigia de 143: avisa si 140 calla, si su vigia se para o si la captura de 143 se detiene
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/coinalyze-143/aviso.env
+ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/vigia143.py
+DynamicUser=yes
+StateDirectory=coinalyze-vigia143
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryMax=256M
+TimeoutStartSec=2min
