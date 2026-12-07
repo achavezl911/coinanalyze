@@ -62,34 +62,26 @@ El workflow (en el runner self-hosted) hace:
    mismo flujo (tee → `tail -c`), sin releer el fichero; un volcado fallido es rc 5 sin haber tocado nada.
 5. Primer deploy: **snapshot de la instalación previa** como `releases/legacy-<ts>` (rollback).
 6. Aplica `schema.sql` (idempotente) como el rol `coinalyze` (no superusuario).
-7. Cambia `current` → `releases/<sha>` de forma atómica; repunta los units si hace falta.
+7. Instala de `deploy/140/unidades.txt` las unidades cuyo sha difiere (la vieja a `.prev`, daemon-reload, y la cambiada se reinicia; el rollback devuelve los `.prev`; K125 vigila la deriva) y cambia `current` → `releases/<sha>` de forma atómica.
 8. `systemctl restart` de los 5 servicios.
 9. **Smoke test propio** (`/api/healthz`, `/api/symbols`, `/api/ai/profiles`).
 10. Si el smoke pasa: escribe `deployment.json`, conserva los últimos 5 releases (nunca borra
     `legacy-*`). Si falla: **rollback automático** al release anterior.
 
-## Units systemd y nginx: paso a mano del dueño
+## nginx: paso a mano del dueño
 
-El despliegue **no** instala units ni la configuración de nginx. Lo hacía `scripts/update.sh`,
-retirado en D-03 (su `rsync --delete` borraba `releases/` y `current`). Si un cambio toca
-`deploy/systemd/` o `deploy/nginx/`, como root en 140:
+Las unidades systemd las instala el despliegue (paso 7). La configuración de nginx no: si un cambio toca
+`deploy/nginx/`, como root en 140:
 
 ```bash
 R=/opt/coinalyze/current
-install -m 0644 $R/deploy/systemd/coinalyze-*.service /etc/systemd/system/
-install -m 0644 $R/deploy/systemd/coinalyze-backup.timer /etc/systemd/system/
 install -m 0644 $R/deploy/nginx/coinalyze.conf /etc/nginx/sites-available/coinalyze
 # el token interno es API_INTERNAL_TOKEN de /etc/coinalyze/coinalyze.env
 sed -i "s|__API_INTERNAL_TOKEN__|$API_INTERNAL_TOKEN|g" /etc/nginx/sites-available/coinalyze
 # lista blanca: una línea `allow <cidr>;` por red y `deny all;` al final
 editor /etc/nginx/snippets/coinalyze-allowlist.conf
 nginx -t && systemctl reload nginx
-systemctl daemon-reload
 ```
-
-OJO: los units del repo apuntan a `/opt/coinalyze` (el árbol LEGACY); el wrapper los repunta a
-`current` al desplegar. Tras instalarlos, despliega antes de reiniciar nada y comprueba
-`systemctl cat coinalyze-api | grep WorkingDirectory`.
 
 ## Seguridad clave
 
