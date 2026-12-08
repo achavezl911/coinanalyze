@@ -43,8 +43,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:207`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:689`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
 - `data_gap` — `sql/schema.sql:1496`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`

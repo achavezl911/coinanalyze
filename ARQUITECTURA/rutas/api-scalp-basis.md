@@ -34,10 +34,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:905`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:909`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:424`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:441`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

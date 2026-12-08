@@ -60,12 +60,12 @@ LEE:
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:548`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:511`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:656`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:156`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:664`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

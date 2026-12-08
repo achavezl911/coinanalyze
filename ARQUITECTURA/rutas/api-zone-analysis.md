@@ -36,13 +36,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:207`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:689`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:656`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:156`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
 
 ## Funciones que la componen
 

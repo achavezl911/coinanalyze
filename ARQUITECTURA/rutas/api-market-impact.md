@@ -34,12 +34,12 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:825`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:656`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:156`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

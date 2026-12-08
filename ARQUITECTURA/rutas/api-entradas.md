@@ -82,12 +82,12 @@ LEE:
 - `entrada_resultado` — `sql/schema.sql:2904`, 12 columnas
   - la llena `app.entradas.resultados.guardar` (INSERT) — `app/entradas/resultados.py:62`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:670`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:656`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:156`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:202`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 

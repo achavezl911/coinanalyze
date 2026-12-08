@@ -12,7 +12,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_olvida`](#-olvida) | 865 | 0 | **0** | 21 ↑ | **0** |
 | [`_ts`](#-ts) | 824 | 0 | **0** | 21 ↑ | **0** |
 | [`declara_hueco`](#declara-hueco) | 828 | 0 | **21** | 21 | **21** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 908 | 0 | **0** | 21 ↑ | **0** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 910 | 0 | **0** | 21 ↑ | **0** |
 | [`escribe_minuto`](#escribe-minuto) | 844 | 0 | **0** | 21 ↑ | **0** |
 | [`vuelca`](#vuelca) | 876 | 0 | **0** | 21 ↑ | **0** |
 
@@ -360,7 +360,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/libro.py:908` · clave completa `app.libro.declara_parada_anterior`
+`app/libro.py:910` · clave completa `app.libro.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 21** (mas ancha)
 

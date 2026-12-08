@@ -37,12 +37,12 @@ LEE:
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:685`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:431`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:485`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:555`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -63,10 +63,10 @@ Llamadas directas del handler:
 
 - `app.api.latido_vigia` — `app/api.py:4192`
 - `app.api.records` — `app/api.py:273`
-- `app.db.db_identity` — `app/db.py:77`
-- `app.db.heartbeat` — `app/db.py:422`
-- `app.db.heartbeat_max_age` — `app/db.py:108`
-- `app.db.required_heartbeat_failures` — `app/db.py:123`
+- `app.db.db_identity` — `app/db.py:82`
+- `app.db.heartbeat` — `app/db.py:427`
+- `app.db.heartbeat_max_age` — `app/db.py:113`
+- `app.db.required_heartbeat_failures` — `app/db.py:128`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (15)</summary>
 
