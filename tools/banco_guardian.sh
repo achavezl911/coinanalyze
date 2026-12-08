@@ -109,6 +109,11 @@ case "${1:-}" in
   status) shift; status "$@" ;;
   stop) shift; stop "$@" ;;
   limpia)
+    # Remate R1 (F-6): solo se borra una base de banco; con otro BANCO_DB, rc 2 sin parar ni borrar nada.
+    case "$BANCO_DB" in
+      *banco_guardian*|aud_guard*) ;;
+      *) echo "limpia: BANCO_DB=$BANCO_DB no es una base de banco; no borro nada" >&2; exit 2 ;;
+    esac
     stop; dropdb --if-exists "$BANCO_DB"
     case "$BANCO_DIR" in */banco-guardian*) rm -rf "$BANCO_DIR" ;; esac
     echo limpio ;;
