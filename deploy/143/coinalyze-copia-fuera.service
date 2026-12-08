@@ -1,0 +1,33 @@
+# FASE 1 · PR 7 (T2) · la copia cifrada, FUERA DEL NODO: sube la ultima coinalyze-full-*.tar.gz.enc de /mnt/k01b/copias
+# al FTPS de /etc/coinalyze-copia/destino.conf (huella del certificado antes de USER), la baja de nuevo y compara su
+# sha256, y conserva alli las 7 verificadas mas nuevas (tools/copia_fuera.py, contrato en su cabecera). Una linea por
+# pasada en /srv/coinanalyze/harness/estado/copia-fuera.tsv; la juzgan K126 y la clave fuera_nodo del vigia de 143.
+# Como root: copias/ es 750 root y la credencial, 600 root. Corre la COPIA CONGELADA de main con el python del sistema.
+# rc 2 = SIN JUZGAR (falta destino.conf o ftp.cred, o el destino no responde): no es un fallo de la unidad; la linea ya
+# esta en el registro y la pasada siguiente reintenta. La instala el OPERADOR con deploy/143/instala.sh.
+[Unit]
+Description=Coinalyze: la copia cifrada del archivo, a un FTPS fuera del nodo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/copia_fuera.py sube
+SuccessExitStatus=2
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/coinanalyze/harness/estado /run/lock
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryMax=256M
+# P17: el tiempo real NO esta medido; el operador midio 64 MiB en 0,7 s (92,8 MB/s): ~4 GB subir y ~4 GB bajar son
+# minutos. Techo holgado para una red mala.
+TimeoutStartSec=3h

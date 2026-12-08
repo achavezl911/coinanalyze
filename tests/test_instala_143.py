@@ -22,6 +22,7 @@ COPIADOS = (
     "deploy/143/coinalyze-diario-dia.service", "deploy/143/coinalyze-diario-dia.timer",
     "deploy/143/coinalyze-vigia143.service", "deploy/143/coinalyze-vigia143.timer", "tools/vigia143.py",
     "deploy/143/coinalyze-k01b.service", "deploy/143/coinalyze-k01b.timer",
+    "deploy/143/coinalyze-copia-fuera.service", "deploy/143/coinalyze-copia-fuera.timer", "tools/copia_fuera.py",
 )
 DIARIO = ("coinalyze-diario-cuarto.service", "coinalyze-diario-cuarto.timer",
           "coinalyze-diario-dia.service", "coinalyze-diario-dia.timer")
@@ -74,7 +75,8 @@ def _banco(tmp_path: Path) -> dict:
     units = sb / "units"
     units.mkdir()
     rutas = {"REPO": repo, "BASE": sb / "opt143", "UNIT_DIR": units, "CRON_FILE": sb / "cron.d-capta",
-             "AVISO_ENV": sb / "etc143/aviso.env", "K01B_TS": sb / "k01b-ts"}
+             "AVISO_ENV": sb / "etc143/aviso.env", "K01B_TS": sb / "k01b-ts",
+             "COPIA_CONF": sb / "etc-copia"}
     texto = (ROOT / "deploy/143/instala.sh").read_text(encoding="utf-8")
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
@@ -167,6 +169,27 @@ def test_instala_k01b_y_su_tablespace_solo_si_hay_montaje(tmp_path):
     r = _corre(b)
     assert r.returncode == 0 and "ya esta sobre" in r.stdout, r.stdout
     assert "CREATE TABLESPACE" not in (b["sb"] / "psql.log").read_text(encoding="utf-8")
+
+
+def test_instala_la_copia_fuera_y_avisa_si_falta_su_conf(tmp_path):
+    """FASE 1 · PR 7 (T2): la unidad y el timer de la copia fuera del nodo, desde la copia; sin destino.conf o ftp.cred
+    lo dice (SIN JUZGAR) y sigue; con los dos, calla. El contenido no lo lee."""
+    b = _banco(tmp_path)
+    r = _corre(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "no hay " + str(b["COPIA_CONF"] / "destino.conf") in r.stdout and "ftp.cred" in r.stdout
+    srv = (b["units"] / "coinalyze-copia-fuera.service").read_text(encoding="utf-8").splitlines()
+    tim = (b["units"] / "coinalyze-copia-fuera.timer").read_text(encoding="utf-8").splitlines()
+    assert "ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/copia_fuera.py sube" in srv
+    assert "SuccessExitStatus=2" in srv and not any(x.startswith("User=") for x in srv)
+    for linea in ("OnCalendar=*-*-* 01:45:00 UTC", "OnCalendar=*-*-* 13:45:00 UTC", "Persistent=true"):
+        assert linea in tim, linea
+    assert "coinalyze-copia-fuera.timer" in (b["sb"] / "systemctl.log").read_text(encoding="utf-8")
+    b["COPIA_CONF"].mkdir()
+    for f in ("destino.conf", "ftp.cred"):
+        (b["COPIA_CONF"] / f).write_text("", encoding="utf-8")
+    r = _corre(b)
+    assert r.returncode == 0 and "etc-copia" not in r.stdout, r.stdout
 
 
 def test_un_sha_que_no_esta_en_main_no_se_instala(tmp_path):
