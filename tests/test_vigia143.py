@@ -171,7 +171,8 @@ def telegram():
 def _pasada(tmp_path, base, s, ahora=AHORA, **env):
     (tmp_path / "serie.jsonl").write_bytes(b"\n".join(s))
     entorno = {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_OUTPUT_CHAT_ID": "42", "VIGIA143_TELEGRAM": base, **env}
-    return v.main(["--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json")], ahora, entorno)
+    return v.main(["--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+                   "--copia-fuera", str(tmp_path / "copia-fuera.tsv")], ahora, entorno)
 
 
 def test_dos_pasadas_iguales_un_aviso_resuelto_otro_y_el_token_en_ninguna_parte(tmp_path, telegram, capsys):
@@ -201,8 +202,44 @@ def test_sin_credenciales_rc_1_y_lo_dice_y_seco_no_envia(tmp_path, telegram, cap
     s = serie((60, 11, "ok"), (10, 0, "sin"))
     assert _pasada(tmp_path, base, s, TELEGRAM_BOT_TOKEN="") == 1
     assert "VIGIA143_SIN_CANAL" in capsys.readouterr().out and not (tmp_path / "estado.json").exists()
-    assert v.main(["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json")],
+    assert v.main(["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+                   "--copia-fuera", str(tmp_path / "copia-fuera.tsv")],
                   AHORA, {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "1", "VIGIA143_TELEGRAM": base}) == 0
     out = capsys.readouterr().out
     assert "MAL 140_mudo" in out and "no enviado" in out and TOKEN not in out
     assert tg.recibidos == [] and not (tmp_path / "estado.json").exists()
+
+
+# ---- PR 7 (T2): la clave fuera_nodo, sobre copia-fuera.tsv con el formato de tools/copia_fuera.py ----
+_cf_spec = importlib.util.spec_from_file_location("copia_fuera", ROOT / "tools/copia_fuera.py")
+cf = importlib.util.module_from_spec(_cf_spec)
+_cf_spec.loader.exec_module(cf)
+
+
+def _reg(*filas: tuple[timedelta, str]) -> list[str]:
+    n = "coinalyze-full-20261201T091700Z.tar.gz.enc"
+    return ["\t".join([f"{AHORA - hace:%Y-%m-%dT%H:%M:%SZ}", estado, n, "a" * 64, "10", "1.0", "1.0", "borrados=0", "m"])
+            for hace, estado in filas]
+
+
+def test_g_fuera_nodo_a_cuatro_dias_y_un_segundo_y_no_antes():
+    cuatro = timedelta(days=4)
+    assert v.fuera_nodo(AHORA, _reg((cuatro, "OK")), cf) == ({}, {})
+    p, sj = v.fuera_nodo(AHORA, _reg((cuatro + timedelta(seconds=1), "OK"), (timedelta(hours=1), "FALLO")), cf)
+    assert list(p) == ["fuera_nodo"] and p["fuera_nodo"].startswith("fuera_nodo: ") and sj == {}
+    # sin ninguna OK: sin juzgar mientras el registro tenga 4 d o menos; despues, problema
+    assert v.fuera_nodo(AHORA, _reg((cuatro, "SIN JUZGAR"), (timedelta(0), "FALLO")), cf)[0] == {}
+    assert list(v.fuera_nodo(AHORA, _reg((cuatro + timedelta(seconds=1), "NADA")), cf)[0]) == ["fuera_nodo"]
+
+
+def test_g_sin_fichero_sin_juzgar(tmp_path, capsys):
+    p, sj = v.fuera_nodo(AHORA, None, cf)
+    assert p == {} and "no existe" in sj["fuera_nodo"]
+    assert v.fuera_nodo(AHORA, [], cf)[0] == {} and "fuera_nodo" in v.fuera_nodo(AHORA, [], cf)[1]
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(serie((60, 0, "ok"))))
+    base = ["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json")]
+    assert v.main([*base, "--copia-fuera", str(tmp_path / "no-existe.tsv")], AHORA, {}) == 0
+    assert "SIN_JUZGAR fuera_nodo: copia-fuera.tsv no existe" in capsys.readouterr().out
+    (tmp_path / "copia-fuera.tsv").write_text("\n".join(_reg((timedelta(days=5), "OK"))) + "\n")
+    assert v.main([*base, "--copia-fuera", str(tmp_path / "copia-fuera.tsv")], AHORA, {}) == 0
+    assert "MAL fuera_nodo: la ultima copia verificada fuera del nodo" in capsys.readouterr().out

@@ -68,7 +68,7 @@ log "unidades instaladas: ${UNITS[*]}"
 # La copia fuera del nodo (T2) lee destino.conf y ftp.cred (los pone el operador; 700/600 root): sin ellos cada pasada
 # queda SIN JUZGAR con el paso, y K126 tambien. Aqui solo se dice; el contenido no se lee.
 for f in destino.conf ftp.cred; do
-  [ -f "$COPIA_CONF/$f" ] || log "AVISO: falta $COPIA_CONF/$f: coinalyze-copia-fuera y K126 saldran SIN JUZGAR"
+  [ -f "$COPIA_CONF/$f" ] || log "AVISO: no hay $COPIA_CONF/$f: coinalyze-copia-fuera y K126 saldran SIN JUZGAR"
 done
 
 # 2b · el TABLESPACE de K01b (T1). Idempotente: si ya hay uno sobre $K01B_TS no hace nada. Sin el montaje lo dice y sigue:
