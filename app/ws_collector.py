@@ -13,7 +13,7 @@ import asyncpg
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
-from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, get_settings
+from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -27,6 +27,7 @@ from app.db import (
     wait_for_stop_or_lock_loss,
 )
 from app.escucha import Escucha, segundos_sin_oir
+from app.guardian import Guardian
 from app.logging_setup import configure_logging
 from app.sharding import assigned_symbols
 
@@ -254,7 +255,7 @@ async def _write_minute(
     ownership: ServiceOwnership | None,
     snapshots: list[tuple[tuple[str, str, int], Bucket]],
     fin: float | None = None,
-) -> None:
+) -> bool:
         records = []
         touched: set[tuple[str, int]] = set()
         for (symbol, exchange, ts), bucket in snapshots:
@@ -325,22 +326,45 @@ async def _write_minute(
                         [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched],
                     )
             await STORE.ack_minute(snapshots)
+            return True
         except ServiceOwnershipLost:
             raise
         except Exception:
             LOGGER.exception("minute_flush_failed retained_buckets=%d", len(snapshots))
+            return False
+
+
+async def _base_contesta(pool: asyncpg.Pool) -> bool:
+    try:
+        async with pool.acquire() as conn:
+            await conn.fetchval("SELECT 1")
+        return True
+    except Exception:
+        LOGGER.exception("minute_flush_probe_failed")
+        return False
 
 
 async def flush_minute(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
+    guardia: Guardian | None = None,
 ) -> None:
     while True:
         await asyncio.sleep(5)
         snapshots = await STORE.minute_snapshot()
-        if not snapshots:
-            continue
-        await _write_minute(pool, ownership, snapshots)
+        # El progreso del guardian (T4 B): un ciclo confirmado con la base, con minutos o sin ellos. Sin nada que
+        # escribir (un exchange callado) basta un SELECT 1: eso no se cura reiniciando (P15). Un minuto que no entra
+        # (tabla bloqueada: lock_timeout) se retiene y se reintenta, y mientras tanto no hay progreso; el intento
+        # dice al guardian si la base contesta y si hay algo retenido (remate R1, R1-2).
+        if snapshots:
+            escrito = await _write_minute(pool, ownership, snapshots)
+            contesta = escrito or await _base_contesta(pool)
+        else:
+            escrito = contesta = await _base_contesta(pool)
+        if guardia is not None:
+            if escrito:
+                guardia.progreso()
+            guardia.intento(contesta, bool(snapshots) and not escrito)
 
 
 async def drain_closed_minutes(
@@ -616,6 +640,17 @@ async def run() -> None:
         max_buckets_per_key=settings.TRADESTORE_MAX_BUCKETS_PER_KEY,
     )
     configure_logging(settings.LOG_LEVEL)
+    # T4 B: el guardian comun (app/guardian.py), ANTES del cerrojo y del pool: un arranque colgado tambien se ve.
+    # Remate R1 (R1-2): lo retenido se guarda hasta TRADESTORE_MAX_BUCKET_MINUTES; mientras el escritor lo intente
+    # con la base contestando, el guardian espera hasta ese tope antes de reiniciar (y tirarlo).
+    guardia = Guardian("ws", topes={"ws": settings.TRADESTORE_MAX_BUCKET_MINUTES * 60.0}).arranca()
+    try:
+        await _corre(settings, guardia)
+    finally:
+        guardia.cierra()
+
+
+async def _corre(settings: Settings, guardia: Guardian) -> None:
     symbols = assigned_symbols(
         tuple(settings.SYMBOLS),
         settings.COLLECTOR_SHARD_INDEX,
@@ -650,7 +685,7 @@ async def run() -> None:
     )
 
     tasks = [
-        asyncio.create_task(flush_minute(pool, service_lock), name="flush-minute"),
+        asyncio.create_task(flush_minute(pool, service_lock, guardia), name="flush-minute"),
         asyncio.create_task(flush_realtime(pool, service_lock), name="flush-realtime"),
         asyncio.create_task(
             heartbeat_loop(

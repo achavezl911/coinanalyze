@@ -13,6 +13,24 @@ from app.partitioning import ensure_temporal_partitions
 
 INGEST_COMPONENT_MAX_AGES = {"ohlcv_1m": 180.0, "metrics_5m": 420.0}
 
+# T4 B · el umbral de latido de cada colector, una sola vez (P5). El guardian (app/guardian.py) le suma 60 s y eso es
+# su vivo_s. /api/healthz tiene aun los suyos en literales (app/api.py:4210-4220, fuera del PR 9): tests/test_guardian.py
+# los ata a esta tabla. orderflow y libro son informativos en healthz y alli caen en DEFAULT_HEARTBEAT_MAX_AGE; aqui
+# llevan 120 s para que su vivo_s sea 180 s, el VIVO_S que orderflow ya usaba.
+HEARTBEAT_MAX_AGES = {
+    "ws": 90.0,
+    "scalp": 90.0,
+    "daily": 3900.0,
+    "orderflow": 120.0,
+    "libro": 120.0,
+    **{f"ingest:{c}": a for c, a in INGEST_COMPONENT_MAX_AGES.items()},
+}
+
+# Remate R1 (F-2): la cadencia de los colectores de ciclo largo, una sola vez. ingest y daily alinean sus ciclos con
+# ella y el guardian no deja que su vivo_s baje de dos ciclos: un ciclo que choca con un cerrojo se reintenta en el
+# siguiente, no se mata (umbral + 60 era menos de dos cadencias: 480 s con 300, 3960 s con 3600).
+CADENCIAS_S = {"ingest:metrics_5m": 300, "daily": 3600}
+
 # Umbral para un latido que no aparece en la lista de servicios requeridos. Existe
 # para que un colector nuevo quede vigilado el dia que empieza a latir, sin que
 # nadie tenga que acordarse de anadirlo a mano.

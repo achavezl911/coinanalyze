@@ -36,7 +36,6 @@ import logging
 import os
 import random
 import signal
-import threading
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -59,6 +58,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
+from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
 from app.logging_setup import configure_logging
 from app.partitioning import apply_temporal_retention
 
@@ -80,9 +80,9 @@ LOTE_FILAS = 2000  # filas por sentencia y por transaccion: ninguna crece con el
 CINTA_TOPE = 60_000  # ~31 MB; lo que no cabe se cuenta (perdidas_cinta) y su minuto se declara queue_full
 GRANDES_TOPE = 10_000  # ~6 MB; idem (perdidas_grandes)
 MINUTOS_TOPE = 6  # minutos distintos en memoria (lo normal son 3); el mas viejo se tira entero y se declara
-VIVO_S = 180.0  # sin una escritura confirmada en la base durante esto, el proceso sale (70) y systemd lo rearranca
+VIVO_S = vivo_s(SERVICIO)  # 180 s sin una escritura confirmada: sale (70) y systemd lo rearranca (app/guardian.py)
 VIGILA_CADA_S = 5.0
-SALIDA_VIGIA = 70
+SALIDA_VIGIA = SALIDA_SIN_PROGRESO
 # El apagado, acotado por pasos; la suma (25 s) cabe en el TimeoutStopSec=30s de la unidad.
 APAGA_TAREAS_S = 3.0
 APAGA_VUELCA_S = 12.0
@@ -880,35 +880,18 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
 
 # --------------------------------------------------------------------------------------------- bucles
 async def escritor(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen, inicio: float,
-                   salud: dict[str, Any]) -> None:
+                   salud: dict[str, Any], guardia: Guardian) -> None:
     while True:
         await asyncio.sleep(1.0)
+        # vuelca da True con la base contestando, haya filas o no (sin nada pendiente hace SELECT 1): el progreso del
+        # guardian. Una tabla bloqueada da False (lock_timeout) y no lo marca.
         if await vuelca(pool, own, alm, time.time(), inicio):
             salud["escrito"] = time.time()
+            guardia.progreso()
 
 
 def _salir(codigo: int) -> None:
     os._exit(codigo)
-
-
-def guardian(salud: dict[str, Any], fin: threading.Event) -> None:
-    """El perro guardian, en un HILO (si el bucle de asyncio se cuelga, un vigilante dentro de el se cuelga con el):
-    sin una escritura confirmada en VIVO_S, el proceso sale con SALIDA_VIGIA y systemd (Restart=on-failure) lo
-    rearranca; y un apagado que pasa de su presupuesto acaba con os._exit. El 2026-12-04 la unidad siguio «running»
-    16 h 30 min sin escribir una fila."""
-    while not fin.wait(VIGILA_CADA_S):
-        ahora = time.time()
-        parando = salud.get("parando")
-        presupuesto = APAGA_TAREAS_S + APAGA_VUELCA_S + APAGA_POOL_S + APAGA_CERROJO_S + 2 * VIGILA_CADA_S
-        if parando is not None and ahora - parando > presupuesto:
-            LOGGER.critical("orderflow_guardian el apagado pasa de %.0f s: sale sin esperar", presupuesto)
-            _salir(1)
-            return
-        if parando is None and ahora - salud["escrito"] > VIVO_S:
-            LOGGER.critical("orderflow_guardian sin escribir en la base desde hace %.0f s: sale con %d",
-                            ahora - salud["escrito"], SALIDA_VIGIA)
-            _salir(SALIDA_VIGIA)
-            return
 
 
 def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
@@ -1059,6 +1042,16 @@ async def suma_horas(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: int
 async def run() -> None:
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
+    # T4 B: el guardian comun, ANTES del cerrojo y del pool (un arranque colgado tambien se ve). El 2026-12-04 la unidad
+    # siguio «running» 16 h 30 min sin escribir una fila; el guardian propio que nacio de eso es hoy app/guardian.py.
+    guardia = Guardian(SERVICIO, vivos={SERVICIO: VIVO_S}, cada=VIGILA_CADA_S, salir=_salir).arranca()
+    try:
+        await _corre(settings, guardia)
+    finally:
+        guardia.cierra()
+
+
+async def _corre(settings: Any, guardia: Guardian) -> None:
     config = carga_config()
     own = await acquire_service_lock(settings, SERVICIO)
     pool = await create_pool(settings, application_name="coinalyze-orderflow", ownership=own)
@@ -1080,15 +1073,14 @@ async def run() -> None:
         raise
     salud: dict[str, Any] = {"ultimo": {}, "caidas": defaultdict(int), "mal_formados": defaultdict(int),
                              "escrito": inicio}
-    fin = threading.Event()
-    threading.Thread(target=guardian, args=(salud, fin), name="orderflow-guardian", daemon=True).start()
+    guardia.progreso()  # el arranque contesto la base: VIVO_S cuenta desde aqui, como antes del guardian comun
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
     lock_monitor = asyncio.create_task(monitor_service_lock(own), name="service-lock")
     tareas = [
-        asyncio.create_task(escritor(pool, own, alm, inicio, salud), name="escritor"),
+        asyncio.create_task(escritor(pool, own, alm, inicio, salud, guardia), name="escritor"),
         asyncio.create_task(latido(pool, own, alm, salud), name="latido"),
         asyncio.create_task(poda(pool, own), name="poda"),
         *(asyncio.create_task(escucha(v, alm, salud), name=v) for v in MERCADOS),
@@ -1104,6 +1096,8 @@ async def run() -> None:
     finally:
         # El instante en que se deja de escuchar, ANTES de cancelar nada: la cobertura acaba aqui.
         parando = salud["parando"] = time.time()
+        # Un apagado que pasa de su presupuesto sale con 1 (el mismo presupuesto y el mismo codigo que antes).
+        guardia.para(APAGA_TAREAS_S + APAGA_VUELCA_S + APAGA_POOL_S + APAGA_CERROJO_S + 2 * VIGILA_CADA_S)
         try:
             for venue in alm.coberturas:
                 alm.cierra(venue, parando)
@@ -1118,7 +1112,6 @@ async def run() -> None:
         finally:
             for sig in (signal.SIGINT, signal.SIGTERM):
                 loop.remove_signal_handler(sig)
-            fin.set()
 
 
 async def _acota(aw: Any, segundos: float, que: str) -> bool:

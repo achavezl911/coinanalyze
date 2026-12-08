@@ -34,50 +34,50 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:206`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:688`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1681`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:927`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1692`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:938`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:898`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:909`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:75`
+  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1402`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:580`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:609`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:706`
-  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:721`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
+  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:722`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:824`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:684`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:655`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:155`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:663`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1026`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:970`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1037`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:981`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:418`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:472`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:542`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1549`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1560`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:681`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:277`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:298`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:404`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:421`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -114,7 +114,7 @@ Llamadas directas del handler:
 - `app.ai_context.palabra_registrada` — `app/ai_context.py:1424`
 - `app.ai_context.palabra_sostenida` — `app/ai_context.py:1450`
 - `app.ai_context.quality_score` — `app/ai_context.py:623`
-- `app.db.required_heartbeat_failures` — `app/db.py:110`
+- `app.db.required_heartbeat_failures` — `app/db.py:128`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`

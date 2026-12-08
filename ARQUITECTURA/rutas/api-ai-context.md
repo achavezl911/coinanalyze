@@ -86,12 +86,12 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:206`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:688`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
 - `daily_verdict_outcome` — `sql/schema.sql:2378`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:525`
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:527`
 - `daily_verdict_snapshot` — `sql/schema.sql:1190`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:436`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:438`
 - `data_gap` — `sql/schema.sql:1496`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
@@ -105,67 +105,67 @@ LEE:
   - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:792`
+  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:793`
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:548`
-  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:510`
+  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:511`
 - `external_macro_observation` — `sql/schema.sql:1320`, 5 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:601`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:622`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:669`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1681`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:927`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1692`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:938`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:898`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:909`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:675`
-  - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:317`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:677`
+  - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:319`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:75`
+  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `long_short_ratio` — `sql/schema.sql:288`, 6 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:678`
-  - la llena `app.ingest.upsert_long_short` (INSERT) — `app/ingest.py:358`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:680`
+  - la llena `app.ingest.upsert_long_short` (INSERT) — `app/ingest.py:360`
 - `macro_event` — `sql/schema.sql:1331`, 6 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:612`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:624`
 - `market_feed_health` — `sql/schema.sql:1402`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:580`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:609`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:706`
-  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:721`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
+  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:722`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:824`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:684`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:655`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:155`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
 - `oi_bybit` — `sql/schema.sql:198`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:666`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:668`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:663`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1026`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:970`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1037`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:981`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:418`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:472`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:542`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 - `predicted_funding_rate` — `sql/schema.sql:261`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:672`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:674`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1549`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1560`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:681`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:277`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:298`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:404`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:421`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -226,7 +226,7 @@ Llamadas directas del handler:
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
-- `app.db.required_heartbeat_failures` — `app/db.py:110`
+- `app.db.required_heartbeat_failures` — `app/db.py:128`
 - `app.external_macro._direction` — `app/external_macro.py:204`
 - `app.external_macro._metric` — `app/external_macro.py:219`
 - `app.external_macro._pct_change` — `app/external_macro.py:198`
@@ -439,7 +439,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.config.get_settings` | 3 | **0** | 50 ↑ | **3** | [impacto](../impacto/app-config.md) |
+| `app.config.get_settings` | 3 | **0** | 48 ↑ | **3** | [impacto](../impacto/app-config.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 48 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |

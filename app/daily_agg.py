@@ -10,8 +10,9 @@ from zoneinfo import ZoneInfo
 import asyncpg
 
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
-from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, get_settings
+from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.db import (
+    CADENCIAS_S,
     ServiceOwnership,
     ServiceOwnershipLost,
     acquire_service_lock,
@@ -22,6 +23,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
+from app.guardian import ERRORES_DE_BASE, Guardian
 from app.ingest import (
     barrido_cadencia_persistido,
     rollup_ohlcv_5m,
@@ -985,6 +987,15 @@ async def cycle(
 async def run() -> None:
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
+    # T4 B: el guardian arranca ANTES del cerrojo y del pool. vivo_s = 3900 + 60 = 3960 s (app/db.py).
+    guardia = Guardian("daily").arranca()
+    try:
+        await _corre(settings, guardia)
+    finally:
+        guardia.cierra()
+
+
+async def _corre(settings: Settings, guardia: Guardian) -> None:
     budget = validate_rate_budget(len(settings.SYMBOLS), settings.COINALYZE_RATE_LIMIT_UNITS)
     LOGGER.info(
         "coinalyze_rate_budget symbols=%d ohlcv_units_per_cycle=%d "
@@ -1025,7 +1036,7 @@ async def run() -> None:
                 timeout = (
                     45.0
                     if first_run
-                    else seconds_until_aligned_run(datetime.now(UTC).timestamp(), 3600, 45)
+                    else seconds_until_aligned_run(datetime.now(UTC).timestamp(), CADENCIAS_S["daily"], 45)
                 )
                 # El primer ciclo va a los 45 s del arranque: en un despliegue, con los demas
                 # servicios reiniciando y la prueba de humo leyendo. La retencion (DDL) espera al
@@ -1051,6 +1062,8 @@ async def run() -> None:
                     await lock_monitor
                 try:
                     await cycle_task
+                    # T4 B · C2: cycle() salio de su fenced_transaction, latido incluido: la base confirmo.
+                    guardia.progreso()
                 except ServiceOwnershipLost:
                     raise
                 except Exception as exc:
@@ -1064,6 +1077,9 @@ async def run() -> None:
                                 status="error",
                                 detail=str(exc)[:500],
                             )
+                        # P15: fallo la fuente y el latido lo anota -progresa-; si fallo la base, no.
+                        if not isinstance(exc, ERRORES_DE_BASE):
+                            guardia.progreso()
                     except ServiceOwnershipLost:
                         raise
                     except Exception:

@@ -34,20 +34,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:898`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:909`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:684`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1026`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:970`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1037`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:981`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:418`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:472`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:542`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:404`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:421`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -67,7 +67,7 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
 - `app.ai_context.quality_score` — `app/ai_context.py:623`
-- `app.db.required_heartbeat_failures` — `app/db.py:110`
+- `app.db.required_heartbeat_failures` — `app/db.py:128`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>

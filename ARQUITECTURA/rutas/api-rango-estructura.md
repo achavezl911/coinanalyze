@@ -82,21 +82,21 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:669`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:675`
-  - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:317`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:677`
+  - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:319`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:655`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:155`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:201`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:663`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:681`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:277`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:298`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
 
 ## Funciones que la componen
 

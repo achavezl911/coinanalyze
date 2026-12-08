@@ -30,6 +30,7 @@ from app.db import (
     monitor_service_lock,
 )
 from app.escucha import Escucha, segundos_sin_oir
+from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
 from app.partitioning import apply_temporal_retention
 from app.scalp_logic import compute_scalp_summary, scalp_context
@@ -744,6 +745,7 @@ def all_expected_fresh(
 async def flush_trades(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
+    guardia: Guardian | None = None,
 ) -> None:
     while True:
         await asyncio.sleep(SETTINGS.SCALP_FLUSH_SECONDS)
@@ -769,6 +771,15 @@ async def flush_trades(
         except Exception:
             LOGGER.exception("scalp_trade_flush_failed")
             await TRADE_STORE.prune()
+            # Remate R1 (R1-2): el escritor sigue vivo; lo que no entro queda retenido hasta el tope.
+            if guardia is not None:
+                guardia.intento(await base_contesta(pool, "scalp_trade_flush"), bool(snapshots or minute_snapshots))
+            continue
+        # El progreso del guardian (T4 B): la transaccion se abre y confirma con filas o sin ellas (P15: un exchange
+        # callado no reinicia). Una tabla bloqueada la hace fallar (lock_timeout) y no llega aqui.
+        if guardia is not None:
+            guardia.progreso()
+            guardia.intento(True, False)
 
 
 # K52 · el minuto que contiene el arranque se escribe CORTO. Lo pagan LOS DOS
@@ -1716,6 +1727,18 @@ async def cleanup(
 
 
 async def main() -> None:
+    # T4 B: el guardian comun (app/guardian.py), ANTES del cerrojo y del pool: un arranque colgado tambien se ve. Sin
+    # simbolos no hay escritor y no se exige progreso: solo el pulso del bucle.
+    # Remate R1 (R1-2): lo retenido vive hasta TRADESTORE_MAX_BUCKET_MINUTES (TRADE_STORE.prune); ese es su tope.
+    guardia = Guardian("scalp", ["scalp"] if ACTIVE_SYMBOLS else [],
+                       topes={"scalp": SETTINGS.TRADESTORE_MAX_BUCKET_MINUTES * 60.0}).arranca()
+    try:
+        await _corre(guardia)
+    finally:
+        guardia.cierra()
+
+
+async def _corre(guardia: Guardian) -> None:
     service_lock = await acquire_service_lock(
         SETTINGS,
         "scalp",
@@ -1752,7 +1775,7 @@ async def main() -> None:
                 asyncio.create_task(binance_loop()),
                 asyncio.create_task(binance_market_loop(pool, service_lock)),
                 asyncio.create_task(bybit_loop(pool, service_lock)),
-                asyncio.create_task(flush_trades(pool, service_lock)),
+                asyncio.create_task(flush_trades(pool, service_lock, guardia)),
                 asyncio.create_task(flush_books(pool, service_lock)),
                 asyncio.create_task(flush_liquidations(pool, service_lock)),
                 asyncio.create_task(persist_scalp_signals(pool, service_lock)),

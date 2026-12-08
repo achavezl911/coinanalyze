@@ -12,7 +12,10 @@ EnvironmentFile=/etc/coinalyze/coinalyze.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/opt/coinalyze/current/.venv/bin/python -m app.daily_agg
 Restart=on-failure
-RestartSec=5s
+RestartSec=10
+WatchdogSec=90
+NotifyAccess=main
+WatchdogSignal=SIGKILL
 TimeoutStopSec=30s
 NoNewPrivileges=true
 PrivateTmp=true

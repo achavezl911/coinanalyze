@@ -113,3 +113,20 @@ def test_el_tope_de_orderflow_va_en_su_unidad_y_postgres_y_nginx_se_levantan_sol
     for unidad in ("postgresql@17-main", "nginx"):
         lineas = Path(f"deploy/140/{unidad}.service.d/10-restart.conf").read_text(encoding="utf-8").splitlines()
         assert "[Service]" in lineas and "Restart=on-failure" in lineas and "RestartSec=5" in lineas, unidad
+
+
+def test_los_seis_colectores_llevan_el_watchdog_y_la_api_y_el_bot_no() -> None:
+    # PR 9 (T4 B): el guardian comun (app/guardian.py) manda WATCHDOG=1 desde un hilo; si el proceso entero se
+    # congela, systemd lo mata con SIGKILL a los 90 s y Restart=on-failure lo levanta a los 10 s. NotifyAccess=main
+    # basta: el hilo comparte el PID principal. La API y el bot quedan FUERA del PR 9.
+    fuentes = dict((d, s) for s, d in _manifiesto())
+    watchdog = ("WatchdogSec=90", "NotifyAccess=main", "WatchdogSignal=SIGKILL", "RestartSec=10")
+    for u in ("ingest", "ws", "scalp", "daily", "orderflow", "libro"):
+        lineas = Path(fuentes[f"coinalyze-{u}.service"]).read_text(encoding="utf-8").splitlines()
+        for directiva in watchdog:
+            assert lineas.count(directiva) == 1, (u, directiva)
+        assert "Restart=on-failure" in lineas and "Type=simple" in lineas, u
+        assert not any(x.startswith("RestartSec=") and x != "RestartSec=10" for x in lineas), u
+    for u in ("api", "bot"):
+        texto = Path(fuentes[f"coinalyze-{u}.service"]).read_text(encoding="utf-8")
+        assert "WatchdogSec" not in texto and "NotifyAccess" not in texto, u
