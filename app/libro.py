@@ -60,7 +60,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
-from app.guardian import Guardian
+from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
 from app.orderflow import Cobertura, nivel_de
 from app.partitioning import apply_temporal_retention
@@ -874,9 +874,10 @@ def _olvida(alm: Almacen, libros: list[Libro], minuto: int, salud: dict[str, Any
 
 
 async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen, libros: list[Libro], ahora: float,
-                 inicio: float, salud: dict[str, Any], *, apagando: bool = False) -> None:
+                 inicio: float, salud: dict[str, Any], *, apagando: bool = False) -> bool | None:
     """Escribe los minutos cerrados (al apagar, tambien el que estaba en curso, con lo que llego a cubrir). Cada minuto
-    en SU transaccion: o entra entero (fotos, cobertura y huecos) o no entra y se reintenta."""
+    en SU transaccion: o entra entero (fotos, cobertura y huecos) o no entra y se reintenta. Devuelve False si un
+    minuto no entro (queda retenido: el intento fallido del guardian) y None si no hubo fallo."""
     limite = int(ahora) // 60 * 60 if apagando else int(ahora - CIERRE_S - 60) // 60 * 60
     while alm.proximo <= limite:
         minuto = alm.proximo
@@ -898,11 +899,12 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 alm.descartados.append(minuto)
                 _olvida(alm, libros, minuto, salud)
                 alm.proximo = minuto + 60
-            return
+            return False
         alm.descartados = []
         _olvida(alm, libros, minuto, salud)
         alm.proximo = minuto + 60
         alm.escrito = time.time()
+    return None
 
 
 async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | None, inicio: float) -> int:
@@ -929,11 +931,16 @@ async def escritor(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almace
     while True:
         await asyncio.sleep(1.0)
         antes = alm.escrito
-        await vuelca(pool, own, alm, libros, time.time(), inicio, salud)
+        fallo = await vuelca(pool, own, alm, libros, time.time(), inicio, salud) is False
         # Cada minuto cerrado entra en su transaccion, con fotos o sin ellas: un minuto confirmado es el progreso del
         # guardian. Una tabla bloqueada hace fallar la transaccion (lock_timeout) y no lo marca.
         if alm.escrito != antes:
             guardia.progreso()
+        if fallo:
+            # Remate R1 (R1-2): el minuto que no entro sigue en memoria (hasta MINUTOS_TOPE): retenido.
+            guardia.intento(await base_contesta(pool, "libro_flush"), True)
+        elif alm.escrito != antes:
+            guardia.intento(True, False)
 
 
 # --------------------------------------------------------------------------------------------- el relevo en vivo
@@ -1047,7 +1054,8 @@ async def run() -> None:
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
     # T4 B: el guardian comun (app/guardian.py), ANTES del cerrojo y del pool: un arranque colgado tambien se ve.
-    guardia = Guardian(SERVICIO).arranca()
+    # Remate R1 (R1-2): MINUTOS_TOPE minutos sin escribir se guardan en memoria; ese es el tope del guardian.
+    guardia = Guardian(SERVICIO, topes={SERVICIO: MINUTOS_TOPE * 60.0}).arranca()
     try:
         await _corre(settings, guardia)
     finally:

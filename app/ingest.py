@@ -21,6 +21,7 @@ from app.config import BYBIT_SYMBOL_MAP, Settings, get_settings
 from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
 from app.data_gaps import CadenceCoverage, reconcile_cadence_coverage
 from app.db import (
+    CADENCIAS_S,
     INGEST_COMPONENT_MAX_AGES,
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -797,6 +798,11 @@ async def ingest_ohlcv_cycle(
             )
         # Feed data and cadence truth are committed above; publish_snapshot opens its own
         # re-reads committed state, serialized against the metrics cycle.
+        # T4 B · C2 (remate R1, F-4): la base acaba de confirmar los DATOS del ciclo; eso es el progreso. Lo que viene
+        # (publish_snapshot, el latido) son tablas secundarias: su cerrojo no reinicia el colector. Con la fuente
+        # vacia la transaccion confirma igual: progresa (P15).
+        if guardia is not None:
+            guardia.progreso("ingest:ohlcv_1m")
         await publish_snapshot(
             conn,
             ownership,
@@ -814,10 +820,6 @@ async def ingest_ohlcv_cycle(
             detail=ohlcv_detail,
             ownership=ownership,
         )
-        # T4 B · C2: la base acaba de confirmar el ciclo (upserts + latido, en autocommit). Con la
-        # fuente vacia ohlcv_status es degraded/error pero el latido se escribe igual: progresa (P15).
-        if guardia is not None:
-            guardia.progreso("ingest:ohlcv_1m")
     LOGGER.info("ingest_ohlcv_cycle_complete rows=%d rollup_5m=%d", count, rolled_up)
 
 
@@ -977,6 +979,9 @@ async def ingest_metrics_cycle(
         # Feed data, event observation health and cadence truth are committed above;
         # publish_snapshot opens its own transaction and
         # re-reads committed state, serialized against the OHLCV cycle.
+        # T4 B · C2 (remate R1, F-4): igual que en ohlcv, tras el commit de los datos; el macro externo NO cuenta.
+        if guardia is not None:
+            guardia.progreso("ingest:metrics_5m")
         await publish_snapshot(
             conn,
             ownership,
@@ -994,9 +999,6 @@ async def ingest_metrics_cycle(
             detail=metrics_detail,
             ownership=ownership,
         )
-        # T4 B · C2: igual que en ohlcv; el macro externo de debajo NO cuenta (no es la base).
-        if guardia is not None:
-            guardia.progreso("ingest:metrics_5m")
     LOGGER.info("ingest_metrics_cycle_complete counts=%s", counts)
     # Este contexto cambia despacio y no consume cuota de Coinalyze. Cada fuente se degrada
     # por separado: un calendario externo caído nunca invalida la ingestión de mercado.
@@ -1041,6 +1043,30 @@ async def run_aligned_feed(
             LOGGER.exception("ingest_feed_failed feed=%s", name)
             if on_error is not None:
                 await on_error(exc)
+
+
+async def marca_error(
+    pool: asyncpg.Pool,
+    guardia: Guardian,
+    ownership: ServiceOwnership | None,
+    feed: str,
+    exc: Exception,
+) -> None:
+    """La rama de error de un ciclo: el latido 'error' y, si toca, el progreso del guardian."""
+    async with pool.acquire() as conn:
+        await heartbeat_component(
+            conn,
+            "ingest",
+            feed,
+            INGEST_COMPONENT_MAX_AGES,
+            status="error",
+            detail=f"{type(exc).__name__}: {exc}"[:500],
+            ownership=ownership,
+        )
+    # P15: la fuente fallo, o la base rechazo un DATO, y el latido lo dice -la base confirmo-: eso es
+    # progreso. Si la base no esta o no deja escribir (ERRORES_DE_BASE) el reloj del guardian corre.
+    if not isinstance(exc, ERRORES_DE_BASE):
+        guardia.progreso(f"ingest:{feed}")
 
 
 async def run() -> None:
@@ -1111,20 +1137,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
             limiter,
         ) as client:
             async def mark_error(feed: str, exc: Exception) -> None:
-                async with pool.acquire() as conn:
-                    await heartbeat_component(
-                        conn,
-                        "ingest",
-                        feed,
-                        INGEST_COMPONENT_MAX_AGES,
-                        status="error",
-                        detail=f"{type(exc).__name__}: {exc}"[:500],
-                        ownership=service_lock,
-                    )
-                # P15: la fuente fallo y el latido lo dice -la base confirmo-, eso es progreso. Si
-                # fallo la BASE (cerrojo, timeout) el ciclo no se confirmo y el reloj del guardian corre.
-                if not isinstance(exc, ERRORES_DE_BASE):
-                    guardia.progreso(f"ingest:{feed}")
+                await marca_error(pool, guardia, service_lock, feed, exc)
 
             tasks = (
                 asyncio.create_task(
@@ -1145,7 +1158,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                         lambda: ingest_metrics_cycle(
                             pool, client, settings, ownership=service_lock, guardia=guardia
                         ),
-                        cadence_seconds=300,
+                        cadence_seconds=CADENCIAS_S["ingest:metrics_5m"],
                         offset_seconds=15,
                         name="metrics_5m",
                         on_error=lambda exc: mark_error("metrics_5m", exc),

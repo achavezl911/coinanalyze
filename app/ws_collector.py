@@ -354,13 +354,17 @@ async def flush_minute(
         snapshots = await STORE.minute_snapshot()
         # El progreso del guardian (T4 B): un ciclo confirmado con la base, con minutos o sin ellos. Sin nada que
         # escribir (un exchange callado) basta un SELECT 1: eso no se cura reiniciando (P15). Un minuto que no entra
-        # (tabla bloqueada: lock_timeout) se retiene y se reintenta, y mientras tanto no hay progreso.
+        # (tabla bloqueada: lock_timeout) se retiene y se reintenta, y mientras tanto no hay progreso; el intento
+        # dice al guardian si la base contesta y si hay algo retenido (remate R1, R1-2).
         if snapshots:
             escrito = await _write_minute(pool, ownership, snapshots)
+            contesta = escrito or await _base_contesta(pool)
         else:
-            escrito = await _base_contesta(pool)
-        if escrito and guardia is not None:
-            guardia.progreso()
+            escrito = contesta = await _base_contesta(pool)
+        if guardia is not None:
+            if escrito:
+                guardia.progreso()
+            guardia.intento(contesta, bool(snapshots) and not escrito)
 
 
 async def drain_closed_minutes(
@@ -637,7 +641,9 @@ async def run() -> None:
     )
     configure_logging(settings.LOG_LEVEL)
     # T4 B: el guardian comun (app/guardian.py), ANTES del cerrojo y del pool: un arranque colgado tambien se ve.
-    guardia = Guardian("ws").arranca()
+    # Remate R1 (R1-2): lo retenido se guarda hasta TRADESTORE_MAX_BUCKET_MINUTES; mientras el escritor lo intente
+    # con la base contestando, el guardian espera hasta ese tope antes de reiniciar (y tirarlo).
+    guardia = Guardian("ws", topes={"ws": settings.TRADESTORE_MAX_BUCKET_MINUTES * 60.0}).arranca()
     try:
         await _corre(settings, guardia)
     finally:

@@ -51,10 +51,145 @@ def test_a_nucleo_con_reloj_plantado(caso):
     assert (d.salida, d.avisa) == (salida, avisa), d.motivo
 
 
-def test_vivo_s_es_el_umbral_de_latido_mas_60():
+def test_vivo_s_es_el_umbral_de_latido_mas_60_y_no_baja_de_dos_ciclos():
+    # Remate R1 (F-2): daily y metrics_5m pasan de 3960/480 s a 2 x cadencia + 60 = 7260/660 s.
     assert {s: g.vivo_s(s) for s in ("ws", "scalp", "daily", "orderflow", "libro", "ws:0/2")} == {
-        "ws": 150.0, "scalp": 150.0, "daily": 3960.0, "orderflow": 180.0, "libro": 180.0, "ws:0/2": 150.0}
-    assert {c: g.vivo_s(f"ingest:{c}") for c in INGEST_COMPONENT_MAX_AGES} == {"ohlcv_1m": 240.0, "metrics_5m": 480.0}
+        "ws": 150.0, "scalp": 150.0, "daily": 7260.0, "orderflow": 180.0, "libro": 180.0, "ws:0/2": 150.0}
+    assert {c: g.vivo_s(f"ingest:{c}") for c in INGEST_COMPONENT_MAX_AGES} == {"ohlcv_1m": 240.0, "metrics_5m": 660.0}
+    assert HEARTBEAT_MAX_AGES["daily"] == 3900.0 and INGEST_COMPONENT_MAX_AGES["metrics_5m"] == 420.0  # healthz igual
+
+
+# --- Remate R1 · R1-2: escritor vivo que retiene frente a escritor atascado (ws: vivo_s 150, tope 1200 s)
+WS, TOPE = {"ws": 150.0}, {"ws": 1200.0}
+SI = g.Intento  # (cuando, base_contesta, retenido)
+CASOS_R12 = [
+    ("intento fresco, base contesta, retiene, dentro del tope", T0 + 600, {"ws": T0}, {"ws": SI(T0 + 598, True, True)},
+     None),
+    ("justo en el tope", T0 + 1200, {"ws": T0}, {"ws": SI(T0 + 1199, True, True)}, None),
+    ("pasado el tope", T0 + 1201, {"ws": T0}, {"ws": SI(T0 + 1199, True, True)}, 70),
+    ("sin intento: 70 a los vivo_s, como hoy", T0 + 151, {"ws": T0}, {}, 70),
+    ("intento viejo (mas de vivo_s): atascado", T0 + 600, {"ws": T0}, {"ws": SI(T0 + 449, True, True)}, 70),
+    ("base que no contesta: 70 a los vivo_s", T0 + 151, {"ws": T0}, {"ws": SI(T0 + 150, False, True)}, 70),
+    ("nada retenido: 70 a los vivo_s", T0 + 151, {"ws": T0}, {"ws": SI(T0 + 150, True, False)}, 70),
+    ("dentro de vivo_s el intento no importa", T0 + 150, {"ws": T0}, {"ws": SI(T0, False, False)}, None),
+    ("arranque sin progreso, reteniendo", T0 + 900, {"ws": None}, {"ws": SI(T0 + 899, True, True)}, None),
+    ("arranque sin progreso, pasado el tope", T0 + 1201, {"ws": None}, {"ws": SI(T0 + 1200, True, True)}, 70),
+]
+
+
+@pytest.mark.parametrize("caso", CASOS_R12, ids=[c[0] for c in CASOS_R12])
+def test_r12_nucleo_retenido_con_reloj_plantado(caso):
+    _, ahora, progresos, intentos, salida = caso
+    d = g.decide(ahora, ahora, progresos, T0, WS, intentos=intentos, topes=TOPE)
+    assert d.salida == salida, d.motivo
+
+
+def test_r12_sin_tope_el_intento_no_cambia_nada():
+    # ingest, daily y orderflow no retienen: sin tope declarado, un intento fresco no los salva.
+    d = g.decide(T0 + 151, T0 + 151, {"ws": T0}, T0, WS, intentos={"ws": SI(T0 + 150, True, True)})
+    assert d.salida == 70
+
+
+def test_r12_borde_intento_y_topes_de_su_sitio(monkeypatch):
+    reloj, salidas = _Reloj(T0), []
+    gu = g.Guardian("ws", salir=salidas.append, reloj=reloj, notify="", topes=TOPE, entorno={})
+    gu.progreso()
+    for t in range(5, 1201, 5):  # un intento fallido cada 5 s con la base contestando
+        reloj.t = gu.pulso = T0 + t
+        gu.intento(True, True)
+        assert gu.revisa().salida is None, t
+    reloj.t = gu.pulso = T0 + 1205
+    gu.intento(True, True)
+    assert gu.revisa().salida == 70 and salidas == [70]
+
+
+# --- Remate R1 · F-2 y F-3: ciclos largos (salida pegada del guion de rev2, con el vivo_s nuevo)
+def _sale_en(progresos_fn, vivos, desde, hasta, inicio=0.0):
+    for t in range(int(desde), int(hasta) + 1):
+        d = g.decide(float(t), float(t), progresos_fn(t), inicio, vivos)
+        if d.salida is not None:
+            return t
+    return None
+
+
+@pytest.mark.parametrize("d", [10, 60, 119])
+def test_f2_metrics_un_ciclo_que_falla_no_mata_antes_del_siguiente(d):
+    # ciclo n en :15 confirma a 15+D; el n+1 (315) falla por la base; el n+2 arranca en 615 y confirma a 615+D.
+    v = {c: g.vivo_s(c) for c in ("ingest:ohlcv_1m", "ingest:metrics_5m")}
+    assert _sale_en(lambda t: {"ingest:ohlcv_1m": t, "ingest:metrics_5m": 15 + d}, v, 15 + d, 615 + d) is None
+
+
+@pytest.mark.parametrize("d", [30, 300])
+def test_f2_daily_un_ciclo_que_falla_no_mata_antes_del_siguiente(d):
+    v = {"daily": g.vivo_s("daily")}
+    assert _sale_en(lambda t: {"daily": 45 + d}, v, 45 + d, 7245 + d) is None
+
+
+@pytest.mark.parametrize("d", [20, 60])
+def test_f3_arranque_lento_de_200_s_no_sale_en_ninguna_de_las_300_fases(d):
+    from app.ingest import seconds_until_aligned_run
+
+    v = {"ingest:metrics_5m": g.vivo_s("ingest:metrics_5m")}
+    salidas = 0
+    for fase in range(300):
+        inicio = 1_000_000_200.0 + fase  # el reloj de pared al arrancar el guardian
+        primero = inicio + 200 + seconds_until_aligned_run(inicio + 200, 300, 15) + d
+        if _sale_en(lambda t: {"ingest:metrics_5m": None}, v, inicio, primero, inicio) is not None:
+            salidas += 1
+    assert salidas == 0
+
+
+# --- Remate R1 · F-5: el interruptor
+def test_f5_interruptor_la_70_solo_se_registra_y_la_71_sigue():
+    viejo = g.decide(T0 + 351, T0 + 350, {"x": T0 + 200}, T0, X, vigila_progreso=False)
+    assert (viejo.salida, viejo.avisa) == (None, True) and "GUARDIAN_PROGRESO=off" in viejo.motivo
+    sin_pulso = g.decide(T0 + 361, T0 + 300, {"x": T0 + 100}, T0, X, vigila_progreso=False)
+    assert sin_pulso.salida == 71
+
+
+def test_f5_interruptor_por_entorno_en_el_borde(tmp_path, caplog):
+    ruta = str(tmp_path / "notify")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as srv:
+        srv.bind(ruta)
+        srv.settimeout(2)
+        reloj, salidas = _Reloj(T0), []
+        gu = g.Guardian("ws", salir=salidas.append, reloj=reloj, notify=ruta, entorno={"GUARDIAN_PROGRESO": "off"})
+        reloj.t = gu.pulso = T0 + 5000
+        assert gu.revisa().salida is None and salidas == [] and srv.recv(64) == b"WATCHDOG=1"
+        assert "GUARDIAN_PROGRESO=off" in caplog.text
+        reloj.t = T0 + 5061
+        assert gu.revisa().salida == 71 and salidas == [71]
+    assert g.Guardian("ws", notify="", entorno={"GUARDIAN_PROGRESO": "on"}).vigila_progreso
+    assert g.Guardian("ws", notify="", entorno={}).vigila_progreso
+
+
+# --- Remate R1 · R1-3: que es un error de BASE, con las excepciones que asyncpg construye desde el SQLSTATE
+DE_BASE = ["08000", "08003", "08006", "57P01", "57P02", "57P03", "53000", "53100", "53200", "53300", "55P03", "57014",
+           "40P01"]
+DE_DATOS = ["22003", "22012", "22P02", "23505", "23503", "21000", "42P01", "42601", "42703"]
+
+
+def _pg(sqlstate):
+    import asyncpg
+
+    return asyncpg.PostgresError.new({"C": sqlstate, "M": "x", "S": "ERROR"})
+
+
+@pytest.mark.parametrize("sqlstate", DE_BASE)
+def test_r13_error_de_base(sqlstate):
+    assert isinstance(_pg(sqlstate), g.ERRORES_DE_BASE), type(_pg(sqlstate)).__name__
+
+
+@pytest.mark.parametrize("sqlstate", DE_DATOS)
+def test_r13_error_de_datos_no_es_de_base(sqlstate):
+    assert not isinstance(_pg(sqlstate), g.ERRORES_DE_BASE), type(_pg(sqlstate)).__name__
+
+
+def test_r13_interface_error_es_de_base():
+    import asyncpg
+
+    assert isinstance(asyncpg.InterfaceError("x"), g.ERRORES_DE_BASE)
+    assert isinstance(asyncpg.exceptions.ConnectionDoesNotExistError("x"), g.ERRORES_DE_BASE)
 
 
 def test_los_literales_de_healthz_son_los_de_la_tabla():

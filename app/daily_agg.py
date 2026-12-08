@@ -12,6 +12,7 @@ import asyncpg
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.db import (
+    CADENCIAS_S,
     ServiceOwnership,
     ServiceOwnershipLost,
     acquire_service_lock,
@@ -1035,7 +1036,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                 timeout = (
                     45.0
                     if first_run
-                    else seconds_until_aligned_run(datetime.now(UTC).timestamp(), 3600, 45)
+                    else seconds_until_aligned_run(datetime.now(UTC).timestamp(), CADENCIAS_S["daily"], 45)
                 )
                 # El primer ciclo va a los 45 s del arranque: en un despliegue, con los demas
                 # servicios reiniciando y la prueba de humo leyendo. La retencion (DDL) espera al
