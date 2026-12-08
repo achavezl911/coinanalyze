@@ -15,6 +15,9 @@ CONTRATO (P1)
     healthz_largo  status distinto de "ok" (o no_healthz) en todas las respuestas de mas de 30 min seguidos
     captura_parada la serie no avanza en mas de 10 min (o no existe): el fallo es de 143, y entonces las tres de 140
                    salen en sin_juzgar
+    fuera_nodo     la ultima pasada OK de harness/estado/copia-fuera.tsv (T2, tools/copia_fuera.py) tiene mas de OK_MAX
+                   (4 d, el de copia_fuera.py, el mismo que K126 b); sin ninguna OK, si el registro tiene mas de 4 d. Sin
+                   el fichero, o sin una OK en un registro de menos de 4 d: sin_juzgar
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}}, solo lo escribe este programa y solo tras
     entregar el aviso (un envio fallido se reintenta en la pasada siguiente). Uno ilegible: se empieza de cero.
   Salida: rc 0 pasada hecha; rc 1 aviso no entregado o faltan las variables (la unidad queda en failed, P19).
@@ -23,12 +26,13 @@ CONTRATO (P1)
 
 Nucleo puro con el reloj de quien llama (P7): problemas(). Deduplicacion: el patron transicion() del vigia de 140
 (app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y httpx y esto corre con el python del sistema (P8).
-Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F]   (--seco: juzga y dice, no envia ni guarda estado)
+Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fuera F]   (--seco: juzga y dice, no envia ni guarda estado)
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import pathlib
@@ -39,6 +43,7 @@ import urllib.request
 from datetime import UTC, datetime, timedelta
 
 SERIE = pathlib.Path("/srv/coinanalyze/harness/estado/healthz-serie.jsonl")
+COPIA_FUERA = pathlib.Path("/srv/coinanalyze/harness/estado/copia-fuera.tsv")
 UMBRALES = {"140_mudo": timedelta(minutes=10), "healthz_largo": timedelta(minutes=30),
             "captura_parada": timedelta(minutes=10)}
 DE_140 = ("140_mudo", "vigia_parado", "healthz_largo")
@@ -143,6 +148,26 @@ def problemas(ahora: datetime, lineas: list[bytes] | None) -> tuple[dict, dict]:
     return out, sj
 
 
+def fuera_nodo(ahora: datetime, lineas: list[str] | None, cf) -> tuple[dict, dict]:
+    """Nucleo puro. lineas = copia-fuera.tsv (None: no existe o no se pudo leer); cf = tools/copia_fuera.py, que trae el
+    formato del registro y OK_MAX (una sola definicion, P5). -> (problemas, sin_juzgar) con la clave fuera_nodo."""
+    if lineas is None:
+        return {}, {"fuera_nodo": "copia-fuera.tsv no existe o no se pudo leer (coinalyze-copia-fuera aun no corrio)"}
+    filas = cf.lee_registro(lineas)
+    ok = cf.ultima_ok(filas)
+    if ok is not None:
+        edad = ahora - ok["t"]
+        if edad > cf.OK_MAX:
+            return {"fuera_nodo": f"fuera_nodo: la ultima copia verificada fuera del nodo es de {ok['ts']} "
+                                  f"({edad.total_seconds() / 86400:.1f} d; tope {cf.OK_MAX.days} d)"}, {}
+        return {}, {}
+    primera = min((f["t"] for f in filas), default=None)
+    if primera is not None and ahora - primera > cf.OK_MAX:
+        return {"fuera_nodo": f"fuera_nodo: ninguna copia verificada fuera del nodo desde {primera:%Y-%m-%dT%H:%MZ} "
+                              f"(mas de {cf.OK_MAX.days} d de pasadas sin un OK)"}, {}
+    return {}, {"fuera_nodo": "copia-fuera.tsv aun no tiene una pasada OK"}
+
+
 def transicion(notificados: dict, actuales: dict, inciertos: frozenset) -> tuple[dict, list]:
     """El patron de app/bot/vigia.py:346-358: uno nuevo se avisa una vez; uno avisado que ya no sale se da por resuelto,
     salvo si esta en sin_juzgar (no se pudo mirar)."""
@@ -169,6 +194,24 @@ def lee_serie(f: pathlib.Path) -> list[bytes] | None:
     except OSError as e:
         print(f"CAUSA=VIGIA143_SERIE {f} ilegible ({type(e).__name__})", flush=True)
         return None
+
+
+def lee_copia_fuera(f: pathlib.Path) -> list[str] | None:
+    try:
+        return f.read_text(encoding="utf-8", errors="replace").splitlines()
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        print(f"CAUSA=VIGIA143_COPIA_FUERA {f} ilegible ({type(e).__name__})", flush=True)
+        return None
+
+
+def _copia_fuera():
+    """tools/copia_fuera.py, el hermano de este fichero (python3 -I no pone el directorio del script en sys.path)."""
+    spec = importlib.util.spec_from_file_location("copia_fuera", pathlib.Path(__file__).with_name("copia_fuera.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
 
 
 def lee_estado(f: pathlib.Path) -> dict:
@@ -207,12 +250,18 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     a = argparse.ArgumentParser(description="vigia de 143: juzga la serie de healthz y avisa")
     a.add_argument("--seco", action="store_true", help="juzga y dice; no envia ni guarda estado")
     a.add_argument("--serie", type=pathlib.Path, default=SERIE)
+    a.add_argument("--copia-fuera", type=pathlib.Path, default=COPIA_FUERA)
     a.add_argument("--estado", type=pathlib.Path,
                    default=pathlib.Path(os.environ.get("STATE_DIRECTORY", "/var/lib/coinalyze-vigia143")) / "estado.json")
     o = a.parse_args(argv)
     entorno = os.environ if entorno is None else entorno
     ahora = ahora or datetime.now(UTC)
     actuales, sj = problemas(ahora, lee_serie(o.serie))
+    try:
+        fo, fsj = fuera_nodo(ahora, lee_copia_fuera(o.copia_fuera), _copia_fuera())
+    except (OSError, ImportError, SyntaxError, AttributeError) as e:  # sin el hermano, las claves de 140 siguen
+        fo, fsj = {}, {"fuera_nodo": f"no puedo cargar tools/copia_fuera.py ({type(e).__name__})"}
+    actuales, sj = {**actuales, **fo}, {**sj, **fsj}
     estado = lee_estado(o.estado)
     notificados = estado["notificados"]
     nuevos, resueltos = transicion(notificados, actuales, frozenset(sj))

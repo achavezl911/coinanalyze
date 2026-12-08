@@ -1,0 +1,14 @@
+# FASE 1 · PR 7 (T2) · dos pasadas al dia: 13:45Z recoge la copia diaria de 140 (~09:17Z), que llega a copias/ en la
+# renovacion de las 12:30Z; 01:45Z reintenta. Fuera del rato de K01b (domingo 19:30Z, ~65 min sobre el mismo disco).
+# Persistent: si 143 estaba apagado, corre al arrancar.
+[Unit]
+Description=Coinalyze: la copia cifrada fuera del nodo, dos veces al dia
+
+[Timer]
+OnCalendar=*-*-* 01:45:00 UTC
+OnCalendar=*-*-* 13:45:00 UTC
+Persistent=true
+Unit=coinalyze-copia-fuera.service
+
+[Install]
+WantedBy=timers.target
