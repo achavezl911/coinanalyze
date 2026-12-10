@@ -59,9 +59,9 @@ LEE:
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:511`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
   - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`

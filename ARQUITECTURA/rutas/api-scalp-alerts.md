@@ -42,9 +42,9 @@ LEE:
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas

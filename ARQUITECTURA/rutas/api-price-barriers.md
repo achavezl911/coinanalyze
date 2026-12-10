@@ -50,9 +50,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:938`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1037`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:981`

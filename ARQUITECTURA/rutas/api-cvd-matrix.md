@@ -91,7 +91,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
-- `app.config.get_settings` — `app/config.py:311`
+- `app.config.get_settings` — `app/config.py:316`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:44`
 - `app.metrics.optional_finite` — `app/metrics.py:82`
