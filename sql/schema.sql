@@ -3094,6 +3094,7 @@ CREATE TABLE IF NOT EXISTS orderflow_hora_hecha (
 );
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_hora_hecha_ts_idx ON orderflow_hora_hecha (ts)$ddl$);
 
+-- N1 >>>
 -- N1 (fase 2) · el flujo POR MINUTO con historia larga: orderflow_celda sumada en los niveles por (minuto, venue,
 -- activo) y las grandes de ese minuto por lado. orderflow_celda vive 30 d; esta, ORDERFLOW_MINUTE_RETENTION_DAYS (400).
 -- La escribe app/orderflow.py (suma_minutos) por (activo, hora) y vale para las horas con fila en
@@ -3127,6 +3128,7 @@ CREATE TABLE IF NOT EXISTS orderflow_minuto_hecha (
     PRIMARY KEY (symbol, ts)
 );
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_minuto_hecha_ts_idx ON orderflow_minuto_hecha (ts)$ddl$);
+-- <<< N1
 
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),

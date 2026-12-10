@@ -172,7 +172,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3477`, 3 columnas.
+`sql/schema.sql:3479`, 3 columnas.
 
 La escriben:
 
