@@ -147,6 +147,11 @@ class Settings(BaseSettings):
     COINALYZE_RATE_LIMIT_UNITS: int = Field(default=35, ge=1, le=40)
     EXTERNAL_MACRO_ENABLED: bool = True
     EXTERNAL_MACRO_REFRESH_SECONDS: int = Field(default=3600, ge=900, le=21600)
+    # T34 · el calendario (macro_event) se guarda para estudios de evento (~2 anos); antes se borraba a los 30 dias.
+    MACRO_EVENT_RETENTION_DAYS: int = Field(default=800, ge=30, le=3650)
+    # T34 · el OI de opciones de Deribit por vencimiento y strike, una foto por hora (app/opciones_oi.py).
+    OPCIONES_OI_ENABLED: bool = True
+    OPCIONES_OI_RETENTION_DAYS: int = Field(default=400, ge=30, le=3650)
     # Opcional: las series oficiales y el calendario funcionan sin credenciales.
     # CoinGlass solo añade la pata de flujos ETF cuando el operador configura su clave.
     COINGLASS_API_KEY: str = ""

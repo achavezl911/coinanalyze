@@ -1584,6 +1584,7 @@ BEGIN
         'orderflow_celda',
         'orderflow_celda_hora',
         'orderflow_minuto',
+        'opciones_oi',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -1645,6 +1646,7 @@ DECLARE
         'orderflow_celda',
         'orderflow_celda_hora',
         'orderflow_minuto',
+        'opciones_oi',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -3130,6 +3132,44 @@ CREATE TABLE IF NOT EXISTS orderflow_minuto_hecha (
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_minuto_hecha_ts_idx ON orderflow_minuto_hecha (ts)$ddl$);
 -- <<< N1
 
+-- T34 >>>
+-- T34 (fase 2) · el OI de las opciones de Deribit por vencimiento y strike, una foto por hora (app/opciones_oi.py).
+-- Es el unico dato externo que no se recupera despues (P22). ts es la foto (la hora y su minuto de foto); solo filas
+-- con open_interest > 0. oi_base va en monedas del subyacente (la fuente ya lo da asi, tambien en las lineales);
+-- oi_usd = oi_base x subyacente; marca_usd = la marca de la fuente pasada a USD (x subyacente en las inversas).
+-- Retencion OPCIONES_OI_RETENTION_DAYS (400).
+CREATE TABLE IF NOT EXISTS opciones_oi (
+    ts timestamptz NOT NULL CHECK (ts = date_bin(interval '1 minute', ts, timestamptz '2000-01-01 00:00:00+00')),
+    venue text NOT NULL CHECK (venue IN ('deribit')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    liquidacion text NOT NULL CHECK (liquidacion IN ('inversa', 'usdc')),
+    instrumento text NOT NULL CHECK (length(instrumento) BETWEEN 1 AND 64),
+    vencimiento timestamptz NOT NULL
+        CHECK (vencimiento = date_bin(interval '1 day', vencimiento, timestamptz '2000-01-01 08:00:00+00')),
+    strike numeric NOT NULL CHECK (strike > 0),
+    tipo text NOT NULL CHECK (tipo IN ('C', 'P')),
+    oi_base double precision NOT NULL CHECK (oi_base > 0),
+    oi_usd double precision NOT NULL CHECK (oi_usd >= 0),
+    marca_usd double precision NOT NULL CHECK (marca_usd >= 0),
+    iv_marca double precision,
+    subyacente double precision NOT NULL CHECK (subyacente > 0),
+    volumen_usd double precision CHECK (volumen_usd >= 0),
+    PRIMARY KEY (symbol, ts, instrumento)
+) PARTITION BY RANGE (ts);
+
+-- Una fila por foto intentada: la hora perdida se ve aqui (estado distinto de 'ok', o ninguna fila) y no en
+-- pipeline_heartbeat, que /api/healthz vigila entero. detalle: los grupos que fallaron.
+CREATE TABLE IF NOT EXISTS opciones_oi_foto (
+    ts timestamptz PRIMARY KEY CHECK (ts = date_bin(interval '1 minute', ts, timestamptz '2000-01-01 00:00:00+00')),
+    estado text NOT NULL CHECK (estado IN ('ok', 'parcial', 'error')),
+    filas integer NOT NULL CHECK (filas >= 0),
+    saltadas integer NOT NULL CHECK (saltadas >= 0),
+    segundos double precision NOT NULL CHECK (segundos >= 0),
+    detalle text NOT NULL DEFAULT '' CHECK (length(detalle) <= 500),
+    hecha timestamptz NOT NULL DEFAULT now()
+);
+-- <<< T34
+
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),
     days_before integer DEFAULT 1,
@@ -3163,6 +3203,7 @@ BEGIN
         'orderflow_celda',
         'orderflow_celda_hora',
         'orderflow_minuto',
+        'opciones_oi',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -3224,6 +3265,7 @@ DECLARE
         'orderflow_celda',
         'orderflow_celda_hora',
         'orderflow_minuto',
+        'opciones_oi',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'

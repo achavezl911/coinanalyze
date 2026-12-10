@@ -31,6 +31,8 @@ MAIN_SQL = re.sub(r"-- ESTRUCTURA R2 >>>.*?-- <<< ESTRUCTURA R2\n", "", SCHEMA_S
 MAIN_SQL = re.sub(r"\n\n-- ROL LECTURA >>>.*?-- <<< ROL LECTURA\n", "", MAIN_SQL, flags=re.S)
 # Y sin el flujo por minuto (N1): su bloque y su linea en las cuatro listas de tablas gestionadas.
 MAIN_SQL = re.sub(r"-- N1 >>>\n.*?-- <<< N1\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_minuto',\n", "")
+# Y sin el OI de opciones (T34): igual que N1.
+MAIN_SQL = re.sub(r"-- T34 >>>\n.*?-- <<< T34\n\n", "", MAIN_SQL, flags=re.S).replace("        'opciones_oi',\n", "")
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual

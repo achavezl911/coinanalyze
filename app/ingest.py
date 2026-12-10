@@ -12,6 +12,7 @@ from typing import Any
 
 import asyncpg
 
+from app import opciones_oi
 from app.coinalyze import (
     CoinalyzeClient,
     PostgresSlidingWindowRateLimiter,
@@ -1179,6 +1180,20 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                 )
             )
             extras = (entradas,)
+            # T34 · el OI de opciones, una foto por hora al minuto 5. Tampoco en critical_tasks ni en el ciclo de
+            # metricas: si la fuente falla queda en opciones_oi_foto y la ingesta de mercado no se entera.
+            if settings.OPCIONES_OI_ENABLED:
+                extras += (
+                    asyncio.create_task(
+                        run_aligned_feed(
+                            stop,
+                            lambda: opciones_oi.vuelta(pool, settings, ownership=service_lock),
+                            cadence_seconds=opciones_oi.CADENCIA_S,
+                            offset_seconds=opciones_oi.MINUTO_FOTO * 60,
+                            name="opciones_oi",
+                        )
+                    ),
+                )
             await wait_for_stop_or_lock_loss(
                 stop,
                 lock_monitor,

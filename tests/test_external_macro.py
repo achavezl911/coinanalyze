@@ -143,3 +143,55 @@ def test_m04_cambio_por_fecha_hueco_y_serie_sana():
     assert metrics["sp500"]["vote"] == 1 and metrics["sp500"]["age_days"] == 1
     assert metrics["usd_broad"]["stale"] is False and metrics["usd_broad"]["vote"] == 1
     assert context["as_of"] == (now.date() - timedelta(days=9)).isoformat()
+
+
+# T34 · C4: el calendario se guarda MACRO_EVENT_RETENTION_DAYS (800 por defecto), no 30 dias.
+async def test_t34_macro_event_guarda_el_evento_de_100_dias_y_borra_el_de_900(monkeypatch):
+    import os
+    import uuid
+    from pathlib import Path
+
+    import asyncpg
+    import pytest
+
+    from app import external_macro
+    from app.config import get_settings
+
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+
+    async def caida(*_a, **_k):
+        raise RuntimeError("sin red en el test")
+
+    monkeypatch.setattr(external_macro, "_get", caida)
+    schema = f"macro_{uuid.uuid4().hex}"
+    conn = await asyncpg.connect(dsn)
+    try:
+        await conn.execute(f'CREATE SCHEMA "{schema}"')
+        await conn.execute(f'SET search_path TO "{schema}", public')
+        await conn.execute("SET TIME ZONE 'UTC'")
+        await conn.execute((Path(__file__).resolve().parents[1] / "sql/schema.sql").read_text(encoding="utf-8"))
+        for dias in (100, 900):
+            await conn.execute("INSERT INTO macro_event(event_key, event_at, title, importance, source) "
+                               "VALUES ($1, now() - make_interval(days => $2), 'CPI', 3, 'bls')", f"cpi_{dias}", dias)
+
+        class _Adq:
+            async def __aenter__(self):
+                return conn
+
+            async def __aexit__(self, *_exc):
+                return False
+
+        class _Pool:
+            def acquire(self):
+                return _Adq()
+
+        settings = get_settings().model_copy(update={"EXTERNAL_MACRO_ENABLED": True, "COINGLASS_API_KEY": ""})
+        r = await external_macro.refresh_external_macro(_Pool(), settings, force=True)
+        assert r["status"] == "partial" and r["events"] == 0
+        assert [k for (k,) in await conn.fetch("SELECT event_key FROM macro_event ORDER BY 1")] == ["cpi_100"]
+    finally:
+        await conn.execute("SET search_path TO public")
+        await conn.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
+        await conn.close()
