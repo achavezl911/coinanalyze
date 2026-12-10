@@ -1583,6 +1583,7 @@ BEGIN
         'scalp_signal_snapshot',
         'orderflow_celda',
         'orderflow_celda_hora',
+        'orderflow_minuto',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -1643,6 +1644,7 @@ DECLARE
         'scalp_signal_snapshot',
         'orderflow_celda',
         'orderflow_celda_hora',
+        'orderflow_minuto',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -3092,6 +3094,40 @@ CREATE TABLE IF NOT EXISTS orderflow_hora_hecha (
 );
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_hora_hecha_ts_idx ON orderflow_hora_hecha (ts)$ddl$);
 
+-- N1 (fase 2) · el flujo POR MINUTO con historia larga: orderflow_celda sumada en los niveles por (minuto, venue,
+-- activo) y las grandes de ese minuto por lado. orderflow_celda vive 30 d; esta, ORDERFLOW_MINUTE_RETENTION_DAYS (400).
+-- La escribe app/orderflow.py (suma_minutos) por (activo, hora) y vale para las horas con fila en
+-- orderflow_minuto_hecha: la marca va en la misma transaccion y la borra quien reescribe un minuto de esa hora
+-- (DESMARCA_SQL). umbral_grande_usd es el de las grandes de ese minuto (max si hubiera dos); NULL si no hubo.
+CREATE TABLE IF NOT EXISTS orderflow_minuto (
+    ts timestamptz NOT NULL CHECK (ts = date_bin(interval '1 minute', ts, timestamptz '2000-01-01 00:00:00+00')),
+    venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
+                                         'okx_spot', 'okx_swap', 'coinbase_spot', 'bitget_usdt', 'deribit_perp')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    compra_usd numeric NOT NULL CHECK (compra_usd >= 0),
+    venta_usd numeric NOT NULL CHECK (venta_usd >= 0),
+    compra_base numeric NOT NULL CHECK (compra_base >= 0),
+    venta_base numeric NOT NULL CHECK (venta_base >= 0),
+    compras bigint NOT NULL CHECK (compras >= 0),
+    ventas bigint NOT NULL CHECK (ventas >= 0),
+    compra_grande_usd numeric NOT NULL CHECK (compra_grande_usd >= 0),
+    venta_grande_usd numeric NOT NULL CHECK (venta_grande_usd >= 0),
+    compras_grandes integer NOT NULL CHECK (compras_grandes >= 0),
+    ventas_grandes integer NOT NULL CHECK (ventas_grandes >= 0),
+    umbral_grande_usd numeric CHECK (umbral_grande_usd > 0),
+    CHECK ((umbral_grande_usd IS NULL) = (compras_grandes + ventas_grandes = 0)),
+    PRIMARY KEY (symbol, ts, venue)
+) PARTITION BY RANGE (ts);
+
+CREATE TABLE IF NOT EXISTS orderflow_minuto_hecha (
+    ts timestamptz NOT NULL CHECK (ts = date_bin(interval '1 hour', ts, timestamptz '2000-01-01 00:00:00+00')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    hecha timestamptz NOT NULL DEFAULT now(),
+    filas integer NOT NULL CHECK (filas >= 0),
+    PRIMARY KEY (symbol, ts)
+);
+SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_minuto_hecha_ts_idx ON orderflow_minuto_hecha (ts)$ddl$);
+
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),
     days_before integer DEFAULT 1,
@@ -3124,6 +3160,7 @@ BEGIN
         'scalp_signal_snapshot',
         'orderflow_celda',
         'orderflow_celda_hora',
+        'orderflow_minuto',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -3184,6 +3221,7 @@ DECLARE
         'scalp_signal_snapshot',
         'orderflow_celda',
         'orderflow_celda_hora',
+        'orderflow_minuto',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'

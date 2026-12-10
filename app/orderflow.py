@@ -101,8 +101,13 @@ HORA_MARGEN = timedelta(minutes=10)  # P3: la ultima escritura de un minuto lleg
 HORAS_POR_VUELTA = 720
 HORA_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_celda_hora', 0))"
 HORA_ORIGEN = "timestamptz '2000-01-01 00:00:00+00'"
+# N1: la misma sentencia le quita tambien la marca de minuto (orderflow_minuto_hecha) a la hora: quien reescribe un
+# minuto (vuelca, scripts/orderflow_repone.py) ya la llama bajo HORA_CERROJO.
 DESMARCA_SQL = f"""
-DELETE FROM orderflow_hora_hecha d USING unnest($1::text[], $2::timestamptz[], $3::text[]) AS b(symbol, ts, venue)
+WITH b AS (SELECT * FROM unnest($1::text[], $2::timestamptz[], $3::text[]) AS b(symbol, ts, venue)),
+     m AS (DELETE FROM orderflow_minuto_hecha d USING b
+            WHERE d.symbol = b.symbol AND d.ts = date_bin(interval '1 hour', b.ts, {HORA_ORIGEN}))
+DELETE FROM orderflow_hora_hecha d USING b
  WHERE d.symbol = b.symbol AND d.venue = b.venue AND d.ts = date_bin(interval '1 hour', b.ts, {HORA_ORIGEN})"""
 # Las horas que tocan: cerradas hace HORA_MARGEN, enteras dentro de la retencion de los minutos (la hora del borde ya
 # perdio minutos) y sin la marca de los nueve venues. La mas reciente primero: el relleno empieza por lo que se mira.
@@ -131,6 +136,55 @@ SELECT $2, v.venue, $1, r.lo, r.hi
   LEFT JOIN (SELECT venue, min(nivel) AS lo, max(nivel) AS hi FROM orderflow_celda_hora
               WHERE symbol = $1 AND ts = $2 GROUP BY venue) r USING (venue)
 ON CONFLICT (symbol, ts, venue) DO UPDATE SET hecha = now(), lo = EXCLUDED.lo, hi = EXCLUDED.hi"""
+
+# N1 (fase 2) · el flujo por minuto con historia larga (orderflow_minuto) y su marca por activo y hora
+# (orderflow_minuto_hecha), PROPIA: el relleno cubre toda la retencion de las celdas, tambien lo que celda_hora ya marco.
+# La transaccion toma HORA_CERROJO, el de quien reescribe celdas (DESMARCA_SQL): con un cerrojo aparte, una reescritura
+# entre la lectura y la marca dejaria la hora vieja y marcada para siempre.
+# (activo, hora) por vuelta horaria. P1 (muestra 143, 3 dias de BTC y ETH): 0.109 s el p99 de una hora de BTC y 0.111 s
+# el max (ETH 0.061/0.072); las 2157 horas de 30 dias, en 34.6 s. 2160 (los 30 dias de celdas de los 3 activos) son
+# <= 240 s de los 3540 de la vuelta: el relleno entra en UNA y la guarda de la poda retiene como mucho una hora.
+MINUTOS_POR_VUELTA = 2160
+# La primera hora que se suma: la primera entera dentro de la retencion de los minutos y de la de las celdas ($3) o,
+# si la guarda de la poda (SIN_MINUTO_SQL) retuvo celdas mas viejas, la primera hora entera que queda (el corte de la
+# guarda cae en un borde de hora; el de siempre, a mitad de una hora que ya estaba sumada).
+PRIMERA_MINUTO = f"""greatest(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias_min}}), {HORA_ORIGEN})
+                     + interval '1 hour',
+                   least(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias_celda}}), {HORA_ORIGEN})
+                           + interval '1 hour',
+                         date_bin(interval '1 hour', c.m - interval '1 microsecond', {HORA_ORIGEN}) + interval '1 hour'))"""
+CELDA_MIN = "LATERAL (SELECT min(ts) AS m FROM orderflow_celda WHERE symbol = s.symbol) c"
+PENDIENTES_MINUTO_SQL = f"""
+WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
+SELECT h.ts, s.symbol
+  FROM t, unnest($2::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_MINUTO.format(ahora="t.ahora", dias_celda="$3", dias_min="$4")},
+                       date_bin(interval '1 hour', t.ahora - $5::interval, {HORA_ORIGEN}) - interval '1 hour',
+                       interval '1 hour') AS h(ts)
+ WHERE NOT EXISTS (SELECT 1 FROM orderflow_minuto_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)
+ ORDER BY h.ts DESC, s.symbol
+ LIMIT $6"""
+SUMA_MINUTO_SQL = f"""
+INSERT INTO orderflow_minuto(ts, venue, symbol, compra_usd, venta_usd, compra_base, venta_base, compras, ventas,
+                             compra_grande_usd, venta_grande_usd, compras_grandes, ventas_grandes, umbral_grande_usd)
+SELECT ts, venue, $1, c.cu, c.vu, c.cb, c.vb, c.nc, c.nv,
+       coalesce(g.cu, 0), coalesce(g.vu, 0), coalesce(g.nc, 0), coalesce(g.nv, 0), g.umbral
+  FROM (SELECT ts, venue, sum(compra_usd) AS cu, sum(venta_usd) AS vu, sum(compra_base) AS cb,
+               sum(venta_base) AS vb, sum(compras) AS nc, sum(ventas) AS nv
+          FROM orderflow_celda
+         WHERE symbol = $1 AND ts >= $2::timestamptz AND ts < $2::timestamptz + interval '1 hour'
+         GROUP BY ts, venue) c
+  LEFT JOIN (SELECT date_bin(interval '1 minute', ts, {HORA_ORIGEN}) AS ts, venue,
+                    coalesce(sum(usd) FILTER (WHERE compra), 0) AS cu,
+                    coalesce(sum(usd) FILTER (WHERE NOT compra), 0) AS vu,
+                    count(*) FILTER (WHERE compra) AS nc, count(*) FILTER (WHERE NOT compra) AS nv,
+                    max(umbral_usd) AS umbral
+               FROM orderflow_grande
+              WHERE symbol = $1 AND ts >= $2::timestamptz AND ts < $2::timestamptz + interval '1 hour'
+              GROUP BY 1, venue) g USING (ts, venue)"""
+MARCA_MINUTO_SQL = """
+INSERT INTO orderflow_minuto_hecha(ts, symbol, filas) VALUES ($2, $1, $3)
+ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas"""
 
 
 # --------------------------------------------------------------------------------------------- mercados
@@ -945,20 +999,31 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
             raise
         except Exception:
             LOGGER.exception("orderflow_horas_failed")
+        try:
+            hechas = await suma_minutos(pool, own, MINUTOS_POR_VUELTA)
+            if hechas:
+                LOGGER.info("orderflow_minutos_sumados n=%d max_s=%.2f", len(hechas), max(h[2] for h in hechas))
+        except ServiceOwnershipLost:
+            raise
+        except Exception:
+            LOGGER.exception("orderflow_minutos_failed")
         await asyncio.sleep(3540)
 
 
-async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None, dia: date) -> None:
-    """La particion diaria de orderflow_celda_hora para un dia PASADO (el relleno). ensure_temporal_partitions
-    crearia ese dia en todas las tablas gestionadas; aqui solo en esta, bajo su mismo cerrojo y con su mismo nombre."""
-    nombre = f"orderflow_celda_hora_p{dia:%Y%m%d}"
+async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None, dia: date,
+                          tabla: str = "orderflow_celda_hora") -> None:
+    """La particion diaria de orderflow_celda_hora (u orderflow_minuto) para un dia PASADO (el relleno).
+    ensure_temporal_partitions crearia ese dia en todas las tablas gestionadas; aqui solo en esta, bajo su mismo
+    cerrojo y con su mismo nombre."""
+    assert tabla in ("orderflow_celda_hora", "orderflow_minuto")
+    nombre = f"{tabla}_p{dia:%Y%m%d}"
     if await conn.fetchval("SELECT to_regclass($1)", nombre) is not None:
         return
     async with fenced_transaction(conn, own):
         await conn.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':ensure_temporal_partitions', 0))")
         await conn.execute(
-            f"CREATE TABLE IF NOT EXISTS {nombre} PARTITION OF orderflow_celda_hora "
+            f"CREATE TABLE IF NOT EXISTS {nombre} PARTITION OF {tabla} "
             f"FOR VALUES FROM ('{dia.isoformat()} 00:00:00+00') TO ('{(dia + timedelta(days=1)).isoformat()} 00:00:00+00')")
 
 
@@ -972,6 +1037,15 @@ SELECT min(h.ts)
                        now() - make_interval(hours => $1) - interval '1 hour', interval '1 hour') AS h(ts),
        unnest($3::text[]) AS s(symbol)
  WHERE (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $4"""
+# N1 (C5): tampoco se tira una hora de orderflow_celda sin la marca de minuto mientras orderflow_minuto aun la
+# guardaria. Cuenta la hora que el corte parte (su inicio <= el corte) y empieza en la primera hora entera que queda:
+# suma_minutos (PENDIENTES_MINUTO_SQL) suma desde ahi, asi que lo retenido se suma y la guarda se suelta sola.
+SIN_MINUTO_SQL = f"""
+SELECT min(h.ts)
+  FROM unnest($3::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_MINUTO.format(ahora="now()", dias_celda="$1", dias_min="$2")},
+                       now() - make_interval(days => $1), interval '1 hour') AS h(ts)
+ WHERE NOT EXISTS (SELECT 1 FROM orderflow_minuto_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)"""
 
 
 async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s: Any) -> None:
@@ -988,8 +1062,11 @@ async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s
             await conn.execute(sql, dias)
 
     async def celda() -> None:
-        tope = await conn.fetchval(SIN_SUMAR_SQL, s.ORDERFLOW_CELL_RETENTION_DAYS * 24,
-                                   s.ORDERFLOW_CELL_HOUR_RETENTION_DAYS, list(ACTIVOS), len(VENUES_CELDA))
+        topes = [await conn.fetchval(SIN_SUMAR_SQL, s.ORDERFLOW_CELL_RETENTION_DAYS * 24,
+                                     s.ORDERFLOW_CELL_HOUR_RETENTION_DAYS, list(ACTIVOS), len(VENUES_CELDA)),
+                 await conn.fetchval(SIN_MINUTO_SQL, s.ORDERFLOW_CELL_RETENTION_DAYS,
+                                     s.ORDERFLOW_MINUTE_RETENTION_DAYS, list(ACTIVOS))]
+        tope = min((t for t in topes if t is not None), default=None)
         await particionada("orderflow_celda", s.ORDERFLOW_CELL_RETENTION_DAYS * 24, tope)
 
     pasos = (
@@ -1005,6 +1082,10 @@ async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s
         ("orderflow_hora_hecha", lambda: plana(
             "DELETE FROM orderflow_hora_hecha WHERE ts < now() - make_interval(days => $1)",
             s.ORDERFLOW_CELL_HOUR_RETENTION_DAYS)),
+        ("orderflow_minuto", lambda: particionada("orderflow_minuto", s.ORDERFLOW_MINUTE_RETENTION_DAYS * 24)),
+        ("orderflow_minuto_hecha", lambda: plana(
+            "DELETE FROM orderflow_minuto_hecha WHERE ts < now() - make_interval(days => $1)",
+            s.ORDERFLOW_MINUTE_RETENTION_DAYS)),
     )
     for nombre, paso in pasos:
         try:
@@ -1035,6 +1116,30 @@ async def suma_horas(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: int
                 await conn.execute("DELETE FROM orderflow_celda_hora WHERE symbol=$1 AND ts=$2", activo, hora)
                 await conn.execute(SUMA_HORA_SQL, activo, hora)
                 await conn.execute(MARCA_SQL, activo, hora, list(VENUES_CELDA))
+            hechas.append((activo, hora, time.perf_counter() - t))
+    return hechas
+
+
+async def suma_minutos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: int,
+                       ahora: datetime | None = None) -> list[tuple[str, datetime, float]]:
+    """N1: suma en orderflow_minuto hasta `tope` horas (activo, hora) sin marca de minuto, la mas reciente primero,
+    cada una en su transaccion: DELETE + INSERT...SELECT desde las celdas (los niveles sumados) con las grandes de cada
+    minuto, venue y lado, y la marca (idempotente). Devuelve (activo, hora, segundos); `ahora`, como en suma_horas."""
+    s = get_settings()
+    hechas: list[tuple[str, datetime, float]] = []
+    async with pool.acquire() as conn:
+        pendientes = await conn.fetch(PENDIENTES_MINUTO_SQL, ahora, list(ACTIVOS), s.ORDERFLOW_CELL_RETENTION_DAYS,
+                                      s.ORDERFLOW_MINUTE_RETENTION_DAYS, HORA_MARGEN, tope)
+        for fila in pendientes:
+            activo, hora = fila["symbol"], fila["ts"]
+            await _particion_hora(conn, own, hora.astimezone(UTC).date(), "orderflow_minuto")
+            t = time.perf_counter()
+            async with fenced_transaction(conn, own):
+                await conn.execute(HORA_CERROJO)
+                await conn.execute("DELETE FROM orderflow_minuto WHERE symbol=$1 AND ts >= $2 "
+                                   "AND ts < $2 + interval '1 hour'", activo, hora)
+                filas = int((await conn.execute(SUMA_MINUTO_SQL, activo, hora)).split()[-1])
+                await conn.execute(MARCA_MINUTO_SQL, activo, hora, filas)
             hechas.append((activo, hora, time.perf_counter() - t))
     return hechas
 
