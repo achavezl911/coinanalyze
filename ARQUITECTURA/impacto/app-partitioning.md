@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_temporal_retention`](#apply-temporal-retention) | 77 | 0 | **0** | 55 ↑ | **0** |
-| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 72 | 0 | **0** | 28 ↑ | **0** |
+| [`apply_temporal_retention`](#apply-temporal-retention) | 79 | 0 | **0** | 55 ↑ | **0** |
+| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 74 | 0 | **0** | 28 ↑ | **0** |
 
 ## apply_temporal_retention
 
-`app/partitioning.py:77` · clave completa `app.partitioning.apply_temporal_retention`
+`app/partitioning.py:79` · clave completa `app.partitioning.apply_temporal_retention`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 55** (mas ancha)
 
@@ -51,6 +51,8 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_hora_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_horas`
+- `orderflow_minuto` — la escribe `app.orderflow.suma_minutos`
+- `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `predicted_funding_rate` — la escribe `app.daily_agg.apply_retention`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 - `spot_trades_agg` — la escribe `app.daily_agg.apply_retention`
@@ -176,7 +178,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ensure_temporal_partitions
 
-`app/partitioning.py:72` · clave completa `app.partitioning.ensure_temporal_partitions`
+`app/partitioning.py:74` · clave completa `app.partitioning.ensure_temporal_partitions`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 28** (mas ancha)
 

@@ -1078,3 +1078,148 @@ async def test_la_liquidacion_se_pinta_donde_se_ejecuto(conn, monkeypatch):
                            [(ms(t_gr, -50), "80345", "40000", "c10"), (ms(t_gr, 50), "80344", "45000", "c11")])
     d = await lec.indicadores(conn, symbol="BTC", desde=lec.iso(_m(0)), hasta=lec.iso(_m(15)), marco="1m")
     assert d["sueltas"]["eventos"][1]["ejecucion"] == "80344"
+
+
+# --------------------------------------------------------------------------- N1: el flujo por minuto
+
+CAMPOS_MINUTO = ("compra_usd", "venta_usd", "compra_base", "venta_base", "compras", "ventas", "compra_grande_usd",
+                 "venta_grande_usd", "compras_grandes", "ventas_grandes", "umbral_grande_usd")
+AHORA_N1 = H3 + timedelta(minutes=30)
+
+
+async def _minutos(conn, activo: str = "BTC") -> dict:
+    return {(f["ts"], f["venue"]): tuple(f[c] for c in CAMPOS_MINUTO) for f in await conn.fetch(
+        "SELECT * FROM orderflow_minuto WHERE symbol = $1", activo)}
+
+
+async def _grande(conn, ts, venue, usd, compra, ident, activo="BTC", umbral="1000000") -> None:
+    await conn.execute("INSERT INTO orderflow_grande(ts,venue,symbol,precio,base,usd,compra,id,umbral_usd)"
+                       " VALUES ($1,$2,$3,80000,$4::numeric / 80000,$4::numeric,$5,$6,$7::numeric)",
+                       ts, venue, activo, usd, compra, ident, umbral)
+
+
+async def _celdas_hora(conn, horas, minutos=(7,)) -> None:
+    await _celdas(conn, [(h + timedelta(minutes=m), "okx_swap", D(81500), D("0.1"), D("0.2"), D(8150), D(16300), 1, 1)
+                         for h in horas for m in minutos])
+    await conn.execute("INSERT INTO orderflow_hora_hecha(ts, venue, symbol) SELECT h, v, s FROM"
+                       " unnest($1::timestamptz[]) h, unnest($2::text[]) v, unnest($3::text[]) s",
+                       list(horas), list(of.VENUES_CELDA), list(of.ACTIVOS))
+
+
+async def test_el_minuto_es_la_suma_de_los_niveles_y_las_grandes_por_lado(conn):
+    pool = _Pool(conn)
+    m0, m1 = H0 + timedelta(minutes=5), H0 + timedelta(minutes=6)
+    filas = []
+    for ts in (m0, m1):
+        for j, venue in enumerate(("binance_usdm", "bybit_linear")):
+            for k, nivel in enumerate((D(81500), D(81510), D(81520))):
+                cb, vb = D(f"0.{j}{k}3"), D(f"{k}.{j}7")
+                filas.append((ts, venue, nivel, cb, vb, cb * nivel, vb * nivel, 1 + k, 2 * j + k))
+    await _celdas(conn, filas)
+    await _grande(conn, m1 + timedelta(seconds=12.5), "binance_usdm", "1200000", True, "g1")
+    await _grande(conn, m1 + timedelta(seconds=59.9), "binance_usdm", "1050000", True, "g2")
+    await _grande(conn, m1 + timedelta(seconds=40), "bybit_linear", "1500000", False, "g3")
+    await _grande(conn, m1 + timedelta(seconds=60), "binance_usdm", "9000000", False, "g4")  # el minuto siguiente
+    await _grande(conn, m1, "binance_usdm", "500000", True, "g5", activo="ETH", umbral="400000")
+    hechas = await of.suma_minutos(pool, None, 9, ahora=AHORA_N1)
+    assert [(s, h) for s, h, _ in hechas] == [(s, H0 + timedelta(hours=k)) for k in (2, 1, 0)
+                                              for s in ("BTC", "ETH", "SOL")]
+    esperado: dict = {}
+    for ts, venue, _n, cb, vb, cu, vu, nc, nv in filas:
+        a = esperado.get((ts, venue), (D(0), D(0), D(0), D(0), 0, 0))
+        esperado[ts, venue] = (a[0] + cu, a[1] + vu, a[2] + cb, a[3] + vb, a[4] + nc, a[5] + nv)
+    grandes = {(m1, "binance_usdm"): (D(2250000), D(0), 2, 0, D(1000000)),
+               (m1, "bybit_linear"): (D(0), D(1500000), 0, 1, D(1000000))}
+    assert await _minutos(conn) == {k: (*v, *grandes.get(k, (D(0), D(0), 0, 0, None))) for k, v in esperado.items()}
+    assert len(esperado) == 4
+    assert await _minutos(conn, "ETH") == {}  # una grande sin celdas no inventa un minuto
+    marcas = {(f["symbol"], f["ts"]): f["filas"] for f in await conn.fetch("SELECT * FROM orderflow_minuto_hecha")}
+    assert marcas[("BTC", H0)] == 4 and marcas[("ETH", H0)] == 0 and marcas[("BTC", H0 + HORA_1)] == 0
+    assert ("BTC", H3) not in marcas  # la hora en curso no se suma
+
+
+async def _referencia(conn) -> dict:
+    """El GROUP BY de las celdas por (minuto, venue, activo), sin grandes."""
+    return {(f["ts"], f["venue"]): tuple(f[c] for c in CAMPOS_MINUTO[:6]) for f in await conn.fetch(
+        "SELECT ts, venue, sum(compra_usd) compra_usd, sum(venta_usd) venta_usd, sum(compra_base) compra_base,"
+        " sum(venta_base) venta_base, sum(compras) compras, sum(ventas) ventas FROM orderflow_celda"
+        " WHERE symbol = 'BTC' AND ts < $1 GROUP BY ts, venue", H3)}
+
+
+async def _flujo(conn) -> dict:
+    return {k: v[:6] for k, v in (await _minutos(conn)).items()}
+
+
+async def test_sumar_dos_veces_da_lo_mismo_y_reescribir_un_minuto_lo_vuelve_a_sumar(conn):
+    pool = _Pool(conn)
+    await _cuatro_horas(conn)
+    await of.suma_minutos(pool, None, 9, ahora=AHORA_N1)
+    foto = await conn.fetch("SELECT * FROM orderflow_minuto ORDER BY symbol, ts, venue")
+    assert await _flujo(conn) == await _referencia(conn)
+    assert len(foto) == 3 * (3 + 2 + 2)  # 3 minutos x los venues que operaron en cada hora (3, 2 y 2)
+    # resumar sin marca deja las mismas filas
+    await conn.execute("DELETE FROM orderflow_minuto_hecha")
+    await of.suma_minutos(pool, None, 9, ahora=AHORA_N1)
+    assert await conn.fetch("SELECT * FROM orderflow_minuto ORDER BY symbol, ts, venue") == foto
+    # un minuto reescrito por el escritor le quita la marca de minuto a su hora; resumada, cuadra con las celdas nuevas
+    r = int((H0 + HORA_1).timestamp()) + 17 * 60
+    alm = _alm(inicio=r - 300)
+    _cubre_todo(alm, r - 300)
+    alm.proximo_primera = alm.proximo_final = r
+    alm.anade("binance_usdm", [_op(r * 1000 + 1_000, "81563.28", "0.5", True, "x")], ahora=r + 50.0)
+    await of.vuelca(pool, None, alm, r + 60 + of.REESCRIBE_S + 1, inicio=r - 300)
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_minuto_hecha WHERE symbol='BTC' AND ts=$1",
+                               H0 + HORA_1) == 0
+    assert await _flujo(conn) != await _referencia(conn)
+    otra = await of.suma_minutos(pool, None, 9, ahora=AHORA_N1)
+    assert [(s, h) for s, h, _ in otra if h >= H0] == [("BTC", H0 + HORA_1)]  # lo demas: horas viejas sin celdas
+    assert await _flujo(conn) == await _referencia(conn)
+
+
+async def test_el_relleno_cubre_los_30_dias_de_celdas_aunque_celda_hora_ya_los_marcara(conn):
+    pool = _Pool(conn)
+    dias = of.get_settings().ORDERFLOW_CELL_RETENTION_DAYS
+    await conn.execute("SELECT ensure_temporal_partitions(now(), $1, 2)", dias + 1)
+    primera = _hora(AHORA_N1 - timedelta(days=dias)) + HORA_1
+    horas = [primera + k * HORA_1 for k in range(int((H3 - primera) / HORA_1))]
+    assert len(horas) == 24 * dias - 1
+    await _celdas_hora(conn, horas)
+    vueltas, total = 0, 0
+    while hechas := await of.suma_minutos(pool, None, of.MINUTOS_POR_VUELTA, ahora=AHORA_N1):
+        vueltas, total = vueltas + 1, total + len(hechas)
+        assert vueltas < 10
+    assert total == len(horas) * len(of.ACTIVOS)
+    assert vueltas == math.ceil(total / of.MINUTOS_POR_VUELTA)
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_minuto WHERE symbol='BTC'") == len(horas)
+    assert await conn.fetchval("SELECT min(ts) FROM orderflow_minuto_hecha") == primera
+
+
+async def test_la_poda_tira_minutos_a_los_n_dias_y_no_tira_celdas_sin_sumar_a_minuto(conn):
+    pool = _Pool(conn)
+    s = of.get_settings()
+    dias_min, dias_celda = s.ORDERFLOW_MINUTE_RETENTION_DAYS, s.ORDERFLOW_CELL_RETENTION_DAYS
+    ahora = await conn.fetchval("SELECT now()")
+    vieja, viva = (ahora - timedelta(days=dias_min + 1)).date(), (ahora - timedelta(days=dias_min - 2)).date()
+    for dia in (vieja, viva):
+        await of._particion_hora(conn, None, dia, "orderflow_minuto")
+        ts = datetime(dia.year, dia.month, dia.day, 12, tzinfo=UTC)
+        await conn.execute("INSERT INTO orderflow_minuto(ts,venue,symbol,compra_usd,venta_usd,compra_base,venta_base,"
+                           "compras,ventas,compra_grande_usd,venta_grande_usd,compras_grandes,ventas_grandes)"
+                           " VALUES ($1,'okx_swap','BTC',1,1,1,1,1,1,0,0,0,0)", ts)
+        await conn.execute("INSERT INTO orderflow_minuto_hecha(ts, symbol, filas) VALUES ($1, 'BTC', 1)", ts)
+    # dos horas de celda que caducan sin la marca de minuto (con la de celda_hora: esa guarda no las retiene)
+    await conn.execute("SELECT ensure_temporal_partitions(now(), $1, 2)", dias_celda + 2)
+    h1 = _hora(ahora - timedelta(days=dias_celda)) - 2 * HORA_1
+    await _celdas_hora(conn, [h1, h1 + HORA_1], minutos=(0, 30))
+    await of._poda_vuelta(conn, None, s)
+    assert await conn.fetchval("SELECT to_regclass($1)", f"orderflow_minuto_p{vieja:%Y%m%d}") is None
+    assert await conn.fetchval("SELECT to_regclass($1)", f"orderflow_minuto_p{viva:%Y%m%d}") is not None
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_minuto_hecha WHERE ts < $1", ahora - HORA_1) == 1
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_celda WHERE ts < $1", h1 + 2 * HORA_1) == 4
+    # la vuelta de minutos las suma (lo retenido entra en sus pendientes) y la poda siguiente ya las tira
+    hechas = await of.suma_minutos(pool, None, 10_000)
+    assert {(a, h) for a, h, _ in hechas} >= {("BTC", h1), ("BTC", h1 + HORA_1)}
+    assert await conn.fetchval("SELECT sum(compras) FROM orderflow_minuto WHERE ts >= $1 AND ts < $2", h1,
+                               h1 + 2 * HORA_1) == 4
+    await of._poda_vuelta(conn, None, s)
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_celda WHERE ts < $1", h1 + 2 * HORA_1) == 0

@@ -29,6 +29,8 @@ SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
 MAIN_SQL = re.sub(r"-- ESTRUCTURA R2 >>>.*?-- <<< ESTRUCTURA R2\n", "", SCHEMA_SQL, flags=re.S).replace(
     "'validacion', 'vigia', 'estructura')),", "'validacion', 'vigia')),")
 MAIN_SQL = re.sub(r"\n\n-- ROL LECTURA >>>.*?-- <<< ROL LECTURA\n", "", MAIN_SQL, flags=re.S)
+# Y sin el flujo por minuto (N1): su bloque y su linea en las cuatro listas de tablas gestionadas.
+MAIN_SQL = re.sub(r"-- N1 >>>\n.*?-- <<< N1\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_minuto',\n", "")
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual
