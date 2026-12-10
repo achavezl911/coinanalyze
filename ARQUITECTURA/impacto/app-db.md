@@ -76,6 +76,8 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `market_feed_health` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `market_feed_health_shard` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `opciones_oi` — la escribe `app.opciones_oi.foto`
+- `opciones_oi_foto` — la escribe `app.opciones_oi.foto`, `app.opciones_oi.poda`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `orderbook_depth` — la escribe `app.scalp_collector._write_ladders`
 - `orderbook_snapshot` — la escribe `app.scalp_collector._write_combined_books`, `app.scalp_collector.flush_books`
@@ -228,7 +230,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 37 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 39 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## fenced_transaction
 
@@ -273,6 +275,8 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `market_feed_health` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `market_feed_health_shard` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `opciones_oi` — la escribe `app.opciones_oi.foto`
+- `opciones_oi_foto` — la escribe `app.opciones_oi.foto`, `app.opciones_oi.poda`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `orderbook_depth` — la escribe `app.scalp_collector._write_ladders`
 - `orderbook_snapshot` — la escribe `app.scalp_collector._write_combined_books`, `app.scalp_collector.flush_books`
@@ -426,7 +430,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 60 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 62 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat
 

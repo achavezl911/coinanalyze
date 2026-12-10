@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_temporal_retention`](#apply-temporal-retention) | 79 | 0 | **0** | 55 ↑ | **0** |
-| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 74 | 0 | **0** | 28 ↑ | **0** |
+| [`apply_temporal_retention`](#apply-temporal-retention) | 81 | 0 | **0** | 55 ↑ | **0** |
+| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 76 | 0 | **0** | 28 ↑ | **0** |
 
 ## apply_temporal_retention
 
-`app/partitioning.py:79` · clave completa `app.partitioning.apply_temporal_retention`
+`app/partitioning.py:81` · clave completa `app.partitioning.apply_temporal_retention`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 55** (mas ancha)
 
@@ -46,6 +46,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `metrics_snapshot` — la escribe `app.daily_agg.apply_retention`
 - `ohlcv` — la escribe `app.daily_agg.apply_retention`
 - `oi_bybit` — la escribe `app.daily_agg.apply_retention`
+- `opciones_oi_foto` — la escribe `app.opciones_oi.poda`
 - `open_interest` — la escribe `app.daily_agg.apply_retention`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
 - `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`
@@ -174,11 +175,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 10 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## ensure_temporal_partitions
 
-`app/partitioning.py:74` · clave completa `app.partitioning.ensure_temporal_partitions`
+`app/partitioning.py:76` · clave completa `app.partitioning.ensure_temporal_partitions`
 
 **Radio exacto: 0 rutas** de 94 · **cota superior: 28** (mas ancha)
 

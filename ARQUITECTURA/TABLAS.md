@@ -68,17 +68,17 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 64 tablas del esquema |
+| | de 66 tablas del esquema |
 |---|---|
-| de SERIE | **40** |
+| de SERIE | **42** |
 | de serie que DECLARAN cobertura cuantitativa | **1** |
-| de serie que NO declaran ninguna | **39** |
+| de serie que NO declaran ninguna | **41** |
 
 | tabla | columnas de cobertura |
 |---|---|
 | `signal_observation` | `evidence_coverage_pct` |
 
-**Las 39 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 41 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -105,6 +105,8 @@ distinguir un periodo vacio de uno no medido:
 - `metrics_snapshot`
 - `ohlcv`
 - `oi_bybit`
+- `opciones_oi`
+- `opciones_oi_foto`
 - `open_interest`
 - `open_interest_daily`
 - `orderbook_depth`
@@ -172,7 +174,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3479`, 3 columnas.
+`sql/schema.sql:3521`, 3 columnas.
 
 La escriben:
 
@@ -219,7 +221,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2380`, 10 columnas.
+`sql/schema.sql:2382`, 10 columnas.
 
 La escriben:
 
@@ -293,7 +295,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2774`, 8 columnas.
+`sql/schema.sql:2776`, 8 columnas.
 
 La escriben:
 
@@ -306,7 +308,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2737`, 26 columnas.
+`sql/schema.sql:2739`, 26 columnas.
 
 La escriben:
 
@@ -319,7 +321,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2727`, 6 columnas.
+`sql/schema.sql:2729`, 6 columnas.
 
 La escriben:
 
@@ -332,7 +334,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:2906`, 12 columnas.
+`sql/schema.sql:2908`, 12 columnas.
 
 La escriben:
 
@@ -431,7 +433,7 @@ La escriben:
 La escriben:
 
 - `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:677`
-- `app.ingest.upsert_liquidations` — **INSERT** en `app/ingest.py:319`
+- `app.ingest.upsert_liquidations` — **INSERT** en `app/ingest.py:320`
 
 **Si cambia el contenido o el esquema de `liquidations`, estas 5 rutas lo notan:**
 
@@ -474,7 +476,7 @@ La escriben:
 La escriben:
 
 - `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:680`
-- `app.ingest.upsert_long_short` — **INSERT** en `app/ingest.py:360`
+- `app.ingest.upsert_long_short` — **INSERT** en `app/ingest.py:361`
 
 **Si cambia el contenido o el esquema de `long_short_ratio`, estas 3 rutas lo notan:**
 
@@ -489,7 +491,7 @@ La escriben:
 La escriben:
 
 - `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:612`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:624`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:625`
 
 **Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
 
@@ -576,9 +578,9 @@ La escriben:
 La escriben:
 
 - `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:657`
-- `app.ingest.upsert_ohlcv` — **INSERT** en `app/ingest.py:157`
-- `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:203`
-- `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:203`
+- `app.ingest.upsert_ohlcv` — **INSERT** en `app/ingest.py:158`
+- `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
+- `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 40 rutas lo notan:**
 
@@ -709,7 +711,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:2988`, 2 columnas.
+`sql/schema.sql:2990`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -826,7 +828,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2555`, 8 columnas.
+`sql/schema.sql:2557`, 8 columnas.
 
 La escriben:
 
@@ -919,6 +921,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
 - `market_assets` — la escriben 1: `app/db.py:265`
 - `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:713`
+- `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
+- `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:192`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`
 - `orderflow_celda` — la escriben 2: `app/orderflow.py:670`, `app/orderflow.py:673`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1116`, `app/orderflow.py:126`

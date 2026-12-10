@@ -55,12 +55,12 @@ LEE:
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:622`
 - `macro_event` — `sql/schema.sql:1331`, 6 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:612`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:624`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:625`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:157`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:203`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
 

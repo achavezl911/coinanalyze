@@ -66,7 +66,7 @@ LEE:
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:511`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:677`
-  - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:319`
+  - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:320`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`

@@ -1,0 +1,128 @@
+{
+ "BTC": [
+  {
+   "instrument_name": "BTC-18DEC26-50000-C",
+   "open_interest": 497.6,
+   "mark_price": 0.01965721,
+   "underlying_price": 47527.27,
+   "mark_iv": 68.58,
+   "volume_usd": 37968.69,
+   "creation_timestamp": 1796925229468,
+   "underlying_index": "BTC-18DEC26",
+   "base_currency": "BTC",
+   "quote_currency": "BTC"
+  },
+  {
+   "instrument_name": "BTC-25DEC26-53000-P",
+   "open_interest": 90.6,
+   "mark_price": 0.13004745,
+   "underlying_price": 47543.83,
+   "mark_iv": 64.79,
+   "volume_usd": 10661.43,
+   "creation_timestamp": 1796925229468,
+   "underlying_index": "BTC-25DEC26",
+   "base_currency": "BTC",
+   "quote_currency": "BTC"
+  },
+  {
+   "instrument_name": "BTC-1JAN27-40000-P",
+   "open_interest": 0.5,
+   "mark_price": 0.02120079,
+   "underlying_price": 47549.83,
+   "mark_iv": 84.86,
+   "volume_usd": 45542.94,
+   "creation_timestamp": 1796925229468,
+   "underlying_index": "BTC-1JAN27",
+   "base_currency": "BTC",
+   "quote_currency": "BTC"
+  },
+  {
+   "instrument_name": "BTC-1JAN27-50000-P",
+   "open_interest": 0.0,
+   "mark_price": 0.09363001,
+   "underlying_price": 47549.83,
+   "mark_iv": 65.04,
+   "volume_usd": 0.0,
+   "creation_timestamp": 1796925229468,
+   "underlying_index": "BTC-1JAN27",
+   "base_currency": "BTC",
+   "quote_currency": "BTC"
+  }
+ ],
+ "ETH": [
+  {
+   "instrument_name": "ETH-11DEC26-1460-C",
+   "open_interest": 1098.0,
+   "mark_price": 0.015548,
+   "underlying_price": 1470.84,
+   "mark_iv": 72.08,
+   "volume_usd": 10456.39,
+   "creation_timestamp": 1796925229645,
+   "underlying_index": "ETH-11DEC26",
+   "base_currency": "ETH",
+   "quote_currency": "ETH"
+  },
+  {
+   "instrument_name": "ETH-25DEC26-1700-C",
+   "open_interest": 10112.0,
+   "mark_price": 0.012011,
+   "underlying_price": 1471.53,
+   "mark_iv": 70.45,
+   "volume_usd": 42372.67,
+   "creation_timestamp": 1796925229645,
+   "underlying_index": "ETH-25DEC26",
+   "base_currency": "ETH",
+   "quote_currency": "ETH"
+  }
+ ],
+ "USDC": [
+  {
+   "instrument_name": "BTC_USDC-25DEC26-60000-C",
+   "open_interest": 58.9,
+   "mark_price": 133.57301712,
+   "underlying_price": 47542.02,
+   "mark_iv": 68.47,
+   "volume_usd": 0.0,
+   "creation_timestamp": 1796925231028,
+   "underlying_index": "BTC_USDC-25DEC26",
+   "base_currency": "BTC",
+   "quote_currency": "USDC"
+  },
+  {
+   "instrument_name": "ETH_USDC-25DEC26-4600-C",
+   "open_interest": 47.7,
+   "mark_price": 0.02416203,
+   "underlying_price": 1471.56,
+   "mark_iv": 155.63,
+   "volume_usd": 0.0,
+   "creation_timestamp": 1796925231021,
+   "underlying_index": "ETH_USDC-25DEC26",
+   "base_currency": "ETH",
+   "quote_currency": "USDC"
+  },
+  {
+   "instrument_name": "SOL_USDC-25DEC26-96-P",
+   "open_interest": 1160.0,
+   "mark_price": 36.93848881,
+   "underlying_price": 59.2067,
+   "mark_iv": 119.91,
+   "volume_usd": 0.0,
+   "creation_timestamp": 1796925231021,
+   "underlying_index": "SOL_USDC-25DEC26",
+   "base_currency": "SOL",
+   "quote_currency": "USDC"
+  },
+  {
+   "instrument_name": "TRX_USDC-11DEC26-0d265-P",
+   "open_interest": 760000.0,
+   "mark_price": 0.00042735,
+   "underlying_price": 0.269513,
+   "mark_iv": 44.0,
+   "volume_usd": 0.0,
+   "creation_timestamp": 1796925231021,
+   "underlying_index": "TRX_USDC-11DEC26",
+   "base_currency": "TRX",
+   "quote_currency": "USDC"
+  }
+ ]
+}

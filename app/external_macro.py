@@ -621,7 +621,10 @@ async def refresh_external_macro(
             await conn.execute(
                 "DELETE FROM external_macro_observation WHERE observed_on < current_date - 800"
             )
-            await conn.execute("DELETE FROM macro_event WHERE event_at < now() - interval '30 days'")
+            await conn.execute(
+                "DELETE FROM macro_event WHERE event_at < now() - make_interval(days => $1)",
+                settings.MACRO_EVENT_RETENTION_DAYS,
+            )
     if errors:
         LOGGER.warning("external_macro_partial errors=%s", errors)
     result = {"status": "ok" if not errors else "partial", "observations": len(observations), "events": len(calendar_events), "errors": errors}

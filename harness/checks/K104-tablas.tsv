@@ -27,7 +27,7 @@ daily_verdict_outcome	recorded_at	sin_poda	sin DELETE en el release
 open_interest_daily	day	sin_poda	app/daily_agg.py:653 «daily no se purga a proposito»
 data_gap	detected_at	sin_poda	sin DELETE en el release
 external_macro_observation	observed_on	dias:800	app/external_macro.py:574 (la ventana esta en la propia consulta)
-macro_event	event_at	dias:30	app/external_macro.py:576 (la ventana esta en la propia consulta)
+macro_event	event_at	dias:30	app/external_macro.py:576 (la ventana esta en la propia consulta). T34 la sube a MACRO_EVENT_RETENTION_DAYS (800, app/external_macro.py:624-627): 30 sigue siendo un borde seguro (no encoge nada dentro) y no pide a 140 una variable que su release aun no tiene
 futures_trades_realtime_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release
 liquidations_realtime_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release
 orderbook_snapshot_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release
@@ -84,4 +84,6 @@ orderflow_celda_hora	ts	dias:ORDERFLOW_CELL_HOUR_RETENTION_DAYS	app/orderflow.py
 orderflow_hora_hecha	-	no_juzgada:borrado_legitimo	marcas de hora que se QUITAN para re-sumar (DESMARCA_SQL, app/orderflow.py:85-87) y retencion en :872-874: encoger es su oficio
 orderflow_minuto	ts	dias:ORDERFLOW_MINUTE_RETENTION_DAYS	app/orderflow.py:1085 particionada; app/orderflow.py:1123-1144 suma_minutos la re-deriva (DELETE+INSERT de la hora) desde las celdas, que solo crecen
 orderflow_minuto_hecha	-	no_juzgada:borrado_legitimo	marcas de hora que se QUITAN para re-sumar (DESMARCA_SQL, app/orderflow.py:106-110) y retencion en :1086-1088: encoger es su oficio
+opciones_oi	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:189-190 particionada; la foto de una hora se reescribe (DELETE+INSERT por grupo, :170-173) solo dentro de esa hora: un dia cerrado no cambia
+opciones_oi_foto	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:192 (una fila por hora; el upsert de :60-64 no cambia ts)
 orderflow_paso	-	no_juzgada:sin_columna_de_tiempo	3 filas de configuracion (symbol, paso) sin tiempo: sql/schema.sql:2986-2991
