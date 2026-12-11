@@ -196,7 +196,10 @@ VENUES_SPOT = frozenset({"binance_spot", "okx_spot", "bybit_spot", "coinbase_spo
 # no lo espera nunca; el cerrojo solo ordena dos sumas de la misma hora.
 ORDEN_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_orden', 0))"
 ORDEN_TIMEOUT = "SET LOCAL statement_timeout = '120s'"  # el pool pone 20 s
-# (activo, hora) por vuelta horaria. P1: PENDIENTE DE MEDIR.
+# (activo, hora) por vuelta horaria. P1 (tests/p1_orderflow_orden.py, Postgres de 143, horas sinteticas de 400/250/100
+# mil filas de BTC/ETH/SOL): 2.28 s el max de una hora de BTC (media 2.16), ETH 2.02, SOL 0.76. 150 cubre en UNA vuelta
+# las <= 144 (activo, hora) de las 48 h de cinta del despliegue: ~5.7 min aqui y <= 45 min con las 6-18 s por hora de
+# los tres activos medidas en 140, por debajo de los 3540 s de la vuelta.
 ORDENES_POR_VUELTA = 150
 # Las horas de la cinta de un activo: desde la primera ENTERA que aun tiene (su min(ts) cae en un borde o antes de
 # ella; la del borde ya perdio filas en la poda) y dentro de la retencion de las ordenes ($3), hasta la ultima cerrada

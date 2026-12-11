@@ -82,8 +82,10 @@ orderflow_grande	ts	dias:ORDERFLOW_LARGE_RETENTION_DAYS	app/orderflow.py:865-866
 orderflow_cobertura	ts	dias:ORDERFLOW_CELL_RETENTION_DAYS	app/orderflow.py:867-869 DELETE segundos=60 pasada la retencion; los UPDATE (:621, :665) no mueven ts
 orderflow_celda_hora	ts	dias:ORDERFLOW_CELL_HOUR_RETENTION_DAYS	app/orderflow.py:870-871 particionada; app/orderflow.py:902 la re-deriva (DELETE+INSERT de la hora) desde los minutos, que solo crecen
 orderflow_hora_hecha	-	no_juzgada:borrado_legitimo	marcas de hora que se QUITAN para re-sumar (DESMARCA_SQL, app/orderflow.py:85-87) y retencion en :872-874: encoger es su oficio
-orderflow_minuto	ts	dias:ORDERFLOW_MINUTE_RETENTION_DAYS	app/orderflow.py:1085 particionada; app/orderflow.py:1123-1144 suma_minutos la re-deriva (DELETE+INSERT de la hora) desde las celdas, que solo crecen
-orderflow_minuto_hecha	-	no_juzgada:borrado_legitimo	marcas de hora que se QUITAN para re-sumar (DESMARCA_SQL, app/orderflow.py:106-110) y retencion en :1086-1088: encoger es su oficio
+orderflow_minuto	ts	dias:ORDERFLOW_MINUTE_RETENTION_DAYS	app/orderflow.py:1159 particionada; app/orderflow.py:1201-1222 suma_minutos la re-deriva (DELETE+INSERT de la hora) desde las celdas, que solo crecen
+orderflow_minuto_hecha	-	no_juzgada:borrado_legitimo	marcas de hora que se QUITAN para re-sumar (DESMARCA_SQL, app/orderflow.py:106-110) y retencion en :1160-1162: encoger es su oficio
+orderflow_orden	ts	dias:ORDERFLOW_ORDER_RETENTION_DAYS	app/orderflow.py:1163 particionada; app/orderflow.py:1225-1259 suma_ordenes la re-deriva (DELETE+INSERT de la hora) desde la cinta, que solo crece
+orderflow_orden_hecha	-	no_juzgada:borrado_legitimo	marcas de hora (y las perdidas, C4) que se re-suman si se quitan, y retencion en app/orderflow.py:1164-1166: encoger es su oficio
 opciones_oi	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:189-190 particionada; la foto de una hora se reescribe (DELETE+INSERT por grupo, :170-173) solo dentro de esa hora: un dia cerrado no cambia
 opciones_oi_foto	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:192 (una fila por hora; el upsert de :60-64 no cambia ts)
 orderflow_paso	-	no_juzgada:sin_columna_de_tiempo	3 filas de configuracion (symbol, paso) sin tiempo: sql/schema.sql:2986-2991
