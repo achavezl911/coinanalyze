@@ -185,11 +185,17 @@ async def foto(
 async def poda(pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
     """La retencion: las particiones de opciones_oi por apply_temporal_retention y las filas de opciones_oi_foto."""
     dias = settings.OPCIONES_OI_RETENTION_DAYS
-    async with pool.acquire() as conn:
-        r = await apply_temporal_retention(conn, "opciones_oi", dias * 24,
-                                           transaccion=lambda: fenced_transaction(conn, ownership))
-        async with fenced_transaction(conn, ownership):
-            await conn.execute("DELETE FROM opciones_oi_foto WHERE ts < now() - make_interval(days => $1)", dias)
+    try:
+        async with pool.acquire() as conn:
+            r = await apply_temporal_retention(conn, "opciones_oi", dias * 24,
+                                               transaccion=lambda: fenced_transaction(conn, ownership))
+            async with fenced_transaction(conn, ownership):
+                await conn.execute("DELETE FROM opciones_oi_foto WHERE ts < now() - make_interval(days => $1)", dias)
+    except asyncpg.exceptions.LockNotAvailableError as exc:
+        # T34 R1, como daily_agg.retencion_o_aplazar: un bloqueo momentaneo (el DDL pide ACCESS EXCLUSIVE sobre la
+        # madre) se aplaza a la vuelta siguiente; cualquier otro fallo sigue siendo ERROR. No se toca el lock_timeout.
+        LOGGER.warning("opciones_oi_retention_aplazada reason=lock_timeout detail=%s", exc)
+        return
     LOGGER.info("opciones_oi_retention tiradas=%d borradas=%d completa=%s", r.tiradas, r.borradas, r.completa)
 
 
