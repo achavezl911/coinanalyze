@@ -23705,7 +23705,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/opciones_oi.py:196",
+        "sitio": "app/opciones_oi.py:202",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -54293,7 +54293,7 @@
         {
           "funcion": "app.opciones_oi.poda",
           "origen": "literal",
-          "sitio": "app/opciones_oi.py:192",
+          "sitio": "app/opciones_oi.py:193",
           "verbo": "DELETE"
         },
         {
@@ -54307,7 +54307,7 @@
         {
           "funcion": "app.opciones_oi.poda",
           "origen": "literal",
-          "sitio": "app/opciones_oi.py:192"
+          "sitio": "app/opciones_oi.py:193"
         }
       ]
     },
