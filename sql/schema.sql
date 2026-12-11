@@ -1585,6 +1585,7 @@ BEGIN
         'orderflow_celda_hora',
         'orderflow_minuto',
         'opciones_oi',
+        'orderflow_orden',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -1647,6 +1648,7 @@ DECLARE
         'orderflow_celda_hora',
         'orderflow_minuto',
         'opciones_oi',
+        'orderflow_orden',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -3170,6 +3172,42 @@ CREATE TABLE IF NOT EXISTS opciones_oi_foto (
 );
 -- <<< T34
 
+-- T41 >>>
+-- T41 PR-1 · las ORDENES grandes reconstruidas desde la cinta. orderflow_cinta vive 48 h y orderflow_grande solo guarda la
+-- ejecucion SUELTA por encima de su umbral: una orden que el exchange parte en trozos no quedaba en ningun sitio. Una fila
+-- es la suma de las ejecuciones de un venue, activo y lado en el MISMO milisegundo (la definicion «orden grande» que el
+-- dueno aprobo el 2026-12-11) cuando esa suma llega al suelo de su activo y tipo (suelo_usd, app/orderflow.py
+-- SUELOS_ORDEN). La escribe app/orderflow.py (suma_ordenes) por (activo, hora) y vale para las horas con fila en
+-- orderflow_orden_hecha: DELETE + INSERT ... SELECT y la marca en una transaccion. perdida = la hora caduco en la cinta
+-- sin sumarse (se dice en el log una vez, orderflow_orden_perdida); filas es NULL entonces.
+CREATE TABLE IF NOT EXISTS orderflow_orden (
+    ts timestamptz NOT NULL CHECK (ts = date_bin(interval '1 millisecond', ts, timestamptz '2000-01-01 00:00:00+00')),
+    venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
+                                         'okx_spot', 'okx_swap', 'coinbase_spot', 'bitget_usdt', 'deribit_perp')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    compra boolean NOT NULL,
+    tipo text NOT NULL CHECK (tipo IN ('perp', 'spot')),
+    usd numeric NOT NULL CHECK (usd > 0),
+    base numeric NOT NULL CHECK (base > 0),
+    trozos integer NOT NULL CHECK (trozos >= 1),
+    precio_medio numeric NOT NULL CHECK (precio_medio > 0),
+    ts_ultimo timestamptz NOT NULL CHECK (ts_ultimo >= ts AND ts_ultimo < ts + interval '1 millisecond'),
+    suelo_usd numeric NOT NULL CHECK (suelo_usd > 0 AND usd >= suelo_usd),
+    PRIMARY KEY (symbol, ts, venue, compra)
+) PARTITION BY RANGE (ts);
+
+CREATE TABLE IF NOT EXISTS orderflow_orden_hecha (
+    ts timestamptz NOT NULL CHECK (ts = date_bin(interval '1 hour', ts, timestamptz '2000-01-01 00:00:00+00')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    hecha timestamptz NOT NULL DEFAULT now(),
+    filas integer CHECK (filas >= 0),
+    perdida boolean NOT NULL DEFAULT false,
+    CHECK (perdida = (filas IS NULL)),
+    PRIMARY KEY (symbol, ts)
+);
+SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_orden_hecha_ts_idx ON orderflow_orden_hecha (ts)$ddl$);
+-- <<< T41
+
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),
     days_before integer DEFAULT 1,
@@ -3204,6 +3242,7 @@ BEGIN
         'orderflow_celda_hora',
         'orderflow_minuto',
         'opciones_oi',
+        'orderflow_orden',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'
@@ -3266,6 +3305,7 @@ DECLARE
         'orderflow_celda_hora',
         'orderflow_minuto',
         'opciones_oi',
+        'orderflow_orden',
         'orderflow_cinta',
         'libro_foto',
         'libro_honda'

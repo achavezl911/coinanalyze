@@ -55,7 +55,7 @@ def test_managed_table_set_is_exactly_the_partitioned_tables() -> None:
     # queda sin particiones nuevas y sin retencion, en silencio: por eso se fija.
     # Las cinco de siempre mas las dos de OF-1 (campana 140), la de OF-4a (campana 144)
     # libro_honda, el libro profundo de la campana 151-A, las celdas por hora de OF-1b (149) y el
-    # flujo por minuto de N1 y el OI de opciones de T34.
+    # flujo por minuto de N1, el OI de opciones de T34 y las ordenes grandes de T41 PR-1.
     assert frozenset(
         {
             "futures_trades_realtime",
@@ -67,6 +67,7 @@ def test_managed_table_set_is_exactly_the_partitioned_tables() -> None:
             "orderflow_celda_hora",
             "orderflow_minuto",
             "opciones_oi",
+            "orderflow_orden",
             "orderflow_cinta",
             "libro_foto",
             "libro_honda",

@@ -223,6 +223,9 @@ class Settings(BaseSettings):
     # N1 · el flujo por minuto (orderflow_minuto) y su marca. ~38.880 filas al dia (1.440 x 9 x 3); ge=30: nunca
     # menos que las celdas de las que sale (P22: lo que no se suma antes de su poda no se recupera).
     ORDERFLOW_MINUTE_RETENTION_DAYS: int = Field(default=400, ge=30, le=3650)
+    # T41 PR-1 · las ordenes grandes reconstruidas desde la cinta (orderflow_orden) y su marca. P1 del operador en 140
+    # (12-11): ~3.800 ordenes/h los 3 activos, ~90 mil filas al dia (~23 MB a 250 B; ~9 GB a 400 d). ge=30, como N1.
+    ORDERFLOW_ORDER_RETENTION_DAYS: int = Field(default=400, ge=30, le=3650)
     # OF-4a · app/libro.py. Las fotos del libro: 3 dias caben en 3 GiB aun con todas las fotos a banda llena (2.37 GiB;
     # con lo medido, 1.68). 4 serian 3.16 a banda llena (P2 de la campana 144). La cobertura de los minutos completos se
     # poda con ellas y la de los incompletos no se poda.

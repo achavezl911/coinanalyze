@@ -186,6 +186,68 @@ MARCA_MINUTO_SQL = """
 INSERT INTO orderflow_minuto_hecha(ts, symbol, filas) VALUES ($2, $1, $3)
 ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas"""
 
+# T41 PR-1 (fase 2) · las ORDENES grandes reconstruidas desde la cinta (orderflow_orden) y su marca por activo y hora
+# (orderflow_orden_hecha). Una orden es la suma de las ejecuciones de un venue, activo y lado en el MISMO milisegundo;
+# se guarda si llega al suelo de su activo y tipo. Suelos fijos y provisionales (PR-2 los hara semanales), en USD.
+SUELOS_ORDEN = {("BTC", "perp"): 250_000, ("ETH", "perp"): 100_000, ("SOL", "perp"): 37_500,
+                ("BTC", "spot"): 32_000, ("ETH", "spot"): 23_000, ("SOL", "spot"): 11_000}
+VENUES_SPOT = frozenset({"binance_spot", "okx_spot", "bybit_spot", "coinbase_spot"})  # el resto de VENUES_CELDA, perp
+# Cerrojo PROPIO: el escritor solo anade a la cinta (y una hora cerrada hace HORA_MARGEN ya no cambia), asi que sumar
+# no lo espera nunca; el cerrojo solo ordena dos sumas de la misma hora.
+ORDEN_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_orden', 0))"
+ORDEN_TIMEOUT = "SET LOCAL statement_timeout = '120s'"  # el pool pone 20 s
+# (activo, hora) por vuelta horaria. P1: PENDIENTE DE MEDIR.
+ORDENES_POR_VUELTA = 150
+# Las horas de la cinta de un activo: desde la primera ENTERA que aun tiene (su min(ts) cae en un borde o antes de
+# ella; la del borde ya perdio filas en la poda) y dentro de la retencion de las ordenes ($3), hasta la ultima cerrada
+# hace HORA_MARGEN. Sin cinta del activo no hay nada que sumar ni que dar por perdido.
+CINTA_MIN = "LATERAL (SELECT min(ts) AS m FROM orderflow_cinta WHERE symbol = s.symbol) c"
+PRIMERA_ORDEN = f"""LATERAL (SELECT greatest(
+    date_bin(interval '1 hour', t.ahora - make_interval(days => $3), {HORA_ORIGEN}) + interval '1 hour',
+    date_bin(interval '1 hour', c.m - interval '1 microsecond', {HORA_ORIGEN}) + interval '1 hour') AS p) p"""
+PENDIENTES_ORDEN_SQL = f"""
+WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
+SELECT h.ts, s.symbol
+  FROM t, unnest($2::text[]) AS s(symbol), {CINTA_MIN}, {PRIMERA_ORDEN},
+       generate_series(p.p, date_bin(interval '1 hour', t.ahora - $4::interval, {HORA_ORIGEN}) - interval '1 hour',
+                       interval '1 hour') AS h(ts)
+ WHERE c.m IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM orderflow_orden_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)
+ ORDER BY h.ts DESC, s.symbol
+ LIMIT $5"""
+# C4: la cinta no se retiene por una hora sin sumar. Las horas entre la ultima marca anterior a la primera hora entera
+# de la cinta y esa primera, sin marca, caducaron sin sumarse: se marcan perdidas (una vez) y se dicen en el log.
+# Sin ninguna marca anterior (el primer despliegue) no hay nada que dar por perdido.
+PERDIDAS_ORDEN_SQL = f"""
+WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
+INSERT INTO orderflow_orden_hecha(ts, symbol, filas, perdida)
+SELECT h.ts, s.symbol, NULL, true
+  FROM t, unnest($2::text[]) AS s(symbol), {CINTA_MIN}, {PRIMERA_ORDEN},
+       LATERAL (SELECT max(d.ts) AS u FROM orderflow_orden_hecha d WHERE d.symbol = s.symbol AND d.ts < p.p) u,
+       generate_series(u.u + interval '1 hour', p.p - interval '1 hour', interval '1 hour') AS h(ts)
+ WHERE c.m IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM orderflow_orden_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)
+ON CONFLICT (symbol, ts) DO NOTHING
+RETURNING symbol, ts"""
+# date_bin de 1 ms = date_trunc('milliseconds') e INMUTABLE (el CHECK de orderflow_orden). El suelo va por venue:
+# $3 los venues, $4 su tipo, $5 su suelo para este activo.
+SUMA_ORDEN_SQL = f"""
+INSERT INTO orderflow_orden(ts, venue, symbol, compra, tipo, usd, base, trozos, precio_medio, ts_ultimo, suelo_usd)
+SELECT date_bin(interval '1 millisecond', c.ts, {HORA_ORIGEN}), c.venue, $1, c.compra, u.tipo, sum(c.usd),
+       sum(c.base), count(*), sum(c.usd) / sum(c.base), max(c.ts), u.suelo
+  FROM orderflow_cinta c
+  JOIN unnest($3::text[], $4::text[], $5::numeric[]) AS u(venue, tipo, suelo) ON u.venue = c.venue
+ WHERE c.symbol = $1 AND c.ts >= $2::timestamptz AND c.ts < $2::timestamptz + interval '1 hour'
+ GROUP BY 1, c.venue, c.compra, u.tipo, u.suelo
+HAVING sum(c.usd) >= u.suelo"""
+MARCA_ORDEN_SQL = """
+INSERT INTO orderflow_orden_hecha(ts, symbol, filas, perdida) VALUES ($2, $1, $3, false)
+ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false"""
+
+
+def tipo_venue(venue: str) -> str:
+    return "spot" if venue in VENUES_SPOT else "perp"
+
 
 # --------------------------------------------------------------------------------------------- mercados
 @dataclass(frozen=True)
@@ -1007,15 +1069,24 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
             raise
         except Exception:
             LOGGER.exception("orderflow_minutos_failed")
+        try:
+            hechas = await suma_ordenes(pool, own, ORDENES_POR_VUELTA)
+            if hechas:
+                LOGGER.info("orderflow_ordenes n=%d filas=%d max_s=%.2f", len(hechas), sum(h[3] for h in hechas),
+                            max(h[2] for h in hechas))
+        except ServiceOwnershipLost:
+            raise
+        except Exception:
+            LOGGER.exception("orderflow_ordenes_failed")
         await asyncio.sleep(3540)
 
 
 async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None, dia: date,
                           tabla: str = "orderflow_celda_hora") -> None:
-    """La particion diaria de orderflow_celda_hora (u orderflow_minuto) para un dia PASADO (el relleno).
+    """La particion diaria de orderflow_celda_hora (u orderflow_minuto u orderflow_orden) para un dia PASADO (el relleno).
     ensure_temporal_partitions crearia ese dia en todas las tablas gestionadas; aqui solo en esta, bajo su mismo
     cerrojo y con su mismo nombre."""
-    assert tabla in ("orderflow_celda_hora", "orderflow_minuto")
+    assert tabla in ("orderflow_celda_hora", "orderflow_minuto", "orderflow_orden")
     nombre = f"{tabla}_p{dia:%Y%m%d}"
     if await conn.fetchval("SELECT to_regclass($1)", nombre) is not None:
         return
@@ -1086,6 +1157,10 @@ async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s
         ("orderflow_minuto_hecha", lambda: plana(
             "DELETE FROM orderflow_minuto_hecha WHERE ts < now() - make_interval(days => $1)",
             s.ORDERFLOW_MINUTE_RETENTION_DAYS)),
+        ("orderflow_orden", lambda: particionada("orderflow_orden", s.ORDERFLOW_ORDER_RETENTION_DAYS * 24)),
+        ("orderflow_orden_hecha", lambda: plana(
+            "DELETE FROM orderflow_orden_hecha WHERE ts < now() - make_interval(days => $1)",
+            s.ORDERFLOW_ORDER_RETENTION_DAYS)),
     )
     for nombre, paso in pasos:
         try:
@@ -1141,6 +1216,43 @@ async def suma_minutos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: i
                 filas = int((await conn.execute(SUMA_MINUTO_SQL, activo, hora)).split()[-1])
                 await conn.execute(MARCA_MINUTO_SQL, activo, hora, filas)
             hechas.append((activo, hora, time.perf_counter() - t))
+    return hechas
+
+
+async def suma_ordenes(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: int,
+                       ahora: datetime | None = None) -> list[tuple[str, datetime, float, int]]:
+    """T41 PR-1: primero marca perdidas (y lo dice) las horas que caducaron en la cinta sin sumarse; despues suma en
+    orderflow_orden hasta `tope` horas (activo, hora) sin marca, la mas reciente primero, cada una en su transaccion:
+    DELETE + INSERT...SELECT desde la cinta agrupada por milisegundo y la marca (idempotente). Devuelve
+    (activo, hora, segundos, filas); `ahora`, como en suma_horas."""
+    s = get_settings()
+    hechas: list[tuple[str, datetime, float, int]] = []
+    async with pool.acquire() as conn:
+        async with fenced_transaction(conn, own):
+            await conn.execute(ORDEN_CERROJO)
+            perdidas = await conn.fetch(PERDIDAS_ORDEN_SQL, ahora, list(ACTIVOS), s.ORDERFLOW_ORDER_RETENTION_DAYS)
+        por_activo: dict[str, list[datetime]] = defaultdict(list)
+        for fila in perdidas:
+            por_activo[fila["symbol"]].append(fila["ts"])
+        for activo, horas in sorted(por_activo.items()):
+            LOGGER.warning("orderflow_orden_perdida symbol=%s hora=%s hasta=%s n=%d", activo,
+                           min(horas).isoformat(), max(horas).isoformat(), len(horas))
+        pendientes = await conn.fetch(PENDIENTES_ORDEN_SQL, ahora, list(ACTIVOS), s.ORDERFLOW_ORDER_RETENTION_DAYS,
+                                      HORA_MARGEN, tope)
+        for fila in pendientes:
+            activo, hora = fila["symbol"], fila["ts"]
+            await _particion_hora(conn, own, hora.astimezone(UTC).date(), "orderflow_orden")
+            t = time.perf_counter()
+            async with fenced_transaction(conn, own):
+                await conn.execute(ORDEN_CERROJO)
+                await conn.execute(ORDEN_TIMEOUT)
+                await conn.execute("DELETE FROM orderflow_orden WHERE symbol=$1 AND ts >= $2 "
+                                   "AND ts < $2 + interval '1 hour'", activo, hora)
+                filas = int((await conn.execute(
+                    SUMA_ORDEN_SQL, activo, hora, list(VENUES_CELDA), [tipo_venue(v) for v in VENUES_CELDA],
+                    [SUELOS_ORDEN[(activo, tipo_venue(v))] for v in VENUES_CELDA])).split()[-1])
+                await conn.execute(MARCA_ORDEN_SQL, activo, hora, filas)
+            hechas.append((activo, hora, time.perf_counter() - t, filas))
     return hechas
 
 
