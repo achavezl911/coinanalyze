@@ -104,7 +104,12 @@ async def apply_temporal_retention(
             LOGGER.warning("temporal_retention_tope table=%s corte=%s tope=%s", table, corte.isoformat(),
                            tope.isoformat())
             corte = tope
-        await conn.execute("SELECT ensure_temporal_partitions()")
+        # T34 R1: hoy y los 2 siguientes, nunca un dia pasado. Con el defecto (days_before=1) cada poda recreaba vacia
+        # la de ayer que la retencion corta (spot_trades_realtime, 2 h) acababa de tirar: CREATE ... PARTITION OF pide
+        # ACCESS EXCLUSIVE sobre una madre que se escribe sin parar y saltaba el lock_timeout (140, 12-10/12-11). Nadie
+        # escribe en un dia pasado que falte: el arranque (app/db.py) sigue con el defecto y el relleno de orderflow
+        # crea los suyos (_particion_hora).
+        await conn.execute("SELECT ensure_temporal_partitions(now(), 0, 2)")
         tiradas = await conn.fetchval("SELECT drop_expired_temporal_partitions($1, $2)", table, corte)
     borradas = 0
     t0 = time.monotonic()

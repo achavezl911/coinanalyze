@@ -922,7 +922,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_assets` — la escriben 1: `app/db.py:265`
 - `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:713`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
-- `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:192`, `app/opciones_oi.py:61`
+- `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`
 - `orderflow_celda` — la escriben 2: `app/orderflow.py:670`, `app/orderflow.py:673`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1116`, `app/orderflow.py:126`
