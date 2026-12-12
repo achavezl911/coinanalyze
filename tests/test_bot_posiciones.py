@@ -40,6 +40,30 @@ def test_publica_la_lista_con_tp_y_sl_y_nada_mas():
         assert prohibido not in texto, prohibido
 
 
+# T41-R1 C6 (revision externa 2026-12-12): una list ausente o null, o una posicion sin size numerico, es una lectura
+# FALLIDA (ValueError: el bot sigue con la ultima buena, servicio.tic_bybit), no «sin posiciones» con la edad fresca.
+SIN_SIZE = {k: v for k, v in CORTO.items() if k != "size"}
+
+
+@pytest.mark.parametrize("d", [
+    {"retCode": 0, "result": {}},
+    {"retCode": 0, "result": {"list": None}},
+    {"retCode": 0, "result": {"list": [CON_TP_SL, SIN_SIZE]}},
+    {"retCode": 0, "result": {"list": [CON_TP_SL, CORTO | {"size": "abc"}]}},
+    {"retCode": 0, "result": {"list": [CORTO | {"size": None}]}},
+    {"retCode": 0, "result": {"list": [CORTO | {"size": "NaN"}]}},
+], ids=["sin_list", "list_null", "sin_size", "size_texto", "size_null", "size_nan"])
+def test_r1_c6_lectura_fallida(d):
+    with pytest.raises(ValueError):
+        bb.posiciones(d)
+
+
+def test_r1_c6_la_lista_vacia_presente_es_sin_posiciones():
+    assert bb.posiciones({"retCode": 0, "result": {"list": []}}) == []
+    assert [p["clave"] for p in bb.posiciones({"retCode": 0, "result": {"list": [CORTO | {"size": "0"}, CON_TP_SL]}})] \
+        == [f"{CON_TP_SL['symbol']}:{CON_TP_SL['side']}"]
+
+
 def test_sin_clave_y_sin_lectura():
     assert sv.posiciones_publicas([{"symbol": "X"}], "t", False) == {"leida": None, "lista": [], "motivo": "sin clave de Bybit"}
     assert sv.posiciones_publicas(None, None, True) == {"leida": None, "lista": []}

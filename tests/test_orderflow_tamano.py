@@ -368,10 +368,10 @@ async def test_r1_c1_lunes_con_u_que_baja_la_orden_de_70k_queda_guardada(conn, c
     with caplog.at_level(logging.WARNING, logger=of.LOGGER.name):
         umbrales = await of.recalcula_umbrales(pool, None, ahora=ahora)
     assert ("BTC", "perp", "grande", "nuevo", 36, 7) in umbrales
-    assert f"orderflow_orden_resuma symbol=BTC desde={LUNES2.isoformat()} horas=1" in caplog.text
     assert [(s, h) for s, h, _, _ in await of.suma_ordenes(pool, None, 150, ahora=ahora)] == [("BTC", LUNES2)]
     filas = [(r["ts"], r["usd"], r["suelo_usd"]) for r in await conn.fetch("SELECT * FROM orderflow_orden")]
     assert filas == [(LUNES2 + timedelta(minutes=30), D(70_000), D(65536))]
+    assert f"orderflow_orden_resuma symbol=BTC desde={LUNES2.isoformat()} horas=1" in caplog.text
     # sin cambio de suelo (la semana ya hecha) no se tocan las marcas
     caplog.clear()
     with caplog.at_level(logging.WARNING, logger=of.LOGGER.name):
