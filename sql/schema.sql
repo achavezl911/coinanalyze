@@ -3208,6 +3208,23 @@ CREATE TABLE IF NOT EXISTS orderflow_orden_hecha (
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS orderflow_orden_hecha_ts_idx ON orderflow_orden_hecha (ts)$ddl$);
 -- <<< T41
 
+-- T41PR4 >>>
+-- T41 PR-4 · el ratio de POSICIONES de las cuentas grandes de Binance USDT-M (topLongShortPositionRatio, period=5m;
+-- app/ratio_posiciones.py). La fuente solo conserva 30 dias (P22). ts = el timestamp de la fuente, en frontera de 5 min
+-- (UTC); symbol como en long_short_ratio; pct_largo/pct_corto en 0-100 (la fuente da fracciones); ratio tal cual lo da
+-- la fuente. ~864 filas por dia: sin particiones y sin poda.
+CREATE TABLE IF NOT EXISTS ratio_posiciones_grandes (
+    ts timestamptz NOT NULL CHECK (ts = date_bin(interval '5 minutes', ts, timestamptz '2000-01-01 00:00:00+00')),
+    symbol text NOT NULL REFERENCES symbols(symbol),
+    venue text NOT NULL CHECK (venue IN ('binance_usdm')),
+    pct_largo double precision NOT NULL CHECK (finite_float8(pct_largo) AND pct_largo BETWEEN 0 AND 100),
+    pct_corto double precision NOT NULL CHECK (finite_float8(pct_corto) AND pct_corto BETWEEN 0 AND 100),
+    ratio double precision NOT NULL CHECK (finite_float8(ratio) AND ratio >= 0),
+    recibido timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (symbol, venue, ts)
+);
+-- <<< T41PR4
+
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),
     days_before integer DEFAULT 1,

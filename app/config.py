@@ -152,6 +152,8 @@ class Settings(BaseSettings):
     # T34 · el OI de opciones de Deribit por vencimiento y strike, una foto por hora (app/opciones_oi.py).
     OPCIONES_OI_ENABLED: bool = True
     OPCIONES_OI_RETENTION_DAYS: int = Field(default=400, ge=30, le=3650)
+    # T41 PR-4 · el ratio de posiciones de las cuentas grandes de Binance, cada 15 min (app/ratio_posiciones.py).
+    RATIO_POSICIONES_ENABLED: bool = True
     # Opcional: las series oficiales y el calendario funcionan sin credenciales.
     # CoinGlass solo añade la pata de flujos ETF cuando el operador configura su clave.
     COINGLASS_API_KEY: str = ""

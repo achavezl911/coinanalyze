@@ -1,0 +1,113 @@
+{
+ "BTCUSDT": [
+  {
+   "symbol": "BTCUSDT",
+   "longAccount": "0.6899",
+   "longShortRatio": "2.2243",
+   "shortAccount": "0.3101",
+   "timestamp": 1794498900000
+  },
+  {
+   "symbol": "BTCUSDT",
+   "longAccount": "0.6892",
+   "longShortRatio": "2.2178",
+   "shortAccount": "0.3108",
+   "timestamp": 1794499200000
+  },
+  {
+   "symbol": "BTCUSDT",
+   "longAccount": "0.6873",
+   "longShortRatio": "2.1981",
+   "shortAccount": "0.3127",
+   "timestamp": 1794499500000
+  },
+  {
+   "symbol": "BTCUSDT",
+   "longAccount": "0.6851",
+   "longShortRatio": "2.1757",
+   "shortAccount": "0.3149",
+   "timestamp": 1794499800000
+  },
+  {
+   "symbol": "BTCUSDT",
+   "longAccount": "0.6891",
+   "longShortRatio": "2.2163",
+   "shortAccount": "0.3109",
+   "timestamp": 1794500100000
+  },
+  {
+   "symbol": "BTCUSDT",
+   "longAccount": "0.6892",
+   "longShortRatio": "2.2175",
+   "shortAccount": "0.3108",
+   "timestamp": 1794500400000
+  },
+  {
+   "symbol": "BTCUSDT",
+   "longAccount": "0.6893",
+   "longShortRatio": "2.2188",
+   "shortAccount": "0.3107",
+   "timestamp": 1794500700000
+  }
+ ],
+ "ETHUSDT": [
+  {
+   "symbol": "ETHUSDT",
+   "longAccount": "0.6431",
+   "longShortRatio": "1.8019",
+   "shortAccount": "0.3569",
+   "timestamp": 1797089400000
+  },
+  {
+   "symbol": "ETHUSDT",
+   "longAccount": "0.6430",
+   "longShortRatio": "1.8009",
+   "shortAccount": "0.3570",
+   "timestamp": 1797089700000
+  },
+  {
+   "symbol": "ETHUSDT",
+   "longAccount": "0.6428",
+   "longShortRatio": "1.7994",
+   "shortAccount": "0.3572",
+   "timestamp": 1797090000000
+  },
+  {
+   "symbol": "ETHUSDT",
+   "longAccount": "0.6431",
+   "longShortRatio": "1.8020",
+   "shortAccount": "0.3569",
+   "timestamp": 1797090300000
+  }
+ ],
+ "SOLUSDT": [
+  {
+   "symbol": "SOLUSDT",
+   "longAccount": "0.6025",
+   "longShortRatio": "1.5155",
+   "shortAccount": "0.3975",
+   "timestamp": 1797089400000
+  },
+  {
+   "symbol": "SOLUSDT",
+   "longAccount": "0.6024",
+   "longShortRatio": "1.5154",
+   "shortAccount": "0.3976",
+   "timestamp": 1797089700000
+  },
+  {
+   "symbol": "SOLUSDT",
+   "longAccount": "0.6023",
+   "longShortRatio": "1.5147",
+   "shortAccount": "0.3977",
+   "timestamp": 1797090000000
+  },
+  {
+   "symbol": "SOLUSDT",
+   "longAccount": "0.6019",
+   "longShortRatio": "1.5116",
+   "shortAccount": "0.3981",
+   "timestamp": 1797090300000
+  }
+ ]
+}
