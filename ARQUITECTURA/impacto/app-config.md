@@ -51,6 +51,9 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
+- `orderflow_tamano` — la escribe `app.orderflow.suma_tamanos`
+- `orderflow_tamano_hecha` — la escribe `app.orderflow.suma_tamanos`
+- `orderflow_umbral` — la escribe `app.orderflow.recalcula_umbrales`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 

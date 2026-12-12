@@ -68,7 +68,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 69 tablas del esquema |
+| | de 72 tablas del esquema |
 |---|---|
 | de SERIE | **45** |
 | de serie que DECLARAN cobertura cuantitativa | **1** |
@@ -177,7 +177,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3578`, 3 columnas.
+`sql/schema.sql:3648`, 3 columnas.
 
 La escriben:
 
@@ -269,7 +269,7 @@ La escriben:
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:793`
-- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:667`
+- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:744`
 - `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:511`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
@@ -927,15 +927,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`
-- `orderflow_celda` — la escriben 2: `app/orderflow.py:735`, `app/orderflow.py:738`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1194`, `app/orderflow.py:126`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1152`, `app/orderflow.py:745`, `app/orderflow.py:813`, `app/orderflow.py:909`
-- `orderflow_grande` — la escriben 1: `app/orderflow.py:1149`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1157`, `app/orderflow.py:133`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1217`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1161`, `app/orderflow.py:186`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1252`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1165`, `app/orderflow.py:247`
+- `orderflow_celda` — la escriben 2: `app/orderflow.py:812`, `app/orderflow.py:815`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:128`, `app/orderflow.py:1295`
+- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1253`, `app/orderflow.py:822`, `app/orderflow.py:890`, `app/orderflow.py:986`
+- `orderflow_grande` — la escriben 1: `app/orderflow.py:1250`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1258`, `app/orderflow.py:135`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1318`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1262`, `app/orderflow.py:188`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1354`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1266`, `app/orderflow.py:249`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1439`, `app/orderflow.py:311`
+- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:315`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1489`, `app/orderflow.py:1492`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:68`
 - `service_ownership` — la escriben 1: `app/db.py:301`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
