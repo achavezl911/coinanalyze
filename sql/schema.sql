@@ -3225,6 +3225,76 @@ CREATE TABLE IF NOT EXISTS ratio_posiciones_grandes (
 );
 -- <<< T41PR4
 
+-- T41PR2 >>>
+-- T41 PR-2 · el histograma DIARIO de tamanos de orden y el umbral semanal de «orden grande» con su vigencia. La cinta
+-- vive 48 h (P22): lo que no se resume antes se pierde. Una orden M es la de PR-1 (venue, activo, lado y milisegundo)
+-- SIN suelo; su escalon k es el medio log2 en el que cae: 2^(k/2) <= usd < 2^((k+1)/2). Lo escribe app/orderflow.py
+-- (suma_tamanos) por (activo, dia UTC CERRADO): DELETE + INSERT del dia y su marca en una transaccion. perdida = la
+-- cinta ya no tenia el dia entero (se dice en el log una vez, orderflow_tamano_perdido); filas es NULL entonces.
+CREATE TABLE IF NOT EXISTS orderflow_tamano (
+    dia date NOT NULL,
+    venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
+                                         'okx_spot', 'okx_swap', 'coinbase_spot', 'bitget_usdt', 'deribit_perp')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    compra boolean NOT NULL,
+    escalon integer NOT NULL,
+    n bigint NOT NULL CHECK (n >= 1),
+    usd numeric NOT NULL CHECK (usd > 0),
+    PRIMARY KEY (symbol, dia, venue, compra, escalon)
+);
+
+CREATE TABLE IF NOT EXISTS orderflow_tamano_hecha (
+    dia date NOT NULL,
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    hecha timestamptz NOT NULL DEFAULT now(),
+    filas integer CHECK (filas >= 0),
+    perdida boolean NOT NULL DEFAULT false,
+    CHECK (perdida = (filas IS NULL)),
+    PRIMARY KEY (symbol, dia)
+);
+
+-- U(activo, tipo, nivel): el borde del escalon mas ALTO tal que las ordenes M de ese escalon y los de encima suman el
+-- 10 % ('grande') o el 2 % ('muy_grande') del volumen del grupo en los 7 dias completos de la semana anterior. Lo
+-- recalcula app/orderflow.py (recalcula_umbrales) cada lunes 00:00Z; solo se escribe si cambia de escalon: se cierra
+-- el vigente (hasta = ese lunes) y se abre el nuevo. hasta NULL = vigente, uno solo por (symbol, tipo, nivel).
+-- usd = 2^(escalon/2) redondeado al dolar. 'arranque' = la tabla A3 de Fable T41 (6 h de 140: SIN CALIBRAR).
+CREATE TABLE IF NOT EXISTS orderflow_umbral (
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    tipo text NOT NULL CHECK (tipo IN ('perp', 'spot')),
+    nivel text NOT NULL CHECK (nivel IN ('grande', 'muy_grande')),
+    usd numeric NOT NULL CHECK (usd > 0),
+    escalon integer NOT NULL CHECK (usd = round(power(2::float8, escalon / 2.0))::numeric),
+    desde timestamptz NOT NULL,
+    hasta timestamptz CHECK (hasta > desde),
+    origen text NOT NULL CHECK (origen IN ('arranque', 'semanal')),
+    dias integer NOT NULL CHECK (dias >= 0),
+    calibrada boolean NOT NULL,
+    CHECK (calibrada = (dias >= 7)),
+    creada timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (symbol, tipo, nivel, desde)
+);
+SELECT esquema_ddl($ddl$CREATE UNIQUE INDEX IF NOT EXISTS orderflow_umbral_vigente_uq ON orderflow_umbral (symbol, tipo, nivel)
+    WHERE hasta IS NULL$ddl$);
+INSERT INTO orderflow_umbral (symbol, tipo, nivel, usd, escalon, desde, origen, dias, calibrada)
+SELECT a.symbol, a.tipo, a.nivel, round(power(2::float8, a.escalon / 2.0))::numeric, a.escalon,
+       timestamptz '2026-12-11 00:00:00+00', 'arranque', 0, false
+  FROM (VALUES ('BTC', 'perp', 'grande', 41), ('ETH', 'perp', 'grande', 38), ('SOL', 'perp', 'grande', 37),
+               ('BTC', 'spot', 'grande', 34), ('ETH', 'spot', 'grande', 33), ('SOL', 'spot', 'grande', 31),
+               ('BTC', 'perp', 'muy_grande', 46), ('ETH', 'perp', 'muy_grande', 42), ('SOL', 'perp', 'muy_grande', 40),
+               ('BTC', 'spot', 'muy_grande', 39), ('ETH', 'spot', 'muy_grande', 38), ('SOL', 'spot', 'muy_grande', 35))
+       AS a(symbol, tipo, nivel, escalon)
+ WHERE NOT EXISTS (SELECT 1 FROM orderflow_umbral u
+                    WHERE u.symbol = a.symbol AND u.tipo = a.tipo AND u.nivel = a.nivel AND u.origen = 'arranque');
+
+-- El umbral vigente en un instante (PR-3): la fila cuya vigencia [desde, hasta) contiene ts; ninguna antes del arranque.
+CREATE OR REPLACE FUNCTION umbral_vigente(p_symbol text, p_tipo text, p_nivel text, p_ts timestamptz DEFAULT now())
+RETURNS SETOF orderflow_umbral
+LANGUAGE sql STABLE AS $$
+    SELECT * FROM orderflow_umbral
+     WHERE symbol = p_symbol AND tipo = p_tipo AND nivel = p_nivel AND desde <= p_ts AND (hasta IS NULL OR p_ts < hasta)
+$$;
+-- <<< T41PR2
+
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),
     days_before integer DEFAULT 1,
