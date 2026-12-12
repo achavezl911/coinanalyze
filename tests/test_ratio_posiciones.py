@@ -359,6 +359,22 @@ async def test_r1_c5_el_borde_del_1_entra_y_el_bucket_descartado_se_reintenta(co
     assert otra.tramos() == [("BTCUSDT", _ms(raro), _ms(raro))] and res["filas"] == 1
 
 
+@pytest.mark.parametrize("rara", [{"longAccount": "NaN"}, {"timestamp": "x"}], ids=["nan", "sin_bucket"])
+async def test_r1_c5_solo_el_reintento(conn, rara):
+    """Lo mismo sin el borde del 1 %: una fila rara (con su bucket, o sin poder leerlo) no da el bucket por perdido."""
+    rp = _rp()
+    desde, hasta = _ventana()
+    for simbolo in rp.SIMBOLOS:
+        await _siembra(conn, simbolo, desde, hasta)
+    raro = hasta - 30 * PASO
+    await conn.execute("DELETE FROM ratio_posiciones_grandes WHERE symbol = 'SOLUSDT_PERP.A' AND ts = $1", raro)
+    res = await _vuelta(conn, _Anota(lambda _p: httpx.Response(200, json=[_fila_buena("SOLUSDT", _ms(raro)) | rara])))
+    assert res["perdidos"] == 0 and res["descartadas"] == 1
+    otra = _Anota(_fuente_completa)
+    res = await _vuelta(conn, otra)
+    assert otra.tramos() == [("SOLUSDT", _ms(raro), _ms(raro))] and res["filas"] == 1
+
+
 async def test_d_el_esquema_rechaza_lo_que_no_es_un_bucket_ni_un_porcentaje(conn):
     malas = [
         ("2026-12-12 15:46:00+00", 60, 40, 1.5),
