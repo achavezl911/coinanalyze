@@ -321,8 +321,6 @@ async def test_d_suma_ordenes_usa_el_suelo_del_umbral(conn) -> None:
                        LUNES2)
     await conn.execute("INSERT INTO orderflow_umbral(symbol,tipo,nivel,usd,escalon,desde,origen,dias,calibrada) "
                        "VALUES ('BTC','perp','grande',262144,36,$1,'semanal',7,true)", LUNES2)
-    suelos = of.suelos_efectivos({("BTC", "perp"): D(262144), ("ETH", "perp"): D(524288)})
-    assert suelos["BTC", "perp"] == 65536 and suelos["ETH", "perp"] == 100_000 and suelos["SOL", "spot"] == 11_000
     hora = LUNES2 + HORA
     await _cinta(conn, [(hora, "binance_usdm", "BTC", D(10), False), (hora, "okx_swap", "ETH", D(10), False),
                         (hora + timedelta(minutes=1), "binance_usdm", "BTC", D(70_000), True),  # >= 65536: entra
@@ -331,6 +329,8 @@ async def test_d_suma_ordenes_usa_el_suelo_del_umbral(conn) -> None:
     await of.suma_ordenes(_Pool(conn), None, 10, ahora=hora + 2 * HORA)
     filas = [(r["symbol"], r["usd"], r["suelo_usd"]) for r in await conn.fetch("SELECT * FROM orderflow_orden")]
     assert filas == [("BTC", D(70_000), D(65536))]
+    suelos = of.suelos_efectivos({("BTC", "perp"): D(262144), ("ETH", "perp"): D(524288)})
+    assert suelos["BTC", "perp"] == 65536 and suelos["ETH", "perp"] == 100_000 and suelos["SOL", "spot"] == 11_000
 
 
 # (e) el U del histograma = el U en Python directamente sobre las ordenes sembradas (sin escalon() ni umbral_de()).
