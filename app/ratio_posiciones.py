@@ -4,14 +4,18 @@ La fuente (publica, sin clave) es GET /futures/data/topLongShortPositionRatio de
 conserva 30 dias: lo que no se guarda se pierde (P22). Cohorte, segun Fable T41 (F5): el 20 % de usuarios con mas
 margen, contando POSICIONES y no cuentas (long_short_ratio, del proveedor, cuenta cuentas de todos).
 
-Medido contra la fuente el 2026-12-12 desde 143 (MEDIDO_2026_12_12, abajo):
+Medido contra la fuente el 2026-12-12 desde 143 (10 llamadas con curl; la respuesta recortada, en
+tests/fixtures/binance_top_posiciones_20261212.json):
 - Campos: symbol, longAccount, shortAccount, longShortRatio (los tres en texto) y timestamp (ms). longAccount y
   shortAccount son FRACCIONES (0.6039 + 0.3961 = 1) aunque se llamen «Account»; pct_largo = longAccount x 100.
   longShortRatio = longAccount / shortAccount (1.5247 contra 0.6039/0.3961 = 1.52462).
 - startTime y endTime son inclusivos (30 min pedidos = 7 filas). Sin endTime, startTime no acota: da las ultimas.
 - Historia: startTime 31 dias atras -> 400 «parameter 'startTime' is invalid»; 30 dias menos 10 min -> 200 con datos.
   La ventana de 29 dias (DIAS) cabe con un dia de margen.
-- Retraso: ver RETRASO_MEDIDO. De ahi el offset de la vuelta (OFFSET_S).
+- Retraso: la fila de timestamp T es la foto en T, no un bucket que cierra en T+5. La de 15:45Z ya estaba a las
+  15:49:19Z; la de 15:55Z no estaba a las 15:56:30Z (+1:30) y si a las 15:58:00Z (+3:00). Sale entre 1,5 y 3 min
+  despues de T. La vuelta pide hasta borde(ahora) - 5 min: con OFFSET_S = 120 corre en los minutos 2/17/32/47, y el
+  ultimo bucket que pide (el :55 a las :02) lleva fuera >= 4 min.
 
 Cada vuelta (CADENCIA_S, fuera del minuto 5 de la foto de opciones) calcula por activo los buckets de 5 min que FALTAN
 en los ultimos DIAS dias y pide solo esos tramos, en paginas de <= PAGINA buckets. En regimen es una llamada por activo;
@@ -50,7 +54,7 @@ MAX_LLAMADAS = 60
 PAUSA_S = 0.3
 TIMEOUT_S = 20.0
 CADENCIA_S = 900
-OFFSET_S = 120  # PENDIENTE de RETRASO_MEDIDO
+OFFSET_S = 120  # minutos 2/17/32/47: la fuente publica T entre 1,5 y 3 min despues (docstring)
 SUMA_TOL = 0.5  # pct_largo + pct_corto = 100 +- 0,5
 RATIO_TOL = 0.01  # ratio = pct_largo / pct_corto +- 1 %
 # Un bucket que la fuente no da y es mas viejo que esto ya no llegara: se cuenta como perdido y no se pide mas.

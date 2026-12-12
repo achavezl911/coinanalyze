@@ -42,7 +42,7 @@ directorio existe para no repetir.
 - rutas con al menos un campo derivado: **84**
 - rutas sin ningun campo derivado (PENDIENTE, con motivo en su ficha): **10**
 - funciones alcanzables desde alguna ruta: **468**
-- tablas del catalogo `sql/schema.sql`: **68**
+- tablas del catalogo `sql/schema.sql`: **69**
 - tablas alcanzadas desde alguna ruta: **36**
 
 ## Regenerar
