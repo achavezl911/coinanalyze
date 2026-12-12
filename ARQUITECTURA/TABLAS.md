@@ -68,17 +68,17 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 68 tablas del esquema |
+| | de 69 tablas del esquema |
 |---|---|
-| de SERIE | **44** |
+| de SERIE | **45** |
 | de serie que DECLARAN cobertura cuantitativa | **1** |
-| de serie que NO declaran ninguna | **43** |
+| de serie que NO declaran ninguna | **44** |
 
 | tabla | columnas de cobertura |
 |---|---|
 | `signal_observation` | `evidence_coverage_pct` |
 
-**Las 43 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 44 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -122,6 +122,7 @@ distinguir un periodo vacio de uno no medido:
 - `orderflow_orden`
 - `orderflow_orden_hecha`
 - `predicted_funding_rate`
+- `ratio_posiciones_grandes`
 - `scalp_signal_snapshot`
 - `spot_trades_agg`
 - `spot_trades_realtime`
@@ -176,7 +177,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3561`, 3 columnas.
+`sql/schema.sql:3578`, 3 columnas.
 
 La escriben:
 
@@ -935,6 +936,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1161`, `app/orderflow.py:186`
 - `orderflow_orden` — la escriben 1: `app/orderflow.py:1252`
 - `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1165`, `app/orderflow.py:247`
+- `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:68`
 - `service_ownership` — la escriben 1: `app/db.py:301`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`

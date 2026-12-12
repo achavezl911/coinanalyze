@@ -12,7 +12,7 @@ from typing import Any
 
 import asyncpg
 
-from app import opciones_oi
+from app import opciones_oi, ratio_posiciones
 from app.coinalyze import (
     CoinalyzeClient,
     PostgresSlidingWindowRateLimiter,
@@ -1191,6 +1191,20 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                             cadence_seconds=opciones_oi.CADENCIA_S,
                             offset_seconds=opciones_oi.MINUTO_FOTO * 60,
                             name="opciones_oi",
+                        )
+                    ),
+                )
+            # T41 PR-4 · el ratio de posiciones de las cuentas grandes, cada 15 min fuera del minuto 5. Igual que T34:
+            # fuera de critical_tasks y de pipeline_heartbeat; la vuelta rellena lo que falte de los ultimos 29 dias.
+            if settings.RATIO_POSICIONES_ENABLED:
+                extras += (
+                    asyncio.create_task(
+                        run_aligned_feed(
+                            stop,
+                            lambda: ratio_posiciones.vuelta_segura(pool, settings, ownership=service_lock),
+                            cadence_seconds=ratio_posiciones.CADENCIA_S,
+                            offset_seconds=ratio_posiciones.OFFSET_S,
+                            name="ratio_posiciones",
                         )
                     ),
                 )

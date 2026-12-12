@@ -35,6 +35,8 @@ MAIN_SQL = re.sub(r"-- N1 >>>\n.*?-- <<< N1\n\n", "", MAIN_SQL, flags=re.S).repl
 MAIN_SQL = re.sub(r"-- T34 >>>\n.*?-- <<< T34\n\n", "", MAIN_SQL, flags=re.S).replace("        'opciones_oi',\n", "")
 # Y sin las ordenes grandes (T41 PR-1): igual que N1.
 MAIN_SQL = re.sub(r"-- T41 >>>\n.*?-- <<< T41\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_orden',\n", "")
+# Y sin el ratio de posiciones (T41 PR-4): no particionada, solo su bloque.
+MAIN_SQL = re.sub(r"-- T41PR4 >>>\n.*?-- <<< T41PR4\n\n", "", MAIN_SQL, flags=re.S)
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual

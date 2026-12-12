@@ -91,6 +91,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`, `app.db.heartbeat_shard`
+- `ratio_posiciones_grandes` — la escribe `app.ratio_posiciones.vuelta`
 - `scalp_signal_snapshot` — la escribe `app.scalp_collector.persist_scalp_signals`
 - `signal_observation` — la escribe `app.signal_ledger.persist_signal_observations`
 - `signal_outcome_final_visibility` — la escribe `app.signal_visibility._certify_final_outcomes_once`
@@ -232,7 +233,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 40 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 41 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## fenced_transaction
 
@@ -292,6 +293,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`, `app.db.heartbeat_shard`
+- `ratio_posiciones_grandes` — la escribe `app.ratio_posiciones.vuelta`
 - `scalp_signal_snapshot` — la escribe `app.scalp_collector.persist_scalp_signals`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 - `signal_observation` — la escribe `app.signal_ledger.persist_signal_observations`
@@ -434,7 +436,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 63 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 65 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat
 

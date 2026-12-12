@@ -88,4 +88,5 @@ orderflow_orden	ts	dias:ORDERFLOW_ORDER_RETENTION_DAYS	app/orderflow.py:1163 par
 orderflow_orden_hecha	-	no_juzgada:borrado_legitimo	marcas de hora (y las perdidas, C4) que se re-suman si se quitan, y retencion en app/orderflow.py:1164-1166: encoger es su oficio
 opciones_oi	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:189-190 particionada; la foto de una hora se reescribe (DELETE+INSERT por grupo, :170-173) solo dentro de esa hora: un dia cerrado no cambia
 opciones_oi_foto	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:192 (una fila por hora; el upsert de :60-64 no cambia ts)
+ratio_posiciones_grandes	ts	sin_poda	T41 PR-4: ON CONFLICT DO NOTHING y cero DELETE en app/ratio_posiciones.py (~864 filas/dia, sin particiones)
 orderflow_paso	-	no_juzgada:sin_columna_de_tiempo	3 filas de configuracion (symbol, paso) sin tiempo: sql/schema.sql:2986-2991
