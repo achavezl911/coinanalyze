@@ -26,6 +26,8 @@ PARTITIONED_TEMPORAL_TABLES = frozenset(
         "orderflow_minuto",
         # T34 (fase 2): el OI de opciones por vencimiento y strike, una foto por hora. Igual que orderflow_minuto.
         "opciones_oi",
+        # T41 PR-1 (fase 2): las ordenes grandes reconstruidas desde la cinta. Igual que orderflow_minuto.
+        "orderflow_orden",
         # OF-4a (app/libro.py). Tambien en las dos copias vivas de las funciones de sql/schema.sql.
         "libro_foto",
         # 151-A (app/libro_honda.py). Igual que libro_foto.
