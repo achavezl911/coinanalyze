@@ -37,6 +37,8 @@ MAIN_SQL = re.sub(r"-- T34 >>>\n.*?-- <<< T34\n\n", "", MAIN_SQL, flags=re.S).re
 MAIN_SQL = re.sub(r"-- T41 >>>\n.*?-- <<< T41\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_orden',\n", "")
 # Y sin el ratio de posiciones (T41 PR-4): no particionada, solo su bloque.
 MAIN_SQL = re.sub(r"-- T41PR4 >>>\n.*?-- <<< T41PR4\n\n", "", MAIN_SQL, flags=re.S)
+# Y sin el histograma de tamanos y el umbral (T41 PR-2): no particionadas, solo su bloque.
+MAIN_SQL = re.sub(r"-- T41PR2 >>>\n.*?-- <<< T41PR2\n\n", "", MAIN_SQL, flags=re.S)
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual

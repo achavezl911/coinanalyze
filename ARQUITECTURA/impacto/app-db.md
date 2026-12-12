@@ -90,6 +90,9 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
+- `orderflow_tamano` — la escribe `app.orderflow.suma_tamanos`
+- `orderflow_tamano_hecha` — la escribe `app.orderflow.suma_tamanos`
+- `orderflow_umbral` — la escribe `app.orderflow.recalcula_umbrales`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`, `app.db.heartbeat_shard`
 - `ratio_posiciones_grandes` — la escribe `app.ratio_posiciones.vuelta`
 - `scalp_signal_snapshot` — la escribe `app.scalp_collector.persist_scalp_signals`
@@ -233,7 +236,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 41 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 43 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## fenced_transaction
 
@@ -292,6 +295,9 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
+- `orderflow_tamano` — la escribe `app.orderflow.suma_tamanos`
+- `orderflow_tamano_hecha` — la escribe `app.orderflow.suma_tamanos`
+- `orderflow_umbral` — la escribe `app.orderflow.recalcula_umbrales`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`, `app.db.heartbeat_shard`
 - `ratio_posiciones_grandes` — la escribe `app.ratio_posiciones.vuelta`
 - `scalp_signal_snapshot` — la escribe `app.scalp_collector.persist_scalp_signals`
@@ -436,7 +442,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 65 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 67 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat
 
