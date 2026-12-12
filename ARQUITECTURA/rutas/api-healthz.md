@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4207` (cuerpo hasta la 4278) · decorador en la linea 4206.
+Handler `health` · `app/api.py:4239` (cuerpo hasta la 4310) · decorador en la linea 4238.
 
 ## Parametros de entrada
 
@@ -16,14 +16,14 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:4261 |
-| `governed_services` | literal en app/api.py:4264 |
-| `informative_services` | literal en app/api.py:4265 |
-| `missing_services` | literal en app/api.py:4262 |
-| `missing_symbols` | literal en app/api.py:4263 |
-| `services` | literal en app/api.py:4276 |
-| `status` | literal en app/api.py:4256 |
-| `symbols` | literal en app/api.py:4277 |
+| `database` | literal en app/api.py:4293 |
+| `governed_services` | literal en app/api.py:4296 |
+| `informative_services` | literal en app/api.py:4297 |
+| `missing_services` | literal en app/api.py:4294 |
+| `missing_symbols` | literal en app/api.py:4295 |
+| `services` | literal en app/api.py:4308 |
+| `status` | literal en app/api.py:4288 |
+| `symbols` | literal en app/api.py:4309 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -61,7 +61,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.latido_vigia` — `app/api.py:4192`
+- `app.api.latido_vigia` — `app/api.py:4224`
 - `app.api.records` — `app/api.py:273`
 - `app.db.db_identity` — `app/db.py:82`
 - `app.db.heartbeat` — `app/db.py:427`
