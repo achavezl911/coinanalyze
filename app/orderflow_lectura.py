@@ -15,7 +15,7 @@ from typing import Any
 
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
-from app.orderflow import ACTIVOS, MERCADOS, carga_config
+from app.orderflow import ACTIVOS, MERCADOS, VENUES_SPOT, carga_config
 
 MARCOS = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)  # date_bin: las velas empiezan en minutos UTC multiplos del marco
@@ -1145,3 +1145,289 @@ async def ordenes(conn: Any, *, symbol: str, venues: str | None, min_usd: str | 
             "ordenes": [{"ts": iso(f["ms"]), "venue": f["venue"], "agresor": "compra" if f["compra"] else "venta",
                          "operaciones": f["n"], "base": texto(f["base"]), "usd": texto(f["usd"]),
                          "precio_min": texto(f["pmin"]), "precio_max": texto(f["pmax"])} for f in filas[:limit]]}
+
+
+# T41 PR-3a (fase 2) · LAS LECTURAS DE «ORDEN GRANDE» para la pantalla (Fable T41, C). Una orden grande es una orden M
+# (DEFINICION_ORDEN) con usd >= U(activo, tipo, nivel) de orderflow_umbral (PR-2), el vigente en el momento de la orden
+# (umbral_vigente). Cada dato lleva su EDAD y un ESTADO (revision-fase2-modelos.md:121-128): HECHO, CALIBRADA,
+# SIN CALIBRAR o FALTA DATO. Solo leen.
+HECHO, CALIBRADA, SIN_CALIBRAR, FALTA_DATO = "HECHO", "CALIBRADA", "SIN CALIBRAR", "FALTA DATO"
+TIPOS = ("perp", "spot")
+NIVELES_U = ("grande", "muy_grande")
+LADOS = (("compra", True), ("venta", False))
+VENUES_SPOT_CANON = tuple(v for v in MERCADOS if v in VENUES_SPOT)
+PCT = Decimal("0.0001")
+VENTANAS_AHORA = (5, 15, 60)  # minutos
+TOPE_DIAS_TAMANOS = 30
+TOPE_HORAS_SPOT = 168
+FUENTE_CINTA = ("cinta: orderflow_cinta, que guarda 48 h y queda ~0,2 % por debajo de orderflow_minuto (no recupera los "
+                "huecos que se reparan en los minutos)")
+FUENTE_ORDEN = ("orderflow_orden: las ordenes M de la cinta por encima de su suelo, por hora cerrada; una hora vale si "
+                "tiene marca (no perdida) en orderflow_orden_hecha. Fuente ultima: cinta")
+FUENTE_TAMANO = ("orderflow_tamano: el histograma diario de ordenes M por escalon; un dia vale si tiene marca (no perdida) "
+                 "en orderflow_tamano_hecha. Fuente ultima: cinta")
+REGLA_GRANDE = ("orden grande: orden M con usd >= U(activo, tipo, 'grande'); muy grande: usd >= U(activo, tipo, "
+                "'muy_grande'). U es el usd de la fila de orderflow_umbral vigente en el momento de la orden "
+                "(umbral_vigente); spot = " + ", ".join(VENUES_SPOT_CANON) + "; perp, los demas venues")
+REGLA_PCT = ("pct_volumen: USD de las ordenes del lado / USD de TODA la cinta del mismo tipo en la ventana (los dos "
+             "lados) x 100, a 4 decimales; null si la ventana no tiene volumen")
+REGLA_ESCALON = ("escalon k: 2^(k/2) <= usd < 2^((k+1)/2); borde_usd = 2^(k/2) a 2 decimales (el U de orderflow_umbral "
+                 "lo redondea al dolar). pct_volumen: USD del escalon / USD de su venue y lado x 100, a 4 decimales")
+UMBRALES_SQL = """
+SELECT u.* FROM unnest($2::text[]) AS t(tipo), unnest($3::text[]) AS n(nivel),
+       LATERAL umbral_vigente($1, t.tipo, n.nivel, $4) u
+"""
+UMBRALES_RANGO_SQL = """
+SELECT * FROM orderflow_umbral
+ WHERE symbol = $1 AND tipo = ANY($2::text[]) AND nivel = 'grande' AND desde < $4 AND (hasta IS NULL OR hasta > $3)
+ ORDER BY tipo, desde
+"""
+# La ventana de m minutos son las ordenes con milisegundo en (hasta - m, hasta], como `ordenes`. La cinta se lee desde
+# el borde de 60 min ENTERO (ts >= hasta - 60 min) para que el milisegundo del borde salga completo y el WHERE de fuera
+# lo deje fuera; hasta es un milisegundo entero y su orden acaba antes de hasta + 1 ms.
+AHORA_SQL = f"""
+WITH o AS (
+SELECT date_trunc('milliseconds', ts) AS ms, venue = ANY($3::text[]) AS spot, compra, sum(usd) AS usd
+  FROM orderflow_cinta
+ WHERE symbol = $1 AND ts >= $2::timestamptz - interval '{max(VENTANAS_AHORA)} minutes'
+   AND ts < $2::timestamptz + interval '1 millisecond'
+ GROUP BY 1, venue, 3)
+SELECT m.m AS minutos, o.spot, o.compra, sum(o.usd) AS vol,
+       count(*) FILTER (WHERE o.usd >= g.g)::int AS ng, sum(o.usd) FILTER (WHERE o.usd >= g.g) AS ug,
+       count(*) FILTER (WHERE o.usd >= g.mg)::int AS nmg, sum(o.usd) FILTER (WHERE o.usd >= g.mg) AS umg
+  FROM o, unnest($4::int[]) AS m(m),
+       LATERAL (SELECT CASE WHEN o.spot THEN $6::numeric ELSE $5::numeric END AS g,
+                       CASE WHEN o.spot THEN $8::numeric ELSE $7::numeric END AS mg) g
+ WHERE o.ms > $2::timestamptz - make_interval(mins => m.m)
+ GROUP BY 1, 2, 3
+"""
+ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
+ZONA_SQL = f"""
+SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd
+  FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
+ WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
+ GROUP BY 1, 2 ORDER BY 1, 2
+ LIMIT {2 * TOPE_NIVELES + 1}
+"""
+SPOT_SQL = """
+SELECT date_bin(interval '1 hour', o.ts, timestamptz '2000-01-01 00:00:00+00') AS hora, o.venue, o.compra,
+       count(*)::int AS n, sum(o.usd) AS usd
+  FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, 'spot', 'grande', o.ts) u
+ WHERE o.symbol = $1 AND o.tipo = 'spot' AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
+ GROUP BY 1, 2, 3
+"""
+MARCAS_ORDEN_SQL = """
+SELECT min(ts) FILTER (WHERE NOT perdida) AS primera, max(ts) FILTER (WHERE NOT perdida) AS ultima,
+       (SELECT max(d) FROM (SELECT min(desde) AS d FROM orderflow_umbral WHERE symbol = $1 AND nivel = 'grande'
+                             GROUP BY tipo) x) AS umbral_desde
+  FROM orderflow_orden_hecha WHERE symbol = $1
+"""
+HORAS_ORDEN_SQL = """
+SELECT h.ts AS hora, d.perdida
+  FROM generate_series($2::timestamptz, $3::timestamptz - interval '1 hour', interval '1 hour') AS h(ts)
+  LEFT JOIN orderflow_orden_hecha d ON d.symbol = $1 AND d.ts = h.ts
+ ORDER BY 1
+"""
+DIAS_ORDEN_SQL = """
+SELECT count(*)::int FROM (SELECT 1 FROM orderflow_orden_hecha WHERE symbol = $1 AND NOT perdida
+                            GROUP BY date_bin(interval '1 day', ts, timestamptz '2000-01-01 00:00:00+00')
+                           HAVING count(*) = 24) d
+"""
+TAMANOS_SQL = """
+SELECT venue, compra, escalon, sum(n)::bigint AS n, sum(usd) AS usd
+  FROM orderflow_tamano WHERE symbol = $1 AND dia >= $2 AND dia < $3
+ GROUP BY 1, 2, 3
+"""
+DIAS_TAMANO_SQL = """
+SELECT d::date AS dia, h.perdida
+  FROM generate_series($2::date, $3::date - 1, interval '1 day') AS d
+  LEFT JOIN orderflow_tamano_hecha h ON h.symbol = $1 AND h.dia = d::date
+ ORDER BY 1
+"""
+
+
+def _umbral_json(f: Any) -> dict[str, Any]:
+    return {"usd": texto(f["usd"]), "escalon": f["escalon"], "desde": iso(f["desde"]),
+            "hasta": iso(f["hasta"]) if f["hasta"] else None, "origen": f["origen"], "dias": f["dias"],
+            "calibrada": f["calibrada"], "estado": CALIBRADA if f["calibrada"] else SIN_CALIBRAR}
+
+
+def _estado_umbrales(filas: list[Any]) -> str:
+    if not filas:
+        return FALTA_DATO
+    return CALIBRADA if all(f["calibrada"] for f in filas) else SIN_CALIBRAR
+
+
+async def _vigentes(conn: Any, activo: str, momento: datetime) -> dict[tuple[str, str], Any]:
+    filas = await conn.fetch(UMBRALES_SQL, activo, list(TIPOS), list(NIVELES_U), momento)
+    return {(f["tipo"], f["nivel"]): f for f in filas}
+
+
+def _pct(x: Decimal, total: Decimal) -> str | None:
+    return _redondea(x * 100 / total, PCT) if total else None
+
+
+def _edad(ahora: datetime, fin: datetime | None) -> float | None:
+    return None if fin is None else round((ahora - fin).total_seconds(), 3)
+
+
+def _n_usd(n: int, usd: Decimal) -> dict[str, Any]:
+    return {"n": n, "usd": texto(usd)}
+
+
+async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
+    """C1 · la barra «Ahora»: ordenes grandes y muy grandes de 5, 15 y 60 min hasta (ahora - MARGEN_ORDENES)."""
+    activo, ahora = activo_de(symbol), _ahora()
+    b = ahora - MARGEN_ORDENES
+    b = b.replace(microsecond=b.microsecond // 1000 * 1000)
+    u = await _vigentes(conn, activo, b)
+    cortes = [u[t, n]["usd"] if (t, n) in u else None for n in NIVELES_U for t in TIPOS]
+    filas = await conn.fetch(AHORA_SQL, activo, b, list(VENUES_SPOT_CANON), list(VENTANAS_AHORA), *cortes)
+    ultimo = await conn.fetchval(ULTIMO_CINTA_SQL, activo, b)
+    por = {(f["minutos"], "spot" if f["spot"] else "perp", f["compra"]): f for f in filas}
+    ventanas = []
+    for m in VENTANAS_AHORA:
+        bloque: dict[str, Any] = {"minutos": m, "desde": iso(b - timedelta(minutes=m)), "hasta": iso(b)}
+        for t in TIPOS:
+            vol = {lado: por[m, t, c]["vol"] if (m, t, c) in por else Decimal(0) for lado, c in LADOS}
+            total = vol["compra"] + vol["venta"]
+            de_tipo: dict[str, Any] = {"volumen_usd": {**{lado: texto(v) for lado, v in vol.items()},
+                                                       "total": texto(total)}}
+            for nivel, cn, cu in (("grande", "ng", "ug"), ("muy_grande", "nmg", "umg")):
+                if (t, nivel) not in u:
+                    de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "no hay U vigente para este tipo y nivel"}
+                    continue
+                cuenta = {lado: (por[m, t, c][cn], por[m, t, c][cu] or Decimal(0)) if (m, t, c) in por
+                          else (0, Decimal(0)) for lado, c in LADOS}
+                cuenta["total"] = (sum(x[0] for x in cuenta.values()), sum((x[1] for x in cuenta.values()), Decimal(0)))
+                de_tipo[nivel] = {"estado": HECHO, **{lado: {**_n_usd(n, usd), "pct_volumen": _pct(usd, total)}
+                                                      for lado, (n, usd) in cuenta.items()}}
+            bloque[t] = de_tipo
+        ventanas.append(bloque)
+    return {"que": "ordenes grandes de la cinta en las ultimas 5, 15 y 60 min, por tipo y lado",
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_pct": REGLA_PCT, "fuente": FUENTE_CINTA,
+            "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
+            "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
+            "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
+            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(list(u.values()))},
+            "umbrales": {t: {n: _umbral_json(u[t, n]) if (t, n) in u else None for n in NIVELES_U} for t in TIPOS},
+            "ventanas": ventanas}
+
+
+def _huecos(horas: list[Any]) -> list[dict[str, str]]:
+    return [{"hora": iso(f["hora"]), "motivo": "perdida" if f["perdida"] else "sin marca"}
+            for f in horas if f["perdida"] is not False]
+
+
+async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
+                       paso: str | None) -> dict[str, Any]:
+    """C2 · la barra «Zona»: USD y n de ordenes grandes por nivel de precio, compra y venta, con el U de su momento."""
+    activo, ahora = activo_de(symbol), _ahora()
+    a, b = instante(desde, "desde"), instante(hasta, "hasta")
+    ventana(a, b, RANGO_MAXIMO, 60)
+    base = (await pasos(conn))[activo]
+    p = paso_de(paso, base)
+    marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
+    primera, umbral_desde = marcas["primera"], marcas["umbral_desde"]
+    dato_desde = max(primera, umbral_desde) if primera and umbral_desde else None
+    falta = []
+    if dato_desde is None or a < dato_desde:
+        fin = b if dato_desde is None else min(b, dato_desde)
+        falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
+                      "por_que": "antes de la primera hora con marca de orderflow_orden o del primer U: la orden M "
+                                 "no se puede rehacer mas alla de las 48 h de la cinta"})
+    c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
+    huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
+    filas = await conn.fetch(ZONA_SQL, activo, a, b, p)
+    niveles: dict[Decimal, dict[str, Any]] = {}
+    for f in filas:
+        niveles.setdefault(f["n"], {lado: _n_usd(0, Decimal(0)) for lado, _ in LADOS})[
+            "compra" if f["compra"] else "venta"] = _n_usd(f["ops"], f["usd"])
+    if len(niveles) > TOPE_NIVELES or len(filas) > 2 * TOPE_NIVELES:
+        raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
+    usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
+    ultima = marcas["ultima"]
+    return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
+            "symbol": activo, "desde": iso(a), "hasta": iso(b), "paso": texto(p), "paso_base": texto(base),
+            "precio": "precio_medio de la orden (usd / base)",
+            "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": huecos,
+            "ultima_hora": iso(ultima) if ultima else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
+            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
+            "umbrales": [{"tipo": f["tipo"], **_umbral_json(f)} for f in usados], "tope_niveles": TOPE_NIVELES,
+            "niveles": [{"nivel": texto(n), **lados} for n, lados in sorted(niveles.items())]}
+
+
+async def tamanos(conn: Any, *, symbol: str, dias: int) -> dict[str, Any]:
+    """C3 · la matriz de cinta: orderflow_tamano de los ultimos `dias` dias UTC cerrados por (venue, lado, escalon)."""
+    activo, ahora = activo_de(symbol), _ahora()
+    if not 1 <= dias <= TOPE_DIAS_TAMANOS:
+        raise Peticion(f"dias tiene que ir de 1 a {TOPE_DIAS_TAMANOS}")
+    hoy = ahora.date()
+    a = hoy - timedelta(days=dias)
+    marcas = await conn.fetch(DIAS_TAMANO_SQL, activo, a, hoy)
+    sumados = [f["dia"] for f in marcas if f["perdida"] is False]
+    filas = await conn.fetch(TAMANOS_SQL, activo, a, hoy)
+    u = await _vigentes(conn, activo, ahora)
+    vol: dict[tuple[str, bool], Decimal] = {}
+    for f in filas:
+        vol[f["venue"], f["compra"]] = vol.get((f["venue"], f["compra"]), Decimal(0)) + f["usd"]
+    orden = list(MERCADOS)
+    matriz = []
+    for f in sorted(filas, key=lambda f: (orden.index(f["venue"]), not f["compra"], f["escalon"])):
+        t = "spot" if f["venue"] in VENUES_SPOT else "perp"
+        k = f["escalon"]
+        matriz.append({"venue": f["venue"], "tipo": t, "lado": "compra" if f["compra"] else "venta", "escalon": k,
+                       "borde_usd": _redondea(Decimal(2 ** (k / 2)), Decimal("0.01")), "n": f["n"],
+                       "usd": texto(f["usd"]), "pct_volumen": _pct(f["usd"], vol[f["venue"], f["compra"]]),
+                       "umbral": next((n for n in NIVELES_U if (t, n) in u and u[t, n]["escalon"] == k), None)})
+    ultimo = max(sumados, default=None)
+    fin = datetime(ultimo.year, ultimo.month, ultimo.day, tzinfo=UTC) + timedelta(days=1) if ultimo else None
+    return {"que": "la matriz de tamanos de orden M por venue, lado y escalon", "definicion": DEFINICION_ORDEN,
+            "regla": REGLA_ESCALON, "fuente": FUENTE_TAMANO, "symbol": activo, "dias": dias,
+            "desde": a.isoformat(), "hasta": hoy.isoformat(), "dias_sumados": len(sumados),
+            "dias_sin_dato": [{"dia": f["dia"].isoformat(), "motivo": "perdido" if f["perdida"] else "sin marca"}
+                              for f in marcas if f["perdida"] is not False],
+            "ultimo_dia": ultimo.isoformat() if ultimo else None, "edad_s": _edad(ahora, fin),
+            "estado": HECHO,
+            "umbrales": {t: {n: _umbral_json(u[t, n]) if (t, n) in u else None for n in NIVELES_U} for t in TIPOS},
+            "volumen_usd": [{"venue": v, "lado": "compra" if c else "venta", "usd": texto(x)}
+                            for (v, c), x in sorted(vol.items(), key=lambda i: (orden.index(i[0][0]), not i[0][1]))],
+            "matriz": matriz}
+
+
+async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
+    """C4 · la tabla spot: n y USD de ordenes >= U spot por hora cerrada y venue spot, compra y venta."""
+    activo, ahora = activo_de(symbol), _ahora()
+    if not 1 <= horas <= TOPE_HORAS_SPOT:
+        raise Peticion(f"horas tiene que ir de 1 a {TOPE_HORAS_SPOT}")
+    b = ahora.replace(minute=0, second=0, microsecond=0)
+    a = b - horas * HORA
+    marcas = await conn.fetch(HORAS_ORDEN_SQL, activo, a, b)
+    filas = await conn.fetch(SPOT_SQL, activo, a, b)
+    por = {(f["hora"], f["venue"], f["compra"]): f for f in filas}
+    usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], a, b)
+    n_dias = await conn.fetchval(DIAS_ORDEN_SQL, activo)
+    tabla = []
+    for m in marcas:
+        if m["perdida"] is not False:
+            continue
+        h = m["hora"]
+        tabla.append({"hora": iso(h), "venues": [
+            {"venue": v, **{lado: _n_usd(por[h, v, c]["n"], por[h, v, c]["usd"]) if (h, v, c) in por
+                            else _n_usd(0, Decimal(0)) for lado, c in LADOS}} for v in VENUES_SPOT_CANON]})
+    ultima = max((m["hora"] for m in marcas if m["perdida"] is False), default=None)
+    return {"que": "ordenes grandes de spot por hora cerrada y venue, compra y venta", "definicion": DEFINICION_ORDEN,
+            "regla": REGLA_GRANDE + ". Una hora sale solo si tiene marca: sin marca va en horas_sin_dato y no se "
+                     "rellena con ceros; un 0 en una hora con marca es que la cinta de ese venue no tuvo ninguna "
+                     "(un venue caido tambien da 0: eso lo dice /api/orderflow/cobertura)",
+            "fuente": FUENTE_ORDEN, "symbol": activo, "horas": horas, "desde": iso(a), "hasta": iso(b),
+            "venues": list(VENUES_SPOT_CANON), "horas_sin_dato": _huecos(marcas),
+            "ultima_hora": iso(ultima) if ultima else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
+            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
+            "umbrales": [_umbral_json(f) for f in usados],
+            "etiqueta_fuerte": {"estado": SIN_CALIBRAR, "n_dias": n_dias,
+                                "por_que": "«fuerte» no tiene calibracion (Fable T41 C: NO MEDIDO, INFERIDO inestable); "
+                                           "se ensenan n, dias y U, sin color. n_dias = dias UTC con sus 24 horas "
+                                           "con marca en orderflow_orden_hecha"},
+            "filas": tabla}

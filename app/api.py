@@ -4090,6 +4090,38 @@ async def orderflow_ordenes(
     )
 
 
+# T41 PR-3a · las lecturas de «orden grande» (barra Ahora y Zona, matriz de tamanos, tabla spot), cada una con su edad
+# y su estado. Solo se anaden rutas; la logica, en app/orderflow_lectura.py, y aqui, como en OF-1, se rechaza lo
+# desconocido. dias y horas se validan alli: el 422 dice el tope.
+@app.get("/api/orderflow/grandes-ahora")
+async def orderflow_grandes_ahora(request: Request, symbol: str) -> dict[str, Any]:
+    return await _orderflow(request, ("symbol",), orderflow_lectura.grandes_ahora, symbol=symbol)
+
+
+@app.get("/api/orderflow/grandes-zona")
+async def orderflow_grandes_zona(
+    request: Request,
+    symbol: str,
+    desde: str | None = None,
+    hasta: str | None = None,
+    paso: str | None = None,
+) -> dict[str, Any]:
+    return await _orderflow(
+        request, ("symbol", "desde", "hasta", "paso"), orderflow_lectura.grandes_zona,
+        symbol=symbol, desde=desde, hasta=hasta, paso=paso,
+    )
+
+
+@app.get("/api/orderflow/tamanos")
+async def orderflow_tamanos(request: Request, symbol: str, dias: int = 7) -> dict[str, Any]:
+    return await _orderflow(request, ("symbol", "dias"), orderflow_lectura.tamanos, symbol=symbol, dias=dias)
+
+
+@app.get("/api/orderflow/grandes-spot")
+async def orderflow_grandes_spot(request: Request, symbol: str, horas: int = 24) -> dict[str, Any]:
+    return await _orderflow(request, ("symbol", "horas"), orderflow_lectura.grandes_spot, symbol=symbol, horas=horas)
+
+
 # OF-4a · EL DATO DEL LIBRO (campana 144): la foto agregada de un rango (el mapa de liquidez) y el libro VIVO por
 # websocket (la escalera). La logica vive en app/libro_lectura.py; aqui, como en OF-1, se rechaza lo desconocido y un
 # parametro imposible es 422 con su motivo.
