@@ -57,7 +57,7 @@ def test_rojo_con_hueco_comun_de_orderflow(tmp_path):
     assert rc == 1 and linea.startswith("ROJO") and "orderflow|collector_outage|3" in linea, linea
 
 
-@pytest.mark.parametrize("extremo", [-600, 1800])
+@pytest.mark.parametrize("extremo", [-600, 300])
 def test_incluye_los_extremos_y_agrupa_por_feed_y_evidencia(tmp_path, extremo):
     filas = [("libro", "queue_full", extremo, "a"), ("libro", "queue_full", extremo, "b"),
              ("libro", "disconnect", extremo, "c"), ("orderflow", "disconnect", extremo, "a")]
@@ -125,3 +125,26 @@ def test_sin_canal(tmp_path, canal):
 def test_sin_despliegue_juzgable(tmp_path, doc, motivo):
     rc, linea = _k128(tmp_path, doc=doc)
     assert rc == 2 and linea.startswith("SIN JUZGAR") and motivo in linea, linea
+
+
+def _corte(minuto):
+    return [("orderflow", "disconnect", minuto * 60 + s, str(v)) for s in (0, 10, 20) for v in range(9)]
+
+
+@pytest.mark.parametrize(("n24", "color", "rc_esperado", "p"), [
+    (0, "ROJO", 1, "0.00"), (12, "AMBAR", 0, "0.12"), (3, "ROJO", 1, "0.03"),
+])
+def test_agrupamiento_segun_base(tmp_path, n24, color, rc_esperado, p):
+    base = [fila for i in range(n24) for fila in _corte(-60 * (i + 1))]
+    rc, linea = _k128(tmp_path, base + _corte(2))
+    assert rc == rc_esperado and linea.startswith(color), linea
+    assert "9 venues" in linea and "27 filas" in linea, linea
+    assert f"base 24 h {n24} (p={p})" in linea, linea
+    if color == "AMBAR":
+        assert "agrupamiento no atribuible" in linea
+
+
+def test_agrupamiento_tardio_es_fondo(tmp_path):
+    rc, linea = _k128(tmp_path, _corte(-60) + _corte(12))
+    assert rc == 0 and linea.startswith("VERDE") and "27 de fondo" in linea, linea
+    assert "agrupamientos 24 h: orderflow=1, libro=0" in linea, linea
