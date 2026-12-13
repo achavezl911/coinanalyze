@@ -284,6 +284,10 @@ async def test_b_zona_por_tipo_y_lado(conn) -> None:
         (LUNES, "okx_spot", 180_000, False, "90010"),
     ])
     d = await lec.grandes_zona(conn, symbol="BTC", desde=lec.iso(LUNES), hasta=lec.iso(LUNES + HORA), paso="10")
+    assert d["que"] == "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado"
+    regla = d["regla_desglose"]
+    assert all(v in regla for v in SPOT)
+    assert all(texto in regla for texto in ("compra", "venta", "nivel", "venue", "perp + spot", "total"))
     mixto, solo_spot = d["niveles"]
     assert (mixto["nivel"], solo_spot["nivel"]) == ("90000", "90010")
     assert mixto["perp"] == {"compra": {"n": 1, "usd": "2000000"}, "venta": {"n": 1, "usd": "3000000"}}

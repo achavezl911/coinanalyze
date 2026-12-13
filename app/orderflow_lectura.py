@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from typing import Any
@@ -932,8 +933,9 @@ SERIES_5M = (
 COMO_CUBO = {"ultimo": "el valor de un cubo es el CIERRE de su ultimo punto de 5 min",
              "suma": "el valor de un cubo es la SUMA de sus puntos de 5 min"}
 REGLA_CUBO = (
-    "Los puntos de Coinalyze son de 5 min: con velas de 1 min un cubo de 5 min abarca 5 velas (se pinta como ESCALON) y "
-    "con velas mayores hay un cubo por vela. Estado de cada cubo: completo (todos sus puntos), en_curso (los que faltan "
+    "Los puntos de Coinalyze son de 5 min. Con velas de 1 min el cubo dura 5 min y con velas de 3 min dura 15 min. "
+    "En ambos casos abarca 5 velas y se pinta como ESCALON. A partir de 5 min hay un cubo por vela. "
+    "Estado de cada cubo: completo (todos sus puntos), en_curso (los que faltan "
     "aun no tocan: su intervalo acabo hace menos de 15 min), incompleto (falta alguno que ya tocaba), pendiente (ninguno, "
     "y aun no tocaba) y hueco (ninguno, y ya tocaba). Un hueco no vale cero: su valor es null."
 )
@@ -1065,7 +1067,7 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     n_velas = (b - a) // timedelta(minutes=minutos)
     if n_velas > TOPE_VELAS:
         raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
-    cubo = max(CADENCIA, timedelta(minutes=minutos))
+    cubo = timedelta(minutes=math.lcm(CADENCIA // timedelta(minutes=1), minutos))
     primero = a - (a - ORIGEN) % cubo  # el cubo que contiene `desde`
     inicios = [primero + cubo * k for k in range((b - primero + cubo - timedelta(microseconds=1)) // cubo)]
     ahora = _ahora()
@@ -1191,6 +1193,9 @@ FUENTE_TAMANO = ("orderflow_tamano: el histograma diario de ordenes M por escalo
 REGLA_GRANDE = ("orden grande: orden M con usd >= U(activo, tipo, 'grande'); muy grande: usd >= U(activo, tipo, "
                 "'muy_grande'). U es el usd de la fila de orderflow_umbral vigente en el momento de la orden "
                 "(umbral_vigente); spot = " + ", ".join(VENUES_SPOT_CANON) + "; perp, los demas venues")
+REGLA_DESGLOSE = ("perp y spot desglosan la compra y la venta de cada nivel. Cada orden cuenta en el tipo de su venue. "
+                  f"Son spot {', '.join(VENUES_SPOT_CANON)} y los demas son perp. "
+                  "En cada lado, perp + spot = el total de ese lado en n y USD.")
 REGLA_PCT = ("pct_volumen: USD de las ordenes del lado / USD de TODA la cinta del mismo tipo en la ventana (los dos "
              "lados) x 100, a 4 decimales; null si la ventana no tiene volumen")
 REGLA_ESCALON = ("escalon k: 2^(k/2) <= usd < 2^((k+1)/2); borde_usd = 2^(k/2) a 2 decimales (el U de orderflow_umbral "
@@ -1383,6 +1388,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
     ultima = marcas["ultima"]
     return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
+            "regla_desglose": REGLA_DESGLOSE,
             "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "paso": texto(p), "paso_base": texto(base),
             "precio": "precio_medio de la orden (usd / base)",

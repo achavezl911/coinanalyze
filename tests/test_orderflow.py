@@ -769,6 +769,31 @@ def _m(minutos: float) -> datetime:
     return B0 + timedelta(minutes=minutos)
 
 
+async def test_indicadores_3m_agrupa_tres_puntos_por_cubo(conn):
+    await conn.executemany(
+        "INSERT INTO open_interest(ts,symbol,interval,oi_open,oi_high,oi_low,oi_close) VALUES ($1,$2,'5min',$3,$3,$3,$3)",
+        [(_m(k), "BTCUSDT_PERP.A", 1000.0 + k) for k in range(0, 45, 5)])
+    d = await lec.indicadores(conn, symbol="BTC", desde=lec.iso(_m(9)), hasta=lec.iso(_m(42)), marco="3m")
+    assert d["cubo_minutos"] == 15 and d["cadencia_minutos"] == 5
+    assert "3 min" in d["regla"] and "15 min" in d["regla"]
+    origen = datetime(2000, 1, 1, tzinfo=UTC)
+    for serie in d["series"].values():
+        inicios = [datetime.fromisoformat(c["ts"]) for c in serie["cubos"]]
+        assert inicios == [_m(0), _m(15), _m(30)]
+        assert all((t - origen) % timedelta(minutes=15) == timedelta(0) for t in inicios)
+    oi = d["series"]["oi_binance"]["cubos"]
+    assert [(c["puntos"], c["valores"]["oi"]) for c in oi] == [(3, "1010"), (3, "1025"), (3, "1040")]
+
+
+@pytest.mark.parametrize(("marco", "minutos"), [
+    ("1m", 5), ("5m", 5), ("15m", 15), ("1h", 60), ("4h", 240), ("1d", 1440)])
+async def test_indicadores_conserva_cubo_por_marco(conn, marco, minutos):
+    desde = B0.replace(hour=0)
+    d = await lec.indicadores(conn, symbol="BTC", desde=lec.iso(desde), hasta=lec.iso(desde + timedelta(days=1)),
+                               marco=marco)
+    assert d["cubo_minutos"] == minutos
+
+
 async def test_los_indicadores_dicen_hueco_pendiente_y_el_cero_certificado(conn, monkeypatch):
     monkeypatch.setattr(lec, "_ahora", lambda: _m(37))
     s = "BTCUSDT_PERP.A"
