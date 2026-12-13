@@ -183,7 +183,7 @@ async def test_postgres_rate_limiter_fences_reservations_after_ownership_takeove
         await limiter_a.acquire(3)
 
         terminated = await control.fetchval(
-            "SELECT pg_terminate_backend($1)", owner_a.connection.get_server_pid()
+            "SELECT pg_terminate_backend($1, 5000)", owner_a.connection.get_server_pid()
         )
         assert terminated is True
         owner_b = await acquire_service_lock(settings, provider)
