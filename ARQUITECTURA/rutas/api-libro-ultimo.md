@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_ultimo` · `app/api.py:4198` (cuerpo hasta la 4211) · decorador en la linea 4197.
+Handler `libro_ultimo` · `app/api.py:4219` (cuerpo hasta la 4232) · decorador en la linea 4218.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `libro_ultimo` · `app/api.py:4198` (cuerpo hasta la 4211) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:4211 |
+| `as_of` | literal en app/api.py:4232 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -82,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:4210` | el propio handler |
+| 422 | — | `app/api.py:4231` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -131,8 +131,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api._utc_iso` | 29 | **0** | 0 | **29** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 29 | **0** | 0 | **29** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 30 | **0** | 0 | **30** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 30 | **0** | 0 | **30** | [impacto](../impacto/app-api.md) |
 | `app.api.libro_ultimo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.libro_lectura._escalera` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.mensaje` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |

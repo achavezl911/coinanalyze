@@ -20,7 +20,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/bot/servicio.py:584` · clave completa `app.bot.servicio.Bot.latido`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -57,7 +57,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/servicio.py:151` · clave completa `app.bot.servicio._sin_nul`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -100,7 +100,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/servicio.py:310` · clave completa `app.bot.servicio.errores_vigentes`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -138,7 +138,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/servicio.py:161` · clave completa `app.bot.servicio.js`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -181,7 +181,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/servicio.py:138` · clave completa `app.bot.servicio.limpia`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -224,7 +224,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/servicio.py:280` · clave completa `app.bot.servicio.posiciones_publicas`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -262,7 +262,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/servicio.py:295` · clave completa `app.bot.servicio.semana_iso`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
