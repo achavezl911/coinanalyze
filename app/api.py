@@ -4293,7 +4293,7 @@ async def health() -> dict[str, Any]:
         await conn.fetchval("SELECT 1")
         await heartbeat(conn, "api")
         heartbeats = await conn.fetch(
-            "SELECT service,updated_at,status,detail,"
+            "SELECT service,updated_at,status,detail,release,"
             "EXTRACT(EPOCH FROM now()-updated_at)::float8 AS lag_seconds "
             "FROM pipeline_heartbeat ORDER BY service"
         )
@@ -4344,6 +4344,7 @@ async def health() -> dict[str, Any]:
         ]
         + [vigia],
         "services": records(heartbeats),
+        "releases": {service: row.get("release") for service, row in by_service.items()},
         "symbols": records(latest),
     }
 

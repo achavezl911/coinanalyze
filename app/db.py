@@ -5,11 +5,18 @@ from collections.abc import AsyncIterator, Iterable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 
 import asyncpg
 
 from app.config import MARKET_SYMBOL_CATALOG, MarketSymbol, Settings
 from app.partitioning import ensure_temporal_partitions
+
+# Un despliegue parcial puede mover current sin reiniciar este proceso.
+RELEASE = next(
+    (p.name for p in Path(__file__).resolve().parents if p.parent.name == "releases"),
+    "desconocido",
+)
 
 INGEST_COMPONENT_MAX_AGES = {"ohlcv_1m": 180.0, "metrics_5m": 420.0}
 
@@ -433,16 +440,18 @@ async def heartbeat(
 ) -> None:
     await pool.execute(
         """
-        INSERT INTO pipeline_heartbeat(service, updated_at, status, detail)
-        VALUES ($1, now(), $2, $3)
+        INSERT INTO pipeline_heartbeat(service, updated_at, status, detail, release)
+        VALUES ($1, now(), $2, $3, $4)
         ON CONFLICT (service) DO UPDATE
           SET updated_at = EXCLUDED.updated_at,
               status = EXCLUDED.status,
-              detail = EXCLUDED.detail
+              detail = EXCLUDED.detail,
+              release = EXCLUDED.release
         """,
         service,
         status,
         detail,
+        RELEASE,
     )
 
 
@@ -514,7 +523,7 @@ async def heartbeat_component(
                 ) AS detail
               FROM observed
             )
-            INSERT INTO pipeline_heartbeat(service,updated_at,status,detail)
+            INSERT INTO pipeline_heartbeat(service,updated_at,status,detail,release)
             SELECT
               $1,
               COALESCE(updated_at,now()),
@@ -524,16 +533,19 @@ async def heartbeat_component(
                 WHEN has_degraded THEN 'degraded'
                 ELSE 'ok'
               END,
-              detail
+              detail,
+              $4
             FROM aggregate
             ON CONFLICT(service) DO UPDATE SET
               updated_at=EXCLUDED.updated_at,
               status=EXCLUDED.status,
-              detail=EXCLUDED.detail
+              detail=EXCLUDED.detail,
+              release=EXCLUDED.release
             """,
             aggregate_service,
             components,
             max_ages,
+            RELEASE,
         )
 
 
@@ -557,7 +569,7 @@ async def heartbeat_shard(
         await heartbeat(conn, instance, status=status, detail=detail)
         await conn.execute(
             """
-            INSERT INTO pipeline_heartbeat(service,updated_at,status,detail)
+            INSERT INTO pipeline_heartbeat(service,updated_at,status,detail,release)
             SELECT $1,
                    COALESCE(MIN(updated_at),now()),
                    CASE
@@ -572,17 +584,20 @@ async def heartbeat_shard(
                        string_agg(service || '=' || COALESCE(detail,''), ';' ORDER BY service),
                        500
                      )
-                   END
+                   END,
+                   $4
             FROM pipeline_heartbeat
             WHERE service LIKE $2
             ON CONFLICT(service) DO UPDATE SET
               updated_at=EXCLUDED.updated_at,
               status=EXCLUDED.status,
-              detail=EXCLUDED.detail
+              detail=EXCLUDED.detail,
+              release=EXCLUDED.release
             """,
             service,
             f"{service}:%/{shard_count}",
             shard_count,
+            RELEASE,
         )
 
 

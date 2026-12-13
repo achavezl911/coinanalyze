@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4277` (cuerpo hasta la 4348) · decorador en la linea 4276.
+Handler `health` · `app/api.py:4277` (cuerpo hasta la 4349) · decorador en la linea 4276.
 
 ## Parametros de entrada
 
@@ -12,7 +12,7 @@ _ninguno_
 
 ## Campos que publica
 
-8 campos derivados. La procedencia dice de donde sale cada uno.
+9 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
@@ -21,9 +21,10 @@ _ninguno_
 | `informative_services` | literal en app/api.py:4335 |
 | `missing_services` | literal en app/api.py:4332 |
 | `missing_symbols` | literal en app/api.py:4333 |
+| `releases` | literal en app/api.py:4347 |
 | `services` | literal en app/api.py:4346 |
 | `status` | literal en app/api.py:4326 |
-| `symbols` | literal en app/api.py:4347 |
+| `symbols` | literal en app/api.py:4348 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -33,20 +34,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3648`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3651`, 3 columnas
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -63,12 +64,12 @@ Llamadas directas del handler:
 
 - `app.api.latido_vigia` — `app/api.py:4262`
 - `app.api.records` — `app/api.py:273`
-- `app.db.db_identity` — `app/db.py:82`
-- `app.db.heartbeat` — `app/db.py:427`
-- `app.db.heartbeat_max_age` — `app/db.py:113`
-- `app.db.required_heartbeat_failures` — `app/db.py:128`
+- `app.db.db_identity` — `app/db.py:89`
+- `app.db.heartbeat` — `app/db.py:434`
+- `app.db.heartbeat_max_age` — `app/db.py:120`
+- `app.db.required_heartbeat_failures` — `app/db.py:135`
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (15)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (17)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
@@ -77,10 +78,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `any`
 - `app.state.pool.acquire`
 - `bool`
+- `by_service.items`
 - `conn.fetch`
 - `conn.fetchval`
 - `float`
 - `max`
+- `row.get`
 - `s.split`
 - `set`
 - `sorted`

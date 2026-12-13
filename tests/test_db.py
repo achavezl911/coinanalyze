@@ -13,6 +13,7 @@ import pytest
 from app.config import MarketSymbol, Settings
 from app.db import (
     INGEST_COMPONENT_MAX_AGES,
+    RELEASE,
     ServiceOwnershipLost,
     acquire_service_lock,
     create_pool,
@@ -298,7 +299,7 @@ async def test_shard_heartbeat_publishes_instance_and_aggregate():
 
     assert conn.calls[0][1][0] == "coinanalyze:heartbeat-shards:ws:3"
     assert conn.calls[1][1][0] == "ws:1/3"
-    assert conn.calls[2][1] == ("ws", "ws:%/3", 3)
+    assert conn.calls[2][1] == ("ws", "ws:%/3", 3, RELEASE)
     assert "COUNT(*) <> $3" in conn.calls[2][0]
 
 
