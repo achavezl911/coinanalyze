@@ -62,6 +62,11 @@ def comprueba():
     if ruta.parent != Path(RELEASES):
         raise ValueError("current fuera de releases")
     actual = ruta.name
+    # Tras volver atrás, un UPDATE antiguo conserva el SHA que dejó el release nuevo.
+    marca = r"^[[:space:]]*release[[:space:]]*=[[:space:]]*EXCLUDED[.]release([[:space:],]|$)"
+    if not int(lee("prod", f"grep -Eic '{marca}' {CURRENT}/app/db.py || test $? = 1")):
+        print(f"NO MEDIDO C={actual[:8]} el release actual no escribe release")
+        return 2
     vivos = {}
     rancios = 0
     for fila in lee("prodsql", SQL).splitlines():
@@ -93,7 +98,7 @@ def comprueba():
         if color == "ROJO":
             estado, rc = "ROJO", 1
         elif estado == "VERDE":
-            estado, rc = "AMBAR", 2
+            estado = "AMBAR:"
     print(f"{estado} C={actual[:8]} al_dia={al_dia} atras_a_proposito={atras} rancios={rancios}", *avisos)
     return rc
 

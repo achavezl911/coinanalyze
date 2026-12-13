@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4277` (cuerpo hasta la 4349) · decorador en la linea 4276.
+Handler `health` · `app/api.py:4277` (cuerpo hasta la 4353) · decorador en la linea 4276.
 
 ## Parametros de entrada
 
@@ -16,15 +16,15 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:4331 |
-| `governed_services` | literal en app/api.py:4334 |
-| `informative_services` | literal en app/api.py:4335 |
-| `missing_services` | literal en app/api.py:4332 |
-| `missing_symbols` | literal en app/api.py:4333 |
-| `releases` | literal en app/api.py:4347 |
-| `services` | literal en app/api.py:4346 |
-| `status` | literal en app/api.py:4326 |
-| `symbols` | literal en app/api.py:4348 |
+| `database` | literal en app/api.py:4335 |
+| `governed_services` | literal en app/api.py:4338 |
+| `informative_services` | literal en app/api.py:4339 |
+| `missing_services` | literal en app/api.py:4336 |
+| `missing_symbols` | literal en app/api.py:4337 |
+| `releases` | literal en app/api.py:4351 |
+| `services` | literal en app/api.py:4350 |
+| `status` | literal en app/api.py:4330 |
+| `symbols` | literal en app/api.py:4352 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -69,21 +69,22 @@ Llamadas directas del handler:
 - `app.db.heartbeat_max_age` — `app/db.py:120`
 - `app.db.required_heartbeat_failures` — `app/db.py:135`
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (17)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (18)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
+- `<llamada dinamica>`
 - `INGEST_COMPONENT_MAX_AGES.items`
 - `INGEST_COMPONENT_MAX_AGES.values`
 - `any`
 - `app.state.pool.acquire`
 - `bool`
-- `by_service.items`
 - `conn.fetch`
 - `conn.fetchval`
 - `float`
 - `max`
-- `row.get`
+- `releases.setdefault`
+- `row.pop`
 - `s.split`
 - `set`
 - `sorted`

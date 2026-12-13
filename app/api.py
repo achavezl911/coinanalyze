@@ -4305,6 +4305,10 @@ async def health() -> dict[str, Any]:
             """
         )
         vigia = await latido_vigia(conn)
+    services = records(heartbeats)
+    releases: dict[str, list[str]] = {}
+    for row in services:
+        releases.setdefault(row.pop("release", None) or "sin_release", []).append(row["service"])
     by_service = {str(row["service"]): row for row in heartbeats}
     # Todo lo que late se vigila; ademas, lo de 'required' tiene que estar.
     thresholds = {
@@ -4343,8 +4347,8 @@ async def health() -> dict[str, Any]:
             for s in informativos
         ]
         + [vigia],
-        "services": records(heartbeats),
-        "releases": {service: row.get("release") for service, row in by_service.items()},
+        "services": services,
+        "releases": releases,
         "symbols": records(latest),
     }
 

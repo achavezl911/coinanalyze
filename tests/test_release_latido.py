@@ -4,9 +4,11 @@ import importlib.util
 import shutil
 import sys
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import asyncpg
+import orjson
 import pytest
 from conftest import _borra, _con_base, _copia
 
@@ -100,6 +102,41 @@ async def test_healthz_publica_release_y_null(base, monkeypatch):
     monkeypatch.setattr(db, "RELEASE", SHA, raising=False)
     await base.execute(VIEJO, "daily")
     salud = await api.health()
-    esperado = {"api": SHA, "daily": None}
-    assert salud["releases"] == esperado
-    assert {r["service"]: r["release"] for r in salud["services"]} == esperado
+    assert salud["releases"] == {SHA: ["api"], "sin_release": ["daily"]}
+    assert all("release" not in row for row in salud["services"])
+
+
+async def test_healthz_14_servicios(monkeypatch):
+    servicios = [
+        "api", "daily", "ingest", "ingest:liquidations_history", "ingest:metrics_5m",
+        "ingest:ohlcv_1m", "libro", "orderflow", "scalp", "scalp:0/1", "ws",
+        "ws-binance:0/1", "ws-bybit:0/1", "ws:0/1",
+    ]
+    otro = "cd" * 20
+    filas = [
+        dict(service=s, updated_at="2026-12-13T12:00:00Z", status="ok", detail=None, lag_seconds=1.0)
+        for s in servicios
+    ]
+
+    async def consulta(sql):
+        if "pipeline_heartbeat" not in sql:
+            return []
+        if "release" not in sql:
+            return filas
+        return [dict(row, release=SHA if i < 7 else otro) for i, row in enumerate(filas)]
+
+    pool = MagicMock()
+    conn = pool.acquire.return_value.__aenter__.return_value
+    conn.fetch = consulta
+    conn.fetchval = AsyncMock(return_value=1)
+    monkeypatch.setattr(api.app.state, "pool", pool, raising=False)
+    monkeypatch.setattr(api, "heartbeat", AsyncMock())
+    monkeypatch.setattr(api, "db_identity", lambda: None)
+    monkeypatch.setattr(api, "SETTINGS", MagicMock(SYMBOLS=()))
+    salud = await api.health()
+    # Mismas filas en origin/main (d6ac279), sin símbolos ni identidad de base.
+    bytes_main = 2097
+    assert len(orjson.dumps(salud)) <= bytes_main + 400
+    assert len(orjson.dumps({k: v for k, v in salud.items() if k != "releases"})) == bytes_main
+    assert salud["services"] == filas
+    assert salud["releases"] == {SHA: servicios[:7], otro: servicios[7:]}

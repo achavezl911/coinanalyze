@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa_entradas` · `app/api.py:4448` (cuerpo hasta la 4461) · decorador en la linea 4447.
+Handler `mesa_entradas` · `app/api.py:4452` (cuerpo hasta la 4465) · decorador en la linea 4451.
 
 ## Parametros de entrada
 
