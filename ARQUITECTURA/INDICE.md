@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-98 rutas descubiertas en el arbol. Para trabajar sobre una,
+99 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -52,6 +52,7 @@
 | `/api/orderflow/footprint` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-footprint.md) |
 | `/api/orderflow/grandes` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-grandes.md) |
 | `/api/orderflow/grandes-ahora` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-grandes-ahora.md) |
+| `/api/orderflow/grandes-capa` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-grandes-capa.md) |
 | `/api/orderflow/grandes-spot` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-grandes-spot.md) |
 | `/api/orderflow/grandes-zona` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-grandes-zona.md) |
 | `/api/orderflow/indicadores` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-indicadores.md) |
@@ -108,7 +109,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 98. Cada una con su motivo en la ficha.
+10 de 99. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento

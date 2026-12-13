@@ -45,6 +45,7 @@
     "/api/orderflow/footprint": "7f16924eba6590af",
     "/api/orderflow/grandes": "78fe8cf4d73aa79c",
     "/api/orderflow/grandes-ahora": "8bf49ad2928a191d",
+    "/api/orderflow/grandes-capa": "8bf49ad2928a191d",
     "/api/orderflow/grandes-spot": "0e3e28c9bb9271f7",
     "/api/orderflow/grandes-zona": "0e3e28c9bb9271f7",
     "/api/orderflow/indicadores": "7f16924eba6590af",

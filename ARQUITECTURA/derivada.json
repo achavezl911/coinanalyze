@@ -1013,8 +1013,8 @@
     },
     "app.api.espacio": {
       "fichero": "app/api.py",
-      "linea": 4449,
-      "sitio": "`app/api.py:4449`"
+      "linea": 4470,
+      "sitio": "`app/api.py:4470`"
     },
     "app.api.external_macro_endpoint": {
       "fichero": "app/api.py",
@@ -1028,8 +1028,8 @@
     },
     "app.api.flujo": {
       "fichero": "app/api.py",
-      "linea": 4442,
-      "sitio": "`app/api.py:4442`"
+      "linea": 4463,
+      "sitio": "`app/api.py:4463`"
     },
     "app.api.funding_context_endpoint": {
       "fichero": "app/api.py",
@@ -1038,8 +1038,8 @@
     },
     "app.api.health": {
       "fichero": "app/api.py",
-      "linea": 4239,
-      "sitio": "`app/api.py:4239`"
+      "linea": 4260,
+      "sitio": "`app/api.py:4260`"
     },
     "app.api.historical_interval_value": {
       "fichero": "app/api.py",
@@ -1053,8 +1053,8 @@
     },
     "app.api.index": {
       "fichero": "app/api.py",
-      "linea": 4465,
-      "sitio": "`app/api.py:4465`"
+      "linea": 4486,
+      "sitio": "`app/api.py:4486`"
     },
     "app.api.latest_snapshot": {
       "fichero": "app/api.py",
@@ -1063,8 +1063,8 @@
     },
     "app.api.latido_vigia": {
       "fichero": "app/api.py",
-      "linea": 4224,
-      "sitio": "`app/api.py:4224`"
+      "linea": 4245,
+      "sitio": "`app/api.py:4245`"
     },
     "app.api.level_breakout_endpoint": {
       "fichero": "app/api.py",
@@ -1073,33 +1073,33 @@
     },
     "app.api.libro": {
       "fichero": "app/api.py",
-      "linea": 4457,
-      "sitio": "`app/api.py:4457`"
+      "linea": 4478,
+      "sitio": "`app/api.py:4478`"
     },
     "app.api.libro_cobertura": {
       "fichero": "app/api.py",
-      "linea": 4165,
-      "sitio": "`app/api.py:4165`"
+      "linea": 4186,
+      "sitio": "`app/api.py:4186`"
     },
     "app.api.libro_fotos": {
       "fichero": "app/api.py",
-      "linea": 4134,
-      "sitio": "`app/api.py:4134`"
+      "linea": 4155,
+      "sitio": "`app/api.py:4155`"
     },
     "app.api.libro_honda": {
       "fichero": "app/api.py",
-      "linea": 4151,
-      "sitio": "`app/api.py:4151`"
+      "linea": 4172,
+      "sitio": "`app/api.py:4172`"
     },
     "app.api.libro_referencia": {
       "fichero": "app/api.py",
-      "linea": 4129,
-      "sitio": "`app/api.py:4129`"
+      "linea": 4150,
+      "sitio": "`app/api.py:4150`"
     },
     "app.api.libro_ultimo": {
       "fichero": "app/api.py",
-      "linea": 4198,
-      "sitio": "`app/api.py:4198`"
+      "linea": 4219,
+      "sitio": "`app/api.py:4219`"
     },
     "app.api.liquidation_levels": {
       "fichero": "app/api.py",
@@ -1143,18 +1143,18 @@
     },
     "app.api.mesa": {
       "fichero": "app/api.py",
-      "linea": 4426,
-      "sitio": "`app/api.py:4426`"
+      "linea": 4447,
+      "sitio": "`app/api.py:4447`"
     },
     "app.api.mesa_decide": {
       "fichero": "app/api.py",
-      "linea": 4370,
-      "sitio": "`app/api.py:4370`"
+      "linea": 4391,
+      "sitio": "`app/api.py:4391`"
     },
     "app.api.mesa_entradas": {
       "fichero": "app/api.py",
-      "linea": 4409,
-      "sitio": "`app/api.py:4409`"
+      "linea": 4430,
+      "sitio": "`app/api.py:4430`"
     },
     "app.api.metric_baselines": {
       "fichero": "app/api.py",
@@ -1205,6 +1205,11 @@
       "fichero": "app/api.py",
       "linea": 4097,
       "sitio": "`app/api.py:4097`"
+    },
+    "app.api.orderflow_grandes_capa": {
+      "fichero": "app/api.py",
+      "linea": 4128,
+      "sitio": "`app/api.py:4128`"
     },
     "app.api.orderflow_grandes_spot": {
       "fichero": "app/api.py",
@@ -1258,8 +1263,8 @@
     },
     "app.api.panel": {
       "fichero": "app/api.py",
-      "linea": 4436,
-      "sitio": "`app/api.py:4436`"
+      "linea": 4457,
+      "sitio": "`app/api.py:4457`"
     },
     "app.api.passive_flow_endpoint": {
       "fichero": "app/api.py",
@@ -1413,13 +1418,13 @@
     },
     "app.api.stream": {
       "fichero": "app/api.py",
-      "linea": 4361,
-      "sitio": "`app/api.py:4361`"
+      "linea": 4382,
+      "sitio": "`app/api.py:4382`"
     },
     "app.api.stream_generator": {
       "fichero": "app/api.py",
-      "linea": 4313,
-      "sitio": "`app/api.py:4313`"
+      "linea": 4334,
+      "sitio": "`app/api.py:4334`"
     },
     "app.api.structure": {
       "fichero": "app/api.py",
@@ -2213,8 +2218,8 @@
     },
     "app.orderflow_lectura._barrido_liquidaciones": {
       "fichero": "app/orderflow_lectura.py",
-      "linea": 991,
-      "sitio": "`app/orderflow_lectura.py:991`"
+      "linea": 1013,
+      "sitio": "`app/orderflow_lectura.py:1013`"
     },
     "app.orderflow_lectura.activo_de": {
       "fichero": "app/orderflow_lectura.py",
@@ -3788,6 +3793,7 @@
           "app.api.orderflow_footprint",
           "app.api.orderflow_grandes",
           "app.api.orderflow_grandes_ahora",
+          "app.api.orderflow_grandes_capa",
           "app.api.orderflow_grandes_spot",
           "app.api.orderflow_grandes_zona",
           "app.api.orderflow_indicadores",
@@ -3809,6 +3815,7 @@
           "/api/orderflow/footprint",
           "/api/orderflow/grandes",
           "/api/orderflow/grandes-ahora",
+          "/api/orderflow/grandes-capa",
           "/api/orderflow/grandes-spot",
           "/api/orderflow/grandes-zona",
           "/api/orderflow/indicadores",
@@ -3826,8 +3833,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 19,
-        "total_exacto": 19
+        "total": 20,
+        "total_exacto": 20
       },
       "app.api._parse_heartbeat_detail": {
         "cota_mas_ancha_que_k0": false,
@@ -3897,6 +3904,7 @@
           "app.api.orderflow_footprint",
           "app.api.orderflow_grandes",
           "app.api.orderflow_grandes_ahora",
+          "app.api.orderflow_grandes_capa",
           "app.api.orderflow_grandes_spot",
           "app.api.orderflow_grandes_zona",
           "app.api.orderflow_indicadores",
@@ -3929,6 +3937,7 @@
           "/api/orderflow/footprint",
           "/api/orderflow/grandes",
           "/api/orderflow/grandes-ahora",
+          "/api/orderflow/grandes-capa",
           "/api/orderflow/grandes-spot",
           "/api/orderflow/grandes-zona",
           "/api/orderflow/indicadores",
@@ -3954,8 +3963,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 29,
-        "total_exacto": 29
+        "total": 30,
+        "total_exacto": 30
       },
       "app.api.ai_context": {
         "cota_mas_ancha_que_k0": false,
@@ -4334,7 +4343,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4449",
+        "sitio": "app/api.py:4470",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4379,7 +4388,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4442",
+        "sitio": "app/api.py:4463",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4424,7 +4433,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4239",
+        "sitio": "app/api.py:4260",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4501,7 +4510,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4465",
+        "sitio": "app/api.py:4486",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4554,7 +4563,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4224",
+        "sitio": "app/api.py:4245",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4602,7 +4611,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4457",
+        "sitio": "app/api.py:4478",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4617,7 +4626,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4165",
+        "sitio": "app/api.py:4186",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4632,7 +4641,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4134",
+        "sitio": "app/api.py:4155",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4647,7 +4656,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4151",
+        "sitio": "app/api.py:4172",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4662,7 +4671,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4129",
+        "sitio": "app/api.py:4150",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4677,7 +4686,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4198",
+        "sitio": "app/api.py:4219",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4886,7 +4895,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4426",
+        "sitio": "app/api.py:4447",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4901,7 +4910,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4370",
+        "sitio": "app/api.py:4391",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4916,7 +4925,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4409",
+        "sitio": "app/api.py:4430",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5086,6 +5095,21 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.api.orderflow_grandes_capa": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/orderflow/grandes-capa"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:4128",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.api.orderflow_grandes_spot": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -5244,7 +5268,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4436",
+        "sitio": "app/api.py:4457",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5373,6 +5397,7 @@
           "app.api.orderflow_footprint",
           "app.api.orderflow_grandes",
           "app.api.orderflow_grandes_ahora",
+          "app.api.orderflow_grandes_capa",
           "app.api.orderflow_grandes_spot",
           "app.api.orderflow_grandes_zona",
           "app.api.orderflow_indicadores",
@@ -5404,6 +5429,7 @@
           "/api/orderflow/footprint",
           "/api/orderflow/grandes",
           "/api/orderflow/grandes-ahora",
+          "/api/orderflow/grandes-capa",
           "/api/orderflow/grandes-spot",
           "/api/orderflow/grandes-zona",
           "/api/orderflow/indicadores",
@@ -5427,8 +5453,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 29,
-        "total_exacto": 29
+        "total": 30,
+        "total_exacto": 30
       },
       "app.api.records": {
         "cota_mas_ancha_que_k0": true,
@@ -5855,7 +5881,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4361",
+        "sitio": "app/api.py:4382",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5872,7 +5898,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4313",
+        "sitio": "app/api.py:4334",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -24448,7 +24474,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow_lectura.py:991",
+        "sitio": "app/orderflow_lectura.py:1013",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -24470,6 +24496,7 @@
           "app.orderflow_lectura.footprint",
           "app.orderflow_lectura.grandes",
           "app.orderflow_lectura.grandes_ahora",
+          "app.orderflow_lectura.grandes_capa",
           "app.orderflow_lectura.grandes_spot",
           "app.orderflow_lectura.grandes_zona",
           "app.orderflow_lectura.indicadores",
@@ -24502,6 +24529,7 @@
           "app.libro_lectura.vivo",
           "app.orderflow_lectura._ventana_de_sesiones",
           "app.orderflow_lectura.footprint",
+          "app.orderflow_lectura.grandes_capa",
           "app.orderflow_lectura.grandes_zona",
           "app.orderflow_lectura.perfil",
           "app.orderflow_lectura.referencia",
@@ -24540,6 +24568,7 @@
           "app.orderflow_lectura._cabecera",
           "app.orderflow_lectura._cubo",
           "app.orderflow_lectura._evento",
+          "app.orderflow_lectura._lado_capa",
           "app.orderflow_lectura._n_usd",
           "app.orderflow_lectura._nivel_json",
           "app.orderflow_lectura._operacion",
@@ -24551,6 +24580,7 @@
           "app.orderflow_lectura.footprint",
           "app.orderflow_lectura.grandes",
           "app.orderflow_lectura.grandes_ahora",
+          "app.orderflow_lectura.grandes_capa",
           "app.orderflow_lectura.grandes_spot",
           "app.orderflow_lectura.grandes_zona",
           "app.orderflow_lectura.indicadores",
@@ -35560,15 +35590,15 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 472,
-    "rutas": 98,
-    "rutas_con_campos": 88,
+    "funciones_alcanzables": 473,
+    "rutas": 99,
+    "rutas_con_campos": 89,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 28,
     "sin_consumidor": 10,
-    "sin_declarar": 30,
-    "sin_llamada": 20,
-    "solo_mencion": 10,
+    "sin_declarar": 31,
+    "sin_llamada": 21,
+    "solo_mencion": 11,
     "tablas_alcanzadas": 36,
     "tablas_catalogo": 72
   },
@@ -35604,17 +35634,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4464,
+      "decorador_linea": 4485,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4471,
+      "fin": 4492,
       "forma": [],
       "handler": "app.api.index",
       "impacto_del_handler": 1,
-      "linea": 4465,
+      "linea": 4486,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -40230,14 +40260,14 @@
     {
       "camino": "/api/healthz",
       "campos": {
-        "database": "literal en app/api.py:4293",
-        "governed_services": "literal en app/api.py:4296",
-        "informative_services": "literal en app/api.py:4297",
-        "missing_services": "literal en app/api.py:4294",
-        "missing_symbols": "literal en app/api.py:4295",
-        "services": "literal en app/api.py:4308",
-        "status": "literal en app/api.py:4288",
-        "symbols": "literal en app/api.py:4309"
+        "database": "literal en app/api.py:4314",
+        "governed_services": "literal en app/api.py:4317",
+        "informative_services": "literal en app/api.py:4318",
+        "missing_services": "literal en app/api.py:4315",
+        "missing_symbols": "literal en app/api.py:4316",
+        "services": "literal en app/api.py:4329",
+        "status": "literal en app/api.py:4309",
+        "symbols": "literal en app/api.py:4330"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -40329,19 +40359,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4238,
+      "decorador_linea": 4259,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4310,
+      "fin": 4331,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.health",
       "impacto_del_handler": 14,
-      "linea": 4239,
+      "linea": 4260,
       "llama_directo": [
         "app.api.latido_vigia",
         "app.api.records",
@@ -41084,19 +41114,19 @@
         "fichero": "declarada/api-libro-cobertura.md",
         "secciones": []
       },
-      "decorador_linea": 4164,
+      "decorador_linea": 4185,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4175,
+      "fin": 4196,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_cobertura",
       "impacto_del_handler": 1,
-      "linea": 4165,
+      "linea": 4186,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -41221,19 +41251,19 @@
         "fichero": "declarada/api-libro-fotos.md",
         "secciones": []
       },
-      "decorador_linea": 4133,
+      "decorador_linea": 4154,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['cada', 'desde', 'hasta', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4146,
+      "fin": 4167,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_fotos",
       "impacto_del_handler": 1,
-      "linea": 4134,
+      "linea": 4155,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -41361,19 +41391,19 @@
         "fichero": "declarada/api-libro-honda.md",
         "secciones": []
       },
-      "decorador_linea": 4150,
+      "decorador_linea": 4171,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4161,
+      "fin": 4182,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_honda",
       "impacto_del_handler": 1,
-      "linea": 4151,
+      "linea": 4172,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -41477,19 +41507,19 @@
         "fichero": "declarada/api-libro-referencia.md",
         "secciones": []
       },
-      "decorador_linea": 4128,
+      "decorador_linea": 4149,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4130,
+      "fin": 4151,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_referencia",
       "impacto_del_handler": 1,
-      "linea": 4129,
+      "linea": 4150,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -41514,7 +41544,7 @@
     {
       "camino": "/api/libro/ultimo",
       "campos": {
-        "as_of": "literal en app/api.py:4211"
+        "as_of": "literal en app/api.py:4232"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
@@ -41559,7 +41589,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:4210",
+          "donde": "app/api.py:4231",
           "propio": true
         }
       ],
@@ -41601,19 +41631,19 @@
         "fichero": "declarada/api-libro-ultimo.md",
         "secciones": []
       },
-      "decorador_linea": 4197,
+      "decorador_linea": 4218,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['niveles', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4211,
+      "fin": 4232,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_ultimo",
       "impacto_del_handler": 1,
-      "linea": 4198,
+      "linea": 4219,
       "llama_directo": [
         "app.api._utc_iso",
         "app.api.rechaza_parametros_desconocidos",
@@ -42486,7 +42516,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:4381",
+          "donde": "app/api.py:4402",
           "propio": true
         }
       ],
@@ -42557,17 +42587,17 @@
         "fichero": "declarada/api-mesa-decide.md",
         "secciones": []
       },
-      "decorador_linea": 4369,
+      "decorador_linea": 4390,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['frame', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4405,
+      "fin": 4426,
       "forma": [],
       "handler": "app.api.mesa_decide",
       "impacto_del_handler": 1,
-      "linea": 4370,
+      "linea": 4391,
       "llama_directo": [
         "app.ai_context.build_mesa_decide",
         "app.api.scalp_persistence",
@@ -42845,19 +42875,19 @@
         "fichero": "declarada/api-mesa-entradas.md",
         "secciones": []
       },
-      "decorador_linea": 4408,
+      "decorador_linea": 4429,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4422,
+      "fin": 4443,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.mesa_entradas",
       "impacto_del_handler": 1,
-      "linea": 4409,
+      "linea": 4430,
       "llama_directo": [
         "app.api.rechaza_parametros_desconocidos",
         "app.api.validate_symbol",
@@ -44088,6 +44118,151 @@
           "nombre": "symbol",
           "obligatorio": true,
           "tipo": "str"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/orderflow/grandes-capa",
+      "campos": {
+        "as_of": "literal en app/api.py:3916"
+      },
+      "campos_pendientes": [
+        "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
+      "cierre": [
+        "app.api._orderflow",
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "claves_temporales": [
+        "as_of"
+      ],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:2779",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:3915",
+          "propio": false
+        },
+        {
+          "codigo": 503,
+          "detalle": null,
+          "donde": "app/api.py:4143",
+          "propio": true
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_orderflow_capa.py:2"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 0,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": true
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-orderflow-grandes-capa.md",
+        "secciones": []
+      },
+      "decorador_linea": 4127,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['desde', 'hasta', 'marco', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/api.py",
+      "fin": 4143,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.api.orderflow_grandes_capa",
+      "impacto_del_handler": 1,
+      "linea": 4128,
+      "llama_directo": [
+        "app.api._orderflow"
+      ],
+      "llama_fuera": [
+        "HTTPException"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "desde",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "hasta",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "'1m'",
+          "lo_inyecta_el_framework": false,
+          "nombre": "marco",
+          "obligatorio": false,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "paso",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "venues",
+          "obligatorio": false,
+          "tipo": "str | None"
         }
       ],
       "tablas_dudosas": [],
@@ -49587,17 +49762,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4360,
+      "decorador_linea": 4381,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4366,
+      "fin": 4387,
       "forma": [],
       "handler": "app.api.stream",
       "impacto_del_handler": 1,
-      "linea": 4361,
+      "linea": 4382,
       "llama_directo": [
         "app.api.stream_generator"
       ],
@@ -51340,17 +51515,17 @@
         "fichero": "declarada/espacio.md",
         "secciones": []
       },
-      "decorador_linea": 4448,
+      "decorador_linea": 4469,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4453,
+      "fin": 4474,
       "forma": [],
       "handler": "app.api.espacio",
       "impacto_del_handler": 1,
-      "linea": 4449,
+      "linea": 4470,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51519,17 +51694,17 @@
         "fichero": "declarada/flujo.md",
         "secciones": []
       },
-      "decorador_linea": 4441,
+      "decorador_linea": 4462,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4445,
+      "fin": 4466,
       "forma": [],
       "handler": "app.api.flujo",
       "impacto_del_handler": 1,
-      "linea": 4442,
+      "linea": 4463,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51642,17 +51817,17 @@
         "fichero": "declarada/libro.md",
         "secciones": []
       },
-      "decorador_linea": 4456,
+      "decorador_linea": 4477,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4461,
+      "fin": 4482,
       "forma": [],
       "handler": "app.api.libro",
       "impacto_del_handler": 1,
-      "linea": 4457,
+      "linea": 4478,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51782,17 +51957,17 @@
         "fichero": "declarada/mesa.md",
         "secciones": []
       },
-      "decorador_linea": 4425,
+      "decorador_linea": 4446,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4432,
+      "fin": 4453,
       "forma": [],
       "handler": "app.api.mesa",
       "impacto_del_handler": 1,
-      "linea": 4426,
+      "linea": 4447,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51985,17 +52160,17 @@
         "fichero": "declarada/panel.md",
         "secciones": []
       },
-      "decorador_linea": 4435,
+      "decorador_linea": 4456,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4438,
+      "fin": 4459,
       "forma": [],
       "handler": "app.api.panel",
       "impacto_del_handler": 1,
-      "linea": 4436,
+      "linea": 4457,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -52031,7 +52206,7 @@
         {
           "funcion": "app.api.latido_vigia",
           "origen": "literal",
-          "sitio": "app/api.py:4227"
+          "sitio": "app/api.py:4248"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
@@ -52420,12 +52595,12 @@
         {
           "funcion": "app.orderflow_lectura.indicadores",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:1073"
+          "sitio": "app/orderflow_lectura.py:1095"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:499"
+          "sitio": "app/orderflow_lectura.py:521"
         }
       ],
       "leida_por": [
@@ -52810,7 +52985,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4330"
+          "sitio": "app/api.py:4351"
         },
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
@@ -52958,7 +53133,7 @@
         {
           "funcion": "app.orderflow_lectura.indicadores",
           "origen": "constante SUELTAS_SQL",
-          "sitio": "app/orderflow_lectura.py:945"
+          "sitio": "app/orderflow_lectura.py:967"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -53221,7 +53396,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4264"
+          "sitio": "app/api.py:4285"
         },
         {
           "funcion": "app.api.latest_snapshot",
@@ -53823,7 +53998,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4341"
+          "sitio": "app/api.py:4362"
         },
         {
           "funcion": "app.entradas.insumos.libro",
@@ -53926,7 +54101,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4258"
+          "sitio": "app/api.py:4279"
         },
         {
           "funcion": "app.db.heartbeat_component",
@@ -53961,7 +54136,7 @@
         {
           "funcion": "app.orderflow_lectura._barrido_liquidaciones",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:994"
+          "sitio": "app/orderflow_lectura.py:1016"
         },
         {
           "funcion": "app.scalp_logic.feed_quality",
@@ -54744,7 +54919,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4319"
+          "sitio": "app/api.py:4340"
         },
         {
           "funcion": "app.scalp_logic.scalp_context",
@@ -55408,7 +55583,7 @@
         {
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:490"
+          "sitio": "app/orderflow_lectura.py:512"
         }
       ]
     },
@@ -55445,7 +55620,7 @@
         {
           "funcion": "app.orderflow_lectura.grandes",
           "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:472"
+          "sitio": "app/orderflow_lectura.py:494"
         }
       ]
     },
@@ -55471,7 +55646,7 @@
           "sitio": "app/orderflow.py:1281"
         },
         {
-          "funcion": "app.orderflow_lectura.footprint",
+          "funcion": "app.orderflow_lectura._paso_resuelto",
           "origen": "constante HECHAS_SQL",
           "sitio": "app/orderflow_lectura.py:193"
         }
@@ -55535,7 +55710,7 @@
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante SPOT_SQL",
-          "sitio": "app/orderflow_lectura.py:1213"
+          "sitio": "app/orderflow_lectura.py:1235"
         }
       ]
     },
@@ -55561,24 +55736,34 @@
           "sitio": "app/orderflow.py:1289"
         },
         {
+          "funcion": "app.orderflow_lectura.grandes_capa",
+          "origen": "constante MARCAS_ORDEN_SQL",
+          "sitio": "app/orderflow_lectura.py:1242"
+        },
+        {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1220"
+          "sitio": "app/orderflow_lectura.py:1242"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante HORAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1226"
+          "sitio": "app/orderflow_lectura.py:1248"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante HORAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1226"
+          "sitio": "app/orderflow_lectura.py:1248"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante DIAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1232"
+          "sitio": "app/orderflow_lectura.py:1254"
+        },
+        {
+          "funcion": "app.orderflow_lectura.grandes_capa",
+          "origen": "constante MARCAS_CAPA_SQL",
+          "sitio": "app/orderflow_lectura.py:1474"
         }
       ]
     },
@@ -55611,7 +55796,7 @@
         {
           "funcion": "app.orderflow_lectura.tamanos",
           "origen": "constante TAMANOS_SQL",
-          "sitio": "app/orderflow_lectura.py:1237"
+          "sitio": "app/orderflow_lectura.py:1259"
         }
       ]
     },
@@ -55633,7 +55818,7 @@
         {
           "funcion": "app.orderflow_lectura.tamanos",
           "origen": "constante DIAS_TAMANO_SQL",
-          "sitio": "app/orderflow_lectura.py:1242"
+          "sitio": "app/orderflow_lectura.py:1264"
         }
       ]
     },
@@ -55676,17 +55861,27 @@
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
           "origen": "constante UMBRALES_RANGO_SQL",
-          "sitio": "app/orderflow_lectura.py:1181"
+          "sitio": "app/orderflow_lectura.py:1203"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante UMBRALES_RANGO_SQL",
-          "sitio": "app/orderflow_lectura.py:1181"
+          "sitio": "app/orderflow_lectura.py:1203"
+        },
+        {
+          "funcion": "app.orderflow_lectura.grandes_capa",
+          "origen": "constante MARCAS_ORDEN_SQL",
+          "sitio": "app/orderflow_lectura.py:1242"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_zona",
           "origen": "constante MARCAS_ORDEN_SQL",
-          "sitio": "app/orderflow_lectura.py:1220"
+          "sitio": "app/orderflow_lectura.py:1242"
+        },
+        {
+          "funcion": "app.orderflow_lectura.grandes_capa",
+          "origen": "constante UMBRALES_CAPA_SQL",
+          "sitio": "app/orderflow_lectura.py:1483"
         }
       ]
     },
