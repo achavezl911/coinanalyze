@@ -1013,8 +1013,8 @@
     },
     "app.api.espacio": {
       "fichero": "app/api.py",
-      "linea": 4470,
-      "sitio": "`app/api.py:4470`"
+      "linea": 4492,
+      "sitio": "`app/api.py:4492`"
     },
     "app.api.external_macro_endpoint": {
       "fichero": "app/api.py",
@@ -1028,8 +1028,8 @@
     },
     "app.api.flujo": {
       "fichero": "app/api.py",
-      "linea": 4463,
-      "sitio": "`app/api.py:4463`"
+      "linea": 4485,
+      "sitio": "`app/api.py:4485`"
     },
     "app.api.funding_context_endpoint": {
       "fichero": "app/api.py",
@@ -1038,8 +1038,8 @@
     },
     "app.api.health": {
       "fichero": "app/api.py",
-      "linea": 4260,
-      "sitio": "`app/api.py:4260`"
+      "linea": 4282,
+      "sitio": "`app/api.py:4282`"
     },
     "app.api.historical_interval_value": {
       "fichero": "app/api.py",
@@ -1053,8 +1053,8 @@
     },
     "app.api.index": {
       "fichero": "app/api.py",
-      "linea": 4486,
-      "sitio": "`app/api.py:4486`"
+      "linea": 4508,
+      "sitio": "`app/api.py:4508`"
     },
     "app.api.latest_snapshot": {
       "fichero": "app/api.py",
@@ -1063,8 +1063,8 @@
     },
     "app.api.latido_vigia": {
       "fichero": "app/api.py",
-      "linea": 4245,
-      "sitio": "`app/api.py:4245`"
+      "linea": 4267,
+      "sitio": "`app/api.py:4267`"
     },
     "app.api.level_breakout_endpoint": {
       "fichero": "app/api.py",
@@ -1073,13 +1073,13 @@
     },
     "app.api.libro": {
       "fichero": "app/api.py",
-      "linea": 4478,
-      "sitio": "`app/api.py:4478`"
+      "linea": 4500,
+      "sitio": "`app/api.py:4500`"
     },
     "app.api.libro_cobertura": {
       "fichero": "app/api.py",
-      "linea": 4186,
-      "sitio": "`app/api.py:4186`"
+      "linea": 4208,
+      "sitio": "`app/api.py:4208`"
     },
     "app.api.libro_fotos": {
       "fichero": "app/api.py",
@@ -1088,8 +1088,13 @@
     },
     "app.api.libro_honda": {
       "fichero": "app/api.py",
-      "linea": 4172,
-      "sitio": "`app/api.py:4172`"
+      "linea": 4194,
+      "sitio": "`app/api.py:4194`"
+    },
+    "app.api.libro_mapa": {
+      "fichero": "app/api.py",
+      "linea": 4171,
+      "sitio": "`app/api.py:4171`"
     },
     "app.api.libro_referencia": {
       "fichero": "app/api.py",
@@ -1098,8 +1103,8 @@
     },
     "app.api.libro_ultimo": {
       "fichero": "app/api.py",
-      "linea": 4219,
-      "sitio": "`app/api.py:4219`"
+      "linea": 4241,
+      "sitio": "`app/api.py:4241`"
     },
     "app.api.liquidation_levels": {
       "fichero": "app/api.py",
@@ -1143,18 +1148,18 @@
     },
     "app.api.mesa": {
       "fichero": "app/api.py",
-      "linea": 4447,
-      "sitio": "`app/api.py:4447`"
+      "linea": 4469,
+      "sitio": "`app/api.py:4469`"
     },
     "app.api.mesa_decide": {
       "fichero": "app/api.py",
-      "linea": 4391,
-      "sitio": "`app/api.py:4391`"
+      "linea": 4413,
+      "sitio": "`app/api.py:4413`"
     },
     "app.api.mesa_entradas": {
       "fichero": "app/api.py",
-      "linea": 4430,
-      "sitio": "`app/api.py:4430`"
+      "linea": 4452,
+      "sitio": "`app/api.py:4452`"
     },
     "app.api.metric_baselines": {
       "fichero": "app/api.py",
@@ -1263,8 +1268,8 @@
     },
     "app.api.panel": {
       "fichero": "app/api.py",
-      "linea": 4457,
-      "sitio": "`app/api.py:4457`"
+      "linea": 4479,
+      "sitio": "`app/api.py:4479`"
     },
     "app.api.passive_flow_endpoint": {
       "fichero": "app/api.py",
@@ -1418,13 +1423,13 @@
     },
     "app.api.stream": {
       "fichero": "app/api.py",
-      "linea": 4382,
-      "sitio": "`app/api.py:4382`"
+      "linea": 4404,
+      "sitio": "`app/api.py:4404`"
     },
     "app.api.stream_generator": {
       "fichero": "app/api.py",
-      "linea": 4334,
-      "sitio": "`app/api.py:4334`"
+      "linea": 4356,
+      "sitio": "`app/api.py:4356`"
     },
     "app.api.structure": {
       "fichero": "app/api.py",
@@ -2158,38 +2163,38 @@
     },
     "app.libro_lectura._escalera": {
       "fichero": "app/libro_lectura.py",
-      "linea": 326,
-      "sitio": "`app/libro_lectura.py:326`"
+      "linea": 489,
+      "sitio": "`app/libro_lectura.py:489`"
     },
     "app.libro_lectura.mensaje": {
       "fichero": "app/libro_lectura.py",
-      "linea": 343,
-      "sitio": "`app/libro_lectura.py:343`"
+      "linea": 506,
+      "sitio": "`app/libro_lectura.py:506`"
     },
     "app.libro_lectura.parametros": {
       "fichero": "app/libro_lectura.py",
-      "linea": 354,
-      "sitio": "`app/libro_lectura.py:354`"
+      "linea": 517,
+      "sitio": "`app/libro_lectura.py:517`"
     },
     "app.libro_lectura.paso_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 59,
-      "sitio": "`app/libro_lectura.py:59`"
+      "linea": 78,
+      "sitio": "`app/libro_lectura.py:78`"
     },
     "app.libro_lectura.reagrega": {
       "fichero": "app/libro_lectura.py",
-      "linea": 71,
-      "sitio": "`app/libro_lectura.py:71`"
+      "linea": 90,
+      "sitio": "`app/libro_lectura.py:90`"
     },
     "app.libro_lectura.ultimo": {
       "fichero": "app/libro_lectura.py",
-      "linea": 436,
-      "sitio": "`app/libro_lectura.py:436`"
+      "linea": 599,
+      "sitio": "`app/libro_lectura.py:599`"
     },
     "app.libro_lectura.venues_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 49,
-      "sitio": "`app/libro_lectura.py:49`"
+      "linea": 68,
+      "sitio": "`app/libro_lectura.py:68`"
     },
     "app.metrics.cobertura_suficiente": {
       "fichero": "app/metrics.py",
@@ -3787,6 +3792,7 @@
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
           "app.api.libro_honda",
+          "app.api.libro_mapa",
           "app.api.libro_referencia",
           "app.api.orderflow_cinta",
           "app.api.orderflow_cobertura",
@@ -3809,6 +3815,7 @@
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
+          "/api/libro/mapa",
           "/api/libro/referencia",
           "/api/orderflow/cinta",
           "/api/orderflow/cobertura",
@@ -3833,8 +3840,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 20,
-        "total_exacto": 20
+        "total": 21,
+        "total_exacto": 21
       },
       "app.api._parse_heartbeat_detail": {
         "cota_mas_ancha_que_k0": false,
@@ -3897,6 +3904,7 @@
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
           "app.api.libro_honda",
+          "app.api.libro_mapa",
           "app.api.libro_referencia",
           "app.api.libro_ultimo",
           "app.api.orderflow_cinta",
@@ -3930,6 +3938,7 @@
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
+          "/api/libro/mapa",
           "/api/libro/referencia",
           "/api/libro/ultimo",
           "/api/orderflow/cinta",
@@ -3963,8 +3972,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 30,
-        "total_exacto": 30
+        "total": 31,
+        "total_exacto": 31
       },
       "app.api.ai_context": {
         "cota_mas_ancha_que_k0": false,
@@ -4343,7 +4352,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4470",
+        "sitio": "app/api.py:4492",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4388,7 +4397,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4463",
+        "sitio": "app/api.py:4485",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4433,7 +4442,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4260",
+        "sitio": "app/api.py:4282",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4510,7 +4519,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4486",
+        "sitio": "app/api.py:4508",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4563,7 +4572,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4245",
+        "sitio": "app/api.py:4267",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4611,7 +4620,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4478",
+        "sitio": "app/api.py:4500",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4626,7 +4635,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4186",
+        "sitio": "app/api.py:4208",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4656,7 +4665,22 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4172",
+        "sitio": "app/api.py:4194",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.api.libro_mapa": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/libro/mapa"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:4171",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4686,7 +4710,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4219",
+        "sitio": "app/api.py:4241",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4895,7 +4919,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4447",
+        "sitio": "app/api.py:4469",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4910,7 +4934,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4391",
+        "sitio": "app/api.py:4413",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4925,7 +4949,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4430",
+        "sitio": "app/api.py:4452",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5268,7 +5292,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4457",
+        "sitio": "app/api.py:4479",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5389,6 +5413,7 @@
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
           "app.api.libro_honda",
+          "app.api.libro_mapa",
           "app.api.libro_referencia",
           "app.api.libro_ultimo",
           "app.api.mesa_entradas",
@@ -5421,6 +5446,7 @@
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
+          "/api/libro/mapa",
           "/api/libro/referencia",
           "/api/libro/ultimo",
           "/api/mesa/entradas",
@@ -5453,8 +5479,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 30,
-        "total_exacto": 30
+        "total": 31,
+        "total_exacto": 31
       },
       "app.api.records": {
         "cota_mas_ancha_que_k0": true,
@@ -5881,7 +5907,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4382",
+        "sitio": "app/api.py:4404",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5898,7 +5924,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4334",
+        "sitio": "app/api.py:4356",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22847,7 +22873,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:326",
+        "sitio": "app/libro_lectura.py:489",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22867,7 +22893,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:343",
+        "sitio": "app/libro_lectura.py:506",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22887,7 +22913,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:354",
+        "sitio": "app/libro_lectura.py:517",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22898,6 +22924,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.libro_lectura.fotos",
+          "app.libro_lectura.mapa",
           "app.libro_lectura.parametros",
           "app.libro_lectura.ultimo",
           "app.libro_lectura.vivo"
@@ -22907,7 +22934,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:59",
+        "sitio": "app/libro_lectura.py:78",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22918,6 +22945,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.libro_lectura._escalera",
+          "app.libro_lectura._escalones",
+          "app.libro_lectura._niveles_mapa",
           "app.libro_lectura.fotos",
           "app.libro_lectura.mensaje"
         ],
@@ -22926,7 +22955,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:71",
+        "sitio": "app/libro_lectura.py:90",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22943,7 +22972,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:436",
+        "sitio": "app/libro_lectura.py:599",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22956,6 +22985,7 @@
           "app.libro_lectura.cobertura",
           "app.libro_lectura.fotos",
           "app.libro_lectura.honda",
+          "app.libro_lectura.mapa",
           "app.libro_lectura.parametros",
           "app.libro_lectura.ultimo",
           "app.libro_lectura.vivo"
@@ -22965,7 +22995,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:49",
+        "sitio": "app/libro_lectura.py:68",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -24435,6 +24465,7 @@
           "app.libro.escalera",
           "app.libro.foto",
           "app.libro_lectura._escalera",
+          "app.libro_lectura._escalones",
           "app.libro_lectura.fotos",
           "app.libro_lectura.mensaje",
           "app.libro_lectura.reagrega",
@@ -24487,6 +24518,7 @@
           "app.libro_lectura.cobertura",
           "app.libro_lectura.fotos",
           "app.libro_lectura.honda",
+          "app.libro_lectura.mapa",
           "app.libro_lectura.parametros",
           "app.libro_lectura.ultimo",
           "app.libro_lectura.vivo",
@@ -24556,9 +24588,12 @@
           "app.api.libro_vivo",
           "app.libro_lectura._escalera",
           "app.libro_lectura._lado",
+          "app.libro_lectura._niveles_mapa",
+          "app.libro_lectura._velas_mapa",
           "app.libro_lectura.fotos",
           "app.libro_lectura.honda",
           "app.libro_lectura.honda_fila",
+          "app.libro_lectura.mapa",
           "app.libro_lectura.mensaje",
           "app.libro_lectura.parametros",
           "app.libro_lectura.paso_de",
@@ -35591,13 +35626,13 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 473,
-    "rutas": 99,
-    "rutas_con_campos": 89,
+    "funciones_alcanzables": 474,
+    "rutas": 100,
+    "rutas_con_campos": 90,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 28,
     "sin_consumidor": 10,
-    "sin_declarar": 31,
+    "sin_declarar": 32,
     "sin_llamada": 21,
     "solo_mencion": 11,
     "tablas_alcanzadas": 36,
@@ -35635,17 +35670,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4485,
+      "decorador_linea": 4507,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4492,
+      "fin": 4514,
       "forma": [],
       "handler": "app.api.index",
       "impacto_del_handler": 1,
-      "linea": 4486,
+      "linea": 4508,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -40261,14 +40296,14 @@
     {
       "camino": "/api/healthz",
       "campos": {
-        "database": "literal en app/api.py:4314",
-        "governed_services": "literal en app/api.py:4317",
-        "informative_services": "literal en app/api.py:4318",
-        "missing_services": "literal en app/api.py:4315",
-        "missing_symbols": "literal en app/api.py:4316",
-        "services": "literal en app/api.py:4329",
-        "status": "literal en app/api.py:4309",
-        "symbols": "literal en app/api.py:4330"
+        "database": "literal en app/api.py:4336",
+        "governed_services": "literal en app/api.py:4339",
+        "informative_services": "literal en app/api.py:4340",
+        "missing_services": "literal en app/api.py:4337",
+        "missing_symbols": "literal en app/api.py:4338",
+        "services": "literal en app/api.py:4351",
+        "status": "literal en app/api.py:4331",
+        "symbols": "literal en app/api.py:4352"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -40360,19 +40395,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4259,
+      "decorador_linea": 4281,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4331,
+      "fin": 4353,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.health",
       "impacto_del_handler": 14,
-      "linea": 4260,
+      "linea": 4282,
       "llama_directo": [
         "app.api.latido_vigia",
         "app.api.records",
@@ -41115,19 +41150,19 @@
         "fichero": "declarada/api-libro-cobertura.md",
         "secciones": []
       },
-      "decorador_linea": 4185,
+      "decorador_linea": 4207,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4196,
+      "fin": 4218,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_cobertura",
       "impacto_del_handler": 1,
-      "linea": 4186,
+      "linea": 4208,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -41392,19 +41427,19 @@
         "fichero": "declarada/api-libro-honda.md",
         "secciones": []
       },
-      "decorador_linea": 4171,
+      "decorador_linea": 4193,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4182,
+      "fin": 4204,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_honda",
       "impacto_del_handler": 1,
-      "linea": 4172,
+      "linea": 4194,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -41447,6 +41482,158 @@
           "nombre": "hasta",
           "obligatorio": false,
           "tipo": "str | None"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/libro/mapa",
+      "campos": {
+        "as_of": "literal en app/api.py:3916"
+      },
+      "campos_pendientes": [
+        "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
+      "cierre": [
+        "app.api._orderflow",
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "claves_temporales": [
+        "as_of"
+      ],
+      "codigos": [
+        {
+          "codigo": 400,
+          "detalle": null,
+          "donde": "app/api.py:4189",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:2779",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:3915",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [
+            "tests/test_libro_mapa.py:22"
+          ],
+          "menciones": []
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 1,
+        "n_menciones": 0,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-libro-mapa.md",
+        "secciones": []
+      },
+      "decorador_linea": 4170,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['desde', 'estadistica', 'hasta', 'marco', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/api.py",
+      "fin": 4189,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.api.libro_mapa",
+      "impacto_del_handler": 1,
+      "linea": 4171,
+      "llama_directo": [
+        "app.api._orderflow"
+      ],
+      "llama_fuera": [
+        "HTTPException"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "desde",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "hasta",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "'1m'",
+          "lo_inyecta_el_framework": false,
+          "nombre": "marco",
+          "obligatorio": false,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "paso",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "venues",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "'media'",
+          "lo_inyecta_el_framework": false,
+          "nombre": "estadistica",
+          "obligatorio": false,
+          "tipo": "str"
         }
       ],
       "tablas_dudosas": [],
@@ -41545,7 +41732,7 @@
     {
       "camino": "/api/libro/ultimo",
       "campos": {
-        "as_of": "literal en app/api.py:4232"
+        "as_of": "literal en app/api.py:4254"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
@@ -41590,7 +41777,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:4231",
+          "donde": "app/api.py:4253",
           "propio": true
         }
       ],
@@ -41632,19 +41819,19 @@
         "fichero": "declarada/api-libro-ultimo.md",
         "secciones": []
       },
-      "decorador_linea": 4218,
+      "decorador_linea": 4240,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['niveles', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4232,
+      "fin": 4254,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_ultimo",
       "impacto_del_handler": 1,
-      "linea": 4219,
+      "linea": 4241,
       "llama_directo": [
         "app.api._utc_iso",
         "app.api.rechaza_parametros_desconocidos",
@@ -42517,7 +42704,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:4402",
+          "donde": "app/api.py:4424",
           "propio": true
         }
       ],
@@ -42588,17 +42775,17 @@
         "fichero": "declarada/api-mesa-decide.md",
         "secciones": []
       },
-      "decorador_linea": 4390,
+      "decorador_linea": 4412,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['frame', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4426,
+      "fin": 4448,
       "forma": [],
       "handler": "app.api.mesa_decide",
       "impacto_del_handler": 1,
-      "linea": 4391,
+      "linea": 4413,
       "llama_directo": [
         "app.ai_context.build_mesa_decide",
         "app.api.scalp_persistence",
@@ -42876,19 +43063,19 @@
         "fichero": "declarada/api-mesa-entradas.md",
         "secciones": []
       },
-      "decorador_linea": 4429,
+      "decorador_linea": 4451,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4443,
+      "fin": 4465,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.mesa_entradas",
       "impacto_del_handler": 1,
-      "linea": 4430,
+      "linea": 4452,
       "llama_directo": [
         "app.api.rechaza_parametros_desconocidos",
         "app.api.validate_symbol",
@@ -49763,17 +49950,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4381,
+      "decorador_linea": 4403,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4387,
+      "fin": 4409,
       "forma": [],
       "handler": "app.api.stream",
       "impacto_del_handler": 1,
-      "linea": 4382,
+      "linea": 4404,
       "llama_directo": [
         "app.api.stream_generator"
       ],
@@ -51516,17 +51703,17 @@
         "fichero": "declarada/espacio.md",
         "secciones": []
       },
-      "decorador_linea": 4469,
+      "decorador_linea": 4491,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4474,
+      "fin": 4496,
       "forma": [],
       "handler": "app.api.espacio",
       "impacto_del_handler": 1,
-      "linea": 4470,
+      "linea": 4492,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51695,17 +51882,17 @@
         "fichero": "declarada/flujo.md",
         "secciones": []
       },
-      "decorador_linea": 4462,
+      "decorador_linea": 4484,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4466,
+      "fin": 4488,
       "forma": [],
       "handler": "app.api.flujo",
       "impacto_del_handler": 1,
-      "linea": 4463,
+      "linea": 4485,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51818,17 +52005,17 @@
         "fichero": "declarada/libro.md",
         "secciones": []
       },
-      "decorador_linea": 4477,
+      "decorador_linea": 4499,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4482,
+      "fin": 4504,
       "forma": [],
       "handler": "app.api.libro",
       "impacto_del_handler": 1,
-      "linea": 4478,
+      "linea": 4500,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51958,17 +52145,17 @@
         "fichero": "declarada/mesa.md",
         "secciones": []
       },
-      "decorador_linea": 4446,
+      "decorador_linea": 4468,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4453,
+      "fin": 4475,
       "forma": [],
       "handler": "app.api.mesa",
       "impacto_del_handler": 1,
-      "linea": 4447,
+      "linea": 4469,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -52161,17 +52348,17 @@
         "fichero": "declarada/panel.md",
         "secciones": []
       },
-      "decorador_linea": 4456,
+      "decorador_linea": 4478,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4459,
+      "fin": 4481,
       "forma": [],
       "handler": "app.api.panel",
       "impacto_del_handler": 1,
-      "linea": 4457,
+      "linea": 4479,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -52207,7 +52394,7 @@
         {
           "funcion": "app.api.latido_vigia",
           "origen": "literal",
-          "sitio": "app/api.py:4248"
+          "sitio": "app/api.py:4270"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
@@ -52586,7 +52773,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:157"
+          "sitio": "app/libro_lectura.py:320"
         },
         {
           "funcion": "app.liq_canal_mudo.horas_mudas",
@@ -52986,7 +53173,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4351"
+          "sitio": "app/api.py:4373"
         },
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
@@ -53397,7 +53584,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4285"
+          "sitio": "app/api.py:4307"
         },
         {
           "funcion": "app.api.latest_snapshot",
@@ -53999,7 +54186,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4362"
+          "sitio": "app/api.py:4384"
         },
         {
           "funcion": "app.entradas.insumos.libro",
@@ -54102,7 +54289,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4279"
+          "sitio": "app/api.py:4301"
         },
         {
           "funcion": "app.db.heartbeat_component",
@@ -54920,7 +55107,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4340"
+          "sitio": "app/api.py:4362"
         },
         {
           "funcion": "app.scalp_logic.scalp_context",
@@ -55332,7 +55519,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:149"
+          "sitio": "app/libro_lectura.py:312"
         }
       ]
     },
@@ -55349,7 +55536,12 @@
         {
           "funcion": "app.libro_lectura.fotos",
           "origen": "constante FOTOS_SQL",
-          "sitio": "app/libro_lectura.py:91"
+          "sitio": "app/libro_lectura.py:110"
+        },
+        {
+          "funcion": "app.libro_lectura.mapa",
+          "origen": "constante MAPA_SQL",
+          "sitio": "app/libro_lectura.py:160"
         }
       ]
     },
@@ -55366,12 +55558,12 @@
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_ULTIMA_SQL",
-          "sitio": "app/libro_lectura.py:173"
+          "sitio": "app/libro_lectura.py:336"
         },
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_RANGO_SQL",
-          "sitio": "app/libro_lectura.py:176"
+          "sitio": "app/libro_lectura.py:339"
         }
       ]
     },

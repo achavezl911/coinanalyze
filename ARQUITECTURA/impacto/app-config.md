@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/config.py:323` · clave completa `app.config.get_settings`
 
-**Radio exacto: 3 rutas** de 99 · **cota superior: 49** (mas ancha)
+**Radio exacto: 3 rutas** de 100 · **cota superior: 49** (mas ancha)
 
 ### Por llamada — 3 rutas
 

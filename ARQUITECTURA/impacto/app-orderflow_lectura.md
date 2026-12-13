@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/orderflow_lectura.py:1015` · clave completa `app.orderflow_lectura._barrido_liquidaciones`
 
-**Radio exacto: 6 rutas** de 99 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 100 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -45,7 +45,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/orderflow_lectura.py:75` · clave completa `app.orderflow_lectura.activo_de`
 
-**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -62,13 +62,13 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 22 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 23 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## pasos
 
 `app/orderflow_lectura.py:100` · clave completa `app.orderflow_lectura.pasos`
 
-**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -91,7 +91,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/orderflow_lectura.py:53` · clave completa `app.orderflow_lectura.texto`
 
-**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -108,5 +108,5 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 41 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 44 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

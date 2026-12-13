@@ -3,7 +3,7 @@ un rango, para el mapa de liquidez) y el libro VIVO por websocket desde el relev
 escalera).
 
 Cada respuesta dice QUE es, con que paso, en que unidad y de que venues. Cantidades y niveles en TEXTO decimal exacto:
-asi lo servido se compara con lo guardado (K110 d). Los topes no recortan en silencio: 422 diciendo cual.
+asi lo servido se compara con lo guardado (K110 d). Los topes no recortan en silencio: 422 diciendo cual (400 en mapa).
 """
 
 from __future__ import annotations
@@ -13,8 +13,10 @@ import contextlib
 import json
 import logging
 import time
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from typing import Any
 
 import asyncpg
@@ -25,10 +27,27 @@ from app import libro_honda
 from app.config import get_settings
 from app.libro import BANDA, CANAL, FOTO_S, PASOS, RELEVO_NIVELES, RELEVO_S, VENUES
 from app.orderflow import nivel_de
-from app.orderflow_lectura import Peticion, activo_de, instante, iso, pasos, texto
+from app.orderflow_lectura import (
+    FALTA_DATO,
+    HECHO,
+    MARCOS,
+    ORIGEN,
+    TOPE_CELDAS,
+    TOPE_VELAS,
+    Peticion,
+    _cabecera,
+    _edad,
+    activo_de,
+    instante,
+    iso,
+    pasos,
+    texto,
+)
 
 LOGGER = logging.getLogger(__name__)
 TOPE_FOTOS = 2000
+TOPE_FOTOS_MAPA = 3000
+MARCOS_S = {"5s": 5, "15s": 15, "30s": 30, **{k: 60 * m for k, m in MARCOS.items()}}
 TOPE_HUECOS = 200
 RANGO_FOTOS = timedelta(days=7)
 # P3 (campana 144): con 3 clientes de los nueve venues (~32 avisos/s cada uno) la API gasto 12.8 % de un nucleo, ~4 %
@@ -133,6 +152,150 @@ async def fotos(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "venues": vs, "paso": texto(p),
             "paso_guardado": texto(guardado), "cada": c, "nivel": NIVEL, "orden": ORDEN, "unidad": "base",
             "alcance": ALCANCE, "aviso": AVISO, "tope_fotos": TOPE_FOTOS, "fotos": salida}
+
+
+# Una sola lectura, incluso sin fotos en la ventana. Las marcas no llevan el filtro de muestreo.
+# Las escaleras viajan como texto decimal: se decodifica una vela a la vez, fuera del bucle de la API.
+MAPA_SQL = """
+SELECT primera, ultima, date_bin($6::interval, ts, $7::timestamptz) AS vela,
+       venue, paso, compra_nivel, array_to_string(compras, ',') AS compras,
+       venta_nivel, array_to_string(ventas, ',') AS ventas
+  FROM (SELECT (SELECT min(ts) FROM libro_foto WHERE symbol = $1) AS primera,
+               (SELECT max(ts) FROM libro_foto WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts <= $4) AS ultima
+       ) marcas
+  LEFT JOIN libro_foto ON symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
+                       AND extract(epoch FROM ts)::bigint % $5 = 0
+ ORDER BY ts
+"""
+
+
+def _cada_mapa(segundos: int, velas: int, venues: int) -> int:
+    for cada in range(FOTO_S, segundos + 1, FOTO_S):
+        if segundos % cada == 0 and velas * venues * (segundos // cada) <= TOPE_FOTOS_MAPA:
+            return cada
+    raise Peticion(f"mas de {TOPE_FOTOS_MAPA} fotos: pide menos venues, un marco mayor o un rango menor")
+
+
+@lru_cache(maxsize=128)
+def _escalones(mejor: Decimal, largo: int, fino: Decimal, paso: Decimal, abajo: bool) -> list[tuple[Decimal, Decimal]]:
+    """Por escalon fino, su nivel de salida y su centro. Solo depende de la geometria, nunca de las cantidades."""
+    # Reagrupar unos da cuantos finos aporta cada nivel entero. El borde incompleto queda fuera de la lista.
+    escalera = reagrega(mejor, [Decimal(1)] * largo, fino, paso, abajo)
+    if not escalera:
+        return []
+    nivel, anchos = escalera
+    centro = mejor + fino / 2
+    escalones = []
+    for ancho in anchos:
+        for _ in range(int(ancho)):
+            escalones.append((nivel, centro))
+            centro += -fino if abajo else fino
+        nivel += -paso if abajo else paso
+    return escalones
+
+
+def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: str) -> tuple[dict, list]:
+    """Una vela. Cada venue aporta una medida por lado conocido y cuenta una sola vez en n."""
+    medida = {"media": lambda xs: sum(xs) / len(xs), "maximo": max, "ultimo": lambda xs: xs[-1]}[estadistica]
+    cubre, totales = {}, {}
+    for venue, fotos in por_venue.items():
+        muestras = defaultdict(lambda: ([], []))
+        for f in fotos:  # en orden de ts, incluido el cero conocido
+            for i, lado in enumerate(("compra", "venta")):
+                qs = f[lado + "s"].split(",")
+                escalones = _escalones(f[lado + "_nivel"], len(qs), f["paso"], paso, i == 0)
+                anterior = None
+                for (nivel, centro), q in zip(escalones, map(Decimal, qs), strict=False):
+                    valores = muestras[nivel][i]
+                    if nivel == anterior:
+                        valores[-1] += q * centro
+                    else:
+                        valores.append(q * centro)
+                        anterior = nivel
+        if muestras:
+            cubre[venue] = {"desde": texto(min(muestras)), "hasta": texto(max(muestras))}
+        for nivel, lados in muestras.items():
+            celda = totales.setdefault(nivel, {"compra_usd": None, "venta_usd": None, "n": 0})
+            celda["n"] += 1
+            for clave, valores in zip(("compra_usd", "venta_usd"), lados, strict=True):
+                if valores:
+                    celda[clave] = (celda[clave] or 0) + medida(valores)
+    niveles = []
+    for nivel, celda in sorted(totales.items()):
+        if celda["compra_usd"] or celda["venta_usd"]:
+            for clave in ("compra_usd", "venta_usd"):
+                if celda[clave] is not None:
+                    celda[clave] = texto(celda[clave])
+            niveles.append({"nivel": texto(nivel), **celda})
+    return cubre, niveles
+
+
+def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str, a: datetime,
+                duracion: timedelta, n_velas: int, esperadas: int) -> dict[str, Any]:
+    por_vela = defaultdict(lambda: {v: [] for v in vs})
+    for f in filas:
+        if f["vela"] is not None:
+            por_vela[f["vela"]][f["venue"]].append(f)
+    velas, tramos = [], []
+    celdas = faltan = 0
+    for k in range(n_velas):
+        inicio = a + k * duracion
+        grupos = por_vela[inicio]
+        fotos = {v: len(grupos[v]) for v in vs}
+        cubre, niveles = _niveles_mapa(grupos, paso, estadistica)
+        celdas += len(niveles)
+        if celdas > TOPE_CELDAS:
+            raise Peticion(f"mas de {TOPE_CELDAS} celdas: pide un paso mayor o un rango menor")
+        estado = HECHO if 10 * min(fotos.values()) >= 9 * esperadas else FALTA_DATO
+        ts = iso(inicio)
+        if estado == FALTA_DATO:
+            faltan += 1
+            if tramos and tramos[-1]["hasta"] == ts:
+                tramos[-1]["hasta"] = iso(inicio + duracion)
+            elif len(tramos) < TOPE_HUECOS:
+                tramos.append({"desde": ts, "hasta": iso(inicio + duracion), "estado": estado,
+                               "motivo": "algun venue tiene menos del 90 % de las fotos esperadas"})
+        velas.append({"ts": ts, "estado": estado, "fotos": fotos, "fotos_esperadas": esperadas,
+                      "cubre": cubre, "niveles": niveles})
+    return {"estado": {"velas_hecho": n_velas - faltan, "velas_falta_dato": faltan},
+            "tramos_sin_dato": tramos, "celdas": celdas, "velas": velas}
+
+
+async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, marco: str,
+               paso: str | None, venues: str | None, estadistica: str = "media") -> dict[str, Any]:
+    activo, vs = activo_de(symbol), venues_de(venues)
+    base = PASOS[activo]
+    p = paso_de(paso, base)
+    if estadistica not in ("media", "maximo", "ultimo"):
+        raise Peticion("estadistica tiene que ser media, maximo o ultimo")
+    if marco not in MARCOS_S:
+        raise Peticion(f"marco tiene que ser uno de {', '.join(MARCOS_S)}")
+    segundos = MARCOS_S[marco]
+    duracion = timedelta(seconds=segundos)
+    a, b = instante(desde, "desde"), instante(hasta, "hasta")
+    if b <= a or b - a > RANGO_FOTOS:
+        raise Peticion(f"hasta tiene que ser posterior a desde, y la ventana maxima es {RANGO_FOTOS.days} dias")
+    for nombre, t in (("desde", a), ("hasta", b)):
+        if (t - ORIGEN) % duracion:
+            raise Peticion(f"{nombre} tiene que caer en un borde de vela ({marco}, UTC)")
+    n_velas = (b - a) // duracion
+    if n_velas > TOPE_VELAS:
+        raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
+    cada = _cada_mapa(segundos, n_velas, len(vs))
+    esperadas = segundos // cada
+    filas = await conn.fetch(MAPA_SQL, activo, vs, a, b, cada, duracion, ORIGEN)
+    primera, ultima = filas[0]["primera"], filas[0]["ultima"]
+    matriz = await asyncio.to_thread(_velas_mapa, filas, vs, p, estadistica, a, duracion, n_velas, esperadas)
+    return {**_cabecera("mapa del libro: liquidez en reposo por vela y nivel, suma de la estadistica de cada venue",
+                        activo, p, base, vs, None, a, b),
+            "marco": marco, "velas_alineadas": "date_bin sobre UTC: cada vela empieza en un multiplo del marco",
+            "estadistica": estadistica, "cada_s": cada,
+            "unidad": "USD = cantidad x centro del nivel fino; venues en USD, USDT o USDC sin convertir",
+            "orden": ORDEN, "alcance": ALCANCE, "aviso": AVISO,
+            "regla_celdas": "dentro de cubre, un nivel que no sale vale 0 conocido; fuera de cubre, FALTA DATO",
+            "dato_desde": iso(primera) if primera else None, "ultimo_dato": iso(ultima) if ultima else None,
+            "edad_s": _edad(datetime.now(UTC), ultima),
+            "tope_celdas": TOPE_CELDAS, "tope_velas": TOPE_VELAS, "tope_fotos": TOPE_FOTOS_MAPA, **matriz}
 
 
 async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
