@@ -18,7 +18,6 @@
 Description=Coinalyze orderflow (OF-1): cada operacion de nueve mercados, celdas, cinta, grandes y cobertura
 After=network-online.target postgresql.service coinalyze-api.service
 Wants=network-online.target
-PartOf=coinalyze-api.service
 
 [Service]
 Type=simple
@@ -49,4 +48,4 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 UMask=0077
 
 [Install]
-WantedBy=coinalyze-api.service
+WantedBy=multi-user.target

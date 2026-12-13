@@ -8,12 +8,25 @@ reinicia; el rollback y la guarda de salida devuelven los .prev.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
-from test_deploy_reinicio import _banco_r1, _efectos, _tocadas
-from test_deploy_wrapper import NUEVO, ROOT, VIEJO, _current, _despliega, _log, _tar
+import pytest
+from test_deploy_reinicio import PARTOF, SERVICIOS, _banco_r1, _efectos, _tocadas
+from test_deploy_wrapper import (
+    HUECO_TOLERADO,
+    NUEVO,
+    ROOT,
+    VIEJO,
+    _current,
+    _despliega,
+    _log,
+    _resultado,
+    _rollback,
+    _tar,
+)
 
 MANIFIESTO = [tuple(x.split()) for x in (ROOT / "deploy/140/unidades.txt").read_text(encoding="utf-8").splitlines()
               if x.strip() and not x.startswith("#")]
@@ -63,6 +76,44 @@ def _cambia_orderflow_y_falta_pg(tmp_path: Path, **kw) -> dict:
                     viejas={"coinalyze-orderflow.service": ORDERFLOW_VIEJA, PG: None}, **kw)
 
 
+@pytest.mark.parametrize("camino", ["parcial", "completo"])
+def test_resultado_del_despliegue_y_unidades_por_nombre(tmp_path, camino):
+    completo = camino == "completo"
+    cambios = {"sql/schema.sql": "SELECT 2;\n"} if completo else {}
+    viejas = {} if completo else {f"{u}.service": "PartOf=coinalyze-api.service\n" for u in PARTOF}
+    b = _banco_u(tmp_path, cambios, viejas=viejas)
+    r = _despliega(b, ESCENA="hueco")
+    assert r.returncode == 0, r.stderr[-2000:]
+    unidades = [*SERVICIOS, *PARTOF] if completo else ["coinalyze-api", *PARTOF]
+    reiniciadas = sorted([*unidades, "coinalyze-recupera.timer"] if completo else unidades)
+    res = _resultado(b)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", res.pop("ts"))
+    assert res == {"candidato": NUEVO, "anterior": VIEJO, "resultado": "ok", "motivo": "smoke OK",
+                   "tolerados": [HUECO_TOLERADO], "camino": camino, "reiniciadas": reiniciadas}
+    if not completo:
+        assert _efectos(b) == [f"restart {u}" for u in unidades]
+
+
+def test_un_fallo_antes_del_reinicio_no_anota_el_plan(tmp_path):
+    b = _banco_u(tmp_path, {})
+    (b["sb"] / "unidades-cambiadas.txt").mkdir()  # install_units no puede abrir su registro
+    assert _despliega(b).returncode != 0
+    assert _efectos(b) == []
+    res = _resultado(b)
+    assert res["camino"] == "parcial" and res["reiniciadas"] == []
+
+
+def test_el_rollback_manual_reinicia_todas_las_instaladas(tmp_path):
+    b = _banco_u(tmp_path, {})
+    assert _despliega(b).returncode == 0
+    assert _resultado(b)["reiniciadas"] == ["coinalyze-api"]
+    assert _rollback(b).returncode == 0
+    res = _resultado(b)
+    assert res["camino"] == "completo"
+    assert res["reiniciadas"] == sorted([*SERVICIOS, *PARTOF, "coinalyze-recupera.timer"])
+    assert f"restart {' '.join((*SERVICIOS, *PARTOF))}" in _log(b, "systemctl.log").splitlines()
+
+
 def test_solo_lo_que_cambia_se_instala_con_su_prev_se_recarga_una_vez_y_se_reinicia(tmp_path):
     b = _cambia_orderflow_y_falta_pg(tmp_path)
     r = _despliega(b)
@@ -102,6 +153,8 @@ def test_el_camino_completo_instala_antes_de_arrancar(tmp_path):
     log = _log(b, "systemctl.log").splitlines()
     assert len(_recargas(b)) == 1
     assert _recargas(b)[0] < next(i for i, x in enumerate(log) if x.startswith("start")), log
+    for accion in ("stop", "start"):
+        assert f"{accion} {' '.join((*SERVICIOS, *PARTOF))}" in log
 
 
 def test_el_rollback_devuelve_los_prev_y_saca_a_prev_el_fichero_nuevo(tmp_path):
@@ -135,6 +188,7 @@ def test_un_humo_que_falla_devuelve_las_unidades_antes_de_reiniciar(tmp_path):
     assert len(recargas) == 2, log
     ultimos = [i for i, x in enumerate(log) if x.startswith("restart")]
     assert recargas[1] < ultimos[-1], "la guarda recarga las unidades viejas antes de volver a reiniciar"
+    assert _resultado(b)["reiniciadas"] == ["coinalyze-api", "coinalyze-orderflow"]
 
 
 def test_un_manifiesto_con_una_ruta_que_sale_del_release_no_toca_nada(tmp_path):

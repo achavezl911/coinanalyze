@@ -1,7 +1,7 @@
 """REINICIO R1: un despliegue que no cambia el esquema ni el codigo de un colector no lo reinicia.
 
 deploy/140/deploy-coinalyze corrido ENTERO sobre el banco de test_deploy_wrapper.py (rutas a un tmp, dobles en el PATH),
-con un systemctl doble que ademas imita lo que hacen las unidades de deploy/140: orderflow, libro y bot llevan
+con un systemctl doble que ademas imita el arrastre de las unidades antiguas: orderflow, libro y bot llevaban
 PartOf=coinalyze-api.service (un stop/restart de la API los arrastra salvo con --job-mode=ignore-requirements) y
 WantedBy=coinalyze-api.service (un start de la API los arranca). Cada efecto sobre una unidad queda en efecto.log, y el
 MainPID de cada una tiene su cwd en $SB/proc/<pid>/cwd: el release del que corre.
@@ -66,7 +66,8 @@ case "$cmd" in
       efecto "$cmd" "$u"
       [ "$u" = coinalyze-api ] && [ "$modo" = normal ] || continue
       for p in coinalyze-orderflow coinalyze-libro coinalyze-bot; do
-        [ -f "$SB/units/$p.service" ] || continue
+        grep -qx 'PartOf=coinalyze-api.service' "$SB/units/$p.service" 2>/dev/null || continue
+        case " $* " in *" $p "*) continue ;; esac  # el mismo trabajo pedido por nombre se ejecuta una vez
         case "$cmd" in
           stop) efecto stop "$p" ;;
           start) [ -e "$SB/parado-$p" ] && efecto start "$p" ;;

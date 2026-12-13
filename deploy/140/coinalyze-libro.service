@@ -8,7 +8,6 @@
 Description=Coinalyze libro (OF-4a): el libro de nueve mercados, su foto cada 5 s, su cobertura y el relevo en vivo
 After=network-online.target postgresql.service coinalyze-api.service
 Wants=network-online.target
-PartOf=coinalyze-api.service
 
 [Service]
 Type=simple
@@ -39,4 +38,4 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 UMask=0077
 
 [Install]
-WantedBy=coinalyze-api.service
+WantedBy=multi-user.target
