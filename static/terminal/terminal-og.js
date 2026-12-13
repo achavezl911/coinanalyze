@@ -1,4 +1,5 @@
 'use strict';
+(function () {
 /* TERMINAL · Órdenes grandes, cableada al backend (PR-3a)
  * ---------------------------------------------------------------------------
  * Misma pantalla que la maqueta (Ahora / Zona / Spot), pero los datos salen de
@@ -195,3 +196,5 @@ setInterval(ciclo, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ciclo(); });
 pintar();
 cargar(estado.seccion);
+
+})();

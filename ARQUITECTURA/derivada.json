@@ -41787,6 +41787,9 @@
         },
         "tests": {
           "llamadas": [
+            "tests/js/terminal_escalera.test.js:38",
+            "tests/js/terminal_escalera.test.js:132",
+            "tests/js/terminal_escalera.test.js:248",
             "tests/test_libro.py:667"
           ],
           "menciones": []
@@ -41794,7 +41797,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 3,
+        "n_llamadas": 6,
         "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -43691,11 +43694,19 @@
             "harness/checks/K111-banco.py:255",
             "harness/checks/K113-raton.py:409"
           ]
+        },
+        "tests": {
+          "llamadas": [
+            "tests/js/terminal_escalera.test.js:38",
+            "tests/js/terminal_escalera.test.js:133",
+            "tests/js/terminal_escalera.test.js:248"
+          ],
+          "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 4,
+        "n_llamadas": 7,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -44994,11 +45005,21 @@
           "menciones": [
             "harness/checks/K111-banco.py:271"
           ]
+        },
+        "tests": {
+          "llamadas": [
+            "tests/js/libro_perfil_borde.test.js:36",
+            "tests/js/libro_perfil_borde.test.js:45",
+            "tests/js/terminal_escalera.test.js:38",
+            "tests/js/terminal_escalera.test.js:134",
+            "tests/js/terminal_escalera.test.js:248"
+          ],
+          "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 4,
+        "n_llamadas": 9,
         "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -51974,6 +51995,7 @@
           ],
           "menciones": [
             "tests/js/libro_hueco_vivo.test.js:2",
+            "tests/js/libro_perfil_borde.test.js:2",
             "tests/test_k122_esquema_lector.py:18"
           ]
         }
@@ -51981,7 +52003,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 22,
-        "n_menciones": 28,
+        "n_menciones": 29,
         "sin_ninguno": false,
         "solo_mencion": false
       },

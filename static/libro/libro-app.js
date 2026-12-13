@@ -461,7 +461,7 @@ async function lateCinta(mia) {
 async function lateSesion(mia) {
   if (CINTA.pidiendoPerfil || document.hidden || VISTA.hasta || window.LIBRO_HITOS.congelado) return;
   CINTA.pidiendoPerfil = true;
-  const t = ahora();
+  const t = Math.floor(ahora() / 60000) * 60000; // borde de minuto UTC: /api/orderflow/perfil rechaza otro (422)
   const dia = isoZ(t).slice(0, 10);
   const sobre = await pedir(RUTA_PERFIL, { symbol: VISTA.activo, desde: dia + 'T00:00:00Z', hasta: isoZ(t),
                                           paso: VISTA.paso, venues: venuesVista().join(','), unidad: 'base' });
