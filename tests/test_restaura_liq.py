@@ -85,7 +85,10 @@ async def _fila_tupla(conn: asyncpg.Connection) -> list[tuple]:
 
 
 async def _particion(conn: asyncpg.Connection, dia: datetime) -> bool:
-    return await conn.fetchval("SELECT to_regclass($1) IS NOT NULL", f"liquidations_realtime_p{dia:%Y%m%d}")
+    # en el esquema PROPIO: con search_path = propio, public, to_regclass a secas encuentra la particion del mismo dia
+    # que otra prueba de la corrida haya dejado en public
+    return await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text)) IS NOT NULL",
+                               f"liquidations_realtime_p{dia:%Y%m%d}")
 
 
 async def _prepara(conn: asyncpg.Connection, tmp_path: Path) -> tuple[datetime, datetime, list[str], list[str]]:
@@ -153,6 +156,34 @@ async def test_c4_hasta_deja_fuera_los_dias_posteriores(conn, tmp_path, capsys) 
     assert await restaura.corre(conn, tmp_path, escribe=True, hasta=ausente.date(), retencion_dias=400) == 0
     salida = capsys.readouterr().out
     assert str(ausente.date()) in salida and str(parcial.date()) not in salida
+
+
+def _lineas_reales(dia: datetime) -> list[str]:
+    """El formato de la copia REAL (inventadas): sello de decimas con +00 y el avg_price NULL VACIO, no \\N."""
+    return [f"{dia:%Y-%m-%d} 00:00:57.3+00|BTCUSDT_PERP.A|binance|short|7461.528|74615.28|0.1|"
+            f"BTCUSDT_PERP.A:{int(dia.timestamp() * 1000) + 57300}:BUY:74615.28:0.1|74611.5",
+            f"{dia:%Y-%m-%d} 00:01:02.25+00|BTCUSDT_PERP.A|bybit|long|3730.764|74615.28|0.05|bybit:BTCUSDT:r1:{dia:%d}|"]
+
+
+async def test_r1_c1_formato_real_avg_price_vacio_es_null(conn, tmp_path, capsys) -> None:
+    dia = _dia(2)
+    _escribe(tmp_path, dia, _lineas_reales(dia))
+    assert await restaura.corre(conn, tmp_path, escribe=True, hasta=None, retencion_dias=400) == 0
+    assert f"{dia.date()}\tfichero=2\tinsertadas=2\tya_estaban=0" in capsys.readouterr().out
+    assert [(r[2], r[8]) for r in await _fila_tupla(conn)] == [("binance", 74611.5), ("bybit", None)]
+
+
+@pytest.mark.parametrize("campo", range(8))
+async def test_r1_c1_otro_campo_vacio_para_sin_escribir(conn, tmp_path, capsys, campo) -> None:
+    dia = _dia(2)
+    lineas = _lineas_reales(dia)
+    partes = lineas[1].split("|")
+    partes[campo] = ""
+    _escribe(tmp_path, dia, [lineas[0], "|".join(partes)])
+    assert await restaura.corre(conn, tmp_path, escribe=True, hasta=None, retencion_dias=400) == 2
+    assert ":2: campo vacio" in capsys.readouterr().out
+    assert await _fila_tupla(conn) == []
+    assert not await _particion(conn, dia)
 
 
 async def test_c4_rehusa_el_dia_que_la_retencion_volveria_a_podar(conn, tmp_path, capsys) -> None:

@@ -1,7 +1,8 @@
 """Fase 2 PR 1 (C4) · devuelve a liquidations_realtime los dias que la retencion de 30 d ya habia podado.
 
 Lee la copia diaria liq-evento-AAAA-MM-DD.psv.gz (+ .sha256): COPY sin cabecera, separador «|», las columnas en el
-orden de la tabla (ts|symbol|exchange|side|notional_usd|price|qty|event_id|avg_price), NULL como \\N.
+orden de la tabla (ts|symbol|exchange|side|notional_usd|price|qty|event_id|avg_price), NULL como \\N; el avg_price
+NULL llega VACIO (asi lo escribe la copia real: bybit no lo trae). Cualquier otro campo vacio es fichero malo.
 
     restaura_liq.py <dir> [--escribe] [--hasta AAAA-MM-DD] [--dsn DSN] [--retencion-dias N]
 
@@ -76,8 +77,13 @@ def _campo(texto: str) -> str | None:
 
 def _fila(linea: str, dia: date) -> tuple:
     campos = [_campo(c) for c in linea.split("|")]
+    # la copia real escribe el NULL de avg_price como campo VACIO (bybit no lo trae); solo ahi vacio = NULL
+    if len(campos) == len(COLUMNAS) and campos[-1] == "":
+        campos[-1] = None
     if len(campos) != len(COLUMNAS):
         raise FicheroMalo(f"{len(campos)} columnas en vez de {len(COLUMNAS)}: {linea[:120]!r}")
+    if "" in campos:
+        raise FicheroMalo(f"campo vacio ({COLUMNAS[campos.index('')]}): {linea[:120]!r}")
     ts_txt, symbol, exchange, side, notional, price, qty, event_id, avg = campos
     if None in (ts_txt, symbol, exchange, side, notional, price, qty, event_id):
         raise FicheroMalo(f"NULL en una columna NOT NULL: {linea[:120]!r}")
