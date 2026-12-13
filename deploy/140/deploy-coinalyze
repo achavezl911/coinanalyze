@@ -35,8 +35,8 @@ UNIT_DIR=/etc/systemd/system
 # despliegue, wait_db_quiet negaria el esquema.
 OPTIONAL_STOP=(coinalyze-recupera.timer coinalyze-recupera.service)
 OPTIONAL_START=(coinalyze-recupera.timer)
-# PARTOF_API conserva el nombre historico. Ya no las arrastra la API: el camino completo las para y arranca
-# por nombre si estan instaladas. El parcial mantiene --job-mode=ignore-requirements para las unidades antiguas.
+# PARTOF_API conserva el nombre historico. El camino completo para las instaladas y solo arranca las habilitadas.
+# El parcial mantiene --job-mode=ignore-requirements para las unidades antiguas.
 PARTOF_API=(coinalyze-orderflow coinalyze-libro coinalyze-bot)
 # REINICIO R1. El punto de entrada de cada unidad, el de su ExecStart (tests/test_deploy_reinicio.py lo comprueba).
 # Si sql/schema.sql no cambia, solo se reinicia la API y la unidad cuyo cierre de imports (scripts/cierre_imports.py)
@@ -69,7 +69,7 @@ SMOKE_TOLERATED=()
 SMOKE_LAST=""
 # El desenlace del ultimo deploy/rollback que llego a tocar algo (644 root, por rename; deployment.json no cambia):
 # REINICIADAS recoge los arranques y reinicios confirmados por systemctl, incluida la recuperacion, no el plan.
-# El rollback manual reinicia todo: camino completo. Si no se llega a arrancar nada, la lista queda vacia.
+# El rollback manual usa el camino completo. Si no se llega a arrancar nada, la lista queda vacia.
 REINICIADAS=()
 RESULT="${STATE%/*}/ultimo-despliegue.json"
 FAIL_REASON=""
@@ -271,7 +271,7 @@ start_optional(){
 
 start_services(){
   local units=()
-  mapfile -t units < <(deploy_units)
+  mapfile -t units < <(deploy_units start)
   SMOKE_SINCE="$(date +%s)"
   systemctl "${1:-start}" "${units[@]}" || return 1
   REINICIADAS+=("${units[@]}")
@@ -286,7 +286,11 @@ restart_services(){
 deploy_units(){
   printf '%s\n' "${SERVICES[@]}"
   local u
-  for u in "${PARTOF_API[@]}"; do [ -f "$UNIT_DIR/$u.service" ] && printf '%s\n' "$u"; done
+  for u in "${PARTOF_API[@]}"; do
+    [ -f "$UNIT_DIR/$u.service" ] || continue
+    if [ "${1:-}" = start ] && ! systemctl is-enabled --quiet "$u"; then continue; fi
+    printf '%s\n' "$u"
+  done
   return 0
 }
 
@@ -835,7 +839,7 @@ cmd_deploy(){
     install_units "$rel" full
     start_services
     DEPLOY_SERVICES_QUIESCED=0
-    log "restarted: $(deploy_units | tr '\n' ' ')(full path: stop all, schema, start all)"
+    log "restarted: ${REINICIADAS[*]} (full path: stop all, schema, start)"
   fi
 
   if ! smoke; then

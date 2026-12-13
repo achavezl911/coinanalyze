@@ -76,6 +76,7 @@ case "$cmd" in
       done
     done ;;
   show) cat "$SB/pid-${!#}" 2>/dev/null || echo 0 ;;
+  is-enabled) [ "${DISABLED_UNIT:-}" != "${1%.service}" ] ;;
   is-failed) [ "${FAILED_UNIT:-}" = "$1" ] ;;
   is-active) [ "${FAILED_UNIT:-}" != "$1" ] && [ ! -e "$SB/parado-$1" ] ;;
   *) exit 0 ;;

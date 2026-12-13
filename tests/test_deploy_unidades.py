@@ -157,6 +157,20 @@ def test_el_camino_completo_instala_antes_de_arrancar(tmp_path):
         assert f"{accion} {' '.join((*SERVICIOS, *PARTOF))}" in log
 
 
+@pytest.mark.parametrize("habilitado", [False, True])
+def test_el_camino_completo_solo_arranca_el_bot_si_esta_habilitado(tmp_path, habilitado):
+    bot = "coinalyze-bot"
+    b = _banco_u(tmp_path, {"sql/schema.sql": "SELECT 2;\n"})
+    assert _unidad(b, f"{bot}.service").is_file()
+    r = _despliega(b, DISABLED_UNIT="" if habilitado else bot)
+    assert r.returncode == 0, r.stderr[-2000:]
+    res = _resultado(b)
+    assert res["camino"] == "completo"
+    assert f"stop {bot}" in _efectos(b)
+    assert (f"start {bot}" in _efectos(b)) == habilitado
+    assert (bot in res["reiniciadas"]) == habilitado
+
+
 def test_el_rollback_devuelve_los_prev_y_saca_a_prev_el_fichero_nuevo(tmp_path):
     b = _cambia_orderflow_y_falta_pg(tmp_path)
     assert _despliega(b).returncode == 0
