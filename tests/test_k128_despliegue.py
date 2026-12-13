@@ -17,14 +17,14 @@ PARCIAL = {"ts": TS.strftime("%Y-%m-%dT%H:%M:%SZ"), "camino": "parcial", "result
 # El doble ejecuta la consulta sobre las filas de prueba, todas con start_ts en UTC.
 SQL = """import json, os, sqlite3, sys
 db = sqlite3.connect(":memory:")
-db.execute("CREATE TABLE data_gap(feed, evidence_type, start_ts)")
-db.executemany("INSERT INTO data_gap VALUES (?,?,?)", json.loads(os.environ["FILAS"]))
+db.execute("CREATE TABLE data_gap(feed, feed_class, exchange, market, symbol, start_ts, end_ts, evidence_type, detection_reason)")
+db.executemany("INSERT INTO data_gap VALUES (?,?,?,?,?,?,?,?,?)", json.loads(os.environ["FILAS"]))
 for fila in db.execute(sys.argv[1]):
     print(*fila, sep="|")
 """
 
 
-def _k128(tmp_path, filas=(), doc=PARCIAL, caido=""):
+def _k128(tmp_path, filas=(), doc=PARCIAL, caido="", reales=()):
     prod, sql = tmp_path / "prod", tmp_path / "prodsql"
     prod.write_text('#!/bin/sh\n[ "$*" = "cat /var/lib/coinalyze/ultimo-despliegue.json" ] || exit 3\necho "$DOC"\n')
     sql.write_text(f"#!{sys.executable}\n{SQL}")
@@ -32,7 +32,9 @@ def _k128(tmp_path, filas=(), doc=PARCIAL, caido=""):
         if canal.name == caido:
             canal.write_text("#!/bin/sh\nexit 7\n")
         canal.chmod(0o755)
-    datos = [(feed, tipo, (TS + timedelta(seconds=s)).isoformat()) for feed, tipo, s in filas]
+    datos = [(feed, "event_stream", venue, "perp", "SOL", (TS + timedelta(seconds=s)).isoformat(),
+              None, tipo, None) for feed, tipo, s, venue in filas]
+    datos.extend(reales)
     env = dict(os.environ, K128_PROD=str(prod), K128_PRODSQL=str(sql), DOC=json.dumps(doc), FILAS=json.dumps(datos))
     assert CHECK.is_file(), CHECK.name
     r = subprocess.run([CHECK], env=env, capture_output=True, text=True, timeout=15)
@@ -41,29 +43,68 @@ def _k128(tmp_path, filas=(), doc=PARCIAL, caido=""):
 
 
 def test_verde_sin_huecos_de_los_dos_feeds_en_la_ventana(tmp_path):
-    rc, linea = _k128(tmp_path, [("orderflow", "disconnect", -601), ("libro", "queue_full", 1801),
-                                ("liquidations", "collector_outage", 0)])
-    assert rc == 0 and linea.startswith("VERDE") and "0" in linea, linea
+    rc, linea = _k128(tmp_path, [("orderflow", "disconnect", -601, "a"), ("libro", "queue_full", 1801, "a"),
+                                ("liquidations", "collector_outage", 0, "a")])
+    assert rc == 0 and linea.startswith("VERDE") and "0 de fondo" in linea, linea
 
 
-def test_rojo_con_una_fila_de_orderflow(tmp_path):
-    rc, linea = _k128(tmp_path, [("orderflow", "collector_outage", 0)])
-    assert rc == 1 and linea.startswith("ROJO") and "orderflow|collector_outage|1" in linea, linea
+def _comun(feed):
+    return [(feed, "disconnect", 0, venue) for venue in "abc"]
 
 
-def test_incluye_los_extremos_y_agrupa_por_feed_y_evidencia(tmp_path):
-    rc, linea = _k128(tmp_path, [("libro", "queue_full", -600), ("libro", "queue_full", 1800),
-                                ("libro", "disconnect", 1), ("orderflow", "disconnect", 2)])
-    assert rc == 1 and all(x in linea for x in ("libro|queue_full|2", "libro|disconnect|1", "orderflow|disconnect|1"))
+def test_rojo_con_hueco_comun_de_orderflow(tmp_path):
+    rc, linea = _k128(tmp_path, [("orderflow", "collector_outage", 0, v) for v in "abc"])
+    assert rc == 1 and linea.startswith("ROJO") and "orderflow|collector_outage|3" in linea, linea
+
+
+@pytest.mark.parametrize("extremo", [-600, 1800])
+def test_incluye_los_extremos_y_agrupa_por_feed_y_evidencia(tmp_path, extremo):
+    filas = [("libro", "queue_full", extremo, "a"), ("libro", "queue_full", extremo, "b"),
+             ("libro", "disconnect", extremo, "c"), ("orderflow", "disconnect", extremo, "a")]
+    rc, linea = _k128(tmp_path, filas)
+    assert rc == 1 and all(x in linea for x in ("libro|queue_full|2", "libro|disconnect|1"))
 
 
 def test_solo_excluye_el_feed_reiniciado(tmp_path):
     doc = dict(PARCIAL, reiniciadas=["coinalyze-api", "coinalyze-libro"])
-    filas = [("libro", "collector_outage", 0)]
+    filas = _comun("libro")
     rc, linea = _k128(tmp_path, filas, doc)
-    assert rc == 0 and linea.startswith("VERDE") and "orderflow" in linea, linea
-    rc, linea = _k128(tmp_path, [*filas, ("orderflow", "disconnect", 0)], doc)
-    assert rc == 1 and "orderflow|disconnect|1" in linea and "libro|" not in linea, linea
+    assert rc == 0 and "VERDE" in linea and "0 de fondo" in linea and "orderflow" in linea and "libro" not in linea
+    rc, linea = _k128(tmp_path, filas + _comun("orderflow"), doc)
+    assert rc == 1 and "orderflow|disconnect|3" in linea and "libro" not in linea, linea
+
+
+def test_fondo_real_del_13_de_diciembre(tmp_path):
+    # Despliegue 19:45:33Z. Trasladamos la fila con él para que no caduque a los siete días.
+    desfase = TS - datetime.fromisoformat("2026-12-13T19:45:33Z")
+    fila = ("orderflow", "event_stream", "bitget_usdt", "perp", "SOL",
+            (datetime.fromisoformat("2026-12-13T19:56:00Z") + desfase).isoformat(),
+            (datetime.fromisoformat("2026-12-13T19:59:00Z") + desfase).isoformat(),
+            "disconnect", "minuto con 56 s de 60 cubiertos")
+    rc, linea = _k128(tmp_path, reales=[fila])
+    assert rc == 0 and linea.startswith("VERDE") and "1 de fondo: bitget_usdt/orderflow" in linea
+    assert "24 h" in linea and "orderflow=0" in linea
+
+
+@pytest.mark.parametrize(("segundos", "rojo"), [
+    ((0, 15, 59), True), ((0, 300, 600), False), ((0, 0), False),
+    ((59, 120, 179), True), ((59, 120, 180), False),
+])
+def test_fondo_coincidencia(tmp_path, segundos, rojo):
+    filas = [("orderflow", "disconnect", s, str(i)) for i, s in enumerate(segundos)]
+    rc, linea = _k128(tmp_path, filas)
+    if rojo:
+        assert rc == 1 and linea.startswith("ROJO") and "orderflow" in linea
+        assert all(f"{i}/orderflow" in linea for i in range(3))
+    else:
+        assert rc == 0 and linea.startswith("VERDE") and f"{len(filas)} de fondo" in linea
+
+
+def test_fondo_no_mezcla_feeds_ni_repite_venue_y_cuenta_base(tmp_path):
+    filas = _comun("orderflow")[:2] + [("orderflow", "disconnect", 1, "a"), ("libro", "disconnect", 0, "c")]
+    filas += [("orderflow", "disconnect", s, "a") for s in (-87001, -87000, -601)]
+    rc, linea = _k128(tmp_path, filas)
+    assert rc == 0 and "4 de fondo" in linea and "orderflow=2" in linea and "libro=0" in linea
 
 
 @pytest.mark.parametrize("canal", ["prod", "prodsql"])

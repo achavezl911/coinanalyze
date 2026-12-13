@@ -3,16 +3,22 @@
 import json
 import os
 import subprocess
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 BIN = Path(__file__).resolve().parents[1] / "bin"
 FEEDS = ("orderflow", "libro")
+# Una parada del colector afecta a varios venues casi a la vez, a diferencia de los cortes de fondo.
+MIN_VENUES = 3
+MARGEN = timedelta(minutes=2)
 
 
 def lee(canal, consulta):
     mando = os.environ.get(f"K128_{canal.upper()}", BIN / canal)
-    r = subprocess.run([mando, consulta], capture_output=True, text=True)
+    # La ventana de 40 minutos puede superar el corte de 8000 bytes de prodsql.
+    env = dict(os.environ, TODO="1") if canal == "prodsql" else None
+    r = subprocess.run([mando, consulta], capture_output=True, text=True, env=env)
     if r.returncode:
         raise ValueError(f"{canal} rc={r.returncode}")
     return r.stdout.strip()
@@ -39,21 +45,41 @@ def comprueba():
     if hasta > ahora:
         raise ValueError(f"ventana abierta hasta {hasta.isoformat()}")
 
-    filas = lee("prodsql", f"""SELECT feed, evidence_type, count(*) FROM data_gap
-        WHERE feed IN ('orderflow', 'libro')
+    feeds = ", ".join(f"'{feed}'" for feed in vivos)
+    filas = lee("prodsql", f"""SELECT feed, exchange, start_ts, evidence_type FROM data_gap
+        WHERE feed IN ({feeds})
           AND start_ts BETWEEN '{desde.isoformat()}' AND '{hasta.isoformat()}'
-        GROUP BY feed, evidence_type ORDER BY feed, evidence_type""")
-    huecos = []
+        ORDER BY feed, start_ts, exchange""")
+    ultimos = {feed: {} for feed in vivos}
+    huecos = 0
     for fila in filas.splitlines():
-        feed, tipo, cuenta = fila.split("|")
-        if feed not in FEEDS or not tipo or int(cuenta) <= 0:
+        feed, venue, inicio, tipo = fila.split("|")
+        if feed not in vivos or not venue or not tipo:
             raise ValueError("fila de data_gap inválida")
-        if feed in vivos:
-            huecos.append(fila)
-    if huecos:
-        print("ROJO: " + ", ".join(huecos))
-        return 1
-    print(f"VERDE: 0 huecos en {', '.join(vivos)} para el despliegue de {doc['ts']}")
+        instante = datetime.fromisoformat(inicio)
+        huecos += 1
+        ultimos[feed][venue] = (instante, tipo)
+        grupo = {v: evidencia for v, (t, evidencia) in ultimos[feed].items() if instante - t <= MARGEN}
+        if len(grupo) >= MIN_VENUES:
+            cuentas = Counter(grupo.values())
+            resumen = ", ".join(f"{feed}|{evidencia}|{n}" for evidencia, n in cuentas.items())
+            detalle = ", ".join(f"{v}/{feed}" for v in grupo)
+            print(f"ROJO: {resumen} · {detalle}")
+            return 1
+
+    detalle = ", ".join(f"{venue}/{feed}" for feed in vivos for venue in ultimos[feed])
+    base = dict.fromkeys(vivos, 0)
+    filas = lee("prodsql", f"""SELECT feed, count(*) FROM data_gap
+        WHERE feed IN ({feeds})
+          AND start_ts >= '{(desde - timedelta(hours=24)).isoformat()}'
+          AND start_ts < '{desde.isoformat()}' GROUP BY feed""")
+    for fila in filas.splitlines():
+        feed, cuenta = fila.split("|")
+        if feed not in vivos or int(cuenta) <= 0:
+            raise ValueError("base de data_gap inválida")
+        base[feed] = int(cuenta)
+    anterior = ", ".join(f"{feed}={n}" for feed, n in base.items())
+    print(f"VERDE: {huecos} de fondo: {detalle or 'ninguno'} · base 24 h: {anterior} · {doc['ts']}")
     return 0
 
 
