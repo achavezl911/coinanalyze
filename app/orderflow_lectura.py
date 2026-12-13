@@ -1485,17 +1485,19 @@ SELECT * FROM orderflow_umbral
  ORDER BY tipo, nivel, desde
 """
 # $3 el tipo de cada venue de $2; $4 el menor U grande del rango (la cinta solo pasa los grupos que pueden llegar);
-# $5 el paso. El agrupado de la cinta es el de SUMA_ORDEN_SQL: mismo milisegundo, mismo precio_medio.
+# $5 el paso. El agrupado de la cinta es el de SUMA_ORDEN_SQL: mismo milisegundo, mismo precio_medio. El tipo se pone
+# DESPUES del HAVING (a los pocos grupos que pasan): un join por fila costaba ~10 % del agrupado (P de PR-3b).
 CAPA_SQL = """
 WITH o AS (
 SELECT ts, tipo, compra, usd, precio_medio FROM orderflow_orden
  WHERE symbol = $1 AND venue = ANY($2::text[]) AND ({orden})
  UNION ALL
-SELECT date_bin(interval '1 millisecond', c.ts, '{origen}'::timestamptz), v.tipo, c.compra, sum(c.usd),
-       sum(c.usd) / sum(c.base)
-  FROM orderflow_cinta c JOIN unnest($2::text[], $3::text[]) AS v(venue, tipo) ON v.venue = c.venue
- WHERE c.symbol = $1 AND ({cinta})
- GROUP BY 1, c.venue, 2, 3 HAVING sum(c.usd) >= $4::numeric)
+SELECT ms, ($3::text[])[array_position($2::text[], venue)], compra, usd, usd / base
+  FROM (SELECT date_bin(interval '1 millisecond', ts, '{origen}'::timestamptz) AS ms, venue, compra, sum(usd) AS usd,
+               sum(base) AS base
+          FROM orderflow_cinta
+         WHERE symbol = $1 AND venue = ANY($2::text[]) AND ({cinta})
+         GROUP BY 1, 2, 3 HAVING sum(usd) >= $4::numeric) AS c)
 SELECT {vela} AS vela, floor(o.precio_medio / $5) * $5 AS n, o.compra, count(*)::int AS ng, sum(o.usd) AS ug,
        count(*) FILTER (WHERE o.usd >= mg.usd)::int AS nmg,
        coalesce(sum(o.usd) FILTER (WHERE o.usd >= mg.usd), 0) AS umg
