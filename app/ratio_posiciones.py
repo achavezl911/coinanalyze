@@ -55,8 +55,9 @@ PAUSA_S = 0.3
 TIMEOUT_S = 20.0
 CADENCIA_S = 900
 OFFSET_S = 120  # minutos 2/17/32/47: la fuente publica T entre 1,5 y 3 min despues (docstring)
-SUMA_TOL = 0.5  # pct_largo + pct_corto = 100 +- 0,5
-RATIO_TOL = 0.01  # ratio = pct_largo / pct_corto +- 1 %
+# T41-R1 C5: en Decimal, sin el borde de float (0.5/0.5 con ratio 1.0100 da 0.010000000000000009 > 0.01 en float)
+SUMA_TOL = Decimal("0.5")  # pct_largo + pct_corto = 100 +- 0,5
+RATIO_TOL = Decimal("0.01")  # ratio = pct_largo / pct_corto +- 1 %
 # Un bucket que la fuente no da y es mas viejo que esto ya no llegara: se cuenta como perdido y no se pide mas.
 PERDIDO_TRAS = timedelta(hours=1)
 
@@ -139,12 +140,12 @@ def _fila(x: Any, simbolo: str, ahora: datetime) -> tuple[Any, ...] | None:
     ms = x.get("timestamp")
     if largo is None or corto is None or ratio is None or isinstance(ms, bool) or not isinstance(ms, int):
         return None
-    pct_largo, pct_corto = float(largo * 100), float(corto * 100)
+    pct_largo, pct_corto = largo * 100, corto * 100
     if not (0 <= pct_largo <= 100 and 0 <= pct_corto <= 100) or ratio < 0 or pct_corto == 0:
         return None
     if abs(pct_largo + pct_corto - 100) > SUMA_TOL:
         return None
-    if abs(float(ratio) - pct_largo / pct_corto) > RATIO_TOL * pct_largo / pct_corto:
+    if abs(ratio - pct_largo / pct_corto) > RATIO_TOL * pct_largo / pct_corto:
         return None
     if ms % 300_000 != 0:
         return None
@@ -154,10 +155,31 @@ def _fila(x: Any, simbolo: str, ahora: datetime) -> tuple[Any, ...] | None:
         return None
     if ts >= ahora:
         return None
-    valores = (pct_largo, pct_corto, float(ratio))
+    valores = (float(pct_largo), float(pct_corto), float(ratio))
     if not all(math.isfinite(v) for v in valores):
         return None
     return (ts, simbolo, VENUE, *valores)
+
+
+def devueltos(datos: Any, simbolo: str) -> set[datetime] | None:
+    """T41-R1 C5: los buckets que la fuente DEVOLVIO para el symbol, validos o no. None si alguna fila no deja leer su
+    bucket (otra forma): entonces no se puede decir que bucket falta y ninguno del tramo se da por perdido."""
+    if not isinstance(datos, list):
+        return None
+    out: set[datetime] = set()
+    for x in datos:
+        if not isinstance(x, Mapping):
+            return None
+        if x.get("symbol") != SIMBOLOS[simbolo]:
+            continue
+        ms = x.get("timestamp")
+        if isinstance(ms, bool) or not isinstance(ms, int):
+            return None
+        try:
+            out.add(datetime.fromtimestamp(ms / 1000, UTC))
+        except (OverflowError, OSError, ValueError):
+            return None
+    return out
 
 
 async def _pide(client: httpx.AsyncClient, simbolo: str, ini: datetime, fin: datetime) -> Any:
@@ -186,7 +208,8 @@ async def vuelta(
     """Una vuelta: por activo, los tramos que faltan y su insercion. Ninguna excepcion de la fuente sale de aqui."""
     global _pausa_hasta
     ahora = (ahora or datetime.now(UTC)).astimezone(UTC)
-    res = {"n": 0, "filas": 0, "llamadas": 0, "max_s": 0.0, "descartadas": 0, "perdidos": 0, "frenado": False}
+    res = {"n": 0, "filas": 0, "llamadas": 0, "max_s": 0.0, "descartadas": 0, "perdidos": 0, "reintento": 0,
+           "frenado": False}
     if time.monotonic() < _pausa_hasta:
         LOGGER.warning("ratio_posiciones_frenado quedan_s=%.0f", _pausa_hasta - time.monotonic())
         res["frenado"] = True
@@ -214,6 +237,7 @@ async def vuelta(
                 try:
                     datos = await _pide(client, simbolo, ini, fin)
                     filas, descartadas = filas_de(datos, simbolo, ahora)
+                    dados = devueltos(datos, simbolo)
                 except Frenado as exc:
                     if exc.retry_after is not None:
                         _pausa_hasta = time.monotonic() + exc.retry_after
@@ -233,18 +257,23 @@ async def vuelta(
                         async with fenced_transaction(conn, ownership):
                             await conn.executemany(INSERT_SQL, filas)
                     res["filas"] += len(filas)
+                # T41-R1 C5: perdido es solo el bucket que la fuente NO devolvio; el que devolvio y se descarto (o
+                # cualquiera del tramo, si una fila no deja leer su bucket) se vuelve a pedir en la vuelta siguiente
                 vistos = {f[0] for f in filas}
                 ts = ini
                 while ts <= fin:
                     if ts not in vistos and ts <= ahora - PERDIDO_TRAS:
-                        _perdidos.add((simbolo, ts))
-                        res["perdidos"] += 1
+                        if dados is None or ts in dados:
+                            res["reintento"] += 1
+                        else:
+                            _perdidos.add((simbolo, ts))
+                            res["perdidos"] += 1
                     ts += PASO
     finally:
         if propio:
             await client.aclose()
         if res["descartadas"]:
-            LOGGER.warning("ratio_posiciones_descartadas n=%d", res["descartadas"])
+            LOGGER.warning("ratio_posiciones_descartadas n=%d reintento=%d", res["descartadas"], res["reintento"])
         if res["perdidos"]:
             LOGGER.warning("ratio_posiciones_perdido n=%d", res["perdidos"])
         LOGGER.info("ratio_posiciones n=%d filas=%d llamadas=%d max_s=%.2f",

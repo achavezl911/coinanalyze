@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import math
 import time
 import urllib.parse
 from datetime import UTC, datetime
@@ -108,10 +109,18 @@ def posiciones(d: dict) -> list[dict]:
     pone el id de cada VIDA (servicio.Bot.tic_bybit, remate 4) con la apertura que VE: updatedTime la primera vez que la
     encuentra abierta, o la hora del cierre de la vida anterior si closed-pnl dice que se reabrio sin verla a 0."""
     out, r = [], objeto(d).get("result")
-    if not isinstance(r, dict) or not isinstance(r.get("list") or [], list):
-        raise ValueError("position/list sin result.list")  # (B4) lectura fallida: quien llama sigue con la ultima buena
-    for p in r.get("list") or []:
-        if float(p.get("size") or 0) <= 0:
+    # (B4) lectura fallida: quien llama sigue con la ultima buena. T41-R1 C6: tambien una list ausente o null (antes
+    # valia como «sin posiciones» y con la edad fresca); solo la lista vacia presente es «sin posiciones».
+    if not isinstance(r, dict) or not isinstance(r.get("list"), list):
+        raise ValueError("position/list sin result.list")
+    for p in r["list"]:
+        try:  # T41-R1 C6: un size ausente o no numerico es una lectura fallida, no una posicion cerrada
+            size = float(p["size"])
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("position/list con una posicion sin size numerico") from None
+        if not math.isfinite(size):
+            raise ValueError("position/list con una posicion sin size numerico")
+        if size <= 0:
             continue
         num = lambda k, p=p: float(p[k]) if p.get(k) not in (None, "") else None  # noqa: E731
         out.append({

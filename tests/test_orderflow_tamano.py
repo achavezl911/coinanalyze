@@ -322,7 +322,7 @@ async def test_d_suma_ordenes_usa_el_suelo_del_umbral(conn) -> None:
     await conn.execute("INSERT INTO orderflow_umbral(symbol,tipo,nivel,usd,escalon,desde,origen,dias,calibrada) "
                        "VALUES ('BTC','perp','grande',262144,36,$1,'semanal',7,true)", LUNES2)
     hora = LUNES2 + HORA
-    await _cinta(conn, [(hora, "binance_usdm", "BTC", D(10), False), (hora, "okx_swap", "ETH", D(10), False),
+    await _cinta(conn, [(hora - US, "binance_usdm", "BTC", D(10), False), (hora - US, "okx_swap", "ETH", D(10), False),
                         (hora + timedelta(minutes=1), "binance_usdm", "BTC", D(70_000), True),  # >= 65536: entra
                         (hora + timedelta(minutes=2), "binance_usdm", "BTC", D(65_000), True),  # no llega
                         (hora + timedelta(minutes=3), "okx_swap", "ETH", D(99_000), True)])  # ETH sigue en 100k
@@ -349,3 +349,90 @@ async def test_e_equivalencia_con_las_ordenes(conn) -> None:
         for nivel, fraccion in (("grande", Fraction(1, 10)), ("muy_grande", Fraction(1, 50))):
             k = max(k for k in range(-20, 60) if sum(t for t in tamanos if t * t >= Fraction(2) ** k) >= fraccion * total)
             assert v[tipo, nivel][0] == k, (tipo, nivel)
+
+
+# T41-R1 (revision externa 2026-12-12) ------------------------------------------------------------------------------
+async def test_r1_c1_lunes_con_u_que_baja_la_orden_de_70k_queda_guardada(conn, caplog) -> None:
+    """La primera vuelta del lunes (01:15Z) suma las 00:00 con el suelo viejo (250k) y DESPUES el U de BTC perp baja a
+    262.144 (suelo 65.536, vigente desde las 00:00): la orden de 70k de las 00:30 tiene que acabar guardada."""
+    for i in range(7):
+        dia = (LUNES + i * DIA).date()
+        await conn.execute("INSERT INTO orderflow_tamano(dia,venue,symbol,compra,escalon,n,usd) VALUES "
+                           "($1,'binance_usdm','BTC',true,36,1,1e9), ($1,'binance_spot','BTC',true,34,1,1e8)", dia)
+        await conn.execute("INSERT INTO orderflow_tamano_hecha(dia,symbol,filas,perdida) VALUES ($1,'BTC',2,false)", dia)
+    await _cinta(conn, [(LUNES2 - timedelta(minutes=50), "binance_usdm", "BTC", D(1), True),
+                        (LUNES2 + timedelta(minutes=30), "binance_usdm", "BTC", D(70_000), True)])
+    ahora, pool = LUNES2 + timedelta(minutes=75), _Pool(conn)
+    assert [(s, h) for s, h, _, _ in await of.suma_ordenes(pool, None, 150, ahora=ahora)] == [("BTC", LUNES2)]
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_orden") == 0  # con el suelo viejo no llega
+    with caplog.at_level(logging.WARNING, logger=of.LOGGER.name):
+        umbrales = await of.recalcula_umbrales(pool, None, ahora=ahora)
+    assert ("BTC", "perp", "grande", "nuevo", 36, 7) in umbrales
+    assert [(s, h) for s, h, _, _ in await of.suma_ordenes(pool, None, 150, ahora=ahora)] == [("BTC", LUNES2)]
+    filas = [(r["ts"], r["usd"], r["suelo_usd"]) for r in await conn.fetch("SELECT * FROM orderflow_orden")]
+    assert filas == [(LUNES2 + timedelta(minutes=30), D(70_000), D(65536))]
+    assert f"orderflow_orden_resuma symbol=BTC desde={LUNES2.isoformat()} horas=1" in caplog.text
+    # sin cambio de suelo (la semana ya hecha) no se tocan las marcas
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger=of.LOGGER.name):
+        await of.recalcula_umbrales(pool, None, ahora=ahora)
+    assert "orderflow_orden_resuma" not in caplog.text
+    assert await of.suma_ordenes(pool, None, 150, ahora=ahora) == []
+
+
+async def test_r1_c1_la_vuelta_suma_tamanos_y_umbral_antes_que_ordenes(conn, monkeypatch) -> None:
+    orden: list[str] = []
+
+    def anota(nombre, devuelve):
+        async def f(*_a, **_k):
+            orden.append(nombre)
+            return devuelve
+        return f
+
+    for nombre, atributo in (("poda", "_poda_vuelta"), ("horas", "suma_horas"), ("minutos", "suma_minutos"),
+                             ("tamanos", "suma_tamanos"), ("umbral", "recalcula_umbrales"),
+                             ("ordenes", "suma_ordenes")):
+        monkeypatch.setattr(of, atributo, anota(nombre, None if nombre == "poda" else []))
+    await of.vuelta_horaria(_Pool(conn), None, set())
+    assert orden == ["poda", "horas", "minutos", "tamanos", "umbral", "ordenes"]
+
+
+async def _otra_conexion(conn, **kw):
+    camino = await conn.fetchval("SHOW search_path")
+    otra = await asyncpg.connect(_dsn(), **kw)
+    await otra.execute(f"SET search_path TO {camino}")
+    await otra.execute("SET TIME ZONE 'UTC'")
+    return otra
+
+
+def _dos_dias() -> list:
+    """Sabado y domingo enteros (la cinta empieza a las 00:00Z del sabado) de los tres activos."""
+    sabado = DOMINGO - DIA
+    return [(sabado, "binance_usdm", a, "10", True) for a in of.ACTIVOS] + [
+        (d + 13 * HORA, "binance_usdm", a, "70000", True) for d in (sabado, DOMINGO) for a in of.ACTIVOS]
+
+
+async def test_r1_c2_el_trozo_de_una_hora_no_lo_corta_el_command_timeout_del_pool(conn, monkeypatch) -> None:
+    monkeypatch.setattr(of, "LLAMADA_TIMEOUT_S", 10, raising=False)
+    monkeypatch.setattr(of, "TAMANO_HORA_SQL", of.TAMANO_HORA_SQL.replace(
+        "WHERE c.symbol = $1", "WHERE (SELECT pg_sleep(CASE WHEN extract(hour FROM $2::timestamptz) = 13 THEN 1.5 "
+        "ELSE 0 END)::text) IS NOT NULL AND c.symbol = $1"))
+    await _cinta(conn, [f for f in _dos_dias() if f[2] == "SOL"])
+    lenta = await _otra_conexion(conn, command_timeout=1)
+    try:
+        hechos = await of.suma_tamanos(_Pool(lenta), None, 1, ahora=AHORA2)
+    finally:
+        await lenta.close()
+    assert [(s, d, f) for s, d, _, f in hechos] == [("SOL", DOMINGO.date(), 1)]
+
+
+async def test_r1_c2_un_activo_que_falla_no_impide_sumar_los_demas(conn, caplog, monkeypatch) -> None:
+    monkeypatch.setattr(of, "TAMANO_HORA_SQL", of.TAMANO_HORA_SQL.replace(
+        "WHERE c.symbol = $1", "WHERE 1 / (CASE WHEN $1 = 'BTC' THEN 0 ELSE 1 END) = 1 AND c.symbol = $1"))
+    await _cinta(conn, _dos_dias())
+    with caplog.at_level(logging.ERROR, logger=of.LOGGER.name):
+        hechos = await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)
+    assert sorted((s, d) for s, d, _, _ in hechos) == [(s, (DOMINGO - k * DIA).date()) for s in ("ETH", "SOL")
+                                                       for k in (1, 0)]
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_tamano_hecha WHERE symbol = 'BTC'") == 0
+    assert caplog.text.count("orderflow_tamano_failed symbol=BTC") == 1
