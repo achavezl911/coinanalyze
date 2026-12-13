@@ -1,8 +1,9 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
 # puerta-instala, unidad-reenable, restaura-liq y canal-mudo.
-# Prohibidos los borrados de datos, accesos y credenciales, parar o reiniciar
-# Postgres y aceptar rutas del operador. Solo se retira la configuración indicada.
+# pg-ensayo solo mide. Reiniciar Postgres solo por pg-reinicia, con el guion del release.
+# Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
+# y aceptar rutas del operador. Solo se retira la configuración indicada.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -84,6 +85,7 @@ id=${R##*/}
     rechaza 'release inválido'
 sha=$id
 origen=$R/deploy/140
+reinicio=$origen/postgresql/20-coinalyze-reinicio.conf
 
 huella() { sha256sum < "$1" | cut -d ' ' -f1; }
 
@@ -122,8 +124,11 @@ bloquea_conf() {
 }
 
 instala_conf() {
-    local src f fallo fuentes=("$origen/postgresql/"*.conf)
+    local src f fallo fuentes=()
     bloquea_conf
+    for src in "$origen/postgresql/"*.conf; do
+        if [[ $src != "$reinicio" ]]; then fuentes+=("$src"); fi
+    done
     (( ${#fuentes[@]} )) || rechaza 'sin configuración'
     for src in "${fuentes[@]}"; do
         f=${src##*/}
@@ -144,6 +149,19 @@ instala_conf() {
     if [[ -n $fallo ]]; then echo "$fallo" >&2; exit 1; fi
     cambios=()
     pendientes
+}
+
+reinicia_pg() {
+    local guion=$R/tools/arranque/reinicia_pg.sh opciones=()
+    if ! regular "$guion" || ! regular "$reinicio"; then rechaza 'reinicio inválido'; fi
+    if [[ $1 == pg-ensayo ]]; then opciones+=(--ensayo); fi
+    opciones+=(--conf "$reinicio" --sql 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements')
+    # El desplegador deja los ficheros del release en 0640.
+    if [[ -n $raiz ]]; then
+        /bin/bash -p "$guion" "${opciones[@]}"
+    else
+        sistema /bin/bash -p "$guion" "${opciones[@]}"
+    fi
 }
 
 instala_programa() {
@@ -216,6 +234,7 @@ shopt -s nullglob
 case "$#:${1-}" in
     1:estado) estado ;;
     1:pg-conf-instala) instala_conf ;;
+    1:pg-ensayo|1:pg-reinicia) reinicia_pg "$1" ;;
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
     2:pg-conf-retira)
