@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coinalyze · Terminal</title>
+    <!-- La CSP de `app/api.py` no admite <style>, <script> ni onclick en linea:
+         todo va en /static/terminal/ y los botones se enganchan con addEventListener. -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/terminal/terminal.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="logo"></span>Coinalyze · Terminal</div>
+      <div class="tools" id="activos"></div>
+      <div class="status mut push" id="estado">Cargando…</div>
+    </header>
+    <main>
+      <div id="og"></div>
+      <div id="capa"></div>
+      <div id="libro"></div>
+    </main>
+    <footer>Soporte a la decisión, no asesoría. Las horas están en CDMX.</footer>
+    <script src="/static/terminal/terminal-og.js"></script>
+    <script src="/static/terminal/terminal-capa.js"></script>
+    <script src="/static/terminal/terminal-libro.js"></script>
+  </body>
+</html>
