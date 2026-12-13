@@ -1,0 +1,292 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { RAIZ, Node } = require('./harness');
+const libro = require('./fixtures/terminal/libro-sintetico.json');
+
+const origen = 'https://terminal.test';
+const inicio = Date.parse('2026-12-13T17:31:42.321Z');
+const paneles = ['og', 'capa', 'libro'];
+
+// Capturas del 13-12 recortadas por activo y ventana. El libro usa las mismas tres velas sintéticas.
+function respuesta(url, datosLibro) {
+  const { pathname, searchParams: q } = new URL(url, origen);
+  const symbol = q.get('symbol');
+  if (pathname === '/api/libro/mapa') {
+    return { ...datosLibro, symbol, marco: q.get('marco'), estadistica: q.get('estadistica') };
+  }
+  let vista = pathname.split('grandes-')[1];
+  if (vista === 'capa') {
+    const horas = (Date.parse(q.get('hasta')) - Date.parse(q.get('desde'))) / 3600000;
+    vista += '-' + horas + 'h';
+  }
+  return require('./fixtures/terminal/' + symbol + '.json')[vista];
+}
+
+function lienzo() {
+  const cv = new Node('canvas');
+  const g = {
+    setTransform() { this.rects = []; this.aros = 0; },
+    fillRect(x, y, w, h) { this.rects.push({ x, y, w, h, color: this.fillStyle }); },
+    strokeRect() { this.aros++; },
+    fillText() {},
+  };
+  cv.parentElement = { clientWidth: 900 };
+  cv.getBoundingClientRect = () => ({ left: 0, top: 0, width: 900 });
+  cv.getContext = () => g;
+  return cv;
+}
+
+async function terminal({ caida = false, datosLibro = libro } = {}) {
+  const document = new Node();
+  const els = {};
+  const html = fs.readFileSync(path.join(RAIZ, 'static/terminal.html'), 'utf8');
+  for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) els[id] = new Node();
+  for (const id of ['capa', 'libro']) {
+    // Cada repintado del artículo sustituye también el canvas y sus eventos.
+    let contenido;
+    Object.defineProperty(els[id], 'innerHTML', {
+      get: () => contenido,
+      set(valor) {
+        contenido = valor;
+        els[id + '-cv'] = valor.includes('id="' + id + '-cv"') ? lienzo() : null;
+        els[id + '-tip'] = valor.includes('id="' + id + '-tip"') ? new Node() : null;
+      },
+    });
+  }
+  document.getElementById = id => els[id];
+  document.dispatchEvent = e => document.dispatch(e.type, e);
+  const llamadas = [];
+  let ahora = inicio;
+  const ctx = vm.createContext({
+    document, window: new Node(), URLSearchParams, setInterval() {},
+    CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } },
+    Date: class extends Date { static now() { return ahora; } },
+    fetch: async url => {
+      llamadas.push(url);
+      if (caida) return { ok: false, status: 500, json: async () => ({ detail: 'sin servicio' }) };
+      return { ok: true, json: async () => respuesta(url, datosLibro) };
+    },
+  });
+  for (const id of paneles) {
+    const nombre = 'terminal-' + id + '.js';
+    vm.runInContext(fs.readFileSync(path.join(RAIZ, 'static/terminal', nombre), 'utf8'), ctx, { filename: nombre });
+  }
+  async function comprobar() {
+    await new Promise(setImmediate);
+    // Fuera de fetch para que el manejo de errores de la página no capture un fallo del test.
+    for (const url of llamadas) {
+      assert.match(url, /^\/api\//);
+      const u = new URL(url, origen);
+      assert.equal(u.origin, origen);
+      assert.match(u.pathname, /^\/api\//);
+    }
+    for (const el of Object.values(els)) {
+      if (el) assert.doesNotMatch((el.innerHTML || '') + el.textContent, /NaN|undefined|null/);
+    }
+  }
+  await comprobar();
+  return {
+    els, llamadas,
+    avanzar(segundos) { ahora += segundos * 1000; },
+    fallar() { caida = true; },
+    async clic(id, clave, valor) {
+      assert.ok(els[id].innerHTML.includes('data-' + clave + '="' + valor + '"'), clave + '=' + valor);
+      const boton = { dataset: { [clave]: valor } };
+      const closest = s => s === 'button' || s === '#' + id + ' button' ? boton : null;
+      document.dispatch('click', { target: { closest } });
+      await comprobar();
+    },
+  };
+}
+
+function peticion(url, ruta, parametros) {
+  const u = new URL(url, origen);
+  assert.equal(u.pathname, '/api/' + ruta);
+  assert.deepEqual([...u.searchParams].sort(), Object.entries(parametros).sort());
+}
+
+// Bordes UTC anteriores a las 17:31:42.321, incluidos los marcos de segundos.
+const ejecuciones = {
+  '3h': ['14:31:00', '17:31:00', '1m'],
+  '1h': ['16:31:00', '17:31:00', '1m'],
+  '6h': ['11:31:00', '17:31:00', '1m'],
+  '24h': ['17:30:00', '17:30:00', '5m'],
+};
+const reposo = {
+  '1h': ['16:31:30', '17:31:30', '30s'],
+  '15m': ['17:16:40', '17:31:40', '5s'],
+  '3h': ['14:31:00', '17:31:00', '1m'],
+  '6h': ['11:30:00', '17:30:00', '5m'],
+};
+
+for (const [symbol, paso] of Object.entries({ BTC: '500', ETH: '20', SOL: '1' })) {
+  test(symbol + ' · pestañas, mapas y parámetros UTC de cada petición', async () => {
+    const t = await terminal();
+    if (symbol !== 'BTC') {
+      t.llamadas.length = 0;
+      await t.clic('activos', 'act', symbol);
+    }
+    assert.equal(t.llamadas.length, 3);
+    const iniciales = t.llamadas.splice(0);
+    for (const id of paneles) assert.match(t.els[id].innerHTML, new RegExp(symbol + '</h2>'));
+    const zona = { desde: '2026-12-12T17:00:00Z', hasta: '2026-12-13T17:00:00Z', paso };
+    for (const [sec, extra] of Object.entries({ ahora: {}, zona, spot: { horas: '24' } })) {
+      if (sec !== 'ahora') await t.clic('og', 'sec', sec);
+      peticion(sec === 'ahora' ? iniciales[0] : t.llamadas.shift(), 'orderflow/grandes-' + sec, { symbol, ...extra });
+      assert.match(t.els.og.innerHTML, /<tbody><tr><td>/);
+      assert.match(t.els.og.innerHTML, /SIN CALIBRAR/);
+    }
+    for (const [id, ventanas] of [['capa', ejecuciones], ['libro', reposo]]) {
+      const esLibro = id === 'libro';
+      let primera = iniciales[esLibro ? 2 : 1];
+      for (const [ven, [ini, fin, marco]] of Object.entries(ventanas)) {
+        if (!primera) await t.clic(id, esLibro ? 'lven' : 'ven', ven);
+        const desde = (ven === '24h' ? '2026-12-12T' : '2026-12-13T') + ini + 'Z';
+        const hasta = '2026-12-13T' + fin + 'Z';
+        const q = { symbol, desde, hasta, marco };
+        if (esLibro) q.estadistica = 'media';
+        peticion(primera || t.llamadas.shift(), esLibro ? 'libro/mapa' : 'orderflow/grandes-capa', q);
+        primera = null;
+        const cv = t.els[id + '-cv'];
+        const g = cv.getContext('2d');
+        assert.ok(g.rects.some(r => r.color.startsWith('rgb(')));
+        if (!esLibro) {
+          assert.ok(g.aros > 0);
+          cv.dispatch('mousemove', { clientX: 300, clientY: 200 });
+          assert.match(t.els['capa-tip'].innerHTML, /CDMX/);
+        }
+      }
+      for (const nivel of ['0', '6']) await t.clic(id, esLibro ? 'lagr' : 'agr', nivel);
+    }
+    assert.deepEqual(t.llamadas, []);
+  });
+}
+
+test('libro · filtrar por venue y estadística conserva la ventana', async () => {
+  const t = await terminal();
+  const base = { symbol: 'BTC', desde: '2026-12-13T16:31:30Z', hasta: '2026-12-13T17:31:30Z', marco: '30s' };
+  await t.clic('libro', 'venue', 'perp');
+  for (const estadistica of ['media', 'maximo', 'ultimo']) {
+    if (estadistica !== 'media') await t.clic('libro', 'lest', estadistica);
+    peticion(t.llamadas.at(-1), 'libro/mapa', { ...base, venues: 'perp', estadistica });
+    assert.ok(t.els.libro.innerHTML.includes('estadística por vela: ' + estadistica));
+  }
+  assert.equal(t.llamadas.length, 6);
+});
+
+test('volver al activo anterior recupera los tres paneles sin repetir peticiones', async () => {
+  const t = await terminal();
+  await t.clic('activos', 'act', 'ETH');
+  t.avanzar(29);
+  await t.clic('activos', 'act', 'BTC');
+  assert.equal(t.llamadas.length, 6);
+  for (const id of paneles) {
+    assert.match(t.els[id].innerHTML, /BTC<\/h2>/);
+    assert.match(t.els[id].innerHTML, /<table|<canvas/);
+  }
+});
+
+test('HTTP 500 sin dato previo deja el panel vacío con aviso, nunca a cero', async () => {
+  const t = await terminal({ caida: true });
+  for (const sec of ['ahora', 'zona', 'spot']) {
+    if (sec !== 'ahora') await t.clic('og', 'sec', sec);
+    for (const id of paneles) {
+      const html = t.els[id].innerHTML;
+      assert.match(html, /<div class="empty">FALTA DATO · HTTP 500 · sin servicio<\/div>/);
+      assert.doesNotMatch(html, /<table|<canvas|<td>|>0(?:[.,]0+)?</);
+    }
+  }
+});
+
+for (const [id, clave, vista, otra, plazo] of [
+  ['og', 'sec', 'ahora', 'zona', 60],
+  ['og', 'sec', 'zona', 'ahora', 300],
+  ['og', 'sec', 'spot', 'ahora', 300],
+  ['capa', 'ven', '3h', '1h', 60],
+  ['libro', 'lven', '1h', '15m', 30],
+]) {
+  test(id + ' · ' + vista + ' reutiliza la caché y conserva el dato si al caducar recibe 500', async () => {
+    const t = await terminal();
+    const dato = () => id === 'og' ? t.els.og.innerHTML.match(/<tbody>.*<\/tbody>/)[0]
+      : t.els[id + '-cv'].getContext('2d').rects.filter(r => r.color.startsWith('rgb('));
+    await t.clic(id, clave, vista);
+    const bueno = dato();
+    assert.ok(bueno.length);
+    await t.clic(id, clave, otra);
+    const antes = t.llamadas.length;
+    t.avanzar(plazo - 1);
+    await t.clic(id, clave, vista);
+    assert.equal(t.llamadas.length, antes);
+    assert.deepEqual(dato(), bueno);
+    t.avanzar(1);
+    t.fallar();
+    await t.clic(id, clave, vista);
+    assert.equal(t.llamadas.length, antes + 1);
+    assert.match(t.els[id].innerHTML, /Última actualización fallida:.*HTTP 500.*se muestra el dato anterior/);
+    assert.deepEqual(dato(), bueno);
+  });
+}
+
+// Centro de cada celda del recorte de tres velas y cinco niveles en el área de dibujo.
+function celda(t, columna, nivel) {
+  const cv = t.els['libro-cv'];
+  const clientX = 70 + (columna + 0.5) * (cv.width - 78) / 3;
+  const clientY = 6 + ((47920 - nivel) / 10 + 0.5) * (cv.height - 30) / 5;
+  cv.dispatch('mousemove', { clientX, clientY });
+  const tip = t.els['libro-tip'];
+  assert.equal(tip.hidden, false);
+  assert.doesNotMatch(tip.innerHTML, /NaN|undefined|null/);
+  const fondo = cv.getContext('2d').rects.findLast(({ x, y, w, h }) =>
+    x <= clientX && clientX < x + w && y <= clientY && clientY < y + h);
+  return { texto: tip.innerHTML, color: fondo.color };
+}
+
+test('libro · nivel ausente dentro de cubre y justo fuera de ambos bordes', async () => {
+  const t = await terminal();
+  const dentro = celda(t, 0, 47900);
+  assert.match(dentro.texto, /0 conocido/);
+  assert.equal(dentro.color, '#0b121c');
+  for (const nivel of [47920, 47880]) {
+    const fuera = celda(t, 0, nivel);
+    assert.match(fuera.texto, /FALTA DATO: ningún venue cubre este nivel/);
+    assert.equal(fuera.color, '#2a2f3a');
+  }
+});
+
+test('libro · un lado desconocido sigue ausente aunque el otro sea cero', async () => {
+  const t = await terminal();
+  assert.match(celda(t, 0, 47890).texto, /compra 1.2K · venta —/);
+  assert.match(celda(t, 1, 47920).texto, /compra — · venta 500\.00/);
+  assert.match(celda(t, 0, 47910).texto, /compra — · venta 0\.00/);
+  assert.match(celda(t, 1, 47880).texto, /FALTA DATO/);
+  assert.equal(celda(t, 0, 47910).color, '#2a2f3a');
+  assert.equal(celda(t, 1, 47880).color, '#2a2f3a');
+});
+
+test('libro · una vela sin fotos queda marcada en gris y con aviso', async () => {
+  const t = await terminal();
+  assert.match(t.els.libro.innerHTML, /<b>1<\/b> FALTA DATO/);
+  for (const nivel of [47880, 47900, 47920]) {
+    const vela = celda(t, 2, nivel);
+    assert.equal(vela.color, '#2a2f3a');
+    assert.match(vela.texto, /FALTA DATO en esta vela/);
+  }
+});
+
+test('libro · distingue lados desconocidos incluso sin importes positivos para la escala', async () => {
+  const datosLibro = structuredClone(libro);
+  for (const v of datosLibro.velas) {
+    for (const n of v.niveles) {
+      if (n.compra_usd !== null) n.compra_usd = '0';
+      if (n.venta_usd !== null) n.venta_usd = '0';
+    }
+  }
+  const t = await terminal({ datosLibro });
+  assert.equal(celda(t, 0, 47890).color, '#2a2f3a');
+  assert.equal(celda(t, 0, 47900).color, '#0b121c');
+});

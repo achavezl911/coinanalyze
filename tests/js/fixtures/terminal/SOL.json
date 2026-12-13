@@ -1,0 +1,264 @@
+{
+  "ahora": {
+    "symbol": "SOL",
+    "edad_s": 8.291,
+    "estado": {"conteos": "HECHO", "umbral": "SIN CALIBRAR"},
+    "hasta": "2026-12-13T17:22:16.283Z",
+    "umbrales": {"perp": {"grande": {"usd": "370728"}, "muy_grande": {"usd": "1048576"}}, "spot": {"grande": {"usd": "46341"}, "muy_grande": {"usd": "185364"}}},
+    "ventanas": [
+      {
+        "minutos": 15,
+        "desde": "2026-12-13T17:07:16.283Z",
+        "hasta": "2026-12-13T17:22:16.283Z",
+        "perp": {
+          "grande": {
+            "estado": "HECHO",
+            "compra": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "venta": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "total": {"n": 0, "usd": "0", "pct_volumen": "0"}
+          },
+          "muy_grande": {
+            "estado": "HECHO",
+            "compra": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "venta": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "total": {"n": 0, "usd": "0", "pct_volumen": "0"}
+          }
+        },
+        "spot": {
+          "grande": {
+            "estado": "HECHO",
+            "compra": {"n": 8, "usd": "756623.2689797175", "pct_volumen": "25.243"},
+            "venta": {"n": 1, "usd": "106803.25475", "pct_volumen": "3.5632"},
+            "total": {"n": 9, "usd": "863426.5237297175", "pct_volumen": "28.8062"}
+          },
+          "muy_grande": {
+            "estado": "HECHO",
+            "compra": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "venta": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "total": {"n": 0, "usd": "0", "pct_volumen": "0"}
+          }
+        }
+      },
+      {
+        "minutos": 60,
+        "desde": "2026-12-13T16:22:16.283Z",
+        "hasta": "2026-12-13T17:22:16.283Z",
+        "perp": {
+          "grande": {
+            "estado": "HECHO",
+            "compra": {"n": 4, "usd": "1974280.2162", "pct_volumen": "2.416"},
+            "venta": {"n": 5, "usd": "2574330.6045", "pct_volumen": "3.1503"},
+            "total": {"n": 9, "usd": "4548610.8207", "pct_volumen": "5.5663"}
+          },
+          "muy_grande": {
+            "estado": "HECHO",
+            "compra": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "venta": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "total": {"n": 0, "usd": "0", "pct_volumen": "0"}
+          }
+        },
+        "spot": {
+          "grande": {
+            "estado": "HECHO",
+            "compra": {"n": 14, "usd": "1281693.7849106175", "pct_volumen": "14.849"},
+            "venta": {"n": 8, "usd": "571364.182226856", "pct_volumen": "6.6195"},
+            "total": {"n": 22, "usd": "1853057.9671374735", "pct_volumen": "21.4685"}
+          },
+          "muy_grande": {
+            "estado": "HECHO",
+            "compra": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "venta": {"n": 0, "usd": "0", "pct_volumen": "0"},
+            "total": {"n": 0, "usd": "0", "pct_volumen": "0"}
+          }
+        }
+      }
+    ]
+  },
+  "zona": {
+    "symbol": "SOL",
+    "edad_s": 1345.974,
+    "estado": {"conteos": "HECHO", "umbral": "SIN CALIBRAR"},
+    "hasta": "2026-12-13T17:00:00.000Z",
+    "desde": "2026-12-12T17:00:00.000Z",
+    "dato_desde": "2026-12-11T00:00:00.000Z",
+    "paso": "1",
+    "niveles": [
+      {"nivel": "56", "compra": {"n": 4, "usd": "1520542.1889"}, "venta": {"n": 3, "usd": "1079390.01615"}},
+      {"nivel": "57", "compra": {"n": 257, "usd": "75782850.7997944269"}, "venta": {"n": 272, "usd": "70721142.2566125522"}}
+    ]
+  },
+  "spot": {
+    "symbol": "SOL",
+    "edad_s": 1346.718,
+    "estado": {"conteos": "HECHO", "umbral": "SIN CALIBRAR"},
+    "hasta": "2026-12-13T17:00:00.000Z",
+    "desde": "2026-12-12T17:00:00.000Z",
+    "venues": ["binance_spot", "bybit_spot", "okx_spot", "coinbase_spot"],
+    "horas": 24,
+    "filas": [
+      {
+        "hora": "2026-12-12T17:00:00.000Z",
+        "venues": [
+          {"venue": "binance_spot", "compra": {"n": 3, "usd": "203672.6979"}, "venta": {"n": 5, "usd": "454070.89363"}},
+          {"venue": "bybit_spot", "compra": {"n": 0, "usd": "0"}, "venta": {"n": 0, "usd": "0"}},
+          {"venue": "okx_spot", "compra": {"n": 0, "usd": "0"}, "venta": {"n": 2, "usd": "103876.72683807"}},
+          {"venue": "coinbase_spot", "compra": {"n": 0, "usd": "0"}, "venta": {"n": 2, "usd": "339784.9165500506"}}
+        ]
+      },
+      {
+        "hora": "2026-12-12T18:00:00.000Z",
+        "venues": [
+          {"venue": "binance_spot", "compra": {"n": 10, "usd": "1087842.02957"}, "venta": {"n": 20, "usd": "1988628.05457"}},
+          {"venue": "bybit_spot", "compra": {"n": 3, "usd": "247599.629395"}, "venta": {"n": 0, "usd": "0"}},
+          {"venue": "okx_spot", "compra": {"n": 2, "usd": "285446.72058832"}, "venta": {"n": 0, "usd": "0"}},
+          {"venue": "coinbase_spot", "compra": {"n": 3, "usd": "267852.6164766614"}, "venta": {"n": 7, "usd": "561196.0191436955"}}
+        ]
+      }
+    ],
+    "etiqueta_fuerte": {"estado": "SIN CALIBRAR", "n_dias": 2}
+  },
+  "capa-1h": {
+    "symbol": "SOL",
+    "edad_s": 45.733,
+    "estado": {"conteos": "HECHO", "umbral": "SIN CALIBRAR"},
+    "hasta": "2026-12-13T17:31:00.000Z",
+    "desde": "2026-12-13T16:31:00.000Z",
+    "dato_desde": "2026-12-11T00:00:00.000Z",
+    "paso": "0.01",
+    "marco": "1m",
+    "tope_celdas": 50000,
+    "velas": [
+      {
+        "ts": "2026-12-13T17:28:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.77",
+            "compra": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 1, "usd": "408399.3945", "muy_grande": {"n": 0, "usd": "0"}}
+          }
+        ]
+      },
+      {
+        "ts": "2026-12-13T17:29:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.69",
+            "compra": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 2, "usd": "2014951.2828", "muy_grande": {"n": 1, "usd": "1138654.5382"}}
+          }
+        ]
+      }
+    ],
+    "celdas": 2
+  },
+  "capa-3h": {
+    "symbol": "SOL",
+    "edad_s": 46.465,
+    "estado": {"conteos": "HECHO", "umbral": "SIN CALIBRAR"},
+    "hasta": "2026-12-13T17:31:00.000Z",
+    "desde": "2026-12-13T14:31:00.000Z",
+    "dato_desde": "2026-12-11T00:00:00.000Z",
+    "paso": "0.01",
+    "marco": "1m",
+    "tope_celdas": 50000,
+    "velas": [
+      {
+        "ts": "2026-12-13T17:28:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.77",
+            "compra": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 1, "usd": "408399.3945", "muy_grande": {"n": 0, "usd": "0"}}
+          }
+        ]
+      },
+      {
+        "ts": "2026-12-13T17:29:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.69",
+            "compra": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 2, "usd": "2014951.2828", "muy_grande": {"n": 1, "usd": "1138654.5382"}}
+          }
+        ]
+      }
+    ],
+    "celdas": 2
+  },
+  "capa-6h": {
+    "symbol": "SOL",
+    "edad_s": 47.207,
+    "estado": {"conteos": "HECHO", "umbral": "SIN CALIBRAR"},
+    "hasta": "2026-12-13T17:31:00.000Z",
+    "desde": "2026-12-13T11:31:00.000Z",
+    "dato_desde": "2026-12-11T00:00:00.000Z",
+    "paso": "0.01",
+    "marco": "1m",
+    "tope_celdas": 50000,
+    "velas": [
+      {
+        "ts": "2026-12-13T11:41:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.72",
+            "compra": {"n": 1, "usd": "575285.8585", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}}
+          }
+        ]
+      },
+      {
+        "ts": "2026-12-13T11:42:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.72",
+            "compra": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 1, "usd": "202044.4333", "muy_grande": {"n": 1, "usd": "202044.4333"}}
+          }
+        ]
+      }
+    ],
+    "celdas": 2
+  },
+  "capa-24h": {
+    "symbol": "SOL",
+    "edad_s": 107.493,
+    "estado": {"conteos": "HECHO", "umbral": "SIN CALIBRAR"},
+    "hasta": "2026-12-13T17:30:00.000Z",
+    "desde": "2026-12-12T17:30:00.000Z",
+    "dato_desde": "2026-12-11T00:00:00.000Z",
+    "paso": "0.01",
+    "marco": "5m",
+    "tope_celdas": 50000,
+    "velas": [
+      {
+        "ts": "2026-12-12T17:35:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.69",
+            "compra": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 1, "usd": "52346.0343203997", "muy_grande": {"n": 0, "usd": "0"}}
+          }
+        ]
+      },
+      {
+        "ts": "2026-12-12T17:40:00.000Z",
+        "estado": "HECHO",
+        "niveles": [
+          {
+            "nivel": "57.66",
+            "compra": {"n": 0, "usd": "0", "muy_grande": {"n": 0, "usd": "0"}},
+            "venta": {"n": 1, "usd": "287438.8822296509", "muy_grande": {"n": 1, "usd": "287438.8822296509"}}
+          }
+        ]
+      }
+    ],
+    "celdas": 2
+  }
+}

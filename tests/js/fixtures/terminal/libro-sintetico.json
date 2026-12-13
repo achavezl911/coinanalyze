@@ -1,0 +1,62 @@
+{
+  "que": "Libro por vela y nivel",
+  "symbol": "BTC",
+  "paso": "10",
+  "paso_base": "10",
+  "nivel": "borde inferior",
+  "venues": ["perp", "spot"],
+  "desde": "2026-12-13T17:30:00.000Z",
+  "hasta": "2026-12-13T17:31:30.000Z",
+  "marco": "30s",
+  "velas_alineadas": "UTC",
+  "estadistica": "media",
+  "cada_s": 5,
+  "unidad": "USD en reposo",
+  "orden": "ts y nivel ascendentes",
+  "alcance": "Tres velas de prueba",
+  "aviso": "DATOS INVENTADOS",
+  "regla_celdas": "Nivel ausente dentro de cubre vale 0, fuera falta dato",
+  "dato_desde": "2026-12-13T17:30:00.000Z",
+  "ultimo_dato": "2026-12-13T17:30:55.000Z",
+  "edad_s": 47,
+  "estado": {"velas_hecho": 2, "velas_falta_dato": 1},
+  "tramos_sin_dato": [
+    {"desde": "2026-12-13T17:31:00.000Z", "hasta": "2026-12-13T17:31:30.000Z", "estado": "FALTA DATO", "motivo": "Sin fotos"}
+  ],
+  "celdas": 4,
+  "tope_celdas": 50000,
+  "tope_velas": 1500,
+  "tope_fotos": 3000,
+  "velas": [
+    {
+      "ts": "2026-12-13T17:30:00.000Z",
+      "estado": "HECHO",
+      "fotos": {"perp": 6, "spot": 6},
+      "fotos_esperadas": 6,
+      "cubre": {"perp": {"desde": "47890", "hasta": "47900"}, "spot": {"desde": "47900", "hasta": "47910"}},
+      "niveles": [
+        {"nivel": "47890", "compra_usd": "1200.00", "venta_usd": null, "n": 1},
+        {"nivel": "47910", "compra_usd": null, "venta_usd": "0.00", "n": 1}
+      ]
+    },
+    {
+      "ts": "2026-12-13T17:30:30.000Z",
+      "estado": "HECHO",
+      "fotos": {"perp": 6, "spot": 6},
+      "fotos_esperadas": 6,
+      "cubre": {"perp": {"desde": "47880", "hasta": "47900"}, "spot": {"desde": "47900", "hasta": "47920"}},
+      "niveles": [
+        {"nivel": "47880", "compra_usd": null, "venta_usd": null, "n": 1},
+        {"nivel": "47920", "compra_usd": null, "venta_usd": "500.00", "n": 1}
+      ]
+    },
+    {
+      "ts": "2026-12-13T17:31:00.000Z",
+      "estado": "FALTA DATO",
+      "fotos": {"perp": 0, "spot": 0},
+      "fotos_esperadas": 6,
+      "cubre": {},
+      "niveles": []
+    }
+  ]
+}
