@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from typing import Any
@@ -17,7 +18,7 @@ from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
 from app.orderflow import ACTIVOS, MERCADOS, VENUES_SPOT, carga_config
 
-MARCOS = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
+MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)  # date_bin: las velas empiezan en minutos UTC multiplos del marco
 TOPE_VELAS = 1500
 TOPE_CELDAS = 50_000
@@ -932,8 +933,9 @@ SERIES_5M = (
 COMO_CUBO = {"ultimo": "el valor de un cubo es el CIERRE de su ultimo punto de 5 min",
              "suma": "el valor de un cubo es la SUMA de sus puntos de 5 min"}
 REGLA_CUBO = (
-    "Los puntos de Coinalyze son de 5 min: con velas de 1 min un cubo de 5 min abarca 5 velas (se pinta como ESCALON) y "
-    "con velas mayores hay un cubo por vela. Estado de cada cubo: completo (todos sus puntos), en_curso (los que faltan "
+    "Los puntos de Coinalyze son de 5 min. Con velas de 1 min el cubo dura 5 min y con velas de 3 min dura 15 min. "
+    "En ambos casos abarca 5 velas y se pinta como ESCALON. A partir de 5 min hay un cubo por vela. "
+    "Estado de cada cubo: completo (todos sus puntos), en_curso (los que faltan "
     "aun no tocan: su intervalo acabo hace menos de 15 min), incompleto (falta alguno que ya tocaba), pendiente (ninguno, "
     "y aun no tocaba) y hueco (ninguno, y ya tocaba). Un hueco no vale cero: su valor es null."
 )
@@ -1065,7 +1067,7 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     n_velas = (b - a) // timedelta(minutes=minutos)
     if n_velas > TOPE_VELAS:
         raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
-    cubo = max(CADENCIA, timedelta(minutes=minutos))
+    cubo = timedelta(minutes=math.lcm(CADENCIA // timedelta(minutes=1), minutos))
     primero = a - (a - ORIGEN) % cubo  # el cubo que contiene `desde`
     inicios = [primero + cubo * k for k in range((b - primero + cubo - timedelta(microseconds=1)) // cubo)]
     ahora = _ahora()
@@ -1179,7 +1181,7 @@ NIVELES_U = ("grande", "muy_grande")
 LADOS = (("compra", True), ("venta", False))
 VENUES_SPOT_CANON = tuple(v for v in MERCADOS if v in VENUES_SPOT)
 PCT = Decimal("0.0001")
-VENTANAS_AHORA = (5, 15, 60)  # minutos
+VENTANAS_AHORA = (1, 3, 5, 15, 60)  # minutos
 TOPE_DIAS_TAMANOS = 30
 TOPE_HORAS_SPOT = 168
 FUENTE_CINTA = ("cinta: orderflow_cinta, que guarda 48 h y queda ~0,2 % por debajo de orderflow_minuto (no recupera los "
@@ -1191,6 +1193,9 @@ FUENTE_TAMANO = ("orderflow_tamano: el histograma diario de ordenes M por escalo
 REGLA_GRANDE = ("orden grande: orden M con usd >= U(activo, tipo, 'grande'); muy grande: usd >= U(activo, tipo, "
                 "'muy_grande'). U es el usd de la fila de orderflow_umbral vigente en el momento de la orden "
                 "(umbral_vigente); spot = " + ", ".join(VENUES_SPOT_CANON) + "; perp, los demas venues")
+REGLA_DESGLOSE = ("perp y spot desglosan la compra y la venta de cada nivel. Cada orden cuenta en el tipo de su venue. "
+                  f"Son spot {', '.join(VENUES_SPOT_CANON)} y los demas son perp. "
+                  "En cada lado, perp + spot = el total de ese lado en n y USD.")
 REGLA_PCT = ("pct_volumen: USD de las ordenes del lado / USD de TODA la cinta del mismo tipo en la ventana (los dos "
              "lados) x 100, a 4 decimales; null si la ventana no tiene volumen")
 REGLA_ESCALON = ("escalon k: 2^(k/2) <= usd < 2^((k+1)/2); borde_usd = 2^(k/2) a 2 decimales (el U de orderflow_umbral "
@@ -1225,7 +1230,11 @@ SELECT m.m AS minutos, o.spot, o.compra, sum(o.usd) AS vol,
 """
 ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
 ZONA_SQL = f"""
-SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd
+SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd,
+       count(*) FILTER (WHERE o.venue <> ALL($5::text[]))::int AS n_perp,
+       sum(o.usd) FILTER (WHERE o.venue <> ALL($5::text[])) AS usd_perp,
+       count(*) FILTER (WHERE o.venue = ANY($5::text[]))::int AS n_spot,
+       sum(o.usd) FILTER (WHERE o.venue = ANY($5::text[])) AS usd_spot
   FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
  WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
  GROUP BY 1, 2 ORDER BY 1, 2
@@ -1298,7 +1307,7 @@ def _n_usd(n: int, usd: Decimal) -> dict[str, Any]:
 
 
 async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
-    """C1 · la barra «Ahora»: ordenes grandes y muy grandes de 5, 15 y 60 min hasta (ahora - MARGEN_ORDENES)."""
+    """C1 · la barra «Ahora»: ordenes grandes y muy grandes en VENTANAS_AHORA hasta (ahora - MARGEN_ORDENES)."""
     activo, ahora = activo_de(symbol), _ahora()
     b = ahora - MARGEN_ORDENES
     b = b.replace(microsecond=b.microsecond // 1000 * 1000)
@@ -1326,7 +1335,7 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
                                                       for lado, (n, usd) in cuenta.items()}}
             bloque[t] = de_tipo
         ventanas.append(bloque)
-    return {"que": "ordenes grandes de la cinta en las ultimas 5, 15 y 60 min, por tipo y lado",
+    return {"que": "ordenes grandes de la cinta en los ultimos 1, 3, 5, 15 y 60 min, por tipo y lado",
             "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_pct": REGLA_PCT, "fuente": FUENTE_CINTA,
             "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
@@ -1339,6 +1348,10 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
 def _huecos(horas: list[Any]) -> list[dict[str, str]]:
     return [{"hora": iso(f["hora"]), "motivo": "perdida" if f["perdida"] else "sin marca"}
             for f in horas if f["perdida"] is not False]
+
+
+def _lados_zona() -> dict[str, Any]:
+    return {lado: _n_usd(0, Decimal(0)) for lado, _ in LADOS}
 
 
 async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
@@ -1360,16 +1373,22 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
                                  "no se puede rehacer mas alla de las 48 h de la cinta"})
     c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
     huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
-    filas = await conn.fetch(ZONA_SQL, activo, a, b, p)
+    filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
     niveles: dict[Decimal, dict[str, Any]] = {}
     for f in filas:
-        niveles.setdefault(f["n"], {lado: _n_usd(0, Decimal(0)) for lado, _ in LADOS})[
-            "compra" if f["compra"] else "venta"] = _n_usd(f["ops"], f["usd"])
+        if f["n"] not in niveles:
+            niveles[f["n"]] = {**_lados_zona(), **{t: _lados_zona() for t in TIPOS}}
+        nivel = niveles[f["n"]]
+        lado = "compra" if f["compra"] else "venta"
+        nivel[lado] = _n_usd(f["ops"], f["usd"])
+        for t in TIPOS:
+            nivel[t][lado] = _n_usd(f[f"n_{t}"], f[f"usd_{t}"] or Decimal(0))
     if len(niveles) > TOPE_NIVELES or len(filas) > 2 * TOPE_NIVELES:
         raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
     usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
     ultima = marcas["ultima"]
     return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
+            "regla_desglose": REGLA_DESGLOSE,
             "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_nivel": NIVEL, "fuente": FUENTE_ORDEN,
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "paso": texto(p), "paso_base": texto(base),
             "precio": "precio_medio de la orden (usd / base)",

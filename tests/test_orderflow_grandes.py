@@ -2,7 +2,7 @@
 grandes_spot) y sus rutas /api/orderflow/grandes-ahora, grandes-zona, tamanos y grandes-spot.
 
 (a) C1 con cinta sembrada: ordenes por encima y por debajo de U, perp y spot, los dos lados, microsegundos del mismo
-    milisegundo, las ventanas de 5/15/60 min en sus bordes, el % del volumen, el U y su estado; sin cinta, ceros.
+    milisegundo, las ventanas de 1/3/5/15/60 min en sus bordes, el % del volumen, el U y su estado; sin cinta, ceros.
 (b) C2: un U semanal que releva al de arranque a mitad del rango juzga cada orden con el U de su momento; dato_desde,
     FALTA DATO y las horas sin marca.
 (c) C3: el % por (venue, lado) suma 100; los escalones de U marcados; los dias sin dato listados.
@@ -120,7 +120,7 @@ CINTA_A = [
     (B - 3 * MIN, "okx_swap", 1_400_000, True),  # perp por debajo de U
     (B - 5 * MIN, "binance_usdm", 2_000_000, True),  # borde de 5: fuera de 5, dentro de 15
     (B - 5 * MIN + MS, "bitget_usdt", 1_600_000, False),  # el primer ms dentro de 5
-    (B + 500 * US, "okx_swap", 1_500_000, False),  # el ms de hasta: dentro de las tres
+    (B + 500 * US, "okx_swap", 1_500_000, False),  # el ms de hasta: dentro de todas
     (B + MS, "binance_usdm", 3_000_000, True),  # despues de hasta: fuera
     (B - 15 * MIN, "bybit_linear", 1_700_000, False),  # borde de 15: fuera de 15, dentro de 60
     (B - 15 * MIN + MS + 200 * US, "deribit_perp", 1_490_000, True),  # dentro de 15
@@ -161,7 +161,7 @@ async def test_a_grandes_ahora_ventanas_bordes_y_pct(conn) -> None:
         "usd": "1482910", "escalon": 41, "desde": "2026-12-11T00:00:00.000Z", "hasta": None, "origen": "arranque",
         "dias": 0, "calibrada": False, "estado": "SIN CALIBRAR"}
     assert d["umbrales"]["spot"]["muy_grande"]["usd"] == "741455"
-    assert [v["minutos"] for v in d["ventanas"]] == [5, 15, 60]
+    assert [v["minutos"] for v in d["ventanas"]] == [1, 3, 5, 15, 60]
     for v in d["ventanas"]:
         assert v["hasta"] == lec.iso(B) and v["desde"] == lec.iso(B - v["minutos"] * MIN)
         for tipo in ("perp", "spot"):
@@ -177,17 +177,30 @@ async def test_a_grandes_ahora_ventanas_bordes_y_pct(conn) -> None:
                     assert blo[lado]["pct_volumen"] == lec._redondea(ref[lado][j] * 100 / total, lec.PCT)
                 assert blo["total"]["n"] == ref["compra"][i] + ref["venta"][i]
     # a mano, lo que el Python de referencia tambien podria tener mal
-    p5, p15, p60 = (v["perp"]["grande"] for v in d["ventanas"])
+    ventanas = {v["minutos"]: v for v in d["ventanas"]}
+    p5, p15, p60 = (ventanas[m]["perp"]["grande"] for m in (5, 15, 60))
     assert (p5["compra"]["n"], p5["compra"]["usd"]) == (1, "1500000")  # los dos trozos del mismo ms
     assert (p5["venta"]["n"], p5["venta"]["usd"]) == (3, "12100000")  # 9M + 1,6M (primer ms) + 1,5M (ms de hasta)
     assert (p15["compra"]["n"], p15["compra"]["usd"]) == (3, "4990000")  # + el borde de 5 y el primer ms de 15
     assert (p60["venta"]["n"], p60["venta"]["usd"]) == (5, "15800000")  # + el borde de 15 y el primer ms de 60
     assert p60["compra"]["n"] == 3  # ni el borde de 60, ni el de antes, ni el posterior a hasta
-    assert d["ventanas"][0]["perp"]["muy_grande"]["venta"]["n"] == 1
-    s5, s15 = d["ventanas"][0]["spot"]["grande"], d["ventanas"][1]["spot"]["grande"]
+    assert ventanas[5]["perp"]["muy_grande"]["venta"]["n"] == 1
+    s5, s15 = ventanas[5]["spot"]["grande"], ventanas[15]["spot"]["grande"]
     assert (s5["compra"]["n"], s5["venta"]["n"], s5["venta"]["usd"]) == (1, 1, "140000")  # okx_spot: 70k + 70k
-    assert (s15["venta"]["n"], d["ventanas"][1]["spot"]["muy_grande"]["venta"]["n"]) == (2, 1)
-    assert d["ventanas"][0]["spot"]["grande"]["compra"]["pct_volumen"] == "36.8421"  # 140k / (140k + 100k + 140k)
+    assert (s15["venta"]["n"], ventanas[15]["spot"]["muy_grande"]["venta"]["n"]) == (2, 1)
+    assert s5["compra"]["pct_volumen"] == "36.8421"  # 140k / (140k + 100k + 140k)
+
+
+async def test_a_ventanas_cortas_contra_referencia(conn) -> None:
+    filas = [(AHORA - timedelta(seconds=s), "binance_usdm", usd, True)
+             for s, usd in ((30, 2_000_000), (120, 3_000_000), (240, 4_000_000))]
+    await _cinta(conn, filas)
+    d = await lec.grandes_ahora(conn, symbol="BTC")
+    ventanas = {v["minutos"]: v["perp"]["grande"]["total"] for v in d["ventanas"]}
+    for m, n in ((1, 1), (3, 2), (5, 3)):
+        _, cuenta, usd, _, _ = _referencia(filas, m, "perp")["compra"]
+        assert ventanas[m]["n"] == cuenta == n
+        assert ventanas[m]["usd"] == str(usd)
 
 
 async def test_a_sin_cinta_ceros_y_edad_nula(conn) -> None:
@@ -237,7 +250,7 @@ async def test_b_zona_juzga_cada_orden_con_el_u_de_su_momento(conn) -> None:
     d = await lec.grandes_zona(conn, symbol="BTC", desde="2026-12-11T00:00:00Z", hasta="2026-12-15T00:00:00Z",
                                paso="10")
     json.dumps(d)
-    assert d["niveles"] == [
+    assert [{k: n[k] for k in ("nivel", "compra", "venta")} for n in d["niveles"]] == [
         {"nivel": "90000", "compra": {"n": 1, "usd": "1200000"}, "venta": {"n": 0, "usd": "0"}},
         {"nivel": "90010", "compra": {"n": 0, "usd": "0"}, "venta": {"n": 1, "usd": "1048576"}},
         {"nivel": "90100", "compra": {"n": 0, "usd": "0"}, "venta": {"n": 1, "usd": "200000"}}]
@@ -258,6 +271,34 @@ async def test_b_zona_juzga_cada_orden_con_el_u_de_su_momento(conn) -> None:
     assert [u["origen"] for u in d2["umbrales"] if u["tipo"] == "perp"] == ["semanal"]  # el de arranque ya cerro
     assert d2["estado"]["umbral"] == "SIN CALIBRAR"  # el de spot sigue siendo el de arranque
     assert [n["nivel"] for n in d2["niveles"]] == ["90005", "90012"]  # paso base 1
+
+
+async def test_b_zona_por_tipo_y_lado(conn) -> None:
+    await _marcas(conn, [LUNES])
+    await _ordenes(conn, [
+        (LUNES, "binance_usdm", 2_000_000, True, "90001"),
+        (LUNES, "okx_swap", 3_000_000, False, "90002"),
+        (LUNES, "coinbase_spot", 200_000, True, "90003"),
+        (LUNES, "binance_spot", 150_000, True, "90004"),
+        (LUNES, "bybit_spot", 250_000, False, "90005"),
+        (LUNES, "okx_spot", 180_000, False, "90010"),
+    ])
+    d = await lec.grandes_zona(conn, symbol="BTC", desde=lec.iso(LUNES), hasta=lec.iso(LUNES + HORA), paso="10")
+    assert d["que"] == "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado"
+    regla = d["regla_desglose"]
+    assert all(v in regla for v in SPOT)
+    assert all(texto in regla for texto in ("compra", "venta", "nivel", "venue", "perp + spot", "total"))
+    mixto, solo_spot = d["niveles"]
+    assert (mixto["nivel"], solo_spot["nivel"]) == ("90000", "90010")
+    assert mixto["perp"] == {"compra": {"n": 1, "usd": "2000000"}, "venta": {"n": 1, "usd": "3000000"}}
+    assert mixto["spot"] == {"compra": {"n": 2, "usd": "350000"}, "venta": {"n": 1, "usd": "250000"}}
+    assert solo_spot["perp"] == {"compra": {"n": 0, "usd": "0"}, "venta": {"n": 0, "usd": "0"}}
+    assert solo_spot["spot"]["venta"] == {"n": 1, "usd": "180000"}
+    for nivel in d["niveles"]:
+        for lado in ("compra", "venta"):
+            perp, spot = nivel["perp"][lado], nivel["spot"][lado]
+            assert perp["n"] + spot["n"] == nivel[lado]["n"]
+            assert D(perp["usd"]) + D(spot["usd"]) == D(nivel[lado]["usd"])
 
 
 async def test_b_zona_sin_marcas_todo_falta_dato(conn) -> None:
