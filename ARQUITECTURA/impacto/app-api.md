@@ -2,20 +2,20 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-126 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+127 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`validate_symbol`](#validate-symbol) | 260 | 66 | **0** | 0 | **66** |
-| [`_utc_iso`](#-utc-iso) | 2650 | 29 | **0** | 0 | **29** |
-| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 2770 | 29 | **0** | 0 | **29** |
+| [`_utc_iso`](#-utc-iso) | 2650 | 30 | **0** | 0 | **30** |
+| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 2770 | 30 | **0** | 0 | **30** |
 | [`records`](#records) | 273 | 22 | **0** | 14 ↑ | **22** |
-| [`_orderflow`](#-orderflow) | 3907 | 19 | **0** | 0 | **19** |
+| [`_orderflow`](#-orderflow) | 3907 | 20 | **0** | 0 | **20** |
 | [`_asienta_resultados`](#-asienta-resultados) | 158 | 0 | **0** | 14 ↑ | **0** |
-| [`health`](#health) | 4239 | 1 | **0** | 14 ↑ | **1** |
-| [`latido_vigia`](#latido-vigia) | 4224 | 1 | **0** | 14 ↑ | **1** |
+| [`health`](#health) | 4260 | 1 | **0** | 14 ↑ | **1** |
+| [`latido_vigia`](#latido-vigia) | 4245 | 1 | **0** | 14 ↑ | **1** |
 | [`lifespan`](#lifespan) | 174 | 0 | **0** | 14 ↑ | **0** |
 | [`historical_interval_value`](#historical-interval-value) | 266 | 7 | **0** | 0 | **7** |
 | [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 296 | 7 | **0** | 0 | **7** |
@@ -50,29 +50,29 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`desk_state`](#desk-state) | 1665 | 1 | **0** | 0 | **1** |
 | [`divergences_endpoint`](#divergences-endpoint) | 2398 | 1 | **0** | 0 | **1** |
 | [`entradas`](#entradas) | 1501 | 1 | **0** | 0 | **1** |
-| [`espacio`](#espacio) | 4449 | 1 | **0** | 0 | **1** |
+| [`espacio`](#espacio) | 4470 | 1 | **0** | 0 | **1** |
 | [`external_macro_endpoint`](#external-macro-endpoint) | 2388 | 1 | **0** | 0 | **1** |
 | [`flow_spot_vs_perp`](#flow-spot-vs-perp) | 1962 | 1 | **0** | 0 | **1** |
-| [`flujo`](#flujo) | 4442 | 1 | **0** | 0 | **1** |
+| [`flujo`](#flujo) | 4463 | 1 | **0** | 0 | **1** |
 | [`funding_context_endpoint`](#funding-context-endpoint) | 2126 | 1 | **0** | 0 | **1** |
 | [`hypothesis`](#hypothesis) | 1584 | 1 | **0** | 0 | **1** |
-| [`index`](#index) | 4465 | 1 | **0** | 0 | **1** |
+| [`index`](#index) | 4486 | 1 | **0** | 0 | **1** |
 | [`level_breakout_endpoint`](#level-breakout-endpoint) | 2259 | 1 | **0** | 0 | **1** |
-| [`libro`](#libro) | 4457 | 1 | **0** | 0 | **1** |
-| [`libro_cobertura`](#libro-cobertura) | 4165 | 1 | **0** | 0 | **1** |
-| [`libro_fotos`](#libro-fotos) | 4134 | 1 | **0** | 0 | **1** |
-| [`libro_honda`](#libro-honda) | 4151 | 1 | **0** | 0 | **1** |
-| [`libro_referencia`](#libro-referencia) | 4129 | 1 | **0** | 0 | **1** |
-| [`libro_ultimo`](#libro-ultimo) | 4198 | 1 | **0** | 0 | **1** |
+| [`libro`](#libro) | 4478 | 1 | **0** | 0 | **1** |
+| [`libro_cobertura`](#libro-cobertura) | 4186 | 1 | **0** | 0 | **1** |
+| [`libro_fotos`](#libro-fotos) | 4155 | 1 | **0** | 0 | **1** |
+| [`libro_honda`](#libro-honda) | 4172 | 1 | **0** | 0 | **1** |
+| [`libro_referencia`](#libro-referencia) | 4150 | 1 | **0** | 0 | **1** |
+| [`libro_ultimo`](#libro-ultimo) | 4219 | 1 | **0** | 0 | **1** |
 | [`liquidation_levels`](#liquidation-levels) | 3265 | 1 | **0** | 0 | **1** |
 | [`liquidation_map_endpoint`](#liquidation-map-endpoint) | 2133 | 1 | **0** | 0 | **1** |
 | [`liquidation_series`](#liquidation-series) | 1283 | 1 | **0** | 0 | **1** |
 | [`macro_context_endpoint`](#macro-context-endpoint) | 2381 | 1 | **0** | 0 | **1** |
 | [`market_impact_endpoint`](#market-impact-endpoint) | 1568 | 1 | **0** | 0 | **1** |
 | [`market_memory_endpoint`](#market-memory-endpoint) | 2405 | 1 | **0** | 0 | **1** |
-| [`mesa`](#mesa) | 4426 | 1 | **0** | 0 | **1** |
-| [`mesa_decide`](#mesa-decide) | 4370 | 1 | **0** | 0 | **1** |
-| [`mesa_entradas`](#mesa-entradas) | 4409 | 1 | **0** | 0 | **1** |
+| [`mesa`](#mesa) | 4447 | 1 | **0** | 0 | **1** |
+| [`mesa_decide`](#mesa-decide) | 4391 | 1 | **0** | 0 | **1** |
+| [`mesa_entradas`](#mesa-entradas) | 4430 | 1 | **0** | 0 | **1** |
 | [`metric_baselines`](#metric-baselines) | 1792 | 1 | **0** | 0 | **1** |
 | [`ohlcv`](#ohlcv) | 883 | 1 | **0** | 0 | **1** |
 | [`oi`](#oi) | 1233 | 1 | **0** | 0 | **1** |
@@ -82,6 +82,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`orderflow_footprint`](#orderflow-footprint) | 3928 | 1 | **0** | 0 | **1** |
 | [`orderflow_grandes`](#orderflow-grandes) | 3981 | 1 | **0** | 0 | **1** |
 | [`orderflow_grandes_ahora`](#orderflow-grandes-ahora) | 4097 | 1 | **0** | 0 | **1** |
+| [`orderflow_grandes_capa`](#orderflow-grandes-capa) | 4128 | 1 | **0** | 0 | **1** |
 | [`orderflow_grandes_spot`](#orderflow-grandes-spot) | 4121 | 1 | **0** | 0 | **1** |
 | [`orderflow_grandes_zona`](#orderflow-grandes-zona) | 4102 | 1 | **0** | 0 | **1** |
 | [`orderflow_indicadores`](#orderflow-indicadores) | 4064 | 1 | **0** | 0 | **1** |
@@ -92,7 +93,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`orderflow_tamanos`](#orderflow-tamanos) | 4116 | 1 | **0** | 0 | **1** |
 | [`orderflow_tpo`](#orderflow-tpo) | 4029 | 1 | **0** | 0 | **1** |
 | [`orderflow_vwap`](#orderflow-vwap) | 4045 | 1 | **0** | 0 | **1** |
-| [`panel`](#panel) | 4436 | 1 | **0** | 0 | **1** |
+| [`panel`](#panel) | 4457 | 1 | **0** | 0 | **1** |
 | [`passive_flow_endpoint`](#passive-flow-endpoint) | 2359 | 1 | **0** | 0 | **1** |
 | [`positioning`](#positioning) | 1576 | 1 | **0** | 0 | **1** |
 | [`price_barriers_endpoint`](#price-barriers-endpoint) | 2176 | 1 | **0** | 0 | **1** |
@@ -119,8 +120,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`signals_visibility`](#signals-visibility) | 3175 | 1 | **0** | 0 | **1** |
 | [`snapshot`](#snapshot) | 863 | 1 | **0** | 0 | **1** |
 | [`statistical_alerts`](#statistical-alerts) | 2084 | 1 | **0** | 0 | **1** |
-| [`stream`](#stream) | 4361 | 1 | **0** | 0 | **1** |
-| [`stream_generator`](#stream-generator) | 4313 | 1 | **0** | 0 | **1** |
+| [`stream`](#stream) | 4382 | 1 | **0** | 0 | **1** |
+| [`stream_generator`](#stream-generator) | 4334 | 1 | **0** | 0 | **1** |
 | [`structure`](#structure) | 2502 | 1 | **0** | 0 | **1** |
 | [`structure_detail_endpoint`](#structure-detail-endpoint) | 2374 | 1 | **0** | 0 | **1** |
 | [`swing_score_endpoint`](#swing-score-endpoint) | 2345 | 1 | **0** | 0 | **1** |
@@ -139,7 +140,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/api.py:260` · clave completa `app.api.validate_symbol`
 
-**Radio exacto: 66 rutas** de 98 · **cota superior: 66** (igual al exacto)
+**Radio exacto: 66 rutas** de 99 · **cota superior: 66** (igual al exacto)
 
 ### Por llamada — 66 rutas
 
@@ -227,9 +228,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2650` · clave completa `app.api._utc_iso`
 
-**Radio exacto: 29 rutas** de 98 · **cota superior: 29** (igual al exacto)
+**Radio exacto: 30 rutas** de 99 · **cota superior: 30** (igual al exacto)
 
-### Por llamada — 29 rutas
+### Por llamada — 30 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -244,6 +245,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/orderflow/footprint`](../rutas/api-orderflow-footprint.md)
 - [`/api/orderflow/grandes`](../rutas/api-orderflow-grandes.md)
 - [`/api/orderflow/grandes-ahora`](../rutas/api-orderflow-grandes-ahora.md)
+- [`/api/orderflow/grandes-capa`](../rutas/api-orderflow-grandes-capa.md)
 - [`/api/orderflow/grandes-spot`](../rutas/api-orderflow-grandes-spot.md)
 - [`/api/orderflow/grandes-zona`](../rutas/api-orderflow-grandes-zona.md)
 - [`/api/orderflow/indicadores`](../rutas/api-orderflow-indicadores.md)
@@ -272,15 +274,15 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 31 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 32 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## rechaza_parametros_desconocidos
 
 `app/api.py:2770` · clave completa `app.api.rechaza_parametros_desconocidos`
 
-**Radio exacto: 29 rutas** de 98 · **cota superior: 29** (igual al exacto)
+**Radio exacto: 30 rutas** de 99 · **cota superior: 30** (igual al exacto)
 
-### Por llamada — 29 rutas
+### Por llamada — 30 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -297,6 +299,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/orderflow/footprint`](../rutas/api-orderflow-footprint.md)
 - [`/api/orderflow/grandes`](../rutas/api-orderflow-grandes.md)
 - [`/api/orderflow/grandes-ahora`](../rutas/api-orderflow-grandes-ahora.md)
+- [`/api/orderflow/grandes-capa`](../rutas/api-orderflow-grandes-capa.md)
 - [`/api/orderflow/grandes-spot`](../rutas/api-orderflow-grandes-spot.md)
 - [`/api/orderflow/grandes-zona`](../rutas/api-orderflow-grandes-zona.md)
 - [`/api/orderflow/indicadores`](../rutas/api-orderflow-indicadores.md)
@@ -323,13 +326,13 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 30 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 31 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## records
 
 `app/api.py:273` · clave completa `app.api.records`
 
-**Radio exacto: 22 rutas** de 98 · **cota superior: 29** (mas ancha)
+**Radio exacto: 22 rutas** de 99 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 22 rutas
 
@@ -407,9 +410,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/api.py:3907` · clave completa `app.api._orderflow`
 
-**Radio exacto: 19 rutas** de 98 · **cota superior: 19** (igual al exacto)
+**Radio exacto: 20 rutas** de 99 · **cota superior: 20** (igual al exacto)
 
-### Por llamada — 19 rutas
+### Por llamada — 20 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -422,6 +425,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/orderflow/footprint`](../rutas/api-orderflow-footprint.md)
 - [`/api/orderflow/grandes`](../rutas/api-orderflow-grandes.md)
 - [`/api/orderflow/grandes-ahora`](../rutas/api-orderflow-grandes-ahora.md)
+- [`/api/orderflow/grandes-capa`](../rutas/api-orderflow-grandes-capa.md)
 - [`/api/orderflow/grandes-spot`](../rutas/api-orderflow-grandes-spot.md)
 - [`/api/orderflow/grandes-zona`](../rutas/api-orderflow-grandes-zona.md)
 - [`/api/orderflow/indicadores`](../rutas/api-orderflow-indicadores.md)
@@ -442,13 +446,13 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 19 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 20 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _asienta_resultados
 
 `app/api.py:158` · clave completa `app.api._asienta_resultados`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -510,9 +514,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## health
 
-`app/api.py:4239` · clave completa `app.api.health`
+`app/api.py:4260` · clave completa `app.api.health`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -573,9 +577,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## latido_vigia
 
-`app/api.py:4224` · clave completa `app.api.latido_vigia`
+`app/api.py:4245` · clave completa `app.api.latido_vigia`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -638,7 +642,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/api.py:174` · clave completa `app.api.lifespan`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -702,7 +706,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/api.py:266` · clave completa `app.api.historical_interval_value`
 
-**Radio exacto: 7 rutas** de 98 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 99 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -731,7 +735,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:296` · clave completa `app.api.mask_gapped_series_rows`
 
-**Radio exacto: 7 rutas** de 98 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 99 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -760,7 +764,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:428` · clave completa `app.api.cubos_tolerados`
 
-**Radio exacto: 6 rutas** de 98 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 99 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -788,7 +792,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:557` · clave completa `app.api.declared_series_response`
 
-**Radio exacto: 6 rutas** de 98 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 99 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -816,7 +820,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:476` · clave completa `app.api.lo_pedido`
 
-**Radio exacto: 6 rutas** de 98 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 99 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -844,7 +848,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:436` · clave completa `app.api.minutos_de_las_filas`
 
-**Radio exacto: 6 rutas** de 98 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 99 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -872,7 +876,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1904` · clave completa `app.api.ventana_pedida`
 
-**Radio exacto: 4 rutas** de 98 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 99 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -898,7 +902,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:742` · clave completa `app.api.daily_data`
 
-**Radio exacto: 3 rutas** de 98 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 99 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -923,7 +927,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1937` · clave completa `app.api.declara_ventana`
 
-**Radio exacto: 3 rutas** de 98 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 99 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -948,7 +952,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:715` · clave completa `app.api.latest_snapshot`
 
-**Radio exacto: 3 rutas** de 98 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 99 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -973,7 +977,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2182` · clave completa `app.api.sella_respuesta`
 
-**Radio exacto: 3 rutas** de 98 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 99 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -998,7 +1002,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:696` · clave completa `app.api._session_window`
 
-**Radio exacto: 2 rutas** de 98 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 99 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1022,7 +1026,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3378` · clave completa `app.api.scalp_persistence`
 
-**Radio exacto: 2 rutas** de 98 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 99 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1046,7 +1050,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3810` · clave completa `app.api._parse_heartbeat_detail`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1069,7 +1073,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1886` · clave completa `app.api._slippage_para`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1092,7 +1096,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3749` · clave completa `app.api.ai_context`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1115,7 +1119,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3766` · clave completa `app.api.ai_context_bundle`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1138,7 +1142,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3787` · clave completa `app.api.ai_profiles`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1161,7 +1165,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1482` · clave completa `app.api.carry_matriz`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1184,7 +1188,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2283` · clave completa `app.api.context_metadata_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1207,7 +1211,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2324` · clave completa `app.api.cross_asset_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1230,7 +1234,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:951` · clave completa `app.api.cvd`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1253,7 +1257,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1115` · clave completa `app.api.cvd_divergence`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1276,7 +1280,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2366` · clave completa `app.api.cvd_matrix_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1299,7 +1303,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1013` · clave completa `app.api.cvd_spot`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1322,7 +1326,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2509` · clave completa `app.api.daily`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1345,7 +1349,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3718` · clave completa `app.api.dashboard_state`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1368,7 +1372,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3325` · clave completa `app.api.data_confidence`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1391,7 +1395,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1334` · clave completa `app.api.declarar_tramo_no_medible`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1414,7 +1418,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2147` · clave completa `app.api.delta_profile_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1437,7 +1441,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1665` · clave completa `app.api.desk_state`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1460,7 +1464,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2398` · clave completa `app.api.divergences_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1483,7 +1487,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1501` · clave completa `app.api.entradas`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1504,9 +1508,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## espacio
 
-`app/api.py:4449` · clave completa `app.api.espacio`
+`app/api.py:4470` · clave completa `app.api.espacio`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1529,7 +1533,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2388` · clave completa `app.api.external_macro_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1552,7 +1556,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1962` · clave completa `app.api.flow_spot_vs_perp`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1573,9 +1577,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flujo
 
-`app/api.py:4442` · clave completa `app.api.flujo`
+`app/api.py:4463` · clave completa `app.api.flujo`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1598,7 +1602,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2126` · clave completa `app.api.funding_context_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1621,7 +1625,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1584` · clave completa `app.api.hypothesis`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1642,9 +1646,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## index
 
-`app/api.py:4465` · clave completa `app.api.index`
+`app/api.py:4486` · clave completa `app.api.index`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1667,7 +1671,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2259` · clave completa `app.api.level_breakout_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1688,9 +1692,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro
 
-`app/api.py:4457` · clave completa `app.api.libro`
+`app/api.py:4478` · clave completa `app.api.libro`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1711,9 +1715,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_cobertura
 
-`app/api.py:4165` · clave completa `app.api.libro_cobertura`
+`app/api.py:4186` · clave completa `app.api.libro_cobertura`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1734,9 +1738,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_fotos
 
-`app/api.py:4134` · clave completa `app.api.libro_fotos`
+`app/api.py:4155` · clave completa `app.api.libro_fotos`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1757,9 +1761,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_honda
 
-`app/api.py:4151` · clave completa `app.api.libro_honda`
+`app/api.py:4172` · clave completa `app.api.libro_honda`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1780,9 +1784,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_referencia
 
-`app/api.py:4129` · clave completa `app.api.libro_referencia`
+`app/api.py:4150` · clave completa `app.api.libro_referencia`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1803,9 +1807,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_ultimo
 
-`app/api.py:4198` · clave completa `app.api.libro_ultimo`
+`app/api.py:4219` · clave completa `app.api.libro_ultimo`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1828,7 +1832,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3265` · clave completa `app.api.liquidation_levels`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1851,7 +1855,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2133` · clave completa `app.api.liquidation_map_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1874,7 +1878,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1283` · clave completa `app.api.liquidation_series`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1897,7 +1901,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2381` · clave completa `app.api.macro_context_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1920,7 +1924,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1568` · clave completa `app.api.market_impact_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1943,7 +1947,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2405` · clave completa `app.api.market_memory_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1964,9 +1968,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa
 
-`app/api.py:4426` · clave completa `app.api.mesa`
+`app/api.py:4447` · clave completa `app.api.mesa`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -1987,9 +1991,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_decide
 
-`app/api.py:4370` · clave completa `app.api.mesa_decide`
+`app/api.py:4391` · clave completa `app.api.mesa_decide`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2010,9 +2014,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_entradas
 
-`app/api.py:4409` · clave completa `app.api.mesa_entradas`
+`app/api.py:4430` · clave completa `app.api.mesa_entradas`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2035,7 +2039,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1792` · clave completa `app.api.metric_baselines`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2058,7 +2062,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:883` · clave completa `app.api.ohlcv`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2081,7 +2085,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1233` · clave completa `app.api.oi`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2104,7 +2108,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2331` · clave completa `app.api.oi_context_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2127,7 +2131,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3966` · clave completa `app.api.orderflow_cinta`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2150,7 +2154,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3996` · clave completa `app.api.orderflow_cobertura`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2173,7 +2177,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3928` · clave completa `app.api.orderflow_footprint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2196,7 +2200,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3981` · clave completa `app.api.orderflow_grandes`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2219,7 +2223,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4097` · clave completa `app.api.orderflow_grandes_ahora`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2238,11 +2242,34 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## orderflow_grandes_capa
+
+`app/api.py:4128` · clave completa `app.api.orderflow_grandes_capa`
+
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/orderflow/grandes-capa`](../rutas/api-orderflow-grandes-capa.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## orderflow_grandes_spot
 
 `app/api.py:4121` · clave completa `app.api.orderflow_grandes_spot`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2265,7 +2292,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4102` · clave completa `app.api.orderflow_grandes_zona`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2288,7 +2315,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4064` · clave completa `app.api.orderflow_indicadores`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2311,7 +2338,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4078` · clave completa `app.api.orderflow_ordenes`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2334,7 +2361,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3950` · clave completa `app.api.orderflow_perfil`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2357,7 +2384,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3920` · clave completa `app.api.orderflow_referencia`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2380,7 +2407,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4012` · clave completa `app.api.orderflow_sesiones`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2403,7 +2430,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4116` · clave completa `app.api.orderflow_tamanos`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2426,7 +2453,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4029` · clave completa `app.api.orderflow_tpo`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2449,7 +2476,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:4045` · clave completa `app.api.orderflow_vwap`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2470,9 +2497,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## panel
 
-`app/api.py:4436` · clave completa `app.api.panel`
+`app/api.py:4457` · clave completa `app.api.panel`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2495,7 +2522,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2359` · clave completa `app.api.passive_flow_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2518,7 +2545,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1576` · clave completa `app.api.positioning`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2541,7 +2568,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2176` · clave completa `app.api.price_barriers_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2564,7 +2591,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3828` · clave completa `app.api.prometheus_metrics`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2587,7 +2614,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1776` · clave completa `app.api.quality_feeds`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2610,7 +2637,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2225` · clave completa `app.api.range_validate_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2633,7 +2660,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2290` · clave completa `app.api.rango_estructura`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2656,7 +2683,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2317` · clave completa `app.api.reference_levels_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2679,7 +2706,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2004` · clave completa `app.api.scalp_absorption`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2702,7 +2729,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2020` · clave completa `app.api.scalp_alerts`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2725,7 +2752,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3258` · clave completa `app.api.scalp_basis`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2748,7 +2775,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1539` · clave completa `app.api.scalp_delta_matrix`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2771,7 +2798,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1830` · clave completa `app.api.scalp_execution_cost`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2794,7 +2821,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2013` · clave completa `app.api.scalp_liquidations`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2817,7 +2844,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1988` · clave completa `app.api.scalp_orderbook`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2840,7 +2867,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2609` · clave completa `app.api.scalp_signals`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2863,7 +2890,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1531` · clave completa `app.api.scalp_summary`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2886,7 +2913,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2594` · clave completa `app.api.setup`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2909,7 +2936,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3593` · clave completa `app.api.signal_base_rate`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2932,7 +2959,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3003` · clave completa `app.api.signals_execution`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2955,7 +2982,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2786` · clave completa `app.api.signals_ledger`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -2978,7 +3005,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2917` · clave completa `app.api.signals_outcomes`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3001,7 +3028,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3091` · clave completa `app.api.signals_replay`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3024,7 +3051,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:3175` · clave completa `app.api.signals_visibility`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3047,7 +3074,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:863` · clave completa `app.api.snapshot`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3070,7 +3097,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2084` · clave completa `app.api.statistical_alerts`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3091,9 +3118,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream
 
-`app/api.py:4361` · clave completa `app.api.stream`
+`app/api.py:4382` · clave completa `app.api.stream`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3114,9 +3141,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream_generator
 
-`app/api.py:4313` · clave completa `app.api.stream_generator`
+`app/api.py:4334` · clave completa `app.api.stream_generator`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3139,7 +3166,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2502` · clave completa `app.api.structure`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3162,7 +3189,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2374` · clave completa `app.api.structure_detail_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3185,7 +3212,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2345` · clave completa `app.api.swing_score_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3208,7 +3235,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:858` · clave completa `app.api.symbols`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3231,7 +3258,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1810` · clave completa `app.api.trading_profile`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3254,7 +3281,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2352` · clave completa `app.api.trend_matrix_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3277,7 +3304,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:280` · clave completa `app.api.unpriced_candles_are_not_covered`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3300,7 +3327,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2412` · clave completa `app.api.verdicts`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3323,7 +3350,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2338` · clave completa `app.api.volatility_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3346,7 +3373,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2140` · clave completa `app.api.volume_profile_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3369,7 +3396,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:1387` · clave completa `app.api.whale_delta`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3392,7 +3419,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2275` · clave completa `app.api.wyckoff_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3415,7 +3442,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2199` · clave completa `app.api.zone_analysis_endpoint`
 
-**Radio exacto: 1 rutas** de 98 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 99 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

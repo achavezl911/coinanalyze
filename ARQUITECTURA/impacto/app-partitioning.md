@@ -15,7 +15,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/partitioning.py:83` · clave completa `app.partitioning.apply_temporal_retention`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -183,7 +183,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/partitioning.py:78` · clave completa `app.partitioning.ensure_temporal_partitions`
 
-**Radio exacto: 0 rutas** de 98 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 99 · **cota superior: 28** (mas ancha)
 
 ### Por llamada — 0 rutas
 
