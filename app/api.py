@@ -4178,15 +4178,10 @@ async def libro_mapa(
     venues: str | None = None,
     estadistica: str = "media",
 ) -> dict[str, Any]:
-    try:
-        return await _orderflow(
-            request, ("symbol", "desde", "hasta", "marco", "paso", "venues", "estadistica"), libro_lectura.mapa,
-            symbol=symbol, desde=desde, hasta=hasta, marco=marco, paso=paso, venues=venues, estadistica=estadistica,
-        )
-    except HTTPException as exc:
-        if exc.status_code != 422:
-            raise
-        raise HTTPException(status_code=400, detail=exc.detail) from exc
+    return await _orderflow(
+        request, ("symbol", "desde", "hasta", "marco", "paso", "venues", "estadistica"), libro_lectura.mapa,
+        symbol=symbol, desde=desde, hasta=hasta, marco=marco, paso=paso, venues=venues, estadistica=estadistica,
+    )
 
 
 # 151-A · la capa HONDA del libro (libro_honda), aparte de lo vivo.

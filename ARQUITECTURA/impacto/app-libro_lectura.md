@@ -8,17 +8,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_escalera`](#-escalera) | 489 | 1 | **0** | 0 | **1** |
-| [`mensaje`](#mensaje) | 506 | 1 | **0** | 0 | **1** |
-| [`parametros`](#parametros) | 517 | 1 | **0** | 0 | **1** |
+| [`_escalera`](#-escalera) | 490 | 1 | **0** | 0 | **1** |
+| [`mensaje`](#mensaje) | 507 | 1 | **0** | 0 | **1** |
+| [`parametros`](#parametros) | 518 | 1 | **0** | 0 | **1** |
 | [`paso_de`](#paso-de) | 78 | 1 | **0** | 0 | **1** |
 | [`reagrega`](#reagrega) | 90 | 1 | **0** | 0 | **1** |
-| [`ultimo`](#ultimo) | 599 | 1 | **0** | 0 | **1** |
+| [`ultimo`](#ultimo) | 600 | 1 | **0** | 0 | **1** |
 | [`venues_de`](#venues-de) | 68 | 1 | **0** | 0 | **1** |
 
 ## _escalera
 
-`app/libro_lectura.py:489` · clave completa `app.libro_lectura._escalera`
+`app/libro_lectura.py:490` · clave completa `app.libro_lectura._escalera`
 
 **Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 
@@ -41,7 +41,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mensaje
 
-`app/libro_lectura.py:506` · clave completa `app.libro_lectura.mensaje`
+`app/libro_lectura.py:507` · clave completa `app.libro_lectura.mensaje`
 
 **Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 
@@ -64,7 +64,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## parametros
 
-`app/libro_lectura.py:517` · clave completa `app.libro_lectura.parametros`
+`app/libro_lectura.py:518` · clave completa `app.libro_lectura.parametros`
 
 **Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 
@@ -133,7 +133,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ultimo
 
-`app/libro_lectura.py:599` · clave completa `app.libro_lectura.ultimo`
+`app/libro_lectura.py:600` · clave completa `app.libro_lectura.ultimo`
 
 **Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 

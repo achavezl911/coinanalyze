@@ -3,7 +3,7 @@ un rango, para el mapa de liquidez) y el libro VIVO por websocket desde el relev
 escalera).
 
 Cada respuesta dice QUE es, con que paso, en que unidad y de que venues. Cantidades y niveles en TEXTO decimal exacto:
-asi lo servido se compara con lo guardado (K110 d). Los topes no recortan en silencio: 422 diciendo cual (400 en mapa).
+asi lo servido se compara con lo guardado (K110 d). Los topes no recortan en silencio: 422 diciendo cual.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import logging
 import time
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 from functools import lru_cache
 from typing import Any
 
@@ -225,7 +225,7 @@ def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: s
         if celda["compra_usd"] or celda["venta_usd"]:
             for clave in ("compra_usd", "venta_usd"):
                 if celda[clave] is not None:
-                    celda[clave] = texto(celda[clave])
+                    celda[clave] = texto(celda[clave].quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
             niveles.append({"nivel": texto(nivel), **celda})
     return cubre, niveles
 
@@ -290,7 +290,8 @@ async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
                         activo, p, base, vs, None, a, b),
             "marco": marco, "velas_alineadas": "date_bin sobre UTC: cada vela empieza en un multiplo del marco",
             "estadistica": estadistica, "cada_s": cada,
-            "unidad": "USD = cantidad x centro del nivel fino; venues en USD, USDT o USDC sin convertir",
+            "unidad": "USD = cantidad x centro del nivel fino; venues en USD, USDT o USDC sin convertir"
+                      ". Total por lado y celda redondeado al centavo (empates al par)",
             "orden": ORDEN, "alcance": ALCANCE, "aviso": AVISO,
             "regla_celdas": "dentro de cubre, un nivel que no sale vale 0 conocido; fuera de cubre, FALTA DATO",
             "dato_desde": iso(primera) if primera else None, "ultimo_dato": iso(ultima) if ultima else None,

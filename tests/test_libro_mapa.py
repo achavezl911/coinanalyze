@@ -6,7 +6,7 @@ import os
 from collections import Counter, defaultdict
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from types import SimpleNamespace
 
 import asyncpg
@@ -76,8 +76,11 @@ def referencia(filas, segundos, paso, estadistica):
                     xs = muestras[nivel, lado, v]
                     if xs:
                         medidas.append({"media": sum(xs) / len(xs), "maximo": max(xs), "ultimo": xs[-1]}[estadistica])
-                celda[lado + "_usd"] = texto(sum(medidas)) if medidas else None
-            if any(Decimal(celda[k] or 0) > 0 for k in ("compra_usd", "venta_usd")):
+                celda[lado + "_usd"] = sum(medidas) if medidas else None
+            if celda["compra_usd"] or celda["venta_usd"]:
+                for clave in ("compra_usd", "venta_usd"):
+                    if celda[clave] is not None:
+                        celda[clave] = texto(celda[clave].quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
                 niveles.append(celda)
         cubre = {v: {"desde": str(min(ns)), "hasta": str(max(ns))} for v, ns in conocidos.items()}
         estado = "HECHO" if min(fotos.values()) >= 0.9 * (segundos // 5) else "FALTA DATO"
@@ -96,17 +99,34 @@ async def test_matriz(mapa, marco, segundos, paso, estadistica):
         for j, (venue, largo) in enumerate(((CORTO, 13), (LARGO, 21))):
             if i == 8 and venue == CORTO:
                 continue
-            qs = [Decimal((i + k + j) % 5) / 100 for k in range(largo)]
+            qs = [Decimal((i + k + j) % 5) / 100000 for k in range(largo)]
             filas.append(foto(i * 5, venue, 81000 + 10 * ((3 * i + j) % 7), qs, qs[::-1]))
     await conn.executemany(FOTO_SQL, filas[::-1])
     r = await cliente.get(RUTA, params=dict(symbol="BTC", desde=hora(0), hasta=hora(120), marco=marco,
                                             paso=paso, venues=f"{LARGO},{CORTO}", estadistica=estadistica))
     assert r.status_code == 200, r.text
     d = r.json()
+    for vela in d["velas"]:
+        for celda in vela["niveles"]:
+            for clave in ("compra_usd", "venta_usd"):
+                if celda[clave] is not None:
+                    assert len(celda[clave].partition(".")[2]) <= 2
     assert d["velas"] == referencia(filas, segundos, paso, estadistica)
     assert d["celdas"] == sum(len(v["niveles"]) for v in d["velas"])
     assert d["estadistica"] == estadistica and d["cada_s"] == 5 and d["paso_base"] == "10"
     assert d["dato_desde"] == hora(0) and d["ultimo_dato"] == hora(115)
+
+
+async def test_centavo_tras_sumar_venues(mapa):
+    conn, cliente = mapa
+    qs = [Decimal("0.0005")]
+    await conn.executemany(FOTO_SQL, [foto(0, v, 81000, qs, qs) for v in (CORTO, LARGO)])
+    r = await cliente.get(RUTA, params=dict(symbol="BTC", desde=hora(0), hasta=hora(60), venues=f"{CORTO},{LARGO}"))
+    assert r.status_code == 200, r.text
+    compra, venta = r.json()["velas"][0]["niveles"]
+    assert compra["compra_usd"] == "81"  # 81.005
+    assert venta["venta_usd"] == "81.02"  # 81.015
+    assert "centavo" in r.json()["unidad"]
 
 
 async def test_ausencia_y_tramos(mapa):
@@ -177,11 +197,11 @@ async def test_muestreo(mapa, minutos, cada):
 async def test_rechazos(mapa, cambios, motivo):
     _, cliente = mapa
     r = await cliente.get(RUTA, params={"symbol": "BTC", "desde": hora(0), "hasta": hora(60), **cambios})
-    assert r.status_code == 400 and motivo in r.json()["detail"]
+    assert r.status_code == 422 and motivo in r.json()["detail"]
 
 
 async def test_tope_celdas(mapa):
     conn, cliente = mapa
     await conn.executemany(FOTO_SQL, [foto(s, CORTO, 81000, [1] * 80, [1] * 80) for s in range(0, 313 * 5, 5)])
     r = await cliente.get(RUTA, params=dict(symbol="BTC", desde=hora(0), hasta=hora(313 * 5), marco="5s", venues=CORTO))
-    assert r.status_code == 400 and "50000" in r.json()["detail"]
+    assert r.status_code == 422 and "50000" in r.json()["detail"]

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_mapa` · `app/api.py:4171` (cuerpo hasta la 4189) · decorador en la linea 4170.
+Handler `libro_mapa` · `app/api.py:4171` (cuerpo hasta la 4184) · decorador en la linea 4170.
 
 ## Parametros de entrada
 
@@ -55,19 +55,10 @@ Llamadas directas del handler:
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
-
-Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
-
-- `HTTPException`
-
-</details>
-
 ## Fallos que puede devolver
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | — | `app/api.py:4189` | el propio handler |
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
 | 422 | — | `app/api.py:3915` | una funcion de su cierre |
 

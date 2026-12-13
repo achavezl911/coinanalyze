@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_ultimo` · `app/api.py:4241` (cuerpo hasta la 4254) · decorador en la linea 4240.
+Handler `libro_ultimo` · `app/api.py:4236` (cuerpo hasta la 4249) · decorador en la linea 4235.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `libro_ultimo` · `app/api.py:4241` (cuerpo hasta la 4254) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:4254 |
+| `as_of` | literal en app/api.py:4249 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -50,13 +50,13 @@ Llamadas directas del handler:
 
 - `app.api._utc_iso` — `app/api.py:2650`
 - `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:599`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:600`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:489`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:506`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:517`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:490`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:507`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:518`
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:78`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:90`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:68`
@@ -82,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:4253` | el propio handler |
+| 422 | — | `app/api.py:4248` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
