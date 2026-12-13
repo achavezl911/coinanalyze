@@ -268,7 +268,7 @@ La escriben:
 - `app.data_gaps.archive_beyond_source_horizon` — **UPDATE** en `app/data_gaps.py:779`
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
-- `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:793`
+- `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:802`
 - `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:760`
 - `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:516`
 
@@ -919,8 +919,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:479`, `app/daily_agg.py:694`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:68`, `app/coinalyze.py:87`
-- `libro_cobertura` — la escriben 2: `app/libro.py:1044`, `app/libro.py:811`
-- `libro_foto` — la escriben 1: `app/libro.py:807`
+- `libro_cobertura` — la escriben 2: `app/libro.py:1056`, `app/libro.py:820`
+- `libro_foto` — la escriben 1: `app/libro.py:816`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
 - `market_assets` — la escriben 1: `app/db.py:265`
 - `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:718`
