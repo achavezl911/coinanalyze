@@ -26,13 +26,17 @@ def _k127(tmp_path, filas=FILAS, canal='echo "$FILAS"'):
     doble = tmp_path / "canal"
     doble.write_text("#!/bin/sh\n" + canal + "\n")
     doble.chmod(0o755)
-    env = dict(os.environ, K127_PRODSQL=str(doble), FILAS=filas)
+    prod = tmp_path / "prod"
+    prod.write_text("#!/bin/sh\necho instalado\n")
+    prod.chmod(0o755)
+    env = dict(os.environ, K127_PRODSQL=str(doble), K127_PROD=str(prod), FILAS=filas)
     r = subprocess.run([CHECK], env=env, capture_output=True, text=True, timeout=15)
     return r.returncode, r.stdout + r.stderr
 
 
 def test_verde_con_las_nueve_en_unidades_de_pg_settings(tmp_path):
-    rc, out = _k127(tmp_path)
+    rc, out = _k127(tmp_path, FILAS + "\nshared_buffers|262144|8kB|f\nshared_preload_libraries|pg_stat_statements||f"
+                    "\npg_stat_statements.max|5000||f\npg_stat_statements.track|top||f")
     assert rc == 0 and out.startswith("VERDE") and "9" in out, out
 
 

@@ -1,4 +1,4 @@
-"""K127 · Los nueve ajustes recargables de 140 y cualquier reinicio pendiente."""
+"""K127 · Configuración recargable y ajustes de reinicio de 140."""
 
 import os
 import re
@@ -7,6 +7,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 CONF = RAIZ / "deploy/140/postgresql/10-coinalyze-recarga.conf"
+REINICIO = CONF.with_name("20-coinalyze-reinicio.conf")
 KB = {"kB": 1, "8kB": 8, "MB": 1024, "GB": 1024**2, "TB": 1024**3}
 MS = {"ms": 1, "s": 1000, "min": 60000, "h": 3600000, "d": 86400000}
 BOOL = {"on": True, "true": True, "off": False, "false": False}
@@ -16,47 +17,88 @@ def coincide(esperado, servido, unidad):
     if esperado.startswith("'") and esperado.endswith("'"):
         return esperado[1:-1] == servido
     if not unidad:
+        if esperado.lower() not in BOOL:
+            return esperado == servido
         return BOOL[esperado.lower()] == BOOL[servido.lower()]
     escala = KB if unidad in KB else MS
     # Sin sufijo rige la unidad de pg_settings, p. ej. ms para log_min_duration_statement.
     valor = re.fullmatch(r"(-?\d+)\s*([a-zA-Z]*)", esperado)
     if not valor:
-        raise ValueError(f"valor ilegible en {CONF.name}: {esperado}")
+        raise ValueError(f"valor ilegible: {esperado}")
     return int(valor[1]) * escala[valor[2] or unidad] == int(servido) * escala[unidad]
 
 
-def comprueba():
+def lee(fichero, cantidad):
     ajustes = {}
-    for linea in CONF.read_text().splitlines():
+    for linea in fichero.read_text().splitlines():
         if linea.strip() and not linea.lstrip().startswith("#"):
             nombre, valor = linea.split("=", 1)
             ajustes[nombre.strip()] = valor.strip()
-    if len(ajustes) != 9 or not all(re.fullmatch("[a-z_]+", n) for n in ajustes):
-        raise ValueError(f"se esperaban nueve ajustes en {CONF.name}")
+    if len(ajustes) != cantidad or not all(re.fullmatch("[a-z_.]+", n) for n in ajustes):
+        raise ValueError(f"se esperaban {cantidad} ajustes en {fichero.name}")
+    return ajustes
 
+
+def instalado():
+    # pg_settings no distingue un fichero sin recargar de uno ausente.
+    if "K127_PRODSQL" in os.environ and "K127_PROD" not in os.environ:
+        raise ValueError("falta K127_PROD en el banco de pruebas")
+    canal = os.environ.get("K127_PROD", RAIZ / "harness/bin/prod")
+    ruta = f"/etc/postgresql/17/main/conf.d/{REINICIO.name}"
+    orden = f"if test -f {ruta}; then echo instalado; elif test ! -e {ruta}; then echo ausente; fi"
+    r = subprocess.run([canal, orden], capture_output=True, text=True)
+    if r.returncode or r.stdout.strip() not in ("instalado", "ausente"):
+        raise ValueError(f"sin medida de {REINICIO.name}")
+    return r.stdout.strip() == "instalado"
+
+
+def comprueba():
+    recarga = lee(CONF, 9)
+    reinicio = lee(REINICIO, 4)
+    presente = instalado()
     canal = os.environ.get("K127_PRODSQL", RAIZ / "harness/bin/prodsql")
-    nombres = ", ".join(f"'{n}'" for n in ajustes)
+    nombres = ", ".join(f"'{n}'" for n in recarga | reinicio)
     sql = f"SELECT name, setting, unit, pending_restart FROM pg_settings WHERE name IN ({nombres}) OR pending_restart"
     r = subprocess.run([canal, sql], capture_output=True, text=True)
     if r.returncode or not r.stdout.strip():
         raise ValueError(f"prodsql rc={r.returncode} sin medida de pg_settings")
 
     fallos = []
+    pendientes = set()
     for fila in r.stdout.splitlines():
         nombre, resto = fila.split("|", 1)
         servido, unidad, pendiente = resto.rsplit("|", 2)
         if pendiente in ("t", "true"):
+            if nombre in reinicio:
+                pendientes.add(nombre)
+                continue
             fallos.append(f"{nombre} pending_restart")
         elif pendiente not in ("f", "false"):
             raise ValueError("pending_restart ilegible")
-        esperado = ajustes.pop(nombre, None)
+        esperado = recarga.pop(nombre, None)
+        if presente and nombre in reinicio:
+            esperado = reinicio.pop(nombre)
         if esperado is not None and not coincide(esperado, servido, unidad):
             literal = f"{servido} {unidad}" if unidad else repr(servido)
             fallos.append(f"{nombre} esperado {esperado}, servido {literal}")
-    if ajustes and not fallos:
-        raise ValueError("faltan filas de pg_settings para " + ", ".join(ajustes))
-    print("ROJO: " + "; ".join(fallos) if fallos else "VERDE: 9 ajustes iguales y ningun pending_restart")
-    return int(bool(fallos))
+    if recarga and not fallos:
+        raise ValueError("faltan filas de pg_settings para " + ", ".join(recarga))
+    # Los GUC de la extensión aparecen al precargar la biblioteca por primera vez.
+    if presente:
+        for nombre in sorted(reinicio.keys() - pendientes):
+            if nombre.startswith("pg_stat_statements.") and "shared_preload_libraries" in pendientes:
+                continue
+            fallos.append(f"{nombre} no servido")
+    if fallos:
+        print("ROJO: " + "; ".join(fallos))
+        return 1
+    if not presente:
+        print(f"AMBAR: {REINICIO.name} sin instalar")
+    elif pendientes:
+        print(f"AMBAR: {REINICIO.name} pendiente de reinicio ({', '.join(sorted(pendientes))})")
+    else:
+        print("VERDE: 9 ajustes recargables y 4 de reinicio iguales y ningun pending_restart")
+    return 0
 
 
 if __name__ == "__main__":
