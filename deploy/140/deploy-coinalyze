@@ -35,9 +35,8 @@ UNIT_DIR=/etc/systemd/system
 # despliegue, wait_db_quiet negaria el esquema.
 OPTIONAL_STOP=(coinalyze-recupera.timer coinalyze-recupera.service)
 OPTIONAL_START=(coinalyze-recupera.timer)
-# Las que la API arrastra (deploy/140/coinalyze-{orderflow,libro,bot}.service: PartOf= y WantedBy= coinalyze-api). Un
-# `systemctl restart coinalyze-api` normal las reinicia; el camino parcial (R1) reinicia la API con
-# --job-mode=ignore-requirements y a cada una solo si le toca.
+# PARTOF_API conserva el nombre historico. El camino completo para las instaladas y solo arranca las habilitadas.
+# El parcial mantiene --job-mode=ignore-requirements para las unidades antiguas.
 PARTOF_API=(coinalyze-orderflow coinalyze-libro coinalyze-bot)
 # REINICIO R1. El punto de entrada de cada unidad, el de su ExecStart (tests/test_deploy_reinicio.py lo comprueba).
 # Si sql/schema.sql no cambia, solo se reinicia la API y la unidad cuyo cierre de imports (scripts/cierre_imports.py)
@@ -69,7 +68,9 @@ SMOKE_BASELINE_FILE=""
 SMOKE_TOLERATED=()
 SMOKE_LAST=""
 # El desenlace del ultimo deploy/rollback que llego a tocar algo (644 root, por rename; deployment.json no cambia):
-# {"ts", "candidato", "anterior", "resultado": "ok"|"revertido"|"critico", "motivo", "tolerados": [...]}.
+# REINICIADAS recoge los arranques y reinicios confirmados por systemctl, incluida la recuperacion, no el plan.
+# El rollback manual usa el camino completo. Si no se llega a arrancar nada, la lista queda vacia.
+REINICIADAS=()
 RESULT="${STATE%/*}/ultimo-despliegue.json"
 FAIL_REASON=""
 DB_QUIET_TRIES=20
@@ -118,12 +119,12 @@ JSON
 write_result(){
   local tmp
   tmp="$(mktemp "$RESULT.XXXXXX")" || { log "WARNING: could not write $RESULT"; return 0; }
-  if python3 - "$tmp" "$@" "${SMOKE_TOLERATED[@]}" <<'PY' && chmod 644 "$tmp" && mv -f "$tmp" "$RESULT"; then
+  if python3 - "$tmp" "$@" "$DEPLOY_PARTIAL" "${REINICIADAS[*]}" "${SMOKE_TOLERATED[@]}" <<'PY' && chmod 644 "$tmp" && mv -f "$tmp" "$RESULT"; then
 import datetime
 import json
 import sys
 
-path, candidato, anterior, resultado, motivo, *tolerados = sys.argv[1:]
+path, candidato, anterior, resultado, motivo, parcial, unidades, *tolerados = sys.argv[1:]
 doc = {
     "ts": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "candidato": candidato,
@@ -131,6 +132,8 @@ doc = {
     "resultado": resultado,
     "motivo": motivo,
     "tolerados": tolerados,
+    "camino": "parcial" if parcial == "1" else "completo",
+    "reiniciadas": sorted(set(unidades.split())),
 }
 with open(path, "w", encoding="utf-8") as handle:
     json.dump(doc, handle, ensure_ascii=True)
@@ -242,9 +245,10 @@ stop_services(){
   local opt=()
   mapfile -t opt < <(installed_units "${OPTIONAL_STOP[@]}")
   [ "${#opt[@]}" -eq 0 ] || systemctl stop "${opt[@]}" || log "optional units did not stop: ${opt[*]}"
-  systemctl stop "${SERVICES[@]}"
-  local s
-  for s in "${SERVICES[@]}"; do
+  local s units=()
+  mapfile -t units < <(deploy_units)
+  systemctl stop "${units[@]}"
+  for s in "${units[@]}"; do
     if systemctl is-active --quiet "$s"; then
       log "service failed to stop: $s"
       return 1
@@ -256,27 +260,37 @@ stop_services(){
 start_optional(){
   local opt=()
   mapfile -t opt < <(installed_units "${OPTIONAL_START[@]}")
-  [ "${#opt[@]}" -eq 0 ] || systemctl start "${opt[@]}" || log "optional units did not start: ${opt[*]}"
+  [ "${#opt[@]}" -gt 0 ] || return 0
+  if systemctl start "${opt[@]}"; then
+    REINICIADAS+=("${opt[@]}")
+  else
+    log "optional units did not start: ${opt[*]}"
+  fi
   return 0
 }
 
 start_services(){
+  local units=()
+  mapfile -t units < <(deploy_units start)
   SMOKE_SINCE="$(date +%s)"
-  systemctl start "${SERVICES[@]}" || return 1
+  systemctl "${1:-start}" "${units[@]}" || return 1
+  REINICIADAS+=("${units[@]}")
   start_optional
 }
 
 restart_services(){
-  SMOKE_SINCE="$(date +%s)"
-  systemctl restart "${SERVICES[@]}" || return 1
-  start_optional
+  start_services restart
 }
 
-# Las unidades del despliegue: SERVICES y las arrastradas por la API que esten instaladas.
+# Las unidades del despliegue: SERVICES y las tres independientes que esten instaladas.
 deploy_units(){
   printf '%s\n' "${SERVICES[@]}"
   local u
-  for u in "${PARTOF_API[@]}"; do [ -f "$UNIT_DIR/$u.service" ] && printf '%s\n' "$u"; done
+  for u in "${PARTOF_API[@]}"; do
+    [ -f "$UNIT_DIR/$u.service" ] || continue
+    if [ "${1:-}" = start ] && ! systemctl is-enabled --quiet "$u"; then continue; fi
+    printf '%s\n' "$u"
+  done
   return 0
 }
 
@@ -353,16 +367,17 @@ plan_restarts(){
   return 0
 }
 
-# Reinicia solo las unidades de la lista: la API sin arrastrar a sus PartOf, las demas una a una.
+# Reinicia solo las unidades de la lista, sin arrastre incluso con las unidades antiguas.
 restart_units(){
   SMOKE_SINCE="$(date +%s)"
   local u rc=0
   for u in "$@"; do
     if [ "$u" = coinalyze-api ]; then
-      systemctl restart --job-mode=ignore-requirements "$u" || rc=1
+      systemctl restart --job-mode=ignore-requirements "$u" || { rc=1; continue; }
     else
-      systemctl restart "$u" || rc=1
+      systemctl restart "$u" || { rc=1; continue; }
     fi
+    REINICIADAS+=("$u")
   done
   return "$rc"
 }
@@ -402,7 +417,7 @@ swap_prev(){
   return 0
 }
 
-# Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y arrastrada por la API: se deja.
+# Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y fuera de SERVICES: se deja.
 units_plan_add(){
   local u="$1"
   deploy_units | grep -xF "$u" >/dev/null || { log "units: $u changed -> daemon-reload only (not restarted)"; return 0; }
@@ -824,7 +839,7 @@ cmd_deploy(){
     install_units "$rel" full
     start_services
     DEPLOY_SERVICES_QUIESCED=0
-    log "restarted: $(deploy_units | tr '\n' ' ')(full path: stop all, schema, start all)"
+    log "restarted: ${REINICIADAS[*]} (full path: stop all, schema, start)"
   fi
 
   if ! smoke; then

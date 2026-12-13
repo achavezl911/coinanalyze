@@ -9,7 +9,6 @@
 Description=Coinalyze bot (BOT-2): centinela BTC/ETH/SOL, evaluacion de la operacion de Bybit, calculadora y preguntas por Telegram
 After=network-online.target postgresql.service coinalyze-api.service
 Wants=network-online.target
-PartOf=coinalyze-api.service
 # remate 1: si cae, el interruptor mira YA (no espera a su temporizador) y avisa por el bot del puente, una vez
 OnFailure=coinalyze-bot-vigia.service
 
@@ -44,4 +43,4 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 UMask=0077
 
 [Install]
-WantedBy=coinalyze-api.service
+WantedBy=multi-user.target

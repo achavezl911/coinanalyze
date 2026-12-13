@@ -1,5 +1,14 @@
 from pathlib import Path
 
+import pytest
+
+
+@pytest.mark.parametrize("nombre", ["orderflow", "libro", "bot"])
+def test_la_unidad_arranca_sin_depender_de_la_api(nombre):
+    lineas = Path(f"deploy/140/coinalyze-{nombre}.service").read_text(encoding="utf-8").splitlines()
+    assert not any(x.startswith("PartOf=") for x in lineas)
+    assert [x for x in lineas if x.startswith("WantedBy=")] == ["WantedBy=multi-user.target"]
+
 
 def test_api_shutdown_timeout_is_shorter_than_systemd_timeout() -> None:
     source = Path("deploy/systemd/coinalyze-api.service").read_text(encoding="utf-8")
