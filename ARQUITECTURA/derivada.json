@@ -41526,6 +41526,7 @@
       "consumidores": {
         "tests": {
           "llamadas": [
+            "tests/js/terminal_vistas.test.js:19",
             "tests/test_libro_mapa.py:22"
           ],
           "menciones": []
@@ -41533,7 +41534,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 1,
+        "n_llamadas": 2,
         "n_menciones": 0,
         "sin_ninguno": false,
         "solo_mencion": false
