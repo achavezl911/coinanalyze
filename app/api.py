@@ -4167,6 +4167,23 @@ async def libro_fotos(
     )
 
 
+@app.get("/api/libro/mapa")
+async def libro_mapa(
+    request: Request,
+    symbol: str,
+    desde: str | None = None,
+    hasta: str | None = None,
+    marco: str = "1m",
+    paso: str | None = None,
+    venues: str | None = None,
+    estadistica: str = "media",
+) -> dict[str, Any]:
+    return await _orderflow(
+        request, ("symbol", "desde", "hasta", "marco", "paso", "venues", "estadistica"), libro_lectura.mapa,
+        symbol=symbol, desde=desde, hasta=hasta, marco=marco, paso=paso, venues=venues, estadistica=estadistica,
+    )
+
+
 # 151-A · la capa HONDA del libro (libro_honda), aparte de lo vivo.
 @app.get("/api/libro/honda")
 async def libro_honda(

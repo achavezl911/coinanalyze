@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_ultimo` · `app/api.py:4219` (cuerpo hasta la 4232) · decorador en la linea 4218.
+Handler `libro_ultimo` · `app/api.py:4236` (cuerpo hasta la 4249) · decorador en la linea 4235.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `libro_ultimo` · `app/api.py:4219` (cuerpo hasta la 4232) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:4232 |
+| `as_of` | literal en app/api.py:4249 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -50,16 +50,16 @@ Llamadas directas del handler:
 
 - `app.api._utc_iso` — `app/api.py:2650`
 - `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:436`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:600`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:326`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:343`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:354`
-- `app.libro_lectura.paso_de` — `app/libro_lectura.py:59`
-- `app.libro_lectura.reagrega` — `app/libro_lectura.py:71`
-- `app.libro_lectura.venues_de` — `app/libro_lectura.py:49`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:490`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:507`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:518`
+- `app.libro_lectura.paso_de` — `app/libro_lectura.py:78`
+- `app.libro_lectura.reagrega` — `app/libro_lectura.py:90`
+- `app.libro_lectura.venues_de` — `app/libro_lectura.py:68`
 - `app.orderflow.nivel_de` — `app/orderflow.py:541`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
 - `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:100`
@@ -82,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:4231` | el propio handler |
+| 422 | — | `app/api.py:4248` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -131,8 +131,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api._utc_iso` | 30 | **0** | 0 | **30** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 30 | **0** | 0 | **30** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
 | `app.api.libro_ultimo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.libro_lectura._escalera` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.mensaje` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |

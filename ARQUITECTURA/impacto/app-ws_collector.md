@@ -27,7 +27,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/ws_collector.py:575` · clave completa `app.ws_collector.heartbeat_loop`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -107,7 +107,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:337` · clave completa `app.ws_collector._base_contesta`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -183,7 +183,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:253` · clave completa `app.ws_collector._write_minute`
 
-**Radio exacto: 12 rutas** de 99 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 100 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -273,7 +273,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:370` · clave completa `app.ws_collector.drain_closed_minutes`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -349,7 +349,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:347` · clave completa `app.ws_collector.flush_minute`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -425,7 +425,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:653` · clave completa `app.ws_collector._corre`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -488,7 +488,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:476` · clave completa `app.ws_collector.binance_consumer`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -551,7 +551,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:226` · clave completa `app.ws_collector.binance_url`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -614,7 +614,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:522` · clave completa `app.ws_collector.bybit_consumer`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -677,7 +677,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:402` · clave completa `app.ws_collector.flush_realtime`
 
-**Radio exacto: 13 rutas** de 99 · **cota superior: 13** (igual al exacto)
+**Radio exacto: 13 rutas** de 100 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -751,7 +751,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:222` · clave completa `app.ws_collector.spot_pairs`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -814,7 +814,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:231` · clave completa `app.ws_collector.valid_trade`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -877,7 +877,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:248` · clave completa `app.ws_collector._cortes`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -937,7 +937,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:50` · clave completa `app.ws_collector.segundos_cubiertos`
 
-**Radio exacto: 0 rutas** de 99 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 
