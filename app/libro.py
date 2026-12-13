@@ -83,7 +83,11 @@ CIERRE_S = 2.0  # un minuto se escribe (fotos + cobertura + huecos, juntos) a lo
 RETRASO_MAX_S = 1.0  # el fotografo que despierta mas tarde que esto no fotografia: ese tiempo no se cubre
 MINUTOS_TOPE = 30  # minutos sin escribir que se guardan en memoria si la base no acepta; el resto se declara
 REFRESCO_S, REFRESCO_MIN_S = 600.0, 30.0  # Binance: foto REST nueva cada 10 min, o antes si el alcance se gasta
-BUFFER_TOPE = 3000  # diferencias de Binance esperando su foto REST
+# Diferencias de Binance esperando su foto REST: 30 s al techo de @100ms (10 por segundo), mas que el timeout de la foto
+# (15 s) y su reintento (2 s). En las 30 fotos REST grabadas en P1 la diferencia que casa llego DESPUES de pedirla
+# (+230..+440 ms): lo anterior no casa nunca. Con 3000 (5 min) y la foto fallando siempre, los seis libros de Binance
+# retenian ~100 MB de diferencias de sabado (F2 PR 2, entregas/20261213-*-f2-pr2-libro.md).
+BUFFER_TOPE = 300
 BASE_INVERSO = Decimal("1e-12")  # base derivada de un inverso de Deribit (cantidad en USD / precio)
 ZERO = Decimal(0)
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -208,6 +212,8 @@ class Libro:
         self.resuscribir = False
         # Binance: diferencias a la espera de su foto REST, y el refresco del alcance
         self.buffer: list[dict[str, Any]] = []
+        self.descartadas = 0  # diferencias tiradas del buffer por BUFFER_TOPE (acumulado; va al latido)
+        self.fotos_fallidas = 0  # fotos REST que fallaron (acumulado; va al latido)
         self.foto_rest: dict[str, Any] | None = None
         self.refresco: list[dict[str, Any]] | None = None
         self.foto_refresco: dict[str, Any] | None = None
@@ -387,8 +393,9 @@ def binance(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: floa
     lib, usdm, rx_ms = libros[activo], v.venue == "binance_usdm", int(ahora * 1000)
     if not lib.valido:
         lib.buffer.append(x)
-        if len(lib.buffer) > BUFFER_TOPE:
-            del lib.buffer[: BUFFER_TOPE // 2]
+        if len(lib.buffer) > BUFFER_TOPE:  # se tiran las mas viejas: si hacian falta, la foto sale vieja y se pide otra
+            lib.descartadas += len(lib.buffer) - BUFFER_TOPE
+            del lib.buffer[: len(lib.buffer) - BUFFER_TOPE]
         binance_sincroniza(v, lib, ahora)
         return [lib]
     ok = (int(x["pu"]) == lib.seq) if usdm else (int(x["U"]) == (lib.seq or 0) + 1)
@@ -643,7 +650,9 @@ async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco:
             binance_sincroniza(v, lib, ahora)
             lib.comprueba(ahora)
     except Exception as exc:  # noqa: BLE001 - se reintenta en la vuelta siguiente
-        LOGGER.warning("libro_foto_rest_fallo venue=%s activo=%s error=%s", v.venue, lib.activo, exc)
+        lib.fotos_fallidas += 1
+        LOGGER.warning("libro_foto_rest_fallo venue=%s activo=%s error=%s buffer=%d descartadas=%d", v.venue,
+                       lib.activo, exc, len(lib.buffer), lib.descartadas)
         if refresco:
             lib.refresco = None
         await asyncio.sleep(2)
@@ -1005,10 +1014,13 @@ def estado(libros: list[Libro], alm: Almacen, salud: dict[str, Any], ahora: floa
     viejo = ahora - alm.escrito > 60 + CIERRE_S + 60
     status = "ok" if not sin and not viejo else "degraded"
     detail = (
-        f"libros={len(libros) - len(sin)}/{len(libros)}{' sin=' + ','.join(sin) if sin else ''} "
+        f"libros={len(libros) - len(sin)}/{len(libros)} "
         f"escritor={'parado' if viejo else 'ok'} minutos_pendientes={(int(ahora) // 60 * 60 - alm.proximo) // 60} "
         f"avisos={salud['avisos']} avisos_fallidos={salud['avisos_fallidos']} caidas={sum(salud['caidas'].values())} "
-        f"mal_formados={sum(salud['mal_formados'].values())}"
+        f"mal_formados={sum(salud['mal_formados'].values())} "
+        f"fotos_rest_fallidas={sum(lib.fotos_fallidas for lib in libros)} "
+        f"difs_descartadas={sum(lib.descartadas for lib in libros)}"
+        f"{' sin=' + ','.join(sin) if sin else ''}"  # al final: es lo que el corte a 500 puede comerse
     )
     return status, detail[:500]
 

@@ -22319,7 +22319,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:835",
+        "sitio": "app/libro.py:844",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22390,7 +22390,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:865",
+        "sitio": "app/libro.py:874",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22468,7 +22468,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:824",
+        "sitio": "app/libro.py:833",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22567,7 +22567,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/libro.py:828",
+        "sitio": "app/libro.py:837",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22643,7 +22643,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:910",
+        "sitio": "app/libro.py:919",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22714,7 +22714,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:844",
+        "sitio": "app/libro.py:853",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22792,7 +22792,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:876",
+        "sitio": "app/libro.py:885",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -41227,7 +41227,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_libro.py:587"
+            "tests/test_libro.py:667"
           ],
           "menciones": []
         }
@@ -41607,7 +41607,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_libro.py:587"
+            "tests/test_libro.py:667"
           ],
           "menciones": []
         }
@@ -51790,7 +51790,7 @@
           "llamadas": [
             "tests/js/liq_precio.test.js:99",
             "tests/test_espacio_cabeceras.py:62",
-            "tests/test_libro.py:587"
+            "tests/test_libro.py:667"
           ],
           "menciones": [
             "tests/js/libro_hueco_vivo.test.js:2",
@@ -52525,7 +52525,7 @@
         {
           "funcion": "app.libro.declara_hueco",
           "origen": "constante GAP_SQL",
-          "sitio": "app/libro.py:793",
+          "sitio": "app/libro.py:802",
           "verbo": "UPDATE"
         },
         {
@@ -54046,7 +54046,7 @@
         {
           "funcion": "app.libro._corre",
           "origen": "literal",
-          "sitio": "app/libro.py:1074"
+          "sitio": "app/libro.py:1086"
         },
         {
           "funcion": "app.orderflow._corre",
@@ -55307,13 +55307,13 @@
         {
           "funcion": "app.libro.poda",
           "origen": "literal",
-          "sitio": "app/libro.py:1044",
+          "sitio": "app/libro.py:1056",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.libro.escribe_minuto",
           "origen": "constante COBERTURA_SQL",
-          "sitio": "app/libro.py:811",
+          "sitio": "app/libro.py:820",
           "verbo": "INSERT"
         }
       ],
@@ -55321,12 +55321,12 @@
         {
           "funcion": "app.libro.poda",
           "origen": "literal",
-          "sitio": "app/libro.py:1044"
+          "sitio": "app/libro.py:1056"
         },
         {
           "funcion": "app.libro.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/libro.py:916"
+          "sitio": "app/libro.py:925"
         },
         {
           "funcion": "app.libro_lectura.cobertura",
@@ -55340,7 +55340,7 @@
         {
           "funcion": "app.libro.escribe_minuto",
           "origen": "constante FOTO_SQL",
-          "sitio": "app/libro.py:807",
+          "sitio": "app/libro.py:816",
           "verbo": "INSERT"
         }
       ],

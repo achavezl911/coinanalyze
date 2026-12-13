@@ -11,6 +11,7 @@ import asyncio
 import json
 import os
 import random
+import sys
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -498,6 +499,85 @@ async def test_un_salto_pide_suscribirse_otra_vez_y_una_caida_invalida_los_tres_
     assert salud["caidas"]["bybit_linear"] == 1 and not any(x.valido for x in libros.values())
     assert set().union(*libros["BTC"].causas.values()) == {"sequence_discontinuity"}
     assert set().union(*libros["ETH"].causas.values()) == {"disconnect"}  # valido hasta que se cayo la conexion
+
+
+def _hondo(o) -> int:
+    """Bytes de un objeto y de lo que cuelga de el (dicts, listas y hojas): lo que retiene el buffer."""
+    if isinstance(o, dict):
+        return sys.getsizeof(o) + sum(sys.getsizeof(k) + _hondo(v) for k, v in o.items())
+    if isinstance(o, list):
+        return sys.getsizeof(o) + sum(_hondo(v) for v in o)
+    return sys.getsizeof(o)
+
+
+def _dif_usdm(u: int) -> str:
+    """Una diferencia de BTCUSDT con 43 niveles: la media de binance_usdm en la grabacion de P1 (2026-10-17)."""
+    b = [(f"{80950 + (u * 7 + k) % 50}.{k % 10}0", f"{1 + k % 9}.{u % 1000:03d}") for k in range(22)]
+    a = [(f"{81001 + (u * 3 + k) % 50}.{k % 10}0", f"{1 + k % 7}.{u % 1000:03d}") for k in range(21)]
+    return _bin(u, u, u - 1, b=b, a=a, E=1_792_000_000_000 + u)
+
+
+async def test_con_la_foto_rest_fallando_el_buffer_no_retiene_mas_que_30_s_y_al_volver_el_libro_vale(monkeypatch):
+    """F2 PR 2 (C3). En el banco de 143 la foto REST de Binance falla siempre y el libro llegaba a su MemoryMax: lo
+    retenido eran las diferencias a la espera de la foto, BUFFER_TOPE=3000 por libro (5 min). Con >= 1000 fallos y
+    >= 20 000 diferencias lo retenido no pasa de 30 s al techo de @100ms (300 diferencias) ni crece con los fallos; y
+    cuando la foto vuelve, el libro pasa a valido."""
+    import httpx
+
+    N_FALLOS, N_DIFS, TECHO = 1000, 20_000, 300  # 30 s x 10 diferencias/s
+    dormir = asyncio.sleep
+    monkeypatch.setattr(asyncio, "sleep", lambda _s, *a: dormir(0))  # el reintento de 2 s de _foto_rest, sin esperar
+    libros = _libros("binance_usdm")
+    lib = libros["BTC"]
+    medidas: list[tuple[int, int, int]] = []  # (fallo, diferencias en el buffer, bytes)
+    enviadas = 0
+
+    class _Ws(_WsQuieto):
+        async def recv(self):
+            nonlocal enviadas
+            await dormir(0)
+            enviadas += 1
+            return _dif_usdm(1000 + enviadas)
+
+    class _Cliente:
+        def __init__(self) -> None:
+            self.fallos = 0
+
+        async def get(self, *_a, **_k):
+            if self.fallos < N_FALLOS or enviadas < N_DIFS:
+                self.fallos += 1
+                if self.fallos % 25 == 0:  # medir cada fallo con 3000 diferencias retenidas tarda minutos
+                    medidas.append((self.fallos, len(lib.buffer), sum(_hondo(x) for x in lib.buffer)))
+                raise httpx.ConnectError("All connection attempts failed")
+            L = 1000 + enviadas  # la foto vuelve: casa con la ultima diferencia recibida
+            return SimpleNamespace(raise_for_status=lambda: None, json=lambda: _foto_rest(
+                L, [(f"{p}.00", "1") for p in range(80000, 81000)], [(f"{p}.00", "1") for p in range(81001, 82001)]))
+
+    cliente = _Cliente()
+    monkeypatch.setattr(lb, "connect", lambda *_a, **_k: _Ws([]))
+    from collections import Counter
+    salud = {"caidas": Counter(), "mal_formados": Counter(), "reconexiones": Counter()}
+    tarea = asyncio.create_task(lb.escucha(lb.VENUES["binance_usdm"], libros, salud, cliente))
+    try:
+        for _ in range(400_000):
+            await dormir(0)
+            if lib.valido:
+                break
+    finally:
+        tarea.cancel()
+        await asyncio.gather(tarea, return_exceptions=True)
+    assert cliente.fallos >= N_FALLOS and enviadas >= N_DIFS, (cliente.fallos, enviadas)
+    una = _hondo(json.loads(_dif_usdm(1000))["data"])
+    mitad = len(medidas) // 2
+    pico, pico_1, pico_2 = (max(b for _f, _n, b in m) for m in (medidas, medidas[:mitad], medidas[mitad:]))
+    assert pico <= TECHO * una * 1.1, (
+        f"el buffer retuvo {max(n for _f, n, _b in medidas)} diferencias ({pico / 1e6:.1f} MB) con la foto fallando; "
+        f"techo {TECHO} ({TECHO * una / 1e6:.1f} MB)")
+    assert pico_2 <= pico_1, (pico_1, pico_2)  # no crece con los fallos
+    assert lib.valido and lib.seq == 1000 + enviadas and not lib.buffer  # la foto volvio y el libro vale
+    assert lib.fotos_fallidas == cliente.fallos and lib.descartadas > 0
+    detalle = lb.estado(list(libros.values()), lb.Almacen(0), {**SALUD, "caidas": salud["caidas"]}, 0.0)[1]
+    assert f"fotos_rest_fallidas={cliente.fallos} difs_descartadas={lib.descartadas} " in detalle, detalle
 
 
 class _PoolRoto:
