@@ -1,0 +1,298 @@
+"""Puerta de 140 en una raíz temporal. Ningún comando consulta la máquina real."""
+
+import fcntl
+import hashlib
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+DEPLOY = Path(__file__).resolve().parents[1] / "deploy/140"
+SHA = "abc123de" * 5
+CONF = "10-coinalyze-recarga.conf"
+NUEVA = "20-coinalyze-nueva.conf"
+RECARGA = "systemctl reload postgresql@17-main"
+CONEXION = "192.0.2.1 1234 192.0.2.2 22"
+
+DOBLE = r"""#!/bin/bash
+set -eu
+cmd=${0##*/}
+printf '%s %s\n' "$cmd" "$*" >> "$TRAZA"
+case $cmd in
+  mv)
+    /usr/bin/mv "$@"
+    if [[ $FALLO == huella && $(cat "${!#}") == nuevo ]]; then
+        echo dañado > "${!#}"
+    fi ;;
+  install)
+    printf 'dueño %s\n' "$COINOP_DUENO" >> "$TRAZA"
+    exec /usr/bin/install "$@" ;;
+  runuser)
+    [[ $1 == -u && $2 == postgres && $3 == -- && $4 == psql ]]
+    shift 3
+    exec "$@" ;;
+  psql)
+    case $* in
+      *pg_file_settings*)
+        if [[ $FALLO == consulta ]]; then exit 3; fi
+        if [[ $FALLO == config ]]; then echo 'linea 5|error de sintaxis'; fi ;;
+      *pending_restart*) echo 'max_connections|100' ;;
+      *) exit 4 ;;
+    esac ;;
+  systemctl)
+    case $1 in
+      reload)
+        cd "$COINOP_RAIZ/etc/postgresql/17/main/conf.d"
+        sha256sum -- *.conf >> "$TRAZA"
+        if [[ $FALLO == recarga ]]; then exit 1; fi ;;
+      show) printf 'WantedBy=coinalyze-api.service\nPartOf=coinalyze-api.service\n' ;;
+    esac ;;
+  systemd-run) exit "$RC_LIQ" ;;
+  journalctl) echo 'salida del diario' ;;
+esac
+"""
+
+
+def foto(raiz):
+    return {
+        f.relative_to(raiz): (
+            f.lstat().st_mode,
+            f.readlink() if f.is_symlink() else f.read_bytes() if f.is_file() else None,
+        )
+        for f in raiz.rglob("*")
+        if f != raiz / "var/log/coin-op.log"
+    }
+
+
+class Maquina:
+    def __init__(self, tmp):
+        self.raiz = tmp / "raiz"
+        self.actual = self.raiz / "opt/coinalyze/current"
+        self.release = self.actual.parent / "releases" / SHA / "deploy/140"
+        self.conf = self.raiz / "etc/postgresql/17/main/conf.d"
+        self.sbin = self.raiz / "usr/local/sbin"
+        self.cerrojo = self.raiz / "run/lock/deploy-coinalyze.lock"
+        self.log = self.raiz / "var/log/coin-op.log"
+        self.bin = tmp / "bin"
+        self.traza = tmp / "traza"
+        for d in (self.release / "postgresql", self.conf, self.sbin,
+                  self.cerrojo.parent, self.log.parent, self.bin):
+            d.mkdir(parents=True)
+        self.actual.symlink_to(f"releases/{SHA}")
+        self.cerrojo.write_bytes(b"sin truncar")
+        for nombre in ("coin-op", "deploy-coinalyze"):
+            (self.release / nombre).write_bytes(b"nuevo")
+            (self.sbin / nombre).write_bytes(b"anterior")
+            (self.sbin / nombre).chmod(0o750)
+        shutil.copyfile(DEPLOY / "unidades.txt", self.release / "unidades.txt")
+        (self.release / "postgresql" / CONF).write_bytes(b"cambio")
+        (self.release / "postgresql" / NUEVA).write_bytes(b"alta")
+        (self.conf / CONF).write_bytes(b"antes\n")
+        (self.conf / CONF).chmod(0o640)
+        (self.conf / "local.conf").write_bytes(b"intacto")
+        for nombre in ("mv", "install", "runuser", "psql", "systemctl", "journalctl", "systemd-run", "logger"):
+            doble = self.bin / nombre
+            doble.write_text(DOBLE)
+            doble.chmod(0o755)
+
+    def llama(self, *args, rc=0, fallo="", rc_liq=0, conexion=CONEXION):
+        env = dict(PATH=f"{self.bin}:/usr/bin:/bin", TRAZA=str(self.traza),
+                   COINOP_RAIZ=str(self.raiz), FALLO=fallo, RC_LIQ=str(rc_liq))
+        if conexion:
+            env["SSH_CONNECTION"] = conexion
+        antes = self.log.read_text().splitlines() if self.log.exists() else []
+        self.traza.write_text("")
+        r = subprocess.run([DEPLOY / "coin-op", *args], env=env, capture_output=True,
+                           text=True, timeout=10)
+        assert r.returncode == rc, (r.stdout, r.stderr)
+        lineas = self.log.read_text().splitlines()
+        assert lineas[:-1] == antes and len(lineas) == len(antes) + 1
+        linea = lineas[-1]
+        assert re.match(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ ", linea)
+        assert f"release={SHA if self.actual.resolve() == self.release.parents[1] else '-'} " in linea
+        assert conexion in linea.replace("\\ ", " ") and linea.endswith(f" rc={rc}")
+        for a in args:
+            if re.fullmatch(r"[a-zA-Z0-9./-]+", a):
+                assert a in linea
+        traza = self.traza.read_text().splitlines()
+        assert [x for x in traza if x.startswith("logger ")] == [f"logger -t coin-op -- {linea}"]
+        self.llamadas = traza[:-1]
+        return r.stdout + r.stderr
+
+    def rechaza(self, *args, rc=2):
+        antes = foto(self.raiz)
+        self.llama(*args, rc=rc)
+        assert foto(self.raiz) == antes
+        assert self.llamadas == []
+
+
+@pytest.fixture
+def m(tmp_path):
+    return Maquina(tmp_path)
+
+
+def test_estado_compara_ambos_lados_y_consulta_como_postgres(m):
+    (m.conf / "igual.conf").write_bytes(b"igual")
+    (m.release / "postgresql/igual.conf").write_bytes(b"igual")
+    antes = foto(m.raiz)
+    texto = m.llama("estado", fallo="config")
+    assert foto(m.raiz) == antes
+    for dato in (SHA, "coin-op difiere", "deploy-coinalyze difiere", f"{CONF} difiere",
+                 f"{NUEVA} difiere sha256 instalado=ausente", "local.conf difiere", "igual.conf igual",
+                 "release=ausente", "max_connections|100", "error de sintaxis"):
+        assert dato in texto
+    for contenido in (b"nuevo", b"anterior"):
+        assert texto.count(hashlib.sha256(contenido).hexdigest()) == 2
+    assert sum(x.startswith("runuser -u postgres -- psql ") for x in m.llamadas) == 2
+    assert any("pg_settings" in x and "pending_restart" in x for x in m.llamadas)
+    assert any("pg_file_settings" in x and "error IS NOT NULL" in x for x in m.llamadas)
+
+
+def test_instala_configuracion_y_retira_solo_la_pedida(m):
+    assert "max_connections|100" in m.llama("pg-conf-instala")
+    assert m.llamadas.count(RECARGA) == 1
+    assert m.llamadas.count("dueño postgres:postgres") == 2
+    assert any("pg_file_settings" in x for x in m.llamadas)
+    for f in (CONF, NUEVA):
+        assert (m.conf / f).read_bytes() == (m.release / "postgresql" / f).read_bytes()
+        assert (m.conf / f).stat().st_mode & 0o7777 == 0o644
+    assert (m.conf / "local.conf").read_bytes() == b"intacto"
+    antes = foto(m.conf)
+    m.llama("pg-conf-retira", NUEVA)
+    del antes[Path(NUEVA)]
+    assert foto(m.conf) == antes and m.llamadas.count(RECARGA) == 1
+
+
+@pytest.mark.parametrize("fallo", ["config", "consulta", "recarga"])
+def test_revierte_antes_de_la_segunda_recarga(m, fallo):
+    antes = foto(m.conf)
+    texto = m.llama("pg-conf-instala", fallo=fallo, rc=1)
+    assert foto(m.conf) == antes
+    if fallo == "config":
+        assert "error de sintaxis" in texto
+    assert m.llamadas.count(RECARGA) == 2
+    primera = m.llamadas.index(RECARGA)
+    segunda = m.llamadas.index(RECARGA, primera + 1)
+    for indice, contenido in ((primera, b"cambio"), (segunda, b"antes\n")):
+        assert m.llamadas[indice + 1] == f"{hashlib.sha256(contenido).hexdigest()}  {CONF}"
+    assert m.llamadas[primera + 2].endswith(NUEVA)
+    assert m.llamadas[segunda + 2].endswith("local.conf")
+
+
+@pytest.mark.parametrize(("verbo", "nombre"), [
+    ("puerta-instala", "coin-op"), ("desplegador-instala", "deploy-coinalyze"),
+])
+def test_sustitucion_atomica_y_copia_utc(m, verbo, nombre):
+    destino = m.sbin / nombre
+    with destino.open("rb") as original:
+        m.llama(verbo)
+        assert original.read() == b"anterior"
+    copia, = m.sbin.glob(f"{nombre}.antes-*")
+    assert re.fullmatch(r".+\.antes-\d{8}T\d{6}Z", copia.name)
+    assert copia.read_bytes() == b"anterior" and destino.read_bytes() == b"nuevo"
+    assert destino.stat().st_mode & 0o7777 == 0o750
+    assert "dueño root:root" in m.llamadas
+
+
+def test_despliegue_en_curso(m):
+    with m.cerrojo.open() as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        m.rechaza("desplegador-instala", rc=1)
+
+
+def test_si_la_huella_instalada_no_coincide_recupera_el_anterior(m):
+    assert "SHA256" in m.llama("desplegador-instala", fallo="huella", rc=1)
+    assert (m.sbin / "deploy-coinalyze").read_bytes() == b"anterior"
+    assert len(list(m.sbin.glob("deploy-coinalyze.antes-*"))) == 1
+
+
+@pytest.mark.parametrize("unidad", ["coinalyze-libro.service", "coinalyze-backup.timer"])
+def test_reenable(m, unidad):
+    texto = m.llama("unidad-reenable", unidad)
+    assert m.llamadas[:2] == ["systemctl daemon-reload", f"systemctl reenable {unidad}"]
+    assert m.llamadas[2].startswith("systemctl show ")
+    for dato in ("WantedBy", "PartOf"):
+        assert dato in m.llamadas[2] and dato + "=" in texto
+
+
+@pytest.mark.parametrize(("verbo", "opciones", "rc"), [
+    ("restaura-liq", "", 0),
+    ("restaura-liq", "--escribe", 0),
+    ("restaura-liq", "--hasta 2024-02-29", 0),
+    ("restaura-liq", "--hasta 2026-12-11 --escribe", 3),
+    ("canal-mudo", "--desde 2026-12-01 --hasta 2026-12-10", 0),
+    ("canal-mudo", "--desde 2026-12-01 --hasta 2026-12-10 --escribe", 1),
+])
+def test_liquidaciones_y_diario_incluso_si_falla(m, verbo, opciones, rc):
+    texto = m.llama(verbo, *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(rf"--unit=(coinop-{verbo}-[0-9TZ]+) ", orden)[1]
+    programa = (f"tools/archivo/restaura_liq.py {m.raiz}/var/tmp/liq-evento"
+                if verbo == "restaura-liq" else "-m app.liq_canal_mudo")
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python {programa} {opciones}"
+    ).rstrip()
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+    assert "salida del diario" in texto
+
+
+@pytest.mark.parametrize("args", [
+    (), ("desconocido",), ("estado", "extra"), ("puerta-instala", "/tmp/otro"),
+    ("desplegador-instala", "otro"), ("pg-conf-instala", "extra"),
+    ("pg-conf-retira", "../" + CONF), ("pg-conf-retira", "local.conf"),
+    ("pg-conf-retira", NUEVA), ("pg-conf-retira", CONF, "extra"),
+    ("unidad-reenable", "coinalyze-ai-bridge.service"),
+    ("unidad-reenable", "coinalyze-backup.service.d/10-current.conf"),
+    ("unidad-reenable", "../coinalyze-libro.service"), ("unidad-reenable", "--now.service"),
+    ("restaura-liq", "--hasta"), ("restaura-liq", "--hasta", "2026-02-29"),
+    ("restaura-liq", "--hasta", "20261212"), ("restaura-liq", "--dsn", "otra"),
+    ("restaura-liq", "--escribe", "--escribe"), ("restaura-liq", ""),
+    ("canal-mudo", "--desde", "2026-01-01"), ("canal-mudo", "--hasta", "2026-01-01"),
+    ("canal-mudo", "--desde", "2026-1-01", "--hasta", "2026-12-13"),
+    ("canal-mudo", "--desde", "2026-01-01", "--hasta", "2026-12-13T00:00"),
+    ("canal-mudo", "--desde", "2026-01-01", "--hasta", "2026-12-13", "--otro"),
+])
+def test_rechazos_sin_efectos(m, args):
+    m.rechaza(*args)
+
+
+def test_el_registro_no_admite_una_segunda_linea(m):
+    m.rechaza("estado", "texto\nrc=0")
+    assert r"texto\nrc=0" in m.log.read_text()
+    m.llama("estado", conexion="")
+    assert CONEXION not in m.log.read_text().splitlines()[-1].replace("\\ ", " ")
+
+
+@pytest.mark.parametrize("destino", ["legacy", "f" * 39, "g" * 40, SHA + "/mas", "../" + SHA])
+def test_release_invalido(m, destino):
+    m.actual.unlink()
+    otro = m.actual.parent / "releases" / destino
+    otro.mkdir(parents=True)
+    m.actual.symlink_to(otro)
+    m.rechaza("pg-conf-retira", CONF)
+
+
+def test_solo_destino_del_manifiesto(m):
+    (m.release / "unidades.txt").write_text("origen.service destino.service\n")
+    m.rechaza("unidad-reenable", "origen.service")
+    m.llama("unidad-reenable", "destino.service")
+
+
+def test_no_sigue_enlaces(m):
+    for f in (m.release / "coin-op", m.conf / CONF):
+        f.unlink()
+        f.symlink_to(m.conf / "local.conf")
+    m.rechaza("puerta-instala")
+    m.rechaza("pg-conf-retira", CONF)
+    m.rechaza("pg-conf-instala")
+
+
+@pytest.mark.parametrize("prefijo", ["", "/", "relativo", "/tmp/.."])
+def test_no_admite_una_raiz_de_prueba_insegura(m, prefijo):
+    env = dict(PATH=f"{m.bin}:/usr/bin:/bin", COINOP_RAIZ=prefijo, TRAZA=str(m.traza))
+    r = subprocess.run([DEPLOY / "coin-op", "estado"], env=env, capture_output=True, timeout=10)
+    assert r.returncode == 2 and not m.traza.exists()

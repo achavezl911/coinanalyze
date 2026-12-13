@@ -1,0 +1,230 @@
+#!/bin/bash -p
+# Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
+# puerta-instala, unidad-reenable, restaura-liq y canal-mudo.
+# Prohibidos los borrados de datos, accesos y credenciales, parar o reiniciar
+# Postgres y aceptar rutas del operador. Solo se retira la configuración indicada.
+set -euo pipefail
+export LC_ALL=C
+umask 077
+
+raiz=
+if [[ -v COINOP_RAIZ ]]; then
+    # Solo sin privilegios y con una raíz real distinta de /. Nunca buscar un
+    # comando de gestión en el sistema si falta en el primer directorio de PATH.
+    raiz=$COINOP_RAIZ
+    bin=${PATH%%:*}
+    [[ $EUID != 0 && $raiz == /* && $raiz != / && -d $raiz && $(readlink -f "$raiz") == "$raiz" &&
+       $bin == /* && -x $bin/logger && ! $bin -ef /usr/bin && ! $bin -ef /usr/sbin ]] || exit 2
+else
+    export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+fi
+
+base=$raiz/opt/coinalyze
+actual=$base/current
+sbin=$raiz/usr/local/sbin
+conf=$raiz/etc/postgresql/17/main/conf.d
+registro=$raiz/var/log/coin-op.log
+sha=-
+cambios=()
+
+rechaza() { echo "coin-op: $1" >&2; exit 2; }
+regular() { [[ -f $1 && ! -L $1 && $(readlink -f "$1") == "$1" ]]; }
+sistema() {
+    if [[ -n $raiz ]]; then
+        "$bin/$1" "${@:2}"
+    else
+        # El destino de Postgres y de las órdenes locales no depende del entorno recibido.
+        env -i PATH="$PATH" LC_ALL=C "$@"
+    fi
+}
+recarga() { sistema systemctl reload postgresql@17-main; }
+consulta() { sistema runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -P pager=off -d postgres -c "$1"; }
+errores() { consulta 'SELECT sourcefile, sourceline, name, error FROM pg_file_settings WHERE error IS NOT NULL'; }
+pendientes() {
+    echo 'pending_restart:'
+    consulta 'SELECT name, setting FROM pg_settings WHERE pending_restart'
+}
+
+# EXIT puede dispararse dentro de una función con sus propios argumentos.
+printf -v argumentos ' %q' "$@"
+salir() {
+    local rc=$? f linea
+    set +e
+    if (( ${#cambios[@]} )); then
+        # Hasta validar la recarga, incluso un fallo de copia deshace lo ya cambiado.
+        rc=1
+        echo "Restaurando conf.d desde $copia" >&2
+        for f in "${cambios[@]}"; do
+            if [[ -f $copia/$f ]]; then
+                mv -fT "$copia/$f" "$conf/$f"
+            elif [[ -f $conf/$f ]]; then
+                mv -T "$conf/$f" "$copia/$f.rechazado"
+            fi
+        done
+        recarga || echo 'Falló la recarga de la configuración anterior' >&2
+        pendientes
+    fi
+    printf -v linea '%s release=%s SSH_CONNECTION=%q%s rc=%d' \
+        "$(date -u +%FT%TZ)" "$sha" "${SSH_CONNECTION-}" "$argumentos" "$rc"
+    if [[ -n $registro ]]; then printf '%s\n' "$linea" >> "$registro"; fi
+    sistema logger -t coin-op -- "$linea"
+    exit "$rc"
+}
+trap salir EXIT
+
+[[ -n $raiz || $EUID == 0 ]] || rechaza 'se requiere root'
+if [[ $(readlink -f "$registro") != "$registro" || -L $registro || ( -e $registro && ! -f $registro ) ]]; then
+    registro=
+    rechaza 'registro inválido'
+fi
+: >> "$registro"  # No empezar una operación si no hay dónde registrarla.
+R=$(readlink -f "$actual") || rechaza 'sin release'
+id=${R##*/}
+[[ $id =~ ^[0-9a-f]{40}$ && $R == "$base/releases/$id" && -d $R && $actual -ef $R ]] ||
+    rechaza 'release inválido'
+sha=$id
+origen=$R/deploy/140
+
+huella() { sha256sum < "$1" | cut -d ' ' -f1; }
+
+compara() {
+    local instalado=ausente release=ausente resultado=difiere
+    if regular "$1"; then instalado=$(huella "$1"); fi
+    if regular "$2"; then release=$(huella "$2"); fi
+    if [[ $instalado != ausente && $instalado == "$release" ]]; then resultado=igual; fi
+    printf '%s %s sha256 instalado=%s release=%s\n' "${1##*/}" "$resultado" "$instalado" "$release"
+}
+
+estado() {
+    local f
+    printf 'release=%s\n' "$sha"
+    compara "$sbin/coin-op" "$origen/coin-op"
+    compara "$sbin/deploy-coinalyze" "$origen/deploy-coinalyze"
+    for f in "$origen/postgresql/"*; do compara "$conf/${f##*/}" "$f"; done
+    for f in "$conf/"*; do
+        if [[ ! -e $origen/postgresql/${f##*/} ]]; then compara "$f" "$origen/postgresql/${f##*/}"; fi
+    done
+    pendientes
+    errores
+}
+
+instala() {
+    local dueno=$1 modo=$2
+    local permisos=(-o "$dueno" -g "$dueno")
+    if [[ -n $raiz ]]; then permisos=(); fi
+    COINOP_DUENO=$dueno:$dueno install "${permisos[@]}" -m "$modo" -T "$3" "$4"
+}
+
+bloquea_conf() {
+    [[ -d $conf && $(readlink -f "$conf") == "$conf" ]] || rechaza 'conf.d inválido'
+    exec 8<"$conf"
+    flock -n 8 || exit 1
+}
+
+instala_conf() {
+    local src f fallo fuentes=("$origen/postgresql/"*.conf)
+    bloquea_conf
+    (( ${#fuentes[@]} )) || rechaza 'sin configuración'
+    for src in "${fuentes[@]}"; do
+        f=${src##*/}
+        regular "$src" && [[ ! -L $conf/$f && ( ! -e $conf/$f || -f $conf/$f ) ]] ||
+            rechaza 'configuración inválida'
+    done
+    # Las copias y los nuevos rechazados quedan fuera del include_dir.
+    copia=$(mktemp -d "$conf.antes-XXXXXXXX")
+    for src in "${fuentes[@]}"; do
+        f=${src##*/}
+        instala postgres 0644 "$src" "$copia/nuevo"
+        if [[ -f $conf/$f ]]; then cp -aT "$conf/$f" "$copia/$f"; fi
+        cambios+=("$f")
+        mv -fT "$copia/nuevo" "$conf/$f"
+    done
+    recarga
+    fallo=$(errores)
+    if [[ -n $fallo ]]; then echo "$fallo" >&2; exit 1; fi
+    cambios=()
+    pendientes
+}
+
+instala_programa() {
+    local nombre=$1 src=$origen/$1 dst=$sbin/$1 antes tmp suma
+    regular "$src" && regular "$dst" || rechaza 'programa inválido'
+    if [[ $nombre == deploy-coinalyze ]]; then
+        local cerrojo=$raiz/run/lock/deploy-coinalyze.lock
+        [[ ! -L $cerrojo && ( ! -e $cerrojo || -f $cerrojo ) ]] || rechaza 'cerrojo inválido'
+        exec 9>>"$cerrojo"
+        flock -n 9 || { echo 'Despliegue en curso' >&2; exit 1; }
+        [[ $actual -ef $R ]] || exit 1
+    fi
+    exec 8<"$sbin"
+    flock -n 8 || exit 1
+    antes=$dst.antes-$(date -u +%Y%m%dT%H%M%SZ)
+    [[ ! -e $antes && ! -L $antes ]] || { echo "Ya existe $antes" >&2; exit 1; }
+    suma=$(huella "$src")
+    cp -aT "$dst" "$antes"
+    tmp=$(mktemp "$sbin/.$nombre.XXXXXXXX")
+    instala root 0750 "$src" "$tmp"
+    [[ $(huella "$tmp") == "$suma" ]] || { echo "Copia inválida de $src" >&2; exit 1; }
+    mv -fT "$tmp" "$dst"
+    if [[ $(huella "$dst") != "$suma" ]]; then
+        echo "SHA256 incorrecto en $dst, recuperando $antes" >&2
+        cp -aT "$antes" "$tmp"
+        mv -fT "$tmp" "$dst"
+        exit 1
+    fi
+}
+
+reenable() {
+    local manifiesto=$origen/unidades.txt
+    [[ $1 =~ ^[a-zA-Z0-9][a-zA-Z0-9@._-]*\.(service|timer)$ ]] && regular "$manifiesto" &&
+        awk -v u="$1" 'NF == 2 && $1 !~ /^#/ && $2 == u {ok=1} END {exit !ok}' "$manifiesto" ||
+        rechaza 'unidad fuera del manifiesto'
+    sistema systemctl daemon-reload
+    sistema systemctl reenable "$1"
+    sistema systemctl show --no-pager --all -p WantedBy -p PartOf "$1"
+}
+
+dia() {
+    [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && $1 != 0000-* && $(date -u -d "$1" +%F) == "$1" ]]
+}
+
+liquidaciones() {
+    local verbo=$1 unidad rc=0 programa
+    shift
+    local opciones=("$@")
+    if [[ $verbo == restaura-liq ]]; then
+        programa=(tools/archivo/restaura_liq.py "$raiz/var/tmp/liq-evento")
+    else
+        programa=(-m app.liq_canal_mudo)
+        [[ $# -ge 4 && $1 == --desde ]] && dia "$2" || rechaza 'falta --desde o fecha inválida'
+        shift 2
+    fi
+    if [[ $verbo == canal-mudo || ${1-} == --hasta ]]; then
+        [[ $# -ge 2 && $1 == --hasta ]] && dia "$2" || rechaza 'falta --hasta o fecha inválida'
+        shift 2
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    unidad=coinop-$verbo-$(date -u +%Y%m%dT%H%M%S%NZ)
+    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+        -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
+        "$actual/.venv/bin/python" "${programa[@]}" "${opciones[@]}" || rc=$?
+    sistema journalctl --no-pager -u "$unidad" || :
+    return "$rc"
+}
+
+shopt -s nullglob
+case "$#:${1-}" in
+    1:estado) estado ;;
+    1:pg-conf-instala) instala_conf ;;
+    1:desplegador-instala) instala_programa deploy-coinalyze ;;
+    1:puerta-instala) instala_programa coin-op ;;
+    2:pg-conf-retira)
+        [[ $2 =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
+        bloquea_conf
+        regular "$conf/$2" || rechaza 'configuración ausente o inválida'
+        rm -- "$conf/$2"
+        recarga ;;
+    2:unidad-reenable) reenable "$2" ;;
+    [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
+    *) rechaza 'verbo o número de argumentos inválido' ;;
+esac
