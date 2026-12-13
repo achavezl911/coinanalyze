@@ -329,6 +329,52 @@ async def test_d_las_filas_invalidas_se_descartan_y_se_cuentan(conn, caplog):
     assert tuple(fila) == (60.0, 40.0, 1.5)
 
 
+async def test_r1_c5_el_borde_del_1_entra_y_el_bucket_descartado_se_reintenta(conn, caplog):
+    """0.5/0.5 con ratio 1.0100 esta justo en la tolerancia (en float salia 0.010000000000000009 > 0.01). Y un bucket
+    que la fuente devolvio con una forma rara no es un bucket perdido: se vuelve a pedir en la vuelta siguiente."""
+    rp = _rp()
+    desde, hasta = _ventana()
+    for simbolo in rp.SIMBOLOS:
+        await _siembra(conn, simbolo, desde, hasta)
+    hueco, raro = hasta - 24 * PASO, hasta - 30 * PASO  # 2 h y 2,5 h atras: si faltaran, ya serian perdidos
+    await conn.execute("DELETE FROM ratio_posiciones_grandes WHERE symbol = 'BTCUSDT_PERP.A' AND ts = ANY($1)",
+                       [hueco, raro])
+    borde = {"symbol": "BTCUSDT", "longAccount": "0.5000", "longShortRatio": "1.0100", "shortAccount": "0.5000",
+             "timestamp": _ms(hueco)}
+    rara = {**_fila_buena("BTCUSDT", _ms(raro)), "longAccount": "NaN"}
+
+    def responde(peticion):
+        ini, fin = int(peticion.url.params["startTime"]), int(peticion.url.params["endTime"])
+        return httpx.Response(200, json=[x for x in (rara, borde) if ini <= x["timestamp"] <= fin])
+
+    caplog.set_level(logging.INFO, logger="app.ratio_posiciones")
+    res = await _vuelta(conn, _Anota(responde))
+    fila = await conn.fetchrow("SELECT pct_largo, pct_corto, ratio FROM ratio_posiciones_grandes "
+                               "WHERE symbol = 'BTCUSDT_PERP.A' AND ts = $1", hueco)
+    assert fila is not None and tuple(fila) == (50.0, 50.0, 1.01)
+    assert res["llamadas"] == 2 and res["filas"] == 1 and res["descartadas"] == 1 and res["perdidos"] == 0
+    assert "ratio_posiciones_descartadas n=1 reintento=1" in caplog.text
+    otra = _Anota(_fuente_completa)
+    res = await _vuelta(conn, otra)
+    assert otra.tramos() == [("BTCUSDT", _ms(raro), _ms(raro))] and res["filas"] == 1
+
+
+@pytest.mark.parametrize("rara", [{"longAccount": "NaN"}, {"timestamp": "x"}], ids=["nan", "sin_bucket"])
+async def test_r1_c5_solo_el_reintento(conn, rara):
+    """Lo mismo sin el borde del 1 %: una fila rara (con su bucket, o sin poder leerlo) no da el bucket por perdido."""
+    rp = _rp()
+    desde, hasta = _ventana()
+    for simbolo in rp.SIMBOLOS:
+        await _siembra(conn, simbolo, desde, hasta)
+    raro = hasta - 30 * PASO
+    await conn.execute("DELETE FROM ratio_posiciones_grandes WHERE symbol = 'SOLUSDT_PERP.A' AND ts = $1", raro)
+    res = await _vuelta(conn, _Anota(lambda _p: httpx.Response(200, json=[_fila_buena("SOLUSDT", _ms(raro)) | rara])))
+    assert res["perdidos"] == 0 and res["descartadas"] == 1
+    otra = _Anota(_fuente_completa)
+    res = await _vuelta(conn, otra)
+    assert otra.tramos() == [("SOLUSDT", _ms(raro), _ms(raro))] and res["filas"] == 1
+
+
 async def test_d_el_esquema_rechaza_lo_que_no_es_un_bucket_ni_un_porcentaje(conn):
     malas = [
         ("2026-12-12 15:46:00+00", 60, 40, 1.5),

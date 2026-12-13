@@ -197,19 +197,24 @@ VENUES_SPOT = frozenset({"binance_spot", "okx_spot", "bybit_spot", "coinbase_spo
 # Cerrojo PROPIO: el escritor solo anade a la cinta (y una hora cerrada hace HORA_MARGEN ya no cambia), asi que sumar
 # no lo espera nunca; el cerrojo solo ordena dos sumas de la misma hora.
 ORDEN_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_orden', 0))"
-ORDEN_TIMEOUT = "SET LOCAL statement_timeout = '120s'"  # el pool pone 20 s
+ORDEN_TIMEOUT_S = 120
+ORDEN_TIMEOUT = f"SET LOCAL statement_timeout = '{ORDEN_TIMEOUT_S}s'"  # el pool pone 20 s
+# T41-R1 C2: y asyncpg corta a los 30 s (command_timeout del pool, app/db.py): las consultas largas llevan su timeout
+# por llamada, por encima del statement_timeout, para que mande el de Postgres.
+LLAMADA_TIMEOUT_S = ORDEN_TIMEOUT_S + 30
 # (activo, hora) por vuelta horaria. P1 (tests/p1_orderflow_orden.py, Postgres de 143, horas sinteticas de 400/250/100
 # mil filas de BTC/ETH/SOL): 2.28 s el max de una hora de BTC (media 2.16), ETH 2.02, SOL 0.76. 150 cubre en UNA vuelta
 # las <= 144 (activo, hora) de las 48 h de cinta del despliegue: ~5.7 min aqui y <= 45 min con las 6-18 s por hora de
 # los tres activos medidas en 140, por debajo de los 3540 s de la vuelta.
 ORDENES_POR_VUELTA = 150
-# Las horas de la cinta de un activo: desde la primera ENTERA que aun tiene (su min(ts) cae en un borde o antes de
-# ella; la del borde ya perdio filas en la poda) y dentro de la retencion de las ordenes ($3), hasta la ultima cerrada
-# hace HORA_MARGEN. Sin cinta del activo no hay nada que sumar ni que dar por perdido.
+# Las horas de la cinta de un activo: desde la primera ENTERA que aun tiene y dentro de la retencion de las ordenes
+# ($3), hasta la ultima cerrada hace HORA_MARGEN. T41-R1 C4: la hora que contiene min(ts) NUNCA es entera, aunque
+# min(ts) caiga en su borde (la poda por ctid y por presupuesto puede dejar a medias la hora mas vieja con una fila
+# superviviente justo en el borde); la siguiente si. Sin cinta del activo no hay nada que sumar ni que dar por perdido.
 CINTA_MIN = "LATERAL (SELECT min(ts) AS m FROM orderflow_cinta WHERE symbol = s.symbol) c"
 PRIMERA_ORDEN = f"""LATERAL (SELECT greatest(
     date_bin(interval '1 hour', t.ahora - make_interval(days => $3), {HORA_ORIGEN}) + interval '1 hour',
-    date_bin(interval '1 hour', c.m - interval '1 microsecond', {HORA_ORIGEN}) + interval '1 hour') AS p) p"""
+    date_bin(interval '1 hour', c.m, {HORA_ORIGEN}) + interval '1 hour') AS p) p"""
 PENDIENTES_ORDEN_SQL = f"""
 WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
 SELECT h.ts, s.symbol
@@ -220,15 +225,18 @@ SELECT h.ts, s.symbol
    AND NOT EXISTS (SELECT 1 FROM orderflow_orden_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)
  ORDER BY h.ts DESC, s.symbol
  LIMIT $5"""
-# C4: la cinta no se retiene por una hora sin sumar. Las horas entre la ultima marca anterior a la primera hora entera
-# de la cinta y esa primera, sin marca, caducaron sin sumarse: se marcan perdidas (una vez) y se dicen en el log.
-# Sin ninguna marca anterior (el primer despliegue) no hay nada que dar por perdido.
+# C4: la cinta no se retiene por una hora sin sumar. T41-R1 C3: TODA hora sin marca entre la primera marca del activo
+# (dentro de la retencion de las ordenes) y la primera hora entera de la cinta caduco sin sumarse, tambien la que cae
+# ENTRE dos marcas: se marca perdida (una vez) y se dice en el log. Sin ninguna marca anterior (el primer despliegue)
+# no hay nada que dar por perdido.
 PERDIDAS_ORDEN_SQL = f"""
 WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
 INSERT INTO orderflow_orden_hecha(ts, symbol, filas, perdida)
 SELECT h.ts, s.symbol, NULL, true
   FROM t, unnest($2::text[]) AS s(symbol), {CINTA_MIN}, {PRIMERA_ORDEN},
-       LATERAL (SELECT max(d.ts) AS u FROM orderflow_orden_hecha d WHERE d.symbol = s.symbol AND d.ts < p.p) u,
+       LATERAL (SELECT min(d.ts) AS u FROM orderflow_orden_hecha d
+                 WHERE d.symbol = s.symbol AND d.ts < p.p
+                   AND d.ts > date_bin(interval '1 hour', t.ahora - make_interval(days => $3), {HORA_ORIGEN})) u,
        generate_series(u.u + interval '1 hour', p.p - interval '1 hour', interval '1 hour') AS h(ts)
  WHERE c.m IS NOT NULL
    AND NOT EXISTS (SELECT 1 FROM orderflow_orden_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)
@@ -250,6 +258,13 @@ INSERT INTO orderflow_orden_hecha(ts, symbol, filas, perdida) VALUES ($2, $1, $3
 ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false"""
 # C5 de PR-2: el suelo de cada vuelta es min(SUELOS_ORDEN, U grande vigente / 4); nunca sube por encima de la constante.
 UMBRAL_GRANDE_SQL = "SELECT symbol, tipo, usd FROM orderflow_umbral WHERE nivel = 'grande' AND hasta IS NULL"
+# T41-R1 C1: con un U nuevo que cambia el suelo, se quitan las marcas buenas de las horas del activo desde `desde` ($2)
+# que la cinta aun tiene enteras (PRIMERA_ORDEN): suma_ordenes las vuelve a sumar con el suelo nuevo.
+RESUMA_ORDEN_SQL = f"""
+DELETE FROM orderflow_orden_hecha d
+ WHERE d.symbol = $1 AND d.ts >= $2 AND NOT d.perdida
+   AND d.ts >= (SELECT date_bin(interval '1 hour', min(c.ts), {HORA_ORIGEN}) + interval '1 hour'
+                  FROM orderflow_cinta c WHERE c.symbol = $1)"""
 
 # T41 PR-2 (fase 2) · el histograma DIARIO de tamanos de orden (orderflow_tamano), su marca por activo y dia
 # (orderflow_tamano_hecha) y el umbral semanal con vigencia (orderflow_umbral). La orden M es la de PR-1 SIN suelo; su
@@ -277,14 +292,15 @@ SELECT h.ts, s.symbol
                     WHERE d.symbol = s.symbol AND d.dia = (h.ts AT TIME ZONE 'UTC')::date)
  ORDER BY h.ts DESC, s.symbol
  LIMIT $4"""
-# Perdidos: los dias sin marca entre la ultima marca anterior al primer dia entero de la cinta (o, sin ninguna, el dia
-# en que empieza la cinta: al desplegar, el que ya perdio sus primeras horas) y ese primer dia. Se marcan una vez.
+# Perdidos: los dias sin marca entre la PRIMERA marca del activo (T41-R1 C3: tambien los que caen entre dos marcas; o,
+# sin ninguna, el dia en que empieza la cinta: al desplegar, el que ya perdio sus primeras horas) y el primer dia entero
+# de la cinta. Se marcan una vez.
 PERDIDOS_TAMANO_SQL = f"""
 WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
 INSERT INTO orderflow_tamano_hecha(dia, symbol, filas, perdida)
 SELECT (h.ts AT TIME ZONE 'UTC')::date, s.symbol, NULL, true
   FROM t, unnest($2::text[]) AS s(symbol), {CINTA_MIN}, {PRIMER_DIA},
-       LATERAL (SELECT max(d.dia) AS u FROM orderflow_tamano_hecha d
+       LATERAL (SELECT min(d.dia) AS u FROM orderflow_tamano_hecha d
                  WHERE d.symbol = s.symbol AND d.dia < (p.p AT TIME ZONE 'UTC')::date) u,
        generate_series(coalesce((u.u + 1)::timestamp AT TIME ZONE 'UTC', date_bin(interval '24 hours', c.m, {DIA_ORIGEN})),
                        least(p.p, date_bin(interval '24 hours', t.ahora - $3::interval, {DIA_ORIGEN})) - interval '24 hours',
@@ -1123,66 +1139,73 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
     enteras en su transaccion y recorta la del borde por tramos acotados: CINTA R1) y las planas con DELETE. Cada
     paso en su transaccion y con su propio fallo: uno que cae no deshace ni para a los otros (V-02).
     La cobertura INCOMPLETA no se poda: es la prueba que K04 re-deriva para los huecos declarados."""
-    s = get_settings()
     avisados: set[tuple[Any, ...]] = set()  # «el umbral no cambia»: una vez por semana, activo, tipo y nivel
     while True:
         await asyncio.sleep(60)
-        try:
-            async with pool.acquire() as conn:
-                await _poda_vuelta(conn, own, s)
-        except ServiceOwnershipLost:
-            raise
-        except Exception:
-            LOGGER.exception("orderflow_retention_failed")
-        try:
-            hechas = await suma_horas(pool, own, HORAS_POR_VUELTA)
-            if hechas:
-                LOGGER.info("orderflow_horas_sumadas n=%d max_s=%.2f", len(hechas), max(h[2] for h in hechas))
-        except ServiceOwnershipLost:
-            raise
-        except Exception:
-            LOGGER.exception("orderflow_horas_failed")
-        try:
-            hechas = await suma_minutos(pool, own, MINUTOS_POR_VUELTA)
-            if hechas:
-                LOGGER.info("orderflow_minutos_sumados n=%d max_s=%.2f", len(hechas), max(h[2] for h in hechas))
-        except ServiceOwnershipLost:
-            raise
-        except Exception:
-            LOGGER.exception("orderflow_minutos_failed")
-        try:
-            hechas = await suma_ordenes(pool, own, ORDENES_POR_VUELTA)
-            if hechas:
-                LOGGER.info("orderflow_ordenes n=%d filas=%d max_s=%.2f", len(hechas), sum(h[3] for h in hechas),
-                            max(h[2] for h in hechas))
-        except ServiceOwnershipLost:
-            raise
-        except Exception:
-            LOGGER.exception("orderflow_ordenes_failed")
-        try:
-            hechos = await suma_tamanos(pool, own, TAMANOS_POR_VUELTA)
-            for activo, dia, segundos, filas in hechos:
-                LOGGER.info("orderflow_tamanos symbol=%s dia=%s filas=%d s=%.1f", activo, dia.isoformat(), filas,
-                            segundos)
-        except ServiceOwnershipLost:
-            raise
-        except Exception:
-            LOGGER.exception("orderflow_tamanos_failed")
-        try:
-            semana = datetime.now(UTC).isocalendar()[:2]
-            for activo, tipo, nivel, accion, k, dias in await recalcula_umbrales(pool, own):
-                if accion == "nuevo":
-                    LOGGER.warning("orderflow_umbral_nuevo symbol=%s tipo=%s nivel=%s escalon=%d usd=%s dias=%d",
-                                   activo, tipo, nivel, k, borde_usd(k), dias)
-                elif accion in ("pocos_dias", "sin_volumen") and (semana, activo, tipo, nivel) not in avisados:
-                    LOGGER.info("orderflow_umbral_sin_cambio symbol=%s tipo=%s nivel=%s motivo=%s dias=%d", activo,
-                                tipo, nivel, accion, dias)
-                    avisados.add((semana, activo, tipo, nivel))
-        except ServiceOwnershipLost:
-            raise
-        except Exception:
-            LOGGER.exception("orderflow_umbral_failed")
+        await vuelta_horaria(pool, own, avisados)
         await asyncio.sleep(3540)
+
+
+async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisados: set[tuple[Any, ...]]) -> None:
+    """Una vuelta de poda(). T41-R1 C1: tamanos y umbral van ANTES que las ordenes, para que el lunes las horas de la
+    semana nueva se sumen ya con el suelo del U nuevo (y recalcula_umbrales quita las marcas que se sumaron con el
+    viejo)."""
+    s = get_settings()
+    try:
+        async with pool.acquire() as conn:
+            await _poda_vuelta(conn, own, s)
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("orderflow_retention_failed")
+    try:
+        hechas = await suma_horas(pool, own, HORAS_POR_VUELTA)
+        if hechas:
+            LOGGER.info("orderflow_horas_sumadas n=%d max_s=%.2f", len(hechas), max(h[2] for h in hechas))
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("orderflow_horas_failed")
+    try:
+        hechas = await suma_minutos(pool, own, MINUTOS_POR_VUELTA)
+        if hechas:
+            LOGGER.info("orderflow_minutos_sumados n=%d max_s=%.2f", len(hechas), max(h[2] for h in hechas))
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("orderflow_minutos_failed")
+    try:
+        hechos = await suma_tamanos(pool, own, TAMANOS_POR_VUELTA)
+        for activo, dia, segundos, filas in hechos:
+            LOGGER.info("orderflow_tamanos symbol=%s dia=%s filas=%d s=%.1f", activo, dia.isoformat(), filas,
+                        segundos)
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("orderflow_tamanos_failed")
+    try:
+        semana = datetime.now(UTC).isocalendar()[:2]
+        for activo, tipo, nivel, accion, k, dias in await recalcula_umbrales(pool, own):
+            if accion == "nuevo":
+                LOGGER.warning("orderflow_umbral_nuevo symbol=%s tipo=%s nivel=%s escalon=%d usd=%s dias=%d",
+                               activo, tipo, nivel, k, borde_usd(k), dias)
+            elif accion in ("pocos_dias", "sin_volumen") and (semana, activo, tipo, nivel) not in avisados:
+                LOGGER.info("orderflow_umbral_sin_cambio symbol=%s tipo=%s nivel=%s motivo=%s dias=%d", activo,
+                            tipo, nivel, accion, dias)
+                avisados.add((semana, activo, tipo, nivel))
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("orderflow_umbral_failed")
+    try:
+        hechas = await suma_ordenes(pool, own, ORDENES_POR_VUELTA)
+        if hechas:
+            LOGGER.info("orderflow_ordenes n=%d filas=%d max_s=%.2f", len(hechas), sum(h[3] for h in hechas),
+                        max(h[2] for h in hechas))
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("orderflow_ordenes_failed")
 
 
 async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None, dia: date,
@@ -1344,19 +1367,31 @@ async def suma_ordenes(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: i
         pendientes = await conn.fetch(PENDIENTES_ORDEN_SQL, ahora, list(ACTIVOS), s.ORDERFLOW_ORDER_RETENTION_DAYS,
                                       HORA_MARGEN, tope)
         suelos = suelos_efectivos({(r["symbol"], r["tipo"]): r["usd"] for r in await conn.fetch(UMBRAL_GRANDE_SQL)})
+        caidos: set[str] = set()  # T41-R1 C2: un activo que falla se deja para la vuelta siguiente; los otros siguen
         for fila in pendientes:
             activo, hora = fila["symbol"], fila["ts"]
-            await _particion_hora(conn, own, hora.astimezone(UTC).date(), "orderflow_orden")
+            if activo in caidos:
+                continue
             t = time.perf_counter()
-            async with fenced_transaction(conn, own):
-                await conn.execute(ORDEN_CERROJO)
-                await conn.execute(ORDEN_TIMEOUT)
-                await conn.execute("DELETE FROM orderflow_orden WHERE symbol=$1 AND ts >= $2 "
-                                   "AND ts < $2 + interval '1 hour'", activo, hora)
-                filas = int((await conn.execute(
-                    SUMA_ORDEN_SQL, activo, hora, list(VENUES_CELDA), [tipo_venue(v) for v in VENUES_CELDA],
-                    [suelos[(activo, tipo_venue(v))] for v in VENUES_CELDA])).split()[-1])
-                await conn.execute(MARCA_ORDEN_SQL, activo, hora, filas)
+            try:
+                await _particion_hora(conn, own, hora.astimezone(UTC).date(), "orderflow_orden")
+                async with fenced_transaction(conn, own):
+                    await conn.execute(ORDEN_CERROJO)
+                    await conn.execute(ORDEN_TIMEOUT)
+                    await conn.execute("DELETE FROM orderflow_orden WHERE symbol=$1 AND ts >= $2 "
+                                       "AND ts < $2 + interval '1 hour'", activo, hora, timeout=LLAMADA_TIMEOUT_S)
+                    filas = int((await conn.execute(
+                        SUMA_ORDEN_SQL, activo, hora, list(VENUES_CELDA), [tipo_venue(v) for v in VENUES_CELDA],
+                        [suelos[(activo, tipo_venue(v))] for v in VENUES_CELDA],
+                        timeout=LLAMADA_TIMEOUT_S)).split()[-1])
+                    await conn.execute(MARCA_ORDEN_SQL, activo, hora, filas)
+            except ServiceOwnershipLost:
+                raise
+            except Exception:
+                LOGGER.exception("orderflow_orden_failed symbol=%s hora=%s s=%.1f", activo, hora.isoformat(),
+                                 time.perf_counter() - t)
+                caidos.add(activo)
+                continue
             hechas.append((activo, hora, time.perf_counter() - t, filas))
     return hechas
 
@@ -1417,31 +1452,51 @@ async def suma_tamanos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: i
             LOGGER.warning("orderflow_tamano_perdido symbol=%s dia=%s hasta=%s n=%d", activo,
                            min(dias).isoformat(), max(dias).isoformat(), len(dias))
         pendientes = await conn.fetch(PENDIENTES_TAMANO_SQL, ahora, list(ACTIVOS), HORA_MARGEN, tope)
+        caidos: set[str] = set()  # T41-R1 C2: como en suma_ordenes
         for fila in pendientes:
             activo, inicio = fila["symbol"], fila["ts"]
+            if activo in caidos:
+                continue
             dia = inicio.astimezone(UTC).date()
             t = time.perf_counter()
-            suma: dict[tuple[str, bool, int], list] = defaultdict(lambda: [0, ZERO])
-            for h in range(24):
-                async with conn.transaction():
-                    await conn.execute(ORDEN_TIMEOUT)
-                    for r in await conn.fetch(TAMANO_HORA_SQL, activo, inicio + h * timedelta(hours=1)):
-                        celda = suma[r["venue"], r["compra"], r["k"]]
-                        celda[0] += r["n"]
-                        celda[1] += r["usd"]
-            claves = sorted(suma)
-            async with fenced_transaction(conn, own):
-                await conn.execute(TAMANO_CERROJO)
-                primera = await conn.fetchval("SELECT min(ts) FROM orderflow_cinta WHERE symbol=$1", activo)
-                if primera is None or primera > inicio:
-                    LOGGER.warning("orderflow_tamano_podado symbol=%s dia=%s", activo, dia.isoformat())
-                    continue
-                await conn.execute("DELETE FROM orderflow_tamano WHERE symbol=$1 AND dia=$2", activo, dia)
-                await conn.execute(INSERTA_TAMANO_SQL, dia, activo, [c[0] for c in claves], [c[1] for c in claves],
-                                   [c[2] for c in claves], [suma[c][0] for c in claves], [suma[c][1] for c in claves])
-                await conn.execute(MARCA_TAMANO_SQL, activo, dia, len(claves))
-            hechas.append((activo, dia, time.perf_counter() - t, len(claves)))
+            try:
+                claves = await _tamano_dia(conn, own, activo, inicio, dia)
+            except ServiceOwnershipLost:
+                raise
+            except Exception:
+                LOGGER.exception("orderflow_tamano_failed symbol=%s dia=%s s=%.1f", activo, dia.isoformat(),
+                                 time.perf_counter() - t)
+                caidos.add(activo)
+                continue
+            if claves is not None:
+                hechas.append((activo, dia, time.perf_counter() - t, claves))
     return hechas
+
+
+async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, activo: str, inicio: datetime,
+                      dia: date) -> int | None:
+    """Un (activo, dia) de suma_tamanos: sus claves escritas, o None si la poda le quito horas entre tanto."""
+    suma: dict[tuple[str, bool, int], list] = defaultdict(lambda: [0, ZERO])
+    for h in range(24):
+        async with conn.transaction():
+            await conn.execute(ORDEN_TIMEOUT)
+            for r in await conn.fetch(TAMANO_HORA_SQL, activo, inicio + h * timedelta(hours=1),
+                                      timeout=LLAMADA_TIMEOUT_S):
+                celda = suma[r["venue"], r["compra"], r["k"]]
+                celda[0] += r["n"]
+                celda[1] += r["usd"]
+    claves = sorted(suma)
+    async with fenced_transaction(conn, own):
+        await conn.execute(TAMANO_CERROJO)
+        primera = await conn.fetchval("SELECT min(ts) FROM orderflow_cinta WHERE symbol=$1", activo)
+        if primera is None or primera > inicio:
+            LOGGER.warning("orderflow_tamano_podado symbol=%s dia=%s", activo, dia.isoformat())
+            return None
+        await conn.execute("DELETE FROM orderflow_tamano WHERE symbol=$1 AND dia=$2", activo, dia)
+        await conn.execute(INSERTA_TAMANO_SQL, dia, activo, [c[0] for c in claves], [c[1] for c in claves],
+                           [c[2] for c in claves], [suma[c][0] for c in claves], [suma[c][1] for c in claves])
+        await conn.execute(MARCA_TAMANO_SQL, activo, dia, len(claves))
+    return len(claves)
 
 
 async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
@@ -1458,42 +1513,60 @@ async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
     desde = datetime(lunes.year, lunes.month, lunes.day, tzinfo=UTC)
     semana = lunes - timedelta(days=DIAS_SEMANA)
     out: list[tuple[str, str, str, str, int | None, int]] = []
+
+    async def suelos(conn: asyncpg.Connection, activo: str) -> dict[tuple[str, str], Decimal]:
+        umbrales = {(r["symbol"], r["tipo"]): r["usd"] for r in await conn.fetch(UMBRAL_GRANDE_SQL)}
+        return {k: v for k, v in suelos_efectivos(umbrales).items() if k[0] == activo}
+
     async with pool.acquire() as conn:
         for activo in ACTIVOS:
             async with fenced_transaction(conn, own):
                 await conn.execute(UMBRAL_CERROJO)
-                dias = int(await conn.fetchval(DIAS_COMPLETOS_SQL, activo, semana))
-                if dias < DIAS_SEMANA:
-                    out.append((activo, "-", "-", "pocos_dias", None, dias))
-                    continue
-                por_tipo: dict[str, dict[int, Decimal]] = {"perp": defaultdict(lambda: ZERO),
-                                                           "spot": defaultdict(lambda: ZERO)}
-                for r in await conn.fetch(SEMANA_SQL, activo, semana):
-                    por_tipo[tipo_venue(r["venue"])][r["escalon"]] += r["usd"]
-                for tipo, escalones in por_tipo.items():
-                    for nivel, fraccion in NIVELES.items():
-                        k = umbral_de(escalones, fraccion)
-                        if k is None:
-                            out.append((activo, tipo, nivel, "sin_volumen", None, dias))
-                            continue
-                        vigente = await conn.fetchrow(
-                            "SELECT escalon, desde, calibrada FROM orderflow_umbral "
-                            "WHERE symbol=$1 AND tipo=$2 AND nivel=$3 AND hasta IS NULL", activo, tipo, nivel)
-                        if vigente is not None and vigente["desde"] >= desde:
-                            out.append((activo, tipo, nivel, "hecha", vigente["escalon"], dias))
-                            continue
-                        if vigente is not None and vigente["escalon"] == k and vigente["calibrada"]:
-                            out.append((activo, tipo, nivel, "igual", k, dias))
-                            continue
-                        if vigente is not None:
-                            await conn.execute("UPDATE orderflow_umbral SET hasta=$4 WHERE symbol=$1 AND tipo=$2 "
-                                               "AND nivel=$3 AND hasta IS NULL", activo, tipo, nivel, desde)
-                        await conn.execute(
-                            "INSERT INTO orderflow_umbral(symbol, tipo, nivel, usd, escalon, desde, origen, dias, "
-                            "calibrada) VALUES ($1, $2, $3, $4, $5, $6, 'semanal', $7, true)",
-                            activo, tipo, nivel, borde_usd(k), k, desde, dias)
-                        out.append((activo, tipo, nivel, "nuevo", k, dias))
+                antes = await suelos(conn, activo)
+                await _umbrales_activo(conn, activo, semana, desde, out)
+                if await suelos(conn, activo) != antes:
+                    # T41-R1 C1: las horas desde `desde` ya sumadas con el suelo viejo se vuelven a sumar con el nuevo
+                    # (la cinta aun las tiene; las que ya no, se quedan como estan)
+                    await conn.execute(ORDEN_CERROJO)
+                    n = int((await conn.execute(RESUMA_ORDEN_SQL, activo, desde)).split()[-1])
+                    LOGGER.warning("orderflow_orden_resuma symbol=%s desde=%s horas=%d", activo, desde.isoformat(), n)
     return out
+
+
+async def _umbrales_activo(conn: asyncpg.Connection, activo: str, semana: date, desde: datetime,
+                           out: list[tuple[str, str, str, str, int | None, int]]) -> None:
+    """recalcula_umbrales de un activo, dentro de su transaccion y su cerrojo."""
+    dias = int(await conn.fetchval(DIAS_COMPLETOS_SQL, activo, semana))
+    if dias < DIAS_SEMANA:
+        out.append((activo, "-", "-", "pocos_dias", None, dias))
+        return
+    por_tipo: dict[str, dict[int, Decimal]] = {"perp": defaultdict(lambda: ZERO),
+                                               "spot": defaultdict(lambda: ZERO)}
+    for r in await conn.fetch(SEMANA_SQL, activo, semana):
+        por_tipo[tipo_venue(r["venue"])][r["escalon"]] += r["usd"]
+    for tipo, escalones in por_tipo.items():
+        for nivel, fraccion in NIVELES.items():
+            k = umbral_de(escalones, fraccion)
+            if k is None:
+                out.append((activo, tipo, nivel, "sin_volumen", None, dias))
+                continue
+            vigente = await conn.fetchrow(
+                "SELECT escalon, desde, calibrada FROM orderflow_umbral "
+                "WHERE symbol=$1 AND tipo=$2 AND nivel=$3 AND hasta IS NULL", activo, tipo, nivel)
+            if vigente is not None and vigente["desde"] >= desde:
+                out.append((activo, tipo, nivel, "hecha", vigente["escalon"], dias))
+                continue
+            if vigente is not None and vigente["escalon"] == k and vigente["calibrada"]:
+                out.append((activo, tipo, nivel, "igual", k, dias))
+                continue
+            if vigente is not None:
+                await conn.execute("UPDATE orderflow_umbral SET hasta=$4 WHERE symbol=$1 AND tipo=$2 "
+                                   "AND nivel=$3 AND hasta IS NULL", activo, tipo, nivel, desde)
+            await conn.execute(
+                "INSERT INTO orderflow_umbral(symbol, tipo, nivel, usd, escalon, desde, origen, dias, "
+                "calibrada) VALUES ($1, $2, $3, $4, $5, $6, 'semanal', $7, true)",
+                activo, tipo, nivel, borde_usd(k), k, desde, dias)
+            out.append((activo, tipo, nivel, "nuevo", k, dias))
 
 
 async def run() -> None:

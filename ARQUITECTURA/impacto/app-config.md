@@ -44,16 +44,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
-- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_hora_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_horas`
 - `orderflow_minuto` — la escribe `app.orderflow.suma_minutos`
 - `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
-- `orderflow_tamano` — la escribe `app.orderflow.suma_tamanos`
-- `orderflow_tamano_hecha` — la escribe `app.orderflow.suma_tamanos`
-- `orderflow_umbral` — la escribe `app.orderflow.recalcula_umbrales`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 

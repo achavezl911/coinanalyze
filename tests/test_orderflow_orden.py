@@ -141,8 +141,8 @@ SEMBRADAS = [
     # otra hora (H1) y la hora en curso (H3), que no se suma
     (H0 + HORA_1 + timedelta(minutes=1), "bybit_linear", "BTC", 80000, 300000, False),
     (H3 + timedelta(minutes=1), "bybit_linear", "BTC", 80000, 300000, False),
-    # un testigo por activo en el borde de H0: sin el, la primera hora de la cinta cuenta como podada a medias
-    *[(H0, "bitget_usdt", a, 80000, 1, True) for a in ("BTC", "ETH", "SOL")],
+    # un testigo por activo 1 µs antes de H0: la hora de min(ts) cuenta siempre como podada a medias (T41-R1 C4)
+    *[(H0 - US, "bitget_usdt", a, 80000, 1, True) for a in ("BTC", "ETH", "SOL")],
 ]
 
 
@@ -190,7 +190,7 @@ async def test_sumar_dos_veces_da_lo_mismo_y_la_cinta_reescrita_vuelve_a_cuadrar
     # la cinta de H0 se reescribe (otra orden, la de antes desaparece) y la hora se vuelve a sumar
     await conn.execute("DELETE FROM orderflow_cinta WHERE ts >= $1 AND ts < $2", H0, H0 + HORA_1)
     await _cinta(conn, [(T + k * US, "bitget_usdt", "BTC", 80000, 125000, False) for k in range(2)]
-                 + [(H0, "bitget_usdt", a, 80000, 1, True) for a in of.ACTIVOS])
+                 + [(H0 - US, "bitget_usdt", a, 80000, 1, True) for a in of.ACTIVOS])
     await conn.execute("DELETE FROM orderflow_orden_hecha WHERE ts = $1", H0)
     otra = await of.suma_ordenes(pool, None, 9, ahora=AHORA)
     assert sorted((s, h) for s, h, _, _ in otra) == [(s, H0) for s in of.ACTIVOS]
@@ -280,7 +280,7 @@ async def test_c5_el_milisegundo_frente_al_taker_order_id_de_coinbase(conn, monk
     await conn.executemany(
         "INSERT INTO orderflow_cinta(ts,venue,symbol,precio,base,usd,compra,id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
         [(of.EPOCH + timedelta(milliseconds=o.ts_ms) + desplaza, "coinbase_spot", o.activo, o.precio, o.base, o.usd,
-          o.compra, o.id) for o in ops] + [(H0, "binance_usdm", a, D(1), D(1), D(1), True, "testigo")
+          o.compra, o.id) for o in ops] + [(H0 - US, "binance_usdm", a, D(1), D(1), D(1), True, "testigo")
                                           for a in of.ACTIVOS])
     medidas = {}
     for nombre, suelos in (("todas", dict.fromkeys(of.SUELOS_ORDEN, D("1e-9"))), ("suelo", of.SUELOS_ORDEN)):
@@ -305,3 +305,76 @@ async def test_c5_el_milisegundo_frente_al_taker_order_id_de_coinbase(conn, monk
     # 2 de 14 ordenes son dos takers fundidos (dos agresores distintos en el mismo ms y lado).
     assert len(ops) == 5547
     assert medidas == {"todas": (4016, 48, 4068, 0), "suelo": (14, 2, 16, 0)}
+
+
+# T41-R1 (revision externa 2026-12-12) ------------------------------------------------------------------------------
+async def _marcas(conn) -> dict:
+    return {(f["symbol"], f["ts"]): f["perdida"] for f in await conn.fetch("SELECT * FROM orderflow_orden_hecha")}
+
+
+async def test_r1_c3_una_hora_sin_marca_entre_dos_marcas_que_caduca_sale_perdida(conn, caplog):
+    """Marcadas H3-5h y H3-3h, la de H3-4h fallo; tras una parada la cinta empieza a media hora H3-2h. Antes solo se
+    miraba desde la ULTIMA marca (H3-3h): H3-4h no salia perdida ni en el log."""
+    for k in (5, 3):
+        await conn.execute("INSERT INTO orderflow_orden_hecha(ts, symbol, filas) VALUES ($1, 'BTC', 0)", H3 - k * HORA_1)
+    await _cinta(conn, [(H3 - 2 * HORA_1 + timedelta(minutes=10), "binance_usdm", "BTC", 80000, 1, True),
+                        (H3 - HORA_1 + timedelta(minutes=5), "binance_usdm", "BTC", 80000, 1, True)])
+    with caplog.at_level(logging.WARNING, logger=of.LOGGER.name):
+        hechas = await of.suma_ordenes(_Pool(conn), None, 9, ahora=AHORA)
+    assert [(s, h) for s, h, _, _ in hechas] == [("BTC", H3 - HORA_1)]
+    marcas = await _marcas(conn)
+    assert marcas[("BTC", H3 - 4 * HORA_1)] is True and marcas[("BTC", H3 - 2 * HORA_1)] is True
+    assert (f"orderflow_orden_perdida symbol=BTC hora={(H3 - 4 * HORA_1).isoformat()} "
+            f"hasta={(H3 - 2 * HORA_1).isoformat()} n=2") in caplog.text
+
+
+async def test_r1_c4_la_hora_de_min_ts_no_es_entera_aunque_caiga_en_su_borde(conn, caplog):
+    """La poda tira la primera ejecucion de una orden de 300k a las H1 00:00:00.000 y deja la segunda, justo en el
+    borde: H1 no se suma (daria 150k, ninguna orden y la marca de exito); sale perdida y dicha."""
+    await conn.execute("INSERT INTO orderflow_orden_hecha(ts, symbol, filas) VALUES ($1, 'BTC', 0)", H0)
+    await _cinta(conn, [(H0 + HORA_1, "binance_usdm", "BTC", 80000, 150000, True),
+                        (H0 + 2 * HORA_1 + timedelta(minutes=3), "binance_usdm", "BTC", 80000, 1, True)])
+    with caplog.at_level(logging.WARNING, logger=of.LOGGER.name):
+        hechas = await of.suma_ordenes(_Pool(conn), None, 9, ahora=AHORA)
+    assert [(s, h) for s, h, _, _ in hechas] == [("BTC", H0 + 2 * HORA_1)]
+    assert (await _marcas(conn))[("BTC", H0 + HORA_1)] is True
+    assert f"orderflow_orden_perdida symbol=BTC hora={(H0 + HORA_1).isoformat()}" in caplog.text
+
+
+async def _otra_conexion(conn, **kw):
+    """Una conexion al mismo esquema de la prueba (con el command_timeout que se le pida, como el del pool)."""
+    camino = await conn.fetchval("SHOW search_path")
+    otra = await asyncpg.connect(_dsn(), **kw)
+    await otra.execute(f"SET search_path TO {camino}")
+    await otra.execute("SET TIME ZONE 'UTC'")
+    return otra
+
+
+async def test_r1_c2_la_suma_de_una_hora_no_la_corta_el_command_timeout_del_pool(conn, monkeypatch):
+    """El pool corta a los 30 s (command_timeout) aunque ORDEN_TIMEOUT de 120 s a Postgres: a escala, una conexion con
+    command_timeout=1 y una suma que tarda 1,5 s; con su timeout por llamada no se corta."""
+    monkeypatch.setattr(of, "LLAMADA_TIMEOUT_S", 10, raising=False)
+    monkeypatch.setattr(of, "SUMA_ORDEN_SQL", of.SUMA_ORDEN_SQL.replace(
+        "WHERE c.symbol = $1", "WHERE (SELECT pg_sleep(1.5)::text) IS NOT NULL AND c.symbol = $1"))
+    await _cinta(conn, [(H0 + 2 * HORA_1 - US, "binance_usdm", "BTC", 80000, 1, True),
+                        (H0 + 2 * HORA_1 + timedelta(minutes=5), "binance_usdm", "BTC", 80000, 300000, True)])
+    lenta = await _otra_conexion(conn, command_timeout=1)
+    try:
+        hechas = await of.suma_ordenes(_Pool(lenta), None, 9, ahora=AHORA)
+    finally:
+        await lenta.close()
+    assert [(s, h, f) for s, h, _, f in hechas] == [("BTC", H0 + 2 * HORA_1, 1)]
+    assert await conn.fetchval("SELECT usd FROM orderflow_orden") == D(300000)
+
+
+async def test_r1_c2_un_activo_que_falla_no_impide_sumar_los_demas(conn, caplog, monkeypatch):
+    monkeypatch.setattr(of, "SUMA_ORDEN_SQL", of.SUMA_ORDEN_SQL.replace(
+        "WHERE c.symbol = $1", "WHERE 1 / (CASE WHEN $1 = 'BTC' THEN 0 ELSE 1 END) = 1 AND c.symbol = $1"))
+    await _cinta(conn, [(H0 - US, "okx_swap", a, 80000, 1, True) for a in of.ACTIVOS]
+                 + [(H0 + k * HORA_1 + timedelta(minutes=5), "okx_swap", a, 80000, 300000, True)
+                    for k in range(3) for a in of.ACTIVOS])
+    with caplog.at_level(logging.ERROR, logger=of.LOGGER.name):
+        hechas = await of.suma_ordenes(_Pool(conn), None, 9, ahora=AHORA)
+    assert sorted((s, h) for s, h, _, _ in hechas) == [(s, H0 + k * HORA_1) for s in ("ETH", "SOL") for k in range(3)]
+    assert not [m for m in await _marcas(conn) if m[0] == "BTC"]
+    assert caplog.text.count("orderflow_orden_failed symbol=BTC") == 1  # y no insiste con sus otras horas
