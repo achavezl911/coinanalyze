@@ -1,0 +1,85 @@
+"""T9 · K127 con filas plantadas y con el pg_settings de la base de pruebas."""
+
+import os
+import runpy
+import subprocess
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
+CHECK = RAIZ / "harness/checks/K127-la-configuracion-de-postgres-que-deriva.sh"
+CONF = RAIZ / "deploy/140/postgresql/10-coinalyze-recarga.conf"
+PREFIJO = "%m [%p] %q%u@%d/%a "
+FILAS = f"""log_min_duration_statement|1000|ms|f
+log_temp_files|16384|kB|f
+log_lock_waits|on||f
+track_io_timing|on||f
+log_line_prefix|{PREFIJO}||f
+work_mem|32768|kB|f
+temp_file_limit|8388608|kB|f
+effective_cache_size|655360|8kB|f
+max_wal_size|4096|MB|f"""
+
+
+def _k127(tmp_path, filas=FILAS, canal='echo "$FILAS"'):
+    doble = tmp_path / "canal"
+    doble.write_text("#!/bin/sh\n" + canal + "\n")
+    doble.chmod(0o755)
+    env = dict(os.environ, K127_PRODSQL=str(doble), FILAS=filas)
+    r = subprocess.run([CHECK], env=env, capture_output=True, text=True, timeout=15)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_verde_con_las_nueve_en_unidades_de_pg_settings(tmp_path):
+    rc, out = _k127(tmp_path)
+    assert rc == 0 and out.startswith("VERDE") and "9" in out, out
+
+
+def test_rojo_por_un_solo_valor(tmp_path):
+    rc, out = _k127(tmp_path, FILAS.replace("32768", "4096"))
+    assert rc == 1 and "work_mem esperado 32MB, servido 4096 kB" in out.splitlines()[0], out
+
+
+def test_rojo_con_cada_deriva_literal_incluso_el_espacio_final(tmp_path):
+    filas = FILAS.replace("32768", "4096").replace(PREFIJO, PREFIJO.rstrip())
+    rc, out = _k127(tmp_path, filas)
+    assert rc == 1 and out.startswith("ROJO"), out
+    assert "work_mem" in out and "32MB" in out and "4096 kB" in out
+    assert f"'{PREFIJO}'" in out and f"'{PREFIJO.rstrip()}'" in out
+
+
+def test_rojo_por_reinicio_ajeno_a_las_nueve(tmp_path):
+    rc, out = _k127(tmp_path, FILAS + "\nmax_connections|100||t")
+    assert rc == 1 and "pending_restart" in out.splitlines()[0] and "max_connections" in out, out
+
+
+@pytest.mark.parametrize("canal", ['echo "$FILAS"; exit 3', "exit 0", "echo ilegible", 'echo "$FILAS" | head -8'])
+def test_sin_juzgar_si_falla_el_canal_o_no_hay_medida(tmp_path, canal):
+    rc, out = _k127(tmp_path, canal=canal)
+    assert rc == 2 and out.startswith("SIN JUZGAR"), out
+
+
+def test_otras_unidades_y_booleanos():
+    coincide = runpy.run_path(str(CHECK.with_name("K127-recarga.py")))["coincide"]
+    for valor, servido, unidad in [
+        ("1TB", "1048576", "MB"), ("16kB", "2", "8kB"), ("1d", "86400", "s"),
+        ("1h", "3600", "s"), ("1min", "60000", "ms"), ("1s", "1000", "ms"),
+        ("1000ms", "1", "s"), ("true", "on", ""), ("false", "off", ""),
+    ]:
+        assert coincide(valor, servido, unidad), valor
+    assert not coincide("on", "off", "")
+
+
+def test_consulta_real_y_contextos_recargables(tmp_path):
+    dsn = os.environ["TEST_DATABASE_URL"]
+    nombres = {fila.split("|")[0] for fila in FILAS.splitlines()}
+    lineas = CONF.read_text().splitlines()
+    assert {ln.split("=")[0].strip() for ln in lineas if ln and not ln.startswith("#")} == nombres
+    consulta = "SELECT name FROM pg_settings WHERE context <> 'postmaster'"
+    salida = subprocess.check_output(["psql", dsn, "-XAt", "-c", consulta], text=True)
+    assert nombres <= set(salida.splitlines())
+    # Fijar solo esta sesion garantiza una deriva incluso si el banco ya trae la configuracion.
+    canal = 'PGOPTIONS="-c work_mem=4096kB" exec psql "$TEST_DATABASE_URL" -XAtq -v ON_ERROR_STOP=1 -c "$1"'
+    rc, out = _k127(tmp_path, canal=canal)
+    assert rc == 1 and "work_mem" in out and "4096 kB" in out, out
