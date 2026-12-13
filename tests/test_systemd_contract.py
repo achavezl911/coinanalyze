@@ -93,9 +93,12 @@ def test_el_manifiesto_cubre_todas_las_unidades_de_140_y_sus_fuentes_existen() -
     # Lo que no entra, a proposito: el puente (no esta en el repo), las plantillas @ y libretas (de 143).
     assert not any("ai-bridge" in d or "@." in d or "libretas" in d for d in destinos)
     # Todo fichero de unidad de deploy/140 esta en el manifiesto (una unidad nueva no se queda sin instalar).
+    fuentes = {s for s, _ in m}
     for p in Path("deploy/140").rglob("*"):
-        if p.suffix in (".service", ".timer", ".conf"):
-            assert str(p) in {s for s, _ in m}, p
+        if p.match("deploy/140/postgresql/*.conf"):  # El dueno los instala en conf.d de Postgres.
+            assert str(p) not in fuentes, p
+        elif p.suffix in (".service", ".timer", ".conf"):
+            assert str(p) in fuentes, p
 
 
 def test_las_unidades_del_manifiesto_corren_del_release_y_no_del_arbol_legado() -> None:
