@@ -333,9 +333,12 @@ def _instantanea(conn: Any) -> Any:
     return conn.transaction(isolation="repeatable_read", readonly=True)
 
 
-async def footprint(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, marco: str,
-                    paso: str | None, venues: str | None, unidad: str | None) -> dict[str, Any]:
-    activo = activo_de(symbol)
+def _vela(minutos: int) -> str:
+    return f"date_bin(interval '{minutos} minutes', ts, '{ORIGEN.isoformat()}'::timestamptz)"
+
+
+def _velas_de(marco: str, desde: str | None, hasta: str | None) -> tuple[int, datetime, datetime, int]:
+    """(minutos por vela, desde, hasta, numero de velas) con las reglas de ventana, marco y TOPE_VELAS del footprint."""
     if marco not in MARCOS:
         raise Peticion(f"marco tiene que ser uno de {', '.join(MARCOS)}")
     minutos = MARCOS[marco]
@@ -344,26 +347,45 @@ async def footprint(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     n_velas = (b - a) // timedelta(minutes=minutos)
     if n_velas > TOPE_VELAS:
         raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
-    base = (await pasos(conn))[activo]
-    p, vs, u = paso_de(None if paso == "auto" else paso, base), venues_de(venues), unidad_de(unidad)
-    vela = f"date_bin(interval '{minutos} minutes', ts, '{ORIGEN.isoformat()}'::timestamptz)"
+    return minutos, a, b, n_velas
+
+
+async def _paso_resuelto(conn: Any, activo: str, vs: list[str], a: datetime, b: datetime, minutos: int,
+                         paso: str | None, p: Decimal, base: Decimal
+                         ) -> tuple[Decimal, dict[str, Any] | None, list[list[Any]], list[list[Any]]]:
+    """(paso, paso_auto, tramos de horas, tramos de minutos) del footprint, dentro de su _instantanea: con marco >= 1h
+    los tramos de orderflow_hora_hecha; con paso=auto, REGLA_PASO sobre las celdas de la ventana. La capa de ordenes
+    grandes lo llama igual, asi su paso es el del footprint para el mismo rango."""
+    vela = _vela(minutos)
     auto: dict[str, Any] | None = None
-    ref = venue_referencia(vs)
     horaria: list[list[Any]] = []
     de_minutos: list[list[Any]] = []
+    horas = minutos >= 60
+    if horas:
+        await conn.execute(f"SET LOCAL work_mem = '{TRABAJO_HORAS}'")
+        hechas = {(f["ts"], f["venue"]) for f in await conn.fetch(HECHAS_SQL, activo, vs, a, b)}
+        horaria, de_minutos = tramos(hechas, vs, a, b)
+    if paso == "auto":
+        args: list[Any] = [activo, vs, a, b]
+        q = consulta_horas("rangos", vela, horaria, de_minutos, args) if horas else RANGOS_SQL.format(vela=vela)
+        rangos = [(f["lo"], f["hi"]) for f in await conn.fetch(q, *args)]
+        p, mediana = paso_automatico(rangos, base)
+        auto = {"regla": REGLA_PASO, "objetivo_niveles": OBJETIVO_NIVELES, "velas_con_celdas": len(rangos),
+                "niveles_vela_mediana": mediana}
+    return p, auto, horaria, de_minutos
+
+
+async def footprint(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, marco: str,
+                    paso: str | None, venues: str | None, unidad: str | None) -> dict[str, Any]:
+    activo = activo_de(symbol)
+    minutos, a, b, n_velas = _velas_de(marco, desde, hasta)
+    base = (await pasos(conn))[activo]
+    p, vs, u = paso_de(None if paso == "auto" else paso, base), venues_de(venues), unidad_de(unidad)
+    vela = _vela(minutos)
+    ref = venue_referencia(vs)
     async with _instantanea(conn):
         horas = minutos >= 60
-        if horas:
-            await conn.execute(f"SET LOCAL work_mem = '{TRABAJO_HORAS}'")
-            hechas = {(f["ts"], f["venue"]) for f in await conn.fetch(HECHAS_SQL, activo, vs, a, b)}
-            horaria, de_minutos = tramos(hechas, vs, a, b)
-        if paso == "auto":
-            args: list[Any] = [activo, vs, a, b]
-            q = consulta_horas("rangos", vela, horaria, de_minutos, args) if horas else RANGOS_SQL.format(vela=vela)
-            rangos = [(f["lo"], f["hi"]) for f in await conn.fetch(q, *args)]
-            p, mediana = paso_automatico(rangos, base)
-            auto = {"regla": REGLA_PASO, "objetivo_niveles": OBJETIVO_NIVELES, "velas_con_celdas": len(rangos),
-                    "niveles_vela_mediana": mediana}
+        p, auto, horaria, de_minutos = await _paso_resuelto(conn, activo, vs, a, b, minutos, paso, p, base)
         args = [activo, vs, a, b, p]
         q = (consulta_horas("celdas", vela, horaria, de_minutos, args, TOPE_CELDAS + 1) if horas
              else CELDAS_SQL.format(vela=vela, tope=TOPE_CELDAS + 1))
@@ -1431,3 +1453,172 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
                                            "se ensenan n, dias y U, sin color. n_dias = dias UTC con sus 24 horas "
                                            "con marca en orderflow_orden_hecha"},
             "filas": tabla}
+
+
+# T41 PR-3b · LA CAPA «ORDENES GRANDES» DEL FOOTPRINT (Fable T41 C, fila «Capas del footprint»): por (vela, nivel), n y
+# USD de las ordenes M >= U grande de su momento, compra y venta, y cuantas de ellas llegan a U muy grande. Mismas
+# reglas de ventana, marco, paso (auto incluido: _paso_resuelto) y venues que footprint, para pintarla celda a celda.
+# Las horas con marca salen de orderflow_orden; las que no la tienen y estan en la cinta (la hora abierta y las que el
+# escritor aun no sumo, ~1 h), de agrupar la cinta como SUMA_ORDEN_SQL (app/orderflow.py) hasta ahora - MARGEN_ORDENES.
+# Las dos fuentes se parten en bordes de hora: una orden cae en la hora de su milisegundo y solo en una.
+REGLA_CAPA = (REGLA_GRANDE + ". Por (vela, nivel): vela = date_bin(marco) del milisegundo de la orden; nivel = NIVEL "
+              "aplicado al precio_medio de la orden (usd / base): una orden que barre varios niveles cae ENTERA en el de "
+              "su precio medio. compra y venta por separado (lado del agresor); muy_grande = las de ellas con usd >= U "
+              "muy_grande. Una vela con algun tramo sin dato va con estado FALTA DATO (lo que si tiene dato, se cuenta)")
+FUENTE_CAPA = (FUENTE_ORDEN + ". Las horas sin marca dentro de la cinta (desde su primera hora entera) salen de "
+               "agrupar la cinta igual, hasta ahora - margen_s; " + FUENTE_CINTA)
+SIN_U = "antes del primer U de orderflow_umbral"
+PERDIDA = "hora perdida: caduco en la cinta sin sumarse a orderflow_orden"
+FUERA = "hora sin marca en orderflow_orden_hecha y fuera de la cinta"
+EN_CURSO = "despues de ahora - margen_s: la cinta aun puede recibir operaciones de ese tramo"
+MARCAS_CAPA_SQL = "SELECT ts, perdida FROM orderflow_orden_hecha WHERE symbol = $1 AND ts >= $2 AND ts < $3"
+# La primera hora ENTERA de la cinta del activo, como PRIMERA_ORDEN de app/orderflow.py.
+CINTA_DESDE_SQL = f"""
+SELECT date_bin(interval '1 hour', min(ts) - interval '1 microsecond', '{ORIGEN.isoformat()}'::timestamptz)
+       + interval '1 hour'
+  FROM orderflow_cinta WHERE symbol = $1
+"""
+ULTIMO_CAPA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts < $3"
+UMBRALES_CAPA_SQL = """
+SELECT * FROM orderflow_umbral
+ WHERE symbol = $1 AND tipo = ANY($2::text[]) AND desde < $4 AND (hasta IS NULL OR hasta > $3)
+ ORDER BY tipo, nivel, desde
+"""
+# $3 el tipo de cada venue de $2; $4 el menor U grande del rango (la cinta solo pasa los grupos que pueden llegar);
+# $5 el paso. El agrupado de la cinta es el de SUMA_ORDEN_SQL: mismo milisegundo, mismo precio_medio.
+CAPA_SQL = """
+WITH o AS (
+SELECT ts, tipo, compra, usd, precio_medio FROM orderflow_orden
+ WHERE symbol = $1 AND venue = ANY($2::text[]) AND ({orden})
+ UNION ALL
+SELECT date_bin(interval '1 millisecond', c.ts, '{origen}'::timestamptz), v.tipo, c.compra, sum(c.usd),
+       sum(c.usd) / sum(c.base)
+  FROM orderflow_cinta c JOIN unnest($2::text[], $3::text[]) AS v(venue, tipo) ON v.venue = c.venue
+ WHERE c.symbol = $1 AND ({cinta})
+ GROUP BY 1, c.venue, 2, 3 HAVING sum(c.usd) >= $4::numeric)
+SELECT {vela} AS vela, floor(o.precio_medio / $5) * $5 AS n, o.compra, count(*)::int AS ng, sum(o.usd) AS ug,
+       count(*) FILTER (WHERE o.usd >= mg.usd)::int AS nmg,
+       coalesce(sum(o.usd) FILTER (WHERE o.usd >= mg.usd), 0) AS umg
+  FROM o JOIN LATERAL umbral_vigente($1, o.tipo, 'grande', o.ts) g ON o.usd >= g.usd
+  LEFT JOIN LATERAL umbral_vigente($1, o.tipo, 'muy_grande', o.ts) mg ON true
+ GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
+ LIMIT {tope}
+"""
+
+
+def _fuentes(a: datetime, b: datetime, marcas: dict[datetime, bool], cinta_desde: datetime | None,
+             cerrado: datetime, umbral_desde: datetime | None) -> list[list[Any]]:
+    """[desde, hasta, fuente] que cubren [a, b) en orden: 'orden' (hora con marca), 'cinta' (hora sin marca desde la
+    primera hora entera de la cinta y antes de `cerrado`) o el motivo de FALTA DATO. Contiguos iguales, juntos."""
+    trozos: list[list[Any]] = []
+
+    def pon(x: datetime, y: datetime, fuente: str) -> None:
+        if x >= y:
+            return
+        if trozos and trozos[-1][1] == x and trozos[-1][2] == fuente:
+            trozos[-1][1] = y
+        else:
+            trozos.append([x, y, fuente])
+
+    h = a - (a - ORIGEN) % HORA
+    while h < b:
+        x, y = max(a, h), min(b, h + HORA)
+        u = y if umbral_desde is None else min(max(x, umbral_desde), y)
+        pon(x, u, SIN_U)
+        marca = marcas.get(h)
+        if marca is False:
+            pon(u, y, "orden")
+        elif marca is None and cinta_desde is not None and h >= cinta_desde:
+            c = min(max(u, cerrado), y)
+            pon(u, c, "cinta")
+            pon(c, y, EN_CURSO)
+        else:
+            pon(u, y, PERDIDA if marca else FUERA)
+        h += HORA
+    return trozos
+
+
+def _condicion_ts(trozos: list[list[Any]], args: list[Any]) -> str:
+    conds = []
+    for x, y, _ in trozos:
+        i = len(args) + 1
+        conds.append(f"(ts >= ${i} AND ts < ${i + 1})")
+        args += [x, y]
+    return " OR ".join(conds) or "false"
+
+
+def _lado_capa(f: Any | None) -> dict[str, Any]:
+    if f is None:
+        return {**_n_usd(0, Decimal(0)), "muy_grande": _n_usd(0, Decimal(0))}
+    return {**_n_usd(f["ng"], f["ug"]), "muy_grande": _n_usd(f["nmg"], f["umg"])}
+
+
+async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, marco: str,
+                       paso: str | None, venues: str | None) -> dict[str, Any]:
+    """PR-3b · la capa «ordenes grandes» del footprint: por (vela, nivel) n y USD de ordenes >= U grande de su momento,
+    compra y venta, y las muy grandes; de orderflow_orden y, en las horas sin marca, de la cinta."""
+    activo, ahora = activo_de(symbol), _ahora()
+    minutos, a, b, n_velas = _velas_de(marco, desde, hasta)
+    base = (await pasos(conn))[activo]
+    p, vs = paso_de(None if paso == "auto" else paso, base), venues_de(venues)
+    tipos = ["spot" if v in VENUES_SPOT else "perp" for v in vs]
+    cerrado = ahora - MARGEN_ORDENES
+    cerrado = cerrado.replace(microsecond=cerrado.microsecond // 1000 * 1000)
+    async with _instantanea(conn):
+        p, auto, _, _ = await _paso_resuelto(conn, activo, vs, a, b, minutos, paso, p, base)
+        await conn.execute(f"SET LOCAL work_mem = '{TRABAJO_HORAS}'")  # el agrupado de la cinta, en memoria
+        marcas_activo = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
+        marcas = {f["ts"]: f["perdida"] for f in await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)}
+        cinta_desde = await conn.fetchval(CINTA_DESDE_SQL, activo)
+        trozos = _fuentes(a, b, marcas, cinta_desde, cerrado, marcas_activo["umbral_desde"])
+        usados = await conn.fetch(UMBRALES_CAPA_SQL, activo, sorted(set(tipos)), a, b)
+        suelo = min((f["usd"] for f in usados if f["nivel"] == "grande"), default=None)
+        args: list[Any] = [activo, vs, tipos, suelo, p]
+        de_orden = _condicion_ts([t for t in trozos if t[2] == "orden"], args)
+        de_cinta = _condicion_ts([t for t in trozos if t[2] == "cinta"], args)
+        filas = []
+        if de_orden != "false" or de_cinta != "false":
+            filas = await conn.fetch(CAPA_SQL.format(orden=de_orden, cinta=de_cinta, origen=ORIGEN.isoformat(),
+                                                     vela=_vela(minutos), tope=2 * TOPE_CELDAS + 1), *args)
+        con_dato = [t for t in trozos if t[2] in ("orden", "cinta")]
+        ultimo = None
+        if con_dato:
+            ultimo = (await conn.fetchval(ULTIMO_CAPA_SQL, activo, vs, con_dato[-1][1]) if con_dato[-1][2] == "cinta"
+                      else con_dato[-1][1])
+    celdas: dict[tuple[datetime, Decimal], dict[bool, Any]] = {}
+    for f in filas:
+        celdas.setdefault((f["vela"], f["n"]), {})[f["compra"]] = f
+    if len(celdas) > TOPE_CELDAS or len(filas) > 2 * TOPE_CELDAS:
+        raise Peticion(f"mas de {TOPE_CELDAS} celdas: pide un paso mayor o un rango menor")
+    marco_td = timedelta(minutes=minutos)
+    sin_dato = [t for t in trozos if t[2] not in ("orden", "cinta")]
+    incompletas: set[int] = set()
+    for x, y, _ in sin_dato:
+        incompletas.update(range((x - a) // marco_td, -((a - y) // marco_td)))
+    por_vela: dict[datetime, list[Any]] = {}
+    for (v, n), lados in celdas.items():
+        por_vela.setdefault(v, []).append((n, lados))
+    velas = []
+    for k in range(n_velas):
+        inicio = a + k * marco_td
+        velas.append({"ts": iso(inicio), "estado": FALTA_DATO if k in incompletas else HECHO,
+                      "niveles": [{"nivel": texto(n), "compra": _lado_capa(lados.get(True)),
+                                   "venta": _lado_capa(lados.get(False))} for n, lados in por_vela.get(inicio, [])]})
+    primera, umbral_desde = marcas_activo["primera"], marcas_activo["umbral_desde"]
+    inicios = [x for x in (primera, cinta_desde) if x is not None]
+    dato_desde = max(umbral_desde, min(inicios)) if inicios and umbral_desde else None
+    fuente = {"orden": "orderflow_orden", "cinta": "cinta"}
+    return {**_cabecera("capa de ordenes grandes del footprint: por vela y nivel, n y USD de ordenes grandes compra y "
+                        "venta y cuantas son muy grandes", activo, p, base, vs, None, a, b),
+            "marco": marco, "velas_alineadas": "date_bin sobre UTC: cada vela empieza en un multiplo del marco",
+            "definicion": DEFINICION_ORDEN, "regla": REGLA_CAPA, "fuente": FUENTE_CAPA,
+            **({"paso_auto": auto} if auto else {}),
+            "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
+            "dato_desde": iso(dato_desde) if dato_desde else None,
+            "fuentes": [{"desde": iso(x), "hasta": iso(y), "fuente": fuente[f]} for x, y, f in con_dato],
+            "tramos_sin_dato": [{"desde": iso(x), "hasta": iso(y), "estado": FALTA_DATO, "motivo": f}
+                                for x, y, f in sin_dato],
+            "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
+            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
+            "umbrales": [{"tipo": f["tipo"], "nivel": f["nivel"], **_umbral_json(f)} for f in usados],
+            "celdas": len(celdas), "tope_celdas": TOPE_CELDAS, "tope_velas": TOPE_VELAS, "velas": velas}

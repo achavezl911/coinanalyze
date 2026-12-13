@@ -4122,6 +4122,27 @@ async def orderflow_grandes_spot(request: Request, symbol: str, horas: int = 24)
     return await _orderflow(request, ("symbol", "horas"), orderflow_lectura.grandes_spot, symbol=symbol, horas=horas)
 
 
+# T41 PR-3b · la capa «ordenes grandes» del footprint: mismas reglas de ventana, marco, paso y venues que
+# /api/orderflow/footprint, para superponerla celda a celda. Un tiempo agotado, 503 como el footprint.
+@app.get("/api/orderflow/grandes-capa")
+async def orderflow_grandes_capa(
+    request: Request,
+    symbol: str,
+    desde: str | None = None,
+    hasta: str | None = None,
+    marco: str = "1m",
+    paso: str | None = None,
+    venues: str | None = None,
+) -> dict[str, Any]:
+    try:
+        return await _orderflow(
+            request, ("symbol", "desde", "hasta", "marco", "paso", "venues"), orderflow_lectura.grandes_capa,
+            symbol=symbol, desde=desde, hasta=hasta, marco=marco, paso=paso, venues=venues,
+        )
+    except asyncpg.QueryCanceledError as exc:
+        raise HTTPException(status_code=503, detail=FOOTPRINT_TIEMPO_AGOTADO) from exc
+
+
 # OF-4a · EL DATO DEL LIBRO (campana 144): la foto agregada de un rango (el mapa de liquidez) y el libro VIVO por
 # websocket (la escalera). La logica vive en app/libro_lectura.py; aqui, como en OF-1, se rechaza lo desconocido y un
 # parametro imposible es 422 con su motivo.
