@@ -317,6 +317,33 @@ async def _celdas(conn, a: datetime, minutos: int) -> None:
         filas)
 
 
+async def test_c_velas_3m_footprint_y_capa(conn) -> None:
+    borde = H + 3 * MIN
+    await _celdas(conn, H, 6)
+    await _marcas(conn, [H])
+    await _ordenes(conn, [
+        (borde - MS, "binance_usdm", 2_000_000, True, "90000"),
+        (borde, "binance_usdm", 3_000_000, True, "90000"),
+        (borde + MIN, "binance_usdm", 4_000_000, False, "90000"),
+    ])
+    q = {"symbol": "BTC", "desde": lec.iso(H), "hasta": lec.iso(H + 6 * MIN), "paso": "1", "venues": "binance_usdm"}
+    fp = await lec.footprint(conn, marco="3m", unidad="usd", **q)
+    capa = await lec.grandes_capa(conn, marco="3m", **q)
+    minutos = await lec.grandes_capa(conn, marco="1m", **q)
+    for d in (fp, capa):
+        assert [v["ts"] for v in d["velas"]] == [lec.iso(H), lec.iso(borde)]
+        assert (d["tope_velas"], d["tope_celdas"]) == (minutos["tope_velas"], minutos["tope_celdas"])
+    assert [[n["nivel"] for n in v["niveles"]] for v in fp["velas"]] == [
+        ["90013", "90033", "90053"], ["90073", "90093", "90113"]]
+    assert [v["niveles"][0]["compra"]["usd"] for v in capa["velas"]] == ["2000000", "3000000"]
+    for i, vela in enumerate(capa["velas"]):
+        tramo = minutos["velas"][3 * i:3 * i + 3]
+        for lado in ("compra", "venta"):
+            for campo in ("n", "usd"):
+                assert D(vela["niveles"][0][lado][campo]) == sum(
+                    D(n[lado][campo]) for v in tramo for n in v["niveles"])
+
+
 async def test_c_paso_auto_y_fijo_son_los_del_footprint(conn) -> None:
     a = datetime(2026, 12, 20, 6, tzinfo=UTC)
     await _celdas(conn, a, 6 * 60)

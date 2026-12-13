@@ -17,7 +17,7 @@ from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
 from app.orderflow import ACTIVOS, MERCADOS, VENUES_SPOT, carga_config
 
-MARCOS = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
+MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)  # date_bin: las velas empiezan en minutos UTC multiplos del marco
 TOPE_VELAS = 1500
 TOPE_CELDAS = 50_000
@@ -1179,7 +1179,7 @@ NIVELES_U = ("grande", "muy_grande")
 LADOS = (("compra", True), ("venta", False))
 VENUES_SPOT_CANON = tuple(v for v in MERCADOS if v in VENUES_SPOT)
 PCT = Decimal("0.0001")
-VENTANAS_AHORA = (5, 15, 60)  # minutos
+VENTANAS_AHORA = (1, 3, 5, 15, 60)  # minutos
 TOPE_DIAS_TAMANOS = 30
 TOPE_HORAS_SPOT = 168
 FUENTE_CINTA = ("cinta: orderflow_cinta, que guarda 48 h y queda ~0,2 % por debajo de orderflow_minuto (no recupera los "
@@ -1225,7 +1225,11 @@ SELECT m.m AS minutos, o.spot, o.compra, sum(o.usd) AS vol,
 """
 ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
 ZONA_SQL = f"""
-SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd
+SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd,
+       count(*) FILTER (WHERE o.venue <> ALL($5::text[]))::int AS n_perp,
+       sum(o.usd) FILTER (WHERE o.venue <> ALL($5::text[])) AS usd_perp,
+       count(*) FILTER (WHERE o.venue = ANY($5::text[]))::int AS n_spot,
+       sum(o.usd) FILTER (WHERE o.venue = ANY($5::text[])) AS usd_spot
   FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
  WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
  GROUP BY 1, 2 ORDER BY 1, 2
@@ -1298,7 +1302,7 @@ def _n_usd(n: int, usd: Decimal) -> dict[str, Any]:
 
 
 async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
-    """C1 · la barra «Ahora»: ordenes grandes y muy grandes de 5, 15 y 60 min hasta (ahora - MARGEN_ORDENES)."""
+    """C1 · la barra «Ahora»: ordenes grandes y muy grandes en VENTANAS_AHORA hasta (ahora - MARGEN_ORDENES)."""
     activo, ahora = activo_de(symbol), _ahora()
     b = ahora - MARGEN_ORDENES
     b = b.replace(microsecond=b.microsecond // 1000 * 1000)
@@ -1326,7 +1330,7 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
                                                       for lado, (n, usd) in cuenta.items()}}
             bloque[t] = de_tipo
         ventanas.append(bloque)
-    return {"que": "ordenes grandes de la cinta en las ultimas 5, 15 y 60 min, por tipo y lado",
+    return {"que": "ordenes grandes de la cinta en los ultimos 1, 3, 5, 15 y 60 min, por tipo y lado",
             "definicion": DEFINICION_ORDEN, "regla": REGLA_GRANDE, "regla_pct": REGLA_PCT, "fuente": FUENTE_CINTA,
             "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
@@ -1339,6 +1343,10 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
 def _huecos(horas: list[Any]) -> list[dict[str, str]]:
     return [{"hora": iso(f["hora"]), "motivo": "perdida" if f["perdida"] else "sin marca"}
             for f in horas if f["perdida"] is not False]
+
+
+def _lados_zona() -> dict[str, Any]:
+    return {lado: _n_usd(0, Decimal(0)) for lado, _ in LADOS}
 
 
 async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
@@ -1360,11 +1368,16 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
                                  "no se puede rehacer mas alla de las 48 h de la cinta"})
     c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
     huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
-    filas = await conn.fetch(ZONA_SQL, activo, a, b, p)
+    filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
     niveles: dict[Decimal, dict[str, Any]] = {}
     for f in filas:
-        niveles.setdefault(f["n"], {lado: _n_usd(0, Decimal(0)) for lado, _ in LADOS})[
-            "compra" if f["compra"] else "venta"] = _n_usd(f["ops"], f["usd"])
+        if f["n"] not in niveles:
+            niveles[f["n"]] = {**_lados_zona(), **{t: _lados_zona() for t in TIPOS}}
+        nivel = niveles[f["n"]]
+        lado = "compra" if f["compra"] else "venta"
+        nivel[lado] = _n_usd(f["ops"], f["usd"])
+        for t in TIPOS:
+            nivel[t][lado] = _n_usd(f[f"n_{t}"], f[f"usd_{t}"] or Decimal(0))
     if len(niveles) > TOPE_NIVELES or len(filas) > 2 * TOPE_NIVELES:
         raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
     usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
