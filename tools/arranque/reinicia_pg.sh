@@ -1,5 +1,5 @@
 #!/bin/bash -p
-# reinicia_pg.sh [--ensayo] [--conf FICHERO] [--sql SENTENCIA]...
+# reinicia_pg.sh [--ensayo] [--conf FICHERO | --quita NOMBRE] [--sql SENTENCIA]...
 # Banco sin root: COINOP_RAIZ, dobles de systemctl y runuser en PATH,
 # --cluster 17/prueba --puerto 55432. --tope limita la espera de Postgres (60 s).
 set -euo pipefail
@@ -19,12 +19,15 @@ else
     export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 fi
 
-ensayo=0 cluster=17/main puerto=5432 tope=60 fuente=
+ensayo=0 cluster=17/main puerto=5432 tope=60 fuente='' quita=
 sql=()
 while (( $# )); do
     case $1 in
         --ensayo) ensayo=1; shift; continue ;;
         --conf) fuente=${2-} ;;
+        --quita)
+            [[ -z $quita ]] || rechaza '--quita repetido'
+            quita=${2-} ;;
         --sql) sql+=("${2-}") ;;
         --cluster) cluster=${2-} ;;
         --puerto) puerto=${2-} ;;
@@ -37,11 +40,15 @@ done
 [[ $cluster =~ ^[0-9]+/[a-zA-Z0-9_]+$ && $puerto =~ ^[1-9][0-9]{0,4}$ && $puerto -le 65535 &&
    $tope =~ ^[1-9][0-9]*$ ]] || rechaza 'cluster, puerto o tope inválido'
 
+[[ -z $fuente || -z $quita ]] || rechaza '--conf y --quita incompatibles'
+[[ -z $quita || $quita =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
+
 conf=$raiz/etc/postgresql/$cluster/conf.d
 pg=postgresql@${cluster/\//-}
 cerrojo=$raiz/run/lock/deploy-coinalyze.lock
 aqui=$(dirname "$(readlink -f "$0")")
-destino=$conf/${fuente##*/}
+nombre=${quita:-${fuente##*/}}
+destino=$conf/$nombre
 [[ -f $aqui/mide.sh && ! -L $aqui/mide.sh ]] || rechaza 'medidor inválido'
 [[ -d $conf && $(readlink -f "$conf") == "$conf" ]] || rechaza 'conf.d inválido'
 if [[ -n $fuente ]]; then
@@ -66,6 +73,9 @@ sin_copia || rechaza 'copia activa o estado desconocido'
 [[ ! -L $cerrojo && ( ! -e $cerrojo || -f $cerrojo ) ]] || rechaza 'cerrojo inválido'
 exec 8<"$conf"
 flock -n 8 || rechaza 'conf.d ocupado'
+if [[ -n $quita ]]; then
+    [[ -f $destino && ! -L $destino ]] || rechaza 'configuración ausente o inválida'
+fi
 if [[ -f $cerrojo ]] || (( ! ensayo )); then
     exec 9>>"$cerrojo"
     flock -n 9 || rechaza 'despliegue o reinicio en curso'
@@ -77,19 +87,23 @@ fi
 consulta() { runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -p "$puerto" -d "$1" -c "$2"; }
 valida() {
     local errores fila config comprobar=0
-    # En PG17, aun con sintaxis válida, cambiar un GUC de arranque da el
-    # mismo error que un valor inválido. Solo para estos ajustes del fichero
-    # nuevo decide el propio parser de arranque (-C sale sin iniciar servidor).
+    # PG17 señala el valor anterior que vuelve a regir al quitar el fichero.
+    # Si el ajuste desaparece por completo, el aviso no tiene fichero ni línea.
+    # El parser de arranque (-C) distingue estos avisos de un valor inválido.
+    local ajuste='(shared_buffers|shared_preload_libraries|pg_stat_statements\.max)'
+    local cambio="^[^|]*[|]${ajuste}[|][0-9]+[|]setting could not be applied$"
+    local ausente="^[|][|][|]parameter \"$ajuste\" cannot be changed without restarting the server$"
     errores=$(consulta postgres "SET lc_messages = 'C';
         SELECT sourcefile, name, sourceline, error FROM pg_file_settings WHERE error IS NOT NULL")
     while IFS= read -r fila; do
-        case $fila in
-            '') ;;
-            "$destino|shared_buffers|"*'|setting could not be applied'|\
-            "$destino|shared_preload_libraries|"*'|setting could not be applied'|\
-            "$destino|pg_stat_statements.max|"*'|setting could not be applied') comprobar=1 ;;
-            *) echo "$fila" >&2; return 1 ;;
-        esac
+        [[ -n $fila ]] || continue
+        if [[ $fila =~ $cambio && ( -n $quita || $fila == "$destino|"* ) ]] ||
+           [[ -n $quita && $fila =~ $ausente ]]; then
+            comprobar=1
+        else
+            echo "$fila" >&2
+            return 1
+        fi
     done <<< "$errores"
     if (( comprobar )); then
         config=$(consulta postgres 'SHOW config_file')
@@ -134,16 +148,13 @@ arranca() {
 
 # Solo se sustituye una entrada. Reponerla conserva el directorio bloqueado
 # y todos los demás ficheros, incluidos los que no participan en include_dir.
-instalado=0 parando=0 desde=
-salir() {
-    local rc=$?
-    if (( rc == 0 )); then return; fi
-    set +e
+modificado=0 parando=0 desde='' copia=
+restaura() {
     echo "Falló $fase" >&2
-    if (( instalado )); then
+    if (( modificado )); then
         echo "Restaurando conf.d desde $copia" >&2
-        if [[ -f $copia/conf.d/${fuente##*/} ]]; then
-            cp -aT "$copia/conf.d/${fuente##*/}" "$copia/anterior" &&
+        if [[ -f $copia/conf.d/$nombre ]]; then
+            cp -aT "$copia/conf.d/$nombre" "$copia/anterior" &&
                 mv -fT "$copia/anterior" "$destino" || echo 'Error al restaurar configuración' >&2
         else
             mv -T "$destino" "$copia/rechazado" || echo 'Error al retirar configuración' >&2
@@ -157,7 +168,17 @@ salir() {
             unidades start "${timers[@]}" || echo 'Falló la recuperación de timers' >&2
         fi
     fi
-    exit 1
+}
+salir() {
+    local rc=$?
+    set +e
+    if (( rc )); then restaura; rc=1; fi
+    if [[ -n $copia ]]; then
+        # Bajo el cerrojo de conf.d, una vez terminada la posible restauración.
+        find "${conf%/*}" -maxdepth 1 -type d -name 'conf.d.antes-*' -printf '%T@ %p\0' |
+            sort -zrn | tail -z -n +4 | cut -z -d ' ' -f2- | xargs -0r rm -rf -- || rc=1
+    fi
+    exit "$rc"
 }
 trap salir EXIT
 trap 'exit 1' HUP INT TERM
@@ -174,8 +195,15 @@ if [[ -n $fuente ]]; then
     echo "Instalar $fuente en $destino (postgres:postgres 0644)"
     if (( ! ensayo )); then
         COINOP_DUENO=postgres:postgres install "${dueno[@]}" -m 0644 -T "$fuente" "$copia/nuevo"
-        instalado=1
+        modificado=1
         mv -fT "$copia/nuevo" "$destino"
+    fi
+elif [[ -n $quita ]]; then
+    fase='la retirada'
+    echo "Quitar $destino"
+    if (( ! ensayo )); then
+        modificado=1
+        rm -- "$destino"
     fi
 fi
 fase='la validación de pg_file_settings'
@@ -209,7 +237,7 @@ fase='la ejecución de SQL'
 for sentencia in "${sql[@]}"; do paso consulta coinalyze "$sentencia"; done
 
 fase='el arranque de unidades'
-instalado=0 parando=0
+modificado=0 parando=0
 arranca
 fase='la medición de arranque'
 paso /bin/bash -p "$aqui/mide.sh" "$inicio" --puerto "$puerto" --listo "$listo" --unidades "${servicios[@]}" "${timers[@]}"

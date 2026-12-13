@@ -1,7 +1,8 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
 # puerta-instala, unidad-reenable, restaura-liq y canal-mudo.
-# pg-ensayo solo mide. Reiniciar Postgres solo por pg-reinicia, con el guion del release.
+# pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
+# guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
 # y aceptar rutas del operador. Solo se retira la configuración indicada.
 set -euo pipefail
@@ -153,9 +154,14 @@ instala_conf() {
 
 reinicia_pg() {
     local guion=$R/tools/arranque/reinicia_pg.sh opciones=()
-    if ! regular "$guion" || ! regular "$reinicio"; then rechaza 'reinicio inválido'; fi
-    if [[ $1 == pg-ensayo ]]; then opciones+=(--ensayo); fi
-    opciones+=(--conf "$reinicio" --sql 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements')
+    regular "$guion" || rechaza 'reinicio inválido'
+    if [[ $1 == pg-revierte ]]; then
+        opciones=(--quita "${reinicio##*/}")
+    else
+        regular "$reinicio" || rechaza 'reinicio inválido'
+        if [[ $1 == pg-ensayo ]]; then opciones+=(--ensayo); fi
+        opciones+=(--conf "$reinicio" --sql 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements')
+    fi
     # El desplegador deja los ficheros del release en 0640.
     if [[ -n $raiz ]]; then
         /bin/bash -p "$guion" "${opciones[@]}"
@@ -234,7 +240,7 @@ shopt -s nullglob
 case "$#:${1-}" in
     1:estado) estado ;;
     1:pg-conf-instala) instala_conf ;;
-    1:pg-ensayo|1:pg-reinicia) reinicia_pg "$1" ;;
+    1:pg-ensayo|1:pg-reinicia|1:pg-revierte) reinicia_pg "$1" ;;
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
     2:pg-conf-retira)
