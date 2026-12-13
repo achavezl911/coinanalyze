@@ -52,7 +52,7 @@ LEE:
   - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
   - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
   - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
-  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:722`
+  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
   - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`

@@ -14,8 +14,9 @@ from app.config import Settings
 EDADES = {"2h": timedelta(hours=2), "13h": timedelta(hours=13), "29d": timedelta(days=29), "31d": timedelta(days=31)}
 
 
-def test_la_retencion_de_liquidaciones_es_de_30_dias_por_omision() -> None:
-    assert Settings.model_fields["LIQ_REALTIME_RETENTION_DAYS"].default == 30
+def test_la_retencion_de_liquidaciones_es_de_400_dias_por_omision() -> None:
+    # fase 2 PR 1: 400 (era 30); la poda con 30 sigue probada abajo, con la retencion de 30 plantada
+    assert Settings.model_fields["LIQ_REALTIME_RETENTION_DAYS"].default == 400
 
 
 @pytest.mark.asyncio

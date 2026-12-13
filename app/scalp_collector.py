@@ -483,6 +483,11 @@ LIQ_GAP_PENDING: set[tuple[str, str, datetime]] = set()
 LIQ_OUTAGE_TOPE = timedelta(seconds=90)
 LIQ_HEARTBEAT_BROKEN = {"binance": False, "bybit": False}
 LIQ_HEALTH_LOCK = asyncio.Lock()
+# Fase 2 PR 1 (C2): el websocket que trae las liquidaciones de cada venue, para cerrarlo si el canal esta mudo (el
+# bucle reconecta solo). Cada 10 min: la hora recien cerrada se juzga en cuanto la ingesta certifica su agregado.
+LIQ_WS: dict[str, Any] = {}
+CANAL_MUDO_CADA_S = 600.0
+CANAL_MUDO = {"ultima": 0.0}
 
 
 async def declare_liquidation_silence(
@@ -1253,6 +1258,7 @@ async def binance_market_loop(
     while True:
         try:
             async with websockets.connect(url, ping_interval=20, ping_timeout=20, max_size=2_000_000) as ws:
+                LIQ_WS["binance"] = ws
                 LIQ_FEED_CONNECTED["binance"] = True
                 await persist_liquidation_feed_state(
                     pool,
@@ -1281,6 +1287,7 @@ async def binance_market_loop(
             LOGGER.warning("binance_market_disconnected error=%s retry=%.1fs", type(exc).__name__, backoff)
         except Exception:
             LOGGER.exception("binance_market_ws_error retry=%.1fs", backoff)
+        LIQ_WS.pop("binance", None)
         LIQ_FEED_CONNECTED["binance"] = False
         await persist_liquidation_feed_state(
             pool,
@@ -1305,6 +1312,7 @@ async def bybit_loop(
     while True:
         try:
             async with websockets.connect(BYBIT_LINEAR_WS, ping_interval=20, ping_timeout=20, max_size=2_000_000) as ws:
+                LIQ_WS["bybit"] = ws
                 await ws.send(json.dumps({"op": "subscribe", "args": args}))
                 LOGGER.info("bybit_linear_connected topics=%d", len(args))
                 ESCUCHA["bybit"].vuelta()
@@ -1351,6 +1359,7 @@ async def bybit_loop(
             LOGGER.warning("bybit_linear_disconnected error=%s retry=%.1fs", type(exc).__name__, backoff)
         except Exception:
             LOGGER.exception("bybit_linear_ws_error retry=%.1fs", backoff)
+        LIQ_WS.pop("bybit", None)
         LIQ_FEED_CONNECTED["bybit"] = False
         await persist_liquidation_feed_state(
             pool,
@@ -1673,6 +1682,50 @@ async def monitor(
             raise
         except Exception:
             LOGGER.exception("scalp_heartbeat_failed")
+        if ACTIVE_SYMBOLS and time.monotonic() - CANAL_MUDO["ultima"] >= CANAL_MUDO_CADA_S:
+            CANAL_MUDO["ultima"] = time.monotonic()
+            await vigila_canal_mudo(pool, ownership)
+
+
+async def vigila_canal_mudo(
+    pool: asyncpg.Pool,
+    ownership: ServiceOwnership | None = None,
+) -> set[str]:
+    """C2: escribe las horas de canal mudo (app/liq_canal_mudo.py) y reconecta el venue de la hora recien cerrada.
+
+    Si falla, se dice y monitor() sigue: la hora no se marca como juzgada y la vuelta siguiente la vuelve a mirar."""
+    # import local: uno en la cabecera bajaria la linea de LIQUIDATION_INSERT_SQL, que el grafo de impacto fija
+    from app import liq_canal_mudo
+
+    try:
+        async with pool.acquire() as conn:
+            venues = await liq_canal_mudo.vuelta(
+                conn, ahora=datetime.now(UTC), symbols=ACTIVE_SYMBOLS,
+                transaccion=lambda: fenced_transaction(conn, ownership),
+            )
+    except ServiceOwnershipLost:
+        raise
+    except Exception:
+        LOGGER.exception("liq_canal_mudo_failed")
+        return set()
+    for venue in sorted(venues):
+        await reconecta_liquidaciones(venue)
+    return venues
+
+
+async def reconecta_liquidaciones(exchange: str) -> bool:
+    """Cierra el websocket de liquidaciones del venue; su bucle (binance_market_loop / bybit_loop) reconecta solo.
+
+    En bybit es la misma conexion que publicTrade y orderbook.50: se cortan tambien, como en cualquier reconexion."""
+    ws = LIQ_WS.get(exchange)
+    if ws is None:
+        return False
+    LOGGER.warning("liq_canal_mudo_reconnect exchange=%s", exchange)
+    try:
+        await asyncio.wait_for(ws.close(), timeout=15)
+    except Exception:
+        LOGGER.exception("liq_canal_mudo_reconnect_failed exchange=%s", exchange)
+    return True
 
 
 def owns_global_cleanup(shard_index: int) -> bool:
@@ -1730,6 +1783,8 @@ async def main() -> None:
     # T4 B: el guardian comun (app/guardian.py), ANTES del cerrojo y del pool: un arranque colgado tambien se ve. Sin
     # simbolos no hay escritor y no se exige progreso: solo el pulso del bucle.
     # Remate R1 (R1-2): lo retenido vive hasta TRADESTORE_MAX_BUCKET_MINUTES (TRADE_STORE.prune); ese es su tope.
+    # Fase 2 PR 1 (C1): la retencion efectiva, en el journal, para verificarla sin leer el entorno.
+    LOGGER.info("liq_realtime_retention_days=%d", SETTINGS.LIQ_REALTIME_RETENTION_DAYS)
     guardia = Guardian("scalp", ["scalp"] if ACTIVE_SYMBOLS else [],
                        topes={"scalp": SETTINGS.TRADESTORE_MAX_BUCKET_MINUTES * 60.0}).arranca()
     try:

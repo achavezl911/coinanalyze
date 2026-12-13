@@ -169,9 +169,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:962` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:751` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1506` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:967` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:756` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1515` |
 
 ## Detalle · quien escribe cada una
 
@@ -270,7 +270,7 @@ La escriben:
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:793`
 - `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:760`
-- `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:511`
+- `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:516`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
 
@@ -388,8 +388,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1692`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:938`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1745`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:943`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -407,7 +407,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:909`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:914`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -511,7 +511,7 @@ La escriben:
 - `app.db.mark_feed_connected` — **INSERT** en `app/db.py:598`
 - `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:627`
 - `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:724`
-- `app.scalp_collector._restore_liquidation_heartbeat` — **UPDATE** en `app/scalp_collector.py:722`
+- `app.scalp_collector._restore_liquidation_heartbeat` — **UPDATE** en `app/scalp_collector.py:727`
 
 **Si cambia el contenido o el esquema de `market_feed_health`, estas 11 rutas lo notan:**
 
@@ -679,7 +679,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1013`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1018`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
 
@@ -691,8 +691,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1037`
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:981`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1042`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:986`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -772,7 +772,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1560`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1569`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -923,7 +923,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_foto` — la escriben 1: `app/libro.py:807`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
 - `market_assets` — la escriben 1: `app/db.py:265`
-- `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:713`
+- `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:718`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`

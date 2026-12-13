@@ -35,8 +35,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1037`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:981`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
 
 ## Funciones que la componen
 

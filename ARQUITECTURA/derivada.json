@@ -4,21 +4,21 @@
       "app.scalp_collector.flush_books": [
         {
           "constante": "SCALP_ORDERBOOK_FLUSH_SECONDS",
-          "sitio": "app/scalp_collector.py:962",
+          "sitio": "app/scalp_collector.py:967",
           "valor": "2"
         }
       ],
       "app.scalp_collector.flush_trades": [
         {
           "constante": "SCALP_FLUSH_SECONDS",
-          "sitio": "app/scalp_collector.py:751",
+          "sitio": "app/scalp_collector.py:756",
           "valor": "2"
         }
       ],
       "app.scalp_collector.persist_scalp_signals": [
         {
           "constante": "SCALP_SIGNAL_INTERVAL_SECONDS",
-          "sitio": "app/scalp_collector.py:1506",
+          "sitio": "app/scalp_collector.py:1515",
           "valor": "10"
         }
       ]
@@ -1583,8 +1583,8 @@
     },
     "app.config.get_settings": {
       "fichero": "app/config.py",
-      "linea": 321,
-      "sitio": "`app/config.py:321`"
+      "linea": 323,
+      "sitio": "`app/config.py:323`"
     },
     "app.data_gaps._aware_utc": {
       "fichero": "app/data_gaps.py",
@@ -7929,6 +7929,8 @@
           "app.libro.poda",
           "app.libro.run",
           "app.libro_lectura.referencia",
+          "app.liq_canal_mudo._main",
+          "app.liq_canal_mudo.main",
           "app.orderflow.poda",
           "app.orderflow.run",
           "app.orderflow.suma_horas",
@@ -7998,7 +8000,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/config.py:321",
+        "sitio": "app/config.py:323",
         "solo_por_tabla": [
           "/api/cross-asset",
           "/api/cvd",
@@ -11791,6 +11793,7 @@
           "app.data_gaps.record_event_stream_loss",
           "app.ingest._reconcile_persisted_cadence",
           "app.ingest._reconcile_response_cadence",
+          "app.liq_canal_mudo.escribe_hora",
           "app.scalp_collector.declare_liquidation_silence",
           "app.scalp_collector.persist_liquidation_event_loss"
         ],
@@ -11881,6 +11884,9 @@
       "app.data_gaps.record_event_stream_loss": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.liq_canal_mudo.escribe_hora",
+          "app.liq_canal_mudo.historico",
+          "app.liq_canal_mudo.vuelta",
           "app.scalp_collector._write_liquidation_health",
           "app.scalp_collector.declare_liquidation_silence",
           "app.scalp_collector.persist_liquidation_event_loss",
@@ -12495,6 +12501,7 @@
           "app.scalp_collector.persist_liquidation_event_loss",
           "app.scalp_collector.persist_scalp_signals",
           "app.scalp_collector.reset_liquidation_feed_health",
+          "app.scalp_collector.vigila_canal_mudo",
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
           "app.ws_collector._write_minute",
@@ -13021,6 +13028,7 @@
           "app.scalp_collector.persist_liquidation_health_snapshot",
           "app.scalp_collector.persist_scalp_signals",
           "app.scalp_collector.reset_liquidation_feed_health",
+          "app.scalp_collector.vigila_canal_mudo",
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
           "app.signal_visibility.run_certification_cycle",
@@ -22964,6 +22972,56 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.liq_canal_mudo.vuelta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.scalp_collector.monitor",
+          "app.scalp_collector.vigila_canal_mudo"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/liq_canal_mudo.py:149",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat_shard"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 0
+      },
       "app.metrics._liquidation_history_observed": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -25119,7 +25177,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1741",
+        "sitio": "app/scalp_collector.py:1796",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25218,7 +25276,7 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/scalp_collector.py:710",
+        "sitio": "app/scalp_collector.py:715",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25333,7 +25391,7 @@
           "/api/stream",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:1032",
+        "sitio": "app/scalp_collector.py:1037",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25421,7 +25479,7 @@
           "/api/mesa/decide",
           "/api/price-barriers"
         ],
-        "sitio": "app/scalp_collector.py:931",
+        "sitio": "app/scalp_collector.py:936",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25522,7 +25580,7 @@
           "/api/structure",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:902",
+        "sitio": "app/scalp_collector.py:907",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25605,7 +25663,7 @@
         "por_tabla_k0": [
           "/api/scalp/execution-cost"
         ],
-        "sitio": "app/scalp_collector.py:1000",
+        "sitio": "app/scalp_collector.py:1005",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25691,7 +25749,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:543",
+        "sitio": "app/scalp_collector.py:548",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25765,7 +25823,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:845",
+        "sitio": "app/scalp_collector.py:850",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25851,7 +25909,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:737",
+        "sitio": "app/scalp_collector.py:742",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25932,7 +25990,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1124",
+        "sitio": "app/scalp_collector.py:1129",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26003,7 +26061,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1244",
+        "sitio": "app/scalp_collector.py:1249",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26074,7 +26132,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1296",
+        "sitio": "app/scalp_collector.py:1303",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26145,7 +26203,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1713",
+        "sitio": "app/scalp_collector.py:1766",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26227,7 +26285,7 @@
           "/api/mesa/decide",
           "/api/price-barriers"
         ],
-        "sitio": "app/scalp_collector.py:1682",
+        "sitio": "app/scalp_collector.py:1735",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26344,7 +26402,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/scalp_collector.py:488",
+        "sitio": "app/scalp_collector.py:493",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26442,7 +26500,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:816",
+        "sitio": "app/scalp_collector.py:821",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26532,7 +26590,7 @@
           "/api/stream",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:957",
+        "sitio": "app/scalp_collector.py:962",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26625,7 +26683,7 @@
           "/api/structure",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:1090",
+        "sitio": "app/scalp_collector.py:1095",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26700,7 +26758,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:745",
+        "sitio": "app/scalp_collector.py:750",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26780,7 +26838,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1183",
+        "sitio": "app/scalp_collector.py:1188",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26851,7 +26909,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1385",
+        "sitio": "app/scalp_collector.py:1394",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26923,7 +26981,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:732",
+        "sitio": "app/scalp_collector.py:737",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27001,7 +27059,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1606",
+        "sitio": "app/scalp_collector.py:1615",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27096,7 +27154,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1678",
+        "sitio": "app/scalp_collector.py:1731",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27179,7 +27237,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:650",
+        "sitio": "app/scalp_collector.py:655",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27236,7 +27294,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:584",
+        "sitio": "app/scalp_collector.py:589",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27314,7 +27372,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:613",
+        "sitio": "app/scalp_collector.py:618",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27406,7 +27464,7 @@
           "/api/scalp/signals",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:1501",
+        "sitio": "app/scalp_collector.py:1510",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27457,6 +27515,56 @@
         "total": 25,
         "total_exacto": 5
       },
+      "app.scalp_collector.reconecta_liquidaciones": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.scalp_collector.monitor",
+          "app.scalp_collector.vigila_canal_mudo"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/scalp_collector.py:1716",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat_shard"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 0
+      },
       "app.scalp_collector.reset_liquidation_feed_health": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -27503,7 +27611,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:674",
+        "sitio": "app/scalp_collector.py:679",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27598,7 +27706,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:793",
+        "sitio": "app/scalp_collector.py:798",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27629,6 +27737,94 @@
         },
         "tablas_k0": [],
         "total": 18,
+        "total_exacto": 0
+      },
+      "app.scalp_collector.vigila_canal_mudo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.scalp_collector._corre",
+          "app.scalp_collector.monitor"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/price-barriers",
+          "/api/quality/feeds",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/liquidations",
+          "/api/scalp/orderbook",
+          "/api/scalp/signals",
+          "/api/scalp/summary",
+          "/api/stream",
+          "/api/structure",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/scalp_collector.py:1690",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/price-barriers",
+          "/api/quality/feeds",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/liquidations",
+          "/api/scalp/orderbook",
+          "/api/scalp/signals",
+          "/api/scalp/summary",
+          "/api/stream",
+          "/api/structure",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "liquidations_realtime": [
+            "app.scalp_collector.flush_liquidations"
+          ],
+          "orderbook_snapshot": [
+            "app.scalp_collector.flush_books"
+          ],
+          "pipeline_heartbeat": [
+            "app.db.heartbeat_shard"
+          ],
+          "scalp_signal_snapshot": [
+            "app.scalp_collector.persist_scalp_signals"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 27,
         "total_exacto": 0
       },
       "app.scalp_logic._as_utc_datetime": {
@@ -52341,7 +52537,7 @@
         {
           "funcion": "app.scalp_collector.declare_liquidation_silence",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:511",
+          "sitio": "app/scalp_collector.py:516",
           "verbo": "UPDATE"
         }
       ],
@@ -52390,6 +52586,11 @@
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
           "sitio": "app/libro_lectura.py:157"
+        },
+        {
+          "funcion": "app.liq_canal_mudo.horas_mudas",
+          "origen": "constante HORAS_SQL",
+          "sitio": "app/liq_canal_mudo.py:64"
         },
         {
           "funcion": "app.orderflow_lectura.indicadores",
@@ -52698,13 +52899,13 @@
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1692",
+          "sitio": "app/scalp_collector.py:1745",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.scalp_collector._write_combined_minute",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:938",
+          "sitio": "app/scalp_collector.py:943",
           "verbo": "INSERT"
         }
       ],
@@ -52727,12 +52928,12 @@
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1692"
+          "sitio": "app/scalp_collector.py:1745"
         },
         {
           "funcion": "app.scalp_collector._write_combined_minute",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:938"
+          "sitio": "app/scalp_collector.py:943"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
@@ -52756,7 +52957,7 @@
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:909",
+          "sitio": "app/scalp_collector.py:914",
           "verbo": "INSERT"
         }
       ],
@@ -52789,7 +52990,7 @@
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:909"
+          "sitio": "app/scalp_collector.py:914"
         },
         {
           "funcion": "app.scalp_logic._cvd_fut_window",
@@ -52875,6 +53076,11 @@
           "sitio": "app/daily_agg.py:80"
         },
         {
+          "funcion": "app.liq_canal_mudo.horas_mudas",
+          "origen": "constante HORAS_SQL",
+          "sitio": "app/liq_canal_mudo.py:64"
+        },
+        {
           "funcion": "app.rango._ventana",
           "origen": "literal",
           "sitio": "app/rango.py:56"
@@ -52918,6 +53124,11 @@
           "funcion": "app.api.prometheus_metrics",
           "origen": "literal",
           "sitio": "app/api.py:3847"
+        },
+        {
+          "funcion": "app.liq_canal_mudo.horas_mudas",
+          "origen": "constante HORAS_SQL",
+          "sitio": "app/liq_canal_mudo.py:64"
         },
         {
           "funcion": "app.orderflow_lectura.indicadores",
@@ -53080,7 +53291,7 @@
         {
           "funcion": "app.scalp_collector._restore_liquidation_heartbeat",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:722",
+          "sitio": "app/scalp_collector.py:727",
           "verbo": "UPDATE"
         }
       ],
@@ -53717,7 +53928,7 @@
         {
           "funcion": "app.scalp_collector._write_ladders",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1013",
+          "sitio": "app/scalp_collector.py:1018",
           "verbo": "INSERT"
         }
       ],
@@ -53743,13 +53954,13 @@
         {
           "funcion": "app.scalp_collector._write_combined_books",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1037",
+          "sitio": "app/scalp_collector.py:1042",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.scalp_collector.flush_books",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:981",
+          "sitio": "app/scalp_collector.py:986",
           "verbo": "INSERT"
         }
       ],
@@ -53797,7 +54008,7 @@
         {
           "funcion": "app.scalp_collector._write_combined_books",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1037"
+          "sitio": "app/scalp_collector.py:1042"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
@@ -53903,6 +54114,16 @@
           "sitio": "app/db.py:560"
         },
         {
+          "funcion": "app.liq_canal_mudo._main",
+          "origen": "constante CORTE_SQL",
+          "sitio": "app/liq_canal_mudo.py:54"
+        },
+        {
+          "funcion": "app.liq_canal_mudo.horas_mudas",
+          "origen": "constante CORTE_SQL",
+          "sitio": "app/liq_canal_mudo.py:54"
+        },
+        {
           "funcion": "app.metrics.liquidation_history_observation",
           "origen": "literal",
           "sitio": "app/metrics.py:295"
@@ -53979,7 +54200,7 @@
         {
           "funcion": "app.scalp_collector.persist_scalp_signals",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1560",
+          "sitio": "app/scalp_collector.py:1569",
           "verbo": "INSERT"
         }
       ],
@@ -55175,7 +55396,7 @@
         {
           "funcion": "app.scalp_collector._restore_liquidation_heartbeat",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:713",
+          "sitio": "app/scalp_collector.py:718",
           "verbo": "UPDATE"
         }
       ],
@@ -55188,17 +55409,17 @@
         {
           "funcion": "app.scalp_collector.declare_liquidation_silence",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:500"
+          "sitio": "app/scalp_collector.py:505"
         },
         {
           "funcion": "app.scalp_collector.reset_liquidation_feed_health",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:689"
+          "sitio": "app/scalp_collector.py:694"
         },
         {
           "funcion": "app.scalp_collector._restore_liquidation_heartbeat",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:722"
+          "sitio": "app/scalp_collector.py:727"
         }
       ]
     },
