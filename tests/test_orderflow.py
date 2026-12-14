@@ -1277,12 +1277,52 @@ async def test_n2_poda_particion_y_marca_horarias(conn, monkeypatch):
         assert {f["ts"] for f in await conn.fetch(f"SELECT ts FROM {tabla}")} == set(horas[:2])
 
 
+async def test_n2_primera_hora_entera(conn):
+    # El mismo borde es parcial para BTC y entero para ETH.
+    await _primeras_celdas(conn, [(H0 + timedelta(minutes=m), activo)
+                                  for activo, inicio in (("BTC", 4), ("ETH", 0)) for m in range(inicio, 120)])
+    ahora = H0 + 2 * HORA_1 + of.HORA_MARGEN
+    pendientes = await conn.fetch(of.PENDIENTES_SQL, ahora, list(of.ACTIVOS), 400,
+                                  of.HORA_MARGEN, len(of.VENUES_CELDA), 10)
+    esperadas = [("BTC", H0 + HORA_1), ("ETH", H0 + HORA_1), ("ETH", H0)]
+    assert [(f["symbol"], f["ts"]) for f in pendientes] == esperadas
+    hechas = await of.suma_horas(_Pool(conn), None, 10, ahora=ahora)
+    assert [(a, h) for a, h, _ in hechas] == esperadas
+    sumas = await conn.fetch("SELECT symbol, ts, compras FROM orderflow_celda_hora ORDER BY ts DESC, symbol")
+    assert list(map(tuple, sumas)) == [(a, h, 60) for a, h in esperadas]
+    marcas = await conn.fetch("SELECT symbol, ts, count(*) FROM orderflow_hora_hecha"
+                              " GROUP BY symbol, ts ORDER BY ts DESC, symbol")
+    assert list(map(tuple, marcas)) == [(a, h, 9) for a, h in esperadas]
+
+
+async def test_n2_poda_la_hora_parcial_sin_sumarla(conn):
+    h = _hora(await conn.fetchval("SELECT now()")) - timedelta(days=30, hours=2)
+    await conn.execute("SELECT ensure_temporal_partitions(now(), 31, 0)")
+    await _primeras_celdas(conn, [(h + timedelta(minutes=m), "BTC") for m in range(4, 120)])
+    # La siguiente hora entera sin marca sí frena ambas guardas.
+    tope = await conn.fetchval(of.SIN_SUMAR_SQL, 720, 400, list(of.ACTIVOS), len(of.VENUES_CELDA))
+    assert tope == h + HORA_1
+    await of._poda_vuelta(conn, None, of.get_settings())
+    assert await conn.fetchrow("SELECT min(ts), count(*) FROM orderflow_celda") == (h + HORA_1, 60)
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_celda_hora") == 0
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_hora_hecha") == 0
+
+
+@pytest.mark.parametrize("inicio", ["12:59:59", "12:20:00"])
 @pytest.mark.parametrize("falta_marca", [False, True])
-async def test_n2_poda_de_celdas_con_historia_horaria_larga(conn, monkeypatch, falta_marca):
+async def test_n2_poda_de_celdas_con_historia_horaria_larga(conn, monkeypatch, falta_marca, inicio):
+    # Reloj del esquema de prueba. La poda llega cinco segundos después del inicio.
+    await conn.execute(f"""
+        SET search_path TO {await conn.fetchval("SELECT current_schema()")}, pg_catalog, public;
+        CREATE FUNCTION now() RETURNS timestamptz LANGUAGE sql AS
+            $$ SELECT timestamptz '2026-12-14 {inicio}+00' $$;
+        CREATE FUNCTION statement_timestamp() RETURNS timestamptz LANGUAGE sql AS
+            $$ SELECT now() + interval '5 seconds' $$;
+    """)
     # Mismo horizonte en ambas versiones para aislar la guarda del cambio de valor por defecto.
     s = of.get_settings().model_copy(update={"ORDERFLOW_CELL_HOUR_RETENTION_DAYS": 400})
     monkeypatch.setattr(of, "get_settings", lambda: s)
-    ahora = _hora(await conn.fetchval("SELECT now()"))
+    ahora = _hora(await conn.fetchval("SELECT statement_timestamp()"))
     corte = ahora - timedelta(days=30)
     hueco = corte - 12 * HORA_1
     horas = [ahora - k * HORA_1 for k in range(31 * 24)]

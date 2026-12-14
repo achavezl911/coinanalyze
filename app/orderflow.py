@@ -111,12 +111,12 @@ WITH b AS (SELECT * FROM unnest($1::text[], $2::timestamptz[], $3::text[]) AS b(
             WHERE d.symbol = b.symbol AND d.ts = date_bin(interval '1 hour', b.ts, {HORA_ORIGEN}))
 DELETE FROM orderflow_hora_hecha d USING b
  WHERE d.symbol = b.symbol AND d.venue = b.venue AND d.ts = date_bin(interval '1 hour', b.ts, {HORA_ORIGEN})"""
-# La guarda y el relleno empiezan en la hora de la primera celda de cada activo, incluso si la guarda la retuvo
-# mas alla del corte de celdas. Solo se suman horas enteras dentro de la retencion horaria.
+# La guarda y el relleno empiezan en la primera hora entera de celdas de cada activo dentro de la retencion.
+# Si la primera celda cae en punto, su hora cuenta. Si no, el resto de esa hora se poda sin sumar.
 CELDA_MIN = "LATERAL (SELECT min(ts) AS m FROM orderflow_celda WHERE symbol = s.symbol) c"
 PRIMERA_HORA = f"""greatest(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias}}), {HORA_ORIGEN})
                             + interval '1 hour',
-                          date_bin(interval '1 hour', c.m, {HORA_ORIGEN}))"""
+                          date_bin(interval '1 hour', c.m - interval '1 microsecond', {HORA_ORIGEN}) + interval '1 hour')"""
 # Horas cerradas hace HORA_MARGEN y sin la marca de los nueve venues. La mas reciente primero.
 PENDIENTES_SQL = f"""
 WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
