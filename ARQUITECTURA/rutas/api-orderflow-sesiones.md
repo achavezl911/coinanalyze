@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `orderflow_sesiones` · `app/api.py:4012` (cuerpo hasta la 4025) · decorador en la linea 4011.
+Handler `orderflow_sesiones` · `app/api.py:4013` (cuerpo hasta la 4026) · decorador en la linea 4012.
 
 ## Parametros de entrada
 
@@ -25,7 +25,7 @@ Handler `orderflow_sesiones` · `app/api.py:4012` (cuerpo hasta la 4025) · deco
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3916 |
+| `as_of` | literal en app/api.py:3917 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -46,12 +46,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._orderflow` — `app/api.py:3907`
+- `app.api._orderflow` — `app/api.py:3908`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2650`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
+- `app.api._utc_iso` — `app/api.py:2651`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
 
 </details>
 
@@ -59,8 +59,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:3915` | una funcion de su cierre |
+| 422 | — | `app/api.py:2780` | una funcion de su cierre |
+| 422 | — | `app/api.py:3916` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `swing_score_endpoint` · `app/api.py:2345` (cuerpo hasta la 2348) · decorador en la linea 2344.
+Handler `swing_score_endpoint` · `app/api.py:2346` (cuerpo hasta la 2349) · decorador en la linea 2345.
 
 ## Parametros de entrada
 
@@ -94,7 +94,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6661`
 
 <details><summary>Alcanzables de forma indirecta (42)</summary>
@@ -156,7 +156,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -12,7 +12,7 @@ from app.daily_agg import (
     DAILY_VERDICT_LOGIC_VERSION,
     DAILY_VERDICT_OUTCOME_VERSION,
 )
-from app.db import INGEST_COMPONENT_MAX_AGES, required_heartbeat_failures
+from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbeat_failures
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
@@ -577,18 +577,10 @@ async def data_confidence_row(conn: asyncpg.Connection, symbol: str) -> dict[str
         and int(item.get("futures_venues_live") or 0) == 2
     )
     book_ok = int(item.get("book_venues_live") or 0) >= 2 and (
-        book_lag is not None and book_lag <= 30
+        book_lag is not None and book_lag <= EDADES_MAX_S["libro_combinado"]
     )
-    snapshot_ok = snapshot_lag is not None and snapshot_lag <= 180
-    required_heartbeats = {
-        "ws": 180.0,
-        "scalp": 180.0,
-        "ingest": max(INGEST_COMPONENT_MAX_AGES.values()),
-        **{
-            f"ingest:{component}": max_age
-            for component, max_age in INGEST_COMPONENT_MAX_AGES.items()
-        },
-    }
+    snapshot_ok = snapshot_lag is not None and snapshot_lag <= EDADES_MAX_S["metrics_snapshot"]
+    required_heartbeats = ai_context_required_max_ages()
     # Same clock source as /api/healthz: lag_seconds is derived from PostgreSQL's own
     # now(), not the application's. Clock skew between the API process and PostgreSQL
     # could otherwise make healthz degraded while this endpoint reads a heartbeat as

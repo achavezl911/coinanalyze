@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `entradas` · `app/api.py:1501` (cuerpo hasta la 1527) · decorador en la linea 1500.
+Handler `entradas` · `app/api.py:1502` (cuerpo hasta la 1528) · decorador en la linea 1501.
 
 ## Parametros de entrada
 
@@ -100,8 +100,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.entradas.ruta.construir` — `app/entradas/ruta.py:207`
 
 <details><summary>Alcanzables de forma indirecta (47)</summary>
@@ -169,8 +169,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:2779` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | — | `app/api.py:2780` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -7,10 +7,14 @@ import ast
 import asyncio
 import socket
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
+import app.ai_context as ai_context
+import app.api as api
+import app.db as db
 from app import guardian as g
 from app.db import HEARTBEAT_MAX_AGES, INGEST_COMPONENT_MAX_AGES
 
@@ -192,19 +196,151 @@ def test_r13_interface_error_es_de_base():
     assert isinstance(asyncpg.exceptions.ConnectionDoesNotExistError("x"), g.ERRORES_DE_BASE)
 
 
-def test_los_literales_de_healthz_son_los_de_la_tabla():
-    """P5 a medias: app/api.py esta fuera del PR 9 y sus umbrales siguen en literales. Este test los ata a
-    HEARTBEAT_MAX_AGES: el dia que uno cambie sin el otro, cae. orderflow y libro no estan en esos literales
-    (informativos): sus 120 s de la tabla no cambian lo que healthz dice de ellos."""
-    arbol = ast.parse((REPO / "app/api.py").read_text())
-    health = next(n for n in ast.walk(arbol) if isinstance(n, ast.AsyncFunctionDef) and n.name == "health")
-    required = next(n.value for n in ast.walk(health) if isinstance(n, ast.Assign)
-                    and any(isinstance(t, ast.Name) and t.id == "required" for t in n.targets))
-    literales = {k.value: v.value for k, v in zip(required.keys, required.values, strict=True)
-                 if isinstance(k, ast.Constant) and isinstance(v, ast.Constant)}
-    assert {k: literales[k] for k in ("ws", "scalp", "daily")} == {k: HEARTBEAT_MAX_AGES[k] for k in ("ws", "scalp",
-                                                                                                    "daily")}
-    assert "orderflow" not in literales and "libro" not in literales
+# PR 30 (T14b) · una sola tabla de umbrales de edad (app/db.py): health() y data_confidence la leen. Los nombres nuevos se
+# leen por db.<nombre> dentro de cada prueba, para que (c) corra igual sobre la base de antes del cambio.
+_EDAD_LITERAL = "literal numerico de edad"
+
+
+def _literales_de_edad(nodos) -> list[tuple[int, object]]:
+    """Un float, o un numero comparado con algo que nombra un lag, o el valor de un dict literal: eso es una edad."""
+    malos = []
+    for n in nodos:
+        if isinstance(n, ast.Constant) and isinstance(n.value, float):
+            malos.append((n.lineno, n.value))
+        elif isinstance(n, ast.Compare) and "lag" in ast.unparse(n):
+            malos += [(c.lineno, c.value) for c in [n.left, *n.comparators] if isinstance(c, ast.Constant)
+                      and isinstance(c.value, int | float) and not isinstance(c.value, bool)]
+        elif isinstance(n, ast.Dict):
+            malos += [(v.lineno, v.value) for v in n.values if isinstance(v, ast.Constant)
+                      and isinstance(v.value, int | float) and not isinstance(v.value, bool)]
+    return sorted(set(malos))
+
+
+def _asignacion(funcion, nombre):
+    return next(n for n in ast.walk(funcion) if isinstance(n, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == nombre for t in n.targets))
+
+
+def test_t14b_a_health_y_data_confidence_sin_literales_de_edad():
+    api_ast = ast.parse((REPO / "app/api.py").read_text())
+    health = next(n for n in ast.walk(api_ast) if isinstance(n, ast.AsyncFunctionDef) and n.name == "health")
+    assert _literales_de_edad(ast.walk(health)) == [], _EDAD_LITERAL
+    ctx_ast = ast.parse((REPO / "app/ai_context.py").read_text())
+    dc = next(n for n in ast.walk(ctx_ast) if isinstance(n, ast.AsyncFunctionDef) and n.name == "data_confidence_row")
+    desde, hasta = _asignacion(dc, "book_ok").lineno, _asignacion(dc, "required_heartbeats").end_lineno
+    bloque = [n for n in ast.walk(dc) if desde <= getattr(n, "lineno", 0) <= hasta]
+    assert len(bloque) > 20 and _literales_de_edad(bloque) == [], _EDAD_LITERAL
+
+
+REQUERIDOS = ("ingest", "ingest:ohlcv_1m", "ingest:metrics_5m", "ws", "scalp", "daily", "api")
+
+
+class _Conn:
+    def __init__(self, lags: dict[str, float], snapshot_lag: float = 0.0, book_lag: float = 1.0) -> None:
+        ahora = datetime.now(UTC)
+        self.latidos = [{"service": s, "status": "ok", "updated_at": ahora, "detail": None, "release": "r",
+                         "lag_seconds": lag} for s, lag in lags.items()]
+        self.snapshot_lag, self.book_lag = snapshot_lag, book_lag
+
+    def acquire(self):
+        return self
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        return None
+
+    async def fetchval(self, _q, *_a):
+        return 1.0
+
+    async def fetch(self, q, *_a):
+        if "pipeline_heartbeat" in q:
+            return self.latidos
+        assert "metrics_snapshot" in q, q
+        return [{"symbol": s, "latest_snapshot": None, "lag_seconds": self.snapshot_lag} for s in api.SETTINGS.SYMBOLS]
+
+    async def fetchrow(self, _q, *_a):
+        return {"symbol": "BTCUSDT_PERP.A", "snapshot_lag_seconds": self.snapshot_lag, "spot_venues_live": 2,
+                "futures_venues_live": 2, "book_venues_live": 2, "combined_book_lag_seconds": self.book_lag}
+
+
+@pytest.fixture
+def healthz(monkeypatch):
+    async def nada(*_a, **_k):
+        return None
+
+    monkeypatch.setattr(api, "heartbeat", nada)
+
+    async def llama(conn):
+        monkeypatch.setattr(api.app.state, "pool", conn, raising=False)
+        return await api.health()
+
+    return llama
+
+
+@pytest.fixture
+def confianza(monkeypatch):
+    async def completa(*_a, **_k):
+        return {"8h": {"combined": {"complete": True, "source": "test", "end_gap_seconds": 1}}}
+
+    monkeypatch.setattr(ai_context, "spot_flow_windows", completa)
+    monkeypatch.setattr(ai_context, "futures_flow_windows", completa)
+
+    async def llama(conn):
+        return await ai_context.data_confidence_row(conn, "BTCUSDT_PERP.A")
+
+    return llama
+
+
+async def test_t14b_b_healthz_y_data_confidence_siguen_a_la_tabla(monkeypatch, healthz, confianza):
+    conn = _Conn({**dict.fromkeys(REQUERIDOS, 0.0), "ws": 90.5})
+    assert (await healthz(conn))["status"] == "degraded"
+    monkeypatch.setitem(db.HEARTBEAT_MAX_AGES, "ws", 91.0)
+    assert (await healthz(conn))["status"] == "ok"
+
+    conn = _Conn({**dict.fromkeys(REQUERIDOS, 0.0), "ws": 180.5})
+    assert (await confianza(conn))["collectors_stale"] is True
+    monkeypatch.setitem(db.AI_CONTEXT_HEARTBEAT_MAX_AGES, "ws", 181.0)
+    assert (await confianza(conn))["collectors_stale"] is False
+
+
+async def test_t14b_c_las_cifras_no_cambian(monkeypatch, healthz, confianza):
+    """Cifras de origin/impl/f2-lote-1 (7fd6bcd), escritas a mano: esta prueba pasa igual antes y despues del cambio."""
+    vistos = []
+
+    def espia(modulo):
+        original = modulo.required_heartbeat_failures
+
+        def f(filas, umbrales, **k):
+            vistos.append(dict(umbrales))
+            return original(filas, umbrales, **k)
+
+        monkeypatch.setattr(modulo, "required_heartbeat_failures", f)
+
+    espia(api)
+    h = await healthz(_Conn({**dict.fromkeys(REQUERIDOS, 0.0), "orderflow": 0.0, "libro": 0.0}))
+    assert vistos[0] == {"ingest": 420.0, "ingest:ohlcv_1m": 180.0, "ingest:metrics_5m": 420.0, "ws": 90.0,
+                         "scalp": 90.0, "daily": 3900.0, "api": 180.0}
+    assert {i["service"]: i["max_age_seconds"] for i in h["informative_services"] if i["service"] != "vigia"} == {
+        "orderflow": 900.0, "libro": 900.0}
+    assert h["status"] == "ok"
+    assert (await healthz(_Conn(dict.fromkeys(REQUERIDOS, 0.0), snapshot_lag=180.0)))["status"] == "ok"
+    assert (await healthz(_Conn(dict.fromkeys(REQUERIDOS, 0.0), snapshot_lag=180.5)))["status"] == "degraded"
+
+    assert {s: g.vivo_s(s) for s in ("ws", "scalp", "daily", "orderflow", "libro", "ingest", "ingest:ohlcv_1m",
+                                     "ingest:metrics_5m")} == {
+        "ws": 150.0, "scalp": 150.0, "daily": 7260.0, "orderflow": 180.0, "libro": 180.0, "ingest": 960.0,
+        "ingest:ohlcv_1m": 240.0, "ingest:metrics_5m": 660.0}
+
+    vistos.clear()
+    espia(ai_context)
+    sano = dict.fromkeys(REQUERIDOS, 0.0)
+    assert (await confianza(_Conn(sano, snapshot_lag=180.0, book_lag=30.0)))["status"] == "ok"
+    assert vistos == [{"ws": 180.0, "scalp": 180.0, "ingest": 420.0, "ingest:ohlcv_1m": 180.0,
+                       "ingest:metrics_5m": 420.0}]
+    assert (await confianza(_Conn(sano, snapshot_lag=180.5, book_lag=30.0)))["status"] == "degraded"
+    assert (await confianza(_Conn(sano, snapshot_lag=180.0, book_lag=30.5)))["status"] == "degraded"
 
 
 class _Reloj:

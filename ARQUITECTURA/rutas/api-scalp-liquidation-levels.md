@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/api.py:3265` (cuerpo hasta la 3321) · decorador en la linea 3264.
+Handler `liquidation_levels` · `app/api.py:3266` (cuerpo hasta la 3322) · decorador en la linea 3265.
 
 ## Parametros de entrada
 
@@ -21,13 +21,13 @@ Handler `liquidation_levels` · `app/api.py:3265` (cuerpo hasta la 3321) · deco
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3317 |
-| `bucket_bps` | literal en app/api.py:3316 |
-| `minutes` | literal en app/api.py:3315 |
-| `rows` | literal en app/api.py:3320 |
-| `symbol` | literal en app/api.py:3314 |
-| `window_end` | literal en app/api.py:3319 |
-| `window_start` | literal en app/api.py:3318 |
+| `as_of` | literal en app/api.py:3318 |
+| `bucket_bps` | literal en app/api.py:3317 |
+| `minutes` | literal en app/api.py:3316 |
+| `rows` | literal en app/api.py:3321 |
+| `symbol` | literal en app/api.py:3315 |
+| `window_end` | literal en app/api.py:3320 |
+| `window_start` | literal en app/api.py:3319 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -54,8 +54,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.records` — `app/api.py:273`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.records` — `app/api.py:274`
+- `app.api.validate_symbol` — `app/api.py:261`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (7)</summary>
 
@@ -75,7 +75,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

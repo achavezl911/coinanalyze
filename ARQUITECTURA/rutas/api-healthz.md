@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4286` (cuerpo hasta la 4357) · decorador en la linea 4285.
+Handler `health` · `app/api.py:4282` (cuerpo hasta la 4348) · decorador en la linea 4281.
 
 ## Parametros de entrada
 
@@ -12,18 +12,19 @@ _ninguno_
 
 ## Campos que publica
 
-8 campos derivados. La procedencia dice de donde sale cada uno.
+9 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:4340 |
-| `governed_services` | literal en app/api.py:4343 |
-| `informative_services` | literal en app/api.py:4344 |
-| `missing_services` | literal en app/api.py:4341 |
-| `missing_symbols` | literal en app/api.py:4342 |
-| `services` | literal en app/api.py:4355 |
-| `status` | literal en app/api.py:4335 |
-| `symbols` | literal en app/api.py:4356 |
+| `database` | literal en app/api.py:4330 |
+| `governed_services` | literal en app/api.py:4333 |
+| `informative_services` | literal en app/api.py:4334 |
+| `missing_services` | literal en app/api.py:4331 |
+| `missing_symbols` | literal en app/api.py:4332 |
+| `releases` | literal en app/api.py:4346 |
+| `services` | literal en app/api.py:4345 |
+| `status` | literal en app/api.py:4325 |
+| `symbols` | literal en app/api.py:4347 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -33,20 +34,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3648`, 3 columnas
-  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
+- `bot_estado` — `sql/schema.sql:3679`, 3 columnas
+  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:473`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:529`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:602`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -56,31 +57,38 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-6 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+8 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.latido_vigia` — `app/api.py:4271`
-- `app.api.records` — `app/api.py:273`
-- `app.db.db_identity` — `app/db.py:82`
-- `app.db.heartbeat` — `app/db.py:427`
-- `app.db.heartbeat_max_age` — `app/db.py:113`
-- `app.db.required_heartbeat_failures` — `app/db.py:128`
+- `app.api.latido_vigia` — `app/api.py:4267`
+- `app.api.records` — `app/api.py:274`
+- `app.db.db_identity` — `app/db.py:119`
+- `app.db.healthz_required_max_ages` — `app/db.py:53`
+- `app.db.heartbeat` — `app/db.py:464`
+- `app.db.heartbeat_max_age` — `app/db.py:150`
+- `app.db.required_heartbeat_failures` — `app/db.py:165`
+
+<details><summary>Alcanzables de forma indirecta (1)</summary>
+
+- `app.db._ingest_required_max_ages` — `app/db.py:46`
+
+</details>
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (15)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `INGEST_COMPONENT_MAX_AGES.items`
-- `INGEST_COMPONENT_MAX_AGES.values`
+- `<llamada dinamica>`
 - `any`
 - `app.state.pool.acquire`
 - `bool`
 - `conn.fetch`
 - `conn.fetchval`
 - `float`
-- `max`
+- `releases.setdefault`
+- `row.pop`
 - `s.split`
 - `set`
 - `sorted`
@@ -139,11 +147,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **14** | 52 ↑ | **14** | [impacto](../impacto/app-db.md) |
+| `app.db.heartbeat` | 1 | **14** | 51 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
 | `app.api.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
+| `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.db_identity` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
+| `app.db.healthz_required_max_ages` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.heartbeat_max_age` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 
