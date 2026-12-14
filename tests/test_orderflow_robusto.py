@@ -285,17 +285,27 @@ async def test_c_un_pool_close_que_no_acaba_no_cuelga_el_apagado_y_un_fallo_sale
     for n in APAGADO:
         monkeypatch.setattr(of, n, 0.3, raising=False)
     # Lo acotado, por el hecho y no por el reloj de pared (con la CPU llena no hay margen que valga): cada paso del
-    # apagado espera como mucho SU presupuesto, y el pool y el cerrojo, que no acaban, se abandonan.
-    acotar, acotados = of._acota, {}
+    # apagado espera como mucho SU presupuesto, y el pool y el cerrojo, que no acaban, se abandonan. Se mira el plazo
+    # con que _acota llama de verdad a wait_for (su primera llamada), no el que se le pasa.
+    acotar, acotados, usados, pendiente, wait_for = of._acota, {}, {}, [], asyncio.wait_for
 
     async def apunta(aw, segundos, que):
+        pendiente.append(que)
         acotados[que] = (segundos, await acotar(aw, segundos, que))
         return acotados[que][1]
 
+    def espia(aw, timeout):
+        if pendiente:
+            usados[pendiente.pop()] = timeout
+        return wait_for(aw, timeout)
+
     monkeypatch.setattr(of, "_acota", apunta)
+    monkeypatch.setattr(of.asyncio, "wait_for", espia)
     with pytest.raises(RuntimeError, match="latido roto"):  # se propaga: asyncio.run sale con 1, no con 0
-        await asyncio.wait_for(of.run(), 60)  # la red, por si algo no se acota
-    assert {q: s for q, (s, _) in acotados.items()} == dict.fromkeys(("tareas", "vuelca", "pool", "cerrojo"), 0.3)
+        await wait_for(of.run(), 30)  # la red, por si algo no se acota: no pasa del TimeoutStopSec=30s
+    presupuesto = dict.fromkeys(("tareas", "vuelca", "pool", "cerrojo"), 0.3)
+    assert {q: s for q, (s, _) in acotados.items()} == presupuesto
+    assert usados == presupuesto, f"_acota no espera con el plazo que recibe: {usados}"
     assert acotados["pool"][1] is False and acotados["cerrojo"][1] is False, acotados
     assert pool.terminado and own.connection.terminada
     assert salidas == []

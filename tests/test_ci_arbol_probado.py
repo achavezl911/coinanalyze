@@ -139,10 +139,18 @@ def test_la_api_que_tarda_de_verdad(monkeypatch):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         monkeypatch.setattr(cap, "TIEMPO", 0.3)
+        urlopen, plazos = cap.urllib.request.urlopen, []
+
+        def espia(req, timeout):  # el plazo que urlopen recibe de verdad
+            plazos.append(timeout)
+            return urlopen(req, timeout=timeout)
+
+        monkeypatch.setattr(cap.urllib.request, "urlopen", espia)
         pedir = cap.pedir_github(f"http://127.0.0.1:{srv.server_address[1]}", "x")
         omitir, motivo, _ = cap.decidir(REPO, ARBOL, pedir)
         assert omitir is False and "consulta fallida" in motivo
         assert not contesto.is_set(), "el guion espero la respuesta en vez de cortar a los TIEMPO s"
+        assert plazos and set(plazos) == {0.3}, f"urlopen no corta a los TIEMPO s: {plazos}"
     finally:
         suelta.set()
         srv.shutdown()
