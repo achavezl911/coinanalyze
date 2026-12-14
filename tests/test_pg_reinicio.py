@@ -53,15 +53,22 @@ systemctl)
     esac ;;
 pg_isready)
     [[ $* == *'-p 55432'* ]]
-    echo listo >> "$TRAZA"
-    if [[ $FALLO == espera && -f "$DESTINO" ]]; then exit 1; fi ;;
+    if [[ $FALLO == espera && $(wc -l < "$FOTOS") == 1 ]]; then exit 1; fi
+    echo listo >> "$TRAZA" ;;
 psql)
     [[ $* == *'-p 55432'* && $* == *ON_ERROR_STOP* ]]
     case ${!#} in
         *pg_file_settings*)
             echo valida >> "$TRAZA"
             if [[ $FALLO == config ]]; then echo 'linea 8|error de sintaxis'; fi
-            if [[ -f $DESTINO ]]; then echo "$DESTINO|shared_buffers|6|setting could not be applied"; fi ;;
+            if [[ -f $DESTINO ]]; then
+                echo "$DESTINO|shared_buffers|6|setting could not be applied"
+            elif [[ ${RETIRADA-} == 1 ]]; then
+                echo "/etc/postgresql/17/prueba/postgresql.conf|shared_buffers|129|setting could not be applied"
+                for nombre in shared_preload_libraries pg_stat_statements.max; do
+                    echo "|||parameter \"$nombre\" cannot be changed without restarting the server"
+                done
+            fi ;;
         'SHOW config_file') echo "$COINOP_RAIZ/etc/postgresql/17/prueba/postgresql.conf" ;;
         *)
             [[ $* == *'-d coinalyze'* ]]
@@ -94,13 +101,104 @@ def banco(tmp_path):
 
 
 def ejecuta(m, *args, rc=0, **env):
+    return invoca(m, "--conf", CONF, "--sql", SQL, *args, rc=rc, **env)
+
+
+def invoca(m, *args, rc=0, **env):
     assert GUION.is_file()
-    r = subprocess.run([GUION, "--cluster", "17/prueba", "--puerto", "55432",
-                        "--conf", CONF, "--sql", SQL, *args],
+    r = subprocess.run([GUION, "--cluster", "17/prueba", "--puerto", "55432", *args],
                        env=m.env | env, capture_output=True, text=True, timeout=12)
     assert r.returncode == rc, (r.stdout, r.stderr, m.traza.read_text())
     m.llamadas = m.traza.read_text().splitlines()
     return r.stdout + r.stderr
+
+
+@pytest.fixture
+def retirada(banco):
+    destino = banco.conf / CONF.name
+    destino.write_bytes(CONF.read_bytes())
+    destino.chmod(0o640)
+    banco.env["RETIRADA"] = "1"
+    return banco
+
+
+def test_revierte_feliz(retirada):
+    m = retirada
+    antes = foto(m.conf)
+    texto = invoca(m, "--quita", CONF.name)
+    orden = ["valida", "parser", "inventario", *PARA, f"restart {PG}", "listo", *ARRANCA]
+    assert m.llamadas[:len(orden)] == orden
+    # Las sondas de mide.sh corren en paralelo una vez arrancadas las unidades.
+    sondas = m.llamadas[len(orden):]
+    assert sorted(x.split()[-1] for x in sondas if x.startswith("mide ")) == sorted(m.env["ACTIVAS"].split())
+    assert len(sondas) == len(m.env["ACTIVAS"].split()) + 4
+    assert Path(m.env["FOTOS"]).read_text().splitlines() == ["sin"]
+    assert foto(next(m.conf.parent.glob("conf.d.antes-*")) / "conf.d") == antes
+    del antes[Path(CONF.name)]
+    assert foto(m.conf) == antes
+    assert texto.count("Aviso data_gap") == 2
+    for colector in ("libro", "ws"):
+        assert f"data_gap coinalyze-{colector}.service [" in texto
+
+
+@pytest.mark.parametrize("fallo", ["reinicio", "espera", "config", "valor"])
+def test_revierte_restaura(retirada, fallo):
+    m = retirada
+    antes = foto(m.conf)
+    invoca(m, "--quita", CONF.name, "--tope", "1", FALLO=fallo, rc=1)
+    assert foto(m.conf) == antes
+    cambios = [x for x in m.llamadas if x.startswith(("start ", "stop ", "restart ", "listo", "mide "))]
+    if fallo in ("reinicio", "espera"):
+        assert cambios == [*PARA, f"restart {PG}", f"restart {PG}", "listo", *ARRANCA]
+        assert Path(m.env["FOTOS"]).read_text().splitlines() == ["sin", "con"]
+    else:
+        assert not cambios
+
+
+def test_revierte_rechazos(retirada):
+    m = retirada
+    (m.conf / "21-coinalyze-a..b.conf").touch()
+    (m.conf / "22-coinalyze-enlace.conf").symlink_to(CONF.name)
+    antes = foto(m.raiz)
+
+    def rechaza(motivo, nombre=CONF.name, *args, **env):
+        assert motivo in invoca(m, "--quita", nombre, *args, rc=2, **env)
+        assert foto(m.raiz) == antes and not m.llamadas
+
+    for nombre in ("./" + CONF.name, "21-coinalyze-a..b.conf", "local.conf"):
+        rechaza("nombre inválido", nombre)
+    for nombre in ("23-coinalyze-ausente.conf", "22-coinalyze-enlace.conf"):
+        rechaza("configuración ausente o inválida", nombre)
+    rechaza("incompatibles", CONF.name, "--conf", CONF)
+    rechaza("repetido", "local.conf", "--quita", CONF.name)
+    with m.cerrojo.open() as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        rechaza("despliegue")
+    rechaza("copia activa", BACKUP="activating")
+    rechaza("franja protegida", HORA="0915")
+    del m.env["COINOP_RAIZ"]
+    rechaza("se requiere root")
+
+
+def test_revierte_ensayo(retirada):
+    m = retirada
+    antes = foto(m.raiz)
+    texto = invoca(m, "--ensayo", "--quita", CONF.name)
+    assert foto(m.raiz) == antes and m.llamadas == ["valida", "parser", "inventario"]
+    for paso in (f"Quitar {m.conf / CONF.name}", *PARA, f"restart {PG}", *ARRANCA, "mide.sh"):
+        assert paso in texto
+
+
+@pytest.mark.parametrize("fallo", ["", "reinicio"])
+def test_revierte_conserva_tres_copias(banco, fallo):
+    m = banco
+    marca = m.conf / "local.conf"
+    for i in range(5):
+        marca.write_text(str(i))
+        Path(m.env["FOTOS"]).unlink(missing_ok=True)
+        ejecuta(m, FALLO=fallo, rc=1 if fallo else 0)
+    copias = list(m.conf.parent.glob("conf.d.antes-*"))
+    assert sorted((c / "conf.d" / marca.name).read_text() for c in copias) == ["2", "3", "4"]
 
 
 def test_feliz(banco):
@@ -192,7 +290,7 @@ def test_mide_agota_solo_el_horizonte_que_falta(banco, fallo):
     assert "1797145200" in banco.traza.read_text()
 
 
-@pytest.mark.parametrize("verbo", ["pg-ensayo", "pg-reinicia"])
+@pytest.mark.parametrize("verbo", ["pg-ensayo", "pg-reinicia", "pg-revierte"])
 def test_puerta(tmp_path, verbo):
     m = Maquina(tmp_path)
     guion = m.release.parents[1] / "tools/arranque" / GUION.name
@@ -205,8 +303,11 @@ def test_puerta(tmp_path, verbo):
         m.rechaza(verbo, extra)
     assert f"{CONF.name} difiere" in m.llama("estado")
     m.llama(verbo)
-    assert m.llamadas == [str(guion), *(["--ensayo"] if verbo == "pg-ensayo" else []),
-                          "--conf", str(fuente), "--sql", SQL]
+    if verbo == "pg-revierte":
+        assert m.llamadas == [str(guion), "--quita", CONF.name]
+    else:
+        assert m.llamadas == [str(guion), *(["--ensayo"] if verbo == "pg-ensayo" else []),
+                              "--conf", str(fuente), "--sql", SQL]
     m.llama("pg-conf-instala")
     assert not (m.conf / CONF.name).exists()
 
