@@ -43955,11 +43955,11 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:882",
-            "harness/checks/K108-orderflow.py:884",
-            "harness/checks/K108-orderflow.py:920",
-            "harness/checks/K108-orderflow.py:922",
-            "harness/checks/K108-orderflow.py:1258",
+            "harness/checks/K108-orderflow.py:886",
+            "harness/checks/K108-orderflow.py:888",
+            "harness/checks/K108-orderflow.py:924",
+            "harness/checks/K108-orderflow.py:926",
+            "harness/checks/K108-orderflow.py:1278",
             "harness/checks/K109-banco.py:83",
             "harness/checks/K109-banco.py:90",
             "harness/checks/K109-banco.py:187",
@@ -44718,7 +44718,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:985",
+            "harness/checks/K108-orderflow.py:989",
             "harness/checks/K112-banco.py:152",
             "harness/checks/K112-control.bash:176",
             "harness/checks/K112-control.bash:249",
@@ -44859,7 +44859,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:991",
+            "harness/checks/K108-orderflow.py:995",
             "harness/checks/K112-banco.py:153"
           ],
           "menciones": []
@@ -44999,8 +44999,8 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K108-orderflow.py:889",
-            "harness/checks/K108-orderflow.py:891",
+            "harness/checks/K108-orderflow.py:893",
+            "harness/checks/K108-orderflow.py:895",
             "harness/checks/K109-banco.py:84",
             "harness/checks/K112-banco.py:156"
           ],

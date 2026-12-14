@@ -71,6 +71,10 @@ class Canal(Exception):
     pass
 
 
+class NoMedido(Exception):
+    """El sujeto se leyo pero no se sabe juzgarlo (una forma que el check no lee): NO MEDIDO con el motivo, sin regla."""
+
+
 def iso(t: dt.datetime) -> str:
     return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -119,17 +123,24 @@ class Sujeto:
 
     def retencion(self) -> dict[str, int]:
         """Horas de retencion por tabla: el config.py del sujeto, pisado por su entorno (en produccion); la cinta, de
-        CINTA_VENCE en su orderflow.py (el entorno no lo pisa)."""
+        CINTA_VENCE en su orderflow.py (el entorno no lo pisa); con CINTA_VENCE en otra forma, NoMedido."""
         nombres = "|".join(sorted({v for v, _, _ in TABLAS.values()} - {"CINTA_VENCE"}
                                   | {"ORDERFLOW_TAPE_RETENTION_HOURS"}))
         if self.prod:
-            texto = self._corre(["sh", f"{self.b}/bin/prod", f"grep -hoE '({nombres})(: int = Field\\(default=|=)[0-9]+"
-                                 "|^CINTA_VENCE = timedelta\\(hours=[0-9]+' /opt/coinalyze/current/app/config.py "
-                                 "/opt/coinalyze/current/app/orderflow.py /etc/coinalyze/coinalyze.env"])
+            texto = self._corre(["sh", f"{self.b}/bin/prod", f"grep -hoE '({nombres})(: int = Field\\(default=|=)[0-9]+' "
+                                 "/opt/coinalyze/current/app/config.py /opt/coinalyze/current/app/orderflow.py "
+                                 "/etc/coinalyze/coinalyze.env; "
+                                 "grep -n '^CINTA_VENCE\\b' /opt/coinalyze/current/app/orderflow.py || [ $? -eq 1 ]"])
         else:
             texto = "\n".join((self.repo / f).read_text() for f in ("app/config.py", "app/orderflow.py"))
+            texto += "\n" + "\n".join(f"{i}:{x}" for i, x in enumerate(  # como el grep -n de 140
+                (self.repo / "app/orderflow.py").read_text().splitlines(), 1) if re.match(r"CINTA_VENCE\b", x))
         val = {n: int(x) for n, x in re.findall(rf"\b({nombres})(?:: int = Field\(default=|=)(\d+)", texto)}
-        vence = re.search(r"^CINTA_VENCE = timedelta\(hours=(\d+)", texto, re.M)
+        lineas = re.findall(r"^(\d+):(CINTA_VENCE\b.*)$", texto, re.M)
+        vence = re.fullmatch(r"CINTA_VENCE = timedelta\(hours=(\d+)\)\s*(#.*)?", lineas[0][1].strip()) if lineas else None
+        if lineas and (len(lineas) > 1 or not vence):
+            raise NoMedido(f"CINTA_VENCE con forma no leible en app/orderflow.py:{','.join(n for n, _ in lineas)}: "
+                           "la cinta no se juzga, tampoco con la retencion por horas")
         if vence:
             val["CINTA_VENCE"] = int(vence[1]) + 24
         elif "ORDERFLOW_TAPE_RETENTION_HOURS" in val:  # un release anterior a F2 PR 6
@@ -213,6 +224,9 @@ def juzga() -> int:
             raise Canal(f"la base devolvio {len(cuenta)} cuentas de {len(sentencias)} horas")
     except (Canal, ValueError, IndexError) as exc:
         print(f"NO MEDIDO (CANAL): K115 {exc}")
+        return 2
+    except NoMedido as exc:
+        print(f"NO MEDIDO: K115 {exc}")
         return 2
 
     rojos, info, sin_juzgar = [f"manifiesto ilegible: {x}" for x in malas], [], []

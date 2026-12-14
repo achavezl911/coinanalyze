@@ -57,6 +57,10 @@ class Canal(Exception):
     pass
 
 
+class NoMedido(Exception):
+    """El sujeto se leyo pero no se sabe juzgarlo (una forma que el check no lee): NO MEDIDO con el motivo, sin regla."""
+
+
 class NoLaSirve(Canal):
     """La ruta no existe en el sujeto (404): un sujeto anterior a la campana que la anadio. No es el canal caido."""
 
@@ -1032,6 +1036,8 @@ def juzga() -> int:
             brazo()
         except Canal as exc:
             nomed.append(f"({letra}) NO MEDIDO (CANAL): {exc}")
+        except NoMedido as exc:
+            nomed.append(f"({letra}) NO MEDIDO: {exc}")
         except (ArithmeticError, KeyError, ValueError, TypeError) as exc:  # OF-3: un recalculo que no sabe con un
             # dato roto no tumba a los demas brazos (el que lo ve, lo condena): se dice, y no se juzga ese brazo
             nomed.append(f"({letra}) NO MEDIDO: el recalculo de {brazo.__name__} no pudo con lo que hay "
@@ -1057,23 +1063,30 @@ def retencion() -> dict:
     """Las retenciones que el sujeto APLICA: su config.py (Field(default=...)), pisadas por su entorno. La cinta, desde
     F2 PR 6, no se retiene por horas: su regla lleva el CINTA_VENCE de app/orderflow.py del sujeto (cinta_vence_h) y
     ORDERFLOW_TAPE_RETENTION_HOURS, si sigue en el entorno, no cuenta. Un release anterior (sin CINTA_VENCE) se juzga
-    con su retencion por horas (cinta_h)."""
+    con su retencion por horas (cinta_h); uno con CINTA_VENCE en otra forma es NoMedido, nunca la regla vieja."""
     import re
 
     if SUJETO == "produccion":
         r = subprocess.run(["sh", f"{H}/bin/prod", "grep -hoE 'ORDERFLOW_[A-Z_]+(: int = Field\\(default=|=)[0-9]+"
-                            "|ORDERFLOW_TAPE_MANIFEST_PATH(: str = \"|=)[^\" ]+|^CINTA_VENCE = timedelta\\(hours=[0-9]+' "
+                            "|ORDERFLOW_TAPE_MANIFEST_PATH(: str = \"|=)[^\" ]+' "
                             "/opt/coinalyze/current/app/config.py /opt/coinalyze/current/app/orderflow.py "
-                            "/etc/coinalyze/coinalyze.env"],
+                            "/etc/coinalyze/coinalyze.env; "
+                            "grep -n '^CINTA_VENCE\\b' /opt/coinalyze/current/app/orderflow.py"],
                            capture_output=True, text=True, timeout=60, env={**os.environ, "TODO": "1"})
         texto_cfg, origen = r.stdout, "leida de 140 (config.py y orderflow.py del release y coinalyze.env)"
     else:
         texto_cfg = "\n".join((Path(REPO) / f).read_text() for f in ("app/config.py", "app/orderflow.py"))
+        texto_cfg += "\n" + "\n".join(f"{i}:{x}" for i, x in enumerate(  # como el grep -n de 140
+            (Path(REPO) / "app/orderflow.py").read_text().splitlines(), 1) if re.match(r"CINTA_VENCE\b", x))
         origen = "leida del config.py y el orderflow.py del arbol"
     val = {}
     for nombre, n in re.findall(r"(ORDERFLOW_[A-Z_]+)(?:: int = Field\(default=|=)([0-9]+)", texto_cfg):
         val[nombre] = int(n)  # el entorno va despues en el grep: pisa al defecto
-    vence = re.search(r"^CINTA_VENCE = timedelta\(hours=([0-9]+)", texto_cfg, re.M)
+    lineas = re.findall(r"^([0-9]+):(CINTA_VENCE\b.*)$", texto_cfg, re.M)
+    vence = re.fullmatch(r"CINTA_VENCE = timedelta\(hours=([0-9]+)\)\s*(#.*)?", lineas[0][1].strip()) if lineas else None
+    if lineas and (len(lineas) > 1 or not vence):
+        raise NoMedido(f"CINTA_VENCE con forma no leible en app/orderflow.py:{','.join(n for n, _ in lineas)} "
+                       f"({origen}): la cinta no se juzga, tampoco con la retencion por horas")
     manifiesto = re.findall(r'ORDERFLOW_TAPE_MANIFEST_PATH(?:: str = "|=)"?([^"\s]+)', texto_cfg)
     try:
         return {"cinta_vence_h": int(vence[1]) if vence else None,
@@ -1126,7 +1139,9 @@ def juzga_retencion(db: str, ahora: datetime) -> tuple[list[str], str]:
 
 def manifiesto_cinta(ruta: str) -> dict[str, str]:
     """hora -> escrito de las lineas de orderflow_cinta del MANIFIESTO del archivo. Sin fichero, vacio: como para la poda,
-    nada archivado. En produccion, entre marcas: bin/prod da rc 0 tambien con el ssh caido."""
+    nada archivado. En produccion, entre marcas: bin/prod da rc 0 tambien con el ssh caido. Una linea de la cinta con
+    menos de sus 6 columnas es NoMedido (fichero:linea)."""
+    f = ruta
     if SUJETO == "produccion":
         r = subprocess.run(["sh", f"{H}/bin/prod", f"if [ -r {ruta} ]; then echo MANIFIESTO; cat {ruta}; "
                             "echo FIN-MANIFIESTO; else echo SIN-MANIFIESTO; fi"],
@@ -1142,15 +1157,18 @@ def manifiesto_cinta(ruta: str) -> dict[str, str]:
         if not f or not Path(f).is_file():
             return {}
         lineas = Path(f).read_text(errors="replace").splitlines()
-    return {c[1]: c[5] if len(c) > 5 else "" for c in (x.split("\t") for x in lineas)
-            if len(c) > 1 and c[0] == "orderflow_cinta"}
+    cinta = [(i, c) for i, c in enumerate((x.split("\t") for x in lineas), 1) if c[0] == "orderflow_cinta"]
+    cortas = [f"{f}:{i} ({len(c)} columnas)" for i, c in cinta if len(c) < 6]
+    if cortas:
+        raise NoMedido(f"el manifiesto tiene lineas de orderflow_cinta con menos de 6 columnas: {', '.join(cortas[:3])}")
+    return {c[1]: c[5] for _, c in cinta}
 
 
 def juzga_cinta(db: str, ahora: datetime, ret: dict) -> tuple[list[str], str]:
     """(e) la regla de la cinta de app/orderflow.py (_poda_cinta): hoy y ayer (UTC) se guardan; una hija anterior solo si
     el manifiesto no lista sus 24 horas y su dia acabo hace CINTA_VENCE o menos (sin_archivar). Mas vieja, o archivada y
-    todavia ahi tras la pasada siguiente (GRACIA desde la ultima linea de su dia), es ROJO. Lee las hijas por su nombre,
-    como la poda."""
+    todavia ahi tras la pasada siguiente (GRACIA desde lo ultimo de: la ultima linea de su dia o las 00:00Z en que pasa a
+    ser anteayer), es ROJO. Lee las hijas por su nombre, como la poda."""
     ayer = ahora.astimezone(UTC).date() - timedelta(days=1)
     vence = timedelta(hours=ret["cinta_vence_h"])
     viejas = [d for d in (datetime.strptime(f[0], "%Y%m%d").date() for f in sql(db, """
@@ -1167,9 +1185,11 @@ def juzga_cinta(db: str, ahora: datetime, ret: dict) -> tuple[list[str], str]:
                          f"la tira a las {ret['cinta_vence_h']} h ({sum(x is None for x in lineas)} horas sin archivar)")
         elif None not in lineas:
             archivada = max(datetime.strptime(x, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC) for x in lineas)
-            if ahora - archivada > GRACIA:
+            anteayer = fin + timedelta(days=1)  # desde aqui la poda la puede tirar: lo que pase DESPUES da la gracia
+            if ahora - max(archivada, anteayer) > GRACIA:
                 rojos.append(f"(e) orderflow_cinta_p{d:%Y%m%d} sigue: el manifiesto lista sus 24 horas desde "
-                             f"{_iso(archivada)} y la pasada siguiente la tenia que tirar (+ {GRACIA})")
+                             f"{_iso(archivada)}, es anteayer desde {_iso(anteayer)} y la pasada siguiente a lo "
+                             f"ultimo la tenia que tirar (+ {GRACIA})")
         else:
             sin.append(f"{d:%Y%m%d}:{lineas.count(None)}h")
     return rojos, (f"cinta hoy y ayer y antes hasta archivarse o {ret['cinta_vence_h']} h tras su dia ({len(viejas)} "

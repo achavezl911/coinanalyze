@@ -8,6 +8,12 @@ el parametro sale de UN sitio de app/ (CINTA_VENCE, app/orderflow.py) y el entor
       archivada que sigue tras la pasada siguiente; y lo mismo leyendo un release con la variable a 48 en su entorno
       (un bin/prod de mentira que sirve este arbol, un coinalyze.env plantado y el manifiesto);
   (c) REGLA_APERTURA y el por_que de /zona: sin «48 h» y con el numero de CINTA_VENCE.
+R2 (auditoria del 12-14):
+  D1 la gracia de una hija archivada corre desde lo ULTIMO: su archivo o las 00:00Z en que pasa a ser anteayer (la poda
+     pasa una vez por hora: entre 00:00Z y su primera pasada no hay ROJO);
+  C2 un release con CINTA_VENCE en otra forma es NO MEDIDO con la linea, en K108 y K115, y nunca la regla por horas
+     (que solo vale para un release SIN CINTA_VENCE);
+  C3 una linea de la cinta del manifiesto con menos de 6 columnas es NO MEDIDO con fichero:linea, no ValueError.
 """
 
 from __future__ import annotations
@@ -134,16 +140,16 @@ def _carga(nombre: str, fichero: str, monkeypatch, **env: str):
     return m
 
 
-def _prod_de_mentira(tmp: Path, manifiesto: Path) -> Path:
-    """Un arnes cuyo bin/prod sirve ESTE arbol como release de 140, un coinalyze.env con la variable vieja a 48 y el
-    manifiesto plantado: lo que hoy leeria K108/K115 de un 140 desplegado con su entorno de antes."""
+def _prod_de_mentira(tmp: Path, manifiesto: Path, release: Path = ROOT, env48: bool = True) -> Path:
+    """Un arnes cuyo bin/prod sirve ESTE arbol (o `release`) como release de 140, un coinalyze.env con la variable vieja
+    a 48 (o sin ella) y el manifiesto plantado: lo que hoy leeria K108/K115 de un 140 desplegado con su entorno de antes."""
     env = tmp / "coinalyze.env"
     tmp.mkdir(exist_ok=True)
-    env.write_text("ORDERFLOW_TAPE_RETENTION_HOURS=48\nORDERFLOW_CELL_RETENTION_DAYS=30\n", encoding="utf-8")
+    env.write_text("ORDERFLOW_TAPE_RETENTION_HOURS=48\n" * env48 + "ORDERFLOW_CELL_RETENTION_DAYS=30\n", encoding="utf-8")
     (tmp / "bin").mkdir()
     prod = tmp / "bin" / "prod"
     prod.write_text("#!/bin/sh\n"
-                    f"c=$(printf '%s' \"$1\" | sed -e 's#/opt/coinalyze/current#{ROOT}#g' "
+                    f"c=$(printf '%s' \"$1\" | sed -e 's#/opt/coinalyze/current#{release}#g' "
                     f"-e 's#/etc/coinalyze/coinalyze.env#{env}#g' "
                     f"-e 's#/var/lib/coinalyze/archivo/MANIFIESTO.tsv#{manifiesto}#g')\n"
                     'exec sh -c "$c"\n', encoding="utf-8")
@@ -162,7 +168,8 @@ async def _k108_estado(c, tmp: Path, *, cuatro_dias: bool = False, archivada: da
     return _manifiesto(tmp / "MANIFIESTO.tsv", {hoy - timedelta(days=2): archivada} if archivada else {})
 
 
-def _k108_juzga(monkeypatch, tmp: Path, dsn: str, manifiesto: Path, *, prod: bool) -> tuple[list[str], str]:
+def _k108_juzga(monkeypatch, tmp: Path, dsn: str, manifiesto: Path, *, prod: bool,
+                ahora: datetime = AHORA) -> tuple[list[str], str]:
     if prod:
         k = _carga("k108", "K108-orderflow.py", monkeypatch, K108_SUJETO="produccion",
                    K108_HARNESS=str(_prod_de_mentira(tmp / "h", manifiesto)), ORDERFLOW_TAPE_RETENTION_HOURS="48")
@@ -172,7 +179,7 @@ def _k108_juzga(monkeypatch, tmp: Path, dsn: str, manifiesto: Path, *, prod: boo
     ret = k.retencion()  # con el arbol de PR 6 v2 esto era Canal: «no se pudo leer la retencion ...» -> NO MEDIDO
     assert ret["cinta_h"] is None, f"la cinta sigue juzgandose por horas: {ret}"
     assert ret["cinta_vence_h"] == of.CINTA_VENCE // timedelta(hours=1)
-    return k.juzga_retencion(dsn, AHORA)
+    return k.juzga_retencion(dsn, ahora)
 
 
 @pytest.mark.parametrize("prod", [False, True], ids=["arbol", "release_con_env_48"])
@@ -198,8 +205,9 @@ async def test_b_k108_rojo_con_una_archivada_que_sigue_tras_la_pasada(base, tmp_
     c, dsn = base
     m = await _k108_estado(c, tmp_path, archivada=datetime(2026, 12, 13, 1, 13, tzinfo=UTC))
     rojos, _ = _k108_juzga(monkeypatch, tmp_path, dsn, m, prod=prod)
-    assert rojos == ["(e) orderflow_cinta_p20261212 sigue: el manifiesto lista sus 24 horas desde 2026-12-13T01:13:00Z "
-                     "y la pasada siguiente la tenia que tirar (+ 2:00:00)"], rojos
+    assert rojos == ["(e) orderflow_cinta_p20261212 sigue: el manifiesto lista sus 24 horas desde 2026-12-13T01:13:00Z, "
+                     "es anteayer desde 2026-12-14T00:00:00Z y la pasada siguiente a lo ultimo la tenia que tirar "
+                     "(+ 2:00:00)"], rojos
 
 
 async def test_b_k108_archivada_hace_30_min_aun_espera_a_la_pasada(base, tmp_path, monkeypatch) -> None:
@@ -207,6 +215,105 @@ async def test_b_k108_archivada_hace_30_min_aun_espera_a_la_pasada(base, tmp_pat
     m = await _k108_estado(c, tmp_path, archivada=AHORA - timedelta(minutes=30))
     rojos, info = _k108_juzga(monkeypatch, tmp_path, dsn, m, prod=False)
     assert rojos == [] and "1 hijas anteriores; sin_archivar: -" in info, (rojos, info)
+
+
+# R2 D1: la hija del 12-12 pasa a ser anteayer el 12-14 00:00Z; en 140 su hora 23 se archiva a las 00:13Z y la poda
+# pasa una vez por hora. La gracia corre desde lo ultimo: el archivo o el paso a anteayer. Las de 00:13 son las de 140
+# (R1 daba ROJO a las 00:05 y 00:45: 23 h desde el archivo); las de 23:13, las del encargo.
+@pytest.mark.parametrize(("archivada", "reloj", "rojo"), [
+    (datetime(2026, 12, 13, 0, 13, tzinfo=UTC), datetime(2026, 12, 14, 0, 5, tzinfo=UTC), False),
+    (datetime(2026, 12, 13, 0, 13, tzinfo=UTC), datetime(2026, 12, 14, 0, 45, tzinfo=UTC), False),
+    (datetime(2026, 12, 13, 0, 13, tzinfo=UTC), datetime(2026, 12, 14, 2, 30, tzinfo=UTC), True),
+    (datetime(2026, 12, 13, 23, 13, tzinfo=UTC), datetime(2026, 12, 14, 0, 5, tzinfo=UTC), False),
+    (datetime(2026, 12, 13, 23, 13, tzinfo=UTC), datetime(2026, 12, 14, 0, 45, tzinfo=UTC), False),
+    (datetime(2026, 12, 13, 23, 13, tzinfo=UTC), datetime(2026, 12, 14, 2, 30, tzinfo=UTC), True),
+    (datetime(2026, 12, 14, 1, 30, tzinfo=UTC), datetime(2026, 12, 14, 3, 0, tzinfo=UTC), False),
+    (datetime(2026, 12, 14, 1, 30, tzinfo=UTC), datetime(2026, 12, 14, 3, 45, tzinfo=UTC), True),
+], ids=["140-0005", "140-0045", "140-0230", "antes-0005", "antes-0045", "antes-0230", "tarde-0300", "tarde-0345"])
+async def test_d1_k108_la_gracia_corre_desde_que_es_anteayer(base, tmp_path, monkeypatch, archivada, reloj, rojo) -> None:
+    c, dsn = base
+    m = await _k108_estado(c, tmp_path, archivada=archivada)
+    rojos, info = _k108_juzga(monkeypatch, tmp_path, dsn, m, prod=False, ahora=reloj)
+    if rojo:
+        assert rojos == [f"(e) orderflow_cinta_p20261212 sigue: el manifiesto lista sus 24 horas desde "
+                         f"{archivada:%Y-%m-%dT%H:%M:%SZ}, es anteayer desde 2026-12-14T00:00:00Z y la pasada siguiente "
+                         "a lo ultimo la tenia que tirar (+ 2:00:00)"], rojos
+    else:
+        assert rojos == [] and "1 hijas anteriores; sin_archivar: -" in info, (rojos, info)
+
+
+# R2 C2: CINTA_VENCE en otra forma -> NO MEDIDO con su linea; la regla por horas solo para un release sin CINTA_VENCE.
+FORMAS = {"days": "CINTA_VENCE = timedelta(days=3)", "anotada": "CINTA_VENCE: timedelta = timedelta(hours=72)"}
+
+
+def _release(tmp: Path, linea: str | None) -> tuple[Path, int]:
+    """Un release plantado: este config.py y este orderflow.py con la linea de CINTA_VENCE cambiada (None: quitada)."""
+    lineas = (ROOT / "app/orderflow.py").read_text(encoding="utf-8").split("\n")
+    n = next(i for i, x in enumerate(lineas, 1) if x.startswith("CINTA_VENCE = timedelta(hours="))
+    if linea is None:
+        del lineas[n - 1]
+    else:
+        lineas[n - 1] = linea
+    (tmp / "app").mkdir(parents=True)
+    (tmp / "app/config.py").write_text((ROOT / "app/config.py").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp / "app/orderflow.py").write_text("\n".join(lineas), encoding="utf-8")
+    return tmp, n
+
+
+@pytest.mark.parametrize("env48", [False, True], ids=["sin_env", "env_48"])
+@pytest.mark.parametrize("forma", sorted(FORMAS))
+def test_c2_k108_cinta_vence_no_leible_es_no_medido(tmp_path, monkeypatch, forma, env48) -> None:
+    rel, n = _release(tmp_path / "rel", FORMAS[forma])
+    motivo = rf"^CINTA_VENCE con forma no leible en app/orderflow\.py:{n} "
+    prod = _carga("k108", "K108-orderflow.py", monkeypatch, K108_SUJETO="produccion", K108_HARNESS=str(
+        _prod_de_mentira(tmp_path / "h", tmp_path / "M.tsv", release=rel, env48=env48)))
+    local = _carga("k108", "K108-orderflow.py", monkeypatch, K108_SUJETO="local", K108_REPO=str(rel),
+                   **({"ORDERFLOW_TAPE_RETENTION_HOURS": "48"} if env48 else {}))
+    for k in (prod, local):
+        with pytest.raises(Exception, match=motivo) as exc:  # R1: la regla vieja (cinta_h 48) o Canal
+            k.retencion()
+        assert type(exc.value).__name__ == "NoMedido", exc.value
+
+
+@pytest.mark.parametrize("env48", [False, True], ids=["sin_env", "env_48"])
+@pytest.mark.parametrize("forma", sorted(FORMAS))
+def test_c2_k115_cinta_vence_no_leible_es_no_medido(tmp_path, monkeypatch, capsys, forma, env48) -> None:
+    rel, n = _release(tmp_path / "rel", FORMAS[forma])
+    man = _manifiesto(tmp_path / "M.tsv", {})
+    motivo = f"NO MEDIDO: K115 CINTA_VENCE con forma no leible en app/orderflow.py:{n}: "
+    k = _carga("k115", "K115-archivo.py", monkeypatch, K115_SUJETO="produccion", K115_HARNESS=str(
+        _prod_de_mentira(tmp_path / "h", man, release=rel, env48=env48)))
+    assert k.juzga() == 2
+    assert capsys.readouterr().out.startswith(motivo)
+    k = _carga("k115", "K115-archivo.py", monkeypatch, K115_SUJETO="local", K115_REPO=str(rel),
+               K115_MANIFIESTO=str(man), **({"ORDERFLOW_TAPE_RETENTION_HOURS": "48"} if env48 else {}))
+    assert k.juzga() == 2
+    assert capsys.readouterr().out.startswith(motivo)
+
+
+def test_c2_release_sin_cinta_vence_con_env_48_sigue_la_regla_vieja(tmp_path, monkeypatch) -> None:
+    rel, _ = _release(tmp_path / "rel", None)
+    h = _prod_de_mentira(tmp_path / "h", tmp_path / "M.tsv", release=rel)
+    k = _carga("k108", "K108-orderflow.py", monkeypatch, K108_SUJETO="produccion", K108_HARNESS=str(h))
+    ret = k.retencion()
+    assert ret["cinta_vence_h"] is None and ret["cinta_h"] == 48, ret
+    k = _carga("k115", "K115-archivo.py", monkeypatch, K115_SUJETO="produccion", K115_HARNESS=str(h))
+    assert k.Sujeto().retencion()["orderflow_cinta"] == 48
+
+
+# R2 C3: una linea de la cinta del manifiesto con 5 columnas -> NO MEDIDO con fichero:linea (antes, ValueError).
+@pytest.mark.parametrize("prod", [False, True], ids=["arbol", "release_con_env_48"])
+async def test_c3_k108_linea_de_5_columnas_es_no_medido(base, tmp_path, monkeypatch, prod) -> None:
+    c, dsn = base
+    m = await _k108_estado(c, tmp_path, archivada=datetime(2026, 12, 13, 1, 13, tzinfo=UTC))
+    texto = m.read_text(encoding="utf-8")
+    m.write_text(texto.replace("orderflow_cinta\t2026-12-12T05:00:00Z\t1\t1\t", "orderflow_cinta\t2026-12-12T05:00:00Z\t1\t"),
+                 encoding="utf-8")
+    n = next(i for i, x in enumerate(texto.split("\n"), 1) if x.startswith("orderflow_cinta\t2026-12-12T05:"))
+    fichero = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv" if prod else str(m)
+    with pytest.raises(Exception, match=re.escape(f"{fichero}:{n} (5 columnas)")) as exc:
+        _k108_juzga(monkeypatch, tmp_path, dsn, m, prod=prod)
+    assert type(exc.value).__name__ == "NoMedido", exc.value  # la clase del modulo recien cargado
 
 
 # --- K104 -----------------------------------------------------------------------------------------------------------
