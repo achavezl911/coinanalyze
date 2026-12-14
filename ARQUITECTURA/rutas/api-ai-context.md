@@ -88,11 +88,11 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
-- `daily_verdict_outcome` — `sql/schema.sql:2386`, 10 columnas
+- `daily_verdict_outcome` — `sql/schema.sql:2391`, 10 columnas
   - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:527`
 - `daily_verdict_snapshot` — `sql/schema.sql:1190`, 26 columnas
   - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:438`
-- `data_gap` — `sql/schema.sql:1496`, 22 columnas
+- `data_gap` — `sql/schema.sql:1501`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
   - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
@@ -108,7 +108,7 @@ LEE:
   - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
   - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:760`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:764`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `external_macro_observation` — `sql/schema.sql:1320`, 5 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:601`
@@ -131,10 +131,10 @@ LEE:
 - `macro_event` — `sql/schema.sql:1331`, 6 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:612`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:625`
-- `market_feed_health` — `sql/schema.sql:1402`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
+- `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -153,10 +153,10 @@ LEE:
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
 - `predicted_funding_rate` — `sql/schema.sql:261`, 7 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:674`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
@@ -221,14 +221,14 @@ Llamadas directas del handler:
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:284`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:265`
 - `app.ai_context.verdict_history` — `app/ai_context.py:487`
-- `app.config.get_settings` — `app/config.py:325`
+- `app.config.get_settings` — `app/config.py:324`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:78`
 - `app.data_gaps.align_down` — `app/data_gaps.py:247`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
-- `app.db.required_heartbeat_failures` — `app/db.py:128`
+- `app.db.required_heartbeat_failures` — `app/db.py:135`
 - `app.external_macro._direction` — `app/external_macro.py:204`
 - `app.external_macro._metric` — `app/external_macro.py:219`
 - `app.external_macro._pct_change` — `app/external_macro.py:198`

@@ -129,6 +129,16 @@ distinguir un periodo vacio de uno no medido:
 - `spot_trades_agg`
 - `spot_trades_realtime`
 
+### Columnas que NO estan en su `CREATE TABLE`
+
+**1 columnas en 1 tablas** se añaden con
+`ALTER TABLE ... ADD COLUMN`. Un instrumento que lea solo los `CREATE` no las ve — y
+**este generador no las veia hasta F4**: `daily_session_agg` figuraba con 14 columnas
+y tiene 37, y entre las que faltaban estaba **`covered_seconds`**, que es justamente
+la columna con la que el sistema declara si un minuto se midio entero.
+
+- `pipeline_heartbeat` — 1: `release`
+
 ## LA CADENCIA · cada cuanto escribe quien escribe
 
 **Ninguna tabla de SERIE guarda su cadencia esperada.** Pero *"hay que salir de la
@@ -179,7 +189,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3674`, 3 columnas.
+`sql/schema.sql:3679`, 3 columnas.
 
 La escriben:
 
@@ -226,7 +236,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2386`, 10 columnas.
+`sql/schema.sql:2391`, 10 columnas.
 
 La escriben:
 
@@ -254,7 +264,7 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1496`, 22 columnas.
+`sql/schema.sql:1501`, 22 columnas.
 
 La escriben:
 
@@ -273,7 +283,7 @@ La escriben:
 - `app.derivados.declara_parada_anterior` — **UPDATE** en `app/derivados.py:312`
 - `app.derivados.escribe` — **UPDATE** en `app/derivados.py:312`
 - `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:802`
-- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:760`
+- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:764`
 - `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:516`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
@@ -302,7 +312,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3307`, 10 columnas.
+`sql/schema.sql:3312`, 10 columnas.
 
 La escriben:
 
@@ -314,7 +324,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2780`, 8 columnas.
+`sql/schema.sql:2785`, 8 columnas.
 
 La escriben:
 
@@ -327,7 +337,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2743`, 26 columnas.
+`sql/schema.sql:2748`, 26 columnas.
 
 La escriben:
 
@@ -340,7 +350,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2733`, 6 columnas.
+`sql/schema.sql:2738`, 6 columnas.
 
 La escriben:
 
@@ -353,7 +363,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:2912`, 12 columnas.
+`sql/schema.sql:2917`, 12 columnas.
 
 La escriben:
 
@@ -520,13 +530,13 @@ La escriben:
 
 ### market_feed_health
 
-`sql/schema.sql:1402`, 7 columnas.
+`sql/schema.sql:1407`, 7 columnas.
 
 La escriben:
 
-- `app.db.mark_feed_connected` — **INSERT** en `app/db.py:598`
-- `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:627`
-- `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:724`
+- `app.db.mark_feed_connected` — **INSERT** en `app/db.py:613`
+- `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:642`
+- `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:739`
 - `app.scalp_collector._restore_liquidation_heartbeat` — **UPDATE** en `app/scalp_collector.py:727`
 
 **Si cambia el contenido o el esquema de `market_feed_health`, estas 11 rutas lo notan:**
@@ -730,7 +740,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:2994`, 2 columnas.
+`sql/schema.sql:2999`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -741,13 +751,13 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 ### pipeline_heartbeat
 
-`sql/schema.sql:1370`, 4 columnas.
+`sql/schema.sql:1370`, 5 columnas.
 
 La escriben:
 
-- `app.db.heartbeat` — **INSERT** en `app/db.py:436`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:490`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:560`
+- `app.db.heartbeat` — **INSERT** en `app/db.py:443`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:499`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:572`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -847,7 +857,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2561`, 8 columnas.
+`sql/schema.sql:2566`, 8 columnas.
 
 La escriben:
 
@@ -938,26 +948,26 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_cobertura` — la escriben 2: `app/libro.py:1056`, `app/libro.py:820`
 - `libro_foto` — la escriben 1: `app/libro.py:816`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
-- `market_assets` — la escriben 1: `app/db.py:265`
-- `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:718`
+- `market_assets` — la escriben 1: `app/db.py:272`
+- `market_feed_health_shard` — la escriben 2: `app/db.py:705`, `app/scalp_collector.py:718`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`
-- `orderflow_celda` — la escriben 2: `app/orderflow.py:828`, `app/orderflow.py:831`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:128`, `app/orderflow.py:1318`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1002`, `app/orderflow.py:1276`, `app/orderflow.py:838`, `app/orderflow.py:906`
-- `orderflow_grande` — la escriben 1: `app/orderflow.py:1273`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1281`, `app/orderflow.py:135`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1341`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1285`, `app/orderflow.py:188`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1381`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1289`, `app/orderflow.py:257`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1495`, `app/orderflow.py:327`
-- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:331`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1563`, `app/orderflow.py:1566`
+- `orderflow_celda` — la escriben 2: `app/orderflow.py:832`, `app/orderflow.py:835`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1324`, `app/orderflow.py:133`
+- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1006`, `app/orderflow.py:1282`, `app/orderflow.py:842`, `app/orderflow.py:910`
+- `orderflow_grande` — la escriben 1: `app/orderflow.py:1279`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1287`, `app/orderflow.py:140`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1347`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1291`, `app/orderflow.py:192`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1387`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1295`, `app/orderflow.py:261`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1501`, `app/orderflow.py:331`
+- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:335`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1569`, `app/orderflow.py:1572`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
-- `service_ownership` — la escriben 1: `app/db.py:301`
+- `service_ownership` — la escriben 1: `app/db.py:308`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
-- `symbols` — la escriben 1: `app/db.py:270`
+- `symbols` — la escriben 1: `app/db.py:277`
 
