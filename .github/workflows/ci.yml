@@ -32,7 +32,8 @@ jobs:
       # main se salta TODO lo de abajo y lo dice en el resumen. FALLA HACIA CORRER: API que falla o
       # tarda, sin marca, arbol distinto, corrida no success o el guion que revienta dejan `omitir`
       # en no o vacio, y entonces corre todo como siempre. El criterio, en el guion y sus pruebas
-      # (tests/test_ci_arbol_probado.py), no aqui.
+      # (tests/test_ci_arbol_probado.py), no aqui. El guion no decide sobre si mismo: si el push toca
+      # la omision, el selector o la CI (o no se puede saber que toca), corre todo sin preguntarle.
       - name: Arbol ya probado en su PR (push a main)
         id: omision
         if: github.event_name == 'push'
@@ -41,10 +42,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          ANTES: ${{ github.event.before }}
         run: |
           set -u
           arbol=$(git rev-parse 'HEAD^{tree}')
           mkdir -p "$RUNNER_TEMP/omision" && printf '%s\n' "$arbol" > "$RUNNER_TEMP/omision/arbol.txt"
+          if ! git fetch --no-tags --depth=1 origin "$ANTES" || ! cambios=$(git diff --name-only "$ANTES" HEAD --); then
+            echo "::warning::no se sabe que toca el push: se corre todo"; echo "omitir=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if grep -qE '^(tools/ci_arbol_probado\.py|tools/ci/|scripts/cierre_imports\.py|\.github/)' <<< "$cambios"; then
+            echo "el push toca la omision o la CI: se corre todo"; echo "omitir=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           python3 -I tools/ci_arbol_probado.py --repo "$REPO" --arbol "$arbol"
 
       # La omision deja su propia marca para que K19 diga POR QUE este main salio verde sin pruebas
@@ -190,7 +198,7 @@ jobs:
         run: |
           . .venv/bin/activate
           read -r -a tests <<< "$TESTS"
-          pytest -q -n "$(nproc)" --dist worksteal "${tests[@]}"
+          pytest -q -n "$(nproc)" --dist worksteal -rs "${tests[@]}"  # -rs: cada SKIP con su motivo
 
       - name: Drop disposable test database
         if: always() && steps.testdb.outputs.db != ''
