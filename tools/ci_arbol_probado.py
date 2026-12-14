@@ -9,7 +9,8 @@ lo de abajo, se salta las pruebas.
 
 FALLA CERRADO. Este guion decide NO correr pruebas, asi que la unica salida que omite es la que
 llega al final de `decidir` con todas las comprobaciones hechas. Cualquier otra cosa -API que falla
-o tarda, JSON raro, sin marca, corrida no success, de otro flujo, de otro evento, de un fork- deja
+o tarda, JSON raro, sin marca, corrida no success, de otro flujo, de otro evento, de un fork, por el
+carril rapido- deja
 `omitir=no` y la CI corre todo como antes. Si el propio guion revienta, el paso no escribe nada y
 ci.yml lee `omitir` vacio: tambien corre todo.
 
@@ -33,6 +34,10 @@ FLUJO = ".github/workflows/ci.yml"
 PREFIJO = "arbol-"
 ARBOL_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 TIEMPO = 10  # s por peticion; el paso de ci.yml lleva ademas timeout-minutes
+# La corrida de PR tuvo que ir por la suite COMPLETA: «Arbol probado» solo corre con pruebas=si.
+# Por el carril rapido queda en skipped y main corre todo, aunque haya una marca.
+TRABAJO = "lint-and-test"
+PASOS_COMPLETA = ("Pytest", "Arbol probado (pull_request)")
 
 Pedir = Callable[[str], Any]
 
@@ -67,6 +72,21 @@ def _corrida_valida(run: Any, repo: str) -> str | None:
     return None
 
 
+def _suite_completa(trabajos: Any) -> str | None:
+    """None si el ultimo intento de la corrida paso los pasos que solo da el carril completo."""
+    lista = trabajos.get("jobs") if isinstance(trabajos, dict) else None
+    if not isinstance(lista, list):
+        return "la API no devolvio los trabajos"
+    pasos = {}
+    for t in lista:
+        if isinstance(t, dict) and t.get("name") == TRABAJO:
+            pasos.update((p.get("name"), p.get("conclusion")) for p in t.get("steps") or [] if isinstance(p, dict))
+    for nombre in PASOS_COMPLETA:
+        if pasos.get(nombre) != "success":
+            return f"paso {nombre!r} en {pasos.get(nombre)}: no corrio la suite completa"
+    return None
+
+
 def decidir(repo: str, arbol: str, pedir: Pedir) -> tuple[bool, str, int | None]:
     """(omitir, motivo, run_id). Solo devuelve omitir=True la ultima linea."""
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo or ""):
@@ -87,7 +107,8 @@ def decidir(repo: str, arbol: str, pedir: Pedir) -> tuple[bool, str, int | None]
             rid = (a.get("workflow_run") or {}).get("id")
             if not isinstance(rid, int) or isinstance(rid, bool):
                 continue
-            motivo = _corrida_valida(pedir(f"/repos/{repo}/actions/runs/{rid}"), repo)
+            motivo = _corrida_valida(pedir(f"/repos/{repo}/actions/runs/{rid}"), repo) or _suite_completa(
+                pedir(f"/repos/{repo}/actions/runs/{rid}/jobs?filter=latest&per_page=100"))
             if motivo is None:
                 return True, f"arbol {arbol} ya probado en el run {rid}", rid
             rechazos.append(f"run {rid}: {motivo}")

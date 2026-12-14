@@ -45,8 +45,20 @@ def corrida(**cambios):
     return run
 
 
-def red(artefactos, run=None, falla=None):
-    """Doble de la API: artefactos con su nombre tal cual, y la corrida RID."""
+def trabajos(**conclusiones):
+    """Ultimo intento de la corrida: por defecto, el carril completo con todo en success."""
+    pasos = {"Scope of the change (docs-only PR skips tests)": "success", "Pytest": "success",
+             "Arbol probado (pull_request)": "success", "Marca del arbol probado (pull_request)": "success"}
+    pasos.update(conclusiones)
+    return {"jobs": [{"name": "lint-and-test", "steps": [{"name": n, "conclusion": c} for n, c in pasos.items()]}]}
+
+
+# El carril rapido: Pytest corre con la seleccion, pero la marca y «Arbol probado» quedan en skipped.
+RAPIDO = trabajos(**{"Arbol probado (pull_request)": "skipped", "Marca del arbol probado (pull_request)": "skipped"})
+
+
+def red(artefactos, run=None, falla=None, jobs=None):
+    """Doble de la API: artefactos con su nombre tal cual, la corrida RID y sus trabajos."""
 
     def pedir(ruta):
         if falla is not None:
@@ -55,6 +67,9 @@ def red(artefactos, run=None, falla=None):
             return {"artifacts": [{"name": n, "workflow_run": {"id": RID}} for n in artefactos]}
         if ruta.endswith(f"/actions/runs/{RID}"):
             return run if run is not None else corrida()
+        if f"/actions/runs/{RID}/jobs?" in ruta:
+            assert "filter=latest" in ruta
+            return jobs if jobs is not None else trabajos()
         raise AssertionError(f"ruta inesperada {ruta}")
 
     return pedir
@@ -111,6 +126,11 @@ CASOS = [
     # Solo docs: ci.yml NO sube la marca (test_la_marca_solo_tras_las_pruebas); su corrida acaba
     # en success pero, sin artefacto, la API no devuelve nada que casar.
     ("arbol_de_solo_docs_sin_marca", ARBOL, red([]), False),
+    # C3: la marca y el success no bastan; la corrida de PR tuvo que correr la suite completa.
+    ("corrida_por_el_carril_rapido", ARBOL, red([f"arbol-{ARBOL}"], jobs=RAPIDO), False),
+    ("corrida_sin_pytest", ARBOL, red([f"arbol-{ARBOL}"], jobs=trabajos(Pytest="skipped")), False),
+    ("trabajos_de_otro_job", ARBOL, red([f"arbol-{ARBOL}"], jobs={"jobs": [{"name": "otro", "steps": []}]}), False),
+    ("trabajos_raros", ARBOL, red([f"arbol-{ARBOL}"], jobs=["no"]), False),
 ]
 
 
@@ -200,6 +220,9 @@ def test_la_marca_solo_tras_las_pruebas():
     )
     for n in nombres[arbolpr:]:
         assert not re.search(r"always\(\)|failure\(\)|cancelled\(\)", cond[n]), n
+    # Los pasos con que el guion reconoce la suite completa existen con ese nombre, en ese job.
+    assert set(cap.PASOS_COMPLETA) <= set(nombres)
+    assert f"\n  {cap.TRABAJO}:\n" in CI.read_text(encoding="utf-8")
 
 
 def test_la_omision_salta_todo_lo_que_prueba():

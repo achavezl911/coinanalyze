@@ -266,12 +266,68 @@ def test_programa_recorre_arbol(repo, barrido):
     assert censo[1:] == ["tests/test_lanza.py por scripts/lee.py:3"]
 
 
+LEE_DOC = {"scripts/guion.py": "from app import lector", "app/lector.py": 'open("docs/x.md")', "docs/x.md": "antes",
+           "scripts/dos.py": 'open("docs/x.md")', "scripts/uno.py": "pass", "tools/carga.py": "import app.lector"}
+ANCLA = "import importlib.util, subprocess\nfrom importlib.machinery import SourceFileLoader\nfrom pathlib import Path\n" \
+        "RAIZ = Path(__file__).resolve().parents[1]\n"
+
+
+@pytest.mark.parametrize(("prueba", "cambio"), [
+    # B5: prueba -> guion -> modulo que lee docs/x.md; B6: el modulo lo importa la prueba
+    ('import subprocess\nsubprocess.run(["python3", "scripts/guion.py"])', "docs/x.md"),
+    ("import app.lector", "docs/x.md"),
+    # B7: el defecto dice uno.py, la llamada de la prueba lanza dos.py
+    ("from lanza import lanza\nlanza('scripts/dos.py')", "docs/x.md"),
+    # B8: el lanzador por alias
+    ('import subprocess\ncorre = subprocess.run\ncorre(["python3", "scripts/dos.py"])', "docs/x.md"),
+    # B9: lo que importa el modulo cargado por ruta
+    (ANCLA + 'importlib.util.spec_from_file_location("carga", RAIZ / "tools" / "carga.py")', "app/lector.py"),
+    (ANCLA + 'SourceFileLoader("carga", str(RAIZ / "tools/carga.py")).load_module()', "app/lector.py"),
+])
+def test_mutaciones_b5_a_b9(repo, prueba, cambio):
+    commit(repo, {**LEE_DOC, "tests/test_b.py": prueba,
+                  "tests/lanza.py": 'import subprocess\ndef lanza(guion="scripts/uno.py"):\n'
+                                    '    subprocess.run(["python3", guion])'})
+    plan = seleccion(repo, {cambio: "x = 2"})
+    assert plan["carril"] == "completo" or "tests/test_b.py" in plan["tests"].split()
+
+
+def censo(repo):
+    return subprocess.check_output([sys.executable, "-I", SELECTOR, "--head", "HEAD", "--censo"],
+                                   cwd=repo, text=True).splitlines()
+
+
+@pytest.mark.parametrize(("lanza", "linea"), [
+    ('subprocess.run(["python3", "scripts/uno.py"])', None),
+    ('subprocess.run([sys.executable, "-I", str(RAIZ / "scripts" / "uno.py")])', None),
+    ('importlib.util.spec_from_file_location("uno", RAIZ / "scripts/uno.py")', None),
+    ('ruta = "scripts/uno.py"\nsubprocess.run(["python3", ruta])', 7),
+    ('def corre(ruta="scripts/uno.py"):\n    subprocess.run(["python3", ruta])\ncorre()', 7),
+    ('corre = subprocess.run\ncorre(["python3", "scripts/uno.py"])', 6),
+    ('getattr(subprocess, "run")(["python3", "scripts/uno.py"])', 6),
+    ('NOMBRE = "uno"\nsubprocess.run(["python3", f"scripts/{NOMBRE}.py"])', 7),
+    ('importlib.util.spec_from_file_location("uno", RAIZ / NOMBRE)', 6),
+])
+def test_resolucion_estricta(repo, lanza, linea):
+    commit(repo, {"tests/test_c2.py": "import sys\n" + ANCLA + lanza, "scripts/uno.py": "import app.medio",
+                  "docs/otro.md": "antes"})
+    plan = seleccion(repo, {"docs/otro.md": "despues"})
+    assert plan["carril"] == "rapido"
+    if linea is None:
+        assert plan["tests"] == "" and censo(repo)[0].endswith("siempre=0")
+        assert "tests/test_c2.py" in seleccion(repo, {"app/db.py": "x = 3"})["tests"].split()
+    else:
+        assert plan["tests"].split() == ["tests/test_c2.py"]
+        assert censo(repo)[1:] == [f"tests/test_c2.py por tests/test_c2.py:{linea}"]
+
+
 @pytest.mark.parametrize(("sha", "carril", "cantidad"), [
     ("ced235d3", "completo", 0),
     ("e0a3609f", "completo", 0),
     ("a18fcd3d", "completo", 0),
-    ("d6ac2790", "rapido", 81),
-    ("fd227163", "rapido", 119),
+    # R3: lo que leen los modulos alcanzados cuenta; sus literales «libro», «static» y «tests» nombran el diff
+    ("d6ac2790", "rapido", 230),
+    ("fd227163", "rapido", 203),
     ("0477ff33", "completo", 0),  # refs/pull/349/merge, sin fusionar a la fecha
     ("ec6d1784", "completo", 0),  # PR 11, aparte de los cinco de main
 ])

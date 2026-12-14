@@ -34,6 +34,8 @@ jobs:
       # en no o vacio, y entonces corre todo como siempre. El criterio, en el guion y sus pruebas
       # (tests/test_ci_arbol_probado.py), no aqui. El guion no decide sobre si mismo: si el push toca
       # la omision, el selector o la CI (o no se puede saber que toca), corre todo sin preguntarle.
+      # SOLO omite si esa corrida de PR fue por la suite COMPLETA (sus pasos «Pytest» y «Arbol probado»
+      # en success). Si fue por el carril rapido, main corre todo: un falso rapido lo caza la fusion.
       - name: Arbol ya probado en su PR (push a main)
         id: omision
         if: github.event_name == 'push'

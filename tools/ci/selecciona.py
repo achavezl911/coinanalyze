@@ -2,16 +2,19 @@
 
 El plan de lineas clave=valor sirve tanto para inspeccion como para GITHUB_OUTPUT.
 Solo se estrecha la corrida si se reconoce TODO el diff y se resuelven los imports.
-Una prueba entra por su cierre de imports o porque nombra como literal el fichero cambiado, su
-carpeta o su modulo. Si la prueba (o su conftest o un ayudante de tests/) lee ficheros, importa
-por cadena o lanza algo sin resolver, entra siempre. Se siguen tambien los programas que
-ejecuta, sin correrlos. JavaScript se prueba en todos los planes.
+Una prueba entra por su cierre o porque un fichero del cierre nombra como literal el fichero
+cambiado, su carpeta o su modulo. El cierre es todo lo alcanzado: importado, lanzado o cargado,
+a cualquier profundidad. Cada fichero pasa por imports, lecturas y lanzamientos, y nada se ejecuta.
+Un lanzamiento o carga solo se resuelve con un literal (o una ruta de constantes sobre __file__) en
+la propia llamada. Cualquier otra referencia al lanzador, igual que una lectura sin resolver, hace
+que la prueba entre siempre. JavaScript se prueba en todos los planes.
   --censo  imprime cuantas pruebas son de texto/dinamicas y cuales entran siempre
 """
 
 import argparse
 import ast
 import io
+import os
 import re
 import shlex
 import subprocess
@@ -35,10 +38,15 @@ LEE = {"open": 0, "read_text": None, "read_bytes": None, "glob": 0, "rglob": 0, 
 CARGA = {"spec_from_file_location": (1, "location"), "SourceFileLoader": (1, "path"),
          "import_module": (0, "name"), "__import__": (0, "name"), "run_path": (0, "path_name"),
          "run_module": (0, "mod_name"), "exec": (0, "source")}
+_VARIANTES = ("l", "le", "lp", "lpe", "v", "ve", "vp", "vpe")
 PROCESO = {"subprocess": {"run", "call", "check_call", "check_output", "Popen", "getoutput", "getstatusoutput"},
-           "os": {"system", "popen", "execv", "execvp", "spawnv", "spawnl"},
+           "os": {"system", "popen", "posix_spawn", "posix_spawnp",
+                  *(f"exec{v}" for v in _VARIANTES), *(f"spawn{v}" for v in _VARIANTES)},
            "asyncio": {"create_subprocess_exec", "create_subprocess_shell"},
-           "shutil": {"copy", "copy2", "copyfile", "copytree"}}
+           "pty": {"spawn"}}
+COPIA = {"shutil": {"copy", "copy2", "copyfile", "copytree"}}
+# getattr sobre estos modulos puede dar un lanzador
+LANZADORES = {*PROCESO, "runpy", "importlib"}
 SEPARA = re.compile(r"[\s'\"`=,;:()\[\]{}<>|&]+")
 SUFIJO = re.compile(r"\.[A-Za-z0-9]{1,5}")
 TEMPORAL = "\0"  # tmp_path y compania: resuelto, pero no nombra nada del repositorio
@@ -80,75 +88,24 @@ def nombra(ficha, ruta):
     return False
 
 
-def programa(orden, nombre, asignado, propio):
-    """Ruta del programa en el arbol de Git. Un argumento literal no resuelve una orden dinamica."""
-    def valor(expr, vistos=frozenset()):
-        if isinstance(expr, ast.Name):
-            if expr.id == "__file__":
-                return propio
-            valores = asignado.get(expr.id, [])
-            if len(valores) == 1 and expr.id not in vistos:
-                return valor(valores[0], vistos | {expr.id})
-        if isinstance(expr, ast.Constant) and isinstance(expr.value, str):
-            return expr.value
-        if isinstance(expr, ast.Attribute) and expr.attr == "executable" and getattr(expr.value, "id", "") == "sys":
-            return "python"
-        if isinstance(expr, ast.Call) and not expr.keywords:
-            funcion = getattr(expr.func, "id", None) or getattr(expr.func, "attr", None)
-            if funcion in ("str", "Path") and len(expr.args) == 1:
-                return valor(expr.args[0], vistos)
-            if isinstance(expr.func, ast.Attribute) and expr.func.attr == "resolve" and not expr.args:
-                return valor(expr.func.value, vistos)
-        if isinstance(expr, ast.Attribute) and expr.attr == "parent":
-            ruta = valor(expr.value, vistos)
-            if ruta:
-                return str(Path(ruta).parent)
-        if isinstance(expr, ast.Subscript) and getattr(expr.value, "attr", "") == "parents":
-            ruta = valor(expr.value.value, vistos)
-            i = getattr(expr.slice, "value", None)
-            if ruta and isinstance(i, int) and 0 <= i < len(Path(ruta).parents):
-                return str(Path(ruta).parents[i])
-        if isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Div):
-            base, parte = valor(expr.left, vistos), valor(expr.right, vistos)
-            if base and parte:
-                return str(Path(base) / parte)
-        return None
-
-    modulo = nombre == "run_module"
-    if nombre in ("run_path", "run_module"):
-        ruta = valor(orden)
-    else:
-        if isinstance(orden, ast.Name) and len(asignado.get(orden.id, [])) == 1:
-            orden = asignado[orden.id][0]
-        if isinstance(orden, (ast.List, ast.Tuple)):
-            args = [valor(a) for a in orden.elts]
-        else:
-            texto = valor(orden)
-            if not texto or re.search(r"[;&|<>$`\n]", texto):
-                return None
-            try:
-                args = shlex.split(texto)
-            except ValueError:
-                return None
-        if not args or not args[0]:
-            return None
-        ruta = args.pop(0)
-        if re.fullmatch(r"python[\d.]*", Path(ruta).name):
-            while args and args[0] in ("-I", "-S", "-B", "-u", "-O", "-E", "-s"):
-                args.pop(0)
-            modulo = args[:1] == ["-m"]
-            if modulo:
-                args.pop(0)
-            ruta = args[0] if args else None
-    if not ruta:
-        return None
-    if modulo:
-        ruta = ruta.replace(".", "/") + ".py"
-    return Path(ruta)
+def programa(elementos):
+    """Ruta del programa de un argv ya evaluado (None donde no hay constante)."""
+    args = list(elementos)
+    ruta = args.pop(0) if args else None
+    if ruta and re.fullmatch(r"python[\d.]*", Path(ruta).name):
+        while args and args[0] in ("-I", "-S", "-B", "-u", "-O", "-E", "-s"):
+            args.pop(0)
+        modulo = args[:1] == ["-m"]
+        if modulo:
+            args.pop(0)
+        ruta = args[0] if args else None
+        if ruta and modulo:
+            ruta = ruta.replace(".", "/") + ".py"
+    return Path(os.path.normpath(ruta)) if ruta else None
 
 
 def lectura(arbol, f, fuentes):
-    """Lecturas, lineas sin resolver, literales y programas que hay que analizar a su vez."""
+    """Lecturas, lineas sin resolver, literales y ficheros lanzados o cargados que se analizan a su vez."""
     raiz = ast.parse(f.read_bytes(), filename=str(f))
     propio = str(f.relative_to(arbol))
     modulos, desde, alias = {}, {}, {}
@@ -193,6 +150,50 @@ def lectura(arbol, f, fuentes):
                 for kw in llamada.keywords:
                     asignado.setdefault(kw.arg, []).append(kw.value)
 
+    anclas = {}
+
+    def constante(expr, ancla=False):
+        """La ruta o la orden hecha de constantes; un nombre solo vale si es un ancla sacada de __file__."""
+        if isinstance(expr, ast.Constant):
+            return expr.value if isinstance(expr.value, str) and not ancla else None
+        if isinstance(expr, ast.Name):
+            return propio if expr.id == "__file__" else anclas.get(expr.id)
+        if isinstance(expr, ast.JoinedStr):
+            partes = [constante(p.value if isinstance(p, ast.FormattedValue) else p, ancla) for p in expr.values]
+            return None if None in partes else "".join(partes)
+        if isinstance(expr, ast.Attribute):
+            if expr.attr == "executable" and getattr(expr.value, "id", "") == "sys":
+                return "python"
+            ruta = constante(expr.value, ancla) if expr.attr == "parent" else None
+            return str(Path(ruta).parent) if ruta else None
+        if isinstance(expr, ast.Subscript) and getattr(expr.value, "attr", "") == "parents":
+            ruta, i = constante(expr.value.value, ancla), getattr(expr.slice, "value", None)
+            if ruta and isinstance(i, int) and 0 <= i < len(Path(ruta).parents):
+                return str(Path(ruta).parents[i])
+        if isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Div):
+            base, parte = constante(expr.left, ancla), constante(expr.right, ancla)
+            return str(Path(base) / parte) if base and parte else None
+        if isinstance(expr, ast.Call) and not expr.keywords:
+            funcion = getattr(expr.func, "id", None) or getattr(expr.func, "attr", None)
+            if funcion in ("str", "Path", "realpath", "abspath", "fspath", "dirname") and len(expr.args) == 1:
+                ruta = constante(expr.args[0], ancla)
+                return str(Path(ruta).parent) if ruta and funcion == "dirname" else ruta
+            if funcion in ("resolve", "absolute") and not expr.args and isinstance(expr.func, ast.Attribute):
+                return constante(expr.func.value, ancla)
+            if funcion == "join" and getattr(getattr(expr.func, "value", None), "attr", "") == "path":
+                partes = [constante(a, ancla) for a in expr.args]
+                return None if not partes or None in partes else os.path.join(*partes)
+        return None
+
+    # RAIZ = Path(__file__).resolve().parents[1]: un ancla, asignada una vez en el modulo y sin cadenas
+    for n in raiz.body:
+        objetivos = n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, ast.AnnAssign) else []
+        if len(objetivos) == 1 and isinstance(objetivos[0], ast.Name) and n.value is not None \
+                and len(asignado.get(objetivos[0].id, [])) == 1:
+            ruta = constante(n.value, ancla=True)
+            if ruta is not None:
+                anclas[objetivos[0].id] = ruta
+
     por_nombre = {}
 
     def literales(expr):
@@ -227,33 +228,118 @@ def lectura(arbol, f, fuentes):
             return [llamada.args[pos]]
         return [kw.value for kw in llamada.keywords if kw.arg == clave]
 
+    def quien(func):
+        """(nombre, modulo dueno o None) de una referencia: os.path.exists es de modulo; RAIZ.glob, no."""
+        if isinstance(func, ast.Name):
+            return alias.get(func.id, func.id), desde.get(func.id, "").split(".")[0] or None
+        if not isinstance(func, ast.Attribute):
+            return None, None
+        dueno = func.value
+        while isinstance(dueno, ast.Attribute):
+            dueno = dueno.value
+        dueno = dueno.id if isinstance(dueno, ast.Name) else None
+        if dueno not in modulos and dueno not in desde:
+            dueno = None
+        return func.attr, modulos.get(dueno, dueno)
+
+    def es_lanzador(nombre, dueno, nodo):
+        return nombre in PROCESO.get(dueno, ()) or nombre in CARGA and (
+            isinstance(nodo, ast.Attribute) or dueno is not None or nombre in ("exec", "__import__"))
+
+    def orden(n, nombre, dueno):
+        """El argv del lanzamiento con lo que hay en la propia llamada; None si no se puede leer."""
+        if dueno == "os" and nombre.startswith(("exec", "spawn", "posix_spawn")):
+            salto = 2 if nombre.startswith("spawn") else 1
+            if nombre.startswith("posix") or "v" in nombre[len("spawn" if salto == 2 else "exec"):]:
+                elementos = n.args[salto].elts if len(n.args) > salto and \
+                    isinstance(n.args[salto], (ast.List, ast.Tuple)) else None
+            else:
+                elementos = n.args[salto:]
+        elif nombre == "create_subprocess_exec":
+            elementos = n.args
+        else:
+            objetivo = argumento(n, 0, {"os": "command", "asyncio": "cmd", "pty": "argv"}.get(dueno, "args"))
+            if len(objetivo) != 1:
+                return None
+            if isinstance(objetivo[0], (ast.List, ast.Tuple)):
+                elementos = objetivo[0].elts
+            else:
+                texto = constante(objetivo[0])
+                if not texto or re.search(r"[;&|<>$`\n]", texto):
+                    return None
+                try:
+                    return shlex.split(texto)
+                except ValueError:
+                    return None
+        if elementos is None:
+            return None
+        valores = []
+        for e in elementos:
+            if isinstance(e, ast.Starred):
+                break
+            valores.append(constante(e))
+        return valores
+
+    def modulo(nombre):
+        """Ficheros del modulo nombrado; vacio si es ajeno; None si es del repositorio y no se encuentra."""
+        partes = nombre.split(".")
+        base = "/".join(partes)
+        candidatos = [base + ".py", base + "/__init__.py"]
+        if len(partes) == 1:
+            candidatos += [f"{r}/{nombre}.py" for r in ("tests", "scripts", "tools")]
+        hallados = {Path(c) for c in candidatos if Path(c) in fuentes}
+        if not hallados:
+            return None if partes[0] in RAICES else set()
+        return hallados | {Path(*partes[:i], "__init__.py") for i in range(1, len(partes))} & fuentes
+
     dinamica, siempre, programas = False, [], set()
+    funciones = {id(n.func) for n in nodos if isinstance(n, ast.Call)}
     for n in nodos:
+        # Un lanzador que no se llama aqui mismo con su destino (corre = subprocess.run) no se resuelve.
+        if isinstance(n, (ast.Name, ast.Attribute)) and isinstance(n.ctx, ast.Load) and id(n) not in funciones:
+            if es_lanzador(*quien(n), n):
+                dinamica = True
+                siempre.append(f"{propio}:{n.lineno}")
+            continue
         if not isinstance(n, ast.Call):
             continue
         func = n.func
-        if isinstance(func, ast.Name):
-            nombre, dueno = alias.get(func.id, func.id), desde.get(func.id, "").split(".")[0] or None
-        elif isinstance(func, ast.Attribute):
-            # os.path.exists es una funcion de modulo; RAIZ.glob y Path(x).read_text, un metodo
-            nombre, dueno = func.attr, func.value
-            while isinstance(dueno, ast.Attribute):
-                dueno = dueno.value
-            dueno = dueno.id if isinstance(dueno, ast.Name) else None
-            if dueno not in modulos and dueno not in desde:
-                dueno = None
-            dueno = modulos.get(dueno, dueno)
-        else:
+        nombre, dueno = quien(func)
+        if nombre is None:
             continue
-        modulo = dueno is not None
+        if nombre == "getattr" and n.args and quien(n.args[0])[1] is None \
+                and modulos.get(getattr(n.args[0], "id", None)) in LANZADORES:
+            clave = n.args[1] if len(n.args) > 1 else None
+            if not (isinstance(clave, ast.Constant) and isinstance(clave.value, str)) \
+                    or clave.value in CARGA or any(clave.value in v for v in PROCESO.values()):
+                dinamica = True
+                siempre.append(f"{propio}:{n.lineno}")
+            continue
+        if es_lanzador(nombre, dueno, func):
+            dinamica = True
+            if nombre in PROCESO.get(dueno, ()):
+                elementos = orden(n, nombre, dueno)
+                ruta = programa(elementos) if elementos else None
+                destinos = {ruta} & fuentes if ruta else set()
+            else:
+                objetivo = argumento(n, *CARGA[nombre])
+                valor = constante(objetivo[0]) if len(objetivo) == 1 else None
+                if nombre == "exec":
+                    destinos = set() if valor is not None else None
+                elif nombre in ("import_module", "__import__", "run_module"):
+                    destinos = modulo(valor) if valor and not valor.startswith(".") else None
+                else:
+                    destinos = {Path(os.path.normpath(valor))} & fuentes if valor else set()
+                    destinos = destinos or None
+            if not destinos and (destinos is None or nombre in PROCESO.get(dueno, ())):
+                siempre.append(f"{propio}:{n.lineno}")
+            else:
+                programas.update(arbol / d for d in destinos)
+            continue
+        modulo_func = dueno is not None
         objetivos = None
-        proceso = nombre in PROCESO.get(dueno, ())
-        if proceso:
-            objetivos = argumento(n, 0, "command" if dueno == "os" else "args")
-            if dueno == "asyncio" and nombre == "create_subprocess_exec":
-                objetivos = [ast.List(elts=n.args)]
-        elif nombre in CARGA:
-            objetivos = argumento(n, *CARGA[nombre])
+        if nombre in COPIA.get(dueno, ()):
+            objetivos = argumento(n, 0, "src")
         elif nombre in LEE and not (nombre == "walk" and dueno == "ast"):
             if nombre in ("getsource", "getsourcelines", "getsourcefile", "getfile"):
                 raiz_obj = n.args[0] if n.args else None
@@ -262,20 +348,13 @@ def lectura(arbol, f, fuentes):
                 if isinstance(raiz_obj, ast.Name) and (raiz_obj.id in modulos or raiz_obj.id in desde):
                     dinamica = True  # lo cubre el cierre de imports
                     continue
-            if isinstance(func, ast.Attribute) and not modulo:
+            if isinstance(func, ast.Attribute) and not modulo_func:
                 objetivos = [func.value] + (list(n.args[:1]) if nombre in ("glob", "rglob") else [])
             else:
                 objetivos = argumento(n, LEE[nombre])
         if objetivos is None:
             continue
         dinamica = True
-        if nombre in ("run_path", "run_module") or (proceso and dueno != "shutil"):
-            ruta = programa(objetivos[0], nombre, asignado, propio) if objetivos else None
-            if ruta in fuentes:
-                programas.add(arbol / ruta)
-            else:
-                siempre.append(f"{propio}:{n.lineno}")
-            continue
         valores = set().union(*(literales(o) for o in objetivos))
         barrido = nombre in ("walk", "glob", "rglob", "iglob", "listdir")
         if TEMPORAL not in valores and (barrido or not any(True for _ in fichas(valores))):
@@ -348,17 +427,13 @@ def pruebas(head, cambios, arbol, todos=(), censo=False):
             continue
         conftests = {d / "conftest.py" for d in prueba.parents if d == tests or tests in d.parents}
         pendientes = {prueba} | {f for f in conftests if f.is_file()}
-        vistos, suyos = set(), set()
+        # Todo lo alcanzado (importado, lanzado o cargado) pasa por los tres analisis.
+        suyos = set()
         while pendientes:
             f = pendientes.pop()
-            vistos.add(f)
-            pendientes.update(dependencias(f) - vistos)
-            if tests in f.parents or f in suyos:
-                suyos.add(f)
-                # Un import ya visto puede reaparecer como programa: faltan sus lecturas.
-                nuevos = lee(f)[3] - suyos
-                pendientes.update(nuevos)
-                suyos.update(nuevos)
+            suyos.add(f)
+            pendientes.update((dependencias(f) | lee(f)[3]) - suyos)
+        vistos = suyos
         propios = suyos - conftests
         literales = set().union(*(lee(f)[2] for f in suyos))
         por_literal = {r for r in todos if any(nombra(t, r) for t in literales)}
