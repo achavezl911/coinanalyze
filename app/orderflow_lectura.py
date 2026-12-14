@@ -16,7 +16,7 @@ from typing import Any
 
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
-from app.orderflow import ACTIVOS, MERCADOS, VENUES_SPOT, carga_config
+from app.orderflow import ACTIVOS, CINTA_VENCE, MERCADOS, VENUES_SPOT, carga_config
 
 MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)  # date_bin: las velas empiezan en minutos UTC multiplos del marco
@@ -276,7 +276,10 @@ SELECT {vela} AS vela, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) 
 # salen de la CINTA, cada operacion, del venue de REFERENCIA, el mismo con el que /flujo situa el precio en vivo
 # (flujo-app.js venueReferencia). Uno solo porque sumar venues mezcla cotizaciones (USD, USDT, USDC) y la vela
 # dejaria de ser la del precio que se ve. Una vela que empieza antes de la operacion mas antigua que guarda la cinta
-# (48 h) puede haber perdido su apertura: va sin ellas, igual que una vela sin operaciones de ese venue.
+# (CINTA_GUARDA) puede haber perdido su apertura: va sin ellas, igual que una vela sin operaciones de ese venue.
+# F2 PR 6 R1: lo que guarda la cinta, con el numero de la poda (app/orderflow.py, CINTA_VENCE).
+CINTA_GUARDA = (f"hoy y ayer (UTC); los dias anteriores, hasta que esten archivados y como mucho "
+                f"{CINTA_VENCE // timedelta(hours=1)} h tras su fin")
 VELA_PRECIO_SQL = """
 WITH v AS (SELECT k, $3::timestamptz + k * $5::interval AS t0, $3::timestamptz + (k + 1) * $5::interval AS t1
              FROM generate_series(0, $4::int - 1) k)
@@ -290,7 +293,8 @@ SELECT k,
 """
 REGLA_APERTURA = ("apertura y cierre: la primera y la ultima operacion de la vela en la cinta del venue de referencia "
                   "(binance_usdm si se pide, si no binance_spot, si no el primero pedido); a igualdad de hora, el id. "
-                  "null si ese venue no opero en la vela o si la vela empieza antes de lo que guarda la cinta (48 h)")
+                  f"null si ese venue no opero en la vela o si la vela empieza antes de lo que guarda la cinta "
+                  f"({CINTA_GUARDA})")
 
 
 def venue_referencia(vs: list[str]) -> str:
@@ -960,7 +964,7 @@ FUENTE_SUELTAS = "liquidaciones sueltas · binance y bybit perpetuos (colector p
 # quiebra en bybit), ~0.4 % mas alla del mercado: el operador midio 32-39 bps contra la cinta (2026-11-08). Por orden:
 # la `ap` de binance (avg_price); si no, la impresion de la cinta del MISMO venue y del lado de la orden forzada (largo
 # liquidado = VENTA), a <= 1 s, la mas cercana en tiempo entre las de usd >= la mitad de la liquidacion (si no hay,
-# la mas cercana de ese venue y lado; empate en tiempo: la de usd mas parecido); si tampoco (la cinta guarda 48 h),
+# la mas cercana de ese venue y lado; empate en tiempo: la de usd mas parecido); si tampoco (ver CINTA_GUARDA),
 # sin_dato y ejecucion null. Una consulta por ventana: un LATERAL por liquidacion sobre el indice parcial
 # orderflow_cinta_liq_lado_ts_idx (symbol, venue, compra, ts) de sql/schema.sql. IND R2 (V-06): por (symbol, ts) cada
 # sondeo leia las impresiones de los 9 venues en 2 s y descartaba ~92 %, y el orden convertia notional_usd a numeric y
@@ -1364,6 +1368,10 @@ def _lados_zona() -> dict[str, Any]:
     return {lado: _n_usd(0, Decimal(0)) for lado, _ in LADOS}
 
 
+POR_QUE_SIN_ORDEN = ("antes de la primera hora con marca de orderflow_orden o del primer U: la orden M no se puede "
+                     f"rehacer mas alla de lo que guarda la cinta ({CINTA_GUARDA})")
+
+
 async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
                        paso: str | None) -> dict[str, Any]:
     """C2 · la barra «Zona»: USD y n de ordenes grandes por nivel de precio, compra y venta, con el U de su momento."""
@@ -1379,8 +1387,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     if dato_desde is None or a < dato_desde:
         fin = b if dato_desde is None else min(b, dato_desde)
         falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
-                      "por_que": "antes de la primera hora con marca de orderflow_orden o del primer U: la orden M "
-                                 "no se puede rehacer mas alla de las 48 h de la cinta"})
+                      "por_que": POR_QUE_SIN_ORDEN})
     c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
     huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
     filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))

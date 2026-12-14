@@ -46,6 +46,7 @@ COBERTURA_MIN = Decimal("0.90")
 TICK_MIN, TICK_MUESTRA = Decimal("0.5"), 50
 SIN_ESCRIBIR = timedelta(minutes=10)
 GRACIA = timedelta(hours=2)
+MANIFIESTO = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv"  # la de 140, si el sujeto no la cambia (cinta, (e))
 PASO_D = Decimal(10)  # (d) se pide a 10 veces el paso base: ejercita la agregacion de niveles
 MARCO_D, VENTANA_D = 5, timedelta(minutes=30)  # (d) velas de 5 min de la ultima media hora
 HORA, HORAS_H = timedelta(hours=1), 4  # (d) OF-1b: velas de 1 h de las ultimas cuatro horas, al paso BASE
@@ -998,34 +999,9 @@ def juzga() -> int:
                     "servidos == recalculados")
 
     def retiene() -> None:
-        ret = retencion()
-        hoy = ahora.date()
-        e = una(db, f"""
-            SELECT (SELECT count(*) FROM orderflow_cinta WHERE ts < '{_ts(ahora - timedelta(hours=ret['cinta_h']) - GRACIA)}'),
-                   (SELECT count(*) FROM orderflow_celda WHERE ts < '{_ts(ahora - timedelta(days=ret['celda_d']) - GRACIA)}'),
-                   (SELECT count(*) FROM orderflow_grande WHERE ts < '{_ts(ahora - timedelta(days=ret['grande_d']) - GRACIA)}'),
-                   (SELECT count(*) FROM orderflow_cobertura WHERE segundos = 60
-                       AND ts < '{_ts(ahora - timedelta(days=ret['celda_d']) - GRACIA)}'),
-                   (to_regclass('orderflow_celda_p{hoy:%Y%m%d}') IS NOT NULL
-                    AND to_regclass('orderflow_celda_p{hoy + timedelta(days=1):%Y%m%d}') IS NOT NULL
-                    AND to_regclass('orderflow_cinta_p{hoy:%Y%m%d}') IS NOT NULL
-                    AND to_regclass('orderflow_cinta_p{hoy + timedelta(days=1):%Y%m%d}') IS NOT NULL)::int,
-                   (SELECT count(*) FROM pg_proc WHERE proname IN ('ensure_temporal_partitions',
-                                                                   'drop_expired_temporal_partitions')
-                       AND position('''orderflow_celda''' in pg_get_functiondef(oid)) > 0
-                       AND position('''orderflow_cinta''' in pg_get_functiondef(oid)) > 0)""")
-        nombres = ("filas de cinta", "celdas", "grandes", "minutos completos de cobertura")
-        for n, nombre, lim in zip(e[:4], nombres, (f"{ret['cinta_h']} h", f"{ret['celda_d']} d",
-                                                    f"{ret['grande_d']} d", f"{ret['celda_d']} d"), strict=True):
-            if int(n):
-                rojos.append(f"(e) {n} {nombre} mas viejas que su retencion ({lim} + {GRACIA})")
-        if e[4] != "1":
-            rojos.append(f"(e) faltan particiones de hoy o de manana ({hoy} UTC) para orderflow_celda/orderflow_cinta")
-        if e[5] != "2":
-            rojos.append(f"(e) las funciones vivas de particion no gestionan orderflow_celda y orderflow_cinta "
-                         f"({e[5]} de 2)")
-        info.append(f"(e) retencion {ret['origen']}: cinta {ret['cinta_h']} h, celdas {ret['celda_d']} d, grandes "
-                    f"{ret['grande_d']} d; particiones de hoy y manana; funciones vivas: {e[5]} de 2")
+        r, i = juzga_retencion(db, ahora)
+        rojos.extend(r)
+        info.append(i)
 
     def agresor() -> None:
         filas = sql(db, f"""
@@ -1078,24 +1054,126 @@ def juzga() -> int:
 
 
 def retencion() -> dict:
-    """Las retenciones que el sujeto APLICA: su config.py (Field(default=...)), pisadas por su entorno."""
+    """Las retenciones que el sujeto APLICA: su config.py (Field(default=...)), pisadas por su entorno. La cinta, desde
+    F2 PR 6, no se retiene por horas: su regla lleva el CINTA_VENCE de app/orderflow.py del sujeto (cinta_vence_h) y
+    ORDERFLOW_TAPE_RETENTION_HOURS, si sigue en el entorno, no cuenta. Un release anterior (sin CINTA_VENCE) se juzga
+    con su retencion por horas (cinta_h)."""
     import re
 
     if SUJETO == "produccion":
-        r = subprocess.run(["sh", f"{H}/bin/prod", "grep -hoE 'ORDERFLOW_[A-Z_]+(: int = Field\\(default=|=)[0-9]+' "
-                            "/opt/coinalyze/current/app/config.py /etc/coinalyze/coinalyze.env"],
+        r = subprocess.run(["sh", f"{H}/bin/prod", "grep -hoE 'ORDERFLOW_[A-Z_]+(: int = Field\\(default=|=)[0-9]+"
+                            "|ORDERFLOW_TAPE_MANIFEST_PATH(: str = \"|=)[^\" ]+|^CINTA_VENCE = timedelta\\(hours=[0-9]+' "
+                            "/opt/coinalyze/current/app/config.py /opt/coinalyze/current/app/orderflow.py "
+                            "/etc/coinalyze/coinalyze.env"],
                            capture_output=True, text=True, timeout=60, env={**os.environ, "TODO": "1"})
-        texto_cfg, origen = r.stdout, "leida de 140 (config.py del release y coinalyze.env)"
+        texto_cfg, origen = r.stdout, "leida de 140 (config.py y orderflow.py del release y coinalyze.env)"
     else:
-        texto_cfg, origen = (Path(REPO) / "app/config.py").read_text(), "leida del config.py del arbol"
+        texto_cfg = "\n".join((Path(REPO) / f).read_text() for f in ("app/config.py", "app/orderflow.py"))
+        origen = "leida del config.py y el orderflow.py del arbol"
     val = {}
     for nombre, n in re.findall(r"(ORDERFLOW_[A-Z_]+)(?:: int = Field\(default=|=)([0-9]+)", texto_cfg):
         val[nombre] = int(n)  # el entorno va despues en el grep: pisa al defecto
+    vence = re.search(r"^CINTA_VENCE = timedelta\(hours=([0-9]+)", texto_cfg, re.M)
+    manifiesto = re.findall(r'ORDERFLOW_TAPE_MANIFEST_PATH(?:: str = "|=)"?([^"\s]+)', texto_cfg)
     try:
-        return {"cinta_h": val["ORDERFLOW_TAPE_RETENTION_HOURS"], "celda_d": val["ORDERFLOW_CELL_RETENTION_DAYS"],
-                "grande_d": val["ORDERFLOW_LARGE_RETENTION_DAYS"], "origen": origen}
+        return {"cinta_vence_h": int(vence[1]) if vence else None,
+                "cinta_h": None if vence else val["ORDERFLOW_TAPE_RETENTION_HOURS"],
+                "manifiesto": manifiesto[-1] if manifiesto else MANIFIESTO,
+                "celda_d": val["ORDERFLOW_CELL_RETENTION_DAYS"], "grande_d": val["ORDERFLOW_LARGE_RETENTION_DAYS"],
+                "origen": origen}
     except KeyError as exc:
         raise Canal(f"no se pudo leer la retencion {exc} ({origen})") from exc
+
+
+def juzga_retencion(db: str, ahora: datetime) -> tuple[list[str], str]:
+    """(e) lo que el sujeto retiene contra lo que su release dice que retiene: (rojos, linea de info)."""
+    rojos: list[str] = []
+    ret = retencion()
+    hoy = ahora.date()
+    vieja = (f"(SELECT count(*) FROM orderflow_cinta WHERE ts < '{_ts(ahora - timedelta(hours=ret['cinta_h']) - GRACIA)}')"
+             if ret["cinta_h"] is not None else "0")  # un release anterior a F2 PR 6: su retencion por horas
+    e = una(db, f"""
+        SELECT {vieja},
+               (SELECT count(*) FROM orderflow_celda WHERE ts < '{_ts(ahora - timedelta(days=ret['celda_d']) - GRACIA)}'),
+               (SELECT count(*) FROM orderflow_grande WHERE ts < '{_ts(ahora - timedelta(days=ret['grande_d']) - GRACIA)}'),
+               (SELECT count(*) FROM orderflow_cobertura WHERE segundos = 60
+                   AND ts < '{_ts(ahora - timedelta(days=ret['celda_d']) - GRACIA)}'),
+               (to_regclass('orderflow_celda_p{hoy:%Y%m%d}') IS NOT NULL
+                AND to_regclass('orderflow_celda_p{hoy + timedelta(days=1):%Y%m%d}') IS NOT NULL
+                AND to_regclass('orderflow_cinta_p{hoy:%Y%m%d}') IS NOT NULL
+                AND to_regclass('orderflow_cinta_p{hoy + timedelta(days=1):%Y%m%d}') IS NOT NULL)::int,
+               (SELECT count(*) FROM pg_proc WHERE proname IN ('ensure_temporal_partitions',
+                                                               'drop_expired_temporal_partitions')
+                   AND position('''orderflow_celda''' in pg_get_functiondef(oid)) > 0
+                   AND position('''orderflow_cinta''' in pg_get_functiondef(oid)) > 0)""")
+    nombres = ("filas de cinta", "celdas", "grandes", "minutos completos de cobertura")
+    for n, nombre, lim in zip(e[:4], nombres, (f"{ret['cinta_h']} h", f"{ret['celda_d']} d",
+                                                f"{ret['grande_d']} d", f"{ret['celda_d']} d"), strict=True):
+        if int(n):
+            rojos.append(f"(e) {n} {nombre} mas viejas que su retencion ({lim} + {GRACIA})")
+    if e[4] != "1":
+        rojos.append(f"(e) faltan particiones de hoy o de manana ({hoy} UTC) para orderflow_celda/orderflow_cinta")
+    if e[5] != "2":
+        rojos.append(f"(e) las funciones vivas de particion no gestionan orderflow_celda y orderflow_cinta "
+                     f"({e[5]} de 2)")
+    cinta = f"cinta {ret['cinta_h']} h"
+    if ret["cinta_vence_h"] is not None:
+        r, cinta = juzga_cinta(db, ahora, ret)
+        rojos.extend(r)
+    return rojos, (f"(e) retencion {ret['origen']}: {cinta}, celdas {ret['celda_d']} d, grandes "
+                   f"{ret['grande_d']} d; particiones de hoy y manana; funciones vivas: {e[5]} de 2")
+
+
+def manifiesto_cinta(ruta: str) -> dict[str, str]:
+    """hora -> escrito de las lineas de orderflow_cinta del MANIFIESTO del archivo. Sin fichero, vacio: como para la poda,
+    nada archivado. En produccion, entre marcas: bin/prod da rc 0 tambien con el ssh caido."""
+    if SUJETO == "produccion":
+        r = subprocess.run(["sh", f"{H}/bin/prod", f"if [ -r {ruta} ]; then echo MANIFIESTO; cat {ruta}; "
+                            "echo FIN-MANIFIESTO; else echo SIN-MANIFIESTO; fi"],
+                           capture_output=True, text=True, timeout=120, env={**os.environ, "TODO": "1"})
+        lineas = r.stdout.split("\n")
+        if lineas[0] == "SIN-MANIFIESTO":
+            return {}
+        if lineas[0] != "MANIFIESTO" or "FIN-MANIFIESTO" not in lineas:
+            raise Canal(f"bin/prod no devolvio el manifiesto entero: {r.stdout[:120]!r}")
+        lineas = lineas[1:lineas.index("FIN-MANIFIESTO")]
+    else:
+        f = os.environ.get("K108_MANIFIESTO", "")
+        if not f or not Path(f).is_file():
+            return {}
+        lineas = Path(f).read_text(errors="replace").splitlines()
+    return {c[1]: c[5] if len(c) > 5 else "" for c in (x.split("\t") for x in lineas)
+            if len(c) > 1 and c[0] == "orderflow_cinta"}
+
+
+def juzga_cinta(db: str, ahora: datetime, ret: dict) -> tuple[list[str], str]:
+    """(e) la regla de la cinta de app/orderflow.py (_poda_cinta): hoy y ayer (UTC) se guardan; una hija anterior solo si
+    el manifiesto no lista sus 24 horas y su dia acabo hace CINTA_VENCE o menos (sin_archivar). Mas vieja, o archivada y
+    todavia ahi tras la pasada siguiente (GRACIA desde la ultima linea de su dia), es ROJO. Lee las hijas por su nombre,
+    como la poda."""
+    ayer = ahora.astimezone(UTC).date() - timedelta(days=1)
+    vence = timedelta(hours=ret["cinta_vence_h"])
+    viejas = [d for d in (datetime.strptime(f[0], "%Y%m%d").date() for f in sql(db, """
+        SELECT right(c.relname, 8) FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+         WHERE i.inhparent = 'orderflow_cinta'::regclass AND c.relname ~ '^orderflow_cinta_p[0-9]{8}$' ORDER BY 1"""))
+        if d < ayer]
+    escrito = manifiesto_cinta(ret["manifiesto"]) if viejas else {}
+    rojos, sin = [], []
+    for d in viejas:
+        fin = datetime(d.year, d.month, d.day, tzinfo=UTC) + timedelta(days=1)
+        lineas = [escrito.get(f"{d.isoformat()}T{h:02d}:00:00Z") for h in range(24)]
+        if ahora - fin > vence + GRACIA:
+            rojos.append(f"(e) orderflow_cinta_p{d:%Y%m%d} sigue: su dia acabo hace {(ahora - fin) // HORA} h y la regla "
+                         f"la tira a las {ret['cinta_vence_h']} h ({sum(x is None for x in lineas)} horas sin archivar)")
+        elif None not in lineas:
+            archivada = max(datetime.strptime(x, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC) for x in lineas)
+            if ahora - archivada > GRACIA:
+                rojos.append(f"(e) orderflow_cinta_p{d:%Y%m%d} sigue: el manifiesto lista sus 24 horas desde "
+                             f"{_iso(archivada)} y la pasada siguiente la tenia que tirar (+ {GRACIA})")
+        else:
+            sin.append(f"{d:%Y%m%d}:{lineas.count(None)}h")
+    return rojos, (f"cinta hoy y ayer y antes hasta archivarse o {ret['cinta_vence_h']} h tras su dia ({len(viejas)} "
+                   f"hijas anteriores; sin_archivar: {', '.join(sin) or '-'})")
 
 
 def sirve(directorio: str, planta: str = "") -> int:

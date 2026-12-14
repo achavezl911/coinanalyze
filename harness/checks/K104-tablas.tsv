@@ -76,7 +76,7 @@ entrada_resultado	registered_at	sin_poda	append-only por disparador (sql/schema.
 libro_cobertura	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1030-1032 DELETE de los minutos completos (segundos=60) pasada la retencion; los incompletos se quedan
 libro_foto	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1028 apply_temporal_retention(LIBRO_RETENTION_DAYS*24)
 libro_honda	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1029 apply_temporal_retention(LIBRO_RETENTION_DAYS*24)
-orderflow_cinta	ts	horas:ORDERFLOW_TAPE_RETENTION_HOURS	app/orderflow.py:863 particionada(ORDERFLOW_TAPE_RETENTION_HOURS)
+orderflow_cinta	ts	dias:2	app/orderflow.py:1273-1276 _poda_cinta (F2 PR 6): hoy y ayer (UTC) enteros y sin DELETE; antes de ayer solo DROP de la hija entera (archivada, o CINTA_VENCE h tras su dia), que no es encoger y no se juzga aqui (lo juzga K108 e). Ayer es el dia cerrado que cabe. Un release anterior (48 h por omision, sin la variable en el env de 140 el 12-14) da el mismo piso
 orderflow_celda	ts	dias:ORDERFLOW_CELL_RETENTION_DAYS	app/orderflow.py:858-860 particionada(ORDERFLOW_CELL_RETENTION_DAYS*24, tope); scripts/orderflow_repone_binance.py:126 la repone a mano
 orderflow_grande	ts	dias:ORDERFLOW_LARGE_RETENTION_DAYS	app/orderflow.py:865-866 DELETE ts < now()-ORDERFLOW_LARGE_RETENTION_DAYS
 orderflow_cobertura	ts	dias:ORDERFLOW_CELL_RETENTION_DAYS	app/orderflow.py:867-869 DELETE segundos=60 pasada la retencion; los UPDATE (:621, :665) no mueven ts

@@ -1253,7 +1253,8 @@ SELECT min(h.ts)
 # guardan enteros; una hija anterior se tira (DROP) si el MANIFIESTO del archivo lista sus 24 horas de orderflow_cinta;
 # si no, se conserva y se declara sin_archivar (journal y latido) hasta que el final de su dia queda a mas de
 # CINTA_VENCE: el disco manda. Nunca el recorte del borde (podar_temporal_tramo): borraba cada dia fila a fila (39 M
-# filas en p20261207) para tirarlo igual al dia siguiente, y el DELETE no devuelve el disco.
+# filas en p20261207) para tirarlo igual al dia siguiente, y el DELETE no devuelve el disco. K108 y K115 leen el
+# numero de ESTA linea del release (con esta forma) y los textos de app/orderflow_lectura.py lo importan.
 CINTA_VENCE = timedelta(hours=72)
 
 

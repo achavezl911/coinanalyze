@@ -928,17 +928,17 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`
 - `orderflow_celda` — la escriben 2: `app/orderflow.py:828`, `app/orderflow.py:831`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:128`, `app/orderflow.py:1375`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1002`, `app/orderflow.py:1333`, `app/orderflow.py:838`, `app/orderflow.py:906`
-- `orderflow_grande` — la escriben 1: `app/orderflow.py:1330`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1338`, `app/orderflow.py:135`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1398`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1342`, `app/orderflow.py:188`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1438`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1346`, `app/orderflow.py:257`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1552`, `app/orderflow.py:327`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:128`, `app/orderflow.py:1376`
+- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1002`, `app/orderflow.py:1334`, `app/orderflow.py:838`, `app/orderflow.py:906`
+- `orderflow_grande` — la escriben 1: `app/orderflow.py:1331`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1339`, `app/orderflow.py:135`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1399`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1343`, `app/orderflow.py:188`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1439`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1347`, `app/orderflow.py:257`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1553`, `app/orderflow.py:327`
 - `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:331`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1620`, `app/orderflow.py:1623`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1621`, `app/orderflow.py:1624`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `service_ownership` — la escriben 1: `app/db.py:301`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`

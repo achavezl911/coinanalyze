@@ -36,9 +36,11 @@ from collections import Counter
 from pathlib import Path
 
 MANIFIESTO_140 = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv"
-# tabla: (variable de retencion, horas por unidad, contar por (symbol, ts) en vez de por ts)
+# tabla: (variable de retencion, horas por unidad, contar por (symbol, ts) en vez de por ts). La cinta, desde F2 PR 6:
+# hoy y ayer, y una hija anterior hasta CINTA_VENCE h tras el fin de su dia (app/orderflow.py del sujeto), asi que la
+# base puede tener desde CINTA_VENCE + 24 h atras; un release sin CINTA_VENCE, su ORDERFLOW_TAPE_RETENTION_HOURS.
 TABLAS = {
-    "orderflow_cinta": ("ORDERFLOW_TAPE_RETENTION_HOURS", 1, True),
+    "orderflow_cinta": ("CINTA_VENCE", 1, True),
     "libro_foto": ("LIBRO_RETENTION_DAYS", 24, False),
     "orderflow_celda": ("ORDERFLOW_CELL_RETENTION_DAYS", 24, False),
     "scalp_signal_snapshot": ("SCALP_SIGNAL_RETENTION_HOURS", 1, False),
@@ -116,14 +118,22 @@ class Sujeto:
         return cuerpo, f"140:{MANIFIESTO_140} (mtime {iso(mtime)})"
 
     def retencion(self) -> dict[str, int]:
-        """Horas de retencion por tabla: el config.py del sujeto, pisado por su entorno (en produccion)."""
-        nombres = "|".join(sorted({v for v, _, _ in TABLAS.values()}))
+        """Horas de retencion por tabla: el config.py del sujeto, pisado por su entorno (en produccion); la cinta, de
+        CINTA_VENCE en su orderflow.py (el entorno no lo pisa)."""
+        nombres = "|".join(sorted({v for v, _, _ in TABLAS.values()} - {"CINTA_VENCE"}
+                                  | {"ORDERFLOW_TAPE_RETENTION_HOURS"}))
         if self.prod:
-            texto = self._corre(["sh", f"{self.b}/bin/prod", f"grep -hoE '({nombres})(: int = Field\\(default=|=)[0-9]+' "
-                                 "/opt/coinalyze/current/app/config.py /etc/coinalyze/coinalyze.env"])
+            texto = self._corre(["sh", f"{self.b}/bin/prod", f"grep -hoE '({nombres})(: int = Field\\(default=|=)[0-9]+"
+                                 "|^CINTA_VENCE = timedelta\\(hours=[0-9]+' /opt/coinalyze/current/app/config.py "
+                                 "/opt/coinalyze/current/app/orderflow.py /etc/coinalyze/coinalyze.env"])
         else:
-            texto = (self.repo / "app/config.py").read_text()
+            texto = "\n".join((self.repo / f).read_text() for f in ("app/config.py", "app/orderflow.py"))
         val = {n: int(x) for n, x in re.findall(rf"\b({nombres})(?:: int = Field\(default=|=)(\d+)", texto)}
+        vence = re.search(r"^CINTA_VENCE = timedelta\(hours=(\d+)", texto, re.M)
+        if vence:
+            val["CINTA_VENCE"] = int(vence[1]) + 24
+        elif "ORDERFLOW_TAPE_RETENTION_HOURS" in val:  # un release anterior a F2 PR 6
+            val["CINTA_VENCE"] = val["ORDERFLOW_TAPE_RETENTION_HOURS"]
         falta = [v for v, _, _ in TABLAS.values() if v not in val]
         if falta:
             raise Canal(f"no se pudo leer la retencion {falta[0]}")
