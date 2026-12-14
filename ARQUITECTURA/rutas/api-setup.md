@@ -37,9 +37,9 @@ LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1236`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:770`
 - `metrics_snapshot` — `sql/schema.sql:1149`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:762`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 
 ## Funciones que la componen

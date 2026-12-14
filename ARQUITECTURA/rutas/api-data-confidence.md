@@ -36,7 +36,7 @@ LEE:
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
 - `metrics_snapshot` — `sql/schema.sql:1149`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:762`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`

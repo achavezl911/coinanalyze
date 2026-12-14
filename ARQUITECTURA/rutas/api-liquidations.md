@@ -65,7 +65,7 @@ LEE:
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:760`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:753`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:757`
   - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:320`
 - `pipeline_heartbeat` — `sql/schema.sql:1483`, 4 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`

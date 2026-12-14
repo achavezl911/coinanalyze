@@ -37,7 +37,7 @@ LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1236`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:770`
 - `data_gap` — `sql/schema.sql:1609`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
@@ -55,12 +55,12 @@ LEE:
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:760`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:733`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
   - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:741`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:745`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

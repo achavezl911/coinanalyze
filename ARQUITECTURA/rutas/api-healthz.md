@@ -37,7 +37,7 @@ LEE:
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1149`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:762`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `pipeline_heartbeat` — `sql/schema.sql:1483`, 4 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`

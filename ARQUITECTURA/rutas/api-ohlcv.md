@@ -65,7 +65,7 @@ LEE:
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:760`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:733`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
   - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`

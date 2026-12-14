@@ -44,7 +44,7 @@ LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1236`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:770`
 - `data_gap` — `sql/schema.sql:1609`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`

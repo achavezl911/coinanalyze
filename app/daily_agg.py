@@ -711,9 +711,13 @@ async def retencion_senales(
                             borrados.add(mes)
                         if n < lote:
                             break
-                except asyncpg.ObjectNotInPrerequisiteStateError:
-                    # Un guarda reject_* rechazo una fila escrita despues de la ultima version archivada del mes.
-                    LOGGER.warning("signal_retencion mes %s cambiado tras el archivo: re-archivar", mes)
+                except (asyncpg.ObjectNotInPrerequisiteStateError, asyncpg.DeadlockDetectedError) as exc:
+                    # 55000 exacto: un guarda reject_* rechazo una fila escrita despues de la ultima version archivada
+                    # del mes. Sus subclases (55P03 lock_timeout...) y el interbloqueo son un cerrojo: otra noche.
+                    if exc.sqlstate == "55000":
+                        LOGGER.warning("signal_retencion mes %s cambiado tras el archivo: re-archivar", mes)
+                    else:
+                        LOGGER.warning("signal_retencion mes %s aplazado: cerrojo %s", mes, exc.sqlstate)
     except (TimeoutError, asyncpg.PostgresError) as exc:
         LOGGER.warning("signal_retencion aplazada %r", exc)
     finally:

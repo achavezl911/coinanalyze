@@ -195,7 +195,7 @@ La escriben:
 La escriben:
 
 - `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:210`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:766`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:770`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 22 rutas lo notan:**
 
@@ -371,7 +371,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:747`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:751`
 
 **Si cambia el contenido o el esquema de `funding_rate`, estas 6 rutas lo notan:**
 
@@ -435,7 +435,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:753`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:757`
 - `app.ingest.upsert_liquidations` — **INSERT** en `app/ingest.py:320`
 
 **Si cambia el contenido o el esquema de `liquidations`, estas 5 rutas lo notan:**
@@ -478,7 +478,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:756`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:760`
 - `app.ingest.upsert_long_short` — **INSERT** en `app/ingest.py:361`
 
 **Si cambia el contenido o el esquema de `long_short_ratio`, estas 3 rutas lo notan:**
@@ -533,7 +533,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:902`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:906`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -559,7 +559,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:762`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:766`
 - `app.metrics.insert_snapshot` — **INSERT** en `app/metrics.py:751`
 
 **Si cambia el contenido o el esquema de `metrics_snapshot`, estas 9 rutas lo notan:**
@@ -580,7 +580,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:733`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:737`
 - `app.ingest.upsert_ohlcv` — **INSERT** en `app/ingest.py:158`
 - `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
 - `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
@@ -634,7 +634,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:744`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:748`
 
 **Si cambia el contenido o el esquema de `oi_bybit`, estas 3 rutas lo notan:**
 
@@ -648,7 +648,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:741`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:745`
 
 **Si cambia el contenido o el esquema de `open_interest`, estas 20 rutas lo notan:**
 
@@ -758,7 +758,7 @@ Rutas que ESCRIBEN en `pipeline_heartbeat`: `/api/healthz`
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:750`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:754`
 
 **Si cambia el contenido o el esquema de `predicted_funding_rate`, estas 3 rutas lo notan:**
 
@@ -859,7 +859,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:759`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:763`
 - `app.ws_collector._write_minute` — **INSERT** en `app/ws_collector.py:278`
 - `app.ws_collector._write_minute` — **INSERT** en `app/ws_collector.py:299`
 
@@ -917,7 +917,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1066`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:481`, `app/daily_agg.py:770`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:481`, `app/daily_agg.py:774`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:68`, `app/coinalyze.py:87`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1056`, `app/libro.py:820`
 - `libro_foto` — la escriben 1: `app/libro.py:816`

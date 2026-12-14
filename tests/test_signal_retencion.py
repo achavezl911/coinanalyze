@@ -239,3 +239,104 @@ async def test_mes_cambiado_tras_archivo(base, tmp_path, caplog):
     assert "cambiado" not in caplog.text and "meses=['2025-11'] filas=7" in caplog.text
     for tabla in TABLAS:
         assert [x[0] for x in await conn.fetch(f"SELECT created_at FROM {tabla}")] == [AHORA - timedelta(days=100)]
+
+
+ORDEN = ("signal_observation", "signal_outcome", "signal_outcome_final_visibility",
+         "signal_research_bundle_visibility", "signal_execution_snapshot",
+         "signal_replay_frame", "signal_walk_forward_manifest")  # padres antes que hijas
+
+
+async def foto(conn):
+    """filas y sha256 de un SELECT ordenado de cada tabla"""
+    out = {}
+    for t in TABLAS:
+        filas = [r[0] for r in await conn.fetch(f"SELECT x::text FROM {t} x ORDER BY 1")]
+        out[t] = (len(filas), hashlib.sha256("\n".join(filas).encode()).hexdigest())
+    return out
+
+
+def restaura(schema, fichero, manifiesto):
+    env = {**os.environ, "PGOPTIONS": f"-c search_path={schema},public"}
+    return subprocess.run(["bash", "tools/archivo/restaura.sh", str(fichero), os.environ["TEST_DATABASE_URL"],
+                           str(manifiesto)], env=env, capture_output=True, text=True, timeout=60)
+
+
+async def test_restaura_mes(base, tmp_path):
+    conn, _ = base
+    schema = await conn.fetchval("SELECT current_schema()")
+    corre, r = archivador(tmp_path, dsn=os.environ["TEST_DATABASE_URL"], schema=schema)
+    manifiesto = r / "MANIFIESTO.tsv"
+    corte = datetime.now(UTC) - timedelta(days=365)
+    for version in (1, 2):
+        if version == 2:
+            await conn.execute("UPDATE signal_outcome SET last_attempt_at=now() WHERE created_at=$1",
+                               AHORA - timedelta(days=400))
+            await asyncio.sleep(1.1)  # el escrito de la v2 va al segundo: posterior al cambio
+        p = corre("2025-11")
+        assert p.returncode == 0 and p.stdout.count(" 1 filas ") == 7, p.stdout + p.stderr
+        antes = await foto(conn)
+        await daily_agg.retencion_senales(conn, None, corte, manifiesto)
+        assert [n for n, _ in (await foto(conn)).values()] == [1] * 7
+        sufijo = "" if version == 1 else ".v2"
+        for t in ORDEN:
+            f = next((r / "senales").rglob(f"{t}-20251101T00Z{sufijo}.tsv.gz"))
+            p = restaura(schema, f, manifiesto)
+            assert p.returncode == 0, p.stdout + p.stderr
+            assert f"restaurada {t} 2025-11-01T00:00:00Z v{version}: 1 filas" in p.stdout
+        assert await foto(conn) == antes
+    # Con un sha256 cambiado en el manifiesto no carga nada.
+    await daily_agg.retencion_senales(conn, None, corte, manifiesto)
+    borrado = await foto(conn)
+    texto = manifiesto.read_text()
+    v2 = [li for li in texto.splitlines() if li.startswith("signal_observation\t2025-11")][1]
+    manifiesto.write_text(texto.replace(v2, v2.replace(v2.split("\t")[4], "0" * 64)))
+    p = restaura(schema, next((r / "senales").rglob("signal_observation-20251101T00Z.v2.tsv.gz")), manifiesto)
+    assert p.returncode == 1 and "el sha256 no es el del manifiesto" in p.stderr
+    assert await foto(conn) == borrado and borrado["signal_observation"][0] == 1
+
+
+async def test_archiva_sin_cambios(base, tmp_path):
+    conn, _ = base
+    schema = await conn.fetchval("SELECT current_schema()")
+    corre, r = archivador(tmp_path, dsn=os.environ["TEST_DATABASE_URL"], schema=schema)
+    manifiesto = r / "MANIFIESTO.tsv"
+
+    def estado():
+        return sorted(r.rglob("*")), manifiesto.read_text()
+
+    p = corre("2025-11")
+    assert p.returncode == 0 and p.stdout.count("ok signal_") == 7, p.stdout + p.stderr
+    primero = estado()
+    p = corre("2025-11")
+    assert p.returncode == 0 and p.stdout == "2025-11 sin cambios\n", p.stdout + p.stderr
+    assert estado() == primero and len(primero[1].splitlines()) == 8
+    await conn.execute("UPDATE signal_outcome SET attempts=attempts+1 WHERE created_at=$1",
+                       AHORA - timedelta(days=400))
+    p = corre("2025-11")
+    assert p.returncode == 0 and p.stdout.count("ok signal_") == 7, p.stdout + p.stderr
+    assert len(list(r.rglob("*20251101T00Z.v2.tsv.gz"))) == 7 and len(manifiesto.read_text().splitlines()) == 15
+
+
+async def test_cerrojo(base, tmp_path, caplog):
+    conn, _ = base
+    caplog.set_level(logging.INFO)
+    await planta(conn, 370)  # M = 2025-11, M+1 = 2025-12
+    schema = await conn.fetchval("SELECT current_schema()")
+    corre, r = archivador(tmp_path, dsn=os.environ["TEST_DATABASE_URL"], schema=schema)
+    for mes in ("2025-11", "2025-12"):
+        assert corre(mes).returncode == 0
+    otra = await asyncpg.connect(os.environ["TEST_DATABASE_URL"], server_settings={"search_path": schema})
+    try:
+        await conn.execute("SET lock_timeout = '1s'")  # como el pool (app/db.py)
+        tr = otra.transaction()
+        await tr.start()
+        await otra.execute("SELECT 1 FROM signal_outcome WHERE created_at=$1 FOR UPDATE", AHORA - timedelta(days=400))
+        await daily_agg.retencion_senales(conn, None, datetime.now(UTC) - timedelta(days=365), r / "MANIFIESTO.tsv")
+        await tr.rollback()
+    finally:
+        await otra.close()
+    assert "signal_retencion mes 2025-11 aplazado: cerrojo 55P03" in caplog.text
+    assert "cambiado" not in caplog.text and "meses=['2025-12'] filas=7" in caplog.text
+    for tabla in TABLAS:
+        assert sorted(x[0] for x in await conn.fetch(f"SELECT created_at FROM {tabla}")) == [
+            AHORA - timedelta(days=400), AHORA - timedelta(days=100)]

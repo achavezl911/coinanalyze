@@ -10,11 +10,33 @@
 #   archiva.sh senales AAAA-MM  mes UTC cerrado hace MADUREZ_DIAS o mas, por observacion (manifiestos por creacion);
 #                               un mes ya listado entero se escribe como VERSION NUEVA (<fichero>.vN.tsv.gz, N = linea N
 #                               de esa tabla y mes en el manifiesto; las anteriores no se tocan): solo si la noche dice
-#                               «mes AAAA-MM cambiado tras el archivo: re-archivar»
+#                               «mes AAAA-MM cambiado tras el archivo: re-archivar»; un mes identico (sha256) a su ultima
+#                               version dice «AAAA-MM sin cambios» y no escribe nada
+#   archiva.sh tramo <tabla> <hora>  fuente, columna, periodo y filtro con que se archiva (los usa restaura.sh); no escribe
 # Solo lee 140; no borra nada en ningun sitio.
 set -u
 export TZ=UTC LC_ALL=C
 D=/mnt/archivo; R=$D/coinalyze; M=$R/MANIFIESTO.tsv; MAX_HORAS=${MAX_HORAS:-400}; CT=140
+SENALES=(signal_observation signal_outcome signal_outcome_final_visibility signal_replay_frame
+         signal_execution_snapshot signal_research_bundle_visibility signal_walk_forward_manifest)
+tramo() {  # $1 tabla, $2 hora -> fuente, ts, periodo y filtro: las signal_* por MES y por su observacion (manifiestos por creacion)
+  fuente="$1 a"; ts=a.ts; periodo='1 hour'
+  if [[ " ${SENALES[*]} " = *" $1 "* ]]; then
+    periodo='1 month'; ts=o.observed_at; DIR[$1]=senales
+    case $1 in
+      signal_walk_forward_manifest) ts=a.created_at ;;
+      signal_observation) ts=a.observed_at ;;
+      signal_outcome_final_visibility)
+        fuente+=" JOIN signal_outcome r USING(outcome_id) JOIN signal_observation o USING(observation_id)" ;;
+      *) fuente+=" JOIN signal_observation o USING(observation_id)" ;;
+    esac
+  fi
+  filtro="$ts >= '$2' AND $ts < timestamptz '$2' + interval '$periodo'"
+}
+if [ "${1:-}" = tramo ]; then
+  [ $# = 3 ] || exit 2
+  declare -A DIR; tramo "$2" "$3"; printf '%s\t%s\t%s\t%s\n' "$fuente" "$ts" "$periodo" "$filtro"; exit 0
+fi
 [ -f "$D/.DISCO-ARCHIVO" ] || { echo "ABORTO: no esta el testigo $D/.DISCO-ARCHIVO (el disco no esta montado): no escribo"; exit 3; }
 exec 9>"$R/.archiva.lock"; flock -n 9 || { echo "ABORTO: ya hay un archiva.sh corriendo"; exit 4; }
 declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
@@ -37,10 +59,16 @@ sql140() {  # $1 = SQL; salida por stdout (texto plano, sin cabeceras)
     printf %s '$enc' | base64 -d | psql -X -A -t -q -v ON_ERROR_STOP=1 -f -"
 }
 
-una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 fuente, $4 columna, $5 periodo, $6 version]
+vuelca() {  # $1 tabla, $2 hora: el COPY de su tramo, comprimido, por stdout
+  local fuente ts periodo filtro; tramo "$1" "$2"
+  sql140 "COPY (SELECT a.* FROM $fuente WHERE $filtro ORDER BY $ts) TO STDOUT" | gzip -6
+  [ "${PIPESTATUS[0]}${PIPESTATUS[1]}" = 00 ]
+}
+
+una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version]
   local t=$1 h=$2 dia carpeta f tmp n_db n_f bytes sha
-  local fuente="${3:-$1 a}" ts="${4:-a.ts}" periodo="${5:-1 hour}" v="${6:-1}" filtro sufijo=
-  filtro="$ts >= '$h' AND $ts < timestamptz '$h' + interval '$periodo'"
+  local fuente ts periodo filtro v="${3:-1}" sufijo=
+  tramo "$t" "$h"
   [ "$(grep -c -P "^$t\t$h\t" "$M")" -ge "$v" ] && return 0
   [ "$v" -gt 1 ] && sufijo=".v$v"
   dia=${h:0:10}; carpeta="$R/${DIR[$t]}/$dia"; mkdir -p "$carpeta"
@@ -49,8 +77,7 @@ una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 fuente, $4 columna, $5 p
   local escrito
   if [ "$periodo" = '1 month' ]; then escrito=$(date -u +%FT%TZ); fi
   n_db=$(sql140 "SELECT count(*) FROM $fuente WHERE $filtro") || { echo "FALLO count $t $h"; return 1; }
-  sql140 "COPY (SELECT a.* FROM $fuente WHERE $filtro ORDER BY $ts) TO STDOUT" | gzip -6 > "$tmp"
-  if [ "${PIPESTATUS[0]}" != 0 ] || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
+  if ! vuelca "$t" "$h" > "$tmp" || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
   n_f=$(zcat "$tmp" | wc -l)
   if [ "$n_f" != "$n_db" ]; then echo "FALLO filas $t $h: fichero $n_f, base $n_db"; rm -f "$tmp"; return 1; fi
   bytes=$(stat -c %s "$tmp"); sha=$(sha256sum "$tmp" | cut -d' ' -f1)
@@ -68,23 +95,19 @@ if [ "${1:-}" = senales ]; then
   if [ "$(date -u -d "$2-01 00:00 UTC +1 month +$MADUREZ_DIAS days" +%s)" -gt "$(date -u +%s)" ]; then
     echo "mes $2 cerrado hace menos de $MADUREZ_DIAS dias: no se archiva"; exit 0
   fi
-  SENALES=(signal_observation signal_outcome signal_outcome_final_visibility signal_replay_frame
-           signal_execution_snapshot signal_research_bundle_visibility signal_walk_forward_manifest)
   v=999999   # version = 1 + las veces que esta listada la tabla menos listada (un mes a medias se completa)
   for t in "${SENALES[@]}"; do n=$(grep -c -P "^$t\t$h\t" "$M"); [ "$n" -lt "$v" ] && v=$n; done
   v=$((v+1))
+  # Sin cambios: todas las tablas en la version v-1 (ninguna a medias) y cada volcado con el sha256 de su ultima linea
+  iguales=0
   for t in "${SENALES[@]}"; do
-    DIR[$t]=senales
-    fuente="$t a"; ts=o.observed_at
-    case $t in
-      signal_walk_forward_manifest) ts=a.created_at ;;
-      signal_observation) ts=a.observed_at ;;
-      signal_outcome_final_visibility)
-        fuente+=" JOIN signal_outcome r USING(outcome_id) JOIN signal_observation o USING(observation_id)" ;;
-      *) fuente+=" JOIN signal_observation o USING(observation_id)" ;;
-    esac
-    una "$t" "$h" "$fuente" "$ts" '1 month' "$v" || exit 1
+    [ $v -gt 1 ] && [ "$(grep -c -P "^$t\t$h\t" "$M")" = $((v-1)) ] || break
+    sha=$(set -o pipefail; vuelca "$t" "$h" | sha256sum) || { echo "FALLO copy $t $h"; exit 1; }
+    [ "${sha:0:64}" = "$(grep -P "^$t\t$h\t" "$M" | tail -1 | cut -f5)" ] || break
+    iguales=$((iguales+1))
   done
+  [ $iguales = ${#SENALES[@]} ] && { echo "$2 sin cambios"; exit 0; }
+  for t in "${SENALES[@]}"; do una "$t" "$h" "$v" || exit 1; done
   hechas=0; fallos=0
 else
 if [ $# -eq 2 ]; then una "$1" "$2"; exit $?; fi
