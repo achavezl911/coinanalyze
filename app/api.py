@@ -21,7 +21,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import libro_lectura, orderflow_lectura
+from app import libro_lectura, orderflow_lectura, posicion
 from app.ai_context import (
     MESA_FRAME_HORIZON,
     ORDERBOOK_EDAD_SQL,
@@ -4096,6 +4096,15 @@ async def orderflow_ordenes(
 @app.get("/api/orderflow/grandes-ahora")
 async def orderflow_grandes_ahora(request: Request, symbol: str) -> dict[str, Any]:
     return await _orderflow(request, ("symbol",), orderflow_lectura.grandes_ahora, symbol=symbol)
+
+
+# F2 PR 10 (T30b) · la posicion abierta que publica el bot; la logica y la lista blanca, en app/posicion.py. Pasa por el
+# mismo middleware que todo /api/* (token interno y lista de origenes) y sale con Cache-Control: no-store.
+@app.get("/api/posicion")
+async def posicion_abierta(request: Request) -> dict[str, Any]:
+    rechaza_parametros_desconocidos(request, ())
+    async with app.state.pool.acquire() as conn:
+        return await posicion.posicion(conn)
 
 
 @app.get("/api/orderflow/grandes-zona")

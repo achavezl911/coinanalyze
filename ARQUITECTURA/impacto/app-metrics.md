@@ -8,9 +8,9 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`session_bounds`](#session-bounds) | 63 | 2 | **0** | 52 ↑ | **2** |
-| [`compute_and_store_all`](#compute-and-store-all) | 779 | 0 | **0** | 50 ↑ | **0** |
-| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 367 | 0 | **0** | 48 ↑ | **0** |
+| [`session_bounds`](#session-bounds) | 63 | 2 | **0** | 53 ↑ | **2** |
+| [`compute_and_store_all`](#compute-and-store-all) | 779 | 0 | **0** | 51 ↑ | **0** |
+| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 367 | 0 | **0** | 49 ↑ | **0** |
 | [`current_nyse_start`](#current-nyse-start) | 52 | 16 | **0** | 15 ↑ | **16** |
 | [`liquidation_history_observation`](#liquidation-history-observation) | 284 | 0 | **0** | 22 ↑ | **0** |
 | [`cobertura_suficiente`](#cobertura-suficiente) | 44 | 12 | **0** | 9 ↑ | **12** |
@@ -26,7 +26,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/metrics.py:63` · clave completa `app.metrics.session_bounds`
 
-**Radio exacto: 2 rutas** de 100 · **cota superior: 52** (mas ancha)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -40,9 +40,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 52 rutas · **cota superior**
+### Por tabla · k<=2 — 53 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (53 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -88,6 +88,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
@@ -111,7 +112,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**50 rutas se enteran SOLO por el dato**, sin
+**51 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -143,6 +144,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
@@ -171,7 +173,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:779` · clave completa `app.metrics.compute_and_store_all`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 51** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -184,9 +186,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 50 rutas · **cota superior**
+### Por tabla · k<=2 — 51 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (50 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -229,6 +231,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -253,7 +256,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**50 rutas se enteran SOLO por el dato**, sin
+**51 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -283,6 +286,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -313,7 +317,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:367` · clave completa `app.metrics.certified_metrics_cutoff`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 48** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 49** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -326,9 +330,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 48 rutas · **cota superior**
+### Por tabla · k<=2 — 49 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (48 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (49 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -370,6 +374,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -392,7 +397,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**48 rutas se enteran SOLO por el dato**, sin
+**49 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -422,6 +427,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -450,7 +456,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:52` · clave completa `app.metrics.current_nyse_start`
 
-**Radio exacto: 16 rutas** de 100 · **cota superior: 27** (mas ancha)
+**Radio exacto: 16 rutas** de 101 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 16 rutas
 
@@ -529,7 +535,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:284` · clave completa `app.metrics.liquidation_history_observation`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -609,7 +615,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:44` · clave completa `app.metrics.cobertura_suficiente`
 
-**Radio exacto: 12 rutas** de 100 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 101 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -672,7 +678,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:82` · clave completa `app.metrics.optional_finite`
 
-**Radio exacto: 12 rutas** de 100 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 101 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -735,7 +741,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:347` · clave completa `app.metrics._liquidation_history_observed`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -789,7 +795,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:198` · clave completa `app.metrics.compute_regime`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -843,7 +849,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:497` · clave completa `app.metrics.compute_snapshot`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -897,7 +903,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:744` · clave completa `app.metrics.insert_snapshot`
 
-**Radio exacto: 9 rutas** de 100 · **cota superior: 9** (igual al exacto)
+**Radio exacto: 9 rutas** de 101 · **cota superior: 9** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -958,7 +964,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:178` · clave completa `app.metrics.normalized_cvd_imbalance`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1012,7 +1018,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:98` · clave completa `app.metrics.whale_classification`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 

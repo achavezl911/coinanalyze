@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-100 rutas descubiertas en el arbol. Para trabajar sobre una,
+101 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -65,6 +65,7 @@
 | `/api/orderflow/tpo` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-tpo.md) |
 | `/api/orderflow/vwap` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-vwap.md) |
 | `/api/passive-flow` | GET | 16 | 3 | 23 | [ficha](rutas/api-passive-flow.md) |
+| `/api/posicion` | GET | 5 | 3 | 9 | [ficha](rutas/api-posicion.md) |
 | `/api/positioning` | GET | 17 | 1 | 3 | [ficha](rutas/api-positioning.md) |
 | `/api/price-barriers` | GET | 15 | 5 | 8 | [ficha](rutas/api-price-barriers.md) |
 | `/api/profile` | GET | 14 | 5 | 32 | [ficha](rutas/api-profile.md) |
@@ -110,7 +111,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 100. Cada una con su motivo en la ficha.
+10 de 101. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -127,7 +128,7 @@
 
 | tabla | la leen | la escriben |
 |---|---|---|
-| `bot_estado` | 1 | 0 |
+| `bot_estado` | 2 | 0 |
 | `daily_session_agg` | 22 | 0 |
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
@@ -137,7 +138,7 @@
 | `entrada_reglamento` | 2 | 0 |
 | `entrada_resultado` | 2 | 2 |
 | `external_macro_observation` | 3 | 0 |
-| `funding_rate` | 6 | 0 |
+| `funding_rate` | 7 | 0 |
 | `futures_trades_agg` | 7 | 0 |
 | `futures_trades_realtime` | 17 | 0 |
 | `liquidations` | 5 | 0 |
@@ -147,7 +148,7 @@
 | `market_feed_health` | 11 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 40 | 0 |
+| `ohlcv` | 41 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 1 | 0 |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/api.py:4399` (cuerpo hasta la 4404) · decorador en la linea 4398.
+Handler `stream` · `app/api.py:4408` (cuerpo hasta la 4413) · decorador en la linea 4407.
 
 ## Parametros de entrada
 
@@ -43,7 +43,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.stream_generator` — `app/api.py:4351`
+- `app.api.stream_generator` — `app/api.py:4360`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
@@ -73,6 +73,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K20-cincoxx.sh:140`, `harness/checks/K31-eslabon5.sh:65`, `harness/checks/K43-foto-unica.sh:170` | `harness/checks/K20-cincoxx.sh:138`, `harness/checks/K31-eslabon5.sh:57` |
 | **panel** | `static/js/08-arranque.js:8` | — |
+| **tests** | `tests/test_posicion.py:211` | — |
 
 **La llama el panel: es superficie de producto.**
 

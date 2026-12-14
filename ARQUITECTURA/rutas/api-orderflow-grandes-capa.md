@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `orderflow_grandes_capa` · `app/api.py:4128` (cuerpo hasta la 4143) · decorador en la linea 4127.
+Handler `orderflow_grandes_capa` · `app/api.py:4137` (cuerpo hasta la 4152) · decorador en la linea 4136.
 
 ## Parametros de entrada
 
@@ -68,7 +68,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
 | 422 | — | `app/api.py:3915` | una funcion de su cierre |
-| 503 | — | `app/api.py:4143` | el propio handler |
+| 503 | — | `app/api.py:4152` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -117,8 +117,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
+| `app.api.rechaza_parametros_desconocidos` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
 | `app.api._orderflow` | 21 | **0** | 0 | **21** | [impacto](../impacto/app-api.md) |
 | `app.api.orderflow_grandes_capa` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
