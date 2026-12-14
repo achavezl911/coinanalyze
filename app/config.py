@@ -222,6 +222,9 @@ class Settings(BaseSettings):
     # entorno se ignora y app/orderflow.py lo avisa al arrancar). Guarda hoy y ayer (UTC) enteros y tira anteayer
     # entera cuando el MANIFIESTO del archivo (tools/archivo/archiva.sh) lista sus 24 horas, o a las 72 h.
     ORDERFLOW_TAPE_MANIFEST_PATH: str = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv"
+    # F2 PR 6b: vencida (72 h) sin archivar, la hija solo se tira si el disco de la base tiene menos de estos GB libres.
+    ORDERFLOW_CINTA_DISCO_MIN_GB: int = Field(default=20, ge=0, le=100000)
+    ORDERFLOW_CINTA_DISCO_RUTA: str = "/var/lib/postgresql"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
     # OF-1b · las celdas sumadas por hora (orderflow_celda_hora). P1: el dia mayor de la muestra (BTC+ETH, 10-30)
     # ocupa 35.1 MB; con SOL (x1.162 por filas del 11-03) 40.8 MB. 23 dias son 24 particiones vivas: 979 MB < 1 GB.

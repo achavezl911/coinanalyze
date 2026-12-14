@@ -1166,8 +1166,9 @@ def manifiesto_cinta(ruta: str) -> dict[str, str]:
 
 def juzga_cinta(db: str, ahora: datetime, ret: dict) -> tuple[list[str], str]:
     """(e) la regla de la cinta de app/orderflow.py (_poda_cinta): hoy y ayer (UTC) se guardan; una hija anterior solo si
-    el manifiesto no lista sus 24 horas y su dia acabo hace CINTA_VENCE o menos (sin_archivar). Mas vieja, o archivada y
-    todavia ahi tras la pasada siguiente (GRACIA desde lo ultimo de: la ultima linea de su dia o las 00:00Z en que pasa a
+    el manifiesto no lista sus 24 horas y su dia acabo hace CINTA_VENCE o menos (sin_archivar). Mas vieja sin archivar
+    (vencida: la poda la conserva y su latido va degraded, cinta_vencida), o archivada y todavia ahi tras la pasada
+    siguiente (GRACIA desde lo ultimo de: la ultima linea de su dia o las 00:00Z en que pasa a
     ser anteayer), es ROJO. Lee las hijas por su nombre, como la poda."""
     ayer = ahora.astimezone(UTC).date() - timedelta(days=1)
     vence = timedelta(hours=ret["cinta_vence_h"])
@@ -1180,10 +1181,12 @@ def juzga_cinta(db: str, ahora: datetime, ret: dict) -> tuple[list[str], str]:
     for d in viejas:
         fin = datetime(d.year, d.month, d.day, tzinfo=UTC) + timedelta(days=1)
         lineas = [escrito.get(f"{d.isoformat()}T{h:02d}:00:00Z") for h in range(24)]
-        if ahora - fin > vence + GRACIA:
-            rojos.append(f"(e) orderflow_cinta_p{d:%Y%m%d} sigue: su dia acabo hace {(ahora - fin) // HORA} h y la regla "
-                         f"la tira a las {ret['cinta_vence_h']} h ({sum(x is None for x in lineas)} horas sin archivar)")
-        elif None not in lineas:
+        faltan = [f"{h:02d}" for h, x in enumerate(lineas) if x is None]
+        if faltan and ahora - fin > vence:  # PR 6b: la poda la conserva (sin copia solo se tira con el disco en apuros)
+            rojos.append(f"(e) orderflow_cinta_p{d:%Y%m%d} vencida sin archivar: su dia acabo hace "
+                         f"{(ahora - fin) // HORA} h (> {ret['cinta_vence_h']} h) y el manifiesto no tiene "
+                         f"{len(faltan)} de sus 24 horas: {','.join(faltan)}")
+        elif not faltan:
             archivada = max(datetime.strptime(x, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC) for x in lineas)
             anteayer = fin + timedelta(days=1)  # desde aqui la poda la puede tirar: lo que pase DESPUES da la gracia
             if ahora - max(archivada, anteayer) > GRACIA:

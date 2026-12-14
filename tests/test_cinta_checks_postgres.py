@@ -196,8 +196,8 @@ async def test_b_k108_rojo_con_una_sin_archivar_de_4_dias(base, tmp_path, monkey
     c, dsn = base
     m = await _k108_estado(c, tmp_path, cuatro_dias=True)
     rojos, _ = _k108_juzga(monkeypatch, tmp_path, dsn, m, prod=prod)
-    assert rojos == ["(e) orderflow_cinta_p20261210 sigue: su dia acabo hace 82 h y la regla la tira a las 72 h "
-                     "(24 horas sin archivar)"], rojos
+    assert rojos == ["(e) orderflow_cinta_p20261210 vencida sin archivar: su dia acabo hace 82 h (> 72 h) y el manifiesto "
+                     f"no tiene 24 de sus 24 horas: {','.join(f'{h:02d}' for h in range(24))}"], rojos
 
 
 @pytest.mark.parametrize("prod", [False, True], ids=["arbol", "release_con_env_48"])

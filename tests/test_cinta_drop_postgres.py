@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -78,10 +79,11 @@ async def _filas(conn, dia: date) -> int | None:
 
 
 def _manifiesto(ruta: Path, horas: dict[date, int]) -> Path:
-    lineas = [f"orderflow_cinta\t{dia.isoformat()}T{h:02d}:00:00Z\t1\t1\tx\tx\n" for dia, n in horas.items()
-              for h in range(n)]
+    """El formato real (PR 6b: una linea sin sus 6 columnas buenas no archiva): 1 fila por hora, >= las de _hija."""
+    resto = f"\t1\t1\t{'a' * 64}\t2026-11-01T00:13:00Z\n"
+    lineas = [f"orderflow_cinta\t{dia.isoformat()}T{h:02d}:00:00Z{resto}" for dia, n in horas.items() for h in range(n)]
     # la misma hora de OTRA tabla no archiva la cinta
-    lineas += [f"orderflow_celda\t{dia.isoformat()}T{h:02d}:00:00Z\t1\t1\tx\tx\n" for dia in horas for h in range(24)]
+    lineas += [f"orderflow_celda\t{dia.isoformat()}T{h:02d}:00:00Z{resto}" for dia in horas for h in range(24)]
     ruta.write_text(CABECERA + "".join(lineas), encoding="utf-8")
     return ruta
 
@@ -128,6 +130,8 @@ async def test_a_la_sin_archivar_va_al_detalle_del_latido(conn, tmp_path, monkey
 
 
 async def test_b_la_sin_archivar_se_tira_a_las_72_h_del_final_de_su_dia(conn, tmp_path, monkeypatch, caplog) -> None:
+    # PR 6b: a las 72 h solo se tira sin copia con el disco en apuros (aqui, 5 GB libres < 20)
+    monkeypatch.setattr(shutil, "disk_usage", lambda _ruta: shutil._ntuple_diskusage(10**12, 10**12 - 5 * 10**9, 5 * 10**9))
     dia = date(2026, 11, 2)
     fin = _t(dia + DIA)
     await _hija(conn, dia)
@@ -139,7 +143,7 @@ async def test_b_la_sin_archivar_se_tira_a_las_72_h_del_final_de_su_dia(conn, tm
     with caplog.at_level(logging.WARNING, logger=of.LOGGER.name):
         await of._poda_vuelta(conn, None, s)
     assert await _filas(conn, dia) is None
-    assert f"orderflow_cinta_vencida dia={dia.isoformat()} horas_sin_archivar=1" in caplog.text
+    assert f"orderflow_cinta_vencida_tirada dia={dia.isoformat()} horas_sin_copia=1 horas=23 " in caplog.text
     assert await conn.fetchval("SELECT count(*) FROM borrados_cinta") == 0
 
 
