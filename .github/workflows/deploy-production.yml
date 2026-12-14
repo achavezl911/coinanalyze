@@ -34,7 +34,7 @@ env:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, linux, coinanalyze]
+    runs-on: [self-hosted, linux, coinanalyze, despliegue]
     environment: production
     steps:
       - name: Guard — deploy only from main
