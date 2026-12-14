@@ -4293,7 +4293,7 @@ async def health() -> dict[str, Any]:
         await conn.fetchval("SELECT 1")
         await heartbeat(conn, "api")
         heartbeats = await conn.fetch(
-            "SELECT service,updated_at,status,detail,"
+            "SELECT service,updated_at,status,detail,release,"
             "EXTRACT(EPOCH FROM now()-updated_at)::float8 AS lag_seconds "
             "FROM pipeline_heartbeat ORDER BY service"
         )
@@ -4305,6 +4305,10 @@ async def health() -> dict[str, Any]:
             """
         )
         vigia = await latido_vigia(conn)
+    services = records(heartbeats)
+    releases: dict[str, list[str]] = {}
+    for row in services:
+        releases.setdefault(row.pop("release", None) or "sin_release", []).append(row["service"])
     by_service = {str(row["service"]): row for row in heartbeats}
     # Todo lo que late se vigila; ademas, lo de 'required' tiene que estar.
     thresholds = {
@@ -4343,7 +4347,8 @@ async def health() -> dict[str, Any]:
             for s in informativos
         ]
         + [vigia],
-        "services": records(heartbeats),
+        "services": services,
+        "releases": releases,
         "symbols": records(latest),
     }
 

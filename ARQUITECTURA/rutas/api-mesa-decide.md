@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa_decide` · `app/api.py:4408` (cuerpo hasta la 4443) · decorador en la linea 4407.
+Handler `mesa_decide` · `app/api.py:4413` (cuerpo hasta la 4448) · decorador en la linea 4412.
 
 ## Parametros de entrada
 
@@ -43,10 +43,10 @@ LEE:
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1402`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
+- `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -63,10 +63,10 @@ LEE:
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1569`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
@@ -114,7 +114,7 @@ Llamadas directas del handler:
 - `app.ai_context.palabra_registrada` — `app/ai_context.py:1424`
 - `app.ai_context.palabra_sostenida` — `app/ai_context.py:1450`
 - `app.ai_context.quality_score` — `app/ai_context.py:623`
-- `app.db.required_heartbeat_failures` — `app/db.py:128`
+- `app.db.required_heartbeat_failures` — `app/db.py:135`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`
@@ -171,7 +171,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:4419` | el propio handler |
+| 422 | — | `app/api.py:4424` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

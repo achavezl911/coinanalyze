@@ -35,10 +35,10 @@ LEE:
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1569`
 
