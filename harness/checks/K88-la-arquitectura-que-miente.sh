@@ -18,10 +18,11 @@
 # documento que no describe nada. El 2 es el que impide ese verde. Y el 2 solo tampoco
 # basta: cubre la existencia de la ruta, no que su contenido siga siendo cierto.
 #
-# POR QUE EL CRITERIO 2 CUENTA CON UN INSTRUMENTO DISTINTO DEL GENERADOR.
-# Preguntarle al generador cuantas rutas hay y comparar con lo que el generador escribio
-# es una tautologia: coincide siempre, incluso si el generador esta ciego. El elegible se
-# deriva de un instrumento EXTERNO -grep sobre los decoradores- exactamente por eso.
+# EL CRITERIO 2 COMPARA LAS RUTAS DEL CODIGO CON LO COMMITEADO, NO CON LO QUE EL GENERADOR
+# ESCRIBIRIA. Las rutas salen de rutas_del_codigo(), la misma funcion del generador: un grep
+# aparte fue el instrumento "externo" hasta el lote 1 y estaba ciego a otras formas que el
+# generador, asi que daba VERDE y ROJO en falso. Que esa funcion no se quede ciega lo prueba
+# tests/test_k88_routers.py contra las rutas de la aplicacion importada de verdad.
 #
 # NO TOCA PRODUCCION NI LA BASE. El sujeto es EL ARBOL. Corre sin red, sin ssh y sin
 # PostgreSQL: es analisis estatico contra ficheros.
@@ -44,111 +45,50 @@ API=${K88_API:-$REPO/app/api.py}
 command -v python3 >/dev/null 2>&1 || { echo "NO MEDIDO: no hay python3"; exit 2; }
 [ -r "$GEN" ] || { echo "NO MEDIDO: no encuentro el generador en $GEN"; exit 2; }
 [ -r "$API" ] || { echo "NO MEDIDO: no encuentro $API, de donde sale el recuento externo"; exit 2; }
-python3 -c 'import ast,json,re,filecmp,tempfile' 2>/dev/null || {
-  echo "NO MEDIDO: a python3 le falta alguno de ast/json/re/filecmp/tempfile"; exit 2; }
+python3 -c 'import ast,json,re,filecmp,tempfile,importlib.util' 2>/dev/null || {
+  echo "NO MEDIDO: a python3 le falta alguno de ast/json/re/filecmp/tempfile/importlib"; exit 2; }
 
 if [ ! -d "$DOC" ]; then
   echo "ARQUITECTURA/ no existe en $REPO: el mapa no esta versionado, asi que no viaja con el codigo"
   exit 1
 fi
 
-# --- BRAZO 2 · HUECO ·  el recuento viene de un instrumento EXTERNO al generador --------
-# grep sobre los decoradores de FastAPI. Si el generador se quedara ciego, esta cuenta
-# seguiria viendo las rutas y el check enrojeceria, que es justo lo que se quiere.
-rutas_app=$(grep -oE '^@app\.(get|post|put|delete|patch)\("[^"]+"\)' "$API" \
-               | sed 's/.*("//; s/")$//')
-# LAS RUTAS DE UN APIRouter (PR 9, app/derivados_lectura.py) NO SON `@app.`: el grep no las
-# ve y el brazo daba MIENTE sobre una ruta viva. Cuentan las `@<r>.<verbo>("...")` de cada
-# modulo cuyo router monta api.py con `app.include_router(...)`, con los prefix sumados; un
-# router que nadie monta no existe para la API. Lo que no se sabe resolver es NO MEDIDO.
-rutas_router=$(python3 - "$API" "$REPO" 2>&1 <<'PY'
-import ast, sys
+# --- BRAZO 2 · HUECO ·  las rutas del codigo contra las que el documento describe -------
+# LAS RUTAS SALEN DE LA MISMA FUNCION QUE USA EL GENERADOR, rutas_del_codigo(). Hasta el lote
+# 1 este brazo tenia su propio grep (`@app.<verbo>` y los routers montados) y el generador
+# otro lector: los dos ciegos a api_route/add_api_route -VERDE sobre una ruta sin describir- y
+# en desacuerdo en route/head/prefix -ROJO sobre una descrita-. Dos lectores a medias no son
+# un instrumento externo. Lo que impide que esta funcion se quede ciega sin que nadie lo vea
+# es la prueba que la compara con las rutas de la aplicacion importada de verdad
+# (tests/test_k88_routers.py); aqui se compara con lo COMMITEADO, que es lo que caza un
+# documento sin regenerar. Lo que la funcion no sabe leer es NO MEDIDO con fichero:linea.
+rutas_codigo=$(python3 -B - "$GEN" "$REPO" "$API" 2>&1 <<'PY'
+import importlib.machinery, importlib.util, sys
 from pathlib import Path
-VERBOS = {"get", "post", "put", "delete", "patch"}
-repo = Path(sys.argv[2])
-def nomed(m):
-    print(m); sys.exit(3)
-def literal(kws, que):
-    for k in kws:
-        if k.arg is None:
-            nomed(f"{que} lleva **kwargs: no se sabe su prefix")
-        if k.arg == "prefix":
-            if not (isinstance(k.value, ast.Constant) and isinstance(k.value.value, str)):
-                nomed(f"{que} declara un prefix que no es un literal")
-            return k.value.value
-    return ""
-def fichero(mod):
-    for p in (repo / (mod.replace(".", "/") + ".py"), repo / mod.replace(".", "/") / "__init__.py"):
-        if p.is_file():
-            return p
-    return None
-api = ast.parse(Path(sys.argv[1]).read_text(encoding="utf-8"))
-nombres = {}  # nombre local -> (modulo, atributo o None)
-for n in api.body:
-    if isinstance(n, ast.ImportFrom) and n.module and not n.level:
-        for a in n.names:
-            sub = f"{n.module}.{a.name}"
-            nombres[a.asname or a.name] = (sub, None) if fichero(sub) else (n.module, a.name)
-    elif isinstance(n, ast.Import):
-        for a in n.names:
-            if a.asname:
-                nombres[a.asname] = (a.name, None)
-for n in ast.walk(api):
-    if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "include_router"
-            and isinstance(n.func.value, ast.Name) and n.func.value.id == "app"):
-        continue
-    sitio = f"app.include_router de la linea {n.lineno}"
-    if len(n.args) != 1:
-        nomed(f"{sitio} no pasa un unico router")
-    arg = n.args[0]
-    if isinstance(arg, ast.Attribute) and isinstance(arg.value, ast.Name) and arg.value.id in nombres \
-            and nombres[arg.value.id][1] is None:
-        mod, attr = nombres[arg.value.id][0], arg.attr
-    elif isinstance(arg, ast.Name) and arg.id in nombres and nombres[arg.id][1] is not None:
-        mod, attr = nombres[arg.id]
-    else:
-        nomed(f"{sitio}: no se resuelve de que modulo sale su router")
-    pref_inc = literal(n.keywords, sitio)
-    f = fichero(mod)
-    if f is None:
-        nomed(f"{sitio}: no encuentro el modulo {mod}")
-    m = ast.parse(f.read_text(encoding="utf-8"))
-    pref_r = None
-    for x in m.body:
-        if isinstance(x, (ast.Assign, ast.AnnAssign)) and isinstance(x.value, ast.Call):
-            dest = x.targets if isinstance(x, ast.Assign) else [x.target]
-            fn = x.value.func
-            if any(isinstance(t, ast.Name) and t.id == attr for t in dest) and \
-                    (getattr(fn, "id", None) == "APIRouter" or getattr(fn, "attr", None) == "APIRouter"):
-                pref_r = literal(x.value.keywords, f"APIRouter {attr} de {mod}")
-    if pref_r is None:
-        nomed(f"{sitio}: {mod} no define {attr} = APIRouter(...)")
-    for x in ast.walk(m):
-        if isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr == "include_router" \
-                and isinstance(x.func.value, ast.Name) and x.func.value.id == attr:
-            nomed(f"{attr} de {mod} monta otro router dentro: no se sigue")
-        for d in getattr(x, "decorator_list", []):
-            if isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in VERBOS \
-                    and isinstance(d.func.value, ast.Name) and d.func.value.id == attr:
-                c = d.args[0] if d.args else next((k.value for k in d.keywords if k.arg == "path"), None)
-                if not (isinstance(c, ast.Constant) and isinstance(c.value, str)):
-                    nomed(f"{mod}:{d.lineno} declara una ruta cuyo camino no es un literal")
-                print(pref_inc + pref_r + c.value)
+gen, repo, api = sys.argv[1:4]
+ld = importlib.machinery.SourceFileLoader("arquitectura", gen)
+m = importlib.util.module_from_spec(importlib.util.spec_from_file_location("arquitectura", gen, loader=ld))
+ld.exec_module(m)
+try:
+    rutas = m.rutas_del_codigo(Path(repo), Path(api))
+except m.RutaNoMedida as e:
+    print(e); sys.exit(3)
+print("\n".join(sorted({r["camino"] for r in rutas})))
 PY
 ); rc_r=$?
 case "$rc_r" in
   0) ;;
-  3) echo "NO MEDIDO: no se pueden contar las rutas de los routers montados: $rutas_router"; exit 2 ;;
-  *) echo "NO MEDIDO: el lector de routers fallo (rc=$rc_r): $(printf '%s' "$rutas_router" | tail -1 | cut -c1-120)"; exit 2 ;;
+  3) echo "NO MEDIDO: $rutas_codigo"; echo "  no se pueden contar las rutas del codigo, y no se adivinan"; exit 2 ;;
+  *) echo "NO MEDIDO: el lector de rutas fallo (rc=$rc_r): $(printf '%s' "$rutas_codigo" | tail -1 | cut -c1-120)"; exit 2 ;;
 esac
-rutas_codigo=$(printf '%s\n%s\n' "$rutas_app" "$rutas_router" | grep . | sort -u)
+rutas_codigo=$(printf '%s\n' "$rutas_codigo" | grep . | sort -u)  # el orden de comm, no el de python
 n_codigo=$(printf '%s\n' "$rutas_codigo" | grep -c . || true)
 
 if [ "$n_codigo" -eq 0 ]; then
-  # Cero rutas por grep sobre un api.py legible es un cero SIN MEDICION, no un cero medido:
+  # Cero rutas sobre un api.py legible es un cero SIN MEDICION, no un cero medido:
   # significa que cambio la forma de declarar rutas y este brazo dejo de ver. Un check que
   # se apaga solo y pasa en verde es la averia que K60 describe.
-  echo "NO MEDIDO: el grep de decoradores no encuentra NINGUNA ruta en $API (¿cambio la forma de declararlas?)"
+  echo "NO MEDIDO: el lector de rutas no encuentra NINGUNA en $API (¿cambio la forma de declararlas?)"
   exit 2
 fi
 

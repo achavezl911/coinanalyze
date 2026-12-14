@@ -726,44 +726,198 @@ def campos_de_funcion(fn: Funcion, funcs, mods, catalogo, prof=0, vistos=None) -
 # --------------------------------------------------------------------------------------
 # 6 · LAS RUTAS
 # --------------------------------------------------------------------------------------
-METODOS = {"get", "post", "put", "delete", "patch", "head", "options"}
+# UNA SOLA FUNCION SACA LAS RUTAS DEL CODIGO, y la usan el generador y K88. Antes eran dos
+# lectores (este, que miraba cualquier `@x.<verbo>`, y el grep de K88 sobre `@app.<verbo>` y
+# los routers montados) y los dos fallaban igual con `api_route`/`add_api_route`, o al reves
+# con `route`/`head`/prefix: el check daba VERDE sobre rutas sin describir y ROJO sobre las
+# descritas. La independencia que K88 buscaba en su grep la da ahora una prueba que compara
+# esta lista con la de la propia aplicacion importada (tests/test_k88_routers.py).
+# Sigue a FastAPI 0.138 (pyproject.toml): desde `app = FastAPI(...)` de app/api.py, cada
+# objeto montado con include_router suma su prefix; `X = APIRouter(prefix=...)` lo antepone a
+# sus rutas de API, NO a las de Starlette (route/add_route), que ademas ganan HEAD con GET.
+# Un router que nadie monta no existe. El websocket y el mount de StaticFiles quedan fuera,
+# como estaban. Lo que no se
+# sabe resolver es RutaNoMedida con fichero:linea: nunca se omite en silencio.
+VERBOS_RUTA = {"get", "post", "put", "delete", "patch", "head", "options", "trace"}
+RUTA_STARLETTE = {"route", "add_route"}
+FUERA_DE_RUTAS = {"websocket", "websocket_route", "add_api_websocket_route", "add_websocket_route",
+                  "middleware", "exception_handler", "on_event",
+                  "add_middleware", "add_exception_handler", "add_event_handler"}
+LLAMADA_DE_RUTA_DESCONOCIDA = VERBOS_RUTA | {"api_route", "route", "mount", "host", "frontend",
+                                             "add_frontend_route"}
 
 
-def descubre_rutas(funcs: dict[str, Funcion]) -> list[dict]:
+class RutaNoMedida(Exception):
+    pass
+
+
+def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> list[dict]:
+    """[{camino, metodos, fichero, linea, handler}] de cada ruta HTTP montada en la app de `api`."""
+    api = (api or repo / "app/api.py").resolve()
+    ficheros = {f.resolve() for p in paquetes if (repo / p).is_dir()
+                for f in (repo / p).rglob("*.py") if "__pycache__" not in f.parts} | {api}
+    mods = {}  # punteado -> (rel, arbol)
+    for f in sorted(ficheros):
+        rel = f.relative_to(repo).as_posix() if f.is_relative_to(repo) else f.name
+        try:
+            mods[rel[:-3].replace("/", ".")] = (rel, ast.parse(f.read_text(encoding="utf-8")))
+        except SyntaxError as e:
+            raise RutaNoMedida(f"{rel}:{e.lineno}: no parsea") from e
+    api_mod = next(m for m, (rel, _) in mods.items() if (repo / rel).resolve() == api or rel == api.name)
+
+    objetos, nombres, quals = {}, {}, {}  # (mod, nombre) -> (tipo, Call); mod -> {local: destino}; id -> qual
+    for m, (_rel, arbol) in mods.items():
+        nombres[m] = {}
+        for n in arbol.body:
+            if isinstance(n, (ast.Assign, ast.AnnAssign)) and isinstance(n.value, ast.Call) and \
+                    (tipo := getattr(n.value.func, "id", getattr(n.value.func, "attr", None))) in ("FastAPI", "APIRouter"):
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                    if isinstance(t, ast.Name):
+                        objetos[(m, t.id)] = (tipo, n.value)
+        for n in ast.walk(arbol):
+            if isinstance(n, ast.ImportFrom):
+                base = ".".join(m.split(".")[: -n.level]) if n.level else ""
+                origen = ".".join(x for x in (base, n.module or "") if x)
+                for a in n.names:
+                    sub = f"{origen}.{a.name}"
+                    nombres[m][a.asname or a.name] = ("mod", sub) if sub in mods else ("obj", origen, a.name)
+            elif isinstance(n, ast.Import):
+                for a in n.names:
+                    nombres[m][a.asname or a.name.split(".")[0]] = ("mod", a.name if a.asname else a.name.split(".")[0])
+
+        def recorre(cuerpo, prefijo):
+            for n in cuerpo:
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    quals[id(n)] = prefijo + n.name
+                    recorre(n.body, f"{prefijo}{n.name}.")
+        recorre(arbol.body, "")
+
+    def resuelve(expr, m, prof=0):
+        """('mod', punteado) | ('obj', (mod, nombre)) | ('fn', (mod, nombre)) | None"""
+        if prof > 8:
+            return None
+        if isinstance(expr, ast.Name):
+            if (m, expr.id) in objetos:
+                return ("obj", (m, expr.id))
+            d = nombres.get(m, {}).get(expr.id)
+            if d and d[0] == "mod":
+                return d
+            if d:
+                return resuelve(ast.Name(d[2]), d[1], prof + 1) if d[1] in mods else None
+            if m in mods and any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == expr.id
+                                 for n in mods[m][1].body):
+                return ("fn", (m, expr.id))
+            return None
+        if isinstance(expr, ast.Attribute):
+            base = resuelve(expr.value, m, prof + 1)
+            if base and base[0] == "mod":
+                if f"{base[1]}.{expr.attr}" in mods:
+                    return ("mod", f"{base[1]}.{expr.attr}")
+                return resuelve(ast.Name(expr.attr), base[1], prof + 1) if base[1] in mods else None
+            if base and base[0] == "obj" and expr.attr == "router":  # app.router es la app
+                return base
+        return None
+
+    usos = {}  # objeto -> [(mod, attr, decorador o llamada, funcion decorada o None)]
+    for m, (_rel, arbol) in mods.items():
+        decoradores = set()
+        for n in ast.walk(arbol):
+            for d in getattr(n, "decorator_list", []):
+                f = d.func if isinstance(d, ast.Call) else d
+                if isinstance(f, ast.Attribute) and (o := resuelve(f.value, m)) and o[0] == "obj":
+                    usos.setdefault(o[1], []).append((m, f.attr, d, n))
+                    decoradores.add(id(d))
+        for n in ast.walk(arbol):
+            if isinstance(n, ast.Call) and id(n) not in decoradores and isinstance(n.func, ast.Attribute) and \
+                    (o := resuelve(n.func.value, m)) and o[0] == "obj":
+                usos.setdefault(o[1], []).append((m, n.func.attr, n, None))
+
+    def literal(nodo, sitio, que):
+        if isinstance(nodo, ast.Constant) and isinstance(nodo.value, str):
+            return nodo.value
+        raise RutaNoMedida(f"{sitio}: {que} que no es un literal")
+
+    def arg(c, i, nombre, sitio):
+        """el argumento `nombre` de la llamada c (posicional i o por nombre); None si no esta"""
+        if any(k.arg is None for k in c.keywords):
+            raise RutaNoMedida(f"{sitio}: lleva **kwargs y no se sabe que pasa")
+        k = next((k.value for k in c.keywords if k.arg == nombre), None)
+        return c.args[i] if k is None and i is not None and len(c.args) > i else k
+
+    def de(obj, pila):
+        """las rutas de obj con los caminos que obj les da (su prefix incluido)"""
+        tipo, ctor = objetos[obj]
+        if obj in pila:
+            raise RutaNoMedida(f"{mods[obj[0]][0]}:{ctor.lineno}: {obj[1]} se monta dentro de si mismo")
+        propio = ""
+        if tipo == "APIRouter":
+            s = f"{mods[obj[0]][0]}:{ctor.lineno}"
+            p = arg(ctor, None, "prefix", s)
+            propio = literal(p, s, "un prefix") if p is not None else ""
+        out = []
+        for m, attr, c, fn in sorted(usos.get(obj, []), key=lambda u: (u[0], u[2].lineno)):
+            sitio = f"{mods[m][0]}:{c.lineno}"
+            if attr in FUERA_DE_RUTAS:
+                continue
+            if fn is not None and (attr not in VERBOS_RUTA | {"api_route", "route"} or not isinstance(c, ast.Call)):
+                raise RutaNoMedida(f"{sitio}: decorador @{obj[1]}.{attr} que no se sabe leer")
+            if fn is None and attr == "include_router":
+                hijo = resuelve(arg(c, 0, "router", sitio), m)
+                if not hijo or hijo[0] != "obj":
+                    raise RutaNoMedida(f"{sitio}: no se resuelve que router monta include_router")
+                p = arg(c, None, "prefix", sitio)
+                pre = propio + (literal(p, sitio, "un prefix") if p is not None else "")
+                out += [{**r, "camino": pre + r["camino"]} for r in de(hijo[1], pila | {obj})]
+                continue
+            if fn is None and attr == "mount" and getattr(getattr(arg(c, 1, "app", sitio), "func", None),
+                                                          "id", None) == "StaticFiles":
+                continue  # ficheros estaticos (app/api.py: /static): no es una ruta que se describa
+            if fn is None and attr not in ("add_api_route", "add_route"):
+                if attr in LLAMADA_DE_RUTA_DESCONOCIDA:
+                    raise RutaNoMedida(f"{sitio}: {obj[1]}.{attr}(...) declara rutas de una forma que no se lee")
+                continue
+            camino = literal(arg(c, 0, "path", sitio), sitio, "un camino")
+            if fn is None:
+                h = resuelve(arg(c, 1, "route" if attr == "add_route" else "endpoint", sitio) or ast.Name(""), m)
+                if not h or h[0] != "fn":
+                    raise RutaNoMedida(f"{sitio}: no se resuelve la funcion que atiende la ruta")
+                handler = f"{h[1][0]}.{h[1][1]}"
+            else:
+                handler = f"{m}.{quals[id(fn)]}"
+            if attr in VERBOS_RUTA:
+                metodos = {attr.upper()}
+            else:
+                mk = arg(c, None, "methods", sitio)
+                if mk is None or (isinstance(mk, ast.Constant) and mk.value is None):
+                    metodos = {"GET"}
+                elif isinstance(mk, (ast.List, ast.Tuple, ast.Set)):
+                    metodos = {literal(e, sitio, "un metodo").upper() for e in mk.elts}
+                else:
+                    raise RutaNoMedida(f"{sitio}: methods= que no es un literal")
+            if attr in RUTA_STARLETTE:  # Starlette: sin el prefix del APIRouter y con HEAD si hay GET
+                metodos |= {"HEAD"} if "GET" in metodos else set()
+            else:
+                camino = propio + camino
+            out.append({"camino": camino, "metodos": sorted(metodos), "fichero": mods[m][0],
+                        "linea": c.lineno, "handler": handler})
+        return out
+
+    raices = [o for o, (tipo, _) in objetos.items() if o[0] == api_mod and tipo == "FastAPI"]
+    if not raices:
+        raise RutaNoMedida(f"{mods[api_mod][0]}: no define app = FastAPI(...)")
+    rutas = [r for o in raices for r in de(o, frozenset())]
+    rutas.sort(key=lambda r: (r["camino"], r["metodos"], r["fichero"], r["linea"]))
+    return rutas
+
+
+def descubre_rutas(repo: Path, paquetes, funcs: dict[str, Funcion]) -> list[dict]:
     rutas = []
-    for fn in funcs.values():
-        for dec in getattr(fn.nodo, "decorator_list", []):
-            if not isinstance(dec, ast.Call):
-                continue
-            nombre = nombre_de_llamada(dec)
-            if not nombre or "." not in nombre:
-                continue
-            objeto, metodo = nombre.rsplit(".", 1)
-            if metodo not in METODOS and metodo != "route":
-                continue
-            if not dec.args or not isinstance(dec.args[0], ast.Constant):
-                continue
-            camino = dec.args[0].value
-            if not isinstance(camino, str):
-                continue
-            verbos = [metodo.upper()]
-            if metodo == "route":
-                for kw in dec.keywords:
-                    if kw.arg == "methods" and isinstance(kw.value, (ast.List, ast.Tuple)):
-                        verbos = [e.value.upper() for e in kw.value.elts
-                                  if isinstance(e, ast.Constant) and isinstance(e.value, str)]
-            rutas.append({
-                "camino": camino,
-                "metodos": verbos,
-                "objeto": objeto,
-                "handler": fn.clave,
-                "fichero": fn.fichero,
-                "linea": fn.linea,
-                "fin": fn.fin,
-                "fn": fn,
-                "decorador_linea": dec.lineno,
-            })
-    rutas.sort(key=lambda r: (r["camino"], r["metodos"][0]))
+    for r in rutas_del_codigo(repo, paquetes=paquetes):
+        fn = funcs.get(r["handler"])
+        if fn is None:
+            raise RutaNoMedida(f"{r['fichero']}:{r['linea']}: {r['handler']} no esta en los paquetes analizados")
+        rutas.append({**r, "handler": fn.clave, "fichero": fn.fichero, "linea": fn.linea, "fin": fn.fin,
+                      "fn": fn, "decorador_linea": r["linea"]})
     return rutas
 
 
@@ -2530,7 +2684,7 @@ def construye(repo: Path, paquetes: list[str], destino: Path | None = None) -> d
     indexa_constantes(mods)
     funcs = indexa_funciones(mods)
     analiza_cuerpos(funcs, mods)
-    rutas_crudas = descubre_rutas(funcs)
+    rutas_crudas = descubre_rutas(repo, paquetes, funcs)
 
     tablas: dict[str, dict] = {}
     rutas = []
@@ -2689,7 +2843,11 @@ def main() -> int:
     # La capa declarada se lee del DESTINO: es fuente, no salida. Con --salida a un
     # temporal (que es lo que hace --comprueba) se sigue leyendo la del arbol, o si no la
     # comparacion diria que sobra la declaracion entera.
-    datos = construye(repo, paquetes, destino=(repo / "ARQUITECTURA"))
+    try:
+        datos = construye(repo, paquetes, destino=(repo / "ARQUITECTURA"))
+    except RutaNoMedida as e:  # NO MEDIDO, no un mapa sin la ruta que no supo leer
+        print(f"NO MEDIDO: {e}", file=sys.stderr)
+        return 2
 
     if a.json:
         json.dump(datos, sys.stdout, indent=2, ensure_ascii=False, sort_keys=True)
