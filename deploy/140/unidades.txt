@@ -18,5 +18,6 @@ deploy/140/coinalyze-recupera.timer                   coinalyze-recupera.timer
 deploy/systemd/coinalyze-backup.service               coinalyze-backup.service
 deploy/systemd/coinalyze-backup.timer                 coinalyze-backup.timer
 deploy/140/coinalyze-backup.service.d/10-current.conf coinalyze-backup.service.d/10-current.conf
+deploy/140/coinalyze-backup.service.d/20-tope.conf    coinalyze-backup.service.d/20-tope.conf
 deploy/140/postgresql@17-main.service.d/10-restart.conf postgresql@17-main.service.d/10-restart.conf
 deploy/140/nginx.service.d/10-restart.conf            nginx.service.d/10-restart.conf

@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`get_settings`](#get-settings) | 323 | 3 | **0** | 48 ↑ | **3** |
+| [`get_settings`](#get-settings) | 326 | 3 | **0** | 48 ↑ | **3** |
 
 ## get_settings
 
-`app/config.py:323` · clave completa `app.config.get_settings`
+`app/config.py:326` · clave completa `app.config.get_settings`
 
 **Radio exacto: 3 rutas** de 100 · **cota superior: 49** (mas ancha)
 
@@ -44,7 +44,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
-- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`
+- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_hora_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_horas`
 - `orderflow_minuto` — la escribe `app.orderflow.suma_minutos`
@@ -155,5 +155,5 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 25 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 26 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

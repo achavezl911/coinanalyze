@@ -1138,12 +1138,24 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
     """La retencion, cada hora: las tres tablas particionadas por apply_temporal_retention (tira las particiones
     enteras en su transaccion y recorta la del borde por tramos acotados: CINTA R1) y las planas con DELETE. Cada
     paso en su transaccion y con su propio fallo: uno que cae no deshace ni para a los otros (V-02).
-    La cobertura INCOMPLETA no se poda: es la prueba que K04 re-deriva para los huecos declarados."""
+    La cobertura INCOMPLETA no se poda: es la prueba que K04 re-deriva para los huecos declarados.
+    La primera vuelta va a los 60 s del arranque; las demas, a la hora en punto + ORDERFLOW_VUELTA_MARGEN_S siguiente,
+    con el reloj de pared en cada vuelta: lo que dure una no corre la fase de la siguiente."""
     avisados: set[tuple[Any, ...]] = set()  # «el umbral no cambia»: una vez por semana, activo, tipo y nivel
+    margen = get_settings().ORDERFLOW_VUELTA_MARGEN_S
+    await asyncio.sleep(60)
     while True:
-        await asyncio.sleep(60)
         await vuelta_horaria(pool, own, avisados)
-        await asyncio.sleep(3540)
+        await asyncio.sleep(espera_vuelta(time.time(), margen))
+
+
+def espera_vuelta(ahora: float, margen: float) -> float:
+    """Segundos hasta la primera hora en punto + margen estrictamente posterior a ahora (siempre > 0: una vuelta que
+    acaba pasada su hora + margen espera a la siguiente, nunca dos seguidas)."""
+    siguiente = ahora // 3600 * 3600 + margen
+    if siguiente <= ahora:
+        siguiente += 3600
+    return siguiente - ahora
 
 
 async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisados: set[tuple[Any, ...]]) -> None:

@@ -230,6 +230,9 @@ class Settings(BaseSettings):
     # T41 PR-1 · las ordenes grandes reconstruidas desde la cinta (orderflow_orden) y su marca. P1 del operador en 140
     # (12-11): ~3.800 ordenes/h los 3 activos, ~90 mil filas al dia (~23 MB a 250 B; ~9 GB a 400 d). ge=30, como N1.
     ORDERFLOW_ORDER_RETENTION_DAYS: int = Field(default=400, ge=30, le=3650)
+    # La vuelta horaria de orderflow (poda()) empieza a la hora en punto + este margen, por el reloj de pared: la hora
+    # cerrada ya escrita. Hasta el 12-14 la fase la ponia el arranque (marca de la hora H entre 10 y 70 min tarde).
+    ORDERFLOW_VUELTA_MARGEN_S: int = Field(default=120, ge=0, le=3599)
     # OF-4a · app/libro.py. Las fotos del libro: 3 dias caben en 3 GiB aun con todas las fotos a banda llena (2.37 GiB;
     # con lo medido, 1.68). 4 serian 3.16 a banda llena (P2 de la campana 144). La cobertura de los minutos completos se
     # poda con ellas y la de los incompletos no se poda.
