@@ -12,7 +12,7 @@ from typing import Any
 
 import asyncpg
 
-from app import opciones_oi, ratio_posiciones
+from app import libro_minuto, opciones_oi, ratio_posiciones
 from app.coinalyze import (
     CoinalyzeClient,
     PostgresSlidingWindowRateLimiter,
@@ -1179,7 +1179,20 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                     name="entradas",
                 )
             )
-            extras = (entradas,)
+            # T35 · una hora cada 10 s durante el relleno. Al dia, una vez por minuto
+            # en el segundo 7, despues del volcado (+2 s) y fuera de los ciclos criticos.
+            copia = libro_minuto.Copiador()
+
+            async def copia_libro() -> None:
+                ahora = datetime.now(UTC)
+                if copia.siguiente == ahora.replace(second=0, microsecond=0) and copia.podado == ahora.date():
+                    return
+                async with pool.acquire() as conn:
+                    await copia.vuelta(conn, ahora, settings.LIBRO_MINUTO_RETENTION_DAYS, service_lock)
+
+            extras = (entradas, asyncio.create_task(run_aligned_feed(
+                stop, copia_libro, cadence_seconds=10, offset_seconds=7, name="libro_minuto",
+            )))
             # T34 · el OI de opciones, una foto por hora al minuto 5. Tampoco en critical_tasks ni en el ciclo de
             # metricas: si la fuente falla queda en opciones_oi_foto y la ingesta de mercado no se entera.
             if settings.OPCIONES_OI_ENABLED:

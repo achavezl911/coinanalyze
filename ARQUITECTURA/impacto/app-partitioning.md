@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_temporal_retention`](#apply-temporal-retention) | 83 | 0 | **0** | 55 ↑ | **0** |
-| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 78 | 0 | **0** | 28 ↑ | **0** |
+| [`apply_temporal_retention`](#apply-temporal-retention) | 84 | 0 | **0** | 55 ↑ | **0** |
+| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 79 | 0 | **0** | 28 ↑ | **0** |
 
 ## apply_temporal_retention
 
-`app/partitioning.py:83` · clave completa `app.partitioning.apply_temporal_retention`
+`app/partitioning.py:84` · clave completa `app.partitioning.apply_temporal_retention`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 55** (mas ancha)
 
@@ -181,7 +181,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ensure_temporal_partitions
 
-`app/partitioning.py:78` · clave completa `app.partitioning.ensure_temporal_partitions`
+`app/partitioning.py:79` · clave completa `app.partitioning.ensure_temporal_partitions`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 28** (mas ancha)
 

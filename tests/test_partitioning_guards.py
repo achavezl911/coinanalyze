@@ -70,6 +70,7 @@ def test_managed_table_set_is_exactly_the_partitioned_tables() -> None:
             "orderflow_orden",
             "orderflow_cinta",
             "libro_foto",
+            "libro_minuto",
             "libro_honda",
         }
     ) == PARTITIONED_TEMPORAL_TABLES
