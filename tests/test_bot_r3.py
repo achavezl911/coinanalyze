@@ -218,14 +218,13 @@ async def test_bug6_una_escalada_no_para_el_minuto():
         return None
 
     async def escala_lenta(p, alerta):
-        await asyncio.sleep(5)
+        await asyncio.Event().wait()  # no acaba nunca: quien la espere se queda en la red de abajo
     bot.evento, bot.manda, bot.escala = nada, nada, escala_lenta
     bot.pos = {"BTCUSDT:Buy:1": {"symbol": "BTCUSDT"}}
     r = {"activo": "BTCUSDT", "minuto": int(time.time() // 60), "lado": 1, "z": 5.0, "v": 3.0, "imb": 0.5, "precio": 1.0,
          "clase": None, "clase_min": None}
-    t0 = time.monotonic()
-    await asyncio.wait_for(bot.rafaga(r, int(time.time() // 60), {"BTCUSDT": {}}), 1.0)  # antes: esperaba los 5 s
-    assert time.monotonic() - t0 < 1 and len(bot.tareas) == 1
+    await asyncio.wait_for(bot.rafaga(r, int(time.time() // 60), {"BTCUSDT": {}}), 30)  # antes: esperaba la escalada
+    assert len(bot.tareas) == 1 and not any(t.done() for t in bot.tareas)  # la escalada sigue, aparte
     await asyncio.sleep(0)  # que la tarea arranque, y se cancela esperandola
     tareas = list(bot.tareas)
     for t in tareas:

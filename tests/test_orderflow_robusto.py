@@ -9,7 +9,6 @@ Dobles de asyncpg: sin red, sin base y sin datos del dueno.
 from __future__ import annotations
 
 import asyncio
-import time
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -285,10 +284,19 @@ async def test_c_un_pool_close_que_no_acaba_no_cuelga_el_apagado_y_un_fallo_sale
     salidas = _run_con_dobles(monkeypatch, pool, own, latido=latido_cae)
     for n in APAGADO:
         monkeypatch.setattr(of, n, 0.3, raising=False)
-    t = time.monotonic()
+    # Lo acotado, por el hecho y no por el reloj de pared (con la CPU llena no hay margen que valga): cada paso del
+    # apagado espera como mucho SU presupuesto, y el pool y el cerrojo, que no acaban, se abandonan.
+    acotar, acotados = of._acota, {}
+
+    async def apunta(aw, segundos, que):
+        acotados[que] = (segundos, await acotar(aw, segundos, que))
+        return acotados[que][1]
+
+    monkeypatch.setattr(of, "_acota", apunta)
     with pytest.raises(RuntimeError, match="latido roto"):  # se propaga: asyncio.run sale con 1, no con 0
-        await asyncio.wait_for(of.run(), 10)
-    assert time.monotonic() - t < 5
+        await asyncio.wait_for(of.run(), 60)  # la red, por si algo no se acota
+    assert {q: s for q, (s, _) in acotados.items()} == dict.fromkeys(("tareas", "vuelca", "pool", "cerrojo"), 0.3)
+    assert acotados["pool"][1] is False and acotados["cerrojo"][1] is False, acotados
     assert pool.terminado and own.connection.terminada
     assert salidas == []
     assert sum(reales) <= 30, f"el presupuesto de apagado {reales} no cabe en el TimeoutStopSec=30s de la unidad"

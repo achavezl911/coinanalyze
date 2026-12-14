@@ -36881,7 +36881,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_deploy_wrapper.py:299"
+            "tests/test_deploy_wrapper.py:310"
           ],
           "menciones": []
         }
@@ -38559,7 +38559,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_deploy_wrapper.py:299",
+            "tests/test_deploy_wrapper.py:310",
             "tests/test_metrics_endpoint.py:253",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:130"
@@ -39903,7 +39903,7 @@
           "llamadas": [
             "tests/js/mesa_f12a.test.js:174",
             "tests/test_dashboard_layout.py:134",
-            "tests/test_deploy_wrapper.py:299"
+            "tests/test_deploy_wrapper.py:310"
           ],
           "menciones": [
             "tests/test_dashboard_layout.py:130"
@@ -40359,16 +40359,16 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_bot_r3.py:337",
+            "tests/test_bot_r3.py:336",
             "tests/test_deploy_health_gate.py:374",
-            "tests/test_deploy_wrapper.py:291",
-            "tests/test_deploy_wrapper.py:486",
+            "tests/test_deploy_wrapper.py:302",
+            "tests/test_deploy_wrapper.py:497",
             "tests/test_pg_reinicio.py:223",
             "tests/test_smoke_arranque.py:39"
           ],
           "menciones": [
-            "tests/test_bot_r3.py:336",
-            "tests/test_bot_r3.py:338",
+            "tests/test_bot_r3.py:335",
+            "tests/test_bot_r3.py:337",
             "tests/test_cobertura_proveedor.py:7",
             "tests/test_deploy_health_gate.py:40",
             "tests/test_deploy_health_gate.py:146",
@@ -50512,7 +50512,7 @@
         "tests": {
           "llamadas": [
             "tests/test_deploy_health_gate.py:172",
-            "tests/test_deploy_wrapper.py:299",
+            "tests/test_deploy_wrapper.py:310",
             "tests/test_smoke_arranque.py:40"
           ],
           "menciones": [
