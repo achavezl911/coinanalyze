@@ -1344,6 +1344,47 @@ async def test_n2_poda_de_celdas_con_historia_horaria_larga(conn, monkeypatch, f
         assert await conn.fetchval("SELECT min(ts) FROM orderflow_celda") == corte + HORA_1
 
 
+@pytest.mark.parametrize("marca_x", [False, True])
+async def test_n2_la_guarda_cuenta_la_hora_que_el_corte_parte(conn, monkeypatch, marca_x):
+    # Reloj del esquema de prueba que se mueve entre podas. Las podas horarias parten cada hora antes de que pase entera.
+    await conn.execute(f"""
+        SET search_path TO {await conn.fetchval("SELECT current_schema()")}, pg_catalog, public;
+        CREATE FUNCTION now() RETURNS timestamptz LANGUAGE sql AS
+            $$ SELECT current_setting('prueba.ahora')::timestamptz $$;
+        CREATE FUNCTION statement_timestamp() RETURNS timestamptz LANGUAGE sql AS $$ SELECT now() $$;
+    """)
+    s = of.get_settings().model_copy(update={"ORDERFLOW_CELL_HOUR_RETENTION_DAYS": 400})
+    monkeypatch.setattr(of, "get_settings", lambda: s)
+    x = datetime(2026, 11, 14, 12, tzinfo=UTC)
+    podas = [x + timedelta(days=30, minutes=20), x + timedelta(days=30, hours=1, seconds=30),
+             x + timedelta(days=30, hours=2, seconds=60)]
+    await conn.execute("SELECT set_config('prueba.ahora', $1, false)", podas[0].isoformat())
+    await conn.execute("SELECT ensure_temporal_partitions(now(), 31, 0)")
+    celdas = [x + timedelta(minutes=m) for m in range(-60, 180, 30)]
+    await _primeras_celdas(conn, [(ts, "BTC") for ts in celdas])
+    # BTC tiene todas las marcas hasta X (o hasta X incluida) y ninguna despues; la de minuto, todas.
+    marcadas = [x - HORA_1, x] if marca_x else [x - HORA_1]
+    await conn.execute("INSERT INTO orderflow_hora_hecha(ts, venue, symbol)"
+                       " SELECT h, v, 'BTC' FROM unnest($1::timestamptz[]) h, unnest($2::text[]) v",
+                       marcadas, list(of.VENUES_CELDA))
+    await conn.execute("INSERT INTO orderflow_minuto_hecha(ts,symbol,filas)"
+                       " SELECT h,'BTC',1 FROM generate_series($1::timestamptz, $2, interval '1 hour') h",
+                       x - HORA_1, x + 2 * HORA_1)
+    topes, quedan = [], []
+    for momento in podas[:1] if marca_x else podas:
+        await conn.execute("SELECT set_config('prueba.ahora', $1, false)", momento.isoformat())
+        topes.append(await conn.fetchval(of.SIN_SUMAR_SQL, 30 * 24, 400, list(of.ACTIVOS), len(of.VENUES_CELDA)))
+        await of._poda_vuelta(conn, None, s)
+        quedan.append([f["ts"] for f in await conn.fetch("SELECT ts FROM orderflow_celda ORDER BY ts")])
+    if marca_x:
+        # La guarda no frena de mas: con X sumada la poda la parte.
+        assert topes == [None]
+        assert quedan == [celdas[3:]]
+    else:
+        assert topes == [x, x, x]
+        assert quedan == [celdas[2:]] * 3 and len(celdas[2:]) == 6
+
+
 async def test_n2_pendientes_desde_la_primera_celda_de_cada_activo(conn):
     await _primeras_celdas(conn, [(H0, "BTC"), (H0 + HORA_1, "ETH")])
     pendientes = await conn.fetch(of.PENDIENTES_SQL, H3 + of.HORA_MARGEN, list(of.ACTIVOS), 400,

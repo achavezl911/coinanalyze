@@ -1231,13 +1231,14 @@ async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None
 
 # V-02, requisito 3: las horas de orderflow_celda (los MINUTOS de los que suma suma_horas, SUMA_HORA_SQL) que caducan
 # sin la marca de los nueve venues mientras orderflow_celda_hora aun las guardaria no se tiran: el corte se adelanta a la
-# primera y apply_temporal_retention lo dice en el log (temporal_retention_tope). La cinta NO lleva esta guarda:
-# suma_horas no la lee, y retenerla por una hora sin sumar no salvaria nada y volveria a llenar el disco.
+# primera y apply_temporal_retention lo dice en el log (temporal_retention_tope). Cuenta la hora que el corte parte
+# (su inicio <= el corte): la poda corre cada hora y parte cada hora antes de que pase entera. La cinta NO lleva esta
+# guarda: suma_horas no la lee, y retenerla por una hora sin sumar no salvaria nada y volveria a llenar el disco.
 SIN_SUMAR_SQL = f"""
 SELECT min(h.ts)
   FROM unnest($3::text[]) AS s(symbol), {CELDA_MIN},
        generate_series({PRIMERA_HORA.format(ahora="now()", dias="$2")},
-                       now() - make_interval(hours => $1) - interval '1 hour', interval '1 hour') AS h(ts)
+                       now() - make_interval(hours => $1), interval '1 hour') AS h(ts)
  WHERE c.m IS NOT NULL
    AND (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $4"""
 # N1 (C5): tampoco se tira una hora de orderflow_celda sin la marca de minuto mientras orderflow_minuto aun la
