@@ -97,8 +97,8 @@ def test_el_manifiesto_cubre_todas_las_unidades_de_140_y_sus_fuentes_existen() -
     unidades = {f"coinalyze-{u}.service" for u in ("api", "ingest", "ws", "scalp", "daily", "orderflow", "libro", "bot",
                                                                   "derivados")}
     unidades |= {f"coinalyze-{u}.{t}" for u in ("bot-vigia", "recupera", "backup") for t in ("service", "timer")}
-    unidades |= {"coinalyze-backup.service.d/10-current.conf", "postgresql@17-main.service.d/10-restart.conf",
-                 "nginx.service.d/10-restart.conf"}
+    unidades |= {"coinalyze-backup.service.d/10-current.conf", "coinalyze-backup.service.d/20-tope.conf",
+                 "postgresql@17-main.service.d/10-restart.conf", "nginx.service.d/10-restart.conf"}
     assert destinos == unidades
     # Lo que no entra, a proposito: el puente (no esta en el repo), las plantillas @ y libretas (de 143).
     assert not any("ai-bridge" in d or "@." in d or "libretas" in d for d in destinos)

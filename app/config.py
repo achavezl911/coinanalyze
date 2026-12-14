@@ -131,6 +131,8 @@ WHALE_THRESHOLD_MAP = {
 LARGE_TRADE_THRESHOLD_MAP = {
     item.symbol: item.large_trade_threshold_usd for item in MARKET_SYMBOL_CATALOG
 }
+# HORA_MARGEN de app/orderflow.py, en segundos: las horas de orderflow se suman y marcan cerradas hace al menos esto.
+ORDERFLOW_HORA_MARGEN_S = 600
 
 
 class Settings(BaseSettings):
@@ -229,6 +231,10 @@ class Settings(BaseSettings):
     # T41 PR-1 · las ordenes grandes reconstruidas desde la cinta (orderflow_orden) y su marca. P1 del operador en 140
     # (12-11): ~3.800 ordenes/h los 3 activos, ~90 mil filas al dia (~23 MB a 250 B; ~9 GB a 400 d). ge=30, como N1.
     ORDERFLOW_ORDER_RETENTION_DAYS: int = Field(default=400, ge=30, le=3650)
+    # La vuelta horaria de orderflow (poda()) empieza a la hora en punto + este margen, por el reloj de pared. Tiene que
+    # pasar de HORA_MARGEN: la vuelta solo suma y marca las horas cerradas hace mas de HORA_MARGEN, y con un margen
+    # menor (120 s, 12-14) la hora que cerro a HH:00 se marcaba en la vuelta siguiente, a los 62 min del cierre.
+    ORDERFLOW_VUELTA_MARGEN_S: int = Field(default=ORDERFLOW_HORA_MARGEN_S + 60, le=3599)
     # OF-4a · app/libro.py. Las fotos del libro: 3 dias caben en 3 GiB aun con todas las fotos a banda llena (2.37 GiB;
     # con lo medido, 1.68). 4 serian 3.16 a banda llena (P2 de la campana 144). La cobertura de los minutos completos se
     # poda con ellas y la de los incompletos no se poda.
@@ -281,6 +287,17 @@ class Settings(BaseSettings):
     def validate_internal_cidrs(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         for cidr in value:
             ip_network(cidr, strict=False)
+        return value
+
+    @field_validator("ORDERFLOW_VUELTA_MARGEN_S")
+    @classmethod
+    def validate_vuelta_margen(cls, value: int) -> int:
+        if value <= ORDERFLOW_HORA_MARGEN_S:
+            raise ValueError(
+                f"ORDERFLOW_VUELTA_MARGEN_S={value} must be > HORA_MARGEN ({ORDERFLOW_HORA_MARGEN_S} s): the hourly "
+                "pass only sums and marks hours closed more than HORA_MARGEN ago, so the hour that just closed "
+                "would be marked one pass later (~62 min after its close)"
+            )
         return value
 
     @field_validator("PG_POOL_MAX")

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_ultimo` · `app/api.py:4240` (cuerpo hasta la 4253) · decorador en la linea 4239.
+Handler `libro_ultimo` · `app/api.py:4236` (cuerpo hasta la 4249) · decorador en la linea 4235.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `libro_ultimo` · `app/api.py:4240` (cuerpo hasta la 4253) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:4253 |
+| `as_of` | literal en app/api.py:4249 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `orderflow_paso` — `sql/schema.sql:2999`, 2 columnas
+- `orderflow_paso` — `sql/schema.sql:2992`, 2 columnas
   - **PENDIENTE · ninguna funcion del arbol la escribe con SQL literal.**
     O la llena algo fuera de `app/` (migracion, colector externo, carga manual),
     o el SQL se construye en ejecucion y el analisis estatico no lo ve.
@@ -60,7 +60,7 @@ Llamadas directas del handler:
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:78`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:90`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:68`
-- `app.orderflow.nivel_de` — `app/orderflow.py:545`
+- `app.orderflow.nivel_de` — `app/orderflow.py:543`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
 - `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:100`
 - `app.orderflow_lectura.texto` — `app/orderflow_lectura.py:53`
@@ -82,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:4252` | el propio handler |
+| 422 | — | `app/api.py:4248` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
