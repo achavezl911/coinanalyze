@@ -57,9 +57,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:65` | — |
-| **tests** | `tests/test_deploy_wrapper.py:299` | — |
+| **tests** | `tests/test_compara_rutas.py:72`, `tests/test_deploy_wrapper.py:299` | `tests/test_compara_rutas.py:27` |
 
-**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

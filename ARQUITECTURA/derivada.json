@@ -36881,15 +36881,18 @@
         },
         "tests": {
           "llamadas": [
+            "tests/test_compara_rutas.py:72",
             "tests/test_deploy_wrapper.py:299"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_compara_rutas.py:27"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
-        "n_menciones": 0,
+        "n_llamadas": 3,
+        "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -37107,16 +37110,20 @@
           ]
         },
         "tests": {
-          "llamadas": [],
+          "llamadas": [
+            "tests/test_contrato_rutas.py:55",
+            "tests/test_contrato_rutas.py:56"
+          ],
           "menciones": [
-            "tests/js/heatmap_celda.test.js:25"
+            "tests/js/heatmap_celda.test.js:25",
+            "tests/test_contrato_rutas.py:21"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 4,
-        "n_menciones": 6,
+        "n_llamadas": 6,
+        "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -40360,6 +40367,7 @@
         "tests": {
           "llamadas": [
             "tests/test_bot_r3.py:337",
+            "tests/test_contrato_rutas.py:43",
             "tests/test_deploy_health_gate.py:374",
             "tests/test_deploy_wrapper.py:291",
             "tests/test_deploy_wrapper.py:486",
@@ -40381,7 +40389,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 20,
+        "n_llamadas": 21,
         "n_menciones": 17,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -49941,6 +49949,12 @@
             "harness/checks/K31-eslabon5.sh:57"
           ]
         },
+        "herramientas": {
+          "llamadas": [
+            "tools/compara_rutas.py:48"
+          ],
+          "menciones": []
+        },
         "panel": {
           "llamadas": [
             "static/js/08-arranque.js:8"
@@ -49950,7 +49964,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 4,
+        "n_llamadas": 5,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -52208,6 +52222,12 @@
         }
       ],
       "consumidores": {
+        "herramientas": {
+          "llamadas": [
+            "tools/compara_rutas.py:50"
+          ],
+          "menciones": []
+        },
         "tests": {
           "llamadas": [
             "tests/test_espacio_cabeceras.py:62",
@@ -52221,7 +52241,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
+        "n_llamadas": 3,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -52334,6 +52354,7 @@
         "tests": {
           "llamadas": [
             "tests/js/harness.js:169",
+            "tests/test_contrato_rutas.py:44",
             "tests/test_espacio_cabeceras.py:62",
             "tests/test_la_puerta.py:43",
             "tests/test_la_puerta.py:110",
@@ -52349,7 +52370,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 19,
+        "n_llamadas": 20,
         "n_menciones": 10,
         "sin_ninguno": false,
         "solo_mencion": false

@@ -88,9 +88,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
+| **herramientas** | `tools/compara_rutas.py:50` | — |
 | **tests** | `tests/test_espacio_cabeceras.py:62`, `tests/test_metrics_endpoint.py:252` | `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` |
 
-**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

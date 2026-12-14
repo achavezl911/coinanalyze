@@ -1,0 +1,4315 @@
+{
+ "GET /": {
+  "atiende": "GET /",
+  "cabeceras": {
+   "cache-control": "no-cache",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "index",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "FileResponse"
+ },
+ "GET /api/ai/context": {
+  "atiende": "GET /api/ai/context",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "ai_context",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "profile",
+    "defecto": "default",
+    "en": "query",
+    "nombre": "profile",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "bucket_bps",
+    "defecto": 10,
+    "en": "query",
+    "nombre": "bucket_bps",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=100)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/ai/context/bundle": {
+  "atiende": "GET /api/ai/context/bundle",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "ai_context_bundle",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbols",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbols",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "profile",
+    "defecto": "default",
+    "en": "query",
+    "nombre": "profile",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "bucket_bps",
+    "defecto": 10,
+    "en": "query",
+    "nombre": "bucket_bps",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=100)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/ai/profiles": {
+  "atiende": "GET /api/ai/profiles",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "ai_profiles",
+  "modelo": "dict[str, Any]",
+  "parametros": [],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/baselines": {
+  "atiende": "GET /api/baselines",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "metric_baselines",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "metric",
+    "defecto": "delta_ratio",
+    "en": "query",
+    "nombre": "metric",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/carry/matriz": {
+  "atiende": "GET /api/carry/matriz",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "carry_matriz",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "dias",
+    "defecto": 15,
+    "en": "query",
+    "nombre": "dias",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=2)",
+     "Le(le=90)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/context-metadata": {
+  "atiende": "GET /api/context-metadata",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "context_metadata_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/cross-asset": {
+  "atiende": "GET /api/cross-asset",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "cross_asset_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/cvd": {
+  "atiende": "GET /api/cvd",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "cvd",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "5min",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 576,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=10)",
+     "Le(le=3000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/cvd-matrix": {
+  "atiende": "GET /api/cvd-matrix",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "cvd_matrix_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/cvd/divergence": {
+  "atiende": "GET /api/cvd/divergence",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "cvd_divergence",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "5min",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 576,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=10)",
+     "Le(le=3000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/cvd/spot": {
+  "atiende": "GET /api/cvd/spot",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "cvd_spot",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "5min",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 576,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=10)",
+     "Le(le=3000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/daily": {
+  "atiende": "GET /api/daily",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "daily",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "days",
+    "defecto": 60,
+    "en": "query",
+    "nombre": "days",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=2)",
+     "Le(le=730)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "through_session_date",
+    "defecto": null,
+    "en": "query",
+    "nombre": "through_session_date",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "datetime.date | None"
+   },
+   {
+    "alias": "as_of",
+    "defecto": null,
+    "en": "query",
+    "nombre": "as_of",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "datetime.date | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/dashboard/state": {
+  "atiende": "GET /api/dashboard/state",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "dashboard_state",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/data-confidence": {
+  "atiende": "GET /api/data-confidence",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "data_confidence",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/delta-profile": {
+  "atiende": "GET /api/delta-profile",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "delta_profile_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "4hour",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "days",
+    "defecto": 90,
+    "en": "query",
+    "nombre": "days",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=400)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "price",
+    "defecto": null,
+    "en": "query",
+    "nombre": "price",
+    "obligatorio": false,
+    "restricciones": [
+     "Gt(gt=0)"
+    ],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/desk/state": {
+  "atiende": "GET /api/desk/state",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "desk_state",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "profile",
+    "defecto": "intradia",
+    "en": "query",
+    "nombre": "profile",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "direction",
+    "defecto": null,
+    "en": "query",
+    "nombre": "direction",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "setup",
+    "defecto": "ninguno",
+    "en": "query",
+    "nombre": "setup",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/divergences": {
+  "atiende": "GET /api/divergences",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "divergences_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/entradas": {
+  "atiende": "GET /api/entradas",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "entradas",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "lado",
+    "defecto": "ambos",
+    "en": "query",
+    "nombre": "lado",
+    "obligatorio": false,
+    "restricciones": [
+     "_PydanticGeneralMetadata(pattern='^(ambos|largo|corto)$')"
+    ],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "datetime.datetime | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "datetime.datetime | None"
+   },
+   {
+    "alias": "version",
+    "defecto": null,
+    "en": "query",
+    "nombre": "version",
+    "obligatorio": false,
+    "restricciones": [
+     "MaxLen(max_length=64)"
+    ],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limite",
+    "defecto": 200,
+    "en": "query",
+    "nombre": "limite",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=1000)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "foto",
+    "defecto": false,
+    "en": "query",
+    "nombre": "foto",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "bool"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/external-macro": {
+  "atiende": "GET /api/external-macro",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "external_macro_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/flow/spot-vs-perp": {
+  "atiende": "GET /api/flow/spot-vs-perp",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "flow_spot_vs_perp",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "4hour",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "days",
+    "defecto": 90,
+    "en": "query",
+    "nombre": "days",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=730)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/funding-context": {
+  "atiende": "GET /api/funding-context",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "funding_context_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/healthz": {
+  "atiende": "GET /api/healthz",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "health",
+  "modelo": "dict[str, Any]",
+  "parametros": [],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/hypothesis": {
+  "atiende": "GET /api/hypothesis",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "hypothesis",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "profile",
+    "defecto": "intradia",
+    "en": "query",
+    "nombre": "profile",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "direction",
+    "defecto": null,
+    "en": "query",
+    "nombre": "direction",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "setup",
+    "defecto": "ninguno",
+    "en": "query",
+    "nombre": "setup",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "hypothesis",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hypothesis",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "entry",
+    "defecto": null,
+    "en": "query",
+    "nombre": "entry",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "target",
+    "defecto": null,
+    "en": "query",
+    "nombre": "target",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "stop",
+    "defecto": null,
+    "en": "query",
+    "nombre": "stop",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "size_usd",
+    "defecto": null,
+    "en": "query",
+    "nombre": "size_usd",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "fee_bps_per_side",
+    "defecto": null,
+    "en": "query",
+    "nombre": "fee_bps_per_side",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "order_type",
+    "defecto": null,
+    "en": "query",
+    "nombre": "order_type",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "exchange",
+    "defecto": null,
+    "en": "query",
+    "nombre": "exchange",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "slippage_bps",
+    "defecto": null,
+    "en": "query",
+    "nombre": "slippage_bps",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "funding_bps",
+    "defecto": null,
+    "en": "query",
+    "nombre": "funding_bps",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/level/breakout": {
+  "atiende": "GET /api/level/breakout",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "level_breakout_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "level",
+    "defecto": null,
+    "en": "query",
+    "nombre": "level",
+    "obligatorio": true,
+    "restricciones": [
+     "Gt(gt=0)"
+    ],
+    "tipo": "float"
+   },
+   {
+    "alias": "direction",
+    "defecto": "up",
+    "en": "query",
+    "nombre": "direction",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/libro/cobertura": {
+  "atiende": "GET /api/libro/cobertura",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "libro_cobertura",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/libro/fotos": {
+  "atiende": "GET /api/libro/fotos",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "libro_fotos",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "cada",
+    "defecto": null,
+    "en": "query",
+    "nombre": "cada",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=86400)"
+    ],
+    "tipo": "int | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/libro/honda": {
+  "atiende": "GET /api/libro/honda",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "libro_honda",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/libro/mapa": {
+  "atiende": "GET /api/libro/mapa",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "libro_mapa",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "marco",
+    "defecto": "1m",
+    "en": "query",
+    "nombre": "marco",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "estadistica",
+    "defecto": "media",
+    "en": "query",
+    "nombre": "estadistica",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/libro/referencia": {
+  "atiende": "GET /api/libro/referencia",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "libro_referencia",
+  "modelo": "dict[str, Any]",
+  "parametros": [],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/libro/ultimo": {
+  "atiende": "GET /api/libro/ultimo",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "libro_ultimo",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "niveles",
+    "defecto": null,
+    "en": "query",
+    "nombre": "niveles",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/liquidation-map": {
+  "atiende": "GET /api/liquidation-map",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "liquidation_map_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/liquidations": {
+  "atiende": "GET /api/liquidations",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "liquidation_series",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "1hour",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 336,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=10)",
+     "Le(le=1000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/macro-context": {
+  "atiende": "GET /api/macro-context",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "macro_context_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/market-impact": {
+  "atiende": "GET /api/market-impact",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "market_impact_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/market-memory": {
+  "atiende": "GET /api/market-memory",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "market_memory_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/mesa/decide": {
+  "atiende": "GET /api/mesa/decide",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "mesa_decide",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "frame",
+    "defecto": "scalp",
+    "en": "query",
+    "nombre": "frame",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/mesa/entradas": {
+  "atiende": "GET /api/mesa/entradas",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "mesa_entradas",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/ohlcv": {
+  "atiende": "GET /api/ohlcv",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "ohlcv",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "5min",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 288,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=10)",
+     "Le(le=2000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/oi": {
+  "atiende": "GET /api/oi",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "oi",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "15min",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 384,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=10)",
+     "Le(le=2000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/oi-context": {
+  "atiende": "GET /api/oi-context",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "oi_context_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/cinta": {
+  "atiende": "GET /api/orderflow/cinta",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_cinta",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "min_usd",
+    "defecto": null,
+    "en": "query",
+    "nombre": "min_usd",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "minutos",
+    "defecto": 60,
+    "en": "query",
+    "nombre": "minutos",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=2880)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "limit",
+    "defecto": 200,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=1000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/cobertura": {
+  "atiende": "GET /api/orderflow/cobertura",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_cobertura",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/footprint": {
+  "atiende": "GET /api/orderflow/footprint",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_footprint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "marco",
+    "defecto": "1m",
+    "en": "query",
+    "nombre": "marco",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "unidad",
+    "defecto": null,
+    "en": "query",
+    "nombre": "unidad",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/grandes": {
+  "atiende": "GET /api/orderflow/grandes",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_grandes",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limit",
+    "defecto": 500,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=5000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/grandes-ahora": {
+  "atiende": "GET /api/orderflow/grandes-ahora",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_grandes_ahora",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/grandes-capa": {
+  "atiende": "GET /api/orderflow/grandes-capa",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_grandes_capa",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "marco",
+    "defecto": "1m",
+    "en": "query",
+    "nombre": "marco",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/grandes-spot": {
+  "atiende": "GET /api/orderflow/grandes-spot",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_grandes_spot",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "horas",
+    "defecto": 24,
+    "en": "query",
+    "nombre": "horas",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/grandes-zona": {
+  "atiende": "GET /api/orderflow/grandes-zona",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_grandes_zona",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/indicadores": {
+  "atiende": "GET /api/orderflow/indicadores",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_indicadores",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "marco",
+    "defecto": "1m",
+    "en": "query",
+    "nombre": "marco",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/ordenes": {
+  "atiende": "GET /api/orderflow/ordenes",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_ordenes",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "min_usd",
+    "defecto": null,
+    "en": "query",
+    "nombre": "min_usd",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limit",
+    "defecto": 200,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=1000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/perfil": {
+  "atiende": "GET /api/orderflow/perfil",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_perfil",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "unidad",
+    "defecto": null,
+    "en": "query",
+    "nombre": "unidad",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/referencia": {
+  "atiende": "GET /api/orderflow/referencia",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_referencia",
+  "modelo": "dict[str, Any]",
+  "parametros": [],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/sesiones": {
+  "atiende": "GET /api/orderflow/sesiones",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_sesiones",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "sesion",
+    "defecto": null,
+    "en": "query",
+    "nombre": "sesion",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "unidad",
+    "defecto": null,
+    "en": "query",
+    "nombre": "unidad",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/tamanos": {
+  "atiende": "GET /api/orderflow/tamanos",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_tamanos",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "dias",
+    "defecto": 7,
+    "en": "query",
+    "nombre": "dias",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/tpo": {
+  "atiende": "GET /api/orderflow/tpo",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_tpo",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "sesion",
+    "defecto": null,
+    "en": "query",
+    "nombre": "sesion",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "paso",
+    "defecto": null,
+    "en": "query",
+    "nombre": "paso",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/orderflow/vwap": {
+  "atiende": "GET /api/orderflow/vwap",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "orderflow_vwap",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "marco",
+    "defecto": "1m",
+    "en": "query",
+    "nombre": "marco",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "sesion",
+    "defecto": null,
+    "en": "query",
+    "nombre": "sesion",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "venues",
+    "defecto": null,
+    "en": "query",
+    "nombre": "venues",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/passive-flow": {
+  "atiende": "GET /api/passive-flow",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "passive_flow_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/positioning": {
+  "atiende": "GET /api/positioning",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "positioning",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/price-barriers": {
+  "atiende": "GET /api/price-barriers",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "price_barriers_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/profile": {
+  "atiende": "GET /api/profile",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "trading_profile",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "profile",
+    "defecto": "intradia",
+    "en": "query",
+    "nombre": "profile",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/quality/feeds": {
+  "atiende": "GET /api/quality/feeds",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "quality_feeds",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/range/validate": {
+  "atiende": "GET /api/range/validate",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "range_validate_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "low",
+    "defecto": null,
+    "en": "query",
+    "nombre": "low",
+    "obligatorio": true,
+    "restricciones": [
+     "Gt(gt=0)"
+    ],
+    "tipo": "float"
+   },
+   {
+    "alias": "high",
+    "defecto": null,
+    "en": "query",
+    "nombre": "high",
+    "obligatorio": true,
+    "restricciones": [
+     "Gt(gt=0)"
+    ],
+    "tipo": "float"
+   },
+   {
+    "alias": "days",
+    "defecto": 180,
+    "en": "query",
+    "nombre": "days",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=40)",
+     "Le(le=730)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "end_days_ago",
+    "defecto": 0,
+    "en": "query",
+    "nombre": "end_days_ago",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=0)",
+     "Le(le=690)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "start_date",
+    "defecto": null,
+    "en": "query",
+    "nombre": "start_date",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "datetime.date | None"
+   },
+   {
+    "alias": "end_date",
+    "defecto": null,
+    "en": "query",
+    "nombre": "end_date",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "datetime.date | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/rango/estructura": {
+  "atiende": "GET /api/rango/estructura",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "rango_estructura",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/reference-levels": {
+  "atiende": "GET /api/reference-levels",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "reference_levels_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/absorption": {
+  "atiende": "GET /api/scalp/absorption",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_absorption",
+  "modelo": "list[dict[str, Any]]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "list[dict[str, Any]]"
+ },
+ "GET /api/scalp/alerts": {
+  "atiende": "GET /api/scalp/alerts",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_alerts",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/basis": {
+  "atiende": "GET /api/scalp/basis",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_basis",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/delta-matrix": {
+  "atiende": "GET /api/scalp/delta-matrix",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_delta_matrix",
+  "modelo": "list[dict[str, Any]]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "list[dict[str, Any]]"
+ },
+ "GET /api/scalp/execution-cost": {
+  "atiende": "GET /api/scalp/execution-cost",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_execution_cost",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "sizes",
+    "defecto": "1000,5000,10000,25000,50000",
+    "en": "query",
+    "nombre": "sizes",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "profile",
+    "defecto": "intradia",
+    "en": "query",
+    "nombre": "profile",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "entry",
+    "defecto": null,
+    "en": "query",
+    "nombre": "entry",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "target",
+    "defecto": null,
+    "en": "query",
+    "nombre": "target",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "stop",
+    "defecto": null,
+    "en": "query",
+    "nombre": "stop",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "size_usd",
+    "defecto": null,
+    "en": "query",
+    "nombre": "size_usd",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "fee_bps_per_side",
+    "defecto": null,
+    "en": "query",
+    "nombre": "fee_bps_per_side",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   },
+   {
+    "alias": "order_type",
+    "defecto": null,
+    "en": "query",
+    "nombre": "order_type",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "exchange",
+    "defecto": null,
+    "en": "query",
+    "nombre": "exchange",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "funding_bps",
+    "defecto": null,
+    "en": "query",
+    "nombre": "funding_bps",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "float | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/liquidation-levels": {
+  "atiende": "GET /api/scalp/liquidation-levels",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "liquidation_levels",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "minutes",
+    "defecto": 60,
+    "en": "query",
+    "nombre": "minutes",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=1440)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "bucket_bps",
+    "defecto": 10,
+    "en": "query",
+    "nombre": "bucket_bps",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=100)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "limit",
+    "defecto": 50,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=200)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/liquidations": {
+  "atiende": "GET /api/scalp/liquidations",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_liquidations",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/orderbook": {
+  "atiende": "GET /api/scalp/orderbook",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_orderbook",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/signals": {
+  "atiende": "GET /api/scalp/signals",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_signals",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 200,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=1000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/scalp/summary": {
+  "atiende": "GET /api/scalp/summary",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "scalp_summary",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/setup": {
+  "atiende": "GET /api/setup",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "setup",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/signals/execution": {
+  "atiende": "GET /api/signals/execution",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "signals_execution",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "since",
+    "defecto": null,
+    "en": "query",
+    "nombre": "since",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "until",
+    "defecto": null,
+    "en": "query",
+    "nombre": "until",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "exchange",
+    "defecto": null,
+    "en": "query",
+    "nombre": "exchange",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limit",
+    "defecto": 1000,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=5000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/signals/ledger": {
+  "atiende": "GET /api/signals/ledger",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "signals_ledger",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "since",
+    "defecto": null,
+    "en": "query",
+    "nombre": "since",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "until",
+    "defecto": null,
+    "en": "query",
+    "nombre": "until",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limit",
+    "defecto": 1000,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=5000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/signals/outcomes": {
+  "atiende": "GET /api/signals/outcomes",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "signals_outcomes",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "since",
+    "defecto": null,
+    "en": "query",
+    "nombre": "since",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "until",
+    "defecto": null,
+    "en": "query",
+    "nombre": "until",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "horizon",
+    "defecto": null,
+    "en": "query",
+    "nombre": "horizon",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "int | None"
+   },
+   {
+    "alias": "limit",
+    "defecto": 1000,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=5000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/signals/replay": {
+  "atiende": "GET /api/signals/replay",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "signals_replay",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "since",
+    "defecto": null,
+    "en": "query",
+    "nombre": "since",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "until",
+    "defecto": null,
+    "en": "query",
+    "nombre": "until",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limit",
+    "defecto": 200,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=1000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/signals/visibility": {
+  "atiende": "GET /api/signals/visibility",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "signals_visibility",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "since",
+    "defecto": null,
+    "en": "query",
+    "nombre": "since",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "until",
+    "defecto": null,
+    "en": "query",
+    "nombre": "until",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "status",
+    "defecto": null,
+    "en": "query",
+    "nombre": "status",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limit",
+    "defecto": 1000,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=5000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/snapshot": {
+  "atiende": "GET /api/snapshot",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "snapshot",
+  "modelo": "Any",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "Any"
+ },
+ "GET /api/stream": {
+  "atiende": "GET /api/stream",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "stream",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "StreamingResponse"
+ },
+ "GET /api/structure": {
+  "atiende": "GET /api/structure",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "structure",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/structure-detail": {
+  "atiende": "GET /api/structure-detail",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "structure_detail_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/swing-score": {
+  "atiende": "GET /api/swing-score",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "swing_score_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/symbols": {
+  "atiende": "GET /api/symbols",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "symbols",
+  "modelo": "list[dict[str, str]]",
+  "parametros": [],
+  "retorno": "list[dict[str, str]]"
+ },
+ "GET /api/trend-matrix": {
+  "atiende": "GET /api/trend-matrix",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "trend_matrix_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/verdicts": {
+  "atiende": "GET /api/verdicts",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "verdicts",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 90,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=730)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "logic_version",
+    "defecto": "daily-verdict-v4",
+    "en": "query",
+    "nombre": "logic_version",
+    "obligatorio": false,
+    "restricciones": [
+     "MaxLen(max_length=80)",
+     "MinLen(min_length=1)"
+    ],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/volatility": {
+  "atiende": "GET /api/volatility",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "volatility_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/volume-profile": {
+  "atiende": "GET /api/volume-profile",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "volume_profile_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/whale/delta": {
+  "atiende": "GET /api/whale/delta",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "whale_delta",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "interval",
+    "defecto": "15min",
+    "en": "query",
+    "nombre": "interval",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "limit",
+    "defecto": 384,
+    "en": "query",
+    "nombre": "limit",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=10)",
+     "Le(le=2000)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/wyckoff": {
+  "atiende": "GET /api/wyckoff",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "wyckoff_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/zone/analysis": {
+  "atiende": "GET /api/zone/analysis",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "zone_analysis_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "low",
+    "defecto": null,
+    "en": "query",
+    "nombre": "low",
+    "obligatorio": true,
+    "restricciones": [
+     "Gt(gt=0)"
+    ],
+    "tipo": "float"
+   },
+   {
+    "alias": "high",
+    "defecto": null,
+    "en": "query",
+    "nombre": "high",
+    "obligatorio": true,
+    "restricciones": [
+     "Gt(gt=0)"
+    ],
+    "tipo": "float"
+   },
+   {
+    "alias": "days",
+    "defecto": 365,
+    "en": "query",
+    "nombre": "days",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=7)",
+     "Le(le=365)"
+    ],
+    "tipo": "int"
+   },
+   {
+    "alias": "desde",
+    "defecto": null,
+    "en": "query",
+    "nombre": "desde",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "hasta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "hasta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /espacio": {
+  "atiende": "GET /espacio",
+  "cabeceras": {
+   "cache-control": "no-cache",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "espacio",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "FileResponse"
+ },
+ "GET /flujo": {
+  "atiende": "GET /flujo",
+  "cabeceras": {
+   "cache-control": "no-cache",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "SAMEORIGIN"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "flujo",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "FileResponse"
+ },
+ "GET /libro": {
+  "atiende": "GET /libro",
+  "cabeceras": {
+   "cache-control": "no-cache",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "libro",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "FileResponse"
+ },
+ "GET /mesa": {
+  "atiende": "GET /mesa",
+  "cabeceras": {
+   "cache-control": "no-cache",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "mesa",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "FileResponse"
+ },
+ "GET /metrics": {
+  "atiende": "GET /metrics",
+  "cabeceras": {
+   "cache-control": "no-cache",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "prometheus_metrics",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "Response"
+ },
+ "GET /panel": {
+  "atiende": "GET /panel",
+  "cabeceras": {
+   "cache-control": "no-cache",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "panel",
+  "modelo": null,
+  "parametros": [],
+  "retorno": "FileResponse"
+ },
+ "OTRA /static": {
+  "clase": "Mount"
+ },
+ "WS /api/libro/vivo": {
+  "atiende": "WS /api/libro/vivo",
+  "funcion": "libro_vivo",
+  "parametros": []
+ }
+}
