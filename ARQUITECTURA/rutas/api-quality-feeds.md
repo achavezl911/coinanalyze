@@ -38,7 +38,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `data_gap` — `sql/schema.sql:1499`, 22 columnas
+- `data_gap` — `sql/schema.sql:1501`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
   - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
@@ -58,7 +58,7 @@ LEE:
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1405`, 7 columnas
+- `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
   - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
   - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
   - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`

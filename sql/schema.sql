@@ -1373,9 +1373,11 @@ CREATE TABLE IF NOT EXISTS pipeline_heartbeat (
     status text NOT NULL CHECK (status IN ('ok','degraded','error')),
     detail text CHECK (detail IS NULL OR length(detail) <= 500)
 );
+-- T14A >>>
 SELECT esquema_ddl($ddl$
 ALTER TABLE pipeline_heartbeat ADD COLUMN IF NOT EXISTS release text
     CHECK (release IS NULL OR length(release) BETWEEN 1 AND 64)$ddl$);
+-- <<< T14A
 
 CREATE TABLE IF NOT EXISTS service_ownership (
     service text NOT NULL CHECK (length(service) BETWEEN 1 AND 100),
