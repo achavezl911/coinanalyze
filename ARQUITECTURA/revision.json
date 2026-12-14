@@ -21,6 +21,7 @@
     "/api/entradas": "02a2098bff136e0a",
     "/api/external-macro": "5d42834f5d0ea7fb",
     "/api/flow/spot-vs-perp": "276f9a396649bdf7",
+    "/api/flujo/neto": "78fe8cf4d73aa79c",
     "/api/funding-context": "37af714b261d4231",
     "/api/healthz": "261ad9de3a178af6",
     "/api/hypothesis": "21b543ac16b3e568",
