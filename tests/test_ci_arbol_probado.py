@@ -127,28 +127,32 @@ def test_la_api_que_tarda_de_verdad(monkeypatch, cuelga):
     """Sin doble: un servidor local que no contesta a tiempo. El guion corta y corre todo. El servidor no contesta
     hasta que el guion ha decidido (o la red de 30 s): si el guion esperara la respuesta, decidiria despues de ella.
     Una peticion por llamada a pedir, con una llamada a urlopen cada una: un reintento o un segundo camino de red
-    caen. Con cuelga=2 la lista de artefactos contesta y la que no contesta es la segunda (la de la corrida)."""
+    caen. Con cuelga=2 la lista de artefactos contesta y la que no contesta es la segunda (la de la corrida).
+    Cuenta y cuelga CONEXIONES, antes de leer la linea: tras el corte, un HEAD, un POST o una linea rota esperan
+    igual que un GET y suman al recuento."""
     suelta, contesto, llega, peticiones = threading.Event(), threading.Event(), threading.Event(), []
 
     class Lento(http.server.BaseHTTPRequestHandler):
+        def handle(self):
+            peticiones.append(self.client_address)
+            self.cuelga = len(peticiones) >= cuelga
+            if self.cuelga:
+                llega.set()
+                suelta.wait(30)
+                contesto.set()
+            super().handle()
+
         def do_GET(self):  # noqa: N802
-            peticiones.append(self.path)
-            if len(peticiones) < cuelga:
-                cuerpo = json.dumps({"artifacts": [{"name": f"arbol-{ARBOL}", "workflow_run": {"id": RID}}]})
-                self.send_response(200)
-                self.end_headers()
-                self.wfile.write(cuerpo.encode())
-                return
-            llega.set()
-            suelta.wait(30)
-            contesto.set()
             self.send_response(200)
             self.end_headers()
+            if not self.cuelga:
+                cuerpo = json.dumps({"artifacts": [{"name": f"arbol-{ARBOL}", "workflow_run": {"id": RID}}]})
+                self.wfile.write(cuerpo.encode())
 
         def log_message(self, *a):
             pass
 
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lento)  # un hilo por peticion: llegan todas
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lento)  # un hilo por conexion: se cuentan todas
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         monkeypatch.setattr(cap, "TIEMPO", 0.3)
