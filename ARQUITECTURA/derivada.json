@@ -2248,43 +2248,43 @@
     },
     "app.posicion._fecha": {
       "fichero": "app/posicion.py",
-      "linea": 44,
-      "sitio": "`app/posicion.py:44`"
+      "linea": 47,
+      "sitio": "`app/posicion.py:47`"
     },
     "app.posicion._iso": {
       "fichero": "app/posicion.py",
-      "linea": 40,
-      "sitio": "`app/posicion.py:40`"
+      "linea": 43,
+      "sitio": "`app/posicion.py:43`"
     },
     "app.posicion._num": {
       "fichero": "app/posicion.py",
-      "linea": 54,
-      "sitio": "`app/posicion.py:54`"
+      "linea": 57,
+      "sitio": "`app/posicion.py:57`"
     },
     "app.posicion.agregado": {
       "fichero": "app/posicion.py",
-      "linea": 58,
-      "sitio": "`app/posicion.py:58`"
+      "linea": 61,
+      "sitio": "`app/posicion.py:61`"
     },
     "app.posicion.excursion": {
       "fichero": "app/posicion.py",
-      "linea": 73,
-      "sitio": "`app/posicion.py:73`"
+      "linea": 76,
+      "sitio": "`app/posicion.py:76`"
     },
     "app.posicion.funding": {
       "fichero": "app/posicion.py",
-      "linea": 94,
-      "sitio": "`app/posicion.py:94`"
+      "linea": 97,
+      "sitio": "`app/posicion.py:97`"
     },
     "app.posicion.liquidaciones": {
       "fichero": "app/posicion.py",
-      "linea": 63,
-      "sitio": "`app/posicion.py:63`"
+      "linea": 66,
+      "sitio": "`app/posicion.py:66`"
     },
     "app.posicion.posicion": {
       "fichero": "app/posicion.py",
-      "linea": 118,
-      "sitio": "`app/posicion.py:118`"
+      "linea": 121,
+      "sitio": "`app/posicion.py:121`"
     },
     "app.rango._hechos": {
       "fichero": "app/rango.py",
@@ -25228,7 +25228,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:44",
+        "sitio": "app/posicion.py:47",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25248,7 +25248,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:40",
+        "sitio": "app/posicion.py:43",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25266,7 +25266,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:54",
+        "sitio": "app/posicion.py:57",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25284,7 +25284,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:58",
+        "sitio": "app/posicion.py:61",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25302,7 +25302,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:73",
+        "sitio": "app/posicion.py:76",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25320,7 +25320,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:94",
+        "sitio": "app/posicion.py:97",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25338,7 +25338,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:63",
+        "sitio": "app/posicion.py:66",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25355,7 +25355,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/posicion.py:118",
+        "sitio": "app/posicion.py:121",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -45554,7 +45554,7 @@
       "consumidores": {
         "tests": {
           "llamadas": [
-            "tests/test_posicion.py:233"
+            "tests/test_posicion.py:242"
           ],
           "menciones": []
         }
@@ -46309,11 +46309,11 @@
     {
       "camino": "/api/posicion",
       "campos": {
-        "edad_s": "literal en app/posicion.py:144",
-        "estado": "literal en app/posicion.py:144",
-        "leida": "literal en app/posicion.py:144",
-        "motivo": "literal en app/posicion.py:144",
-        "posiciones": "literal en app/posicion.py:144"
+        "edad_s": "literal en app/posicion.py:147",
+        "estado": "literal en app/posicion.py:147",
+        "leida": "literal en app/posicion.py:147",
+        "motivo": "literal en app/posicion.py:147",
+        "posiciones": "literal en app/posicion.py:147"
       },
       "campos_pendientes": [
         "el valor devuelto es un BinOp, que no se analiza estaticamente"
@@ -50470,7 +50470,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_posicion.py:250"
+            "tests/test_posicion.py:259"
           ],
           "menciones": []
         }
@@ -52396,7 +52396,7 @@
             "tests/test_espacio_cabeceras.py:53",
             "tests/test_nginx_allowlist.py:43",
             "tests/test_nginx_allowlist.py:59",
-            "tests/test_posicion.py:250"
+            "tests/test_posicion.py:259"
           ],
           "menciones": [
             "tests/js/flujo_ind_refresco.test.js:2",
@@ -52965,7 +52965,7 @@
         {
           "funcion": "app.posicion.posicion",
           "origen": "literal",
-          "sitio": "app/posicion.py:120"
+          "sitio": "app/posicion.py:123"
         }
       ],
       "leida_por": [
@@ -53611,7 +53611,7 @@
         {
           "funcion": "app.posicion.funding",
           "origen": "constante TASAS_SQL",
-          "sitio": "app/posicion.py:31"
+          "sitio": "app/posicion.py:33"
         },
         {
           "funcion": "app.rango._ventana",
@@ -54339,7 +54339,7 @@
         {
           "funcion": "app.posicion.excursion",
           "origen": "constante VELAS_SQL",
-          "sitio": "app/posicion.py:28"
+          "sitio": "app/posicion.py:30"
         },
         {
           "funcion": "app.rango._ventana",

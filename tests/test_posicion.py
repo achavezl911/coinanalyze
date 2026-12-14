@@ -141,37 +141,42 @@ AB_C = datetime(2026, 12, 9, 23, 0, tzinfo=UTC)
 AHORA_C = datetime(2026, 12, 10, 9, 30, tzinfo=UTC)  # cruza 00:00 y 08:00 (16:00 del 12-09 es antes de abrir)
 T = datetime(2026, 12, 10, 0, 0, tzinfo=UTC)
 T8 = T + timedelta(hours=8)
-TASAS = [(T - timedelta(minutes=5), 0.03), (T, 0.01),
-         (T8 - timedelta(minutes=5), 0.01), (T8 + timedelta(minutes=15), -0.005)]
 
 
-@pytest.mark.parametrize("retraso", [0, 5, 10, 15])
-async def test_c_funding_escalera(ruta, retraso):
+def escalera(t, vieja, nueva, cambia=15, hasta=55):
+    """La forma de funding_rate 5min en la muestra de 140: cubos cada 5 min alrededor de T; la tasa nueva entra en
+    T + cambia y se mantiene. cambia=15 (08:00 del 12-08 y del 12-09) o 0 (00:00 del 12-10)."""
+    return [(t + timedelta(minutes=m), vieja if m < cambia else nueva) for m in range(-10, hasta + 1, 5)]
+
+
+TASAS = escalera(T, -0.02, 0.01) + escalera(T8, 0.01, -0.005)
+
+
+@pytest.mark.parametrize("cambia", [15, 10, 5, 0])
+async def test_c_la_tasa_es_la_del_cubo_t_mas_15(ruta, cambia):
     conn, _ = ruta
     ahora = T + timedelta(minutes=30)
-    await tasas(conn, [(T + timedelta(minutes=m), -0.02) for m in (-10, -5)]
-                + [(T + timedelta(minutes=m), 0.01) for m in (retraso, retraso + 5)])
+    await tasas(conn, escalera(T, -0.02, 0.01, cambia, hasta=30))
     await planta(conn, {"posiciones": {"leida": iso(ahora), "lista": [pos(abierta=iso(AB_C))]}})
     (p,) = (await _mod().posicion(conn, ahora))["posiciones"]
-    assert p["funding_pagado"] == pytest.approx(0.02)
-    assert p["funding"]["liquidaciones"][0]["ts"] == iso(T)
-    assert p["funding"]["motivo"] is None
+    (f,) = p["funding"]["liquidaciones"]
+    assert (p["funding_pagado"], f["tasa_pct"]) == (pytest.approx(0.02), 0.01)  # 0.01 % de 2 x 100; la vieja daria -0.04
+    assert (f["ts"], f["cubo_ts"], p["funding"]["motivo"]) == (iso(T), iso(T + timedelta(minutes=15)), None)
 
 
-@pytest.mark.parametrize("publicada", [False, True])
-async def test_c_funding_hace_diez_minutos(ruta, publicada):
+@pytest.mark.parametrize("minutos, cubos", [(10, 5), (16, 15)])
+async def test_c_liquidacion_reciente(ruta, minutos, cubos):
     conn, _ = ruta
-    ahora = T + timedelta(minutes=10)
-    # Si hay dos cubos distintos en la ventana, manda el primero.
-    await tasas(conn, TASAS[:2] + [(T + timedelta(minutes=5), 0.04)] if publicada else TASAS[:1])
+    ahora = T + timedelta(minutes=minutos)
+    await tasas(conn, escalera(T, -0.02, 0.01, hasta=cubos))  # a T+10 solo T y T+5 (vieja); a T+16 ya T+15 (nueva)
     await planta(conn, {"posiciones": {"leida": iso(ahora), "lista": [pos(abierta=iso(AB_C))]}})
     (p,) = (await _mod().posicion(conn, ahora))["posiciones"]
-    if publicada:
-        assert p["funding_pagado"] == pytest.approx(0.02)
-        assert p["funding"]["motivo"] is None
-    else:
-        assert p["funding_pagado"] is None
+    if minutos == 10:
+        assert (p["funding_pagado"], p["funding"]["liquidaciones"]) == (None, [])
         assert p["funding"]["motivo"] == f"falta la tasa de {iso(T)} en funding_rate {SYM}"
+    else:
+        assert p["funding_pagado"] == pytest.approx(0.02)
+        assert p["funding"]["liquidaciones"][0]["cubo_ts"] == iso(T + timedelta(minutes=15))
 
 
 @pytest.mark.parametrize("lado, pagado", [("largo", 0.01), ("corto", -0.01)])
@@ -182,15 +187,19 @@ async def test_c_funding_dos_liquidaciones_con_signo(ruta, lado, pagado):
     (p,) = (await _mod().posicion(conn, AHORA_C))["posiciones"]
     print(json.dumps(p["funding"]))
     # nocional = cantidad x entrada = 2 x 100: 0.01 % de 200 = 0.02 pagados, -0.005 % = 0.01 cobrados -> 0.01 el largo
+    # (con los cubos T y T8, las tasas viejas: -0.02 % = -0.04 y 0.01 % = 0.02 -> -0.02 el largo)
     assert p["funding_pagado"] == pytest.approx(pagado, abs=1e-12)
-    assert [(f["ts"], f["tasa_pct"], f["nocional"]) for f in p["funding"]["liquidaciones"]] == [
-        ("2026-12-10T00:00:00Z", 0.01, 200.0), ("2026-12-10T08:00:00Z", -0.005, 200.0)]
+    assert [(f["ts"], f["cubo_ts"], f["tasa_pct"], f["nocional"]) for f in p["funding"]["liquidaciones"]] == [
+        ("2026-12-10T00:00:00Z", "2026-12-10T00:15:00Z", 0.01, 200.0),
+        ("2026-12-10T08:00:00Z", "2026-12-10T08:15:00Z", -0.005, 200.0)]
     assert p["funding"]["motivo"] is None
 
 
 async def test_c_sin_tasa_null_con_motivo(ruta):
     conn, _ = ruta
-    await tasas(conn, TASAS[:3] + [(T8 + timedelta(minutes=20), -0.005)])  # fuera de la ventana de las 08:00
+    # 08:00: cubos hasta T8+10 (antes de la ventana) y en T8+65 (despues); ninguno vale
+    await tasas(conn, escalera(T, -0.02, 0.01) + escalera(T8, 0.01, -0.005, hasta=10)
+                + [(T8 + timedelta(minutes=65), -0.005)])
     await planta(conn, {"posiciones": {"leida": iso(AHORA_C), "lista": [pos(abierta=iso(AB_C))]}})
     (p,) = (await _mod().posicion(conn, AHORA_C))["posiciones"]
     assert p["funding_pagado"] is None

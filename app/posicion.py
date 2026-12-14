@@ -9,7 +9,9 @@ Las velas y la tasa proceden de la serie *_PERP.A que guarda Coinalyze. Pueden d
 - max_favor, max_contra y cobertura solo cuentan velas cerradas de 1 min que empiezan despues de abierta_ts.
   Largo: max(high) - entrada y entrada - min(low). Corto al reves. Cobertura = minutos con vela / minutos esperados.
 - funding_pagado estima tasa x cantidad x entrada en cada liquidacion con abierta_ts < T <= ahora. Se suponen las
-  00, 08 y 16 UTC. La tasa es fr_close / 100 del primer cubo de funding_rate de 5 min con T <= ts <= T + 15 min.
+  00, 08 y 16 UTC. La tasa es fr_close / 100 del primer cubo de funding_rate de 5 min con T + 15 <= ts <= T + 60 min:
+  la serie es una escalera y los cubos T, T + 5 y T + 10 pueden llevar aun la tasa anterior; la liquidada esta en T + 15.
+  Nunca un cubo con ts < T + 15. cubo_ts dice de que cubo sale cada tasa.
   Positivo = pagado (el largo paga con tasa positiva), negativo = cobrado."""
 
 from __future__ import annotations
@@ -28,11 +30,12 @@ VELAS_SQL = (
     "SELECT count(*) AS n, max(high) AS alto, min(low) AS bajo, max(ts) AS hasta FROM ohlcv"
     " WHERE symbol = $1 AND interval = '1min' AND ts >= $2 AND ts < $3")
 TASAS_SQL = """
-    SELECT t, (SELECT fr_close FROM funding_rate
-               WHERE symbol = $1 AND interval = '5min'
-                 AND ts BETWEEN t AND t + interval '15 minutes' AND ts <= $3
-               ORDER BY ts LIMIT 1) AS tasa
+    SELECT t, c.fr_close AS tasa, c.ts AS cubo
     FROM unnest($2::timestamptz[]) AS liquidaciones(t)
+    LEFT JOIN LATERAL (SELECT ts, fr_close FROM funding_rate
+                       WHERE symbol = $1 AND interval = '5min'
+                         AND ts BETWEEN t + interval '15 minutes' AND t + interval '60 minutes' AND ts <= $3
+                       ORDER BY ts LIMIT 1) c ON true
     ORDER BY t
 """
 
@@ -94,7 +97,7 @@ async def excursion(conn, sym: str | None, lado: str, entrada: float | None, abi
 async def funding(conn, sym: str | None, lado: str, cantidad: float | None, entrada: float | None,
                   abierta: datetime | None, ahora: datetime) -> dict:
     regla = ("tasa x cantidad x entrada en cada liquidacion T de 00, 08 y 16 UTC; tasa = fr_close/100 del primer"
-             " cubo de 5 min con T <= ts <= T + 15 min; positivo = pagado")
+             " cubo de 5 min con T + 15 <= ts <= T + 60 min (cubo_ts); positivo = pagado")
     if abierta is None:
         return {"funding_pagado": None, "funding": {"regla": regla, "motivo": "sin abierta_ts", "liquidaciones": []}}
     if sym is None or not cantidad or not entrada:
@@ -102,11 +105,11 @@ async def funding(conn, sym: str | None, lado: str, cantidad: float | None, entr
                                                    "liquidaciones": []}}
     ts = liquidaciones(abierta, ahora)
     signo, filas, falta = (1 if lado == "largo" else -1), [], []
-    for t, pct in await conn.fetch(TASAS_SQL, sym, ts, ahora):
+    for t, pct, cubo in await conn.fetch(TASAS_SQL, sym, ts, ahora):
         if pct is None:
             falta.append(_iso(t))
             continue
-        filas.append({"ts": _iso(t), "tasa_pct": pct, "nocional": cantidad * entrada,
+        filas.append({"ts": _iso(t), "cubo_ts": _iso(cubo), "tasa_pct": pct, "nocional": cantidad * entrada,
                       "pagado": signo * pct / 100 * cantidad * entrada})
     if falta:
         return {"funding_pagado": None, "funding": {"regla": regla, "liquidaciones": filas,
