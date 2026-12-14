@@ -51,7 +51,7 @@ comprueba() { # nombre rc_esperado patron_esperado
 
 # 1 · todo igual: VERDE
 monta igual
-comprueba "todo igual" 0 '^las unidades de 140 son las del release .*18 ficheros'
+comprueba "todo igual" 0 '^las unidades de 140 son las del release .*19 ficheros'
 # 2 · la tabla del operador: orderflow distinto, 50-MemoryMax en system.control, pg/nginx Restart=no y sin drop-in
 monta operador
 echo "MemoryMax=256M" >> "$F/etc/coinalyze-orderflow.service"

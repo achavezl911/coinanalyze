@@ -14,10 +14,12 @@ daily_verdict	app/daily_agg.py	2
 daily_verdict_outcome	app/daily_agg.py	1
 daily_verdict_snapshot	app/daily_agg.py	1
 data_gap	app/data_gaps.py	10
+data_gap	app/derivados.py	2
 data_gap	app/libro.py	2
 data_gap	app/orderflow.py	2
 data_gap	app/scalp_collector.py	1
 data_gap	scripts/orderflow_repone.py	2
+derivados_vivo	app/derivados.py	1
 entrada_latido	app/entradas/registro.py	1
 entrada_registro	app/entradas/registro.py	1
 entrada_reglamento	app/entradas/registro.py	1
@@ -30,6 +32,7 @@ futures_trades_realtime	app/scalp_collector.py	1
 libro_cobertura	app/libro.py	2
 libro_foto	app/libro.py	1
 libro_honda	app/libro_honda.py	1
+libro_minuto	app/libro_minuto.py	1
 liquidations	app/daily_agg.py	1
 liquidations	app/ingest.py	1
 liquidations_realtime	app/scalp_collector.py	1
