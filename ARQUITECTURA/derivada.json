@@ -41994,6 +41994,7 @@
             "tests/test_deploy_health_gate.py:146",
             "tests/test_deploy_health_gate.py:200",
             "tests/test_deploy_wrapper.py:67",
+            "tests/test_guardian.py:410",
             "tests/test_ingest_health.py:236",
             "tests/test_smoke_arranque.py:1"
           ]
@@ -42002,7 +42003,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 20,
-        "n_menciones": 17,
+        "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
       },
