@@ -4,14 +4,13 @@ a favor y en contra desde ella y el funding pagado estimado. Solo lectura: UNA c
 
 La respuesta se construye SOLO con campos de una lista blanca: lo que el bot (o una fila plantada) traiga de mas no sale.
 
-- max_favor / max_contra: velas ohlcv '1min' del simbolo agregado del catalogo (BTCUSDT -> BTCUSDT_PERP.A), desde el
-  minuto de abierta_ts (incluido) hasta el ultimo minuto cerrado; largo: max(high) - entrada y entrada - min(low); corto
-  al reves. cobertura = minutos con vela / minutos esperados.
-- funding_pagado: en cada liquidacion de 00, 08 y 16 UTC (intervalo de 8 h, el de Bybit en BTC, ETH y SOL lineales:
-  INFERIDO, no se lee fundingInterval) con abierta_ts < T <= ahora, tasa x cantidad x entrada. La tasa: fr_close de la
-  vela de 5 min de funding_rate que abre en T - 5 min (la que cierra en T), que ya viene en % por periodo (/100). Con
-  signo por lado: positivo = pagado (el largo paga con tasa positiva), negativo = cobrado. Es la tasa AGREGADA de
-  Coinalyze, no la de Bybit: estimado."""
+Las velas y la tasa proceden de la serie *_PERP.A que guarda Coinalyze. Pueden diferir de las del exchange del bot.
+
+- max_favor, max_contra y cobertura solo cuentan velas cerradas de 1 min que empiezan despues de abierta_ts.
+  Largo: max(high) - entrada y entrada - min(low). Corto al reves. Cobertura = minutos con vela / minutos esperados.
+- funding_pagado estima tasa x cantidad x entrada en cada liquidacion con abierta_ts < T <= ahora. Se suponen las
+  00, 08 y 16 UTC. La tasa es fr_close / 100 del primer cubo de funding_rate de 5 min con T <= ts <= T + 15 min.
+  Positivo = pagado (el largo paga con tasa positiva), negativo = cobrado."""
 
 from __future__ import annotations
 
@@ -28,7 +27,14 @@ CAMPOS_BOT = ("symbol", "lado", "cantidad", "entrada", "marca", "liquidacion", "
 VELAS_SQL = (
     "SELECT count(*) AS n, max(high) AS alto, min(low) AS bajo, max(ts) AS hasta FROM ohlcv"
     " WHERE symbol = $1 AND interval = '1min' AND ts >= $2 AND ts < $3")
-TASAS_SQL = "SELECT ts, fr_close FROM funding_rate WHERE symbol = $1 AND interval = '5min' AND ts = ANY($2::timestamptz[])"
+TASAS_SQL = """
+    SELECT t, (SELECT fr_close FROM funding_rate
+               WHERE symbol = $1 AND interval = '5min'
+                 AND ts BETWEEN t AND t + interval '15 minutes' AND ts <= $3
+               ORDER BY ts LIMIT 1) AS tasa
+    FROM unnest($2::timestamptz[]) AS liquidaciones(t)
+    ORDER BY t
+"""
 
 
 def _iso(t: datetime | None) -> str | None:
@@ -71,7 +77,8 @@ async def excursion(conn, sym: str | None, lado: str, entrada: float | None, abi
         return nada | {"excursion": {"motivo": "sin abierta_ts: el bot aun no asigna vida a la posicion"}}
     if not entrada or sym is None:
         return nada | {"excursion": {"motivo": "sin entrada o simbolo sin velas en el catalogo"}}
-    desde, hasta = abierta.replace(second=0, microsecond=0), ahora.replace(second=0, microsecond=0)
+    desde = abierta.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    hasta = ahora.replace(second=0, microsecond=0)
     esperadas = max(int((hasta - desde).total_seconds() // 60), 0)
     r = await conn.fetchrow(VELAS_SQL, sym, desde, hasta)
     info = {"fuente": f"ohlcv 1min {sym}", "desde": _iso(desde), "hasta": _iso(r["hasta"]), "velas": r["n"],
@@ -86,18 +93,16 @@ async def excursion(conn, sym: str | None, lado: str, entrada: float | None, abi
 
 async def funding(conn, sym: str | None, lado: str, cantidad: float | None, entrada: float | None,
                   abierta: datetime | None, ahora: datetime) -> dict:
-    regla = ("tasa x cantidad x entrada en cada liquidacion de 00, 08 y 16 UTC; tasa = fr_close/100 de la vela de 5 min"
-             " que abre en T-5min; positivo = pagado")
+    regla = ("tasa x cantidad x entrada en cada liquidacion T de 00, 08 y 16 UTC; tasa = fr_close/100 del primer"
+             " cubo de 5 min con T <= ts <= T + 15 min; positivo = pagado")
     if abierta is None:
         return {"funding_pagado": None, "funding": {"regla": regla, "motivo": "sin abierta_ts", "liquidaciones": []}}
     if sym is None or not cantidad or not entrada:
         return {"funding_pagado": None, "funding": {"regla": regla, "motivo": "sin cantidad, entrada o simbolo",
                                                    "liquidaciones": []}}
     ts = liquidaciones(abierta, ahora)
-    tasas = {r["ts"]: r["fr_close"] for r in await conn.fetch(TASAS_SQL, sym, [t - timedelta(minutes=5) for t in ts])}
     signo, filas, falta = (1 if lado == "largo" else -1), [], []
-    for t in ts:
-        pct = tasas.get(t - timedelta(minutes=5))
+    for t, pct in await conn.fetch(TASAS_SQL, sym, ts, ahora):
         if pct is None:
             falta.append(_iso(t))
             continue
@@ -129,11 +134,11 @@ async def posicion(conn, ahora: datetime | None = None) -> dict:
     for x in p.get("lista") if isinstance(p.get("lista"), list) else []:
         if not isinstance(x, dict):
             continue
-        d = {k: x.get(k) for k in CAMPOS_BOT}
+        d = {k: x.get(k) if k in ("symbol", "lado", "actualizada") else _num(x.get(k)) for k in CAMPOS_BOT}
         abierta, sym = _fecha(x.get("abierta")), agregado(x.get("symbol"))
         d["abierta_ts"] = _iso(abierta)
-        d |= await excursion(conn, sym, d["lado"], _num(d["entrada"]), abierta, ahora)
-        d |= await funding(conn, sym, d["lado"], _num(d["cantidad"]), _num(d["entrada"]), abierta, ahora)
+        d |= await excursion(conn, sym, d["lado"], d["entrada"], abierta, ahora)
+        d |= await funding(conn, sym, d["lado"], d["cantidad"], d["entrada"], abierta, ahora)
         out.append(d)
     estado = "vieja" if edad > VIEJA_S else "abierta" if out else "sin_posicion"
     return {"estado": estado, "leida": _iso(leida), "edad_s": edad, "motivo": None, "posiciones": out}

@@ -103,12 +103,12 @@ async def test_a_abierta_sin_posicion_y_vieja(ruta, hace, lista, estado):
 
 
 # ---- (b) maximo a favor y en contra con las velas de 1 min ---------------------------------------------------------
-A = datetime(2026, 12, 10, 9, 0, 30, tzinfo=UTC)  # abierta_ts: el minuto 09:00 entra
-AHORA_B = datetime(2026, 12, 10, 9, 10, 20, tzinfo=UTC)  # el minuto 09:10, en curso, no: 10 esperadas (09:00-09:09)
+A = datetime(2026, 12, 10, 9, 0, 30, tzinfo=UTC)
+AHORA_B = datetime(2026, 12, 10, 9, 10, 20, tzinfo=UTC)  # 9 velas cerradas despues de abrir (09:01-09:09)
 M = [A.replace(second=0) + timedelta(minutes=i) for i in range(-1, 11)]
 VELAS = [(M[0], 500.0, 1.0)] + [(M[i], 101.0, 99.0) for i in range(1, 11)] + [(M[11], 500.0, 1.0)]  # 08:59 y 09:10 fuera
-VELAS[3] = (M[3], 106.0, 99.5)  # 09:02: el maximo
-VELAS[7] = (M[7], 100.5, 97.0)  # 09:06: el minimo
+VELAS[1] = (M[1], 150.0, 60.0)  # 09:00: picos anteriores a la entrada, fuera
+VELAS[2] = (M[2], 106.0, 97.0)  # 09:01: primer minuto completo, ambos extremos cuentan
 
 
 @pytest.mark.parametrize("lado, favor, contra", [("largo", 6.0, 3.0), ("corto", 3.0, 6.0)])
@@ -122,8 +122,8 @@ async def test_b_max_favor_y_contra(ruta, lado, favor, contra, hueco):
     assert p["abierta_ts"] == "2026-12-10T09:00:30Z"
     assert p["max_favor"] == {"precio": favor, "pct": favor} and p["max_contra"] == {"precio": contra, "pct": contra}
     e = p["excursion"]
-    assert (e["desde"], e["hasta"], e["esperadas"], e["motivo"]) == ("2026-12-10T09:00:00Z", "2026-12-10T09:09:00Z", 10, None)
-    assert (e["velas"], e["cobertura"]) == ((8, 0.8) if hueco else (10, 1.0))
+    assert (e["desde"], e["hasta"], e["esperadas"], e["motivo"]) == ("2026-12-10T09:01:00Z", "2026-12-10T09:09:00Z", 9, None)
+    assert (e["velas"], e["cobertura"]) == ((7, 0.7778) if hueco else (9, 1.0))
 
 
 async def test_b_sin_abierta_o_sin_velas_null_con_motivo(ruta):
@@ -139,10 +139,39 @@ async def test_b_sin_abierta_o_sin_velas_null_con_motivo(ruta):
 # ---- (c) funding pagado cruzando dos liquidaciones ---------------------------------------------------------------
 AB_C = datetime(2026, 12, 9, 23, 0, tzinfo=UTC)
 AHORA_C = datetime(2026, 12, 10, 9, 30, tzinfo=UTC)  # cruza 00:00 y 08:00 (16:00 del 12-09 es antes de abrir)
-TASAS = [(datetime(2026, 12, 9, 15, 55, tzinfo=UTC), 0.9),  # de la liquidacion de antes de abrir: no cuenta
-         (datetime(2026, 12, 9, 23, 55, tzinfo=UTC), 0.01),  # la vela que cierra a las 00:00: 0.01 % por 8 h
-         (datetime(2026, 12, 10, 0, 0, tzinfo=UTC), 0.5),  # la que ABRE a las 00:00: no es la de la liquidacion
-         (datetime(2026, 12, 10, 7, 55, tzinfo=UTC), -0.005)]
+T = datetime(2026, 12, 10, 0, 0, tzinfo=UTC)
+T8 = T + timedelta(hours=8)
+TASAS = [(T - timedelta(minutes=5), 0.03), (T, 0.01),
+         (T8 - timedelta(minutes=5), 0.01), (T8 + timedelta(minutes=15), -0.005)]
+
+
+@pytest.mark.parametrize("retraso", [0, 5, 10, 15])
+async def test_c_funding_escalera(ruta, retraso):
+    conn, _ = ruta
+    ahora = T + timedelta(minutes=30)
+    await tasas(conn, [(T + timedelta(minutes=m), -0.02) for m in (-10, -5)]
+                + [(T + timedelta(minutes=m), 0.01) for m in (retraso, retraso + 5)])
+    await planta(conn, {"posiciones": {"leida": iso(ahora), "lista": [pos(abierta=iso(AB_C))]}})
+    (p,) = (await _mod().posicion(conn, ahora))["posiciones"]
+    assert p["funding_pagado"] == pytest.approx(0.02)
+    assert p["funding"]["liquidaciones"][0]["ts"] == iso(T)
+    assert p["funding"]["motivo"] is None
+
+
+@pytest.mark.parametrize("publicada", [False, True])
+async def test_c_funding_hace_diez_minutos(ruta, publicada):
+    conn, _ = ruta
+    ahora = T + timedelta(minutes=10)
+    # Si hay dos cubos distintos en la ventana, manda el primero.
+    await tasas(conn, TASAS[:2] + [(T + timedelta(minutes=5), 0.04)] if publicada else TASAS[:1])
+    await planta(conn, {"posiciones": {"leida": iso(ahora), "lista": [pos(abierta=iso(AB_C))]}})
+    (p,) = (await _mod().posicion(conn, ahora))["posiciones"]
+    if publicada:
+        assert p["funding_pagado"] == pytest.approx(0.02)
+        assert p["funding"]["motivo"] is None
+    else:
+        assert p["funding_pagado"] is None
+        assert p["funding"]["motivo"] == f"falta la tasa de {iso(T)} en funding_rate {SYM}"
 
 
 @pytest.mark.parametrize("lado, pagado", [("largo", 0.01), ("corto", -0.01)])
@@ -161,7 +190,7 @@ async def test_c_funding_dos_liquidaciones_con_signo(ruta, lado, pagado):
 
 async def test_c_sin_tasa_null_con_motivo(ruta):
     conn, _ = ruta
-    await tasas(conn, TASAS[:3])  # falta la de las 08:00
+    await tasas(conn, TASAS[:3] + [(T8 + timedelta(minutes=20), -0.005)])  # fuera de la ventana de las 08:00
     await planta(conn, {"posiciones": {"leida": iso(AHORA_C), "lista": [pos(abierta=iso(AB_C))]}})
     (p,) = (await _mod().posicion(conn, AHORA_C))["posiciones"]
     assert p["funding_pagado"] is None
@@ -169,6 +198,16 @@ async def test_c_sin_tasa_null_con_motivo(ruta):
 
 
 # ---- (d) lista blanca, Cache-Control y la credencial --------------------------------------------------------------
+async def test_d_numeros_invalidos_salen_null(ruta):
+    conn, cliente = ruta
+    invalida = pos(cantidad={"dato": 1}, entrada="100", marca=True, liquidacion=[], stop="95",
+                   objetivo={}, apalancamiento="2", pnl_abierto=False)
+    await planta(conn, {"posiciones": {"leida": iso(datetime.now(UTC)), "lista": [invalida]}})
+    (p,) = (await cliente.get(RUTA)).json()["posiciones"]
+    for k in ("cantidad", "entrada", "marca", "liquidacion", "stop", "objetivo", "apalancamiento", "pnl_abierto"):
+        assert p[k] is None, k
+
+
 async def test_d_lista_blanca_campo_a_campo(ruta):
     conn, cliente = ruta
     leida = iso(datetime.now(UTC))

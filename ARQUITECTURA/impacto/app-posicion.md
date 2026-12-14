@@ -8,18 +8,18 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_fecha`](#-fecha) | 38 | 1 | **0** | 0 | **1** |
-| [`_iso`](#-iso) | 34 | 1 | **0** | 0 | **1** |
-| [`_num`](#-num) | 48 | 1 | **0** | 0 | **1** |
-| [`agregado`](#agregado) | 52 | 1 | **0** | 0 | **1** |
-| [`excursion`](#excursion) | 67 | 1 | **0** | 0 | **1** |
-| [`funding`](#funding) | 87 | 1 | **0** | 0 | **1** |
-| [`liquidaciones`](#liquidaciones) | 57 | 1 | **0** | 0 | **1** |
-| [`posicion`](#posicion) | 113 | 1 | **0** | 0 | **1** |
+| [`_fecha`](#-fecha) | 44 | 1 | **0** | 0 | **1** |
+| [`_iso`](#-iso) | 40 | 1 | **0** | 0 | **1** |
+| [`_num`](#-num) | 54 | 1 | **0** | 0 | **1** |
+| [`agregado`](#agregado) | 58 | 1 | **0** | 0 | **1** |
+| [`excursion`](#excursion) | 73 | 1 | **0** | 0 | **1** |
+| [`funding`](#funding) | 94 | 1 | **0** | 0 | **1** |
+| [`liquidaciones`](#liquidaciones) | 63 | 1 | **0** | 0 | **1** |
+| [`posicion`](#posicion) | 118 | 1 | **0** | 0 | **1** |
 
 ## _fecha
 
-`app/posicion.py:38` · clave completa `app.posicion._fecha`
+`app/posicion.py:44` · clave completa `app.posicion._fecha`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -42,7 +42,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _iso
 
-`app/posicion.py:34` · clave completa `app.posicion._iso`
+`app/posicion.py:40` · clave completa `app.posicion._iso`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -65,7 +65,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _num
 
-`app/posicion.py:48` · clave completa `app.posicion._num`
+`app/posicion.py:54` · clave completa `app.posicion._num`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -88,7 +88,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## agregado
 
-`app/posicion.py:52` · clave completa `app.posicion.agregado`
+`app/posicion.py:58` · clave completa `app.posicion.agregado`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -111,7 +111,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## excursion
 
-`app/posicion.py:67` · clave completa `app.posicion.excursion`
+`app/posicion.py:73` · clave completa `app.posicion.excursion`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -134,7 +134,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## funding
 
-`app/posicion.py:87` · clave completa `app.posicion.funding`
+`app/posicion.py:94` · clave completa `app.posicion.funding`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -157,7 +157,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## liquidaciones
 
-`app/posicion.py:57` · clave completa `app.posicion.liquidaciones`
+`app/posicion.py:63` · clave completa `app.posicion.liquidaciones`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -180,7 +180,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## posicion
 
-`app/posicion.py:113` · clave completa `app.posicion.posicion`
+`app/posicion.py:118` · clave completa `app.posicion.posicion`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 

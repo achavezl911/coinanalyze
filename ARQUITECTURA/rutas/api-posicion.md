@@ -18,11 +18,11 @@ Handler `posicion_abierta` · `app/api.py:4104` (cuerpo hasta la 4107) · decora
 
 | campo | de donde sale |
 |---|---|
-| `edad_s` | literal en app/posicion.py:139 |
-| `estado` | literal en app/posicion.py:139 |
-| `leida` | literal en app/posicion.py:139 |
-| `motivo` | literal en app/posicion.py:139 |
-| `posiciones` | literal en app/posicion.py:139 |
+| `edad_s` | literal en app/posicion.py:144 |
+| `estado` | literal en app/posicion.py:144 |
+| `leida` | literal en app/posicion.py:144 |
+| `motivo` | literal en app/posicion.py:144 |
+| `posiciones` | literal en app/posicion.py:144 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -55,17 +55,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
-- `app.posicion.posicion` — `app/posicion.py:113`
+- `app.posicion.posicion` — `app/posicion.py:118`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.posicion._fecha` — `app/posicion.py:38`
-- `app.posicion._iso` — `app/posicion.py:34`
-- `app.posicion._num` — `app/posicion.py:48`
-- `app.posicion.agregado` — `app/posicion.py:52`
-- `app.posicion.excursion` — `app/posicion.py:67`
-- `app.posicion.funding` — `app/posicion.py:87`
-- `app.posicion.liquidaciones` — `app/posicion.py:57`
+- `app.posicion._fecha` — `app/posicion.py:44`
+- `app.posicion._iso` — `app/posicion.py:40`
+- `app.posicion._num` — `app/posicion.py:54`
+- `app.posicion.agregado` — `app/posicion.py:58`
+- `app.posicion.excursion` — `app/posicion.py:73`
+- `app.posicion.funding` — `app/posicion.py:94`
+- `app.posicion.liquidaciones` — `app/posicion.py:63`
 
 </details>
 
