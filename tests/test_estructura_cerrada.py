@@ -1,6 +1,9 @@
 """Contrato 5 de la mesa. El reloj y las velas se fijan antes de llamar a la API."""
 
+import json
 import os
+import statistics
+import time
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -102,13 +105,21 @@ async def test_a_cierre_y_huecos(mesa, falta):
     assert hueco == {**antes, "edad_s": 900}
 
 
+def cuatro_horas(m, p):
+    """Las 48 de 5 min de la vela de 4 h que abre en DIEZ+m: abre p, max p+2, min p-1, cierra p+1."""
+    filas = []
+    for i in range(48):
+        alto = p + 2 if i == 20 else p + 1 if i == 47 else p + 0.5
+        bajo = p - 1 if i == 30 else p - 0.5
+        filas.append((m + 5 * i, p, alto, bajo, p + 1 if i == 47 else p))
+    return filas
+
+
 async def test_b_cuatro_horas(mesa):
     conn, cliente, _ = mesa
-    await plantar(
-        conn,
-        "4hour",
-        [(m, p, p + 2, p - 1, p + 1) for p, m in enumerate((-1080, -840, -600, -360, -120), 100)],
-    )
+    # La de 08:00 esta en curso a las 10:15: sus 48 plantadas no la hacen salir.
+    for p, m in enumerate((-1080, -840, -600, -360, -120), 100):
+        await plantar(conn, "5min", cuatro_horas(m, p))
     marco = (await leer(cliente, tf="4h", n=3))["4h"]
     assert datetime.fromisoformat(marco["cerrada_hasta"]) == DIEZ - 120 * MIN
     assert marco["edad_s"] == 8100
@@ -116,6 +127,83 @@ async def test_b_cuatro_horas(mesa):
         DIEZ - m * MIN for m in (840, 600, 360)
     ]
     assert [v["cierra"] for v in marco["velas"]] == [102, 103, 104]
+    assert marco["velas"][-1] == {"ts": marco["velas"][-1]["ts"], "abre": 103, "max": 105, "min": 102, "cierra": 104}
+
+
+@pytest.mark.parametrize("falta", [0, 115, 235])
+async def test_d1_foto_4hour_en_curso(mesa, falta):
+    """D1: el colector escribe '4hour' con la foto de 59 min antes del cierre; la ruta no la lee."""
+    conn, cliente, reloj = mesa
+    for p, m in ((100, -600), (200, -360)):
+        await plantar(conn, "5min", cuatro_horas(m, p))
+    await plantar(conn, "4hour", [(-600, 100, 102, 99, 101), (-360, 200, 201.5, 199.5, 200)])
+    reloj.return_value = DIEZ - 120 * MIN + timedelta(seconds=60)
+    marco = (await leer(cliente, tf="4h", n=3))["4h"]
+    assert datetime.fromisoformat(marco["cerrada_hasta"]) == DIEZ - 120 * MIN
+    assert marco["edad_s"] == 60
+    assert marco["velas"][-1] == {"ts": marco["velas"][-1]["ts"], "abre": 200, "max": 202, "min": 199, "cierra": 201}
+
+    await conn.execute(
+        "DELETE FROM ohlcv WHERE interval='5min' AND ts=$1", DIEZ + (falta - 360) * MIN
+    )
+    marco = (await leer(cliente, tf="4h", n=3))["4h"]
+    assert datetime.fromisoformat(marco["cerrada_hasta"]) == DIEZ - 360 * MIN
+    assert marco["edad_s"] == 4 * 3600 + 60
+    assert [datetime.fromisoformat(v["ts"]) for v in marco["velas"]] == [DIEZ - 600 * MIN]
+    assert marco["velas"][0]["cierra"] == 101
+
+
+class Espia:
+    def __init__(self, conn):
+        self.conn, self.consultas = conn, []
+
+    async def fetch(self, sql, *args):
+        self.consultas.append((sql, args))
+        return await self.conn.fetch(sql, *args)
+
+    def __getattr__(self, nombre):
+        return getattr(self.conn, nombre)
+
+
+def nodos(plan):
+    yield plan
+    for hijo in plan.get("Plans", ()):
+        yield from nodos(hijo)
+
+
+async def test_c2_ventana_por_ts(mesa, monkeypatch):
+    """C2: con 40 dias de 5 min, n=20 de 4 h lee solo su ventana (21 intervalos) por el indice."""
+    conn, cliente, _ = mesa
+    for intervalo, paso in (("5min", 5 * MIN), ("4hour", 240 * MIN)):
+        await conn.execute(
+            """INSERT INTO ohlcv (symbol, interval, ts, open, high, low, close, volume, buy_volume, tx, btx)
+               SELECT 'BTCUSDT_PERP.A', $2, t, 100, 101, 99, 100, 1, 0, 1, 0
+               FROM generate_series($1::timestamptz - interval '40 days', $1, $3::interval) t""",
+            DIEZ,
+            intervalo,
+            paso,
+        )
+    await conn.execute("ANALYZE ohlcv")
+    espia = Espia(conn)
+    monkeypatch.setattr(api.app.state, "pool", SimpleNamespace(acquire=lambda: nullcontext(espia)))
+    marco = (await leer(cliente, tf="4h", n=20))["4h"]
+    assert len(marco["velas"]) == 20
+    assert len(espia.consultas) == 1
+    sql, args = espia.consultas[0]
+    plan = json.loads(await conn.fetchval("EXPLAIN (ANALYZE, FORMAT JSON) " + sql, *args))[0]["Plan"]
+    lecturas = [x for x in nodos(plan) if x.get("Relation Name") == "ohlcv" or "Index Name" in x]
+    assert lecturas and all(x["Node Type"] != "Seq Scan" for x in lecturas)
+    assert all("ts >=" in x.get("Index Cond", "") for x in lecturas if "Index Name" in x)
+    leidas = sum(x["Actual Rows"] * x["Actual Loops"] for x in lecturas if "Index Name" in x)
+    assert leidas <= 21 * 48
+
+    tiempos = []
+    for _ in range(20):
+        inicio = time.perf_counter()
+        await leer(cliente, tf="15m,4h", n=20)
+        tiempos.append(time.perf_counter() - inicio)
+    print(f"C2 filas leidas {leidas}; n=20 15m,4h: mediana {statistics.median(tiempos) * 1000:.1f} ms, max {max(tiempos) * 1000:.1f} ms")
+    assert statistics.median(tiempos) < 0.1
 
 
 async def test_c_sin_dato_y_parametros(mesa):

@@ -1,6 +1,6 @@
 """Estructura de la mesa sobre velas completas, con un único corte para ambos marcos."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
@@ -26,37 +26,29 @@ async def leer(
 
     resultado = {}
     for marco in marcos:
-        ultima_apertura = ahora - DURACION[marco]
-        if marco == "15m":
-            # La clave (symbol, interval, ts) exige una fila por apertura exacta antes del LIMIT.
-            filas = await conn.fetch(
-                """
-                SELECT a.ts, a.open AS abre, greatest(a.high, b.high, c.high) AS max,
-                       least(a.low, b.low, c.low) AS min, c.close AS cierra
-                FROM ohlcv a
-                JOIN ohlcv b ON b.symbol=a.symbol AND b.interval=a.interval
-                            AND b.ts=a.ts + interval '5 minutes'
-                JOIN ohlcv c ON c.symbol=a.symbol AND c.interval=a.interval
-                            AND c.ts=a.ts + interval '10 minutes'
-                WHERE a.symbol=$1 AND a.interval='5min' AND a.ts <= $2
-                  AND a.ts=date_bin('15 minutes', a.ts, 'epoch')
-                ORDER BY a.ts DESC LIMIT $3
-                """,
-                symbol,
-                ultima_apertura,
-                n,
-            )
-        else:
-            filas = await conn.fetch(
-                """
-                SELECT ts, open AS abre, high AS max, low AS min, close AS cierra
-                FROM ohlcv WHERE symbol=$1 AND interval='4hour' AND ts <= $2
-                ORDER BY ts DESC LIMIT $3
-                """,
-                symbol,
-                ultima_apertura,
-                n,
-            )
+        # Ambos marcos salen de 5 min: la fila '4hour' se reescribe mientras la vela esta en curso.
+        # Una vela existe solo con todas sus aperturas exactas de 5 min y su intervalo acabado
+        # (apertura < hasta); la ventana trae n intervalos y uno de margen.
+        duracion = DURACION[marco]
+        paso = duracion.total_seconds()
+        hasta = datetime.fromtimestamp(ahora.timestamp() // paso * paso, UTC)
+        filas = await conn.fetch(
+            """
+            SELECT date_bin($2, ts, 'epoch') AS ts, (array_agg(open ORDER BY ts))[1] AS abre,
+                   max(high) AS max, min(low) AS min, (array_agg(close ORDER BY ts DESC))[1] AS cierra
+            FROM ohlcv
+            WHERE symbol=$1 AND interval='5min' AND ts >= $3 AND ts < $4
+              AND ts=date_bin('5 minutes', ts, 'epoch')
+            GROUP BY 1 HAVING count(*) = $5
+            ORDER BY 1 DESC LIMIT $6
+            """,
+            symbol,
+            duracion,
+            hasta - (n + 1) * duracion,
+            hasta,
+            int(paso // 300),
+            n,
+        )
         cierre = filas[0]["ts"] + DURACION[marco] if filas else None
         resultado[marco] = {
             "cerrada_hasta": cierre,

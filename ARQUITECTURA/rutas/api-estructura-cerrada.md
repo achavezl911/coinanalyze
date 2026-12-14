@@ -21,8 +21,8 @@ Handler `estructura_cerrada_endpoint` · `app/api.py:4464` (cuerpo hasta la 4471
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/estructura_cerrada.py:67 |
-| `tf` | literal en app/estructura_cerrada.py:67 |
+| `symbol` | literal en app/estructura_cerrada.py:59 |
+| `tf` | literal en app/estructura_cerrada.py:59 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -82,7 +82,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_estructura_cerrada.py:15` | — |
+| **tests** | `tests/test_estructura_cerrada.py:18` | — |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

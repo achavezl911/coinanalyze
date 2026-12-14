@@ -39892,8 +39892,8 @@
     {
       "camino": "/api/estructura/cerrada",
       "campos": {
-        "symbol": "literal en app/estructura_cerrada.py:67",
-        "tf": "literal en app/estructura_cerrada.py:67"
+        "symbol": "literal en app/estructura_cerrada.py:59",
+        "tf": "literal en app/estructura_cerrada.py:59"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -39930,7 +39930,7 @@
       "consumidores": {
         "tests": {
           "llamadas": [
-            "tests/test_estructura_cerrada.py:15"
+            "tests/test_estructura_cerrada.py:18"
           ],
           "menciones": []
         }
@@ -54047,12 +54047,7 @@
         {
           "funcion": "app.estructura_cerrada.leer",
           "origen": "literal",
-          "sitio": "app/estructura_cerrada.py:34"
-        },
-        {
-          "funcion": "app.estructura_cerrada.leer",
-          "origen": "literal",
-          "sitio": "app/estructura_cerrada.py:52"
+          "sitio": "app/estructura_cerrada.py:37"
         },
         {
           "funcion": "app.ingest.rollup_ohlcv_5m",
