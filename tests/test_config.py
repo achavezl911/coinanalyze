@@ -1,9 +1,13 @@
 import json
+import logging
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock
 
 import pytest
+from pydantic import ValidationError
 
 import app.config as config
+from app import daily_agg, orderflow
 from app.config import (
     BYBIT_SYMBOL_MAP,
     DEFAULT_MARKET_CATALOG,
@@ -20,6 +24,42 @@ from app.config import (
     resolve_market_catalog_path,
     resolve_project_root,
 )
+
+
+def test_n2_retenciones_por_defecto(monkeypatch):
+    monkeypatch.delenv("HTF_DATA_RETENTION_DAYS", raising=False)
+    monkeypatch.delenv("ORDERFLOW_CELL_HOUR_RETENTION_DAYS", raising=False)
+    s = Settings(_env_file=None)
+    assert (s.HTF_DATA_RETENTION_DAYS, s.ORDERFLOW_CELL_HOUR_RETENTION_DAYS) == (1500, 400)
+
+
+def test_n2_limite_de_retencion_horaria():
+    assert Settings(ORDERFLOW_CELL_HOUR_RETENTION_DAYS=3650).ORDERFLOW_CELL_HOUR_RETENTION_DAYS == 3650
+    with pytest.raises(ValidationError, match="ORDERFLOW_CELL_HOUR_RETENTION_DAYS"):
+        Settings(ORDERFLOW_CELL_HOUR_RETENTION_DAYS=3651)
+
+
+@pytest.mark.parametrize("proceso,variable,valor", [
+    (daily_agg, "HTF_DATA_RETENTION_DAYS", None),
+    (daily_agg, "HTF_DATA_RETENTION_DAYS", 400),
+    (orderflow, "ORDERFLOW_CELL_HOUR_RETENTION_DAYS", None),
+    (orderflow, "ORDERFLOW_CELL_HOUR_RETENTION_DAYS", 400),
+    (orderflow, "ORDERFLOW_CELL_HOUR_RETENTION_DAYS", 180),
+])
+async def test_n2_retencion_efectiva_al_arrancar(monkeypatch, caplog, proceso, variable, valor):
+    if valor is None:
+        monkeypatch.delenv(variable, raising=False)
+    else:
+        monkeypatch.setenv(variable, str(valor))
+    monkeypatch.setattr(proceso, "get_settings", lambda: Settings(_env_file=None))
+    monkeypatch.setattr(proceso, "configure_logging", Mock())
+    monkeypatch.setattr(proceso, "Guardian", Mock())
+    monkeypatch.setattr(proceso, "_corre", AsyncMock())
+    with caplog.at_level(logging.INFO, logger=proceso.LOGGER.name):
+        await proceso.run()
+    clave = variable.lower() + "="
+    efectivo = valor if valor is not None else Settings.model_fields[variable].default
+    assert [m for m in caplog.messages if m.startswith(clave)] == [f"{clave}{efectivo}"]
 
 
 def test_csv_settings_parsing():

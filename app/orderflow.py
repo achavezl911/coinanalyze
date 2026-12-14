@@ -99,7 +99,7 @@ VENUES_CELDA = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "o
                 "coinbase_spot", "bitget_usdt", "deribit_perp")  # los nueve del CHECK de orderflow_celda
 HORA_MARGEN = timedelta(minutes=10)  # P3: la ultima escritura de un minuto llega <= 234 s despues de su inicio
 # (activo, hora) por vuelta horaria. P1 (muestra 143): 0.307 s el p99 de una hora de BTC y 0.495 s el max; 720
-# (10 dias de los 3 activos) son <= 360 s de los 3540 de la vuelta. El relleno de 23 dias (1656) entra en 3 vueltas.
+# (10 dias de los 3 activos) son <= 360 s de los 3540 de la vuelta. El relleno de 30 dias (2160) entra en 3 vueltas.
 HORAS_POR_VUELTA = 720
 HORA_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_celda_hora', 0))"
 HORA_ORIGEN = "timestamptz '2000-01-01 00:00:00+00'"
@@ -111,17 +111,22 @@ WITH b AS (SELECT * FROM unnest($1::text[], $2::timestamptz[], $3::text[]) AS b(
             WHERE d.symbol = b.symbol AND d.ts = date_bin(interval '1 hour', b.ts, {HORA_ORIGEN}))
 DELETE FROM orderflow_hora_hecha d USING b
  WHERE d.symbol = b.symbol AND d.venue = b.venue AND d.ts = date_bin(interval '1 hour', b.ts, {HORA_ORIGEN})"""
-# Las horas que tocan: cerradas hace HORA_MARGEN, enteras dentro de la retencion de los minutos (la hora del borde ya
-# perdio minutos) y sin la marca de los nueve venues. La mas reciente primero: el relleno empieza por lo que se mira.
+# La guarda y el relleno empiezan en la hora de la primera celda de cada activo, incluso si la guarda la retuvo
+# mas alla del corte de celdas. Solo se suman horas enteras dentro de la retencion horaria.
+CELDA_MIN = "LATERAL (SELECT min(ts) AS m FROM orderflow_celda WHERE symbol = s.symbol) c"
+PRIMERA_HORA = f"""greatest(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias}}), {HORA_ORIGEN})
+                            + interval '1 hour',
+                          date_bin(interval '1 hour', c.m, {HORA_ORIGEN}))"""
+# Horas cerradas hace HORA_MARGEN y sin la marca de los nueve venues. La mas reciente primero.
 PENDIENTES_SQL = f"""
 WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
 SELECT h.ts, s.symbol
-  FROM t, unnest($2::text[]) AS s(symbol),
-       generate_series(date_bin(interval '1 hour', t.ahora - make_interval(days => $3), {HORA_ORIGEN})
-                         + interval '1 hour',
+  FROM t, unnest($2::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_HORA.format(ahora="t.ahora", dias="$3")},
                        date_bin(interval '1 hour', t.ahora - $4::interval, {HORA_ORIGEN}) - interval '1 hour',
                        interval '1 hour') AS h(ts)
- WHERE (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $5
+ WHERE c.m IS NOT NULL
+   AND (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $5
  ORDER BY h.ts DESC, s.symbol
  LIMIT $6"""
 SUMA_HORA_SQL = """
@@ -155,7 +160,6 @@ PRIMERA_MINUTO = f"""greatest(date_bin(interval '1 hour', {{ahora}} - make_inter
                    least(date_bin(interval '1 hour', {{ahora}} - make_interval(days => {{dias_celda}}), {HORA_ORIGEN})
                            + interval '1 hour',
                          date_bin(interval '1 hour', c.m - interval '1 microsecond', {HORA_ORIGEN}) + interval '1 hour'))"""
-CELDA_MIN = "LATERAL (SELECT min(ts) AS m FROM orderflow_celda WHERE symbol = s.symbol) c"
 PENDIENTES_MINUTO_SQL = f"""
 WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
 SELECT h.ts, s.symbol
@@ -1231,10 +1235,11 @@ async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None
 # suma_horas no la lee, y retenerla por una hora sin sumar no salvaria nada y volveria a llenar el disco.
 SIN_SUMAR_SQL = f"""
 SELECT min(h.ts)
-  FROM generate_series(date_bin(interval '1 hour', now() - make_interval(days => $2), {HORA_ORIGEN}) + interval '1 hour',
-                       now() - make_interval(hours => $1) - interval '1 hour', interval '1 hour') AS h(ts),
-       unnest($3::text[]) AS s(symbol)
- WHERE (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $4"""
+  FROM unnest($3::text[]) AS s(symbol), {CELDA_MIN},
+       generate_series({PRIMERA_HORA.format(ahora="now()", dias="$2")},
+                       now() - make_interval(hours => $1) - interval '1 hour', interval '1 hour') AS h(ts)
+ WHERE c.m IS NOT NULL
+   AND (SELECT count(*) FROM orderflow_hora_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts) < $4"""
 # N1 (C5): tampoco se tira una hora de orderflow_celda sin la marca de minuto mientras orderflow_minuto aun la
 # guardaria. Cuenta la hora que el corte parte (su inicio <= el corte) y empieza en la primera hora entera que queda:
 # suma_minutos (PENDIENTES_MINUTO_SQL) suma desde ahi, asi que lo retenido se suma y la guarda se suelta sola.
@@ -1304,7 +1309,7 @@ async def suma_horas(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: int
     DELETE + INSERT...SELECT desde los minutos y la marca de los nueve venues (idempotente). Devuelve
     (activo, hora, segundos) de cada una. `ahora` es para los tests y el relleno medido."""
     s = get_settings()
-    dias = min(s.ORDERFLOW_CELL_RETENTION_DAYS, s.ORDERFLOW_CELL_HOUR_RETENTION_DAYS)
+    dias = s.ORDERFLOW_CELL_HOUR_RETENTION_DAYS
     hechas: list[tuple[str, datetime, float]] = []
     async with pool.acquire() as conn:
         pendientes = await conn.fetch(PENDIENTES_SQL, ahora, list(ACTIVOS), dias, HORA_MARGEN,
@@ -1572,6 +1577,7 @@ async def _umbrales_activo(conn: asyncpg.Connection, activo: str, semana: date, 
 async def run() -> None:
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
+    LOGGER.info("orderflow_cell_hour_retention_days=%d", settings.ORDERFLOW_CELL_HOUR_RETENTION_DAYS)
     # T4 B: el guardian comun, ANTES del cerrojo y del pool (un arranque colgado tambien se ve). El 2026-12-04 la unidad
     # siguio «running» 16 h 30 min sin escribir una fila; el guardian propio que nacio de eso es hoy app/guardian.py.
     guardia = Guardian(SERVICIO, vivos={SERVICIO: VIVO_S}, cada=VIGILA_CADA_S, salir=_salir).arranca()

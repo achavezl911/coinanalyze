@@ -32,6 +32,7 @@ from fastapi import HTTPException
 import app.api as api
 from app import orderflow as of
 from app import orderflow_lectura as lec
+from app.config import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -978,6 +979,12 @@ async def _cuatro_horas(conn) -> None:
     await _celdas(conn, filas)
 
 
+async def _primeras_celdas(conn, filas):
+    await conn.executemany(
+        "INSERT INTO orderflow_celda(ts,venue,symbol,nivel,compra_base,venta_base,compra_usd,venta_usd,compras,ventas)"
+        " VALUES ($1,'okx_swap',$2,1,1,1,1,1,1,1)", filas)
+
+
 VISTAS = [(m, p, u) for m in ("1h", "4h", "1d") for p in ("1", "5", "auto") for u in ("base", "usd")]
 
 
@@ -1006,6 +1013,7 @@ async def _de_minutos(conn) -> dict:
 async def test_las_horas_sumadas_dan_el_mismo_footprint_que_los_minutos(conn):
     pool = _Pool(conn)
     await _cuatro_horas(conn)
+    await _primeras_celdas(conn, [(H0, "ETH"), (H0, "SOL")])
     antes = await _vistas(conn)  # sin marcas: todo de minutos
     assert sum(len(v["niveles"]) for v in antes["1h", "1", "base"]["velas"]) > 20
     hechas = await of.suma_horas(pool, None, 9, ahora=H3 + timedelta(minutes=30))
@@ -1248,3 +1256,58 @@ async def test_la_poda_tira_minutos_a_los_n_dias_y_no_tira_celdas_sin_sumar_a_mi
                                h1 + 2 * HORA_1) == 4
     await of._poda_vuelta(conn, None, s)
     assert await conn.fetchval("SELECT count(*) FROM orderflow_celda WHERE ts < $1", h1 + 2 * HORA_1) == 0
+
+
+async def test_n2_poda_particion_y_marca_horarias(conn, monkeypatch):
+    monkeypatch.delenv("ORDERFLOW_CELL_HOUR_RETENTION_DAYS", raising=False)
+    ahora = _hora(await conn.fetchval("SELECT now()"))
+    horas = [ahora - timedelta(days=d) for d in (30, 399, 401)]
+    for h in horas:
+        await of._particion_hora(conn, None, h.date())
+        await conn.execute("INSERT INTO orderflow_celda_hora(ts,venue,symbol,nivel,compra_base,venta_base,"
+                           "compra_usd,venta_usd,compras,ventas) VALUES ($1,'okx_swap','BTC',1,1,1,1,1,1,1)", h)
+        await conn.execute("INSERT INTO orderflow_hora_hecha(ts,venue,symbol) VALUES ($1,'okx_swap','BTC')", h)
+
+    await of._poda_vuelta(conn, None, Settings(_env_file=None))
+    for h in horas:
+        hija = await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text))",
+                                   f"orderflow_celda_hora_p{h:%Y%m%d}")
+        assert (hija is not None) == (h in horas[:2])
+    for tabla in ("orderflow_celda_hora", "orderflow_hora_hecha"):
+        assert {f["ts"] for f in await conn.fetch(f"SELECT ts FROM {tabla}")} == set(horas[:2])
+
+
+@pytest.mark.parametrize("falta_marca", [False, True])
+async def test_n2_poda_de_celdas_con_historia_horaria_larga(conn, monkeypatch, falta_marca):
+    # Mismo horizonte en ambas versiones para aislar la guarda del cambio de valor por defecto.
+    s = of.get_settings().model_copy(update={"ORDERFLOW_CELL_HOUR_RETENTION_DAYS": 400})
+    monkeypatch.setattr(of, "get_settings", lambda: s)
+    ahora = _hora(await conn.fetchval("SELECT now()"))
+    corte = ahora - timedelta(days=30)
+    hueco = corte - 12 * HORA_1
+    horas = [ahora - k * HORA_1 for k in range(31 * 24)]
+    await conn.execute("SELECT ensure_temporal_partitions(now(), 31, 0)")
+    await _celdas_hora(conn, horas, minutos=(0,))
+    await conn.execute("INSERT INTO orderflow_minuto_hecha(ts,symbol,filas)"
+                       " SELECT h,'BTC',1 FROM unnest($1::timestamptz[]) h", horas)
+    if falta_marca:
+        await conn.execute("DELETE FROM orderflow_hora_hecha WHERE ts=$1 AND symbol='BTC' AND venue='okx_swap'", hueco)
+
+    tope = await conn.fetchval(of.SIN_SUMAR_SQL, 30 * 24, 400, list(of.ACTIVOS), len(of.VENUES_CELDA))
+    assert tope == (hueco if falta_marca else None)
+    await of._poda_vuelta(conn, None, s)
+    assert await conn.fetchval("SELECT min(ts) FROM orderflow_celda") == (hueco if falta_marca else corte + HORA_1)
+    if falta_marca:
+        hechas = await of.suma_horas(_Pool(conn), None, 10, ahora=ahora)
+        assert [(a, h) for a, h, _ in hechas] == [("BTC", hueco)]
+        await of._poda_vuelta(conn, None, s)
+        assert await conn.fetchval("SELECT min(ts) FROM orderflow_celda") == corte + HORA_1
+
+
+async def test_n2_pendientes_desde_la_primera_celda_de_cada_activo(conn):
+    await _primeras_celdas(conn, [(H0, "BTC"), (H0 + HORA_1, "ETH")])
+    pendientes = await conn.fetch(of.PENDIENTES_SQL, H3 + of.HORA_MARGEN, list(of.ACTIVOS), 400,
+                                  of.HORA_MARGEN, len(of.VENUES_CELDA), 100)
+    assert [(f["symbol"], f["ts"]) for f in pendientes] == [
+        ("BTC", H0 + 2 * HORA_1), ("ETH", H0 + 2 * HORA_1),
+        ("BTC", H0 + HORA_1), ("ETH", H0 + HORA_1), ("BTC", H0)]

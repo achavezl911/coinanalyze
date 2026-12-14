@@ -916,9 +916,9 @@ async def cycle(
             # de K66, y reusar la funcion viva en vez de escribir otra es la de K67.
             # VA ANTES DE apply_retention Y LA VENTANA LLEVA UN DIA DE MAS, y las dos
             # cosas son la misma decision: el 1min se borra a los
-            # HARD_DATA_RETENTION_DAYS (90) y el 5min aguanta HTF (400), asi que detras
-            # del DELETE ya no queda con que construir la vela y el hueco se fija en la
-            # serie de 5min durante los 400 dias siguientes.
+            # HARD_DATA_RETENTION_DAYS (90) y el 5min aguanta HTF_DATA_RETENTION_DAYS.
+            # Tras el DELETE ya no queda con que construir la vela y el hueco se fija
+            # en la serie de 5min hasta que caduque.
             # EL +1 ES LO QUE HACE QUE EL ORDEN IMPORTE. Con la ventana clavada en 90 lo
             # que la purga esta a punto de borrar ya cae FUERA del barrido, y colocarlo
             # antes no protegeria de nada: seria una precaucion decorativa. Con un dia de
@@ -987,6 +987,7 @@ async def cycle(
 async def run() -> None:
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
+    LOGGER.info("htf_data_retention_days=%d", settings.HTF_DATA_RETENTION_DAYS)
     # T4 B: el guardian arranca ANTES del cerrojo y del pool. vivo_s = 3900 + 60 = 3960 s (app/db.py).
     guardia = Guardian("daily").arranca()
     try:

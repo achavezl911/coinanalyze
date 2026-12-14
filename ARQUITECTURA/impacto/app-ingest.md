@@ -9,27 +9,27 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`_reconcile_persisted_cadence`](#-reconcile-persisted-cadence) | 460 | 0 | **0** | 51 ↑ | **0** |
-| [`_reconcile_response_cadence`](#-reconcile-response-cadence) | 626 | 0 | **0** | 51 ↑ | **0** |
+| [`_reconcile_response_cadence`](#-reconcile-response-cadence) | 624 | 0 | **0** | 51 ↑ | **0** |
 | [`finite`](#finite) | 50 | 0 | **0** | 49 ↑ | **0** |
 | [`rows_for`](#rows-for) | 93 | 0 | **0** | 49 ↑ | **0** |
 | [`valid_ts`](#valid-ts) | 63 | 0 | **0** | 49 ↑ | **0** |
-| [`_coverage_heartbeat_detail`](#-coverage-heartbeat-detail) | 694 | 0 | **0** | 48 ↑ | **0** |
-| [`barrido_cadencia_persistido`](#barrido-cadencia-persistido) | 575 | 0 | **0** | 48 ↑ | **0** |
+| [`_coverage_heartbeat_detail`](#-coverage-heartbeat-detail) | 692 | 0 | **0** | 48 ↑ | **0** |
+| [`barrido_cadencia_persistido`](#barrido-cadencia-persistido) | 573 | 0 | **0** | 48 ↑ | **0** |
 | [`publish_snapshot`](#publish-snapshot) | 371 | 0 | **0** | 48 ↑ | **0** |
 | [`rollup_ohlcv_5m`](#rollup-ohlcv-5m) | 188 | 0 | **40** | 48 ↑ | **40** |
 | [`upsert_ohlcv`](#upsert-ohlcv) | 105 | 0 | **40** | 48 ↑ | **40** |
 | [`ventana_barrido_cadencia`](#ventana-barrido-cadencia) | 545 | 0 | **0** | 48 ↑ | **0** |
-| [`ingest_ohlcv_cycle`](#ingest-ohlcv-cycle) | 753 | 0 | **0** | 47 ↑ | **0** |
-| [`_liquidation_history_observation`](#-liquidation-history-observation) | 656 | 0 | **0** | 18 ↑ | **0** |
-| [`ingest_metrics_cycle`](#ingest-metrics-cycle) | 827 | 0 | **0** | 18 ↑ | **0** |
+| [`ingest_ohlcv_cycle`](#ingest-ohlcv-cycle) | 751 | 0 | **0** | 47 ↑ | **0** |
+| [`_liquidation_history_observation`](#-liquidation-history-observation) | 654 | 0 | **0** | 18 ↑ | **0** |
+| [`ingest_metrics_cycle`](#ingest-metrics-cycle) | 825 | 0 | **0** | 18 ↑ | **0** |
 | [`source_response_buckets`](#source-response-buckets) | 70 | 0 | **0** | 18 ↑ | **0** |
 | [`upsert_liquidations`](#upsert-liquidations) | 297 | 0 | **5** | 18 ↑ | **5** |
 | [`upsert_long_short`](#upsert-long-short) | 330 | 0 | **3** | 18 ↑ | **3** |
 | [`upsert_ohlc_metric`](#upsert-ohlc-metric) | 244 | 0 | **0** | 18 ↑ | **0** |
-| [`_corre`](#-corre) | 1084 | 0 | **0** | 14 ↑ | **0** |
-| [`marca_error`](#marca-error) | 1049 | 0 | **0** | 14 ↑ | **0** |
-| [`run_aligned_feed`](#run-aligned-feed) | 1023 | 0 | **0** | 14 ↑ | **0** |
-| [`seconds_until_aligned_run`](#seconds-until-aligned-run) | 1014 | 0 | **0** | 14 ↑ | **0** |
+| [`_corre`](#-corre) | 1082 | 0 | **0** | 14 ↑ | **0** |
+| [`marca_error`](#marca-error) | 1047 | 0 | **0** | 14 ↑ | **0** |
+| [`run_aligned_feed`](#run-aligned-feed) | 1021 | 0 | **0** | 14 ↑ | **0** |
+| [`seconds_until_aligned_run`](#seconds-until-aligned-run) | 1012 | 0 | **0** | 14 ↑ | **0** |
 
 ## _reconcile_persisted_cadence
 
@@ -178,7 +178,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _reconcile_response_cadence
 
-`app/ingest.py:626` · clave completa `app.ingest._reconcile_response_cadence`
+`app/ingest.py:624` · clave completa `app.ingest._reconcile_response_cadence`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 51** (mas ancha)
 
@@ -752,7 +752,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _coverage_heartbeat_detail
 
-`app/ingest.py:694` · clave completa `app.ingest._coverage_heartbeat_detail`
+`app/ingest.py:692` · clave completa `app.ingest._coverage_heartbeat_detail`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 48** (mas ancha)
 
@@ -890,7 +890,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## barrido_cadencia_persistido
 
-`app/ingest.py:575` · clave completa `app.ingest.barrido_cadencia_persistido`
+`app/ingest.py:573` · clave completa `app.ingest.barrido_cadencia_persistido`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 48** (mas ancha)
 
@@ -1663,7 +1663,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ingest_ohlcv_cycle
 
-`app/ingest.py:753` · clave completa `app.ingest.ingest_ohlcv_cycle`
+`app/ingest.py:751` · clave completa `app.ingest.ingest_ohlcv_cycle`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 47** (mas ancha)
 
@@ -1795,7 +1795,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _liquidation_history_observation
 
-`app/ingest.py:656` · clave completa `app.ingest._liquidation_history_observation`
+`app/ingest.py:654` · clave completa `app.ingest._liquidation_history_observation`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
 
@@ -1872,7 +1872,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ingest_metrics_cycle
 
-`app/ingest.py:827` · clave completa `app.ingest.ingest_metrics_cycle`
+`app/ingest.py:825` · clave completa `app.ingest.ingest_metrics_cycle`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
 
@@ -2269,7 +2269,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _corre
 
-`app/ingest.py:1084` · clave completa `app.ingest._corre`
+`app/ingest.py:1082` · clave completa `app.ingest._corre`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 14** (mas ancha)
 
@@ -2334,7 +2334,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## marca_error
 
-`app/ingest.py:1049` · clave completa `app.ingest.marca_error`
+`app/ingest.py:1047` · clave completa `app.ingest.marca_error`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 14** (mas ancha)
 
@@ -2399,7 +2399,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## run_aligned_feed
 
-`app/ingest.py:1023` · clave completa `app.ingest.run_aligned_feed`
+`app/ingest.py:1021` · clave completa `app.ingest.run_aligned_feed`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 14** (mas ancha)
 
@@ -2464,7 +2464,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## seconds_until_aligned_run
 
-`app/ingest.py:1014` · clave completa `app.ingest.seconds_until_aligned_run`
+`app/ingest.py:1012` · clave completa `app.ingest.seconds_until_aligned_run`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 14** (mas ancha)
 
