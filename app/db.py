@@ -21,9 +21,8 @@ RELEASE = next(
 INGEST_COMPONENT_MAX_AGES = {"ohlcv_1m": 180.0, "metrics_5m": 420.0}
 
 # T4 B · el umbral de latido de cada colector, una sola vez (P5). El guardian (app/guardian.py) le suma 60 s y eso es
-# su vivo_s. /api/healthz tiene aun los suyos en literales (app/api.py:4210-4220, fuera del PR 9): tests/test_guardian.py
-# los ata a esta tabla. orderflow y libro son informativos en healthz y alli caen en DEFAULT_HEARTBEAT_MAX_AGE; aqui
-# llevan 120 s para que su vivo_s sea 180 s, el VIVO_S que orderflow ya usaba.
+# su vivo_s; /api/healthz lo lee por healthz_required_max_ages. orderflow y libro son informativos en healthz y alli
+# caen en DEFAULT_HEARTBEAT_MAX_AGE; aqui llevan 120 s para que su vivo_s sea 180 s, el VIVO_S que orderflow ya usaba.
 HEARTBEAT_MAX_AGES = {
     "ws": 90.0,
     "scalp": 90.0,
@@ -32,6 +31,37 @@ HEARTBEAT_MAX_AGES = {
     "libro": 120.0,
     **{f"ingest:{c}": a for c, a in INGEST_COMPONENT_MAX_AGES.items()},
 }
+
+# PR 30 (T14b) · las demas edades de /api/healthz y de data_confidence (app/ai_context.py), aqui y con nombre. Fuera de
+# HEARTBEAT_MAX_AGES a proposito: alli "api" moveria su vivo_s del guardian (hoy cae en el DEFAULT).
+EDADES_MAX_S = {
+    "api": 180.0,  # latido de la API, requerido en healthz
+    "metrics_snapshot": 180.0,  # la ultima foto de cada simbolo, en healthz y en data_confidence
+    "libro_combinado": 30.0,  # el libro combinado de data_confidence
+}
+# data_confidence es mas laxo con ws y scalp que healthz (HEARTBEAT_MAX_AGES).
+AI_CONTEXT_HEARTBEAT_MAX_AGES = {"ws": 180.0, "scalp": 180.0}
+
+
+def _ingest_required_max_ages() -> dict[str, float]:
+    return {
+        "ingest": max(INGEST_COMPONENT_MAX_AGES.values()),
+        **{f"ingest:{c}": a for c, a in INGEST_COMPONENT_MAX_AGES.items()},
+    }
+
+
+def healthz_required_max_ages() -> dict[str, float]:
+    """Los latidos que /api/healthz exige, con su umbral. Sin los informativos: esos caen en el DEFAULT."""
+    return {
+        **_ingest_required_max_ages(),
+        **{s: HEARTBEAT_MAX_AGES[s] for s in ("ws", "scalp", "daily")},
+        "api": EDADES_MAX_S["api"],
+    }
+
+
+def ai_context_required_max_ages() -> dict[str, float]:
+    """Los latidos que data_confidence mira para collectors_stale."""
+    return {**AI_CONTEXT_HEARTBEAT_MAX_AGES, **_ingest_required_max_ages()}
 
 # Remate R1 (F-2): la cadencia de los colectores de ciclo largo, una sola vez. ingest y daily alinean sus ciclos con
 # ella y el guardian no deja que su vivo_s baje de dos ciclos: un ciclo que choca con un cerrojo se reintenta en el

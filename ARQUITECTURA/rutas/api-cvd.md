@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd` · `app/api.py:951` (cuerpo hasta la 996) · decorador en la linea 950.
+Handler `cvd` · `app/api.py:952` (cuerpo hasta la 997) · decorador en la linea 951.
 
 ## Parametros de entrada
 
@@ -20,25 +20,25 @@ Handler `cvd` · `app/api.py:951` (cuerpo hasta la 996) · decorador en la linea
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/api.py:678 |
-| `coverage.served_window` | literal en app/api.py:678 |
-| `coverage.unit` | literal en app/api.py:603 |
-| `data_gaps` | literal en app/api.py:679 |
-| `data_gaps.age_seconds` | literal en app/api.py:690 |
-| `data_gaps.as_of` | literal en app/api.py:689 |
-| `data_gaps.declared` | literal en app/api.py:687 |
-| `data_gaps.exchanges` | literal en app/api.py:681 |
-| `data_gaps.feed` | literal en app/api.py:680 |
-| `data_gaps.market` | literal en app/api.py:682 |
-| `data_gaps.requested_window` | literal en app/api.py:691 |
-| `data_gaps.status` | literal en app/api.py:686 |
-| `data_gaps.symbol` | literal en app/api.py:683 |
-| `data_gaps.undeclared_buckets` | literal en app/api.py:688 |
-| `data_gaps.window_end` | literal en app/api.py:685 |
-| `data_gaps.window_start` | literal en app/api.py:684 |
-| `interval` | literal en app/api.py:676 |
-| `rows` | literal en app/api.py:677 |
-| `symbol` | literal en app/api.py:675 |
+| `coverage` | literal en app/api.py:679 |
+| `coverage.served_window` | literal en app/api.py:679 |
+| `coverage.unit` | literal en app/api.py:604 |
+| `data_gaps` | literal en app/api.py:680 |
+| `data_gaps.age_seconds` | literal en app/api.py:691 |
+| `data_gaps.as_of` | literal en app/api.py:690 |
+| `data_gaps.declared` | literal en app/api.py:688 |
+| `data_gaps.exchanges` | literal en app/api.py:682 |
+| `data_gaps.feed` | literal en app/api.py:681 |
+| `data_gaps.market` | literal en app/api.py:683 |
+| `data_gaps.requested_window` | literal en app/api.py:692 |
+| `data_gaps.status` | literal en app/api.py:687 |
+| `data_gaps.symbol` | literal en app/api.py:684 |
+| `data_gaps.undeclared_buckets` | literal en app/api.py:689 |
+| `data_gaps.window_end` | literal en app/api.py:686 |
+| `data_gaps.window_start` | literal en app/api.py:685 |
+| `interval` | literal en app/api.py:677 |
+| `rows` | literal en app/api.py:678 |
+| `symbol` | literal en app/api.py:676 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -72,9 +72,9 @@ LEE:
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:473`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:529`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:602`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -88,17 +88,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declared_series_response` — `app/api.py:557`
-- `app.api.historical_interval_value` — `app/api.py:266`
-- `app.api.mask_gapped_series_rows` — `app/api.py:296`
-- `app.api.records` — `app/api.py:273`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.declared_series_response` — `app/api.py:558`
+- `app.api.historical_interval_value` — `app/api.py:267`
+- `app.api.mask_gapped_series_rows` — `app/api.py:297`
+- `app.api.records` — `app/api.py:274`
+- `app.api.validate_symbol` — `app/api.py:261`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.api.cubos_tolerados` — `app/api.py:428`
-- `app.api.lo_pedido` — `app/api.py:476`
-- `app.api.minutos_de_las_filas` — `app/api.py:436`
+- `app.api.cubos_tolerados` — `app/api.py:429`
+- `app.api.lo_pedido` — `app/api.py:477`
+- `app.api.minutos_de_las_filas` — `app/api.py:437`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:78`
 - `app.data_gaps.align_down` — `app/data_gaps.py:247`
@@ -124,8 +124,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/api.py:269` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/api.py:270` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

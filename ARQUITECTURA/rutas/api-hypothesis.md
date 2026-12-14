@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/api.py:1584` (cuerpo hasta la 1661) · decorador en la linea 1583.
+Handler `hypothesis` · `app/api.py:1585` (cuerpo hasta la 1662) · decorador en la linea 1584.
 
 ## Parametros de entrada
 
@@ -31,7 +31,7 @@ Handler `hypothesis` · `app/api.py:1584` (cuerpo hasta la 1661) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:1636 |
+| `as_of` | literal en app/api.py:1637 |
 | `context` | literal en app/scalp_logic.py:5241 |
 | `counts` | literal en app/scalp_logic.py:5252 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5243 |
@@ -112,7 +112,7 @@ Handler `hypothesis` · `app/api.py:1584` (cuerpo hasta la 1661) · decorador en
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5258 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5257 |
 | `spread_bps` | literal en app/scalp_logic.py:5250 |
-| `symbol` | literal en app/api.py:1635 |
+| `symbol` | literal en app/api.py:1636 |
 | `timing` | literal en app/scalp_logic.py:5242 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -152,9 +152,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:643`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:672`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:769`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -200,7 +200,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
 - `app.scalp_logic.hypothesis_evidence` — `app/scalp_logic.py:5081`
@@ -304,11 +304,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:1607` | el propio handler |
-| 422 | — | `app/api.py:1611` | el propio handler |
-| 422 | — | `app/api.py:1615` | el propio handler |
-| 422 | — | `app/api.py:1619` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | — | `app/api.py:1608` | el propio handler |
+| 422 | — | `app/api.py:1612` | el propio handler |
+| 422 | — | `app/api.py:1616` | el propio handler |
+| 422 | — | `app/api.py:1620` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

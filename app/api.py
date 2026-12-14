@@ -54,9 +54,10 @@ from app.data_gaps import (
     expected_buckets,
 )
 from app.db import (
-    INGEST_COMPONENT_MAX_AGES,
+    EDADES_MAX_S,
     create_pool,
     db_identity,
+    healthz_required_max_ages,
     heartbeat,
     heartbeat_max_age,
     required_heartbeat_failures,
@@ -4282,17 +4283,7 @@ async def health() -> dict[str, Any]:
     # 'required' dice que servicios tienen que EXISTIR. No dice cuales se vigilan:
     # eso se deriva de pipeline_heartbeat mas abajo, porque un latido que no esta
     # en esta lista es exactamente un colector que puede morir en silencio.
-    required = {
-        "ingest": max(INGEST_COMPONENT_MAX_AGES.values()),
-        **{
-            f"ingest:{component}": max_age
-            for component, max_age in INGEST_COMPONENT_MAX_AGES.items()
-        },
-        "ws": 90.0,
-        "scalp": 90.0,
-        "daily": 3900.0,
-        "api": 180.0,
-    }
+    required = healthz_required_max_ages()
     async with app.state.pool.acquire() as conn:
         await conn.fetchval("SELECT 1")
         await heartbeat(conn, "api")
@@ -4328,7 +4319,7 @@ async def health() -> dict[str, Any]:
     )
     latest_by_symbol = {str(row["symbol"]): row for row in latest}
     missing_symbols = sorted(set(SETTINGS.SYMBOLS) - set(latest_by_symbol))
-    if missing_symbols or any(float(row["lag_seconds"]) > 180.0 for row in latest):
+    if missing_symbols or any(float(row["lag_seconds"]) > EDADES_MAX_S["metrics_snapshot"] for row in latest):
         degraded = True
     return {
         "status": "degraded" if degraded else "ok",

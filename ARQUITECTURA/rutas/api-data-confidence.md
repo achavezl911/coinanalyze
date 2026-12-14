@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/api.py:3325` (cuerpo hasta la 3329) · decorador en la linea 3324.
+Handler `data_confidence` · `app/api.py:3326` (cuerpo hasta la 3330) · decorador en la linea 3325.
 
 ## Parametros de entrada
 
@@ -18,12 +18,12 @@ Handler `data_confidence` · `app/api.py:3325` (cuerpo hasta la 3329) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/api.py:3329 |
-| `rows.collectors_stale` | asignado en app/ai_context.py:603 |
+| `rows` | literal en app/api.py:3330 |
+| `rows.collectors_stale` | asignado en app/ai_context.py:595 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:572 |
-| `rows.quality_score` | asignado en app/ai_context.py:615 |
-| `rows.quality_score_basis` | asignado en app/ai_context.py:616 |
-| `rows.status` | asignado en app/ai_context.py:606 |
+| `rows.quality_score` | asignado en app/ai_context.py:607 |
+| `rows.quality_score_basis` | asignado en app/ai_context.py:608 |
+| `rows.status` | asignado en app/ai_context.py:598 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -42,9 +42,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:473`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:529`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:602`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
@@ -56,18 +56,20 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-5 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+7 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:261`
 
-<details><summary>Alcanzables de forma indirecta (3)</summary>
+<details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.ai_context.quality_score` — `app/ai_context.py:623`
-- `app.db.required_heartbeat_failures` — `app/db.py:135`
+- `app.ai_context.quality_score` — `app/ai_context.py:615`
+- `app.db._ingest_required_max_ages` — `app/db.py:46`
+- `app.db.ai_context_required_max_ages` — `app/db.py:62`
+- `app.db.required_heartbeat_failures` — `app/db.py:165`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -85,7 +87,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -137,9 +139,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.ai_context.data_confidence_row` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.ai_context.quality_score` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
+| `app.db.ai_context_required_max_ages` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-db.md) |
 | `app.api.data_confidence` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `desk_state` · `app/api.py:1665` (cuerpo hasta la 1772) · decorador en la linea 1664.
+Handler `desk_state` · `app/api.py:1666` (cuerpo hasta la 1773) · decorador en la linea 1665.
 
 ## Parametros de entrada
 
@@ -21,32 +21,32 @@ Handler `desk_state` · `app/api.py:1665` (cuerpo hasta la 1772) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:1746 |
-| `components` | literal en app/api.py:1750 |
-| `components.data_quality` | literal en app/api.py:1731 |
-| `components.delta_matrix` | literal en app/api.py:1727 |
-| `components.hypothesis` | literal en app/api.py:1729 |
-| `components.profile` | literal en app/api.py:1728 |
-| `components.reference_levels` | literal en app/api.py:1736 |
-| `components.scalp` | literal en app/api.py:1730 |
-| `components.trend_matrix` | literal en app/api.py:1726 |
-| `direction` | literal en app/api.py:1748 |
-| `note` | literal en app/api.py:1767 |
-| `partial` | literal en app/api.py:1761 |
-| `partial.profile_coverage_pct` | literal en app/api.py:1765 |
-| `partial.profile_missing_data` | literal en app/api.py:1763 |
-| `partial.scalp_coverage_pct` | literal en app/api.py:1764 |
-| `partial.scalp_missing_components` | literal en app/api.py:1762 |
-| `profile` | literal en app/api.py:1747 |
-| `setup` | literal en app/api.py:1749 |
-| `source_timestamps` | literal en app/api.py:1751 |
-| `source_timestamps.basis_status` | literal en app/api.py:1754 |
-| `source_timestamps.book_lag_seconds` | literal en app/api.py:1752 |
-| `source_timestamps.book_status` | literal en app/api.py:1753 |
-| `source_timestamps.collectors` | literal en app/api.py:1756 |
-| `source_timestamps.liquidations_last_event_age_s` | literal en app/api.py:1757 |
-| `source_timestamps.liquidations_measured` | literal en app/api.py:1755 |
-| `symbol` | literal en app/api.py:1745 |
+| `as_of` | literal en app/api.py:1747 |
+| `components` | literal en app/api.py:1751 |
+| `components.data_quality` | literal en app/api.py:1732 |
+| `components.delta_matrix` | literal en app/api.py:1728 |
+| `components.hypothesis` | literal en app/api.py:1730 |
+| `components.profile` | literal en app/api.py:1729 |
+| `components.reference_levels` | literal en app/api.py:1737 |
+| `components.scalp` | literal en app/api.py:1731 |
+| `components.trend_matrix` | literal en app/api.py:1727 |
+| `direction` | literal en app/api.py:1749 |
+| `note` | literal en app/api.py:1768 |
+| `partial` | literal en app/api.py:1762 |
+| `partial.profile_coverage_pct` | literal en app/api.py:1766 |
+| `partial.profile_missing_data` | literal en app/api.py:1764 |
+| `partial.scalp_coverage_pct` | literal en app/api.py:1765 |
+| `partial.scalp_missing_components` | literal en app/api.py:1763 |
+| `profile` | literal en app/api.py:1748 |
+| `setup` | literal en app/api.py:1750 |
+| `source_timestamps` | literal en app/api.py:1752 |
+| `source_timestamps.basis_status` | literal en app/api.py:1755 |
+| `source_timestamps.book_lag_seconds` | literal en app/api.py:1753 |
+| `source_timestamps.book_status` | literal en app/api.py:1754 |
+| `source_timestamps.collectors` | literal en app/api.py:1757 |
+| `source_timestamps.liquidations_last_event_age_s` | literal en app/api.py:1758 |
+| `source_timestamps.liquidations_measured` | literal en app/api.py:1756 |
+| `symbol` | literal en app/api.py:1746 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -85,9 +85,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:643`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:672`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:769`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -102,9 +102,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:473`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:529`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:602`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
   - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
@@ -138,7 +138,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.data_quality` — `app/scalp_logic.py:4363`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
@@ -249,10 +249,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:1685` | el propio handler |
-| 422 | — | `app/api.py:1689` | el propio handler |
-| 422 | — | `app/api.py:1693` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | — | `app/api.py:1686` | el propio handler |
+| 422 | — | `app/api.py:1690` | el propio handler |
+| 422 | — | `app/api.py:1694` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
