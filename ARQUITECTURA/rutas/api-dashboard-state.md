@@ -192,7 +192,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1119`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
@@ -202,14 +202,14 @@ LEE:
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1402`, 7 columnas
+- `market_feed_health` — `sql/schema.sql:1398`, 7 columnas
   - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
   - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
   - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
-- `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
+- `metric_baseline` — `sql/schema.sql:1347`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
-- `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
+- `metrics_snapshot` — `sql/schema.sql:1032`, 35 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
@@ -224,7 +224,7 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
-- `signal_outcome` — `sql/schema.sql:668`, 27 columnas
+- `signal_outcome` — `sql/schema.sql:665`, 27 columnas
   - la llena `app.signal_outcomes.schedule_signal_outcomes` (INSERT) — `app/signal_outcomes.py:169`
   - la llena `app.signal_outcomes._finalize_not_evaluable` (UPDATE) — `app/signal_outcomes.py:199`
   - la llena `app.signal_outcomes._defer_missing_path` (UPDATE) — `app/signal_outcomes.py:226`

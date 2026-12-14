@@ -636,11 +636,8 @@ SELECT esquema_ddl($ddl$CREATE UNIQUE INDEX IF NOT EXISTS signal_observation_per
     WHERE is_periodic$ddl$);
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_symbol_ts_idx
     ON signal_observation(symbol, observed_at DESC)$ddl$);
-SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_state_ts_idx
-    ON signal_observation(signal_family, state, observed_at DESC)$ddl$);
-SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_actionable_idx
-    ON signal_observation(symbol, direction, observed_at DESC)
-    WHERE actionable$ddl$);
+-- PR 28: indice signal_observation_state_ts_idx, 0 usos medidos el 2026-12-14. En 140 lo quita el dueno.
+-- PR 28: indice signal_observation_actionable_idx, 0 usos medidos el 2026-12-14. En 140 lo quita el dueno.
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_ts_brin_idx
     ON signal_observation USING brin(observed_at)$ddl$);
 
@@ -776,8 +773,7 @@ SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_observation_id
     ON signal_outcome(observation_id,horizon_minutes)$ddl$);
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_status_finalized_idx
     ON signal_outcome(status,finalized_at DESC)$ddl$);
-SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_horizon_status_idx
-    ON signal_outcome(horizon_minutes,status,finalized_at DESC)$ddl$);
+-- PR 28: indice signal_outcome_horizon_status_idx, 0 usos medidos el 2026-12-14. En 140 lo quita el dueno.
 
 CREATE OR REPLACE FUNCTION guard_signal_outcome_mutation()
 RETURNS trigger
