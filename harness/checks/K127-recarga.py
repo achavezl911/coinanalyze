@@ -52,6 +52,15 @@ def instalado():
     return r.stdout.strip() == "instalado"
 
 
+def precargada(canal):
+    r = subprocess.run([canal, "SELECT 1 FROM pg_stat_statements LIMIT 1"], capture_output=True, text=True)
+    if not r.returncode and r.stdout.strip() == "1":
+        return True
+    if r.returncode and "pg_stat_statements must be loaded via shared_preload_libraries" in r.stderr:
+        return False
+    raise ValueError(f"prodsql rc={r.returncode} sin medida de pg_stat_statements")
+
+
 def comprueba():
     recarga = lee(CONF, 9)
     reinicio = lee(REINICIO, 4)
@@ -83,10 +92,19 @@ def comprueba():
             fallos.append(f"{nombre} esperado {esperado}, servido {literal}")
     if recarga and not fallos:
         raise ValueError("faltan filas de pg_settings para " + ", ".join(recarga))
-    # Los GUC de la extensión aparecen al precargar la biblioteca por primera vez.
     if presente:
+        # pg_settings puede ocultar tanto el valor como su pending_restart al rol de lectura.
+        precarga = "shared_preload_libraries"
+        if precarga in reinicio and precarga not in pendientes:
+            del reinicio[precarga]
+            if not precargada(canal):
+                if pendientes:
+                    pendientes.add(precarga)
+                else:
+                    fallos.append("shared_preload_libraries no servido (pg_stat_statements sin precargar)")
+        # Los GUC de la extensión aparecen al precargar la biblioteca por primera vez.
         for nombre in sorted(reinicio.keys() - pendientes):
-            if nombre.startswith("pg_stat_statements.") and "shared_preload_libraries" in pendientes:
+            if nombre.startswith("pg_stat_statements.") and precarga in pendientes:
                 continue
             fallos.append(f"{nombre} no servido")
     if fallos:
