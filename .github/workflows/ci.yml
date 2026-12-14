@@ -2,11 +2,14 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: '0 11 * * *'
   push:
     branches: [main]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -83,33 +86,30 @@ jobs:
           . .venv/bin/activate
           python -m compileall -q app
 
-      # CI RAPIDA · C3. Un PR cuyo diff SOLO toca documentacion (README.md, docs/, entregas/,
-      # ARQUITECTURA/) no corre la base, pytest ni node: no hay codigo que puedan juzgar. El job
-      # SIGUE apareciendo y en verde (es la comprobacion requerida: un job saltado entero la
-      # dejaria pendiente), y ruff, compileall y K15 corren igual -K88 juzga ARQUITECTURA/-.
-      #
-      # FALLA HACIA CORRER: en push a main, si no se puede traer la base del PR, si el diff sale
-      # vacio o si UN solo fichero cae fuera de la lista, pruebas=si. Se compara con
-      # pull_request.base.sha; si main avanzo despues, el diff trae ficheros de mas y corre todo.
+      # pruebas=si significa TODA la suite y habilita la marca final. Solo un plan rapido
+      # terminado con exito puede cambiarlo. Se compara la base del evento con el merge de CI.
       - name: Scope of the change (docs-only PR skips tests)
         id: alcance
         if: steps.omision.outputs.omitir != 'si'
         env:
           EVENTO: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          FORZAR: ${{ contains(github.event.pull_request.labels.*.name, 'ci-completa') }}
         run: |
           set -u
           pruebas=si
-          if [ "$EVENTO" = pull_request ] && [ -n "$BASE_SHA" ]; then
-            if git fetch --no-tags --depth=1 origin "$BASE_SHA" && cambios=$(git diff --name-only "$BASE_SHA" HEAD); then
-              printf '%s\n' "$cambios" | sed 's/^/  cambia: /'
-              fuera=$(printf '%s\n' "$cambios" | grep -Ev '^(README\.md|docs/.+|entregas/.+|ARQUITECTURA/.+)$' || true)
-              if [ -n "$cambios" ] && [ -z "$fuera" ]; then pruebas=no; fi
+          if [ "$EVENTO" = pull_request ] && [ "$FORZAR" = false ]; then
+            if [ -n "$BASE_SHA" ] && git fetch --no-tags --depth=1 origin "$BASE_SHA" &&
+               plan=$(python3 -I tools/ci/selecciona.py --base "$BASE_SHA" --head HEAD); then
+              printf '%s\n' "$plan"
+              if [[ "$plan" == $'carril=rapido\n'* ]]; then
+                printf '%s\n' "$plan" >> "$GITHUB_OUTPUT"
+                pruebas=no
+              fi
             else
-              echo "::warning::no se pudo calcular el diff contra la base del PR: se corre todo"
+              echo "::warning::no se pudo seleccionar el alcance: se corre todo"
             fi
           fi
-          echo "pruebas=$pruebas"
           echo "pruebas=$pruebas" >> "$GITHUB_OUTPUT"
 
       # K07 · CABLEADO el 2026-08-27, y con las cifras que lo hicieron posible.
@@ -144,7 +144,7 @@ jobs:
         run: bash harness/bin/barre-bases-ci "ci_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
 
       - name: Create disposable test database
-        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && (steps.alcance.outputs.pruebas == 'si' || steps.alcance.outputs.tests != '')
         id: testdb
         run: |
           set -eu
@@ -173,7 +173,7 @@ jobs:
       # --depth=1 SOLO AQUI: este checkout ya es superficial. En un clon completo ese mismo
       # mandato lo vuelve superficial y K93 sale NO MEDIDO (medido el 2026-10-03 en 143).
       - name: Fetch main for the reglamento history test
-        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && (steps.alcance.outputs.pruebas == 'si' || steps.alcance.outputs.tests != '')
         run: git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
 
       # CI RAPIDA · C2. EN PARALELO, un proceso por nucleo (pytest-xdist, version fija en
@@ -183,19 +183,21 @@ jobs:
       # CPU de tests/test_bot_simulador.py (de 44 a 167 s cada una) y, repartidas por lotes, un
       # proceso se quedo 25 min con la cola mientras los otros tres estaban parados.
       - name: Pytest
-        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && (steps.alcance.outputs.pruebas == 'si' || steps.alcance.outputs.tests != '')
         env:
+          TESTS: ${{ steps.alcance.outputs.tests }}
           TEST_DATABASE_URL: "postgresql:///${{ steps.testdb.outputs.db }}?host=/var/run/postgresql"
         run: |
           . .venv/bin/activate
-          pytest -q -n "$(nproc)" --dist worksteal
+          read -r -a tests <<< "$TESTS"
+          pytest -q -n "$(nproc)" --dist worksteal "${tests[@]}"
 
       - name: Drop disposable test database
         if: always() && steps.testdb.outputs.db != ''
         run: dropdb --host=/var/run/postgresql --if-exists "${{ steps.testdb.outputs.db }}"
 
       - name: JavaScript tests
-        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
+        if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.js != 'no'
         run: node --test tests/js/
 
       # K15 · que un VERDE no vuelva a ROJO en silencio.
@@ -218,8 +220,10 @@ jobs:
       # FALLA CERRADO en todos los caminos: si no se puede traer main, si no se puede
       # crear el worktree, o si cualquier check queda en NOMED, el job falla. Un gate
       # que no puede medir no es un gate que pasa.
+      # K15 solo ya cuesta unos 10 min. Se conserva en cada completo y en solo documentacion
+      # (K88 juzga ARQUITECTURA/). Tras un PR rapido sin marca, main mide los dos arboles.
       - name: Checks del arnes (K15)
-        if: steps.omision.outputs.omitir != 'si'
+        if: steps.omision.outputs.omitir != 'si' && (steps.alcance.outputs.pruebas == 'si' || steps.alcance.outputs.docs == 'si')
         run: |
           set -uo pipefail
           # K31 SALE DE ESTE GATE EL 2026-08-27, por la regla que ya estaba escrita doce
@@ -311,8 +315,8 @@ jobs:
           fi
 
       # LA MARCA DEL ARBOL PROBADO, y por eso es lo ULTIMO: sin `if: always()` solo llega aqui si
-      # Pytest, JS y K15 pasaron. `pruebas == 'si'` deja fuera el camino de solo docs, que no
-      # corre pytest: su arbol NO queda marcado. En pull_request, HEAD es refs/pull/N/merge, o sea
+      # Pytest, JS y K15 pasaron. `pruebas == 'si'` excluye el rapido y solo docs.
+      # En pull_request, HEAD es refs/pull/N/merge, o sea
       # el arbol que el squash llevara a main si main no se mueve antes. Si la marca falla, el PR
       # no cae: main simplemente no la encuentra y corre todo.
       - name: Arbol probado (pull_request)

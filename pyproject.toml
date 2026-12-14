@@ -22,6 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest==9.1.1",
+  "PyYAML==6.0.3",  # contrato de .github/workflows/ci.yml
   "pytest-asyncio==1.4.0",
   "pytest-xdist==3.8.0",
   "execnet==2.1.2",
