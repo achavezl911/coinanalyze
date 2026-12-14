@@ -21,7 +21,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import derivados_lectura, libro_lectura, orderflow_lectura
+from app import derivados_lectura, flujo_neto, libro_lectura, orderflow_lectura
 from app.ai_context import (
     MESA_FRAME_HORIZON,
     ORDERBOOK_EDAD_SQL,
@@ -4467,6 +4467,14 @@ async def mesa_entradas(request: Request, symbol: str) -> dict[str, Any]:
             conn, symbol=selected, activo=WS_SYMBOL_MAP[selected],
             palabra_de_decide=build_mesa_decide,
         )
+
+
+@app.get("/api/flujo/neto")
+async def flujo_neto_ruta(
+    request: Request, symbol: str, rango: str | None = None, desde: str | None = None,
+) -> dict[str, Any]:
+    return await _orderflow(request, ("symbol", "rango", "desde"), flujo_neto.neto,
+                            symbol=symbol, rango=rango, desde=desde)
 
 
 @app.get("/mesa")

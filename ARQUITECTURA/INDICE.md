@@ -29,6 +29,7 @@
 | `/api/entradas` | GET | 19 | 8 | 50 | [ficha](rutas/api-entradas.md) |
 | `/api/external-macro` | GET | 1 | 6 | 52 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 6 | [ficha](rutas/api-flow-spot-vs-perp.md) |
+| `/api/flujo/neto` | GET | 1 | 0 | 3 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
 | `/api/healthz` | GET | 9 | 4 | 6 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 12 | 83 | [ficha](rutas/api-hypothesis.md) |

@@ -23,7 +23,7 @@ entero de los tres simbolos durante 24 dias sin que nadie supiera el alcance.
 
 ## Como se lee sin leerlo entero
 
-1. `INDICE.md` — las 100 rutas en una tabla.
+1. `INDICE.md` — las 101 rutas en una tabla.
 2. `rutas/<ruta>.md` — **una ficha por ruta.** Si vas a tocar `/api/setup`, abre
    `rutas/api-setup.md` y nada mas.
 3. `derivada.json` — lo mismo para maquinas, y es lo que K88 compara.
@@ -38,11 +38,11 @@ directorio existe para no repetir.
 
 ## Cifras de esta regeneracion
 
-- rutas descubiertas: **100**
-- rutas con al menos un campo derivado: **90**
+- rutas descubiertas: **101**
+- rutas con al menos un campo derivado: **91**
 - rutas sin ningun campo derivado (PENDIENTE, con motivo en su ficha): **10**
-- funciones alcanzables desde alguna ruta: **474**
-- tablas del catalogo `sql/schema.sql`: **73**
+- funciones alcanzables desde alguna ruta: **475**
+- tablas del catalogo `sql/schema.sql`: **72**
 - tablas alcanzadas desde alguna ruta: **36**
 
 ## Regenerar

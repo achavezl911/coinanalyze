@@ -1021,8 +1021,8 @@
     },
     "app.api.espacio": {
       "fichero": "app/api.py",
-      "linea": 4487,
-      "sitio": "`app/api.py:4487`"
+      "linea": 4495,
+      "sitio": "`app/api.py:4495`"
     },
     "app.api.external_macro_endpoint": {
       "fichero": "app/api.py",
@@ -1036,8 +1036,13 @@
     },
     "app.api.flujo": {
       "fichero": "app/api.py",
-      "linea": 4480,
-      "sitio": "`app/api.py:4480`"
+      "linea": 4488,
+      "sitio": "`app/api.py:4488`"
+    },
+    "app.api.flujo_neto_ruta": {
+      "fichero": "app/api.py",
+      "linea": 4464,
+      "sitio": "`app/api.py:4464`"
     },
     "app.api.funding_context_endpoint": {
       "fichero": "app/api.py",
@@ -1061,8 +1066,8 @@
     },
     "app.api.index": {
       "fichero": "app/api.py",
-      "linea": 4503,
-      "sitio": "`app/api.py:4503`"
+      "linea": 4511,
+      "sitio": "`app/api.py:4511`"
     },
     "app.api.latest_snapshot": {
       "fichero": "app/api.py",
@@ -1081,8 +1086,8 @@
     },
     "app.api.libro": {
       "fichero": "app/api.py",
-      "linea": 4495,
-      "sitio": "`app/api.py:4495`"
+      "linea": 4503,
+      "sitio": "`app/api.py:4503`"
     },
     "app.api.libro_cobertura": {
       "fichero": "app/api.py",
@@ -1156,8 +1161,8 @@
     },
     "app.api.mesa": {
       "fichero": "app/api.py",
-      "linea": 4464,
-      "sitio": "`app/api.py:4464`"
+      "linea": 4472,
+      "sitio": "`app/api.py:4472`"
     },
     "app.api.mesa_decide": {
       "fichero": "app/api.py",
@@ -1276,8 +1281,8 @@
     },
     "app.api.panel": {
       "fichero": "app/api.py",
-      "linea": 4474,
-      "sitio": "`app/api.py:4474`"
+      "linea": 4482,
+      "sitio": "`app/api.py:4482`"
     },
     "app.api.passive_flow_endpoint": {
       "fichero": "app/api.py",
@@ -3797,6 +3802,7 @@
       "app.api._orderflow": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.api.flujo_neto_ruta",
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
           "app.api.libro_honda",
@@ -3820,6 +3826,7 @@
           "app.api.orderflow_vwap"
         ],
         "por_llamada": [
+          "/api/flujo/neto",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -3848,8 +3855,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 21
+        "total": 22,
+        "total_exacto": 22
       },
       "app.api._parse_heartbeat_detail": {
         "cota_mas_ancha_que_k0": false,
@@ -3908,6 +3915,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.api._orderflow",
+          "app.api.flujo_neto_ruta",
           "app.api.level_breakout_endpoint",
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
@@ -3942,6 +3950,7 @@
           "app.api.zone_analysis_endpoint"
         ],
         "por_llamada": [
+          "/api/flujo/neto",
           "/api/level/breakout",
           "/api/libro/cobertura",
           "/api/libro/fotos",
@@ -3980,8 +3989,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 31,
-        "total_exacto": 31
+        "total": 32,
+        "total_exacto": 32
       },
       "app.api.ai_context": {
         "cota_mas_ancha_que_k0": false,
@@ -4360,7 +4369,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4487",
+        "sitio": "app/api.py:4495",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4405,7 +4414,22 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4480",
+        "sitio": "app/api.py:4488",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.api.flujo_neto_ruta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/flujo/neto"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:4464",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4527,7 +4551,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4503",
+        "sitio": "app/api.py:4511",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4628,7 +4652,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4495",
+        "sitio": "app/api.py:4503",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4927,7 +4951,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4464",
+        "sitio": "app/api.py:4472",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5300,7 +5324,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4474",
+        "sitio": "app/api.py:4482",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5418,6 +5442,7 @@
           "app.api._orderflow",
           "app.api.carry_matriz",
           "app.api.entradas",
+          "app.api.flujo_neto_ruta",
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
           "app.api.libro_honda",
@@ -5451,6 +5476,7 @@
         "por_llamada": [
           "/api/carry/matriz",
           "/api/entradas",
+          "/api/flujo/neto",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -5487,8 +5513,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 31,
-        "total_exacto": 31
+        "total": 32,
+        "total_exacto": 32
       },
       "app.api.records": {
         "cota_mas_ancha_que_k0": true,
@@ -7958,6 +7984,7 @@
           "app.daily_agg._corre",
           "app.daily_agg.cycle",
           "app.daily_agg.run",
+          "app.flujo_neto.neto",
           "app.ingest.run",
           "app.libro._corre",
           "app.libro.poda",
@@ -24531,6 +24558,7 @@
       "app.orderflow_lectura.activo_de": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.flujo_neto.neto",
           "app.libro_lectura.cobertura",
           "app.libro_lectura.fotos",
           "app.libro_lectura.honda",
@@ -35642,13 +35670,13 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 474,
-    "rutas": 100,
-    "rutas_con_campos": 90,
+    "funciones_alcanzables": 475,
+    "rutas": 101,
+    "rutas_con_campos": 91,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 28,
     "sin_consumidor": 10,
-    "sin_declarar": 32,
+    "sin_declarar": 33,
     "sin_llamada": 21,
     "solo_mencion": 11,
     "tablas_alcanzadas": 36,
@@ -35686,17 +35714,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4502,
+      "decorador_linea": 4510,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4509,
+      "fin": 4517,
       "forma": [],
       "handler": "app.api.index",
       "impacto_del_handler": 1,
-      "linea": 4503,
+      "linea": 4511,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -40176,6 +40204,122 @@
       "tablas_lee": [
         "ohlcv"
       ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/flujo/neto",
+      "campos": {
+        "as_of": "literal en app/api.py:3916"
+      },
+      "campos_pendientes": [
+        "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
+      "cierre": [
+        "app.api._orderflow",
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "claves_temporales": [
+        "as_of"
+      ],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:2779",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:3915",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [
+            "tests/test_flujo_neto.py:18"
+          ],
+          "menciones": []
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 1,
+        "n_menciones": 0,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-flujo-neto.md",
+        "secciones": []
+      },
+      "decorador_linea": 4463,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['desde', 'rango', 'symbol']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/api.py",
+      "fin": 4468,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.api.flujo_neto_ruta",
+      "impacto_del_handler": 1,
+      "linea": 4464,
+      "llama_directo": [
+        "app.api._orderflow"
+      ],
+      "llama_fuera": [],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "rango",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "desde",
+          "obligatorio": false,
+          "tipo": "str | None"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [],
       "tipo_retorno": "dict[str, Any]"
     },
     {
@@ -51736,17 +51880,17 @@
         "fichero": "declarada/espacio.md",
         "secciones": []
       },
-      "decorador_linea": 4486,
+      "decorador_linea": 4494,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4491,
+      "fin": 4499,
       "forma": [],
       "handler": "app.api.espacio",
       "impacto_del_handler": 1,
-      "linea": 4487,
+      "linea": 4495,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -51915,17 +52059,17 @@
         "fichero": "declarada/flujo.md",
         "secciones": []
       },
-      "decorador_linea": 4479,
+      "decorador_linea": 4487,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4483,
+      "fin": 4491,
       "forma": [],
       "handler": "app.api.flujo",
       "impacto_del_handler": 1,
-      "linea": 4480,
+      "linea": 4488,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -52039,17 +52183,17 @@
         "fichero": "declarada/libro.md",
         "secciones": []
       },
-      "decorador_linea": 4494,
+      "decorador_linea": 4502,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4499,
+      "fin": 4507,
       "forma": [],
       "handler": "app.api.libro",
       "impacto_del_handler": 1,
-      "linea": 4495,
+      "linea": 4503,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -52179,17 +52323,17 @@
         "fichero": "declarada/mesa.md",
         "secciones": []
       },
-      "decorador_linea": 4463,
+      "decorador_linea": 4471,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4470,
+      "fin": 4478,
       "forma": [],
       "handler": "app.api.mesa",
       "impacto_del_handler": 1,
-      "linea": 4464,
+      "linea": 4472,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -52382,17 +52526,17 @@
         "fichero": "declarada/panel.md",
         "secciones": []
       },
-      "decorador_linea": 4473,
+      "decorador_linea": 4481,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4476,
+      "fin": 4484,
       "forma": [],
       "handler": "app.api.panel",
       "impacto_del_handler": 1,
-      "linea": 4474,
+      "linea": 4482,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -55911,6 +56055,11 @@
       ],
       "lectores": [
         {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "constante TRAMOS_SQL",
+          "sitio": "app/flujo_neto.py:20"
+        },
+        {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
           "sitio": "app/orderflow.py:1341"
@@ -55933,6 +56082,16 @@
         }
       ],
       "lectores": [
+        {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "constante TRAMOS_SQL",
+          "sitio": "app/flujo_neto.py:20"
+        },
+        {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "literal",
+          "sitio": "app/flujo_neto.py:96"
+        },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",

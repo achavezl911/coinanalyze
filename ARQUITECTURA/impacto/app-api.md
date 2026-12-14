@@ -2,20 +2,20 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-128 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+129 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`validate_symbol`](#validate-symbol) | 260 | 66 | **0** | 0 | **66** |
-| [`_utc_iso`](#-utc-iso) | 2650 | 31 | **0** | 0 | **31** |
-| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 2770 | 31 | **0** | 0 | **31** |
+| [`_utc_iso`](#-utc-iso) | 2650 | 32 | **0** | 0 | **32** |
+| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 2770 | 32 | **0** | 0 | **32** |
 | [`records`](#records) | 273 | 22 | **0** | 14 ↑ | **22** |
-| [`_orderflow`](#-orderflow) | 3907 | 21 | **0** | 0 | **21** |
+| [`_orderflow`](#-orderflow) | 3907 | 22 | **0** | 0 | **22** |
 | [`_asienta_resultados`](#-asienta-resultados) | 158 | 0 | **0** | 14 ↑ | **0** |
-| [`health`](#health) | 4281 | 1 | **0** | 14 ↑ | **1** |
-| [`latido_vigia`](#latido-vigia) | 4266 | 1 | **0** | 14 ↑ | **1** |
+| [`health`](#health) | 4277 | 1 | **0** | 14 ↑ | **1** |
+| [`latido_vigia`](#latido-vigia) | 4262 | 1 | **0** | 14 ↑ | **1** |
 | [`lifespan`](#lifespan) | 174 | 0 | **0** | 14 ↑ | **0** |
 | [`historical_interval_value`](#historical-interval-value) | 266 | 7 | **0** | 0 | **7** |
 | [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 296 | 7 | **0** | 0 | **7** |
@@ -50,30 +50,31 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`desk_state`](#desk-state) | 1665 | 1 | **0** | 0 | **1** |
 | [`divergences_endpoint`](#divergences-endpoint) | 2398 | 1 | **0** | 0 | **1** |
 | [`entradas`](#entradas) | 1501 | 1 | **0** | 0 | **1** |
-| [`espacio`](#espacio) | 4496 | 1 | **0** | 0 | **1** |
+| [`espacio`](#espacio) | 4495 | 1 | **0** | 0 | **1** |
 | [`external_macro_endpoint`](#external-macro-endpoint) | 2388 | 1 | **0** | 0 | **1** |
 | [`flow_spot_vs_perp`](#flow-spot-vs-perp) | 1962 | 1 | **0** | 0 | **1** |
-| [`flujo`](#flujo) | 4489 | 1 | **0** | 0 | **1** |
+| [`flujo`](#flujo) | 4488 | 1 | **0** | 0 | **1** |
+| [`flujo_neto_ruta`](#flujo-neto-ruta) | 4464 | 1 | **0** | 0 | **1** |
 | [`funding_context_endpoint`](#funding-context-endpoint) | 2126 | 1 | **0** | 0 | **1** |
 | [`hypothesis`](#hypothesis) | 1584 | 1 | **0** | 0 | **1** |
-| [`index`](#index) | 4512 | 1 | **0** | 0 | **1** |
+| [`index`](#index) | 4511 | 1 | **0** | 0 | **1** |
 | [`level_breakout_endpoint`](#level-breakout-endpoint) | 2259 | 1 | **0** | 0 | **1** |
-| [`libro`](#libro) | 4504 | 1 | **0** | 0 | **1** |
-| [`libro_cobertura`](#libro-cobertura) | 4207 | 1 | **0** | 0 | **1** |
+| [`libro`](#libro) | 4503 | 1 | **0** | 0 | **1** |
+| [`libro_cobertura`](#libro-cobertura) | 4203 | 1 | **0** | 0 | **1** |
 | [`libro_fotos`](#libro-fotos) | 4155 | 1 | **0** | 0 | **1** |
 | [`libro_honda`](#libro-honda) | 4189 | 1 | **0** | 0 | **1** |
 | [`libro_mapa`](#libro-mapa) | 4171 | 1 | **0** | 0 | **1** |
 | [`libro_referencia`](#libro-referencia) | 4150 | 1 | **0** | 0 | **1** |
-| [`libro_ultimo`](#libro-ultimo) | 4240 | 1 | **0** | 0 | **1** |
+| [`libro_ultimo`](#libro-ultimo) | 4236 | 1 | **0** | 0 | **1** |
 | [`liquidation_levels`](#liquidation-levels) | 3265 | 1 | **0** | 0 | **1** |
 | [`liquidation_map_endpoint`](#liquidation-map-endpoint) | 2133 | 1 | **0** | 0 | **1** |
 | [`liquidation_series`](#liquidation-series) | 1283 | 1 | **0** | 0 | **1** |
 | [`macro_context_endpoint`](#macro-context-endpoint) | 2381 | 1 | **0** | 0 | **1** |
 | [`market_impact_endpoint`](#market-impact-endpoint) | 1568 | 1 | **0** | 0 | **1** |
 | [`market_memory_endpoint`](#market-memory-endpoint) | 2405 | 1 | **0** | 0 | **1** |
-| [`mesa`](#mesa) | 4473 | 1 | **0** | 0 | **1** |
-| [`mesa_decide`](#mesa-decide) | 4417 | 1 | **0** | 0 | **1** |
-| [`mesa_entradas`](#mesa-entradas) | 4456 | 1 | **0** | 0 | **1** |
+| [`mesa`](#mesa) | 4472 | 1 | **0** | 0 | **1** |
+| [`mesa_decide`](#mesa-decide) | 4408 | 1 | **0** | 0 | **1** |
+| [`mesa_entradas`](#mesa-entradas) | 4447 | 1 | **0** | 0 | **1** |
 | [`metric_baselines`](#metric-baselines) | 1792 | 1 | **0** | 0 | **1** |
 | [`ohlcv`](#ohlcv) | 883 | 1 | **0** | 0 | **1** |
 | [`oi`](#oi) | 1233 | 1 | **0** | 0 | **1** |
@@ -94,7 +95,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`orderflow_tamanos`](#orderflow-tamanos) | 4116 | 1 | **0** | 0 | **1** |
 | [`orderflow_tpo`](#orderflow-tpo) | 4029 | 1 | **0** | 0 | **1** |
 | [`orderflow_vwap`](#orderflow-vwap) | 4045 | 1 | **0** | 0 | **1** |
-| [`panel`](#panel) | 4483 | 1 | **0** | 0 | **1** |
+| [`panel`](#panel) | 4482 | 1 | **0** | 0 | **1** |
 | [`passive_flow_endpoint`](#passive-flow-endpoint) | 2359 | 1 | **0** | 0 | **1** |
 | [`positioning`](#positioning) | 1576 | 1 | **0** | 0 | **1** |
 | [`price_barriers_endpoint`](#price-barriers-endpoint) | 2176 | 1 | **0** | 0 | **1** |
@@ -121,8 +122,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`signals_visibility`](#signals-visibility) | 3175 | 1 | **0** | 0 | **1** |
 | [`snapshot`](#snapshot) | 863 | 1 | **0** | 0 | **1** |
 | [`statistical_alerts`](#statistical-alerts) | 2084 | 1 | **0** | 0 | **1** |
-| [`stream`](#stream) | 4408 | 1 | **0** | 0 | **1** |
-| [`stream_generator`](#stream-generator) | 4360 | 1 | **0** | 0 | **1** |
+| [`stream`](#stream) | 4399 | 1 | **0** | 0 | **1** |
+| [`stream_generator`](#stream-generator) | 4351 | 1 | **0** | 0 | **1** |
 | [`structure`](#structure) | 2502 | 1 | **0** | 0 | **1** |
 | [`structure_detail_endpoint`](#structure-detail-endpoint) | 2374 | 1 | **0** | 0 | **1** |
 | [`swing_score_endpoint`](#swing-score-endpoint) | 2345 | 1 | **0** | 0 | **1** |
@@ -229,12 +230,13 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/api.py:2650` · clave completa `app.api._utc_iso`
 
-**Radio exacto: 31 rutas** de 101 · **cota superior: 31** (igual al exacto)
+**Radio exacto: 32 rutas** de 101 · **cota superior: 32** (igual al exacto)
 
-### Por llamada — 31 rutas
+### Por llamada — 32 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
+- [`/api/flujo/neto`](../rutas/api-flujo-neto.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
 - [`/api/libro/cobertura`](../rutas/api-libro-cobertura.md)
 - [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
@@ -276,20 +278,21 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 33 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 34 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## rechaza_parametros_desconocidos
 
 `app/api.py:2770` · clave completa `app.api.rechaza_parametros_desconocidos`
 
-**Radio exacto: 31 rutas** de 101 · **cota superior: 31** (igual al exacto)
+**Radio exacto: 32 rutas** de 101 · **cota superior: 32** (igual al exacto)
 
-### Por llamada — 31 rutas
+### Por llamada — 32 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/flujo/neto`](../rutas/api-flujo-neto.md)
 - [`/api/libro/cobertura`](../rutas/api-libro-cobertura.md)
 - [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
 - [`/api/libro/honda`](../rutas/api-libro-honda.md)
@@ -329,7 +332,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 32 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 33 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## records
 
@@ -413,12 +416,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/api.py:3907` · clave completa `app.api._orderflow`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 22 rutas** de 101 · **cota superior: 22** (igual al exacto)
 
-### Por llamada — 21 rutas
+### Por llamada — 22 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
+- [`/api/flujo/neto`](../rutas/api-flujo-neto.md)
 - [`/api/libro/cobertura`](../rutas/api-libro-cobertura.md)
 - [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
 - [`/api/libro/honda`](../rutas/api-libro-honda.md)
@@ -450,7 +454,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 21 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 22 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _asienta_resultados
 
@@ -518,7 +522,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## health
 
-`app/api.py:4281` · clave completa `app.api.health`
+`app/api.py:4277` · clave completa `app.api.health`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 14** (mas ancha)
 
@@ -581,7 +585,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## latido_vigia
 
-`app/api.py:4266` · clave completa `app.api.latido_vigia`
+`app/api.py:4262` · clave completa `app.api.latido_vigia`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 14** (mas ancha)
 
@@ -1512,7 +1516,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## espacio
 
-`app/api.py:4496` · clave completa `app.api.espacio`
+`app/api.py:4495` · clave completa `app.api.espacio`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -1581,7 +1585,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flujo
 
-`app/api.py:4489` · clave completa `app.api.flujo`
+`app/api.py:4488` · clave completa `app.api.flujo`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -1590,6 +1594,29 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/flujo`](../rutas/flujo.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## flujo_neto_ruta
+
+`app/api.py:4464` · clave completa `app.api.flujo_neto_ruta`
+
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/flujo/neto`](../rutas/api-flujo-neto.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -1650,7 +1677,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## index
 
-`app/api.py:4512` · clave completa `app.api.index`
+`app/api.py:4511` · clave completa `app.api.index`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -1696,7 +1723,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro
 
-`app/api.py:4504` · clave completa `app.api.libro`
+`app/api.py:4503` · clave completa `app.api.libro`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -1719,7 +1746,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_cobertura
 
-`app/api.py:4207` · clave completa `app.api.libro_cobertura`
+`app/api.py:4203` · clave completa `app.api.libro_cobertura`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -1834,7 +1861,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_ultimo
 
-`app/api.py:4240` · clave completa `app.api.libro_ultimo`
+`app/api.py:4236` · clave completa `app.api.libro_ultimo`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -1995,7 +2022,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa
 
-`app/api.py:4473` · clave completa `app.api.mesa`
+`app/api.py:4472` · clave completa `app.api.mesa`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -2018,7 +2045,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_decide
 
-`app/api.py:4417` · clave completa `app.api.mesa_decide`
+`app/api.py:4408` · clave completa `app.api.mesa_decide`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -2041,7 +2068,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_entradas
 
-`app/api.py:4456` · clave completa `app.api.mesa_entradas`
+`app/api.py:4447` · clave completa `app.api.mesa_entradas`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -2524,7 +2551,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## panel
 
-`app/api.py:4483` · clave completa `app.api.panel`
+`app/api.py:4482` · clave completa `app.api.panel`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -3145,7 +3172,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream
 
-`app/api.py:4408` · clave completa `app.api.stream`
+`app/api.py:4399` · clave completa `app.api.stream`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
@@ -3168,7 +3195,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream_generator
 
-`app/api.py:4360` · clave completa `app.api.stream_generator`
+`app/api.py:4351` · clave completa `app.api.stream_generator`
 
 **Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
