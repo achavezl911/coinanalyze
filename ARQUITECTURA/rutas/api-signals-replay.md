@@ -42,7 +42,7 @@ LEE:
 
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
-- `signal_replay_frame` — `sql/schema.sql:852`, 7 columnas
+- `signal_replay_frame` — `sql/schema.sql:936`, 7 columnas
   - la llena `app.signal_replay.persist_signal_replay_frame` (INSERT) — `app/signal_replay.py:111`
 
 ## Funciones que la componen

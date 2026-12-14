@@ -33,9 +33,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
+- `daily_session_agg` — `sql/schema.sql:1228`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:762`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1745`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:943`
@@ -43,27 +43,27 @@ LEE:
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1402`, 7 columnas
+- `market_feed_health` — `sql/schema.sql:1507`, 7 columnas
   - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
   - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
   - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
-- `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
-- `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
+- `metric_baseline` — `sql/schema.sql:1456`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:898`
+- `metrics_snapshot` — `sql/schema.sql:1141`, 35 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:729`
   - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1475`, 4 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
@@ -72,7 +72,7 @@ LEE:
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:755`
   - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
   - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas

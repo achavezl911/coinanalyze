@@ -201,6 +201,7 @@ class Settings(BaseSettings):
     # DECIDE: 30 dias en la base (8.7 MB por dia en 140, campana 147); lo anterior vive en el archivo del nodo
     # (tools/archivo/archiva.sh). 720 es el tope de este Field.
     SCALP_SIGNAL_RETENTION_HOURS: int = Field(default=720, ge=1, le=720)
+    SIGNAL_RETENTION_DAYS: int = Field(default=365, ge=180, le=3650)
     TRADESTORE_MAX_BUCKET_MINUTES: int = Field(default=20, ge=5, le=240)
     TRADESTORE_MAX_BUCKETS_PER_KEY: int = Field(default=30, ge=5, le=240)
     BINANCE_BOOK_MAX_EVENT_LAG_SECONDS: int = Field(default=10, ge=2, le=60)

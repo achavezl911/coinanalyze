@@ -7,6 +7,7 @@
 # no se repite. NO escribe si falta el testigo del disco (/mnt/archivo/.DISCO-ARCHIVO): escribiria en la raiz del nodo.
 #   archiva.sh                 todas las horas cerradas que aun estan en 140 y no estan en el manifiesto (hasta MAX_HORAS)
 #   archiva.sh <tabla> <hora>  una (hora = AAAA-MM-DDTHH:00:00Z)
+#   archiva.sh senales AAAA-MM  mes UTC cerrado, por observacion (manifiestos por creacion)
 # Solo lee 140; no borra nada en ningun sitio.
 set -u
 export TZ=UTC LC_ALL=C
@@ -35,20 +36,43 @@ sql140() {  # $1 = SQL; salida por stdout (texto plano, sin cabeceras)
 
 una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z)
   local t=$1 h=$2 dia carpeta f tmp n_db n_f bytes sha
+  local fuente="${3:-$1 a}" ts="${4:-a.ts}" periodo="${5:-1 hour}" filtro
+  filtro="$ts >= '$h' AND $ts < timestamptz '$h' + interval '$periodo'"
   grep -q -P "^$t\t$h\t" "$M" && return 0
   dia=${h:0:10}; carpeta="$R/${DIR[$t]}/$dia"; mkdir -p "$carpeta"
   f="$carpeta/$t-$(echo "$h" | tr -d ':-' | cut -c1-11)Z.tsv.gz"; tmp="$f.tmp.$$"
-  n_db=$(sql140 "SELECT count(*) FROM $t WHERE ts >= '$h' AND ts < timestamptz '$h' + interval '1 hour'") || { echo "FALLO count $t $h"; return 1; }
-  sql140 "COPY (SELECT * FROM $t WHERE ts >= '$h' AND ts < timestamptz '$h' + interval '1 hour' ORDER BY ts) TO STDOUT" | gzip -6 > "$tmp"
+  # Para senales se acredita solo lo escrito antes de comenzar la copia.
+  local escrito
+  if [ "$periodo" = '1 month' ]; then escrito=$(date -u +%FT%TZ); fi
+  n_db=$(sql140 "SELECT count(*) FROM $fuente WHERE $filtro") || { echo "FALLO count $t $h"; return 1; }
+  sql140 "COPY (SELECT a.* FROM $fuente WHERE $filtro ORDER BY $ts) TO STDOUT" | gzip -6 > "$tmp"
   if [ "${PIPESTATUS[0]}" != 0 ] || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
   n_f=$(zcat "$tmp" | wc -l)
   if [ "$n_f" != "$n_db" ]; then echo "FALLO filas $t $h: fichero $n_f, base $n_db"; rm -f "$tmp"; return 1; fi
   bytes=$(stat -c %s "$tmp"); sha=$(sha256sum "$tmp" | cut -d' ' -f1)
-  mv -f "$tmp" "$f" && sync -f "$f"
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$t" "$h" "$n_f" "$bytes" "$sha" "$(date -u +%FT%TZ)" >> "$M"
+  mv -f "$tmp" "$f" && sync -f "$f" || return 1
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$t" "$h" "$n_f" "$bytes" "$sha" "${escrito:-$(date -u +%FT%TZ)}" >> "$M" || return 1
   echo "ok $t $h $n_f filas $bytes B"
 }
 
+if [ "${1:-}" = senales ]; then
+  [[ $# = 2 && $2 =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ && $2 < $(date -u +%Y-%m) ]] || exit 2
+  h="$2-01T00:00:00Z"
+  for t in signal_observation signal_outcome signal_outcome_final_visibility signal_replay_frame \
+           signal_execution_snapshot signal_research_bundle_visibility signal_walk_forward_manifest; do
+    DIR[$t]=senales
+    fuente="$t a"; ts=o.observed_at
+    case $t in
+      signal_walk_forward_manifest) ts=a.created_at ;;
+      signal_observation) ts=a.observed_at ;;
+      signal_outcome_final_visibility)
+        fuente+=" JOIN signal_outcome r USING(outcome_id) JOIN signal_observation o USING(observation_id)" ;;
+      *) fuente+=" JOIN signal_observation o USING(observation_id)" ;;
+    esac
+    una "$t" "$h" "$fuente" "$ts" '1 month' || exit 1
+  done
+  hechas=0; fallos=0
+else
 if [ $# -eq 2 ]; then una "$1" "$2"; exit $?; fi
 ahora=$(date -u -d '-10 min' +%Y-%m-%dT%H:00:00Z); hechas=0; fallos=0   # solo horas cerradas hace >= 10 min (minutos escritos tarde)
 for t in "${TABLAS[@]}"; do
@@ -66,6 +90,7 @@ for t in "${TABLAS[@]}"; do
     h=$(date -u -d "${h/T/ } +1 hour" +%Y-%m-%dT%H:00:00Z)
   done
 done
+fi
 # el MANIFIESTO, copiado DENTRO de 140 (solo lectura para el arnes, que lo lee por el canal que ya tiene: bin/prod)
 pct exec $CT -- mkdir -p /var/lib/coinalyze/archivo && pct push $CT "$M" /var/lib/coinalyze/archivo/MANIFIESTO.tsv && pct exec $CT -- chmod 0644 /var/lib/coinalyze/archivo/MANIFIESTO.tsv \
   && echo "manifiesto copiado a 140:/var/lib/coinalyze/archivo/MANIFIESTO.tsv" || { echo "FALLO al copiar el manifiesto a 140"; fallos=$((fallos+1)); }

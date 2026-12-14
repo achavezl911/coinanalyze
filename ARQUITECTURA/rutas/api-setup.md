@@ -35,11 +35,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
-- `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
+- `daily_session_agg` — `sql/schema.sql:1228`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:762`
+- `metrics_snapshot` — `sql/schema.sql:1141`, 35 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 
 ## Funciones que la componen

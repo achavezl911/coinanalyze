@@ -69,8 +69,8 @@ Tipo declarado en la firma: `Any`.
 
 LEE:
 
-- `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
+- `metrics_snapshot` — `sql/schema.sql:1141`, 35 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 
 ## Funciones que la componen

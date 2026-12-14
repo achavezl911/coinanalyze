@@ -644,11 +644,88 @@ SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_actionable
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_ts_brin_idx
     ON signal_observation USING brin(observed_at)$ddl$);
 
+-- T11b >>>
+-- El parametro personalizado por si solo se puede escribir desde cualquier
+-- sesion. Exigir ademas la llamada en la pila y rechazar escrituras tardias.
+CREATE OR REPLACE FUNCTION signal_borrado_autorizado(escrita timestamptz)
+RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE
+    contexto text;
+BEGIN
+    GET DIAGNOSTICS contexto = PG_CONTEXT;
+    RETURN escrita < nullif(current_setting('app.signal_archivado_hasta', true), '')::timestamptz
+        AND strpos(contexto, ' signal_retencion(timestamp with time zone,integer) ') > 0;
+END
+$$;
+
+-- Un mes UTC acreditado por el llamador por transaccion.
+
+CREATE OR REPLACE FUNCTION signal_retencion(corte timestamptz, lote int)
+RETURNS int LANGUAGE plpgsql STRICT
+SET timezone = 'UTC'
+AS $$
+DECLARE
+    mes timestamptz := nullif(current_setting('app.signal_mes_archivado', true), '')::date;
+    hasta timestamptz;
+    ids bigint[];
+    restantes int := lote;
+    filas int;
+    tabla text;
+    filtro text;
+BEGIN
+    IF lote NOT BETWEEN 1 AND 10000 THEN
+        RAISE EXCEPTION 'lote fuera de 1..10000';
+    END IF;
+    IF mes IS NULL OR mes <> date_trunc('month', mes) OR mes >= corte THEN
+        RETURN 0;
+    END IF;
+    hasta := least(corte, mes + interval '1 month');
+    SET LOCAL app.signal_retencion = 'on';
+
+    DELETE FROM signal_walk_forward_manifest WHERE manifest_id IN (
+        SELECT manifest_id FROM signal_walk_forward_manifest
+        WHERE created_at >= mes AND created_at < hasta LIMIT restantes
+    );
+    GET DIAGNOSTICS filas = ROW_COUNT;
+    restantes := restantes - filas;
+    -- Todas las hijas pertenecen al mes de la observacion, igual que en archiva.sh.
+    ids := ARRAY(SELECT observation_id FROM signal_observation
+                 WHERE observed_at >= mes AND observed_at < hasta LIMIT restantes);
+    IF cardinality(ids) > 0 THEN
+        FOREACH tabla IN ARRAY ARRAY[
+            'signal_outcome_final_visibility', 'signal_outcome',
+            'signal_research_bundle_visibility', 'signal_execution_snapshot',
+            'signal_replay_frame', 'signal_observation'
+        ] LOOP
+            filtro := CASE WHEN tabla = 'signal_outcome_final_visibility'
+                THEN 'outcome_id IN (SELECT outcome_id FROM signal_outcome WHERE observation_id = ANY($1))'
+                ELSE 'observation_id = ANY($1)' END;
+            EXECUTE format('DELETE FROM %I WHERE ctid IN
+                (SELECT ctid FROM %I WHERE %s LIMIT $2)', tabla, tabla, filtro)
+                USING ids, restantes;
+            GET DIAGNOSTICS filas = ROW_COUNT;
+            restantes := restantes - filas;
+            EXIT WHEN restantes = 0;
+        END LOOP;
+    END IF;
+    SET LOCAL app.signal_retencion = 'off';
+    RETURN lote - restantes;
+END
+$$;
+-- <<< T11b
+
 CREATE OR REPLACE FUNCTION reject_signal_observation_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+-- T11b guarda >>>
+    IF TG_OP = 'DELETE' AND current_setting('app.signal_retencion', true) = 'on' THEN
+        IF signal_borrado_autorizado(OLD.created_at) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+-- <<< T11b guarda
     RAISE EXCEPTION 'signal_observation is append-only; % is not allowed', TG_OP
         USING ERRCODE = '55000';
     RETURN NULL;
@@ -784,6 +861,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+-- T11b guarda >>>
+    IF TG_OP = 'DELETE' AND current_setting('app.signal_retencion', true) = 'on' THEN
+        IF signal_borrado_autorizado(greatest(OLD.created_at, OLD.last_attempt_at, OLD.finalized_at)) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+-- <<< T11b guarda
     IF TG_OP IN ('DELETE','TRUNCATE') THEN
         RAISE EXCEPTION 'signal_outcome is durable; % is not allowed', TG_OP
             USING ERRCODE = '55000';
@@ -870,6 +954,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+-- T11b guarda >>>
+    IF TG_OP = 'DELETE' AND current_setting('app.signal_retencion', true) = 'on' THEN
+        IF signal_borrado_autorizado(OLD.created_at) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+-- <<< T11b guarda
     RAISE EXCEPTION 'signal_replay_frame is append-only; % is not allowed', TG_OP
         USING ERRCODE = '55000';
     RETURN NULL;
@@ -965,6 +1056,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+-- T11b guarda >>>
+    IF TG_OP = 'DELETE' AND current_setting('app.signal_retencion', true) = 'on' THEN
+        IF signal_borrado_autorizado(OLD.created_at) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+-- <<< T11b guarda
     RAISE EXCEPTION 'signal_execution_snapshot is append-only; % is not allowed', TG_OP
         USING ERRCODE = '55000';
     RETURN NULL;
@@ -1014,6 +1112,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+-- T11b guarda >>>
+    IF TG_OP = 'DELETE' AND current_setting('app.signal_retencion', true) = 'on' THEN
+        IF signal_borrado_autorizado(OLD.created_at) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+-- <<< T11b guarda
     RAISE EXCEPTION 'signal_walk_forward_manifest is append-only; % is not allowed', TG_OP
         USING ERRCODE = '55000';
     RETURN NULL;
@@ -2535,6 +2640,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+-- T11b guarda >>>
+    IF TG_OP = 'DELETE' AND current_setting('app.signal_retencion', true) = 'on' THEN
+        IF signal_borrado_autorizado(OLD.created_at) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+-- <<< T11b guarda
     RAISE EXCEPTION
       'signal_research_bundle_visibility is append-only; % is not allowed', TG_OP
         USING ERRCODE = '55000';
@@ -2594,6 +2706,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+-- T11b guarda >>>
+    IF TG_OP = 'DELETE' AND current_setting('app.signal_retencion', true) = 'on' THEN
+        IF signal_borrado_autorizado(OLD.created_at) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+-- <<< T11b guarda
     RAISE EXCEPTION
       'signal_outcome_final_visibility is append-only; % is not allowed', TG_OP
         USING ERRCODE = '55000';

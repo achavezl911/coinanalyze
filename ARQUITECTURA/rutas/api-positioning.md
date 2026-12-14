@@ -45,7 +45,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `long_short_ratio` — `sql/schema.sql:288`, 6 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:680`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:752`
   - la llena `app.ingest.upsert_long_short` (INSERT) — `app/ingest.py:361`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
