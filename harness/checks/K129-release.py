@@ -18,6 +18,7 @@ ENTRY = {
     "coinalyze-orderflow": "app.orderflow",
     "coinalyze-libro": "app.libro",
     "coinalyze-bot": "app.bot",
+    "coinalyze-derivados": "app.derivados",
 }
 # Antes del primer despliegue la clave aún no existe y ->> devuelve NULL.
 SQL = """SELECT service, to_jsonb(h)->>'release', updated_at < now() - interval '90 minutes'
