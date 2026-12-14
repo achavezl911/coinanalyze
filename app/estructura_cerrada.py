@@ -10,6 +10,7 @@ from app.config import WS_SYMBOL_MAP
 
 POR_ACTIVO = {activo: simbolo for simbolo, activo in WS_SYMBOL_MAP.items()}
 DURACION = {"15m": timedelta(minutes=15), "4h": timedelta(hours=4)}
+TOPE = timedelta(days=30)  # antiguedad maxima de la busqueda tras un hueco
 REGLA = {
     "texto": "la tesis sigue viva mientras la ultima vela cerrada no cierre mas alla del SL; "
     "maximos y minimos de las 3 ultimas cerradas",
@@ -32,6 +33,7 @@ async def leer(
         duracion = DURACION[marco]
         paso = duracion.total_seconds()
         hasta = datetime.fromtimestamp(ahora.timestamp() // paso * paso, UTC)
+        aperturas = int(paso // 300)
         filas = await conn.fetch(
             """
             SELECT date_bin($2, ts, 'epoch') AS ts, (array_agg(open ORDER BY ts))[1] AS abre,
@@ -46,9 +48,35 @@ async def leer(
             duracion,
             hasta - (n + 1) * duracion,
             hasta,
-            int(paso // 300),
+            aperturas,
             n,
         )
+        if len(filas) < n:
+            # Huecos de mas de un intervalo dentro de la ventana: se buscan las n ultimas completas
+            # hacia atras por el indice, desde la apertura de cada intervalo, hasta TOPE; si en
+            # TOPE no hay n, se sirven las que haya.
+            filas = await conn.fetch(
+                """
+                SELECT a.ts, v.abre, v.max, v.min, v.cierra
+                FROM ohlcv a CROSS JOIN LATERAL (
+                    SELECT count(*) AS velas, (array_agg(open ORDER BY ts))[1] AS abre,
+                           max(high) AS max, min(low) AS min,
+                           (array_agg(close ORDER BY ts DESC))[1] AS cierra
+                    FROM ohlcv
+                    WHERE symbol=$1 AND interval='5min' AND ts >= a.ts AND ts < a.ts + $2
+                      AND ts=date_bin('5 minutes', ts, 'epoch')
+                ) v
+                WHERE a.symbol=$1 AND a.interval='5min' AND a.ts >= $3 AND a.ts < $4
+                  AND a.ts=date_bin($2, a.ts, 'epoch') AND v.velas = $5
+                ORDER BY a.ts DESC LIMIT $6
+                """,
+                symbol,
+                duracion,
+                hasta - TOPE,
+                hasta,
+                aperturas,
+                n,
+            )
         cierre = filas[0]["ts"] + DURACION[marco] if filas else None
         resultado[marco] = {
             "cerrada_hasta": cierre,

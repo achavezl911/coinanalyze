@@ -2063,8 +2063,8 @@
     },
     "app.estructura_cerrada.leer": {
       "fichero": "app/estructura_cerrada.py",
-      "linea": 20,
-      "sitio": "`app/estructura_cerrada.py:20`"
+      "linea": 21,
+      "sitio": "`app/estructura_cerrada.py:21`"
     },
     "app.external_macro._direction": {
       "fichero": "app/external_macro.py",
@@ -18617,7 +18617,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/estructura_cerrada.py:20",
+        "sitio": "app/estructura_cerrada.py:21",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39892,8 +39892,8 @@
     {
       "camino": "/api/estructura/cerrada",
       "campos": {
-        "symbol": "literal en app/estructura_cerrada.py:59",
-        "tf": "literal en app/estructura_cerrada.py:59"
+        "symbol": "literal en app/estructura_cerrada.py:87",
+        "tf": "literal en app/estructura_cerrada.py:87"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -39923,14 +39923,14 @@
         {
           "codigo": 422,
           "detalle": "Marcos admitidos: 15m,4h",
-          "donde": "app/estructura_cerrada.py:25",
+          "donde": "app/estructura_cerrada.py:26",
           "propio": false
         }
       ],
       "consumidores": {
         "tests": {
           "llamadas": [
-            "tests/test_estructura_cerrada.py:18"
+            "tests/test_estructura_cerrada.py:21"
           ],
           "menciones": []
         }
@@ -54047,7 +54047,12 @@
         {
           "funcion": "app.estructura_cerrada.leer",
           "origen": "literal",
-          "sitio": "app/estructura_cerrada.py:37"
+          "sitio": "app/estructura_cerrada.py:39"
+        },
+        {
+          "funcion": "app.estructura_cerrada.leer",
+          "origen": "literal",
+          "sitio": "app/estructura_cerrada.py:60"
         },
         {
           "funcion": "app.ingest.rollup_ohlcv_5m",

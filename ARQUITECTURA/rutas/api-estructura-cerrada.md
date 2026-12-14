@@ -21,8 +21,8 @@ Handler `estructura_cerrada_endpoint` · `app/api.py:4464` (cuerpo hasta la 4471
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/estructura_cerrada.py:59 |
-| `tf` | literal en app/estructura_cerrada.py:59 |
+| `symbol` | literal en app/estructura_cerrada.py:87 |
+| `tf` | literal en app/estructura_cerrada.py:87 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,7 +47,7 @@ Llamadas directas del handler:
 
 - `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
 - `app.api.validate_symbol` — `app/api.py:260`
-- `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:20`
+- `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:21`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -72,7 +72,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | Marcos admitidos: 15m,4h | `app/estructura_cerrada.py:25` | una funcion de su cierre |
+| 422 | Marcos admitidos: 15m,4h | `app/estructura_cerrada.py:26` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -82,7 +82,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_estructura_cerrada.py:18` | — |
+| **tests** | `tests/test_estructura_cerrada.py:21` | — |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
