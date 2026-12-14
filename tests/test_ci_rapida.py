@@ -70,7 +70,7 @@ def test_diff_vacio_o_inaccesible(repo, base):
 
 def test_cierre_directo_transitivo_y_ajeno(repo):
     plan = seleccion(repo, {"app/db.py": "x = 1"})
-    assert plan["carril"] == "rapido" and plan["js"] == "no"
+    assert plan["carril"] == "rapido" and plan["js"] == "si"
     assert plan["tests"].split() == ["tests/test_directo.py", "tests/test_indirecto.py"]
 
 
@@ -120,15 +120,15 @@ def test_sin_resolver(repo, cambios):
     assert seleccion(repo, cambios)["carril"] == "completo"
 
 
-@pytest.mark.parametrize(("ruta", "js", "docs"), [
-    ("static/panel.js", "si", "no"), ("tests/js/a.js", "si", "no"),
-    ("README.md", "no", "si"), ("docs/a.md", "no", "si"),
-    ("entregas/a.md", "no", "si"), ("ARQUITECTURA/a.md", "no", "si"),
+@pytest.mark.parametrize(("ruta", "docs"), [
+    ("static/panel.js", "no"), ("tests/js/a.js", "no"),
+    ("README.md", "si"), ("docs/a.md", "si"),
+    ("entregas/a.md", "si"), ("ARQUITECTURA/a.md", "si"),
 ])
-def test_sin_pytest(repo, ruta, js, docs):
+def test_sin_pytest(repo, ruta, docs):
     plan = seleccion(repo, {ruta: ""})
     assert plan["carril"] == "rapido" and plan["tests"] == ""
-    assert plan["js"] == js and plan["docs"] == docs
+    assert plan["js"] == "si" and plan["docs"] == docs
 
 
 TEXTO = """import importlib, sys
@@ -213,21 +213,74 @@ def test_mutaciones_de_la_auditoria(plantar, ruta, mutacion, prueba):
         assert plan["carril"] == "rapido" and prueba in plan["tests"].split()
 
 
-@pytest.mark.parametrize(("sha", "carril", "js", "cantidad"), [
-    ("ced235d3", "completo", "si", 0),
-    ("e0a3609f", "completo", "si", 0),
-    ("a18fcd3d", "completo", "si", 0),
-    ("d6ac2790", "rapido", "si", 54),  # static/ y tests/js/: JS y las pruebas que leen static/ o tests/
-    ("fd227163", "rapido", "no", 102),
-    ("0477ff33", "completo", "si", 0),  # refs/pull/349/merge, sin fusionar a la fecha
-    ("ec6d1784", "completo", "si", 0),  # PR 11, aparte de los cinco de main
+@pytest.mark.parametrize("ruta", ["app/ratio_posiciones.py", "entregas/20261214-0356-f2-ci-rapida.md"])
+def test_sonda_del_arbol(plantar, ruta):
+    plan = plantar(ruta, b"".join([b"\n# ", b"co", b"dex\n"]))
+    assert plan["carril"] == "completo" or "tests/test_sin_asistentes_ajenos.py" in plan["tests"].split()
+
+
+def test_js_por_ayudante_python(plantar):
+    plan = plantar("tests/entradas_vista_banco.py", b"\nraise SystemExit(1)\n")
+    assert plan["js"] == "si"
+
+
+def test_programa_sin_resolver(repo):
+    commit(repo, {
+        "tests/test_lanza.py": 'import subprocess, sys\nsubprocess.run([sys.executable, sys.argv[1], "--datos"])',
+    })
+    plan = seleccion(repo, {"README.md": "cambio"})
+    assert plan["carril"] == "rapido" and plan["tests"].split() == ["tests/test_lanza.py"]
+
+
+@pytest.mark.parametrize("orden", [
+    'subprocess.run([sys.executable, "-I", str(RAIZ / "scripts" / "uno.py")])',
+    'os.system("python3 scripts/uno.py")',
+    'runpy.run_path("scripts/uno.py")',
+    'runpy.run_module("scripts.uno")',
 ])
-def test_diffs_reales(sha, carril, js, cantidad):
+def test_programa_lee_e_importa_en_cadena(repo, orden):
+    commit(repo, {
+        "tests/test_lanza.py": "import subprocess, os, runpy\n" + TEXTO.format(orden),
+        "scripts/uno.py": 'import subprocess\nsubprocess.check_call(["python", "tools/dos.py"])',
+        "tools/dos.py": 'import app.medio\nopen("docs/dato.md")',
+        "docs/dato.md": "antes",
+    })
+    for ruta, entra in [("docs/dato.md", True), ("docs/otro.md", False), ("app/db.py", True)]:
+        plan = seleccion(repo, {ruta: "x = 2"})
+        assert plan["carril"] == "rapido"
+        assert ("tests/test_lanza.py" in plan["tests"].split()) == entra
+
+
+@pytest.mark.parametrize("barrido", [
+    'subprocess.check_output(["git", "ls-files"])', 'os.walk("app")', 'Path("app").glob("*")',
+    'Path(".").rglob("*.py")', 'os.listdir(".")',
+])
+def test_programa_recorre_arbol(repo, barrido):
+    commit(repo, {
+        "tests/test_lanza.py": 'import runpy\nrunpy.run_path("scripts/lee.py")',
+        "scripts/lee.py": 'import subprocess, os\nfrom pathlib import Path\n' + barrido,
+    })
+    assert seleccion(repo, {"README.md": "cambio"})["tests"].split() == ["tests/test_lanza.py"]
+    censo = subprocess.check_output([sys.executable, "-I", SELECTOR, "--head", "HEAD", "--censo"],
+                                    cwd=repo, text=True).splitlines()
+    assert censo[1:] == ["tests/test_lanza.py por scripts/lee.py:3"]
+
+
+@pytest.mark.parametrize(("sha", "carril", "cantidad"), [
+    ("ced235d3", "completo", 0),
+    ("e0a3609f", "completo", 0),
+    ("a18fcd3d", "completo", 0),
+    ("d6ac2790", "rapido", 81),
+    ("fd227163", "rapido", 119),
+    ("0477ff33", "completo", 0),  # refs/pull/349/merge, sin fusionar a la fecha
+    ("ec6d1784", "completo", 0),  # PR 11, aparte de los cinco de main
+])
+def test_diffs_reales(sha, carril, cantidad):
     # El checkout superficial de CI carece de los padres. No traer historia ni ramas de PR.
     if subprocess.run(["git", "cat-file", "-e", sha + "^"], cwd=RAIZ).returncode:
         pytest.skip(f"checkout superficial: falta el padre de {sha} (la CI trae solo HEAD)")
     plan = plan_para(RAIZ, sha + "^", sha)
-    assert plan["carril"] == carril and plan["js"] == js
+    assert plan["carril"] == carril and plan["js"] == "si"
     assert len(plan["tests"].split()) == cantidad
     if sha == "ec6d1784":
         assert "sql/schema.sql" in git(RAIZ, "diff", "--name-only", sha + "^", sha).splitlines()
@@ -286,7 +339,7 @@ def test_alcance(tmp_path, evento, forzar, rc, esperado):
     salida = tmp_path / "salida"
     entorno = dict(os.environ, EVENTO=evento, FORZAR=forzar, BASE_SHA="abc", GITHUB_OUTPUT=str(salida))
     dobles = f"""git() {{ return 0; }}
-python3() {{ printf 'carril=rapido\\ntests=tests/test_x.py\\njs=no\\ndocs=no\\n'; return {rc}; }}
+python3() {{ printf 'carril=rapido\\ntests=tests/test_x.py\\njs=si\\ndocs=no\\n'; return {rc}; }}
 """
     subprocess.run(["bash", "-euc", dobles + paso["run"]], cwd=tmp_path, env=entorno, check=True)
     plan = dict(linea.split("=", 1) for linea in salida.read_text().splitlines())
@@ -294,7 +347,7 @@ python3() {{ printf 'carril=rapido\\ntests=tests/test_x.py\\njs=no\\ndocs=no\\n'
     if esperado == "si":
         assert not plan.get("tests") and plan.get("js") != "no"
     else:
-        assert plan["tests"] == "tests/test_x.py" and plan["js"] == "no"
+        assert plan["tests"] == "tests/test_x.py" and plan["js"] == "si"
 
 
 @pytest.mark.parametrize(("cambio", "fetch", "pregunta"), [
