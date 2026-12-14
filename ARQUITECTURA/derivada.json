@@ -40227,7 +40227,7 @@
       "consumidores": {
         "tests": {
           "llamadas": [
-            "tests/test_flujo_neto.py:16"
+            "tests/test_flujo_neto.py:18"
           ],
           "menciones": []
         }
@@ -56020,7 +56020,7 @@
         {
           "funcion": "app.flujo_neto.neto",
           "origen": "constante TRAMOS_SQL",
-          "sitio": "app/flujo_neto.py:21"
+          "sitio": "app/flujo_neto.py:20"
         },
         {
           "funcion": "app.orderflow.suma_minutos",
@@ -56048,12 +56048,12 @@
         {
           "funcion": "app.flujo_neto.neto",
           "origen": "constante TRAMOS_SQL",
-          "sitio": "app/flujo_neto.py:21"
+          "sitio": "app/flujo_neto.py:20"
         },
         {
           "funcion": "app.flujo_neto.neto",
           "origen": "literal",
-          "sitio": "app/flujo_neto.py:97"
+          "sitio": "app/flujo_neto.py:96"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",

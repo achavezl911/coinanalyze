@@ -1,7 +1,6 @@
 """N4 · Flujo de agresores por rango sobre las horas publicadas por N1."""
 
 from datetime import UTC, datetime, timedelta
-from itertools import pairwise
 from statistics import mean, pstdev
 from typing import Any
 
@@ -18,23 +17,19 @@ MINUTO = timedelta(minutes=1)
 # Cada tramo se suma una sola vez por venue. N1 desmarca las horas corregidas
 # antes de rehacerlas, aunque sus minutos sigan en la tabla.
 TRAMOS_SQL = """
-SELECT t.inicio, f.*
-  FROM unnest($2::timestamptz[], $3::timestamptz[]) AS t(inicio, fin)
- CROSS JOIN LATERAL (
-    SELECT m.venue, max(m.ts) AS ultimo, count(*) AS minutos,
-           sum(m.compra_usd) AS compra, sum(m.venta_usd) AS venta,
-           sum(m.compra_grande_usd) AS compra_grande, sum(m.venta_grande_usd) AS venta_grande,
-           min(m.umbral_grande_usd) AS minimo, max(m.umbral_grande_usd) AS maximo
-      FROM orderflow_minuto m
-      JOIN orderflow_minuto_hecha h ON h.symbol = m.symbol AND h.ts = date_trunc('hour', m.ts, 'UTC')
-     WHERE m.symbol = $1 AND m.ts >= $4 AND m.ts < $5
-       AND m.ts >= t.inicio AND m.ts < t.fin
-     GROUP BY m.venue
- ) f
+SELECT width_bucket(m.ts, $2::timestamptz[]) AS tramo, m.venue,
+       max(m.ts) AS ultimo, count(*) AS minutos,
+       sum(m.compra_usd) AS compra, sum(m.venta_usd) AS venta,
+       sum(m.compra_grande_usd) AS compra_grande, sum(m.venta_grande_usd) AS venta_grande,
+       min(m.umbral_grande_usd) AS minimo, max(m.umbral_grande_usd) AS maximo
+  FROM orderflow_minuto m
+  JOIN orderflow_minuto_hecha h ON h.symbol = m.symbol AND h.ts = date_bin('1 hour', m.ts, timestamptz '2000-01-01 00:00:00+00')
+ WHERE m.symbol = $1 AND m.ts >= $3 AND m.ts < $4
+ GROUP BY tramo, m.venue
 """
 
 
-def _grupo(dias, nombre):
+def _grupo(dias, nombre, validos):
     sufijo = "_grande" if nombre == "grandes" else ""
     netos = {}
     compra = venta = None
@@ -49,10 +44,10 @@ def _grupo(dias, nombre):
                 compra, venta = float(c), float(v)
 
     actual = netos.pop(0, None)
-    previos = list(netos.values())
+    previos = [neto for dia, neto in netos.items() if dia in validos]
     z = motivo = None
     if len(previos) < 5:
-        motivo = "menos de 5 rangos previos con dato"
+        motivo = "menos de 5 rangos previos con cobertura de al menos 90 %"
     elif actual is None:
         motivo = "sin dato actual"
     elif sigma := pstdev(previos):
@@ -71,7 +66,11 @@ def _rango(dias, inicio, fin, ahora, vigente):
     cobertura = {"venues_con_dato": len({f["venue"] for f in filas}), "venues": len(VENUES_CELDA),
                  "minutos_venue_con_dato": sum(f["minutos"] for f in filas),
                  "minutos_venue_esperados": (fin - inicio) // MINUTO * len(VENUES_CELDA)}
-    grupos = {g: _grupo(dias, g) for g in ("futuros", "spot", "grandes")}
+    # El corte afecta al desvio, no al neto de ayer ni a los importes actuales.
+    esperados = cobertura["minutos_venue_esperados"]
+    validos = {dia for dia, muestra in enumerate(dias[1:], 1)
+               if sum(f["minutos"] for f in muestra) * 10 >= esperados * 9}
+    grupos = {g: _grupo(dias, g, validos) for g in ("futuros", "spot", "grandes")}
     # Si no hubo grandes, N1 guarda NULL. En ese caso se informa el corte vigente del activo.
     umbrales = {f[k] for f in filas for k in ("minimo", "maximo") if f[k] is not None}
     grandes = grupos["grandes"]
@@ -112,23 +111,30 @@ async def neto(conn: asyncpg.Connection, *, symbol: str, rango: str | None, desd
     else:
         inicios = {r: fin - RANGOS[r] * MINUTO for r in nombres}
 
-    # Cortar por todos los extremos evita releer minutos cuando los rangos se
-    # solapan, incluso si una entrada abarca varios dias. Se omiten los huecos.
+    # Cada extremo abre un tramo, incluso cuando se solapan varios dias.
+    # width_bucket los numera desde 1 y los huecos quedan fuera de las muestras.
     dias = [timedelta(days=d) for d in range(DIAS_PREVIOS + 1)]
     ventanas = {r: [(a - d, fin - d) for d in dias if a - d >= fin - retencion]
                 for r, a in inicios.items()}
-    pares = [par for rangos in ventanas.values() for par in rangos]
-    cortes = sorted({ts for par in pares for ts in par})
-    tramos = {a: b for a, b in pairwise(cortes) if any(i <= a < j for i, j in pares)}
+    cortes = sorted({ts for periodos in ventanas.values() for par in periodos for ts in par})
     # Los limites globales permiten excluir particiones al planificar la consulta.
-    filas = await conn.fetch(TRAMOS_SQL, activo, list(tramos), list(tramos.values()), cortes[0], fin)
+    tx = conn.transaction(readonly=True)
+    await tx.start()
+    try:
+        await conn.execute("SET LOCAL jit = off")
+        filas = await conn.fetch(TRAMOS_SQL, activo, cortes, cortes[0], fin)
+    finally:
+        # Al descubrir el tipo timestamptz[] el controlador puede fijar jit a nivel
+        # de sesion. Revertir esta lectura restaura tambien ese ajuste en el pool.
+        await tx.rollback()
 
     rangos = {}
     vigente = carga_config()["grandes_usd"][activo]
     for r, periodos in ventanas.items():
-        muestras = [[f for f in filas if a <= f["inicio"] < b] for a, b in periodos]
+        muestras = [[f for f in filas if a <= cortes[f["tramo"] - 1] < b] for a, b in periodos]
         rangos[r] = _rango(muestras, inicios[r], fin, ahora, vigente)
+        rangos[r]["fin_ts"] = iso(fin) if cierre else None
     return {"symbol": activo, "dias_previos": DIAS_PREVIOS,
             "regla": "Rangos [desde, hasta) hasta la ultima hora publicada por N1. Desvio poblacional "
-                     "contra la misma franja UTC de cada dia anterior con datos del grupo.",
+                     "contra la misma franja UTC de dias con al menos el 90 % de los minutos-venue esperados.",
             "rangos": rangos}
