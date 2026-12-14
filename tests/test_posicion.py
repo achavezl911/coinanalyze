@@ -252,7 +252,7 @@ async def test_d_la_misma_cadena_de_credencial_que_las_demas(ruta, monkeypatch):
 
 
 def test_d_nginx_pone_la_contrasena_a_todo_el_servidor_y_la_ruta_cae_en_location_raiz():
-    assert RUTA in {r.path for r in api.app.routes}  # montada en la MISMA app, tras su middleware
+    assert RUTA in {getattr(r, "path", None) for r in api.app.routes}  # montada en la MISMA app, tras su middleware
     conf = (RAIZ / "deploy/nginx/coinalyze.conf").read_text()
     servidor = conf[conf.index("listen 8443"):]
     assert "auth_basic_user_file /etc/nginx/coinalyze.htpasswd;" in servidor and "auth_basic off" not in conf
