@@ -247,7 +247,7 @@ async def test_b_con_la_base_caida_la_memoria_tiene_tope_y_lo_perdido_se_cuenta_
 
 
 def _run_con_dobles(monkeypatch, pool: _Pool, own: _Own, **tareas) -> list[int]:
-    monkeypatch.setattr(of, "get_settings", lambda: SimpleNamespace(LOG_LEVEL="INFO"))
+    monkeypatch.setattr(of, "get_settings", lambda: SimpleNamespace(LOG_LEVEL="INFO", ORDERFLOW_CELL_HOUR_RETENTION_DAYS=400))
     monkeypatch.setattr(of, "configure_logging", lambda *_a, **_k: None)
     monkeypatch.setattr(of, "carga_config", lambda: {"grandes_usd": NADA_GRANDE})
 

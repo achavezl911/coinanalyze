@@ -59,7 +59,7 @@ LEE:
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:760`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:764`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
@@ -91,7 +91,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
-- `app.config.get_settings` — `app/config.py:323`
+- `app.config.get_settings` — `app/config.py:322`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:44`
 - `app.metrics.optional_finite` — `app/metrics.py:82`

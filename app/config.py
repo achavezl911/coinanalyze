@@ -213,16 +213,15 @@ class Settings(BaseSettings):
     BINANCE_BOOK_FORCE_RECONNECT_SECONDS: int = Field(default=3600, ge=60, le=3600)
 
     HARD_DATA_RETENTION_DAYS: int = Field(default=14, ge=2, le=365)
-    HTF_DATA_RETENTION_DAYS: int = Field(default=400, ge=30, le=3650)
+    HTF_DATA_RETENTION_DAYS: int = Field(default=1500, ge=30, le=3650)
     SNAPSHOT_RETENTION_DAYS: int = Field(default=30, ge=2, le=730)
     REALTIME_RETENTION_HOURS: int = Field(default=2, ge=1, le=48)
     # OF-1 · app/orderflow.py. La cinta es la que manda en disco (cada operacion de nueve mercados).
     # La cobertura de los minutos completos se poda con las celdas; la de los incompletos no se poda.
     ORDERFLOW_TAPE_RETENTION_HOURS: int = Field(default=48, ge=1, le=168)
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
-    # OF-1b · las celdas sumadas por hora (orderflow_celda_hora). P1: el dia mayor de la muestra (BTC+ETH, 10-30)
-    # ocupa 35.1 MB; con SOL (x1.162 por filas del 11-03) 40.8 MB. 23 dias son 24 particiones vivas: 979 MB < 1 GB.
-    ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=23, ge=1, le=365)
+    # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
+    ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)
     ORDERFLOW_LARGE_RETENTION_DAYS: int = Field(default=365, ge=1, le=3650)
     # N1 · el flujo por minuto (orderflow_minuto) y su marca. ~38.880 filas al dia (1.440 x 9 x 3); ge=30: nunca
     # menos que las celdas de las que sale (P22: lo que no se suma antes de su poda no se recupera).
