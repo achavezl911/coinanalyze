@@ -56,7 +56,8 @@ def precargada(canal):
     r = subprocess.run([canal, "SELECT 1 FROM pg_stat_statements LIMIT 1"], capture_output=True, text=True)
     if not r.returncode and r.stdout.strip() == "1":
         return True
-    if r.returncode and "pg_stat_statements must be loaded via shared_preload_libraries" in r.stderr:
+    error = r'ERROR: +pg_stat_statements must be loaded via ("?)shared_preload_libraries\1$'
+    if r.returncode and re.search(error, r.stderr, re.MULTILINE):
         return False
     raise ValueError(f"prodsql rc={r.returncode} sin medida de pg_stat_statements")
 

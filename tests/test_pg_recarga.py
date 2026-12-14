@@ -90,7 +90,8 @@ def test_consulta_real_y_contextos_recargables(tmp_path):
     assert rc == 1 and "work_mem" in out and "4096 kB" in out, out
 
 
-SIN_PRECARGA = "echo 'ERROR:  pg_stat_statements must be loaded via shared_preload_libraries' >&2; exit 1"
+SIN_PRECARGA = """echo 'ERROR:  pg_stat_statements must be loaded via "shared_preload_libraries"' >&2; exit 1"""
+SIN_COMILLAS = SIN_PRECARGA.replace('"', '')
 
 
 @pytest.mark.parametrize(("sonda", "pendiente", "codigo", "mensaje"), [
@@ -100,7 +101,10 @@ SIN_PRECARGA = "echo 'ERROR:  pg_stat_statements must be loaded via shared_prelo
     ("echo 'connection failed' >&2; exit 2", False, 2, "SIN JUZGAR"),
     ("echo 0", False, 2, "SIN JUZGAR"),
     (SIN_PRECARGA, True, 0, "AMBAR: 20-coinalyze-reinicio.conf pendiente de reinicio"),
-], ids=["cargada", "sin_precargar", "permiso", "conexion", "inesperada", "pendiente"])
+    (SIN_COMILLAS, False, 1, "ROJO: shared_preload_libraries no servido (pg_stat_statements sin precargar)"),
+    (SIN_COMILLAS, True, 0, "AMBAR: 20-coinalyze-reinicio.conf pendiente de reinicio"),
+], ids=["cargada", "sin_precargar", "permiso", "conexion", "inesperada", "pendiente",
+        "sin_precargar_sin_comillas", "pendiente_sin_comillas"])
 def test_precarga_oculta(tmp_path, sonda, pendiente, codigo, mensaje):
     filas = FILAS + ("\nshared_buffers|16384|8kB|t" if pendiente else "\nshared_buffers|262144|8kB|f" + AJUSTES)
     canal = f"""case "$1" in
