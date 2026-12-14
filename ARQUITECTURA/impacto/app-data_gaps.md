@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 489 | 0 | **21** | 51 ↑ | **21** |
+| [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 489 | 0 | **21** | 52 ↑ | **21** |
 | [`blocking_requirement_keys`](#blocking-requirement-keys) | 123 | 19 | **0** | 15 ↑ | **19** |
 | [`_aware_utc`](#-aware-utc) | 72 | 15 | **0** | 21 ↑ | **15** |
 | [`_validated_window`](#-validated-window) | 78 | 15 | **0** | 21 ↑ | **15** |
@@ -37,7 +37,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/data_gaps.py:489` · clave completa `app.data_gaps.reconcile_cadence_coverage`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 51** (mas ancha)
+**Radio exacto: 21 rutas** de 101 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -73,9 +73,9 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 21). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 21). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -120,6 +120,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -143,7 +144,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -175,6 +176,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)

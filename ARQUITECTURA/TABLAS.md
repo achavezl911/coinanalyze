@@ -17,7 +17,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
-| [`bot_estado`](#bot-estado) | 2 | 1 | 0 |
+| [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 2 | 22 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
@@ -27,7 +27,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`entrada_reglamento`](#entrada-reglamento) | 1 | 2 | 0 |
 | [`entrada_resultado`](#entrada-resultado) | 1 | 2 | 2 |
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
-| [`funding_rate`](#funding-rate) | 1 | 6 | 0 |
+| [`funding_rate`](#funding-rate) | 1 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
 | [`liquidations`](#liquidations) | 2 | 5 | 0 |
@@ -37,7 +37,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 11 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 40 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 41 | 0 |
 | [`oi_bybit`](#oi-bybit) | 1 | 3 | 0 |
 | [`open_interest`](#open-interest) | 1 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 1 | 0 |
@@ -182,12 +182,13 @@ Y que bucle duerme con cual:
 
 La escriben:
 
-- `app.bot.servicio.Bot.latido` — **INSERT** en `app/bot/servicio.py:604`
+- `app.bot.servicio.Bot.latido` — **INSERT** en `app/bot/servicio.py:618`
 - `app.bot.vigia.pasada` — **INSERT** en `app/bot/vigia.py:788`
 
-**Si cambia el contenido o el esquema de `bot_estado`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `bot_estado`, estas 2 rutas lo notan:**
 
 - [`/api/healthz`](rutas/api-healthz.md)
+- [`/api/posicion`](rutas/api-posicion.md)
 
 ### daily_session_agg
 
@@ -374,13 +375,14 @@ La escriben:
 
 - `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:671`
 
-**Si cambia el contenido o el esquema de `funding_rate`, estas 6 rutas lo notan:**
+**Si cambia el contenido o el esquema de `funding_rate`, estas 7 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
 - [`/api/entradas`](rutas/api-entradas.md)
 - [`/api/funding-context`](rutas/api-funding-context.md)
 - [`/api/mesa/entradas`](rutas/api-mesa-entradas.md)
+- [`/api/posicion`](rutas/api-posicion.md)
 - [`/api/rango/estructura`](rutas/api-rango-estructura.md)
 
 ### futures_trades_agg
@@ -586,7 +588,7 @@ La escriben:
 - `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
 - `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 40 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 41 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -610,6 +612,7 @@ La escriben:
 - [`/api/ohlcv`](rutas/api-ohlcv.md)
 - [`/api/oi-context`](rutas/api-oi-context.md)
 - [`/api/passive-flow`](rutas/api-passive-flow.md)
+- [`/api/posicion`](rutas/api-posicion.md)
 - [`/api/price-barriers`](rutas/api-price-barriers.md)
 - [`/api/profile`](rutas/api-profile.md)
 - [`/api/quality/feeds`](rutas/api-quality-feeds.md)
@@ -911,11 +914,11 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1031`, `app/bot/servicio.py:1039`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1168`, `app/bot/servicio.py:1212`, `app/bot/servicio.py:1263`
-- `bot_evento` — la escriben 2: `app/bot/servicio.py:472`, `app/bot/vigia.py:775`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:659`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1066`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1045`, `app/bot/servicio.py:1053`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1182`, `app/bot/servicio.py:1226`, `app/bot/servicio.py:1277`
+- `bot_evento` — la escriben 2: `app/bot/servicio.py:485`, `app/bot/vigia.py:775`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:673`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1080`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:479`, `app/daily_agg.py:694`

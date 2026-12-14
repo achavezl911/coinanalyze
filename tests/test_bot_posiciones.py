@@ -18,7 +18,7 @@ from app.bot import servicio as sv
 
 RAIZ = Path(__file__).resolve().parents[1]
 CAMPOS = {"symbol", "lado", "cantidad", "entrada", "marca", "liquidacion", "stop", "objetivo", "apalancamiento",
-          "pnl_abierto", "actualizada"}
+          "pnl_abierto", "actualizada", "abierta"}
 T = 1796601600000  # 2026-12-07T00:00:00Z
 CON_TP_SL = _pos(100000, T, stopLoss="98000", takeProfit="104000", markPrice="101000", liqPrice="91000",
                  unrealisedPnl="4.2", positionIM="8.08", positionIdx=0, riskId=1, seq=77, positionValue="400")
@@ -67,6 +67,41 @@ def test_r1_c6_la_lista_vacia_presente_es_sin_posiciones():
 def test_sin_clave_y_sin_lectura():
     assert sv.posiciones_publicas([{"symbol": "X"}], "t", False) == {"leida": None, "lista": [], "motivo": "sin clave de Bybit"}
     assert sv.posiciones_publicas(None, None, True) == {"leida": None, "lista": []}
+
+
+# F2 PR 10 (e): «abierta» = la apertura de la VIDA que el bot asigna (su id <symbol>:<side>:<ms>); sin vida, null
+def test_e_abierta_es_la_apertura_de_su_vida_y_sin_vida_null():
+    lista = bb.posiciones({"retCode": 0, "result": {"list": [CON_TP_SL, CORTO]}})
+    pos = {f"BTCUSDT:Buy:{T + 1}": lista[0] | {"id": f"BTCUSDT:Buy:{T + 1}"}}
+    assert sv.aperturas(pos) == {"BTCUSDT:Buy": T + 1}
+    assert sv.aperturas({"ETHUSDT:Sell:x": lista[1], "BTCUSDT:Buy:5": lista[1]}) == {}  # id ilegible o de otra clave
+    a, b = sv.posiciones_publicas(lista, "2026-12-07T00:00:05Z", True, sv.aperturas(pos))["lista"]
+    assert (a["symbol"], a["abierta"]) == ("BTCUSDT", "2026-12-07T00:00:00Z")
+    assert (b["symbol"], b["abierta"]) == ("ETHUSDT", None)
+
+
+async def test_e_el_bot_publica_la_apertura_de_su_vida_y_null_en_suspenso(base, monkeypatch):  # noqa: F811
+    bot = sv.Bot(ENTORNO, _EnFila(base), _mundo([[CON_TP_SL]], [], {}))
+    await bot.tic_bybit()
+    await _espera(bot)
+    await bot.latido()
+    (vida,) = bot.pos
+    ms = int(vida.rsplit(":", 1)[1])
+    p = await _publicado(base)
+    print(vida, p["lista"][0]["abierta"])
+    assert p["lista"][0]["abierta"] == datetime.fromtimestamp(ms / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert p["lista"][0]["abierta"] == "2026-12-07T00:00:00Z"  # la de CON_TP_SL: su updatedTime, la primera vez que la ve
+
+    def rompe(*_):
+        raise RuntimeError("plantada")
+
+    otro = sv.Bot(ENTORNO, _EnFila(base), _mundo([[CON_TP_SL]], [], {}))
+    monkeypatch.setattr(otro.libro, "lee", rompe)  # el libro de vidas cae: la posicion queda en suspenso, sin vida
+    await otro.tic_bybit()
+    await _espera(otro)
+    await otro.latido()
+    p = await _publicado(base)
+    assert otro.pos == {} and [x["abierta"] for x in p["lista"]] == [None]
 
 
 async def _publicado(db) -> dict:

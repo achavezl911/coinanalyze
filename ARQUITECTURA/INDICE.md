@@ -67,6 +67,7 @@
 | `/api/orderflow/tpo` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-tpo.md) |
 | `/api/orderflow/vwap` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-vwap.md) |
 | `/api/passive-flow` | GET | 16 | 3 | 23 | [ficha](rutas/api-passive-flow.md) |
+| `/api/posicion` | GET | 5 | 3 | 9 | [ficha](rutas/api-posicion.md) |
 | `/api/positioning` | GET | 17 | 1 | 3 | [ficha](rutas/api-positioning.md) |
 | `/api/price-barriers` | GET | 15 | 5 | 8 | [ficha](rutas/api-price-barriers.md) |
 | `/api/profile` | GET | 14 | 5 | 32 | [ficha](rutas/api-profile.md) |
@@ -129,7 +130,7 @@
 
 | tabla | la leen | la escriben |
 |---|---|---|
-| `bot_estado` | 1 | 0 |
+| `bot_estado` | 2 | 0 |
 | `daily_session_agg` | 22 | 0 |
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
@@ -140,7 +141,7 @@
 | `entrada_reglamento` | 2 | 0 |
 | `entrada_resultado` | 2 | 2 |
 | `external_macro_observation` | 3 | 0 |
-| `funding_rate` | 6 | 0 |
+| `funding_rate` | 7 | 0 |
 | `futures_trades_agg` | 7 | 0 |
 | `futures_trades_realtime` | 17 | 0 |
 | `liquidations` | 5 | 0 |
@@ -150,7 +151,7 @@
 | `market_feed_health` | 11 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 40 | 0 |
+| `ohlcv` | 41 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 1 | 0 |

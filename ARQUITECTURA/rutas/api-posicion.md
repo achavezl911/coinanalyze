@@ -1,0 +1,144 @@
+# `GET /api/posicion`
+
+> CAPA DERIVADA · **generada** por `harness/bin/arquitectura` desde el AST. No editar a mano:
+> el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
+> en el generador, no en el fichero.
+
+Handler `posicion_abierta` · `app/api.py:4104` (cuerpo hasta la 4107) · decorador en la linea 4103.
+
+## Parametros de entrada
+
+| nombre | tipo | por defecto | obligatorio |
+|---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
+
+## Campos que publica
+
+5 campos derivados. La procedencia dice de donde sale cada uno.
+
+| campo | de donde sale |
+|---|---|
+| `edad_s` | literal en app/posicion.py:147 |
+| `estado` | literal en app/posicion.py:147 |
+| `leida` | literal en app/posicion.py:147 |
+| `motivo` | literal en app/posicion.py:147 |
+| `posiciones` | literal en app/posicion.py:147 |
+
+**Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
+
+- el valor devuelto es un BinOp, que no se analiza estaticamente
+
+Forma de la respuesta segun el AST: objeto.
+
+Tipo declarado en la firma: `dict[str, Any]`.
+
+## Tablas que toca
+
+LEE:
+
+- `bot_estado` — `sql/schema.sql:3648`, 3 columnas
+  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
+  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
+- `funding_rate` — `sql/schema.sql:247`, 7 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
+- `ohlcv` — `sql/schema.sql:156`, 13 columnas
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+
+## Funciones que la componen
+
+9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
+
+Llamadas directas del handler:
+
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
+- `app.posicion.posicion` — `app/posicion.py:121`
+
+<details><summary>Alcanzables de forma indirecta (7)</summary>
+
+- `app.posicion._fecha` — `app/posicion.py:47`
+- `app.posicion._iso` — `app/posicion.py:43`
+- `app.posicion._num` — `app/posicion.py:57`
+- `app.posicion.agregado` — `app/posicion.py:61`
+- `app.posicion.excursion` — `app/posicion.py:76`
+- `app.posicion.funding` — `app/posicion.py:97`
+- `app.posicion.liquidaciones` — `app/posicion.py:66`
+
+</details>
+
+<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
+
+Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
+
+- `app.state.pool.acquire`
+
+</details>
+
+## Fallos que puede devolver
+
+| codigo | detalle | donde | de quien |
+|---|---|---|---|
+| 422 | — | `app/api.py:2779` | una funcion de su cierre |
+
+## Superficie · quien la consume (medido)
+
+**LLAMADA** es una linea de codigo que la usa; **MENCION** es un comentario, un
+docstring o un `.md` que la nombra. No pesan igual: una ruta cuyo unico rastro es un
+comentario no tiene consumidor, tiene quien habla de ella.
+
+| donde | llamadas | menciones |
+|---|---|---|
+| **tests** | `tests/test_posicion.py:23` | `tests/test_posicion.py:1` |
+
+**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
+
+## Ventana · con que clave la declara (derivado)
+
+Familia **candidata** de K43: **1** — solo pide symbol (o nada): estado ambiente.
+
+K43 · (1) ventana de construccion de la foto · (2) coverage de su propia serie ·
+(3) su propio `as_of` bajo demanda · (4) exenta con cita.
+
+**Es una candidata derivada de la firma, no la declaracion.** La decide una persona
+en el fichero de la capa declarada y puede corregirla con cita.
+
+Claves temporales entre los campos que publica:
+
+- `edad_s`
+
+## Capa DECLARADA
+
+**PENDIENTE de declaracion.** No existe `declarada/api-posicion.md`.
+
+Que pregunta del trader contesta, a que familia de ventana pertenece y que
+promete NO se derivan del codigo: se escriben a mano. Mientras no esten, esta
+ruta esta descrita pero **no declarada**, y K88 la cuenta.
+
+## Radio de impacto
+
+El radio por tabla va con **dos numeros**: `k=0` es lo que la funcion escribe ella
+misma (**exacto**) y `k<=2` sube por los llamadores (**cota superior declarada**;
+lo que este mas arriba no se afirma).
+
+Las funciones de esta ruta, y a cuantas rutas MAS llega cada una. Un numero alto
+significa que ese arreglo de dos lineas no es de dos lineas:
+
+| funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
+|---|---|---|---|---|---|
+| `app.api.rechaza_parametros_desconocidos` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.api.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.posicion._fecha` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion._num` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion.agregado` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion.excursion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion.funding` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion.liquidaciones` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.posicion.posicion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+
+**El inverso completo -si toco X, que rutas cambian- esta en**
+[`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
