@@ -49,7 +49,7 @@ from typing import Any
 import asyncpg
 from websockets.asyncio.client import connect
 
-from app.config import _PROJECT_ROOT, get_settings
+from app.config import _PROJECT_ROOT, ORDERFLOW_HORA_MARGEN_S, get_settings
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -97,7 +97,9 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # OF-1b (campana 149) · las celdas sumadas por hora (orderflow_celda_hora) y su marca (orderflow_hora_hecha).
 VENUES_CELDA = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap",
                 "coinbase_spot", "bitget_usdt", "deribit_perp")  # los nueve del CHECK de orderflow_celda
-HORA_MARGEN = timedelta(minutes=10)  # P3: la ultima escritura de un minuto llega <= 234 s despues de su inicio
+# 10 min (app/config.py, para que Settings le ate ORDERFLOW_VUELTA_MARGEN_S). P3: la ultima escritura de un minuto
+# llega <= 234 s despues de su inicio.
+HORA_MARGEN = timedelta(seconds=ORDERFLOW_HORA_MARGEN_S)
 # (activo, hora) por vuelta horaria. P1 (muestra 143): 0.307 s el p99 de una hora de BTC y 0.495 s el max; 720
 # (10 dias de los 3 activos) son <= 360 s de los 3540 de la vuelta. El relleno de 23 dias (1656) entra en 3 vueltas.
 HORAS_POR_VUELTA = 720
