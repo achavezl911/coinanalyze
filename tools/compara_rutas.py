@@ -11,14 +11,23 @@ reserializa (claves ordenadas, flotantes a 10 cifras, texto por lineas) y lista 
 EL DATO MANDA. Sin --reloj, el reloj es el minuto siguiente a la ultima fila de la base; cada ruta con ventana
 (desde/hasta) pide la ultima hora CERRADA con filas de la tabla de la que lee (VENTANA_TABLA); los dos se
 imprimen. Una URL que responde lo mismo que con la base VACIA (el esquema de A, mismo reloj, creada y borrada
-aqui) compara vacio contra vacio: sale como SIN DATO, y si no esta en SIN_DATO con su motivo, rc 1.
+aqui) compara vacio contra vacio: sale como SIN DATO. SIN_DATO declara, con su motivo, SOLO las que no leen tablas
+de dato; cualquier otra que salga sin dato es SIN JUICIO: la red no la ha comparado y no da verde (rc 3).
+
+DATO SINTETICO (tools/dato_sintetico.py). Las tablas que la muestra de mercado no trae (senales, sesiones diarias,
+veredictos, baselines, macro externo, registro de entradas) y las velas de 4 h cerradas que falten se plantan en la
+base de la corrida, con el reloj ya plantado y antes de servir: las mismas filas para A y para B, deterministas, con
+MARCA donde la tabla tiene un texto libre. Una tabla que ya tiene filas no se toca. --sin-sintetico TABLA no planta
+esa tabla (y su grupo): para ver que la red lo dice.
 
 INESTABLE, POR CAMPO. Orden A, B..., A: un campo que cambia entre las dos corridas de A (un reloj no plantado,
 una edad, un id) se enmascara con su ruta de campo en esa URL, y el resto de la URL se compara. Lo que no se
 puede enmascarar (el estado, la forma, un cuerpo binario) es NO ESTABLE: rc 1. Ninguna URL sale del veredicto
 salvo las EXCLUIDAS, con su motivo.
 
-rc 0: ninguna diferencia; rc 1: alguna, o un SIN DATO sin declarar, o un NO ESTABLE; rc 2: no se pudo comparar.
+rc 0: todas comparadas con dato (salvo SIN_DATO) y ninguna diferencia; rc 1: alguna diferencia o un NO ESTABLE;
+rc 3: sin diferencias pero SIN JUICIO en alguna ruta que lee la base y comparo vacio contra vacio (nunca 0);
+rc 2: no se pudo comparar.
 
 EL RELOJ (sin tocar app/): en el proceso de cada arbol, `time.time` y el `datetime` de cada modulo de
 app/ devuelven el instante plantado; en la base, `now()` y `clock_timestamp()` de un esquema propio
@@ -49,6 +58,7 @@ from typing import Any
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tools"))
+import dato_sintetico  # noqa: E402
 from contrato_rutas import FICHERO as CONTRATO  # noqa: E402
 
 RELOJ = "2026-12-10T12:00:00+00:00"  # solo si la base no tiene ninguna fila de la que sacarlo
@@ -86,21 +96,20 @@ VENTANA_TABLA = {
     "/api/libro/honda": ("libro_honda", ACTIVO),
     "/api/libro/cobertura": ("libro_cobertura", ACTIVO),
 }
-# Parametros OPCIONALES que una ruta necesita para dar dato en una hora: libro/fotos pasa de su tope de 2000 fotos con
-# una por segundo y venue (422).
-MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60"}}
-# Las que responden lo mismo con la base vacia que con la muestra de mercado (7 dias de 140), por que. Medido con
-# la muestra: cualquier otra que compare vacio contra vacio es rc 1.
+# Parametros OPCIONALES que una ruta necesita para dar dato: libro/fotos pasa de su tope de 2000 fotos con una por
+# segundo y venue (422); carry/matriz filtra con current_date, que es la fecha de la MAQUINA y no el reloj plantado (una
+# palabra de SQL, no una funcion que el esquema del reloj pueda tapar): 90 dias, su tope, para que una muestra de unas
+# semanas siga cayendo dentro.
+MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60"}, "/api/carry/matriz": {"dias": "90"}}
+# Las UNICAS que pueden responder lo mismo con la base vacia: no leen ninguna tabla de dato. Cualquier otra que compare
+# vacio contra vacio es SIN JUICIO (rc 3).
 SIN_DATO = {
-    "no lee la base: paginas, configuracion y el relevo vivo del libro": (
-        "/", "/mesa", "/panel", "/flujo", "/libro", "/espacio", "/api/ai/profiles", "/api/symbols",
-        "/api/orderflow/referencia", "/api/libro/referencia", "/api/libro/ultimo"),
-    "lee tablas que la muestra no trae (signal_*, bot, entradas, daily_session_agg, daily_verdict_snapshot,"
-    " metric_baseline)": (
-        "/api/entradas", "/api/scalp/signals", "/api/signals/execution", "/api/signals/ledger",
-        "/api/signals/outcomes", "/api/signals/replay", "/api/signals/visibility", "/api/verdicts", "/api/daily",
-        "/api/macro-context", "/api/external-macro", "/api/swing-score", "/api/baselines", "/api/carry/matriz"),
-    "pide mas historia de velas que los 7 dias de la muestra": ("/api/level/breakout",),
+    "pagina HTML servida de static/: no lee la base": ("/", "/mesa", "/panel", "/flujo", "/libro", "/espacio"),
+    "perfiles de app/ai_profiles: configuracion del codigo": ("/api/ai/profiles",),
+    "catalogo de simbolos de app/config.py: configuracion del codigo": ("/api/symbols",),
+    "referencia fija del codigo (escala y rejilla): no lee la base": ("/api/orderflow/referencia",
+                                                                       "/api/libro/referencia"),
+    "el libro vivo que la API oyo del relevo, en memoria del proceso: no lee tablas de dato": ("/api/libro/ultimo",),
 }
 # Dependen del fichero en disco del arbol (mtime) o del instante de la peticion, no del codigo.
 CABECERAS_FUERA = {"date", "etag", "last-modified", "content-length"}
@@ -335,6 +344,23 @@ class reloj_plantado:  # noqa: N801 - se usa como `with reloj_plantado(dsn, relo
         asyncio.run(_reloj_base(self.dsn, None))
 
 
+# ----------------------------------------------------------------- el dato sintetico (solo en la base de la corrida)
+
+def sintetico(dsn: str, reloj: str, fuera: set[str]) -> list[str]:
+    """Planta (tools/dato_sintetico.py) con el reloj de la base ya plantado: lo que un disparador fija con
+    clock_timestamp() sale del reloj de la corrida."""
+    import asyncpg
+
+    async def planta() -> list[str]:
+        c = await asyncpg.connect(dsn)
+        try:
+            return await dato_sintetico.planta(c, datetime.fromisoformat(reloj), fuera)
+        finally:
+            await c.close()
+
+    return asyncio.run(planta())
+
+
 # ----------------------------------------------------------------- la base vacia (la referencia de «sin dato»)
 
 async def _vacia(dsn: str, arbol: Path, crea: bool) -> str:
@@ -450,12 +476,15 @@ def _imprime(titulo: str, difs: dict[str, list[tuple[str, str]]]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog=__doc__.split("\n\n", 1)[1],
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("arboles", nargs="*", type=Path)
     p.add_argument("--dsn", default=os.environ.get("TEST_DATABASE_URL"))
     p.add_argument("--reloj", help="por defecto, el minuto siguiente a la ultima fila de la base")
     p.add_argument("--urls", type=Path, help="JSON con una lista de URL de mas (p. ej. las de K31)")
     p.add_argument("--solo", help="expresion regular: solo las URL que casan (para mirar unas rutas)")
+    p.add_argument("--sin-sintetico", action="append", default=[], metavar="TABLA", choices=dato_sintetico.GRUPOS,
+                   help="no plantar el dato sintetico de TABLA (y de su grupo); se puede repetir")
     p.add_argument("--sirve", type=Path, help=argparse.SUPPRESS)
     p.add_argument("--salida", type=Path, help=argparse.SUPPRESS)
     a = p.parse_args(argv)
@@ -475,6 +504,7 @@ def main(argv: list[str] | None = None) -> int:
     arbol_a, arboles_b = a.arboles[0], a.arboles[1:]
     with base_vacia(a.dsn, arbol_a.resolve()) as dsn_vacia, reloj_plantado(a.dsn, reloj), \
             reloj_plantado(dsn_vacia, reloj):
+        lineas_sintetico = sintetico(a.dsn, reloj, set(a.sin_sintetico))
         ra = corre(arbol_a, a.dsn, reloj, urls)
         rbs = [corre(b, a.dsn, reloj, urls) for b in arboles_b]
         ra2 = corre(arbol_a, a.dsn, reloj, urls)
@@ -483,16 +513,18 @@ def main(argv: list[str] | None = None) -> int:
     con_vacia = enmascara(diferencias(ra, rv), campos)
     sin_dato = {u: ("igual que con la base vacia" if u not in con_vacia else f"estado {ra[u]['estado']}")
                 for u in urls if u not in con_vacia or ra[u]["estado"] >= 400}
-    sin_declarar = [u for u in sin_dato if sin_dato_declarada(u) is None]
+    sin_juicio = [u for u in sin_dato if sin_dato_declarada(u) is None]
     if a.solo:
         print(f"SOLO {a.solo}")
     for linea in lineas_ventana:
         print(linea)
+    for linea in lineas_sintetico:
+        print(f"SINTETICO {linea}")
     for clave, motivo in sorted(excluidas.items()):
         print(f"EXCLUIDA {clave}: {motivo}")
     for url, como in sin_dato.items():
         motivo = sin_dato_declarada(url)
-        print(f"SIN DATO {url}: {como}; " + (f"declarada: {motivo}" if motivo else "NO DECLARADA en SIN_DATO"))
+        print(f"SIN DATO {url}: {como}; " + (f"declarada: {motivo}" if motivo else "SIN JUICIO: lee la base"))
     for url, cs in sorted(campos.items()):
         print(f"ENMASCARADO {url}: {', '.join(sorted(cs))}")
     _imprime("NO ESTABLE (cambia entre dos corridas de A y no es una hoja: rc 1)", no_estables)
@@ -503,12 +535,17 @@ def main(argv: list[str] | None = None) -> int:
         _imprime(f"DIFERENCIA [{b}]" if len(arboles_b) > 1 else "DIFERENCIA", difs)
         print(f"ARBOL {b}: {len(difs)} URL con diferencias")
     estados = Counter(v["estado"] for v in ra.values())
+    rc = 1 if n_difs or no_estables else 3 if sin_juicio else 0
+    print({1: f"RC 1: {n_difs} URL con diferencias, {len(no_estables)} no estables",
+           3: f"RC 3: sin juicio en {len(sin_juicio)} rutas: {', '.join(sin_juicio)}",
+           0: "RC 0: todas comparadas con dato (salvo SIN_DATO) y sin diferencias"}[rc]
+          + (f"; y sin juicio en {len(sin_juicio)} rutas: {', '.join(sin_juicio)}" if rc == 1 and sin_juicio else ""))
     print(f"{len(urls)} URL pedidas, {len(urls)} comparadas, {len(urls) - len(sin_dato)} con dato,"
-          f" {len(sin_dato)} sin dato ({len(sin_declarar)} sin declarar), {len(no_estables)} no estables,"
+          f" {len(sin_dato)} sin dato ({len(sin_juicio)} sin juicio), {len(no_estables)} no estables,"
           f" {sum(map(len, campos.values()))} campos enmascarados en {len(campos)} URL, {len(excluidas)} rutas"
           f" excluidas, {n_difs} con diferencias; estados de A {dict(sorted(estados.items()))};"
           f" {time.monotonic() - t0:.0f} s")
-    return 1 if n_difs or sin_declarar or no_estables else 0
+    return rc
 
 
 if __name__ == "__main__":

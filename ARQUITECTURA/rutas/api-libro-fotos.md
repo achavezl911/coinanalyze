@@ -78,8 +78,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K114-control.bash:125` | `harness/checks/K110-el-libro.sh:18`, `harness/checks/K111-banco.py:14`, `harness/checks/K111-banco.py:30`, `harness/checks/K111-banco.py:208` _(+3)_ |
-| **herramientas** | `tools/compara_rutas.py:84`, `tools/compara_rutas.py:91` | — |
-| **tests** | `tests/test_compara_rutas.py:320`, `tests/test_libro.py:667` | — |
+| **herramientas** | `tools/compara_rutas.py:94`, `tools/compara_rutas.py:103` | — |
+| **tests** | `tests/test_compara_rutas.py:468`, `tests/test_libro.py:667` | — |
 
 **No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

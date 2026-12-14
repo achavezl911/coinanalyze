@@ -71,7 +71,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K109-banco.py:85`, `harness/checks/K112-banco.py:155` | — |
-| **herramientas** | `tools/compara_rutas.py:75` | — |
+| **herramientas** | `tools/compara_rutas.py:85` | — |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

@@ -51,7 +51,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K123-banco.py:33`, `harness/checks/K123-banco.py:89`, `harness/checks/K123-control.bash:119`, `harness/checks/K123-control.bash:128` _(+5)_ | `harness/checks/K123-banco.py:2`, `harness/checks/K123-banco.py:7`, `harness/checks/K123-banco.py:8`, `harness/checks/K123-banco.py:14` _(+8)_ |
-| **herramientas** | `tools/compara_rutas.py:96` | — |
+| **herramientas** | `tools/compara_rutas.py:107` | — |
 | **tests** | `tests/js/espacio.test.js:2`, `tests/test_espacio_cabeceras.py:62`, `tests/test_espacio_cabeceras.py:71`, `tests/test_espacio_cabeceras.py:73` | `tests/test_espacio_cabeceras.py:3` |
 
 **No la llama el panel**, pero si 14 linea(s) de codigo fuera de el.

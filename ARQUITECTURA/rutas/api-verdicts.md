@@ -97,8 +97,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:161` | — |
-| **herramientas** | `tools/compara_rutas.py:101` | — |
+| **herramientas** | — | `tools/dato_sintetico.py:17` |
 | **panel** | `static/js/07-decision-y-ciclos.js:418` | — |
+| **tests** | `tests/test_compara_rutas.py:48`, `tests/test_compara_rutas.py:112` | — |
 
 **La llama el panel: es superficie de producto.**
 
