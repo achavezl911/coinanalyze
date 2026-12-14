@@ -122,11 +122,14 @@ def test_decidir(arbol, pedir, omite):
 
 def test_la_api_que_tarda_de_verdad(monkeypatch):
     """Sin doble: un servidor local que no contesta a tiempo. El guion corta y corre todo. El servidor no contesta
-    hasta que el guion ha decidido (o la red de 30 s): si el guion esperara la respuesta, decidiria despues de ella."""
-    suelta, contesto = threading.Event(), threading.Event()
+    hasta que el guion ha decidido (o la red de 30 s): si el guion esperara la respuesta, decidiria despues de ella.
+    Una sola peticion, con una sola llamada a urlopen: un reintento o un segundo camino de red caen."""
+    suelta, contesto, llega, peticiones = threading.Event(), threading.Event(), threading.Event(), []
 
     class Lento(http.server.BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802
+            peticiones.append(self.path)
+            llega.set()
             suelta.wait(30)
             contesto.set()
             self.send_response(200)
@@ -135,7 +138,7 @@ def test_la_api_que_tarda_de_verdad(monkeypatch):
         def log_message(self, *a):
             pass
 
-    srv = http.server.HTTPServer(("127.0.0.1", 0), Lento)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lento)  # un hilo por peticion: llegan todas
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         monkeypatch.setattr(cap, "TIEMPO", 0.3)
@@ -150,7 +153,8 @@ def test_la_api_que_tarda_de_verdad(monkeypatch):
         omitir, motivo, _ = cap.decidir(REPO, ARBOL, pedir)
         assert omitir is False and "consulta fallida" in motivo
         assert not contesto.is_set(), "el guion espero la respuesta en vez de cortar a los TIEMPO s"
-        assert plazos and set(plazos) == {0.3}, f"urlopen no corta a los TIEMPO s: {plazos}"
+        assert plazos == [0.3], f"urlopen no corta UNA vez a los TIEMPO s: {plazos}"
+        assert llega.wait(30) and len(peticiones) == 1, f"el guion no pide UNA vez: {peticiones}"
     finally:
         suelta.set()
         srv.shutdown()
