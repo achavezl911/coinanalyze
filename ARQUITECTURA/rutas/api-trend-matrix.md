@@ -38,7 +38,7 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
-- `data_gap` — `sql/schema.sql:1496`, 22 columnas
+- `data_gap` — `sql/schema.sql:1501`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
   - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
@@ -51,8 +51,10 @@ LEE:
   - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
+  - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
+  - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:762`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`

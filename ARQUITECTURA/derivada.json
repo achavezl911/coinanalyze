@@ -36,32 +36,33 @@
     }
   },
   "catalogo_lineas": {
-    "bot_crudo": "`sql/schema.sql:3727`, 4 columnas",
-    "bot_estado": "`sql/schema.sql:3679`, 3 columnas",
-    "bot_evaluacion": "`sql/schema.sql:3635`, 9 columnas",
-    "bot_evento": "`sql/schema.sql:3601`, 8 columnas",
-    "bot_llamada": "`sql/schema.sql:3648`, 11 columnas",
-    "bot_operacion": "`sql/schema.sql:3663`, 12 columnas",
-    "bot_sombra": "`sql/schema.sql:3766`, 15 columnas",
-    "bot_sombra_candidata": "`sql/schema.sql:3756`, 6 columnas",
+    "bot_crudo": "`sql/schema.sql:3754`, 4 columnas",
+    "bot_estado": "`sql/schema.sql:3706`, 3 columnas",
+    "bot_evaluacion": "`sql/schema.sql:3662`, 9 columnas",
+    "bot_evento": "`sql/schema.sql:3628`, 8 columnas",
+    "bot_llamada": "`sql/schema.sql:3675`, 11 columnas",
+    "bot_operacion": "`sql/schema.sql:3690`, 12 columnas",
+    "bot_sombra": "`sql/schema.sql:3793`, 15 columnas",
+    "bot_sombra_candidata": "`sql/schema.sql:3783`, 6 columnas",
     "daily_session_agg": "`sql/schema.sql:1123`, 14 columnas",
     "daily_verdict": "`sql/schema.sql:1164`, 17 columnas",
-    "daily_verdict_outcome": "`sql/schema.sql:2391`, 10 columnas",
+    "daily_verdict_outcome": "`sql/schema.sql:2393`, 10 columnas",
     "daily_verdict_snapshot": "`sql/schema.sql:1190`, 26 columnas",
     "data_gap": "`sql/schema.sql:1501`, 22 columnas",
-    "derivados_vivo": "`sql/schema.sql:3312`, 10 columnas",
-    "entrada_latido": "`sql/schema.sql:2785`, 8 columnas",
-    "entrada_registro": "`sql/schema.sql:2748`, 26 columnas",
-    "entrada_reglamento": "`sql/schema.sql:2738`, 6 columnas",
-    "entrada_resultado": "`sql/schema.sql:2917`, 12 columnas",
+    "derivados_vivo": "`sql/schema.sql:3314`, 10 columnas",
+    "entrada_latido": "`sql/schema.sql:2787`, 8 columnas",
+    "entrada_registro": "`sql/schema.sql:2750`, 26 columnas",
+    "entrada_reglamento": "`sql/schema.sql:2740`, 6 columnas",
+    "entrada_resultado": "`sql/schema.sql:2919`, 12 columnas",
     "external_api_rate_event": "`sql/schema.sql:1398`, 3 columnas",
     "external_macro_observation": "`sql/schema.sql:1320`, 5 columnas",
     "funding_rate": "`sql/schema.sql:247`, 7 columnas",
     "futures_trades_agg": "`sql/schema.sql:374`, 9 columnas",
     "futures_trades_realtime": "`sql/schema.sql:357`, 10 columnas",
-    "libro_cobertura": "`sql/schema.sql:3512`, 9 columnas",
-    "libro_foto": "`sql/schema.sql:3493`, 13 columnas",
-    "libro_honda": "`sql/schema.sql:3542`, 17 columnas",
+    "libro_cobertura": "`sql/schema.sql:3539`, 9 columnas",
+    "libro_foto": "`sql/schema.sql:3497`, 13 columnas",
+    "libro_honda": "`sql/schema.sql:3569`, 17 columnas",
+    "libro_minuto": "`sql/schema.sql:3518`, 14 columnas",
     "liquidations": "`sql/schema.sql:275`, 5 columnas",
     "liquidations_realtime": "`sql/schema.sql:440`, 9 columnas",
     "long_short_ratio": "`sql/schema.sql:288`, 6 columnas",
@@ -73,38 +74,38 @@
     "metrics_snapshot": "`sql/schema.sql:1036`, 35 columnas",
     "ohlcv": "`sql/schema.sql:156`, 13 columnas",
     "oi_bybit": "`sql/schema.sql:198`, 7 columnas",
-    "opciones_oi": "`sql/schema.sql:3150`, 14 columnas",
-    "opciones_oi_foto": "`sql/schema.sql:3171`, 7 columnas",
+    "opciones_oi": "`sql/schema.sql:3152`, 14 columnas",
+    "opciones_oi_foto": "`sql/schema.sql:3173`, 7 columnas",
     "open_interest": "`sql/schema.sql:184`, 7 columnas",
     "open_interest_daily": "`sql/schema.sql:229`, 10 columnas",
     "orderbook_depth": "`sql/schema.sql:430`, 6 columnas",
     "orderbook_snapshot": "`sql/schema.sql:388`, 18 columnas",
-    "orderflow_celda": "`sql/schema.sql:3006`, 10 columnas",
-    "orderflow_celda_hora": "`sql/schema.sql:3078`, 10 columnas",
-    "orderflow_cinta": "`sql/schema.sql:3022`, 8 columnas",
-    "orderflow_cobertura": "`sql/schema.sql:3058`, 10 columnas",
-    "orderflow_grande": "`sql/schema.sql:3041`, 9 columnas",
-    "orderflow_hora_hecha": "`sql/schema.sql:3094`, 6 columnas",
-    "orderflow_minuto": "`sql/schema.sql:3114`, 14 columnas",
-    "orderflow_minuto_hecha": "`sql/schema.sql:3134`, 4 columnas",
-    "orderflow_orden": "`sql/schema.sql:3190`, 11 columnas",
-    "orderflow_orden_hecha": "`sql/schema.sql:3206`, 5 columnas",
-    "orderflow_paso": "`sql/schema.sql:2999`, 2 columnas",
-    "orderflow_tamano": "`sql/schema.sql:3241`, 7 columnas",
-    "orderflow_tamano_hecha": "`sql/schema.sql:3253`, 5 columnas",
-    "orderflow_umbral": "`sql/schema.sql:3268`, 11 columnas",
+    "orderflow_celda": "`sql/schema.sql:3008`, 10 columnas",
+    "orderflow_celda_hora": "`sql/schema.sql:3080`, 10 columnas",
+    "orderflow_cinta": "`sql/schema.sql:3024`, 8 columnas",
+    "orderflow_cobertura": "`sql/schema.sql:3060`, 10 columnas",
+    "orderflow_grande": "`sql/schema.sql:3043`, 9 columnas",
+    "orderflow_hora_hecha": "`sql/schema.sql:3096`, 6 columnas",
+    "orderflow_minuto": "`sql/schema.sql:3116`, 14 columnas",
+    "orderflow_minuto_hecha": "`sql/schema.sql:3136`, 4 columnas",
+    "orderflow_orden": "`sql/schema.sql:3192`, 11 columnas",
+    "orderflow_orden_hecha": "`sql/schema.sql:3208`, 5 columnas",
+    "orderflow_paso": "`sql/schema.sql:3001`, 2 columnas",
+    "orderflow_tamano": "`sql/schema.sql:3243`, 7 columnas",
+    "orderflow_tamano_hecha": "`sql/schema.sql:3255`, 5 columnas",
+    "orderflow_umbral": "`sql/schema.sql:3270`, 11 columnas",
     "pipeline_heartbeat": "`sql/schema.sql:1370`, 5 columnas",
     "predicted_funding_rate": "`sql/schema.sql:261`, 7 columnas",
-    "ratio_posiciones_grandes": "`sql/schema.sql:3223`, 7 columnas",
+    "ratio_posiciones_grandes": "`sql/schema.sql:3225`, 7 columnas",
     "scalp_signal_snapshot": "`sql/schema.sql:487`, 16 columnas",
-    "schema_migration": "`sql/schema.sql:1742`, 2 columnas",
+    "schema_migration": "`sql/schema.sql:1744`, 2 columnas",
     "service_ownership": "`sql/schema.sql:1382`, 5 columnas",
     "signal_execution_snapshot": "`sql/schema.sql:892`, 21 columnas",
     "signal_observation": "`sql/schema.sql:521`, 34 columnas",
     "signal_outcome": "`sql/schema.sql:668`, 27 columnas",
-    "signal_outcome_final_visibility": "`sql/schema.sql:2566`, 8 columnas",
+    "signal_outcome_final_visibility": "`sql/schema.sql:2568`, 8 columnas",
     "signal_replay_frame": "`sql/schema.sql:852`, 7 columnas",
-    "signal_research_bundle_visibility": "`sql/schema.sql:2499`, 9 columnas",
+    "signal_research_bundle_visibility": "`sql/schema.sql:2501`, 9 columnas",
     "signal_walk_forward_manifest": "`sql/schema.sql:990`, 12 columnas",
     "spot_trades_agg": "`sql/schema.sql:299`, 13 columnas",
     "spot_trades_realtime": "`sql/schema.sql:329`, 10 columnas",
@@ -291,6 +292,13 @@
       "por_alter": []
     },
     "libro_honda": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": true,
+      "por_alter": []
+    },
+    "libro_minuto": {
       "columnas_de_cobertura": [],
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
@@ -1023,8 +1031,8 @@
     },
     "app.api.espacio": {
       "fichero": "app/api.py",
-      "linea": 4487,
-      "sitio": "`app/api.py:4487`"
+      "linea": 4504,
+      "sitio": "`app/api.py:4504`"
     },
     "app.api.external_macro_endpoint": {
       "fichero": "app/api.py",
@@ -1038,8 +1046,13 @@
     },
     "app.api.flujo": {
       "fichero": "app/api.py",
-      "linea": 4480,
-      "sitio": "`app/api.py:4480`"
+      "linea": 4497,
+      "sitio": "`app/api.py:4497`"
+    },
+    "app.api.flujo_neto_ruta": {
+      "fichero": "app/api.py",
+      "linea": 4473,
+      "sitio": "`app/api.py:4473`"
     },
     "app.api.funding_context_endpoint": {
       "fichero": "app/api.py",
@@ -1048,8 +1061,8 @@
     },
     "app.api.health": {
       "fichero": "app/api.py",
-      "linea": 4282,
-      "sitio": "`app/api.py:4282`"
+      "linea": 4291,
+      "sitio": "`app/api.py:4291`"
     },
     "app.api.historical_interval_value": {
       "fichero": "app/api.py",
@@ -1063,8 +1076,8 @@
     },
     "app.api.index": {
       "fichero": "app/api.py",
-      "linea": 4503,
-      "sitio": "`app/api.py:4503`"
+      "linea": 4520,
+      "sitio": "`app/api.py:4520`"
     },
     "app.api.latest_snapshot": {
       "fichero": "app/api.py",
@@ -1073,8 +1086,8 @@
     },
     "app.api.latido_vigia": {
       "fichero": "app/api.py",
-      "linea": 4267,
-      "sitio": "`app/api.py:4267`"
+      "linea": 4276,
+      "sitio": "`app/api.py:4276`"
     },
     "app.api.level_breakout_endpoint": {
       "fichero": "app/api.py",
@@ -1083,38 +1096,38 @@
     },
     "app.api.libro": {
       "fichero": "app/api.py",
-      "linea": 4495,
-      "sitio": "`app/api.py:4495`"
+      "linea": 4512,
+      "sitio": "`app/api.py:4512`"
     },
     "app.api.libro_cobertura": {
       "fichero": "app/api.py",
-      "linea": 4208,
-      "sitio": "`app/api.py:4208`"
+      "linea": 4217,
+      "sitio": "`app/api.py:4217`"
     },
     "app.api.libro_fotos": {
       "fichero": "app/api.py",
-      "linea": 4156,
-      "sitio": "`app/api.py:4156`"
+      "linea": 4165,
+      "sitio": "`app/api.py:4165`"
     },
     "app.api.libro_honda": {
       "fichero": "app/api.py",
-      "linea": 4190,
-      "sitio": "`app/api.py:4190`"
+      "linea": 4199,
+      "sitio": "`app/api.py:4199`"
     },
     "app.api.libro_mapa": {
       "fichero": "app/api.py",
-      "linea": 4172,
-      "sitio": "`app/api.py:4172`"
+      "linea": 4181,
+      "sitio": "`app/api.py:4181`"
     },
     "app.api.libro_referencia": {
       "fichero": "app/api.py",
-      "linea": 4151,
-      "sitio": "`app/api.py:4151`"
+      "linea": 4160,
+      "sitio": "`app/api.py:4160`"
     },
     "app.api.libro_ultimo": {
       "fichero": "app/api.py",
-      "linea": 4241,
-      "sitio": "`app/api.py:4241`"
+      "linea": 4250,
+      "sitio": "`app/api.py:4250`"
     },
     "app.api.liquidation_levels": {
       "fichero": "app/api.py",
@@ -1158,18 +1171,18 @@
     },
     "app.api.mesa": {
       "fichero": "app/api.py",
-      "linea": 4464,
-      "sitio": "`app/api.py:4464`"
+      "linea": 4481,
+      "sitio": "`app/api.py:4481`"
     },
     "app.api.mesa_decide": {
       "fichero": "app/api.py",
-      "linea": 4408,
-      "sitio": "`app/api.py:4408`"
+      "linea": 4417,
+      "sitio": "`app/api.py:4417`"
     },
     "app.api.mesa_entradas": {
       "fichero": "app/api.py",
-      "linea": 4447,
-      "sitio": "`app/api.py:4447`"
+      "linea": 4456,
+      "sitio": "`app/api.py:4456`"
     },
     "app.api.metric_baselines": {
       "fichero": "app/api.py",
@@ -1223,18 +1236,18 @@
     },
     "app.api.orderflow_grandes_capa": {
       "fichero": "app/api.py",
-      "linea": 4129,
-      "sitio": "`app/api.py:4129`"
+      "linea": 4138,
+      "sitio": "`app/api.py:4138`"
     },
     "app.api.orderflow_grandes_spot": {
       "fichero": "app/api.py",
-      "linea": 4122,
-      "sitio": "`app/api.py:4122`"
+      "linea": 4131,
+      "sitio": "`app/api.py:4131`"
     },
     "app.api.orderflow_grandes_zona": {
       "fichero": "app/api.py",
-      "linea": 4103,
-      "sitio": "`app/api.py:4103`"
+      "linea": 4112,
+      "sitio": "`app/api.py:4112`"
     },
     "app.api.orderflow_indicadores": {
       "fichero": "app/api.py",
@@ -1263,8 +1276,8 @@
     },
     "app.api.orderflow_tamanos": {
       "fichero": "app/api.py",
-      "linea": 4117,
-      "sitio": "`app/api.py:4117`"
+      "linea": 4126,
+      "sitio": "`app/api.py:4126`"
     },
     "app.api.orderflow_tpo": {
       "fichero": "app/api.py",
@@ -1278,13 +1291,18 @@
     },
     "app.api.panel": {
       "fichero": "app/api.py",
-      "linea": 4474,
-      "sitio": "`app/api.py:4474`"
+      "linea": 4491,
+      "sitio": "`app/api.py:4491`"
     },
     "app.api.passive_flow_endpoint": {
       "fichero": "app/api.py",
       "linea": 2360,
       "sitio": "`app/api.py:2360`"
+    },
+    "app.api.posicion_abierta": {
+      "fichero": "app/api.py",
+      "linea": 4105,
+      "sitio": "`app/api.py:4105`"
     },
     "app.api.positioning": {
       "fichero": "app/api.py",
@@ -1433,13 +1451,13 @@
     },
     "app.api.stream": {
       "fichero": "app/api.py",
-      "linea": 4399,
-      "sitio": "`app/api.py:4399`"
+      "linea": 4408,
+      "sitio": "`app/api.py:4408`"
     },
     "app.api.stream_generator": {
       "fichero": "app/api.py",
-      "linea": 4351,
-      "sitio": "`app/api.py:4351`"
+      "linea": 4360,
+      "sitio": "`app/api.py:4360`"
     },
     "app.api.structure": {
       "fichero": "app/api.py",
@@ -1598,8 +1616,8 @@
     },
     "app.config.get_settings": {
       "fichero": "app/config.py",
-      "linea": 324,
-      "sitio": "`app/config.py:324`"
+      "linea": 342,
+      "sitio": "`app/config.py:342`"
     },
     "app.data_gaps._aware_utc": {
       "fichero": "app/data_gaps.py",
@@ -2258,8 +2276,8 @@
     },
     "app.orderflow.nivel_de": {
       "fichero": "app/orderflow.py",
-      "linea": 545,
-      "sitio": "`app/orderflow.py:545`"
+      "linea": 547,
+      "sitio": "`app/orderflow.py:547`"
     },
     "app.orderflow_lectura._barrido_liquidaciones": {
       "fichero": "app/orderflow_lectura.py",
@@ -2280,6 +2298,46 @@
       "fichero": "app/orderflow_lectura.py",
       "linea": 53,
       "sitio": "`app/orderflow_lectura.py:53`"
+    },
+    "app.posicion._fecha": {
+      "fichero": "app/posicion.py",
+      "linea": 47,
+      "sitio": "`app/posicion.py:47`"
+    },
+    "app.posicion._iso": {
+      "fichero": "app/posicion.py",
+      "linea": 43,
+      "sitio": "`app/posicion.py:43`"
+    },
+    "app.posicion._num": {
+      "fichero": "app/posicion.py",
+      "linea": 57,
+      "sitio": "`app/posicion.py:57`"
+    },
+    "app.posicion.agregado": {
+      "fichero": "app/posicion.py",
+      "linea": 61,
+      "sitio": "`app/posicion.py:61`"
+    },
+    "app.posicion.excursion": {
+      "fichero": "app/posicion.py",
+      "linea": 76,
+      "sitio": "`app/posicion.py:76`"
+    },
+    "app.posicion.funding": {
+      "fichero": "app/posicion.py",
+      "linea": 97,
+      "sitio": "`app/posicion.py:97`"
+    },
+    "app.posicion.liquidaciones": {
+      "fichero": "app/posicion.py",
+      "linea": 66,
+      "sitio": "`app/posicion.py:66`"
+    },
+    "app.posicion.posicion": {
+      "fichero": "app/posicion.py",
+      "linea": 121,
+      "sitio": "`app/posicion.py:121`"
     },
     "app.rango._hechos": {
       "fichero": "app/rango.py",
@@ -3829,6 +3887,7 @@
       "app.api._orderflow": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.api.flujo_neto_ruta",
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
           "app.api.libro_honda",
@@ -3852,6 +3911,7 @@
           "app.api.orderflow_vwap"
         ],
         "por_llamada": [
+          "/api/flujo/neto",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -3880,8 +3940,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 21
+        "total": 22,
+        "total_exacto": 22
       },
       "app.api._parse_heartbeat_detail": {
         "cota_mas_ancha_que_k0": false,
@@ -3940,6 +4000,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.api._orderflow",
+          "app.api.flujo_neto_ruta",
           "app.api.level_breakout_endpoint",
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
@@ -3974,6 +4035,7 @@
           "app.api.zone_analysis_endpoint"
         ],
         "por_llamada": [
+          "/api/flujo/neto",
           "/api/level/breakout",
           "/api/libro/cobertura",
           "/api/libro/fotos",
@@ -4012,8 +4074,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 31,
-        "total_exacto": 31
+        "total": 32,
+        "total_exacto": 32
       },
       "app.api.ai_context": {
         "cota_mas_ancha_que_k0": false,
@@ -4392,7 +4454,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4487",
+        "sitio": "app/api.py:4504",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4437,7 +4499,22 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4480",
+        "sitio": "app/api.py:4497",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.api.flujo_neto_ruta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/flujo/neto"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:4473",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4482,7 +4559,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4282",
+        "sitio": "app/api.py:4291",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4559,7 +4636,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4503",
+        "sitio": "app/api.py:4520",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4612,7 +4689,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4267",
+        "sitio": "app/api.py:4276",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4660,7 +4737,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4495",
+        "sitio": "app/api.py:4512",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4675,7 +4752,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4208",
+        "sitio": "app/api.py:4217",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4690,7 +4767,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4156",
+        "sitio": "app/api.py:4165",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4705,7 +4782,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4190",
+        "sitio": "app/api.py:4199",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4720,7 +4797,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4172",
+        "sitio": "app/api.py:4181",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4735,7 +4812,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4151",
+        "sitio": "app/api.py:4160",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4750,7 +4827,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4241",
+        "sitio": "app/api.py:4250",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4959,7 +5036,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4464",
+        "sitio": "app/api.py:4481",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4974,7 +5051,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4408",
+        "sitio": "app/api.py:4417",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4989,7 +5066,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4447",
+        "sitio": "app/api.py:4456",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5167,7 +5244,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4129",
+        "sitio": "app/api.py:4138",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5182,7 +5259,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4122",
+        "sitio": "app/api.py:4131",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5197,7 +5274,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4103",
+        "sitio": "app/api.py:4112",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5287,7 +5364,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4117",
+        "sitio": "app/api.py:4126",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5332,7 +5409,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4474",
+        "sitio": "app/api.py:4491",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5348,6 +5425,21 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/api.py:2360",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.api.posicion_abierta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:4105",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5450,6 +5542,7 @@
           "app.api._orderflow",
           "app.api.carry_matriz",
           "app.api.entradas",
+          "app.api.flujo_neto_ruta",
           "app.api.libro_cobertura",
           "app.api.libro_fotos",
           "app.api.libro_honda",
@@ -5473,6 +5566,7 @@
           "app.api.orderflow_tamanos",
           "app.api.orderflow_tpo",
           "app.api.orderflow_vwap",
+          "app.api.posicion_abierta",
           "app.api.rango_estructura",
           "app.api.signals_execution",
           "app.api.signals_ledger",
@@ -5483,6 +5577,7 @@
         "por_llamada": [
           "/api/carry/matriz",
           "/api/entradas",
+          "/api/flujo/neto",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -5506,6 +5601,7 @@
           "/api/orderflow/tamanos",
           "/api/orderflow/tpo",
           "/api/orderflow/vwap",
+          "/api/posicion",
           "/api/rango/estructura",
           "/api/signals/execution",
           "/api/signals/ledger",
@@ -5519,8 +5615,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 31,
-        "total_exacto": 31
+        "total": 33,
+        "total_exacto": 33
       },
       "app.api.records": {
         "cota_mas_ancha_que_k0": true,
@@ -5947,7 +6043,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4399",
+        "sitio": "app/api.py:4408",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5964,7 +6060,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:4351",
+        "sitio": "app/api.py:4360",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6343,14 +6439,17 @@
         "llamadores_hasta_k": [],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
-        "sitio": "app/bot/servicio.py:584",
+        "sitio": "app/bot/servicio.py:597",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6360,8 +6459,8 @@
         "tablas_k0": [
           "bot_estado"
         ],
-        "total": 1,
-        "total_exacto": 1
+        "total": 2,
+        "total_exacto": 2
       },
       "app.bot.servicio._sin_nul": {
         "cota_mas_ancha_que_k0": true,
@@ -6379,12 +6478,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/servicio.py:151",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_crudo": [
@@ -6411,7 +6512,32 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.aperturas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.latido"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz",
+          "/api/posicion"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:280",
+        "solo_por_tabla": [
+          "/api/healthz",
+          "/api/posicion"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.servicio.errores_vigentes": {
@@ -6422,12 +6548,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:310",
+        "sitio": "app/bot/servicio.py:323",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6435,7 +6563,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.servicio.js": {
@@ -6454,12 +6582,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/servicio.py:161",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_crudo": [
@@ -6486,7 +6616,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.servicio.limpia": {
@@ -6514,12 +6644,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/servicio.py:138",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_crudo": [
@@ -6546,7 +6678,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.servicio.posiciones_publicas": {
@@ -6556,12 +6688,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:280",
+        "sitio": "app/bot/servicio.py:291",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6569,7 +6703,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.servicio.semana_iso": {
@@ -6583,12 +6717,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:295",
+        "sitio": "app/bot/servicio.py:308",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6599,7 +6735,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._disco": {
@@ -6612,12 +6748,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:356",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6628,7 +6766,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._entero": {
@@ -6645,12 +6783,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:175",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6661,7 +6801,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._hora": {
@@ -6689,12 +6829,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:427",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6705,7 +6847,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._muestras": {
@@ -6718,12 +6860,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:183",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6734,7 +6878,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._nodo": {
@@ -6747,12 +6891,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:382",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6763,7 +6909,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._ojos": {
@@ -6774,12 +6920,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:226",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6790,7 +6938,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._recupera": {
@@ -6801,12 +6949,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:305",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6817,7 +6967,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia._systemctl_show": {
@@ -6831,12 +6981,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:533",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6847,7 +6999,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.apunta_disco": {
@@ -6858,12 +7010,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:332",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6874,7 +7028,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.disco_raiz": {
@@ -6884,12 +7038,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:619",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6900,7 +7056,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.en_la_base": {
@@ -6911,12 +7067,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:794",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6927,7 +7085,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.escribe_estado": {
@@ -6939,12 +7097,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:526",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6955,7 +7115,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.inciertos": {
@@ -6966,12 +7126,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:292",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -6982,7 +7144,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.juicio_respaldo": {
@@ -6995,12 +7157,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:434",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7011,7 +7175,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.lee_despliegue": {
@@ -7022,12 +7186,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:665",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7038,7 +7204,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.lee_estado": {
@@ -7049,12 +7215,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:514",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7065,7 +7233,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.lee_meminfo": {
@@ -7076,12 +7244,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:654",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7092,7 +7262,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.lee_nodo": {
@@ -7102,12 +7272,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:551",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7118,7 +7290,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.lee_ojos": {
@@ -7129,12 +7301,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:678",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7145,7 +7319,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.lee_recupera": {
@@ -7155,12 +7329,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:609",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7171,7 +7347,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.lee_serie": {
@@ -7182,12 +7358,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:575",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7198,7 +7376,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.linea_diario": {
@@ -7208,12 +7386,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:816",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7224,7 +7404,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.mensajes": {
@@ -7235,12 +7415,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:502",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7251,7 +7433,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.mide_disco": {
@@ -7261,12 +7443,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:593",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7277,7 +7461,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.pasada": {
@@ -7287,14 +7471,17 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "sitio": "app/bot/vigia.py:688",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7308,8 +7495,8 @@
           "bot_estado",
           "bot_evento"
         ],
-        "total": 1,
-        "total_exacto": 1
+        "total": 2,
+        "total_exacto": 2
       },
       "app.bot.vigia.pregunta_api": {
         "cota_mas_ancha_que_k0": true,
@@ -7319,12 +7506,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:628",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7335,7 +7524,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.principal": {
@@ -7343,12 +7532,14 @@
         "llamadores_hasta_k": [],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:804",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7359,7 +7550,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.problemas": {
@@ -7370,12 +7561,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:112",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7386,7 +7579,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.recuerda": {
@@ -7397,12 +7590,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:189",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7413,7 +7608,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.recuerda_nodo": {
@@ -7424,12 +7619,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:373",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7440,7 +7637,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.repite": {
@@ -7451,12 +7648,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:297",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7467,7 +7666,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.sin_juzgar": {
@@ -7478,12 +7677,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:473",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7494,7 +7695,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.sin_leer": {
@@ -7506,12 +7707,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:452",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7522,7 +7725,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.sin_leer_ojos": {
@@ -7534,12 +7737,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:269",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7550,7 +7755,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.transicion": {
@@ -7561,12 +7766,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:487",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7577,7 +7784,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.unidad_bot": {
@@ -7587,12 +7794,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:542",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7603,7 +7812,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.vigia.unidad_respaldo": {
@@ -7613,12 +7822,14 @@
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "por_tabla_k0": [],
         "sitio": "app/bot/vigia.py:546",
         "solo_por_tabla": [
-          "/api/healthz"
+          "/api/healthz",
+          "/api/posicion"
         ],
         "tablas_escritas": {
           "bot_estado": [
@@ -7629,7 +7840,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 2,
         "total_exacto": 0
       },
       "app.breakout._atr": {
@@ -7993,6 +8204,7 @@
           "app.derivados._corre",
           "app.derivados.poda",
           "app.derivados.run",
+          "app.flujo_neto.neto",
           "app.ingest.run",
           "app.libro._corre",
           "app.libro.poda",
@@ -8000,6 +8212,7 @@
           "app.libro_lectura.referencia",
           "app.liq_canal_mudo._main",
           "app.liq_canal_mudo.main",
+          "app.orderflow._corre",
           "app.orderflow.poda",
           "app.orderflow.run",
           "app.orderflow.suma_horas",
@@ -8049,6 +8262,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -8073,7 +8287,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/config.py:324",
+        "sitio": "app/config.py:342",
         "solo_por_tabla": [
           "/api/cross-asset",
           "/api/cvd",
@@ -8102,6 +8316,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -8156,7 +8371,9 @@
             "app.orderflow.suma_horas"
           ],
           "orderflow_cobertura": [
-            "app.orderflow._poda_vuelta"
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
           ],
           "orderflow_grande": [
             "app.orderflow._poda_vuelta"
@@ -8187,7 +8404,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 3
       },
       "app.cutoffs.ClosedCutoff.at": {
@@ -8229,6 +8446,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -8283,6 +8501,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -8336,7 +8555,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg._coverage_complete": {
@@ -8507,6 +8726,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -8578,6 +8798,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -8629,7 +8850,7 @@
         "tablas_k0": [
           "metric_baseline"
         ],
-        "total": 51,
+        "total": 52,
         "total_exacto": 15
       },
       "app.daily_agg.apply_retention": {
@@ -8671,6 +8892,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -8729,6 +8951,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -8787,6 +9010,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -8876,8 +9100,8 @@
           "predicted_funding_rate",
           "spot_trades_agg"
         ],
-        "total": 56,
-        "total_exacto": 55
+        "total": 57,
+        "total_exacto": 56
       },
       "app.daily_agg.backfill": {
         "cota_mas_ancha_que_k0": true,
@@ -8917,6 +9141,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -8973,6 +9198,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9024,7 +9250,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.daily_agg.compute_session": {
@@ -9065,6 +9291,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9144,6 +9371,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9194,7 +9422,7 @@
         "tablas_k0": [
           "daily_session_agg"
         ],
-        "total": 52,
+        "total": 53,
         "total_exacto": 22
       },
       "app.daily_agg.cycle": {
@@ -9232,6 +9460,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9284,6 +9513,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9331,7 +9561,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.daily_agg.latest_closed_session_date": {
@@ -9373,6 +9603,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9429,6 +9660,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9477,7 +9709,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.daily_agg.materialize_daily_verdict_outcomes": {
@@ -9515,6 +9747,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9571,6 +9804,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9620,7 +9854,7 @@
         "tablas_k0": [
           "daily_verdict_outcome"
         ],
-        "total": 48,
+        "total": 49,
         "total_exacto": 3
       },
       "app.daily_agg.persist_verdicts": {
@@ -9658,6 +9892,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9714,6 +9949,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9764,7 +10000,7 @@
           "daily_verdict",
           "daily_verdict_snapshot"
         ],
-        "total": 48,
+        "total": 49,
         "total_exacto": 3
       },
       "app.daily_agg.refresh_baselines": {
@@ -9803,6 +10039,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9858,6 +10095,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -9910,7 +10148,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_o_aplazar": {
@@ -9952,6 +10190,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -10012,6 +10251,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -10092,7 +10332,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 56,
+        "total": 57,
         "total_exacto": 0
       },
       "app.daily_agg.rollup_open_interest_daily": {
@@ -10130,6 +10370,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -10182,6 +10423,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -10231,7 +10473,7 @@
         "tablas_k0": [
           "open_interest_daily"
         ],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.daily_agg.ventana_barrido_5m": {
@@ -10269,6 +10511,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -10321,6 +10564,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -10368,7 +10612,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.data_gaps.DataGap.from_record": {
@@ -11736,6 +11980,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -11813,6 +12058,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -11865,7 +12111,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 51,
+        "total": 52,
         "total_exacto": 21
       },
       "app.data_gaps.record_data_gap": {
@@ -12672,6 +12918,7 @@
           "app.libro.poda",
           "app.libro.vuelca",
           "app.libro_honda.una",
+          "app.libro_minuto.Copiador.vuelta",
           "app.opciones_oi.foto",
           "app.opciones_oi.poda",
           "app.orderflow._lotes",
@@ -12734,6 +12981,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -12802,6 +13050,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -12879,6 +13128,9 @@
           ],
           "libro_honda": [
             "app.libro_honda.una"
+          ],
+          "libro_minuto": [
+            "app.libro_minuto.Copiador.vuelta"
           ],
           "liquidations": [
             "app.ingest.upsert_liquidations"
@@ -12997,7 +13249,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 64,
+        "total": 65,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -13236,6 +13488,7 @@
           "app.libro.vuelca",
           "app.libro_honda.honda",
           "app.libro_honda.una",
+          "app.libro_minuto.Copiador.vuelta",
           "app.opciones_oi.foto",
           "app.opciones_oi.poda",
           "app.orderflow._corre",
@@ -13312,6 +13565,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -13380,6 +13634,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -13454,6 +13709,9 @@
           ],
           "libro_honda": [
             "app.libro_honda.una"
+          ],
+          "libro_minuto": [
+            "app.libro_minuto.Copiador.vuelta"
           ],
           "liquidations": [
             "app.ingest.upsert_liquidations"
@@ -13575,7 +13833,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 64,
+        "total": 65,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -13681,6 +13939,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -13750,6 +14009,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -13819,7 +14079,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 51,
+        "total": 52,
         "total_exacto": 14
       },
       "app.db.heartbeat_component": {
@@ -13861,6 +14121,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -13928,6 +14189,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -13978,7 +14240,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 48,
+        "total": 49,
         "total_exacto": 14
       },
       "app.db.heartbeat_max_age": {
@@ -14080,6 +14342,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -14138,6 +14401,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -14206,7 +14470,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.db.heartbeat_shard": {
@@ -20909,6 +21173,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -20961,6 +21226,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -21009,7 +21275,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.ingest._liquidation_history_observation": {
@@ -21127,6 +21393,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -21182,6 +21449,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -21234,7 +21502,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest._reconcile_response_cadence": {
@@ -21276,6 +21544,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -21331,6 +21600,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -21383,7 +21653,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest.barrido_cadencia_persistido": {
@@ -21421,6 +21691,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -21473,6 +21744,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -21520,7 +21792,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.ingest.finite": {
@@ -21563,6 +21835,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -21616,6 +21889,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -21674,7 +21948,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 49,
+        "total": 50,
         "total_exacto": 0
       },
       "app.ingest.ingest_metrics_cycle": {
@@ -21788,6 +22062,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -21839,6 +22114,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -21873,7 +22149,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 47,
+        "total": 48,
         "total_exacto": 0
       },
       "app.ingest.marca_error": {
@@ -21966,6 +22242,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -22018,6 +22295,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -22066,7 +22344,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.ingest.rollup_ohlcv_5m": {
@@ -22107,6 +22385,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -22152,6 +22431,7 @@
           "/api/ohlcv",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -22200,6 +22480,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -22250,8 +22531,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 48,
-        "total_exacto": 40
+        "total": 49,
+        "total_exacto": 41
       },
       "app.ingest.rows_for": {
         "cota_mas_ancha_que_k0": true,
@@ -22294,6 +22575,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -22347,6 +22629,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -22405,7 +22688,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 49,
+        "total": 50,
         "total_exacto": 0
       },
       "app.ingest.run_aligned_feed": {
@@ -22868,6 +23151,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -22913,6 +23197,7 @@
           "/api/ohlcv",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -22961,6 +23246,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -23011,8 +23297,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 48,
-        "total_exacto": 40
+        "total": 49,
+        "total_exacto": 41
       },
       "app.ingest.valid_ts": {
         "cota_mas_ancha_que_k0": true,
@@ -23055,6 +23341,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -23108,6 +23395,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -23166,7 +23454,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 49,
+        "total": 50,
         "total_exacto": 0
       },
       "app.ingest.ventana_barrido_cadencia": {
@@ -23204,6 +23492,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -23256,6 +23545,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -23300,7 +23590,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.interpretation._barrier_candidates": {
@@ -23525,6 +23815,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -23574,6 +23865,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -23618,7 +23910,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 49,
+        "total": 50,
         "total_exacto": 4
       },
       "app.interpretation.market_memory_read": {
@@ -24571,6 +24863,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -24623,6 +24916,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -24668,7 +24962,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 0
       },
       "app.metrics.cobertura_suficiente": {
@@ -24760,6 +25054,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -24814,6 +25109,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -24864,7 +25160,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.metrics.compute_regime": {
@@ -25300,6 +25596,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -25355,6 +25652,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -25402,7 +25700,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 2
       },
       "app.metrics.whale_classification": {
@@ -25529,7 +25827,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:858",
+        "sitio": "app/orderflow.py:860",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25604,7 +25902,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:780",
+        "sitio": "app/orderflow.py:782",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25703,7 +26001,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/orderflow.py:784",
+        "sitio": "app/orderflow.py:786",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25780,7 +26078,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:995",
+        "sitio": "app/orderflow.py:997",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25854,7 +26152,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:792",
+        "sitio": "app/orderflow.py:794",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25919,7 +26217,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:545",
+        "sitio": "app/orderflow.py:547",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25958,6 +26256,7 @@
       "app.orderflow_lectura.activo_de": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.flujo_neto.neto",
           "app.libro_lectura.cobertura",
           "app.libro_lectura.fotos",
           "app.libro_lectura.honda",
@@ -26135,6 +26434,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -26161,7 +26461,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/partitioning.py:85",
+        "sitio": "app/partitioning.py:86",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26196,6 +26496,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/positioning",
           "/api/price-barriers",
           "/api/profile",
@@ -26303,7 +26604,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 57,
+        "total": 58,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -26363,7 +26664,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/partitioning.py:80",
+        "sitio": "app/partitioning.py:81",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26450,6 +26751,151 @@
         "tablas_k0": [],
         "total": 40,
         "total_exacto": 0
+      },
+      "app.posicion._fecha": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.api.posicion_abierta",
+          "app.posicion.posicion"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:47",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.posicion._iso": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.api.posicion_abierta",
+          "app.posicion.excursion",
+          "app.posicion.funding",
+          "app.posicion.posicion"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:43",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.posicion._num": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.api.posicion_abierta",
+          "app.posicion.posicion"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:57",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.posicion.agregado": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.api.posicion_abierta",
+          "app.posicion.posicion"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:61",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.posicion.excursion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.api.posicion_abierta",
+          "app.posicion.posicion"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:76",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.posicion.funding": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.api.posicion_abierta",
+          "app.posicion.posicion"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:97",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.posicion.liquidaciones": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.posicion.funding",
+          "app.posicion.posicion"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:66",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.posicion.posicion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.api.posicion_abierta"
+        ],
+        "por_llamada": [
+          "/api/posicion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/posicion.py:121",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
       },
       "app.rango._hechos": {
         "cota_mas_ancha_que_k0": false,
@@ -33078,6 +33524,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -33129,6 +33576,7 @@
           "/api/oi",
           "/api/oi-context",
           "/api/passive-flow",
+          "/api/posicion",
           "/api/price-barriers",
           "/api/profile",
           "/api/quality/feeds",
@@ -33172,7 +33620,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 48,
+        "total": 49,
         "total_exacto": 2
       },
       "app.scalp_logic.trend_matrix": {
@@ -37114,17 +37562,17 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 480,
-    "rutas": 101,
-    "rutas_con_campos": 91,
+    "funciones_alcanzables": 490,
+    "rutas": 103,
+    "rutas_con_campos": 93,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 29,
-    "sin_consumidor": 10,
-    "sin_declarar": 33,
-    "sin_llamada": 21,
+    "sin_consumidor": 9,
+    "sin_declarar": 35,
+    "sin_llamada": 20,
     "solo_mencion": 11,
     "tablas_alcanzadas": 37,
-    "tablas_catalogo": 73
+    "tablas_catalogo": 74
   },
   "rutas": [
     {
@@ -37158,17 +37606,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4502,
+      "decorador_linea": 4519,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4509,
+      "fin": 4526,
       "forma": [],
       "handler": "app.api.index",
       "impacto_del_handler": 1,
-      "linea": 4503,
+      "linea": 4520,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -41778,6 +42226,122 @@
       "tipo_retorno": "dict[str, Any]"
     },
     {
+      "camino": "/api/flujo/neto",
+      "campos": {
+        "as_of": "literal en app/api.py:3917"
+      },
+      "campos_pendientes": [
+        "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
+      "cierre": [
+        "app.api._orderflow",
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.api._utc_iso",
+        "app.api.rechaza_parametros_desconocidos"
+      ],
+      "claves_temporales": [
+        "as_of"
+      ],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:2780",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:3916",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [
+            "tests/test_flujo_neto.py:18"
+          ],
+          "menciones": []
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 1,
+        "n_menciones": 0,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-flujo-neto.md",
+        "secciones": []
+      },
+      "decorador_linea": 4472,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['desde', 'rango', 'symbol']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/api.py",
+      "fin": 4477,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.api.flujo_neto_ruta",
+      "impacto_del_handler": 1,
+      "linea": 4473,
+      "llama_directo": [
+        "app.api._orderflow"
+      ],
+      "llama_fuera": [],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "rango",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "desde",
+          "obligatorio": false,
+          "tipo": "str | None"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
       "camino": "/api/funding-context",
       "campos": {
         "annualized_pct": "literal en app/scalp_logic.py:3772",
@@ -41911,15 +42475,15 @@
     {
       "camino": "/api/healthz",
       "campos": {
-        "database": "literal en app/api.py:4330",
-        "governed_services": "literal en app/api.py:4333",
-        "informative_services": "literal en app/api.py:4334",
-        "missing_services": "literal en app/api.py:4331",
-        "missing_symbols": "literal en app/api.py:4332",
-        "releases": "literal en app/api.py:4346",
-        "services": "literal en app/api.py:4345",
-        "status": "literal en app/api.py:4325",
-        "symbols": "literal en app/api.py:4347"
+        "database": "literal en app/api.py:4339",
+        "governed_services": "literal en app/api.py:4342",
+        "informative_services": "literal en app/api.py:4343",
+        "missing_services": "literal en app/api.py:4340",
+        "missing_symbols": "literal en app/api.py:4341",
+        "releases": "literal en app/api.py:4355",
+        "services": "literal en app/api.py:4354",
+        "status": "literal en app/api.py:4334",
+        "symbols": "literal en app/api.py:4356"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -42018,19 +42582,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4281,
+      "decorador_linea": 4290,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4348,
+      "fin": 4357,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.health",
       "impacto_del_handler": 14,
-      "linea": 4282,
+      "linea": 4291,
       "llama_directo": [
         "app.api.latido_vigia",
         "app.api.records",
@@ -42774,19 +43338,19 @@
         "fichero": "declarada/api-libro-cobertura.md",
         "secciones": []
       },
-      "decorador_linea": 4207,
+      "decorador_linea": 4216,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4218,
+      "fin": 4227,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_cobertura",
       "impacto_del_handler": 1,
-      "linea": 4208,
+      "linea": 4217,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -42911,19 +43475,19 @@
         "fichero": "declarada/api-libro-fotos.md",
         "secciones": []
       },
-      "decorador_linea": 4155,
+      "decorador_linea": 4164,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['cada', 'desde', 'hasta', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4168,
+      "fin": 4177,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_fotos",
       "impacto_del_handler": 1,
-      "linea": 4156,
+      "linea": 4165,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -43051,19 +43615,19 @@
         "fichero": "declarada/api-libro-honda.md",
         "secciones": []
       },
-      "decorador_linea": 4189,
+      "decorador_linea": 4198,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4200,
+      "fin": 4209,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_honda",
       "impacto_del_handler": 1,
-      "linea": 4190,
+      "linea": 4199,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -43175,19 +43739,19 @@
         "fichero": "declarada/api-libro-mapa.md",
         "secciones": []
       },
-      "decorador_linea": 4171,
+      "decorador_linea": 4180,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'estadistica', 'hasta', 'marco', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4185,
+      "fin": 4194,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_mapa",
       "impacto_del_handler": 1,
-      "linea": 4172,
+      "linea": 4181,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -43312,19 +43876,19 @@
         "fichero": "declarada/api-libro-referencia.md",
         "secciones": []
       },
-      "decorador_linea": 4150,
+      "decorador_linea": 4159,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4152,
+      "fin": 4161,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_referencia",
       "impacto_del_handler": 1,
-      "linea": 4151,
+      "linea": 4160,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -43349,7 +43913,7 @@
     {
       "camino": "/api/libro/ultimo",
       "campos": {
-        "as_of": "literal en app/api.py:4254"
+        "as_of": "literal en app/api.py:4263"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
@@ -43394,7 +43958,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:4253",
+          "donde": "app/api.py:4262",
           "propio": true
         }
       ],
@@ -43439,19 +44003,19 @@
         "fichero": "declarada/api-libro-ultimo.md",
         "secciones": []
       },
-      "decorador_linea": 4240,
+      "decorador_linea": 4249,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['niveles', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4254,
+      "fin": 4263,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.libro_ultimo",
       "impacto_del_handler": 1,
-      "linea": 4241,
+      "linea": 4250,
       "llama_directo": [
         "app.api._utc_iso",
         "app.api.rechaza_parametros_desconocidos",
@@ -44328,7 +44892,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:4419",
+          "donde": "app/api.py:4428",
           "propio": true
         }
       ],
@@ -44399,17 +44963,17 @@
         "fichero": "declarada/api-mesa-decide.md",
         "secciones": []
       },
-      "decorador_linea": 4407,
+      "decorador_linea": 4416,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['frame', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4443,
+      "fin": 4452,
       "forma": [],
       "handler": "app.api.mesa_decide",
       "impacto_del_handler": 1,
-      "linea": 4408,
+      "linea": 4417,
       "llama_directo": [
         "app.ai_context.build_mesa_decide",
         "app.api.scalp_persistence",
@@ -44687,19 +45251,19 @@
         "fichero": "declarada/api-mesa-entradas.md",
         "secciones": []
       },
-      "decorador_linea": 4446,
+      "decorador_linea": 4455,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4460,
+      "fin": 4469,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.mesa_entradas",
       "impacto_del_handler": 1,
-      "linea": 4447,
+      "linea": 4456,
       "llama_directo": [
         "app.api.rechaza_parametros_desconocidos",
         "app.api.validate_symbol",
@@ -45981,7 +46545,7 @@
         {
           "codigo": 503,
           "detalle": null,
-          "donde": "app/api.py:4144",
+          "donde": "app/api.py:4153",
           "propio": true
         }
       ],
@@ -46012,19 +46576,19 @@
         "fichero": "declarada/api-orderflow-grandes-capa.md",
         "secciones": []
       },
-      "decorador_linea": 4128,
+      "decorador_linea": 4137,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'marco', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4144,
+      "fin": 4153,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.orderflow_grandes_capa",
       "impacto_del_handler": 1,
-      "linea": 4129,
+      "linea": 4138,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -46144,19 +46708,19 @@
         "fichero": "declarada/api-orderflow-grandes-spot.md",
         "secciones": []
       },
-      "decorador_linea": 4121,
+      "decorador_linea": 4130,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['horas', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4123,
+      "fin": 4132,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.orderflow_grandes_spot",
       "impacto_del_handler": 1,
-      "linea": 4122,
+      "linea": 4131,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -46246,19 +46810,19 @@
         "fichero": "declarada/api-orderflow-grandes-zona.md",
         "secciones": []
       },
-      "decorador_linea": 4102,
+      "decorador_linea": 4111,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'paso', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4113,
+      "fin": 4122,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.orderflow_grandes_zona",
       "impacto_del_handler": 1,
-      "linea": 4103,
+      "linea": 4112,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -46775,12 +47339,19 @@
           "propio": false
         }
       ],
-      "consumidores": {},
+      "consumidores": {
+        "tests": {
+          "llamadas": [
+            "tests/test_posicion.py:242"
+          ],
+          "menciones": []
+        }
+      },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 0,
+        "n_llamadas": 1,
         "n_menciones": 0,
-        "sin_ninguno": true,
+        "sin_ninguno": false,
         "solo_mencion": false
       },
       "declarada": {
@@ -47028,19 +47599,19 @@
         "fichero": "declarada/api-orderflow-tamanos.md",
         "secciones": []
       },
-      "decorador_linea": 4116,
+      "decorador_linea": 4125,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['dias', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 4118,
+      "fin": 4127,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.orderflow_tamanos",
       "impacto_del_handler": 1,
-      "linea": 4117,
+      "linea": 4126,
       "llama_directo": [
         "app.api._orderflow"
       ],
@@ -47520,6 +48091,119 @@
         "data_gap",
         "ohlcv",
         "open_interest"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/posicion",
+      "campos": {
+        "edad_s": "literal en app/posicion.py:147",
+        "estado": "literal en app/posicion.py:147",
+        "leida": "literal en app/posicion.py:147",
+        "motivo": "literal en app/posicion.py:147",
+        "posiciones": "literal en app/posicion.py:147"
+      },
+      "campos_pendientes": [
+        "el valor devuelto es un BinOp, que no se analiza estaticamente"
+      ],
+      "cierre": [
+        "app.api.rechaza_parametros_desconocidos",
+        "app.posicion._fecha",
+        "app.posicion._iso",
+        "app.posicion._num",
+        "app.posicion.agregado",
+        "app.posicion.excursion",
+        "app.posicion.funding",
+        "app.posicion.liquidaciones",
+        "app.posicion.posicion"
+      ],
+      "cierre_indirecto": [
+        "app.posicion._fecha",
+        "app.posicion._iso",
+        "app.posicion._num",
+        "app.posicion.agregado",
+        "app.posicion.excursion",
+        "app.posicion.funding",
+        "app.posicion.liquidaciones"
+      ],
+      "claves_temporales": [
+        "edad_s"
+      ],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/api.py:2780",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [
+            "tests/test_posicion.py:23"
+          ],
+          "menciones": [
+            "tests/test_posicion.py:1"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 1,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-posicion.md",
+        "secciones": []
+      },
+      "decorador_linea": 4104,
+      "familia_ventana": {
+        "candidata": 1,
+        "por": "solo pide symbol (o nada): estado ambiente"
+      },
+      "fichero": "app/api.py",
+      "fin": 4108,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.api.posicion_abierta",
+      "impacto_del_handler": 1,
+      "linea": 4105,
+      "llama_directo": [
+        "app.api.rechaza_parametros_desconocidos",
+        "app.posicion.posicion"
+      ],
+      "llama_fuera": [
+        "app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "bot_estado",
+        "funding_rate",
+        "ohlcv"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -51571,11 +52255,17 @@
             "static/js/08-arranque.js:8"
           ],
           "menciones": []
+        },
+        "tests": {
+          "llamadas": [
+            "tests/test_posicion.py:259"
+          ],
+          "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 4,
+        "n_llamadas": 5,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -51592,17 +52282,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 4398,
+      "decorador_linea": 4407,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4404,
+      "fin": 4413,
       "forma": [],
       "handler": "app.api.stream",
       "impacto_del_handler": 1,
-      "linea": 4399,
+      "linea": 4408,
       "llama_directo": [
         "app.api.stream_generator"
       ],
@@ -53345,17 +54035,17 @@
         "fichero": "declarada/espacio.md",
         "secciones": []
       },
-      "decorador_linea": 4486,
+      "decorador_linea": 4503,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4491,
+      "fin": 4508,
       "forma": [],
       "handler": "app.api.espacio",
       "impacto_del_handler": 1,
-      "linea": 4487,
+      "linea": 4504,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -53493,7 +54183,8 @@
             "tests/js/flujo_trazos.test.js:2",
             "tests/test_espacio_cabeceras.py:53",
             "tests/test_nginx_allowlist.py:43",
-            "tests/test_nginx_allowlist.py:59"
+            "tests/test_nginx_allowlist.py:59",
+            "tests/test_posicion.py:259"
           ],
           "menciones": [
             "tests/js/flujo_ind_refresco.test.js:2",
@@ -53507,7 +54198,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 59,
+        "n_llamadas": 60,
         "n_menciones": 42,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -53524,17 +54215,17 @@
         "fichero": "declarada/flujo.md",
         "secciones": []
       },
-      "decorador_linea": 4479,
+      "decorador_linea": 4496,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4483,
+      "fin": 4500,
       "forma": [],
       "handler": "app.api.flujo",
       "impacto_del_handler": 1,
-      "linea": 4480,
+      "linea": 4497,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -53648,17 +54339,17 @@
         "fichero": "declarada/libro.md",
         "secciones": []
       },
-      "decorador_linea": 4494,
+      "decorador_linea": 4511,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4499,
+      "fin": 4516,
       "forma": [],
       "handler": "app.api.libro",
       "impacto_del_handler": 1,
-      "linea": 4495,
+      "linea": 4512,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -53788,17 +54479,17 @@
         "fichero": "declarada/mesa.md",
         "secciones": []
       },
-      "decorador_linea": 4463,
+      "decorador_linea": 4480,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4470,
+      "fin": 4487,
       "forma": [],
       "handler": "app.api.mesa",
       "impacto_del_handler": 1,
-      "linea": 4464,
+      "linea": 4481,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -53991,17 +54682,17 @@
         "fichero": "declarada/panel.md",
         "secciones": []
       },
-      "decorador_linea": 4473,
+      "decorador_linea": 4490,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 4476,
+      "fin": 4493,
       "forma": [],
       "handler": "app.api.panel",
       "impacto_del_handler": 1,
-      "linea": 4474,
+      "linea": 4491,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -54023,7 +54714,7 @@
         {
           "funcion": "app.bot.servicio.Bot.latido",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:604",
+          "sitio": "app/bot/servicio.py:618",
           "verbo": "INSERT"
         },
         {
@@ -54037,12 +54728,12 @@
         {
           "funcion": "app.api.latido_vigia",
           "origen": "literal",
-          "sitio": "app/api.py:4270"
+          "sitio": "app/api.py:4279"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:507"
+          "sitio": "app/bot/servicio.py:520"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -54058,10 +54749,16 @@
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
           "sitio": "app/bot/vigia.py:713"
+        },
+        {
+          "funcion": "app.posicion.posicion",
+          "origen": "literal",
+          "sitio": "app/posicion.py:123"
         }
       ],
       "leida_por": [
-        "/api/healthz"
+        "/api/healthz",
+        "/api/posicion"
       ]
     },
     "daily_session_agg": {
@@ -54374,7 +55071,7 @@
         {
           "funcion": "app.orderflow.declara_hueco",
           "origen": "constante GAP_SQL",
-          "sitio": "app/orderflow.py:764",
+          "sitio": "app/orderflow.py:766",
           "verbo": "UPDATE"
         },
         {
@@ -54738,6 +55435,11 @@
           "sitio": "app/entradas/resultados.py:49"
         },
         {
+          "funcion": "app.posicion.funding",
+          "origen": "constante TASAS_SQL",
+          "sitio": "app/posicion.py:33"
+        },
+        {
           "funcion": "app.rango._ventana",
           "origen": "literal",
           "sitio": "app/rango.py:56"
@@ -54759,6 +55461,7 @@
         "/api/entradas",
         "/api/funding-context",
         "/api/mesa/entradas",
+        "/api/posicion",
         "/api/rango/estructura"
       ]
     },
@@ -54854,7 +55557,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4368"
+          "sitio": "app/api.py:4377"
         },
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
@@ -55265,7 +55968,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4297"
+          "sitio": "app/api.py:4306"
         },
         {
           "funcion": "app.api.latest_snapshot",
@@ -55458,6 +56161,11 @@
           "funcion": "app.ingest.rollup_ohlcv_5m",
           "origen": "literal",
           "sitio": "app/ingest.py:204"
+        },
+        {
+          "funcion": "app.posicion.excursion",
+          "origen": "constante VELAS_SQL",
+          "sitio": "app/posicion.py:30"
         },
         {
           "funcion": "app.rango._ventana",
@@ -55658,6 +56366,7 @@
         "/api/ohlcv",
         "/api/oi-context",
         "/api/passive-flow",
+        "/api/posicion",
         "/api/price-barriers",
         "/api/profile",
         "/api/quality/feeds",
@@ -55867,7 +56576,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4379"
+          "sitio": "app/api.py:4388"
         },
         {
           "funcion": "app.entradas.insumos.libro",
@@ -55920,7 +56629,7 @@
         {
           "funcion": "app.orderflow._corre",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1599"
+          "sitio": "app/orderflow.py:1613"
         },
         {
           "funcion": "app.orderflow_lectura.pasos",
@@ -55970,7 +56679,7 @@
         {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:4291"
+          "sitio": "app/api.py:4300"
         },
         {
           "funcion": "app.db.heartbeat_component",
@@ -56788,7 +57497,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:4357"
+          "sitio": "app/api.py:4366"
         },
         {
           "funcion": "app.scalp_logic.scalp_context",
@@ -56829,13 +57538,13 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1031",
+          "sitio": "app/bot/servicio.py:1045",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.bot.servicio.Bot.en_crudo",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1039",
+          "sitio": "app/bot/servicio.py:1053",
           "verbo": "INSERT"
         }
       ],
@@ -56843,7 +57552,7 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1031"
+          "sitio": "app/bot/servicio.py:1045"
         }
       ]
     },
@@ -56852,19 +57561,19 @@
         {
           "funcion": "app.bot.servicio.Bot.evalua",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1168",
+          "sitio": "app/bot/servicio.py:1182",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.servicio.Bot.cierre",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1212",
+          "sitio": "app/bot/servicio.py:1226",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1263",
+          "sitio": "app/bot/servicio.py:1277",
           "verbo": "INSERT"
         }
       ],
@@ -56872,42 +57581,42 @@
         {
           "funcion": "app.bot.servicio.Bot.cierre",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1209"
+          "sitio": "app/bot/servicio.py:1223"
         },
         {
           "funcion": "app.bot.servicio.Bot.apertura_de",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1231"
+          "sitio": "app/bot/servicio.py:1245"
         },
         {
           "funcion": "app.bot.servicio.Bot.apertura_de",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1237"
+          "sitio": "app/bot/servicio.py:1251"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1255"
+          "sitio": "app/bot/servicio.py:1269"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1257"
+          "sitio": "app/bot/servicio.py:1271"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1404"
+          "sitio": "app/bot/servicio.py:1418"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:494"
+          "sitio": "app/bot/servicio.py:507"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:523"
+          "sitio": "app/bot/servicio.py:536"
         }
       ]
     },
@@ -56916,7 +57625,7 @@
         {
           "funcion": "app.bot.servicio.Bot.evento",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:472",
+          "sitio": "app/bot/servicio.py:485",
           "verbo": "INSERT"
         },
         {
@@ -56930,52 +57639,52 @@
         {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1327"
+          "sitio": "app/bot/servicio.py:1341"
         },
         {
           "funcion": "app.bot.servicio.Bot.alertas_24h",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1335"
+          "sitio": "app/bot/servicio.py:1349"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1396"
+          "sitio": "app/bot/servicio.py:1410"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1415"
+          "sitio": "app/bot/servicio.py:1429"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:489"
+          "sitio": "app/bot/servicio.py:502"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:504"
+          "sitio": "app/bot/servicio.py:517"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:549"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.carga",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:551"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.carga",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:553"
+          "sitio": "app/bot/servicio.py:562"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
           "sitio": "app/bot/servicio.py:564"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.carga",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:566"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.carga",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:577"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -57004,7 +57713,7 @@
         {
           "funcion": "app.bot.servicio.Bot.opus",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:659",
+          "sitio": "app/bot/servicio.py:673",
           "verbo": "INSERT"
         }
       ],
@@ -57012,22 +57721,22 @@
         {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1325"
+          "sitio": "app/bot/servicio.py:1339"
         },
         {
           "funcion": "app.bot.servicio.Bot.gasto",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1386"
+          "sitio": "app/bot/servicio.py:1400"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1413"
+          "sitio": "app/bot/servicio.py:1427"
         },
         {
           "funcion": "app.bot.servicio.Bot.gastado_hoy",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:484"
+          "sitio": "app/bot/servicio.py:497"
         }
       ]
     },
@@ -57036,7 +57745,7 @@
         {
           "funcion": "app.bot.servicio.Bot.operaciones",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1066",
+          "sitio": "app/bot/servicio.py:1080",
           "verbo": "INSERT"
         }
       ],
@@ -57044,12 +57753,12 @@
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1411"
+          "sitio": "app/bot/servicio.py:1425"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:516"
+          "sitio": "app/bot/servicio.py:529"
         }
       ]
     },
@@ -57223,6 +57932,16 @@
           "funcion": "app.libro_lectura.mapa",
           "origen": "constante MAPA_SQL",
           "sitio": "app/libro_lectura.py:160"
+        },
+        {
+          "funcion": "app.libro_minuto.Copiador.vuelta",
+          "origen": "constante PRIMERA",
+          "sitio": "app/libro_minuto.py:15"
+        },
+        {
+          "funcion": "app.libro_minuto.Copiador.vuelta",
+          "origen": "constante COPIA",
+          "sitio": "app/libro_minuto.py:19"
         }
       ]
     },
@@ -57247,6 +57966,17 @@
           "sitio": "app/libro_lectura.py:340"
         }
       ]
+    },
+    "libro_minuto": {
+      "escritores": [
+        {
+          "funcion": "app.libro_minuto.Copiador.vuelta",
+          "origen": "constante COPIA",
+          "sitio": "app/libro_minuto.py:19",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores": []
     },
     "market_assets": {
       "escritores": [
@@ -57365,13 +58095,13 @@
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:832",
+          "sitio": "app/orderflow.py:834",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:835",
+          "sitio": "app/orderflow.py:837",
           "verbo": "INSERT"
         }
       ],
@@ -57379,12 +58109,12 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante SUMA_HORA_SQL",
-          "sitio": "app/orderflow.py:133"
+          "sitio": "app/orderflow.py:135"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:832"
+          "sitio": "app/orderflow.py:834"
         }
       ]
     },
@@ -57393,13 +58123,13 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1324",
+          "sitio": "app/orderflow.py:1338",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante SUMA_HORA_SQL",
-          "sitio": "app/orderflow.py:133",
+          "sitio": "app/orderflow.py:135",
           "verbo": "INSERT"
         }
       ],
@@ -57407,12 +58137,12 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1324"
+          "sitio": "app/orderflow.py:1338"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante MARCA_SQL",
-          "sitio": "app/orderflow.py:140"
+          "sitio": "app/orderflow.py:142"
         }
       ]
     },
@@ -57421,25 +58151,25 @@
         {
           "funcion": "app.orderflow.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1006",
+          "sitio": "app/orderflow.py:1008",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1282",
+          "sitio": "app/orderflow.py:1296",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:842",
+          "sitio": "app/orderflow.py:844",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.vuelca",
           "origen": "literal",
-          "sitio": "app/orderflow.py:910",
+          "sitio": "app/orderflow.py:912",
           "verbo": "UPDATE"
         }
       ],
@@ -57447,12 +58177,12 @@
         {
           "funcion": "app.orderflow.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1017"
+          "sitio": "app/orderflow.py:1019"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1282"
+          "sitio": "app/orderflow.py:1296"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
@@ -57466,7 +58196,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1279",
+          "sitio": "app/orderflow.py:1293",
           "verbo": "DELETE"
         }
       ],
@@ -57489,7 +58219,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1279"
+          "sitio": "app/orderflow.py:1293"
         },
         {
           "funcion": "app.orderflow_lectura.grandes",
@@ -57503,13 +58233,13 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1287",
+          "sitio": "app/orderflow.py:1301",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante MARCA_SQL",
-          "sitio": "app/orderflow.py:140",
+          "sitio": "app/orderflow.py:142",
           "verbo": "INSERT"
         }
       ],
@@ -57517,7 +58247,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1287"
+          "sitio": "app/orderflow.py:1301"
         },
         {
           "funcion": "app.orderflow_lectura._paso_resuelto",
@@ -57531,15 +58261,20 @@
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1347",
+          "sitio": "app/orderflow.py:1361",
           "verbo": "DELETE"
         }
       ],
       "lectores": [
         {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "constante TRAMOS_SQL",
+          "sitio": "app/flujo_neto.py:20"
+        },
+        {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1347"
+          "sitio": "app/orderflow.py:1361"
         }
       ]
     },
@@ -57548,21 +58283,31 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1291",
+          "sitio": "app/orderflow.py:1305",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "constante MARCA_MINUTO_SQL",
-          "sitio": "app/orderflow.py:192",
+          "sitio": "app/orderflow.py:194",
           "verbo": "INSERT"
         }
       ],
       "lectores": [
         {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "constante TRAMOS_SQL",
+          "sitio": "app/flujo_neto.py:20"
+        },
+        {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "literal",
+          "sitio": "app/flujo_neto.py:96"
+        },
+        {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1291"
+          "sitio": "app/orderflow.py:1305"
         }
       ]
     },
@@ -57571,7 +58316,7 @@
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1387",
+          "sitio": "app/orderflow.py:1401",
           "verbo": "DELETE"
         }
       ],
@@ -57579,7 +58324,7 @@
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1387"
+          "sitio": "app/orderflow.py:1401"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
@@ -57593,13 +58338,13 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1295",
+          "sitio": "app/orderflow.py:1309",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante MARCA_ORDEN_SQL",
-          "sitio": "app/orderflow.py:261",
+          "sitio": "app/orderflow.py:263",
           "verbo": "INSERT"
         }
       ],
@@ -57607,7 +58352,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1295"
+          "sitio": "app/orderflow.py:1309"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
@@ -57646,13 +58391,13 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1501",
+          "sitio": "app/orderflow.py:1515",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "constante INSERTA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:331",
+          "sitio": "app/orderflow.py:333",
           "verbo": "INSERT"
         }
       ],
@@ -57660,12 +58405,12 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1501"
+          "sitio": "app/orderflow.py:1515"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "constante SEMANA_SQL",
-          "sitio": "app/orderflow.py:339"
+          "sitio": "app/orderflow.py:341"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
@@ -57679,7 +58424,7 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "constante MARCA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:335",
+          "sitio": "app/orderflow.py:337",
           "verbo": "INSERT"
         }
       ],
@@ -57687,7 +58432,7 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "constante DIAS_COMPLETOS_SQL",
-          "sitio": "app/orderflow.py:344"
+          "sitio": "app/orderflow.py:346"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
@@ -57701,13 +58446,13 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1569",
+          "sitio": "app/orderflow.py:1583",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1572",
+          "sitio": "app/orderflow.py:1586",
           "verbo": "INSERT"
         }
       ],
@@ -57715,22 +58460,22 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1560"
+          "sitio": "app/orderflow.py:1574"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:264"
+          "sitio": "app/orderflow.py:266"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales.suelos",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:264"
+          "sitio": "app/orderflow.py:266"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:264"
+          "sitio": "app/orderflow.py:266"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",

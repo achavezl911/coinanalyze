@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_honda` · `app/api.py:4190` (cuerpo hasta la 4200) · decorador en la linea 4189.
+Handler `libro_honda` · `app/api.py:4199` (cuerpo hasta la 4209) · decorador en la linea 4198.
 
 ## Parametros de entrada
 
@@ -106,9 +106,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
-| `app.api._orderflow` | 21 | **0** | 0 | **21** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.api._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.libro_honda` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4282` (cuerpo hasta la 4348) · decorador en la linea 4281.
+Handler `health` · `app/api.py:4291` (cuerpo hasta la 4357) · decorador en la linea 4290.
 
 ## Parametros de entrada
 
@@ -16,15 +16,15 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:4330 |
-| `governed_services` | literal en app/api.py:4333 |
-| `informative_services` | literal en app/api.py:4334 |
-| `missing_services` | literal en app/api.py:4331 |
-| `missing_symbols` | literal en app/api.py:4332 |
-| `releases` | literal en app/api.py:4346 |
-| `services` | literal en app/api.py:4345 |
-| `status` | literal en app/api.py:4325 |
-| `symbols` | literal en app/api.py:4347 |
+| `database` | literal en app/api.py:4339 |
+| `governed_services` | literal en app/api.py:4342 |
+| `informative_services` | literal en app/api.py:4343 |
+| `missing_services` | literal en app/api.py:4340 |
+| `missing_symbols` | literal en app/api.py:4341 |
+| `releases` | literal en app/api.py:4355 |
+| `services` | literal en app/api.py:4354 |
+| `status` | literal en app/api.py:4334 |
+| `symbols` | literal en app/api.py:4356 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,8 +34,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3679`, 3 columnas
-  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
+- `bot_estado` — `sql/schema.sql:3706`, 3 columnas
+  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
@@ -62,7 +62,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.latido_vigia` — `app/api.py:4267`
+- `app.api.latido_vigia` — `app/api.py:4276`
 - `app.api.records` — `app/api.py:274`
 - `app.db.db_identity` — `app/db.py:119`
 - `app.db.healthz_required_max_ages` — `app/db.py:53`
@@ -147,7 +147,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **14** | 51 ↑ | **14** | [impacto](../impacto/app-db.md) |
+| `app.db.heartbeat` | 1 | **14** | 52 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
 | `app.api.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |

@@ -54,7 +54,7 @@ LEE:
   - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
   - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:764`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`

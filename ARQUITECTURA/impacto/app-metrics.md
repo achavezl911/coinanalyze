@@ -26,7 +26,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/metrics.py:63` · clave completa `app.metrics.session_bounds`
 
-**Radio exacto: 2 rutas** de 101 · **cota superior: 53** (mas ancha)
+**Radio exacto: 2 rutas** de 103 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -173,7 +173,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:779` · clave completa `app.metrics.compute_and_store_all`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 51** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 51** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -317,7 +317,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:367` · clave completa `app.metrics.certified_metrics_cutoff`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 49** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 49** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -456,7 +456,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:52` · clave completa `app.metrics.current_nyse_start`
 
-**Radio exacto: 16 rutas** de 101 · **cota superior: 27** (mas ancha)
+**Radio exacto: 16 rutas** de 103 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 16 rutas
 
@@ -535,7 +535,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:284` · clave completa `app.metrics.liquidation_history_observation`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -615,7 +615,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:44` · clave completa `app.metrics.cobertura_suficiente`
 
-**Radio exacto: 12 rutas** de 101 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 103 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -678,7 +678,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:82` · clave completa `app.metrics.optional_finite`
 
-**Radio exacto: 12 rutas** de 101 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 103 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -741,7 +741,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:347` · clave completa `app.metrics._liquidation_history_observed`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -795,7 +795,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:198` · clave completa `app.metrics.compute_regime`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -849,7 +849,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:497` · clave completa `app.metrics.compute_snapshot`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -903,7 +903,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:744` · clave completa `app.metrics.insert_snapshot`
 
-**Radio exacto: 9 rutas** de 101 · **cota superior: 9** (igual al exacto)
+**Radio exacto: 9 rutas** de 103 · **cota superior: 9** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -964,7 +964,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:178` · clave completa `app.metrics.normalized_cvd_imbalance`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1018,7 +1018,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:98` · clave completa `app.metrics.whale_classification`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 

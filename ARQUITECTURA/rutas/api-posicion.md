@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/api.py:4104` (cuerpo hasta la 4107) · decorador en la linea 4103.
+Handler `posicion_abierta` · `app/api.py:4105` (cuerpo hasta la 4108) · decorador en la linea 4104.
 
 ## Parametros de entrada
 
@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3648`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3706`, 3 columnas
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
@@ -54,7 +54,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
 - `app.posicion.posicion` — `app/posicion.py:121`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2779` | una funcion de su cierre |
+| 422 | — | `app/api.py:2780` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -129,7 +129,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.rechaza_parametros_desconocidos` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
 | `app.api.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.posicion._fecha` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |

@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-101 rutas descubiertas en el arbol. Para trabajar sobre una,
+103 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -113,7 +113,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 101. Cada una con su motivo en la ficha.
+10 de 103. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento

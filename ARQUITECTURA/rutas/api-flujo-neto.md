@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flujo_neto_ruta` · `app/api.py:4464` (cuerpo hasta la 4468) · decorador en la linea 4463.
+Handler `flujo_neto_ruta` · `app/api.py:4473` (cuerpo hasta la 4477) · decorador en la linea 4472.
 
 ## Parametros de entrada
 
@@ -21,7 +21,7 @@ Handler `flujo_neto_ruta` · `app/api.py:4464` (cuerpo hasta la 4468) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3916 |
+| `as_of` | literal en app/api.py:3917 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -42,12 +42,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._orderflow` — `app/api.py:3907`
+- `app.api._orderflow` — `app/api.py:3908`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2650`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
+- `app.api._utc_iso` — `app/api.py:2651`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
 
 </details>
 
@@ -55,8 +55,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:3915` | una funcion de su cierre |
+| 422 | — | `app/api.py:2780` | una funcion de su cierre |
+| 422 | — | `app/api.py:3916` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -104,8 +104,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
+| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
 | `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.flujo_neto_ruta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
