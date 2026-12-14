@@ -21,7 +21,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import libro_lectura, orderflow_lectura
+from app import estructura_cerrada, libro_lectura, orderflow_lectura
 from app.ai_context import (
     MESA_FRAME_HORIZON,
     ORDERBOOK_EDAD_SQL,
@@ -4458,6 +4458,17 @@ async def mesa_entradas(request: Request, symbol: str) -> dict[str, Any]:
             conn, symbol=selected, activo=WS_SYMBOL_MAP[selected],
             palabra_de_decide=build_mesa_decide,
         )
+
+
+@app.get("/api/estructura/cerrada")
+async def estructura_cerrada_endpoint(
+    request: Request, symbol: str, tf: str = "15m,4h", n: Annotated[int, Query(ge=1, le=20)] = 3,
+) -> dict[str, Any]:
+    rechaza_parametros_desconocidos(request, ("symbol", "tf", "n"))
+    selected = validate_symbol(estructura_cerrada.POR_ACTIVO.get(symbol, symbol))
+    async with app.state.pool.acquire() as conn:
+        ahora = await resolve_matrix_as_of(conn)
+        return await estructura_cerrada.leer(conn, selected, tf, n, ahora)
 
 
 @app.get("/mesa")
