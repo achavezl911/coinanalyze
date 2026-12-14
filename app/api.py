@@ -21,7 +21,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import libro_lectura, orderflow_lectura
+from app import derivados_lectura, libro_lectura, orderflow_lectura
 from app.ai_context import (
     MESA_FRAME_HORIZON,
     ORDERBOOK_EDAD_SQL,
@@ -4199,6 +4199,10 @@ async def libro_honda(
     )
 
 
+# T30a (fase 2, PR 9) · los derivados en vivo: la ruta vive en app/derivados_lectura.py.
+app.include_router(derivados_lectura.router)
+
+
 @app.get("/api/libro/cobertura")
 async def libro_cobertura(
     request: Request,
@@ -4252,7 +4256,7 @@ async def libro_ultimo(
 # OF-1 · lo que late y se INFORMA sin degradar el status global en esta campana. Sigue gobernado -sale en
 # governed_services con su umbral, asi que K05 lo ve como a cualquiera- pero su fallo no pone degraded. OF-4a (campana
 # 144) anade el latido del libro, por lo mismo: un venue sin libro no tumba la API.
-HEALTHZ_INFORMATIVOS = ("orderflow", "libro")
+HEALTHZ_INFORMATIVOS = ("orderflow", "libro", "derivados")  # T30a (PR 9): un exchange callado tampoco
 # Fase 1, PR 3 (T5 A): el latido del vigia de 140 es la fila 'vigia' de bot_estado, que escribe cada pasada (cada 5 min).
 # Se publica como informativo y nada mas: ni pone degraded, ni entra en governed_services (el smoke del despliegue no lo
 # juzga: un vigia parado no puede cerrar un despliegue). Edad maxima, aqui y solo aqui (P5): tres pasadas perdidas.

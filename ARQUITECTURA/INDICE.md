@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-100 rutas descubiertas en el arbol. Para trabajar sobre una,
+101 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -23,6 +23,7 @@
 | `/api/dashboard/state` | GET | 165 | 14 | 44 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 5 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 13 | [ficha](rutas/api-delta-profile.md) |
+| `/api/derivados/vivo` | GET | 6 | 1 | 2 | [ficha](rutas/api-derivados-vivo.md) |
 | `/api/desk/state` | GET | 26 | 13 | 85 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 50 | [ficha](rutas/api-entradas.md) |
@@ -110,7 +111,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 100. Cada una con su motivo en la ficha.
+10 de 101. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -132,6 +133,7 @@
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
 | `data_gap` | 21 | 0 |
+| `derivados_vivo` | 1 | 0 |
 | `entrada_latido` | 2 | 0 |
 | `entrada_registro` | 2 | 0 |
 | `entrada_reglamento` | 2 | 0 |

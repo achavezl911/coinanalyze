@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_ultimo` · `app/api.py:4236` (cuerpo hasta la 4249) · decorador en la linea 4235.
+Handler `libro_ultimo` · `app/api.py:4240` (cuerpo hasta la 4253) · decorador en la linea 4239.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `libro_ultimo` · `app/api.py:4236` (cuerpo hasta la 4249) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:4249 |
+| `as_of` | literal en app/api.py:4253 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `orderflow_paso` — `sql/schema.sql:2992`, 2 columnas
+- `orderflow_paso` — `sql/schema.sql:2994`, 2 columnas
   - **PENDIENTE · ninguna funcion del arbol la escribe con SQL literal.**
     O la llena algo fuera de `app/` (migracion, colector externo, carga manual),
     o el SQL se construye en ejecucion y el analisis estatico no lo ve.
@@ -82,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:4248` | el propio handler |
+| 422 | — | `app/api.py:4252` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

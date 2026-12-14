@@ -33,7 +33,7 @@ from test_deploy_wrapper import (
     _x,
 )
 
-PARTOF = ("coinalyze-orderflow", "coinalyze-libro", "coinalyze-bot")
+PARTOF = ("coinalyze-orderflow", "coinalyze-libro", "coinalyze-bot", "coinalyze-derivados")
 SERVICIOS = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily")
 COLECTORES = ("coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily", *PARTOF)
 
@@ -97,6 +97,7 @@ APP = {
     "app/orderflow.py": "",
     "app/libro.py": "from app.libro_util import y\n",
     "app/libro_util.py": "y = 1\n",
+    "app/derivados.py": "",
     "app/bot/__init__.py": "",
     "app/bot/__main__.py": "from app.bot import motor\n",
     "app/bot/motor.py": "",

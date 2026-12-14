@@ -1,0 +1,42 @@
+# T30a (fase 2, PR 9) · el colector de derivados en vivo (app/derivados.py), calcado de coinalyze-libro.service: mismo
+# usuario, entorno y directorio. Sin PartOf=: el despliegue la para y la arranca por su lista PARTOF_API
+# (deploy/140/deploy-coinalyze) si esta instalada y habilitada. deploy-coinalyze instala el fichero (unidades.txt) pero
+# NO la habilita: la primera vez, el dueno (la linea exacta, en la entrega del PR 9).
+# Limites: el RSS pico (VmHWM) de la corrida real de 10 min en 143 el 2026-12-14 fue 51 MB (6 series, NOTIFY y
+# escritura); MemoryMax lo deja en x2,5 y sin swap: si crece, que lo mate systemd y lo diga el journal.
+[Unit]
+Description=Coinalyze derivados (T30a): OI, marca, indice y funding previsto de Binance USD-M y Bybit lineal en vivo
+After=network-online.target postgresql.service coinalyze-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=coinalyze
+Group=coinalyze
+WorkingDirectory=/opt/coinalyze/current
+EnvironmentFile=/etc/coinalyze/coinalyze.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/coinalyze/current/.venv/bin/python -m app.derivados
+Restart=on-failure
+RestartSec=10
+WatchdogSec=90
+NotifyAccess=main
+WatchdogSignal=SIGKILL
+TimeoutStopSec=30s
+MemoryMax=128M
+MemorySwapMax=0
+CPUQuota=25%
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

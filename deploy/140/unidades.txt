@@ -10,6 +10,7 @@ deploy/systemd/coinalyze-scalp.service                coinalyze-scalp.service
 deploy/systemd/coinalyze-daily.service                coinalyze-daily.service
 deploy/140/coinalyze-orderflow.service                coinalyze-orderflow.service
 deploy/140/coinalyze-libro.service                    coinalyze-libro.service
+deploy/140/coinalyze-derivados.service                coinalyze-derivados.service
 deploy/140/coinalyze-bot.service                      coinalyze-bot.service
 deploy/140/coinalyze-bot-vigia.service                coinalyze-bot-vigia.service
 deploy/140/coinalyze-bot-vigia.timer                  coinalyze-bot-vigia.timer
