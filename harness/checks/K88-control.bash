@@ -78,8 +78,12 @@ _sella "$LIMPIO" || { echo "NO MEDIDO: no se pudo sembrar la marca de agua en la
 caso() {
   local nombre="$1" esperado="$2" patron="$3"; shift 3
   T="$DIR/t"; rm -rf "$T"; cp -r "$LIMPIO" "$T"
-  "$@" >/dev/null 2>&1
   local out rc
+  if ! "$@" >/dev/null 2>&1; then  # la averia no se indujo: el caso no probaria nada
+    fallos=$((fallos+1))
+    printf '  [FALLA] %-46s la averia no se indujo (el cuerpo %s salio con error)\n' "$nombre" "$*"
+    return
+  fi
   out=$(K88_REPO="$T" bash "$T/harness/checks/K88-la-arquitectura-que-miente.sh" 2>&1); rc=$?
   local ok=1
   [ "$rc" = "$esperado" ] || ok=0
@@ -97,6 +101,8 @@ caso() {
 }
 
 nada() { :; }
+# cambia <fichero> <expresion de sed>: aplica el sed y sale con 1 si el fichero no cambio.
+cambia() { local antes; antes=$(cksum < "$1") && sed -i "$2" "$1" && [ "$(cksum < "$1")" != "$antes" ]; }
 
 echo "K88-control · sujeto: $CHK"
 echo "             copia:  $DIR/limpio  (el arbol real no se toca)"
@@ -230,7 +236,11 @@ echo "IMPACTO · la capa de F2 tambien esta guardada"
 # I1 · EL CASO QUE PIDIO EL OPERADOR: alguien edita a mano un radio en una ficha de ruta
 # para que diga que su cambio afecta a menos cosas de las que afecta. Es la mentira mas
 # rentable que se puede contar en este documento, y por eso tiene que costar ROJO.
-i1() { sed -i 's/| \*\*8\*\* |/| **1** |/' "$T/ARQUITECTURA/impacto/app-metrics.md"; }
+# La cadena es la del "total exacto" de la primera fila de la tabla, que existe en la
+# ARQUITECTURA/ de hoy. La anterior (`| **8** |`) dejo de existir con #196: el sed no
+# cambiaba nada y el caso pasaba en verde sin probar lo que dice. Por eso `cambia` exige que
+# el fichero haya cambiado: si no, el caso FALLA en vez de pasar.
+i1() { cambia "$T/ARQUITECTURA/impacto/app-metrics.md" '0,/| \*\*[0-9]*\*\* |$/s//| **999** |/'; }
 caso "I1 radio editado a mano en impacto/" 1 "no coincide con la regeneracion" i1
 
 # I2 · el mismo fraude en la ficha de la ruta, que es donde lo leeria quien va a tocarla.
@@ -485,9 +495,18 @@ echo
 echo "AUTOCONTAMINACION · ningun fixture puede nombrar una ruta REAL"
 
 reales=$(grep -oE "/api/[a-z0-9/_-]+" "$YO" | sort -u)
-# El elegible sale de un instrumento EXTERNO: los decoradores del api.py de verdad.
-existen=$(grep -oE '^@app\.(get|post|put|delete|patch)\("[^"]+"\)' "$ORIG/app/api.py" \
-          | sed 's/.*("//; s/")$//' | sort -u)
+# El elegible son las rutas del codigo de verdad, con la misma funcion que el check y el
+# generador (rutas_del_codigo): un grep de `@app.<verbo>` no veia las de los routers.
+existen=$(python3 -B - "$ORIG" <<'PY'
+import importlib.machinery, importlib.util, sys
+from pathlib import Path
+gen = sys.argv[1] + "/harness/bin/arquitectura"
+ld = importlib.machinery.SourceFileLoader("arquitectura", gen)
+m = importlib.util.module_from_spec(importlib.util.spec_from_file_location("arquitectura", gen, loader=ld))
+ld.exec_module(m)
+print("\n".join(sorted({r["camino"] for r in m.rutas_del_codigo(Path(sys.argv[1]))})))
+PY
+) || { echo "NO MEDIDO: no se pueden leer las rutas de $ORIG"; exit 2; }
 colados=''
 for r in $reales; do
   printf '%s\n' "$existen" | grep -qx "$r" || continue

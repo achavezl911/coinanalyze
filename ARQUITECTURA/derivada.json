@@ -39402,9 +39402,9 @@
           "menciones": [
             "harness/checks/K02-cobertura-hueco.sh:78",
             "harness/checks/K31-cubos.py:40",
-            "harness/checks/K88-control.bash:346",
-            "harness/checks/K88-control.bash:438",
-            "harness/checks/K88-control.bash:480"
+            "harness/checks/K88-control.bash:356",
+            "harness/checks/K88-control.bash:448",
+            "harness/checks/K88-control.bash:490"
           ]
         }
       },
@@ -39896,8 +39896,8 @@
           "menciones": [
             "harness/checks/K02-cobertura-hueco.sh:56",
             "harness/checks/K31-cubos.py:40",
-            "harness/checks/K88-control.bash:438",
-            "harness/checks/K88-control.bash:480"
+            "harness/checks/K88-control.bash:448",
+            "harness/checks/K88-control.bash:490"
           ]
         },
         "tests": {
@@ -51029,9 +51029,9 @@
           "llamadas": [],
           "menciones": [
             "harness/checks/K44-control.bash:863",
-            "harness/checks/K88-control.bash:161",
-            "harness/checks/K88-control.bash:162",
-            "harness/checks/K88-control.bash:479"
+            "harness/checks/K88-control.bash:167",
+            "harness/checks/K88-control.bash:168",
+            "harness/checks/K88-control.bash:489"
           ]
         },
         "tests": {
@@ -51382,7 +51382,7 @@
           "menciones": [
             "harness/checks/K24-replay-del-contexto.sh:19",
             "harness/checks/K31-cubos.py:145",
-            "harness/checks/K88-control.bash:480"
+            "harness/checks/K88-control.bash:490"
           ]
         },
         "panel": {
@@ -53241,9 +53241,9 @@
         "checks": {
           "llamadas": [],
           "menciones": [
-            "harness/checks/K88-control.bash:163",
-            "harness/checks/K88-control.bash:457",
-            "harness/checks/K88-control.bash:478"
+            "harness/checks/K88-control.bash:169",
+            "harness/checks/K88-control.bash:467",
+            "harness/checks/K88-control.bash:488"
           ]
         }
       },
