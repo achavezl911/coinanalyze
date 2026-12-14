@@ -7,7 +7,10 @@
 # no se repite. NO escribe si falta el testigo del disco (/mnt/archivo/.DISCO-ARCHIVO): escribiria en la raiz del nodo.
 #   archiva.sh                 todas las horas cerradas que aun estan en 140 y no estan en el manifiesto (hasta MAX_HORAS)
 #   archiva.sh <tabla> <hora>  una (hora = AAAA-MM-DDTHH:00:00Z)
-#   archiva.sh senales AAAA-MM  mes UTC cerrado, por observacion (manifiestos por creacion)
+#   archiva.sh senales AAAA-MM  mes UTC cerrado hace MADUREZ_DIAS o mas, por observacion (manifiestos por creacion);
+#                               un mes ya listado entero se escribe como VERSION NUEVA (<fichero>.vN.tsv.gz, N = linea N
+#                               de esa tabla y mes en el manifiesto; las anteriores no se tocan): solo si la noche dice
+#                               «mes AAAA-MM cambiado tras el archivo: re-archivar»
 # Solo lee 140; no borra nada en ningun sitio.
 set -u
 export TZ=UTC LC_ALL=C
@@ -34,13 +37,14 @@ sql140() {  # $1 = SQL; salida por stdout (texto plano, sin cabeceras)
     printf %s '$enc' | base64 -d | psql -X -A -t -q -v ON_ERROR_STOP=1 -f -"
 }
 
-una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z)
+una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 fuente, $4 columna, $5 periodo, $6 version]
   local t=$1 h=$2 dia carpeta f tmp n_db n_f bytes sha
-  local fuente="${3:-$1 a}" ts="${4:-a.ts}" periodo="${5:-1 hour}" filtro
+  local fuente="${3:-$1 a}" ts="${4:-a.ts}" periodo="${5:-1 hour}" v="${6:-1}" filtro sufijo=
   filtro="$ts >= '$h' AND $ts < timestamptz '$h' + interval '$periodo'"
-  grep -q -P "^$t\t$h\t" "$M" && return 0
+  [ "$(grep -c -P "^$t\t$h\t" "$M")" -ge "$v" ] && return 0
+  [ "$v" -gt 1 ] && sufijo=".v$v"
   dia=${h:0:10}; carpeta="$R/${DIR[$t]}/$dia"; mkdir -p "$carpeta"
-  f="$carpeta/$t-$(echo "$h" | tr -d ':-' | cut -c1-11)Z.tsv.gz"; tmp="$f.tmp.$$"
+  f="$carpeta/$t-$(echo "$h" | tr -d ':-' | cut -c1-11)Z$sufijo.tsv.gz"; tmp="$f.tmp.$$"
   # Para senales se acredita solo lo escrito antes de comenzar la copia.
   local escrito
   if [ "$periodo" = '1 month' ]; then escrito=$(date -u +%FT%TZ); fi
@@ -56,10 +60,20 @@ una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z)
 }
 
 if [ "${1:-}" = senales ]; then
-  [[ $# = 2 && $2 =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ && $2 < $(date -u +%Y-%m) ]] || exit 2
+  [[ $# = 2 && $2 =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]] || exit 2
   h="$2-01T00:00:00Z"
-  for t in signal_observation signal_outcome signal_outcome_final_visibility signal_replay_frame \
-           signal_execution_snapshot signal_research_bundle_visibility signal_walk_forward_manifest; do
+  # Medido en 140: un outcome cambio hasta 7 d 5 h despues del fin de mes de su observacion y una final_visibility
+  # nacio hasta 10 d 16 h despues; un mes archivado antes quedaria cambiado tras su archivo.
+  MADUREZ_DIAS=20
+  if [ "$(date -u -d "$2-01 00:00 UTC +1 month +$MADUREZ_DIAS days" +%s)" -gt "$(date -u +%s)" ]; then
+    echo "mes $2 cerrado hace menos de $MADUREZ_DIAS dias: no se archiva"; exit 0
+  fi
+  SENALES=(signal_observation signal_outcome signal_outcome_final_visibility signal_replay_frame
+           signal_execution_snapshot signal_research_bundle_visibility signal_walk_forward_manifest)
+  v=999999   # version = 1 + las veces que esta listada la tabla menos listada (un mes a medias se completa)
+  for t in "${SENALES[@]}"; do n=$(grep -c -P "^$t\t$h\t" "$M"); [ "$n" -lt "$v" ] && v=$n; done
+  v=$((v+1))
+  for t in "${SENALES[@]}"; do
     DIR[$t]=senales
     fuente="$t a"; ts=o.observed_at
     case $t in
@@ -69,7 +83,7 @@ if [ "${1:-}" = senales ]; then
         fuente+=" JOIN signal_outcome r USING(outcome_id) JOIN signal_observation o USING(observation_id)" ;;
       *) fuente+=" JOIN signal_observation o USING(observation_id)" ;;
     esac
-    una "$t" "$h" "$fuente" "$ts" '1 month' || exit 1
+    una "$t" "$h" "$fuente" "$ts" '1 month' "$v" || exit 1
   done
   hechas=0; fallos=0
 else

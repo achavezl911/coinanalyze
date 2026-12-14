@@ -38,9 +38,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:743`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:747`
 - `predicted_funding_rate` — `sql/schema.sql:261`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:746`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:750`
 
 ## Funciones que la componen
 

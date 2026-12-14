@@ -33,8 +33,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `metric_baseline` — `sql/schema.sql:1456`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:898`
+- `metric_baseline` — `sql/schema.sql:1464`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:902`
 
 ## Funciones que la componen
 

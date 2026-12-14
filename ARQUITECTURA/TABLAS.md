@@ -177,7 +177,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3767`, 3 columnas.
+`sql/schema.sql:3775`, 3 columnas.
 
 La escriben:
 
@@ -190,12 +190,12 @@ La escriben:
 
 ### daily_session_agg
 
-`sql/schema.sql:1228`, 14 columnas.
+`sql/schema.sql:1236`, 14 columnas.
 
 La escriben:
 
 - `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:210`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:762`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:766`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 22 rutas lo notan:**
 
@@ -224,7 +224,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2489`, 10 columnas.
+`sql/schema.sql:2497`, 10 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_snapshot
 
-`sql/schema.sql:1295`, 26 columnas.
+`sql/schema.sql:1303`, 26 columnas.
 
 La escriben:
 
@@ -252,7 +252,7 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1601`, 22 columnas.
+`sql/schema.sql:1609`, 22 columnas.
 
 La escriben:
 
@@ -298,7 +298,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2897`, 8 columnas.
+`sql/schema.sql:2905`, 8 columnas.
 
 La escriben:
 
@@ -311,7 +311,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2860`, 26 columnas.
+`sql/schema.sql:2868`, 26 columnas.
 
 La escriben:
 
@@ -324,7 +324,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2850`, 6 columnas.
+`sql/schema.sql:2858`, 6 columnas.
 
 La escriben:
 
@@ -337,7 +337,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3029`, 12 columnas.
+`sql/schema.sql:3037`, 12 columnas.
 
 La escriben:
 
@@ -352,7 +352,7 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 ### external_macro_observation
 
-`sql/schema.sql:1425`, 5 columnas.
+`sql/schema.sql:1433`, 5 columnas.
 
 La escriben:
 
@@ -371,7 +371,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:743`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:747`
 
 **Si cambia el contenido o el esquema de `funding_rate`, estas 6 rutas lo notan:**
 
@@ -435,7 +435,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:749`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:753`
 - `app.ingest.upsert_liquidations` — **INSERT** en `app/ingest.py:320`
 
 **Si cambia el contenido o el esquema de `liquidations`, estas 5 rutas lo notan:**
@@ -478,7 +478,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:752`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:756`
 - `app.ingest.upsert_long_short` — **INSERT** en `app/ingest.py:361`
 
 **Si cambia el contenido o el esquema de `long_short_ratio`, estas 3 rutas lo notan:**
@@ -489,7 +489,7 @@ La escriben:
 
 ### macro_event
 
-`sql/schema.sql:1436`, 6 columnas.
+`sql/schema.sql:1444`, 6 columnas.
 
 La escriben:
 
@@ -504,7 +504,7 @@ La escriben:
 
 ### market_feed_health
 
-`sql/schema.sql:1507`, 7 columnas.
+`sql/schema.sql:1515`, 7 columnas.
 
 La escriben:
 
@@ -529,11 +529,11 @@ La escriben:
 
 ### metric_baseline
 
-`sql/schema.sql:1456`, 14 columnas.
+`sql/schema.sql:1464`, 14 columnas.
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:898`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:902`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -555,11 +555,11 @@ La escriben:
 
 ### metrics_snapshot
 
-`sql/schema.sql:1141`, 35 columnas.
+`sql/schema.sql:1149`, 35 columnas.
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:758`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:762`
 - `app.metrics.insert_snapshot` — **INSERT** en `app/metrics.py:751`
 
 **Si cambia el contenido o el esquema de `metrics_snapshot`, estas 9 rutas lo notan:**
@@ -580,7 +580,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:729`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:733`
 - `app.ingest.upsert_ohlcv` — **INSERT** en `app/ingest.py:158`
 - `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
 - `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
@@ -634,7 +634,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:740`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:744`
 
 **Si cambia el contenido o el esquema de `oi_bybit`, estas 3 rutas lo notan:**
 
@@ -648,7 +648,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:737`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:741`
 
 **Si cambia el contenido o el esquema de `open_interest`, estas 20 rutas lo notan:**
 
@@ -714,7 +714,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3111`, 2 columnas.
+`sql/schema.sql:3119`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -725,7 +725,7 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 ### pipeline_heartbeat
 
-`sql/schema.sql:1475`, 4 columnas.
+`sql/schema.sql:1483`, 4 columnas.
 
 La escriben:
 
@@ -758,7 +758,7 @@ Rutas que ESCRIBEN en `pipeline_heartbeat`: `/api/healthz`
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:746`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:750`
 
 **Si cambia el contenido o el esquema de `predicted_funding_rate`, estas 3 rutas lo notan:**
 
@@ -784,7 +784,7 @@ La escriben:
 
 ### signal_execution_snapshot
 
-`sql/schema.sql:983`, 21 columnas.
+`sql/schema.sql:991`, 21 columnas.
 
 La escriben:
 
@@ -814,7 +814,7 @@ La escriben:
 
 ### signal_outcome
 
-`sql/schema.sql:745`, 27 columnas.
+`sql/schema.sql:753`, 27 columnas.
 
 La escriben:
 
@@ -831,7 +831,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2671`, 8 columnas.
+`sql/schema.sql:2679`, 8 columnas.
 
 La escriben:
 
@@ -843,7 +843,7 @@ La escriben:
 
 ### signal_replay_frame
 
-`sql/schema.sql:936`, 7 columnas.
+`sql/schema.sql:944`, 7 columnas.
 
 La escriben:
 
@@ -859,7 +859,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:755`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:759`
 - `app.ws_collector._write_minute` — **INSERT** en `app/ws_collector.py:278`
 - `app.ws_collector._write_minute` — **INSERT** en `app/ws_collector.py:299`
 
@@ -917,7 +917,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1066`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:481`, `app/daily_agg.py:766`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:481`, `app/daily_agg.py:770`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:68`, `app/coinalyze.py:87`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1056`, `app/libro.py:820`
 - `libro_foto` — la escriben 1: `app/libro.py:816`

@@ -653,6 +653,8 @@ DECLARE
     contexto text;
 BEGIN
     GET DIAGNOSTICS contexto = PG_CONTEXT;
+    -- Freno contra el error, no frontera: un DO deliberado con esta firma en su texto y la marca a mano pasa,
+    -- y el dueno de las tablas puede desactivar los disparadores.
     RETURN escrita < nullif(current_setting('app.signal_archivado_hasta', true), '')::timestamptz
         AND strpos(contexto, ' signal_retencion(timestamp with time zone,integer) ') > 0;
 END
@@ -672,9 +674,15 @@ DECLARE
     filas int;
     tabla text;
     filtro text;
+    -- El minimo de SIGNAL_RETENTION_DAYS (app/config.py); una prueba asevera que coinciden.
+    minimo_dias CONSTANT int := 180;
 BEGIN
     IF lote NOT BETWEEN 1 AND 10000 THEN
         RAISE EXCEPTION 'lote fuera de 1..10000';
+    END IF;
+    IF corte > now() - make_interval(days => minimo_dias) THEN
+        RAISE EXCEPTION 'corte % posterior a now() - % dias: las senales se conservan % dias como minimo',
+            corte, minimo_dias, minimo_dias;
     END IF;
     IF mes IS NULL OR mes <> date_trunc('month', mes) OR mes >= corte THEN
         RETURN 0;

@@ -8,14 +8,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_retention`](#apply-retention) | 719 | 0 | **55** | 56 ↑ | **55** |
-| [`retencion_o_aplazar`](#retencion-o-aplazar) | 772 | 0 | **0** | 56 ↑ | **0** |
+| [`apply_retention`](#apply-retention) | 723 | 0 | **55** | 56 ↑ | **55** |
+| [`retencion_o_aplazar`](#retencion-o-aplazar) | 776 | 0 | **0** | 56 ↑ | **0** |
 | [`backfill`](#backfill) | 303 | 0 | **0** | 52 ↑ | **0** |
 | [`compute_session`](#compute-session) | 145 | 0 | **22** | 52 ↑ | **22** |
 | [`latest_closed_session_date`](#latest-closed-session-date) | 49 | 0 | **0** | 52 ↑ | **0** |
-| [`_store_baseline`](#-store-baseline) | 845 | 0 | **15** | 51 ↑ | **15** |
-| [`refresh_baselines`](#refresh-baselines) | 831 | 0 | **0** | 51 ↑ | **0** |
-| [`cycle`](#cycle) | 917 | 0 | **0** | 48 ↑ | **0** |
+| [`_store_baseline`](#-store-baseline) | 849 | 0 | **15** | 51 ↑ | **15** |
+| [`refresh_baselines`](#refresh-baselines) | 835 | 0 | **0** | 51 ↑ | **0** |
+| [`cycle`](#cycle) | 921 | 0 | **0** | 48 ↑ | **0** |
 | [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 525 | 0 | **3** | 48 ↑ | **3** |
 | [`persist_verdicts`](#persist-verdicts) | 357 | 0 | **3** | 48 ↑ | **3** |
 | [`retencion_senales`](#retencion-senales) | 677 | 0 | **0** | 48 ↑ | **0** |
@@ -26,7 +26,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 ## apply_retention
 
-`app/daily_agg.py:719` · clave completa `app.daily_agg.apply_retention`
+`app/daily_agg.py:723` · clave completa `app.daily_agg.apply_retention`
 
 **Radio exacto: 55 rutas** de 100 · **cota superior: 56** (mas ancha)
 
@@ -245,7 +245,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## retencion_o_aplazar
 
-`app/daily_agg.py:772` · clave completa `app.daily_agg.retencion_o_aplazar`
+`app/daily_agg.py:776` · clave completa `app.daily_agg.retencion_o_aplazar`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 56** (mas ancha)
 
@@ -871,7 +871,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _store_baseline
 
-`app/daily_agg.py:845` · clave completa `app.daily_agg._store_baseline`
+`app/daily_agg.py:849` · clave completa `app.daily_agg._store_baseline`
 
 **Radio exacto: 15 rutas** de 100 · **cota superior: 51** (mas ancha)
 
@@ -1032,7 +1032,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## refresh_baselines
 
-`app/daily_agg.py:831` · clave completa `app.daily_agg.refresh_baselines`
+`app/daily_agg.py:835` · clave completa `app.daily_agg.refresh_baselines`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 51** (mas ancha)
 
@@ -1177,7 +1177,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cycle
 
-`app/daily_agg.py:917` · clave completa `app.daily_agg.cycle`
+`app/daily_agg.py:921` · clave completa `app.daily_agg.cycle`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 48** (mas ancha)
 

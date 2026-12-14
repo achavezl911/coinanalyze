@@ -697,19 +697,23 @@ async def retencion_senales(
                 if mes not in archivo:
                     LOGGER.warning("signal_retencion sin_archivar=%s", mes)
                     continue
-                while True:
-                    async with fenced_transaction(conn, ownership):
-                        await conn.execute("""
-                            SELECT set_config('app.signal_mes_archivado',$1,true),
-                                   set_config('app.signal_archivado_hasta',$2,true)
-                        """, mes + "-01", archivo[mes])
-                        n = await conn.fetchval("SELECT signal_retencion($1,$2)", corte, lote)
-                    lotes += 1
-                    if n:
-                        filas += n
-                        borrados.add(mes)
-                    if n < lote:
-                        break
+                try:
+                    while True:
+                        async with fenced_transaction(conn, ownership):
+                            await conn.execute("""
+                                SELECT set_config('app.signal_mes_archivado',$1,true),
+                                       set_config('app.signal_archivado_hasta',$2,true)
+                            """, mes + "-01", archivo[mes])
+                            n = await conn.fetchval("SELECT signal_retencion($1,$2)", corte, lote)
+                        lotes += 1
+                        if n:
+                            filas += n
+                            borrados.add(mes)
+                        if n < lote:
+                            break
+                except asyncpg.ObjectNotInPrerequisiteStateError:
+                    # Un guarda reject_* rechazo una fila escrita despues de la ultima version archivada del mes.
+                    LOGGER.warning("signal_retencion mes %s cambiado tras el archivo: re-archivar", mes)
     except (TimeoutError, asyncpg.PostgresError) as exc:
         LOGGER.warning("signal_retencion aplazada %r", exc)
     finally:

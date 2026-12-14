@@ -34,12 +34,12 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `pipeline_heartbeat` — `sql/schema.sql:1475`, 4 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1483`, 4 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:755`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:759`
   - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
   - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
 

@@ -34,9 +34,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1228`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1236`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:762`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
 
 ## Funciones que la componen
 
