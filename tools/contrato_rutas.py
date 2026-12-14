@@ -94,48 +94,72 @@ def _cabeceras(api, camino: str) -> dict[str, str]:
     return {k: v for k, v in sorted(respuesta.headers.items()) if k not in CABECERAS_DEL_CUERPO}
 
 
-def _clave(metodo: str, ruta) -> str:
-    return f"{metodo} {ruta.path}"
+def _hojas(rutas, prefijo: str = ""):
+    """(camino completo, ruta) de cada hoja del arbol de rutas, en el orden en que la app las prueba.
+
+    Un include_router de la FastAPI fijada no copia sus rutas a app.routes: deja un nodo que las cuelga, y
+    `iter_route_contexts` da cada una con su camino ya prefijado (y su dependant, clase y modelo efectivos).
+    Un Mount con rutas dentro (una sub-app, un Router) se baja con su camino como prefijo; uno sin rutas
+    (static/) es hoja. Lo que identifica una ruta es (metodo, camino completo), nunca el objeto."""
+    import fastapi.routing as fr
+    from starlette.routing import Mount
+
+    iterar = getattr(fr, "iter_route_contexts", None)  # una FastAPI que aplana el include no lo tiene
+    for contexto in (iterar(rutas) if iterar else rutas):
+        original = getattr(contexto, "original_route", contexto)
+        if isinstance(original, fr.APIRoute):
+            yield prefijo + contexto.path, contexto
+            continue
+        ruta = getattr(contexto, "starlette_route", None) or original  # dentro de un include: copia ya prefijada
+        if isinstance(ruta, Mount) and ruta.routes:
+            yield from _hojas(ruta.routes, prefijo + ruta.path)
+        else:
+            yield prefijo + getattr(ruta, "path", ""), ruta
 
 
-def _quien_atiende(app, ruta, metodo: str) -> str:
-    from starlette.routing import Match
+def _atiende(hojas: list, camino: str, metodo: str) -> str:
+    """La primera hoja, en orden de registro, cuyo patron (camino completo) y metodo casan: la que despacha."""
+    from fastapi.routing import APIWebSocketRoute
+    from starlette.routing import Mount, compile_path
 
-    camino = camino_de_muestra(ruta)
-    tipo = "websocket" if metodo == "WS" else "http"
-    scope = {"type": tipo, "path": camino, "method": metodo, "root_path": ""}
-    for otra in app.routes:
-        coincide, _ = otra.matches(scope)
-        if coincide == Match.FULL:
-            return _clave(metodo, otra)
+    for completo, ruta in hojas:
+        es_ws = isinstance(getattr(ruta, "original_route", ruta), APIWebSocketRoute)
+        if (metodo == "WS") != es_ws:
+            continue
+        patron = compile_path(completo.rstrip("/") + "/{path:path}" if isinstance(ruta, Mount) else completo)[0]
+        if patron.match(camino) and (es_ws or isinstance(ruta, Mount) or metodo in (ruta.methods or ())):
+            return f"{metodo} {completo}" if not isinstance(ruta, Mount) else f"OTRA {completo}"
     return "ninguna"
 
 
 def contrato(api) -> dict[str, dict[str, Any]]:
     from fastapi.routing import APIRoute, APIWebSocketRoute
 
-    app = api.app
+    hojas = list(_hojas(api.app.routes))
     salida: dict[str, dict[str, Any]] = {}
-    for ruta in app.routes:
-        if isinstance(ruta, APIRoute):
+    for completo, ruta in hojas:
+        original = getattr(ruta, "original_route", ruta)
+        muestra = camino_de_muestra(SimpleNamespace(path=completo, param_convertors=ruta.param_convertors)) \
+            if hasattr(ruta, "param_convertors") else completo
+        if isinstance(original, APIRoute):
             clase = ruta.response_class
             clase = getattr(clase, "value", clase)
             for metodo in sorted(ruta.methods):
-                salida[_clave(metodo, ruta)] = {
+                salida[f"{metodo} {completo}"] = {
                     "funcion": ruta.endpoint.__name__,
                     "parametros": _parametros(ruta),
                     "modelo": None if ruta.response_model is None else _tipo(ruta.response_model),
                     "retorno": _tipo(inspect.signature(ruta.endpoint).return_annotation),
                     "clase_respuesta": clase.__name__,
                     "codigo": ruta.status_code,
-                    "cabeceras": _cabeceras(api, camino_de_muestra(ruta)),
-                    "atiende": _quien_atiende(app, ruta, metodo),
+                    "cabeceras": _cabeceras(api, muestra),
+                    "atiende": _atiende(hojas, muestra, metodo),
                 }
-        elif isinstance(ruta, APIWebSocketRoute):
-            salida[_clave("WS", ruta)] = {"funcion": ruta.endpoint.__name__, "parametros": _parametros(ruta),
-                                          "atiende": _quien_atiende(app, ruta, "WS")}
-        else:  # un Mount o una ruta de Starlette a secas: que exista y de que clase es
-            salida[f"OTRA {getattr(ruta, 'path', repr(ruta))}"] = {"clase": type(ruta).__name__}
+        elif isinstance(original, APIWebSocketRoute):
+            salida[f"WS {completo}"] = {"funcion": ruta.endpoint.__name__, "parametros": _parametros(ruta),
+                                        "atiende": _atiende(hojas, muestra, "WS")}
+        else:  # un Mount sin rutas dentro o una ruta de Starlette a secas: que exista y de que clase es
+            salida[f"OTRA {completo}"] = {"clase": type(ruta).__name__}
     return salida
 
 

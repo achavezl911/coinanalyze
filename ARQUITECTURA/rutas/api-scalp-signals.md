@@ -78,6 +78,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K106-plantados.py:461`, `harness/checks/K106-plantados.py:462`, `harness/checks/K43-control.bash:29`, `harness/checks/K43-control.bash:74` _(+2)_ | — |
+| **herramientas** | `tools/compara_rutas.py:100` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:423` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:117` | `tests/test_dashboard_layout.py:160` |
 
