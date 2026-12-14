@@ -32,6 +32,8 @@ PARTITIONED_TEMPORAL_TABLES = frozenset(
         "libro_foto",
         # 151-A (app/libro_honda.py). Igual que libro_foto.
         "libro_honda",
+        # T30a (fase 2, PR 9): los derivados en vivo (app/derivados.py). Igual que orderflow_minuto.
+        "derivados_vivo",
     }
 )
 

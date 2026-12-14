@@ -233,6 +233,8 @@ class Settings(BaseSettings):
     # con lo medido, 1.68). 4 serian 3.16 a banda llena (P2 de la campana 144). La cobertura de los minutos completos se
     # poda con ellas y la de los incompletos no se poda.
     LIBRO_RETENTION_DAYS: int = Field(default=3, ge=1, le=90)
+    # T30a (fase 2, PR 9) · app/derivados.py: 90 dias en caliente (diseno fase 2, pieza 1); lo viejo, al archivo horario.
+    DERIVADOS_RETENTION_DAYS: int = Field(default=90, ge=1, le=400)
     DAILY_LOOKBACK_DAYS: int = Field(default=13, ge=2, le=60)
     DAILY_SESSION_RETENTION_DAYS: int = Field(
         default=0, ge=0, le=3650

@@ -1,0 +1,119 @@
+{
+ "grabado": 1797221240802,
+ "fuente": "REST publico, sin clave, desde 143",
+ "binance": {
+  "BTC": {
+   "openInterest": {
+    "symbol": "BTCUSDT",
+    "openInterest": "104651.952",
+    "time": 1797221234886
+   },
+   "premiumIndex": {
+    "symbol": "BTCUSDT",
+    "markPrice": "47385.60000000",
+    "indexPrice": "47405.14217391",
+    "estimatedSettlePrice": "47437.50908082",
+    "lastFundingRate": "0.00001806",
+    "interestRate": "0.00010000",
+    "nextFundingTime": 1797235200000,
+    "time": 1797221241000
+   }
+  },
+  "ETH": {
+   "openInterest": {
+    "symbol": "ETHUSDT",
+    "openInterest": "2672071.865",
+    "time": 1797221235187
+   },
+   "premiumIndex": {
+    "symbol": "ETHUSDT",
+    "markPrice": "1473.28000000",
+    "indexPrice": "1473.81116279",
+    "estimatedSettlePrice": "1473.08855449",
+    "lastFundingRate": "0.00000750",
+    "interestRate": "0.00010000",
+    "nextFundingTime": 1797235200000,
+    "time": 1797221242001
+   }
+  },
+  "SOL": {
+   "openInterest": {
+    "symbol": "SOLUSDT",
+    "openInterest": "9514794.75",
+    "time": 1797221235909
+   },
+   "premiumIndex": {
+    "symbol": "SOLUSDT",
+    "markPrice": "57.79000000",
+    "indexPrice": "57.81933037",
+    "estimatedSettlePrice": "57.72616462",
+    "lastFundingRate": "0.00000663",
+    "interestRate": "0.00010000",
+    "nextFundingTime": 1797235200000,
+    "time": 1797221243003
+   }
+  }
+ },
+ "bybit": {
+  "BTC": {
+   "retCode": 0,
+   "retMsg": "OK",
+   "result": {
+    "category": "linear",
+    "list": [
+     {
+      "symbol": "BTCUSDT",
+      "markPrice": "47395.30",
+      "indexPrice": "47412.27",
+      "openInterest": "72889.637",
+      "openInterestValue": "3454626212.51",
+      "fundingRate": "0.00004122",
+      "nextFundingTime": "1797235200000"
+     }
+    ]
+   },
+   "retExtInfo": {},
+   "time": 1797221241828
+  },
+  "ETH": {
+   "retCode": 0,
+   "retMsg": "OK",
+   "result": {
+    "category": "linear",
+    "list": [
+     {
+      "symbol": "ETHUSDT",
+      "markPrice": "1473.22",
+      "indexPrice": "1473.96",
+      "openInterest": "740999.16",
+      "openInterestValue": "1091654782.50",
+      "fundingRate": "0.00002897",
+      "nextFundingTime": "1797235200000"
+     }
+    ]
+   },
+   "retExtInfo": {},
+   "time": 1797221242853
+  },
+  "SOL": {
+   "retCode": 0,
+   "retMsg": "OK",
+   "result": {
+    "category": "linear",
+    "list": [
+     {
+      "symbol": "SOLUSDT",
+      "markPrice": "57.787",
+      "indexPrice": "57.822",
+      "openInterest": "5045139.3",
+      "openInterestValue": "291543464.73",
+      "fundingRate": "-0.0000722",
+      "nextFundingTime": "1797235200000"
+     }
+    ]
+   },
+   "retExtInfo": {},
+   "time": 1797221243929
+  }
+ }
+}

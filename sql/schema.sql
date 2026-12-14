@@ -1592,6 +1592,7 @@ BEGIN
         'opciones_oi',
         'orderflow_orden',
         'orderflow_cinta',
+        'derivados_vivo',
         'libro_foto',
         'libro_honda'
     ] LOOP
@@ -1655,6 +1656,7 @@ DECLARE
         'opciones_oi',
         'orderflow_orden',
         'orderflow_cinta',
+        'derivados_vivo',
         'libro_foto',
         'libro_honda'
     ];
@@ -3300,6 +3302,28 @@ LANGUAGE sql STABLE AS $$
 $$;
 -- <<< T41PR2
 
+-- T30A >>>
+-- T30A (fase 2, PR 9) · los derivados EN VIVO (app/derivados.py): OI, marca, indice, funding previsto y hora del proximo
+-- funding de Binance USD-M y Bybit lineal, BTC/ETH/SOL. Una fila por serie como mucho cada 5 s, SOLO con una muestra
+-- nueva de la fuente y algun valor distinto del de la fila anterior: un valor que no cambio no se escribe. ts es el reloj
+-- del exchange (Binance: la hora mas reciente del OI y de la marca; Bybit: la de la respuesta, no da otra); recibido, el
+-- del colector. oi_base en monedas del activo; oi_usd = oi_base x marca. Lo que no se leyo va a data_gap (feed
+-- 'derivados') y no se rellena. Retencion DERIVADOS_RETENTION_DAYS (90).
+CREATE TABLE IF NOT EXISTS derivados_vivo (
+    ts timestamptz NOT NULL,
+    recibido timestamptz NOT NULL,
+    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    oi_base numeric NOT NULL CHECK (oi_base >= 0),
+    oi_usd numeric NOT NULL CHECK (oi_usd >= 0),
+    marca numeric NOT NULL CHECK (marca > 0),
+    indice numeric NOT NULL CHECK (indice > 0),
+    funding_previsto numeric NOT NULL,
+    funding_proximo timestamptz NOT NULL,
+    PRIMARY KEY (symbol, ts, venue)
+) PARTITION BY RANGE (ts);
+-- <<< T30A
+
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
     reference_ts timestamptz DEFAULT now(),
     days_before integer DEFAULT 1,
@@ -3336,6 +3360,7 @@ BEGIN
         'opciones_oi',
         'orderflow_orden',
         'orderflow_cinta',
+        'derivados_vivo',
         'libro_foto',
         'libro_honda'
     ] LOOP
@@ -3399,6 +3424,7 @@ DECLARE
         'opciones_oi',
         'orderflow_orden',
         'orderflow_cinta',
+        'derivados_vivo',
         'libro_foto',
         'libro_honda'
     ];
