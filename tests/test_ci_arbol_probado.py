@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import http.server
 import importlib.util
+import json
 import re
 import threading
+import time
 import urllib.error
 from pathlib import Path
 
@@ -120,15 +122,23 @@ def test_decidir(arbol, pedir, omite):
     assert (rid == RID) if omite else (rid is None)
 
 
-def test_la_api_que_tarda_de_verdad(monkeypatch):
+@pytest.mark.parametrize("cuelga", [1, 2])
+def test_la_api_que_tarda_de_verdad(monkeypatch, cuelga):
     """Sin doble: un servidor local que no contesta a tiempo. El guion corta y corre todo. El servidor no contesta
     hasta que el guion ha decidido (o la red de 30 s): si el guion esperara la respuesta, decidiria despues de ella.
-    Una sola peticion, con una sola llamada a urlopen: un reintento o un segundo camino de red caen."""
+    Una peticion por llamada a pedir, con una llamada a urlopen cada una: un reintento o un segundo camino de red
+    caen. Con cuelga=2 la lista de artefactos contesta y la que no contesta es la segunda (la de la corrida)."""
     suelta, contesto, llega, peticiones = threading.Event(), threading.Event(), threading.Event(), []
 
     class Lento(http.server.BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802
             peticiones.append(self.path)
+            if len(peticiones) < cuelga:
+                cuerpo = json.dumps({"artifacts": [{"name": f"arbol-{ARBOL}", "workflow_run": {"id": RID}}]})
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(cuerpo.encode())
+                return
             llega.set()
             suelta.wait(30)
             contesto.set()
@@ -150,11 +160,13 @@ def test_la_api_que_tarda_de_verdad(monkeypatch):
 
         monkeypatch.setattr(cap.urllib.request, "urlopen", espia)
         pedir = cap.pedir_github(f"http://127.0.0.1:{srv.server_address[1]}", "x")
+        t0 = time.monotonic()
         omitir, motivo, _ = cap.decidir(REPO, ARBOL, pedir)
         assert omitir is False and "consulta fallida" in motivo
+        assert time.monotonic() - t0 < 1.4, "el guion tarda mas que en main: una espera tras el corte"
         assert not contesto.is_set(), "el guion espero la respuesta en vez de cortar a los TIEMPO s"
-        assert plazos == [0.3], f"urlopen no corta UNA vez a los TIEMPO s: {plazos}"
-        assert llega.wait(30) and len(peticiones) == 1, f"el guion no pide UNA vez: {peticiones}"
+        assert plazos == [0.3] * cuelga, f"urlopen no corta a los TIEMPO s UNA vez por llamada: {plazos}"
+        assert llega.wait(30) and len(peticiones) == cuelga, f"el guion no pide UNA vez por llamada: {peticiones}"
     finally:
         suelta.set()
         srv.shutdown()
