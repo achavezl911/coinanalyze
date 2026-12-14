@@ -38,16 +38,16 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `daily_session_agg` — la escribe `app.daily_agg.apply_retention`
 - `daily_verdict` — la escribe `app.daily_agg.apply_retention`
-- `funding_rate` — la escribe `app.daily_agg.apply_retention`
+- `funding_rate` — la escribe `app.datos.funding_rate.retencion`
 - `futures_trades_agg` — la escribe `app.scalp_collector.cleanup_expired_rows`
 - `libro_cobertura` — la escribe `app.libro.poda`
-- `liquidations` — la escribe `app.daily_agg.apply_retention`
-- `long_short_ratio` — la escribe `app.daily_agg.apply_retention`
-- `metrics_snapshot` — la escribe `app.daily_agg.apply_retention`
-- `ohlcv` — la escribe `app.daily_agg.apply_retention`
-- `oi_bybit` — la escribe `app.daily_agg.apply_retention`
+- `liquidations` — la escribe `app.datos.liquidations.retencion`
+- `long_short_ratio` — la escribe `app.datos.long_short_ratio.retencion`
+- `metrics_snapshot` — la escribe `app.datos.metrics_snapshot.retencion`
+- `ohlcv` — la escribe `app.datos.ohlcv.retencion`
+- `oi_bybit` — la escribe `app.datos.oi_bybit.retencion`
 - `opciones_oi_foto` — la escribe `app.opciones_oi.poda`
-- `open_interest` — la escribe `app.daily_agg.apply_retention`
+- `open_interest` — la escribe `app.datos.open_interest.retencion`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
 - `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
@@ -56,9 +56,9 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
-- `predicted_funding_rate` — la escribe `app.daily_agg.apply_retention`
+- `predicted_funding_rate` — la escribe `app.datos.predicted_funding_rate.retencion`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
-- `spot_trades_agg` — la escribe `app.daily_agg.apply_retention`
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.retencion`
 
 Y esas tablas las leen:
 

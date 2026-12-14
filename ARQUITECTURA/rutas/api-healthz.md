@@ -37,8 +37,8 @@ LEE:
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
-  - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
+  - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
+  - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
@@ -139,8 +139,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **14** | 51 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.db.heartbeat` | 1 | **14** | 23 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.api.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
 | `app.api.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
 | `app.db.db_identity` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |

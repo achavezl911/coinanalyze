@@ -36,8 +36,8 @@ LEE:
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:912`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
-  - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
+  - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
+  - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1040`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:984`
@@ -46,8 +46,8 @@ LEE:
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

@@ -131,7 +131,9 @@ def test_d_cierre_de_imports(tmp_path):
     for modulo in ("app.libro", "app.orderflow", "app.scalp_collector"):
         base = _cierre(tmp_path, modulo)
         assert f"{modulo.replace('.', '/')}.py" in base and "app/datos/data_gap.py" not in base, modulo
-        assert _cierre(RAIZ, modulo) == base | {"app/datos/__init__.py", "app/datos/data_gap.py"}, modulo
+        # T15c: scalp_collector importa app.metrics, que escribe metrics_snapshot por app/datos/metrics_snapshot.py
+        t15c = {"app/datos/metrics_snapshot.py"} if modulo == "app.scalp_collector" else set()
+        assert _cierre(RAIZ, modulo) == base | {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)

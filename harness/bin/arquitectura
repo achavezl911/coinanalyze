@@ -1404,15 +1404,19 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
 
     # 2 · spot_trades_agg: dos INSERT de ws_collector y un DELETE de retencion en
     #     daily_agg. El operador lo verifico a mano el 2026-09-04.
+    #     ws_collector.py y daily_agg.py -> app/datos/spot_trades_agg.py el 2026-12-14 (F2 PR 22, T15c): las TRES
+    #     sentencias son las mismas -mismo texto, mismo queryid- y ahora viven en el modulo escritor de la tabla;
+    #     _write_minute y apply_retention las lanzan llamando a sus funciones. Se sigue exigiendo 2 INSERT y 1 DELETE,
+    #     y ninguno fuera de ese modulo.
     esc = ey.get("spot_trades_agg", {}).get("escritores", [])
     salida["spot_trades_agg"] = {
         "pregunta": "quien escribe spot_trades_agg",
         "escritores": [f"{e['verbo']} {e['sitio']}" for e in esc],
-        "esperado": "2 INSERT en app/ws_collector.py y 1 DELETE en app/daily_agg.py",
+        "esperado": "2 INSERT y 1 DELETE, los tres en app/datos/spot_trades_agg.py",
         "cuadra": (sorted(e["verbo"] for e in esc) == ["DELETE", "INSERT", "INSERT"]
-                   and sum(1 for e in esc if e["sitio"].startswith("app/ws_collector.py")
+                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
                            and e["verbo"] == "INSERT") == 2
-                   and sum(1 for e in esc if e["sitio"].startswith("app/daily_agg.py")
+                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
                            and e["verbo"] == "DELETE") == 1),
     }
 
@@ -1451,12 +1455,20 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
     #     lo desmiente -a k<=2 da 17 porque entra ws_collector.run- y obliga a publicar el
     #     k=0 exacto al lado de la cota. Un control con UN caso no es un control: es una
     #     coincidencia con la que se puede vivir mucho tiempo.
-    i = impacto.get("app.ws_collector._write_minute", {})
+    # k=0 de _write_minute -> k=0 de app.datos.spot_trades_agg.escribe_minuto el 2026-12-14 (F2 PR 22, T15c): los
+    # dos INSERT que _write_minute lanzaba ella misma son ahora los de esa funcion, que _write_minute llama dentro de
+    # la misma fenced_transaction. La cota k<=2 se sigue midiendo en _write_minute (19, como antes): medida en
+    # escribe_minuto sube un nivel menos, _corre queda a k=3 y la cota se queda en 12, igual a k=0, sin que el
+    # sistema haya cambiado. Se exige ademas que _write_minute este entre los llamadores de escribe_minuto. Las TRES
+    # exigencias siguen intactas: igualdad de conjuntos con las 12 lectoras, /api/cvd/spot dentro y la cota ESTRICTAMENTE
+    # mayor.
+    i = impacto.get("app.datos.spot_trades_agg.escribe_minuto", {})
+    cota = impacto.get("app.ws_collector._write_minute", {})
     lect_spot = sorted(tablas.get("spot_trades_agg", {}).get("leida_por", []))
     salida["write_minute_k0"] = {
-        "pregunta": "a que rutas llega lo que _write_minute escribe ella misma",
+        "pregunta": "a que rutas llega lo que _write_minute escribe (escribe_minuto de app/datos/spot_trades_agg.py)",
         "por_tabla_k0": i.get("por_tabla_k0", []),
-        "por_tabla_k2_cota": len(i.get("por_tabla", [])),
+        "por_tabla_k2_cota": len(cota.get("por_tabla", [])),
         "rutas_que_leen_spot_trades_agg": lect_spot,
         # 10 -> 11 el 2026-09-07: /api/rango/estructura lee spot_trades_agg de verdad -es la
         # pata de CVD spot de su veredicto-, asi que la lectora numero 11 es CORRECTA y el que
@@ -1474,7 +1486,8 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         "cuadra": (i.get("por_tabla_k0", []) == lect_spot
                    and len(lect_spot) == 12
                    and "/api/cvd/spot" in lect_spot
-                   and len(i.get("por_tabla", [])) > len(lect_spot)),
+                   and "app.ws_collector._write_minute" in i.get("llamadores_hasta_k", [])
+                   and len(cota.get("por_tabla", [])) > len(lect_spot)),
     }
 
     salida["todos_cuadran"] = all(v["cuadra"] for k, v in salida.items() if isinstance(v, dict))

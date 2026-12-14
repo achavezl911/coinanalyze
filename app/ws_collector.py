@@ -14,6 +14,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
 from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, Settings, get_settings
+from app.datos import spot_trades_agg
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -273,57 +274,8 @@ async def _write_minute(
         try:
             async with pool.acquire() as conn:
                 async with fenced_transaction(conn, ownership):
-                    await conn.executemany(
-                        """
-                        INSERT INTO spot_trades_agg(
-                          ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,
-                          inst_buy_usd,inst_sell_usd,mid_buy_usd,mid_sell_usd,
-                          retail_buy_usd,retail_sell_usd,trade_count,covered_seconds
-                        ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
-                        ON CONFLICT(symbol,exchange,interval,ts) DO UPDATE SET
-                          buy_vol_usd=EXCLUDED.buy_vol_usd,
-                          sell_vol_usd=EXCLUDED.sell_vol_usd,
-                          inst_buy_usd=EXCLUDED.inst_buy_usd,
-                          inst_sell_usd=EXCLUDED.inst_sell_usd,
-                          mid_buy_usd=EXCLUDED.mid_buy_usd,
-                          mid_sell_usd=EXCLUDED.mid_sell_usd,
-                          retail_buy_usd=EXCLUDED.retail_buy_usd,
-                          retail_sell_usd=EXCLUDED.retail_sell_usd,
-                          trade_count=EXCLUDED.trade_count,
-                          covered_seconds=EXCLUDED.covered_seconds
-                        """,
-                        records,
-                    )
-                    await conn.executemany(
-                        """
-                        INSERT INTO spot_trades_agg(
-                          ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,
-                          inst_buy_usd,inst_sell_usd,mid_buy_usd,mid_sell_usd,
-                          retail_buy_usd,retail_sell_usd,trade_count,covered_seconds
-                        )
-                        SELECT ts,symbol,'combined',2,'1min',
-                          SUM(buy_vol_usd),SUM(sell_vol_usd),SUM(inst_buy_usd),SUM(inst_sell_usd),
-                          SUM(mid_buy_usd),SUM(mid_sell_usd),SUM(retail_buy_usd),SUM(retail_sell_usd),
-                          SUM(trade_count)::integer,
-                          MIN(covered_seconds)
-                        FROM spot_trades_agg
-                        WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
-                        GROUP BY ts,symbol
-                        HAVING COUNT(DISTINCT exchange)=2
-                        ON CONFLICT(symbol,exchange,interval,ts) DO UPDATE SET
-                          venue_count=EXCLUDED.venue_count,
-                          buy_vol_usd=EXCLUDED.buy_vol_usd,
-                          sell_vol_usd=EXCLUDED.sell_vol_usd,
-                          inst_buy_usd=EXCLUDED.inst_buy_usd,
-                          inst_sell_usd=EXCLUDED.inst_sell_usd,
-                          mid_buy_usd=EXCLUDED.mid_buy_usd,
-                          mid_sell_usd=EXCLUDED.mid_sell_usd,
-                          retail_buy_usd=EXCLUDED.retail_buy_usd,
-                          retail_sell_usd=EXCLUDED.retail_sell_usd,
-                          trade_count=EXCLUDED.trade_count,
-                          covered_seconds=EXCLUDED.covered_seconds
-                        """,
-                        [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched],
+                    await spot_trades_agg.escribe_minuto(
+                        conn, records, [(symbol, datetime.fromtimestamp(ts, UTC)) for symbol, ts in touched]
                     )
             await STORE.ack_minute(snapshots)
             return True
