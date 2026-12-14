@@ -13,11 +13,7 @@ daily_session_agg	app/daily_agg.py	2
 daily_verdict	app/daily_agg.py	2
 daily_verdict_outcome	app/daily_agg.py	1
 daily_verdict_snapshot	app/daily_agg.py	1
-data_gap	app/data_gaps.py	10
-data_gap	app/libro.py	2
-data_gap	app/orderflow.py	2
-data_gap	app/scalp_collector.py	1
-data_gap	scripts/orderflow_repone.py	2
+data_gap	app/datos/data_gap.py	17
 entrada_latido	app/entradas/registro.py	1
 entrada_registro	app/entradas/registro.py	1
 entrada_reglamento	app/entradas/registro.py	1
@@ -84,8 +80,6 @@ signal_outcome_final_visibility	app/signal_visibility.py	1
 signal_replay_frame	app/signal_replay.py	1
 signal_research_bundle_visibility	app/signal_visibility.py	1
 signal_walk_forward_manifest	app/signal_walk_forward.py	1
-sin_resolver	app/data_gaps.py	archive_beyond_source_horizon	1
-sin_resolver	app/data_gaps.py	archive_source_response_absence	1
 sin_resolver	app/ingest.py	upsert_ohlc_metric	1
 sin_resolver	app/scalp_collector.py	_write_trade_rows	2
 sin_resolver	tools/archivo/restaura.sh	guion	1

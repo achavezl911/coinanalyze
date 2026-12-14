@@ -68,11 +68,11 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.align_down` — `app/data_gaps.py:247`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.align_down` — `app/data_gaps.py:236`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3308`
 - `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3320`
 - `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3278`
@@ -144,8 +144,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.expected_buckets` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._pct_rank` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._buckets_observados` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |

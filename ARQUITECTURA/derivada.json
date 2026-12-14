@@ -4,21 +4,21 @@
       "app.scalp_collector.flush_books": [
         {
           "constante": "SCALP_ORDERBOOK_FLUSH_SECONDS",
-          "sitio": "app/scalp_collector.py:967",
+          "sitio": "app/scalp_collector.py:965",
           "valor": "2"
         }
       ],
       "app.scalp_collector.flush_trades": [
         {
           "constante": "SCALP_FLUSH_SECONDS",
-          "sitio": "app/scalp_collector.py:756",
+          "sitio": "app/scalp_collector.py:754",
           "valor": "2"
         }
       ],
       "app.scalp_collector.persist_scalp_signals": [
         {
           "constante": "SCALP_SIGNAL_INTERVAL_SECONDS",
-          "sitio": "app/scalp_collector.py:1515",
+          "sitio": "app/scalp_collector.py:1513",
           "valor": "10"
         }
       ]
@@ -661,9 +661,9 @@
       ]
     },
     "liquidations_realtime": {
-      "cuadra": true,
+      "cuadra": false,
       "escritores": [
-        "INSERT app/scalp_collector.py:76 [constante LIQUIDATION_INSERT_SQL]"
+        "INSERT app/scalp_collector.py:77 [constante LIQUIDATION_INSERT_SQL]"
       ],
       "esperado": "1 escritor en app/scalp_collector.py:76 y 15 rutas lectoras",
       "pregunta": "quien escribe liquidations_realtime y quien la lee",
@@ -679,7 +679,7 @@
       "esperado": "2 INSERT en app/ws_collector.py y 1 DELETE en app/daily_agg.py",
       "pregunta": "quien escribe spot_trades_agg"
     },
-    "todos_cuadran": true,
+    "todos_cuadran": false,
     "write_minute_k0": {
       "cuadra": true,
       "esperado": "por_tabla_k0 == las 12 lectoras de spot_trades_agg, /api/cvd/spot dentro; y la cota k<=2 es MAYOR, no igual",
@@ -1593,38 +1593,38 @@
     },
     "app.data_gaps._aware_utc": {
       "fichero": "app/data_gaps.py",
-      "linea": 72,
-      "sitio": "`app/data_gaps.py:72`"
+      "linea": 61,
+      "sitio": "`app/data_gaps.py:61`"
     },
     "app.data_gaps._validated_window": {
       "fichero": "app/data_gaps.py",
-      "linea": 78,
-      "sitio": "`app/data_gaps.py:78`"
+      "linea": 67,
+      "sitio": "`app/data_gaps.py:67`"
     },
     "app.data_gaps.align_down": {
       "fichero": "app/data_gaps.py",
-      "linea": 247,
-      "sitio": "`app/data_gaps.py:247`"
+      "linea": 236,
+      "sitio": "`app/data_gaps.py:236`"
     },
     "app.data_gaps.blocking_requirement_keys": {
       "fichero": "app/data_gaps.py",
-      "linea": 123,
-      "sitio": "`app/data_gaps.py:123`"
+      "linea": 112,
+      "sitio": "`app/data_gaps.py:112`"
     },
     "app.data_gaps.coverage_entry": {
       "fichero": "app/data_gaps.py",
-      "linea": 268,
-      "sitio": "`app/data_gaps.py:268`"
+      "linea": 257,
+      "sitio": "`app/data_gaps.py:257`"
     },
     "app.data_gaps.declared_gap_windows": {
       "fichero": "app/data_gaps.py",
-      "linea": 212,
-      "sitio": "`app/data_gaps.py:212`"
+      "linea": 201,
+      "sitio": "`app/data_gaps.py:201`"
     },
     "app.data_gaps.expected_buckets": {
       "fichero": "app/data_gaps.py",
-      "linea": 260,
-      "sitio": "`app/data_gaps.py:260`"
+      "linea": 249,
+      "sitio": "`app/data_gaps.py:249`"
     },
     "app.db.db_identity": {
       "fichero": "app/db.py",
@@ -2218,8 +2218,8 @@
     },
     "app.orderflow.nivel_de": {
       "fichero": "app/orderflow.py",
-      "linea": 541,
-      "sitio": "`app/orderflow.py:541`"
+      "linea": 542,
+      "sitio": "`app/orderflow.py:542`"
     },
     "app.orderflow_lectura._barrido_liquidaciones": {
       "fichero": "app/orderflow_lectura.py",
@@ -10349,7 +10349,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1157",
+        "sitio": "app/data_gaps.py:1038",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10375,11 +10375,9 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps._mark_unrecoverable",
-            "app.data_gaps._record_recovery_failure",
-            "app.data_gaps.close_partitioned_gap",
-            "app.data_gaps.record_data_gap",
-            "app.data_gaps.recover_gap"
+            "app.datos.data_gap.cierra_partido",
+            "app.datos.data_gap.marca_irrecuperable",
+            "app.datos.data_gap.marca_recuperado"
           ]
         },
         "tablas_k0": [],
@@ -10453,7 +10451,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:72",
+        "sitio": "app/data_gaps.py:61",
         "solo_por_tabla": [
           "/api/cvd-matrix",
           "/api/desk/state",
@@ -10470,13 +10468,13 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps._mark_unrecoverable",
-            "app.data_gaps._record_recovery_failure",
-            "app.data_gaps.archive_beyond_source_horizon",
-            "app.data_gaps.archive_source_response_absence",
-            "app.data_gaps.reconcile_cadence_coverage",
-            "app.data_gaps.record_data_gap",
-            "app.data_gaps.recover_gap"
+            "app.datos.data_gap.archiva_ausencia",
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.archiva_horizonte",
+            "app.datos.data_gap.marca_recuperado",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia",
+            "app.datos.data_gap.registra"
           ]
         },
         "tablas_k0": [],
@@ -10515,7 +10513,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:454",
+        "sitio": "app/data_gaps.py:433",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10541,8 +10539,74 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.reconcile_cadence_coverage",
-            "app.data_gaps.record_data_gap"
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 21,
+        "total_exacto": 0
+      },
+      "app.data_gaps._filas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.data_gaps.archive_beyond_source_horizon",
+          "app.data_gaps.archive_source_response_absence"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:673",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia",
+            "app.datos.data_gap.archiva_horizonte"
           ]
         },
         "tablas_k0": [],
@@ -10583,7 +10647,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1237",
+        "sitio": "app/data_gaps.py:1118",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10609,11 +10673,9 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps._mark_unrecoverable",
-            "app.data_gaps._record_recovery_failure",
-            "app.data_gaps.close_partitioned_gap",
-            "app.data_gaps.record_data_gap",
-            "app.data_gaps.recover_gap"
+            "app.datos.data_gap.cierra_partido",
+            "app.datos.data_gap.marca_irrecuperable",
+            "app.datos.data_gap.marca_recuperado"
           ]
         },
         "tablas_k0": [],
@@ -10621,7 +10683,7 @@
         "total_exacto": 0
       },
       "app.data_gaps._mark_unrecoverable": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.data_gaps.recover_gap",
           "app.data_gaps.recover_unresolved_gaps"
@@ -10650,30 +10712,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:1247",
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:1128",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10699,19 +10739,16 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps._mark_unrecoverable",
-            "app.data_gaps._record_recovery_failure",
-            "app.data_gaps.recover_gap"
+            "app.datos.data_gap.marca_irrecuperable",
+            "app.datos.data_gap.marca_recuperado"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 21,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.data_gaps._record_recovery_failure": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.data_gaps.recover_gap",
           "app.data_gaps.recover_unresolved_gaps"
@@ -10740,30 +10777,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:1272",
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:1143",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -10789,16 +10804,13 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps._mark_unrecoverable",
-            "app.data_gaps._record_recovery_failure",
-            "app.data_gaps.recover_gap"
+            "app.datos.data_gap.apunta_fallo",
+            "app.datos.data_gap.marca_recuperado"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 21,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.data_gaps._validated_window": {
         "cota_mas_ancha_que_k0": true,
@@ -10868,7 +10880,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:78",
+        "sitio": "app/data_gaps.py:67",
         "solo_por_tabla": [
           "/api/cvd-matrix",
           "/api/desk/state",
@@ -10885,10 +10897,12 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.archive_beyond_source_horizon",
-            "app.data_gaps.archive_source_response_absence",
-            "app.data_gaps.reconcile_cadence_coverage",
-            "app.data_gaps.record_data_gap"
+            "app.datos.data_gap.archiva_ausencia",
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.archiva_horizonte",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia",
+            "app.datos.data_gap.registra"
           ]
         },
         "tablas_k0": [],
@@ -10928,7 +10942,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:247",
+        "sitio": "app/data_gaps.py:236",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -10936,7 +10950,7 @@
         "total_exacto": 10
       },
       "app.data_gaps.archive_beyond_source_horizon": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [],
         "por_llamada": [],
         "por_tabla": [
@@ -10962,30 +10976,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:737",
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:679",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11011,17 +11003,15 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.archive_beyond_source_horizon"
+            "app.datos.data_gap.archiva_horizonte"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 21,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.data_gaps.archive_source_response_absence": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [],
         "por_llamada": [],
         "por_tabla": [
@@ -11047,30 +11037,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:807",
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:727",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11096,14 +11064,12 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.archive_source_response_absence"
+            "app.datos.data_gap.archiva_ausencia"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 21,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.data_gaps.blocking_requirement_keys": {
         "cota_mas_ancha_que_k0": true,
@@ -11167,7 +11133,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:123",
+        "sitio": "app/data_gaps.py:112",
         "solo_por_tabla": [
           "/api/dashboard/state",
           "/api/data-confidence",
@@ -11204,7 +11170,7 @@
         "total_exacto": 19
       },
       "app.data_gaps.close_partitioned_gap": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [],
         "por_llamada": [],
         "por_tabla": [
@@ -11230,30 +11196,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:1060",
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:957",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11279,14 +11223,12 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.close_partitioned_gap"
+            "app.datos.data_gap.cierra_partido"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 21,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.data_gaps.coverage_entry": {
         "cota_mas_ancha_que_k0": false,
@@ -11328,7 +11270,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:268",
+        "sitio": "app/data_gaps.py:257",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -11359,7 +11301,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:212",
+        "sitio": "app/data_gaps.py:201",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -11367,7 +11309,7 @@
         "total_exacto": 7
       },
       "app.data_gaps.expected_buckets": {
-        "cota_mas_ancha_que_k0": true,
+        "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.api.cvd",
@@ -11400,53 +11342,13 @@
           "/api/oi-context",
           "/api/whale/delta"
         ],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
+        "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:260",
-        "solo_por_tabla": [
-          "/api/cvd-matrix",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/mesa/entradas",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.data_gaps.record_data_gap"
-          ]
-        },
+        "sitio": "app/data_gaps.py:249",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 25,
+        "total": 12,
         "total_exacto": 12
       },
       "app.data_gaps.missing_cadence_windows": {
@@ -11481,7 +11383,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:393",
+        "sitio": "app/data_gaps.py:372",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11507,132 +11409,9 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.reconcile_cadence_coverage",
-            "app.data_gaps.record_data_gap"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 0
-      },
-      "app.data_gaps.partition_gap_by_source_coverage": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:982",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.data_gaps.record_data_gap"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 0
-      },
-      "app.data_gaps.partition_runs": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.data_gaps.partition_gap_by_source_coverage"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:937",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.data_gaps.record_data_gap"
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia"
           ]
         },
         "tablas_k0": [],
@@ -11702,30 +11481,8 @@
           "/api/zone/analysis",
           "/metrics"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:489",
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:468",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11781,8 +11538,9 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.reconcile_cadence_coverage",
-            "app.data_gaps.record_data_gap"
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia"
           ],
           "external_macro_observation": [
             "app.external_macro.refresh_external_macro"
@@ -11805,14 +11563,12 @@
             "app.db.heartbeat_component"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 51,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.data_gaps.record_data_gap": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.data_gaps.partition_gap_by_source_coverage",
           "app.data_gaps.reconcile_cadence_coverage",
@@ -11847,30 +11603,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:302",
+        "por_tabla_k0": [],
+        "sitio": "app/data_gaps.py:291",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11896,16 +11630,16 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.reconcile_cadence_coverage",
-            "app.data_gaps.record_data_gap",
-            "app.scalp_collector.declare_liquidation_silence"
+            "app.datos.data_gap.alarga_silencio_liquidaciones",
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia",
+            "app.datos.data_gap.registra"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 21,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.data_gaps.record_event_stream_loss": {
         "cota_mas_ancha_que_k0": true,
@@ -11950,7 +11684,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:363",
+        "sitio": "app/data_gaps.py:342",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11982,8 +11716,7 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.record_data_gap",
-            "app.scalp_collector.declare_liquidation_silence"
+            "app.datos.data_gap.alarga_silencio_liquidaciones"
           ],
           "market_feed_health": [
             "app.scalp_collector._restore_liquidation_heartbeat"
@@ -11997,7 +11730,7 @@
         "total_exacto": 0
       },
       "app.data_gaps.recover_gap": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.data_gaps.recover_unresolved_gaps"
         ],
@@ -12025,95 +11758,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/data_gaps.py:1289",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.data_gaps._mark_unrecoverable",
-            "app.data_gaps._record_recovery_failure",
-            "app.data_gaps.recover_gap"
-          ]
-        },
-        "tablas_k0": [
-          "data_gap"
-        ],
-        "total": 21,
-        "total_exacto": 21
-      },
-      "app.data_gaps.recover_unresolved_gaps": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1356",
+        "sitio": "app/data_gaps.py:1151",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12139,7 +11785,7 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps.recover_gap"
+            "app.datos.data_gap.marca_recuperado"
           ]
         },
         "tablas_k0": [],
@@ -12177,7 +11823,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1193",
+        "sitio": "app/data_gaps.py:1074",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12203,22 +11849,18 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.data_gaps._mark_unrecoverable",
-            "app.data_gaps._record_recovery_failure",
-            "app.data_gaps.recover_gap"
+            "app.datos.data_gap.marca_recuperado"
           ]
         },
         "tablas_k0": [],
         "total": 21,
         "total_exacto": 0
       },
-      "app.db._mark_feed_shard_health": {
+      "app.datos.data_gap.alarga_silencio_liquidaciones": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.db.mark_feed_shard_connected",
-          "app.db.mark_feed_shard_degraded",
-          "app.db.mark_feed_shard_error",
           "app.scalp_collector._write_liquidation_health",
+          "app.scalp_collector.declare_liquidation_silence",
           "app.scalp_collector.reset_liquidation_feed_health"
         ],
         "por_llamada": [],
@@ -12254,17 +11896,27 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/dashboard/state",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
           "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
           "/api/hypothesis",
-          "/api/liquidation-map",
-          "/api/mesa/decide",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
           "/api/quality/feeds",
-          "/api/scalp/alerts",
-          "/api/scalp/execution-cost",
-          "/api/scalp/summary"
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
         ],
-        "sitio": "app/db.py:667",
+        "sitio": "app/datos/data_gap.py:303",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12296,8 +11948,1241 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.scalp_collector.declare_liquidation_silence"
+            "app.datos.data_gap.alarga_silencio_liquidaciones"
           ],
+          "market_feed_health": [
+            "app.scalp_collector._restore_liquidation_heartbeat"
+          ],
+          "market_feed_health_shard": [
+            "app.scalp_collector._restore_liquidation_heartbeat"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 27,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.apunta_fallo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps._record_recovery_failure",
+          "app.data_gaps.recover_gap"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:285",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.apunta_fallo",
+            "app.datos.data_gap.marca_recuperado"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.archiva_ausencia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.archive_source_response_absence"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:242",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.archiva_ausencia_por_id": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.reconcile_cadence_coverage",
+          "app.ingest._reconcile_persisted_cadence",
+          "app.ingest._reconcile_response_cadence"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:200",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.archiva_horizonte": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.archive_beyond_source_horizon"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:211",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_horizonte"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.cierra_partido": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.close_partitioned_gap"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:276",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.cierra_partido"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.declara_hueco": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.libro.declara_hueco",
+          "app.libro.declara_parada_anterior",
+          "app.libro.escribe_minuto",
+          "app.libro.vuelca",
+          "app.orderflow.declara_hueco",
+          "app.orderflow.declara_parada_anterior",
+          "app.orderflow.escribe_minutos"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:293",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.declara_hueco"
+          ],
+          "libro_cobertura": [
+            "app.libro.escribe_minuto"
+          ],
+          "libro_foto": [
+            "app.libro.escribe_minuto"
+          ],
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.marca_irrecuperable": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps._mark_unrecoverable",
+          "app.data_gaps.recover_gap"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:281",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.marca_irrecuperable",
+            "app.datos.data_gap.marca_recuperado"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.marca_recuperado": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.recover_gap",
+          "app.data_gaps.recover_unresolved_gaps"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:289",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.marca_recuperado"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.reabre": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.reconcile_cadence_coverage",
+          "app.ingest._reconcile_persisted_cadence",
+          "app.ingest._reconcile_response_cadence"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:195",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.recupera_por_cadencia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.reconcile_cadence_coverage",
+          "app.ingest._reconcile_persisted_cadence",
+          "app.ingest._reconcile_response_cadence"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:206",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.registra": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.data_gaps.partition_gap_by_source_coverage",
+          "app.data_gaps.reconcile_cadence_coverage",
+          "app.data_gaps.record_data_gap",
+          "app.data_gaps.record_event_stream_loss"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:187",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_por_cadencia",
+            "app.datos.data_gap.registra"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.repone": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:309",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.repone"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.datos.data_gap.repone_suelto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/datos/data_gap.py:313",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/liquidations",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.repone_suelto"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap"
+        ],
+        "total": 21,
+        "total_exacto": 21
+      },
+      "app.db._mark_feed_shard_health": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.db.mark_feed_shard_connected",
+          "app.db.mark_feed_shard_degraded",
+          "app.db.mark_feed_shard_error",
+          "app.scalp_collector._write_liquidation_health",
+          "app.scalp_collector.reset_liquidation_feed_health"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/hypothesis",
+          "/api/liquidation-map",
+          "/api/mesa/decide",
+          "/api/quality/feeds",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/summary"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/hypothesis",
+          "/api/liquidation-map",
+          "/api/mesa/decide",
+          "/api/quality/feeds",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/summary"
+        ],
+        "sitio": "app/db.py:667",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/hypothesis",
+          "/api/liquidation-map",
+          "/api/mesa/decide",
+          "/api/quality/feeds",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/summary"
+        ],
+        "tablas_escritas": {
           "market_feed_health": [
             "app.db._mark_feed_shard_health",
             "app.scalp_collector._restore_liquidation_heartbeat"
@@ -12311,7 +13196,7 @@
           "market_feed_health",
           "market_feed_health_shard"
         ],
-        "total": 27,
+        "total": 11,
         "total_exacto": 11
       },
       "app.db._mark_feed_unhealthy": {
@@ -12539,10 +13424,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -12574,7 +13457,6 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -12606,10 +13488,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -12641,7 +13521,6 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -12675,11 +13554,6 @@
           ],
           "daily_verdict_snapshot": [
             "app.daily_agg.persist_verdicts"
-          ],
-          "data_gap": [
-            "app.libro.declara_hueco",
-            "app.orderflow.declara_hueco",
-            "app.scalp_collector.declare_liquidation_silence"
           ],
           "external_api_rate_event": [
             "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire"
@@ -12821,7 +13695,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 63,
+        "total": 60,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -13071,10 +13945,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -13106,7 +13978,6 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -13138,10 +14009,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -13173,7 +14042,6 @@
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -13207,11 +14075,6 @@
           ],
           "daily_verdict_snapshot": [
             "app.daily_agg.persist_verdicts"
-          ],
-          "data_gap": [
-            "app.libro.declara_hueco",
-            "app.orderflow.declara_hueco",
-            "app.scalp_collector.declare_liquidation_silence"
           ],
           "external_macro_observation": [
             "app.external_macro.refresh_external_macro"
@@ -13353,7 +14216,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 63,
+        "total": 60,
         "total_exacto": 0
       },
       "app.db.heartbeat": {
@@ -14180,67 +15043,32 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
-          "/api/scalp/summary",
-          "/api/swing-score",
-          "/api/trend-matrix"
+          "/api/scalp/summary"
         ],
         "por_tabla_k0": [],
         "sitio": "app/db.py:786",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
-          "/api/scalp/summary",
-          "/api/swing-score",
-          "/api/trend-matrix"
+          "/api/scalp/summary"
         ],
         "tablas_escritas": {
-          "data_gap": [
-            "app.scalp_collector.declare_liquidation_silence"
-          ],
           "market_feed_health": [
             "app.db._mark_feed_shard_health"
           ],
@@ -14249,7 +15077,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 27,
+        "total": 11,
         "total_exacto": 0
       },
       "app.db.mark_feed_shard_degraded": {
@@ -14262,29 +15090,15 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
           "/api/price-barriers",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -14293,8 +15107,6 @@
           "/api/scalp/summary",
           "/api/stream",
           "/api/structure",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/metrics"
         ],
         "por_tabla_k0": [],
@@ -14302,29 +15114,15 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
           "/api/price-barriers",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -14333,14 +15131,9 @@
           "/api/scalp/summary",
           "/api/stream",
           "/api/structure",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/metrics"
         ],
         "tablas_escritas": {
-          "data_gap": [
-            "app.scalp_collector.declare_liquidation_silence"
-          ],
           "liquidations_realtime": [
             "app.scalp_collector.flush_liquidations"
           ],
@@ -14363,7 +15156,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 36,
+        "total": 20,
         "total_exacto": 0
       },
       "app.db.mark_feed_shard_error": {
@@ -19659,10 +20452,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -19691,7 +20482,6 @@
           "/api/rango/estructura",
           "/api/reference-levels",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/summary",
@@ -19714,10 +20504,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -19746,7 +20534,6 @@
           "/api/rango/estructura",
           "/api/reference-levels",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/summary",
@@ -19772,9 +20559,6 @@
           "daily_verdict_snapshot": [
             "app.daily_agg.persist_verdicts"
           ],
-          "data_gap": [
-            "app.data_gaps.reconcile_cadence_coverage"
-          ],
           "ohlcv": [
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -19791,7 +20575,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 48,
         "total_exacto": 0
       },
       "app.ingest._reconcile_response_cadence": {
@@ -19808,10 +20592,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -19841,7 +20623,6 @@
           "/api/rango/estructura",
           "/api/reference-levels",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/summary",
@@ -19863,10 +20644,8 @@
           "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
-          "/api/cvd-matrix",
           "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/delta-profile",
@@ -19896,7 +20675,6 @@
           "/api/rango/estructura",
           "/api/reference-levels",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/summary",
@@ -19912,9 +20690,6 @@
           "/metrics"
         ],
         "tablas_escritas": {
-          "data_gap": [
-            "app.data_gaps.reconcile_cadence_coverage"
-          ],
           "external_macro_observation": [
             "app.external_macro.refresh_external_macro"
           ],
@@ -19940,7 +20715,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 48,
         "total_exacto": 0
       },
       "app.ingest.barrido_cadencia_persistido": {
@@ -22314,151 +23089,6 @@
         "total": 7,
         "total_exacto": 7
       },
-      "app.libro._evidencia": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.libro.escribe_minuto",
-          "app.libro.vuelca"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/libro.py:844",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.libro.declara_hueco"
-          ],
-          "libro_cobertura": [
-            "app.libro.escribe_minuto"
-          ],
-          "libro_foto": [
-            "app.libro.escribe_minuto"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 0
-      },
-      "app.libro._olvida": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.libro._corre",
-          "app.libro.escritor",
-          "app.libro.vuelca"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/libro.py:874",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.libro.declara_hueco"
-          ],
-          "libro_cobertura": [
-            "app.libro.escribe_minuto",
-            "app.libro.poda"
-          ],
-          "libro_foto": [
-            "app.libro.escribe_minuto"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 0
-      },
       "app.libro._ts": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -22494,7 +23124,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:833",
+        "sitio": "app/libro.py:819",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22520,7 +23150,7 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.libro.declara_hueco"
+            "app.datos.data_gap.declara_hueco"
           ],
           "libro_cobertura": [
             "app.libro.escribe_minuto",
@@ -22538,7 +23168,7 @@
         "total_exacto": 0
       },
       "app.libro.declara_hueco": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.libro._corre",
           "app.libro.declara_parada_anterior",
@@ -22570,106 +23200,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/libro.py:837",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.libro.declara_hueco"
-          ],
-          "libro_cobertura": [
-            "app.libro.escribe_minuto",
-            "app.libro.poda"
-          ],
-          "libro_foto": [
-            "app.libro.escribe_minuto"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [
-          "data_gap"
-        ],
-        "total": 21,
-        "total_exacto": 21
-      },
-      "app.libro.declara_parada_anterior": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.libro._corre",
-          "app.libro.run"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
         "por_tabla_k0": [],
-        "sitio": "app/libro.py:919",
+        "sitio": "app/libro.py:823",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22695,156 +23227,7 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.libro.declara_hueco"
-          ],
-          "libro_cobertura": [
-            "app.libro.poda"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 0
-      },
-      "app.libro.escribe_minuto": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.libro._corre",
-          "app.libro.escritor",
-          "app.libro.vuelca"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/libro.py:853",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.libro.declara_hueco"
-          ],
-          "libro_cobertura": [
-            "app.libro.escribe_minuto",
-            "app.libro.poda"
-          ],
-          "libro_foto": [
-            "app.libro.escribe_minuto"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [
-          "libro_cobertura",
-          "libro_foto"
-        ],
-        "total": 21,
-        "total_exacto": 0
-      },
-      "app.libro.vuelca": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.libro._corre",
-          "app.libro.escritor",
-          "app.libro.run"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/libro.py:885",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.libro.declara_hueco"
+            "app.datos.data_gap.declara_hueco"
           ],
           "libro_cobertura": [
             "app.libro.escribe_minuto",
@@ -24055,77 +24438,6 @@
         "total": 14,
         "total_exacto": 0
       },
-      "app.orderflow._trozos": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.orderflow.escribe_minutos",
-          "app.orderflow.vuelca"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:854",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.orderflow.declara_hueco"
-          ],
-          "orderflow_celda": [
-            "app.orderflow.escribe_minutos"
-          ],
-          "orderflow_cobertura": [
-            "app.orderflow.escribe_minutos",
-            "app.orderflow.vuelca"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 21,
-        "total_exacto": 0
-      },
       "app.orderflow._ts": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -24161,7 +24473,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:776",
+        "sitio": "app/orderflow.py:762",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24187,7 +24499,7 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.orderflow.declara_hueco"
+            "app.datos.data_gap.declara_hueco"
           ],
           "orderflow_celda": [
             "app.orderflow.escribe_minutos"
@@ -24206,7 +24518,7 @@
         "total_exacto": 0
       },
       "app.orderflow.declara_hueco": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.orderflow._corre",
           "app.orderflow.declara_parada_anterior",
@@ -24237,30 +24549,8 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/orderflow.py:780",
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:766",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24286,7 +24576,7 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.orderflow.declara_hueco"
+            "app.datos.data_gap.declara_hueco"
           ],
           "orderflow_celda": [
             "app.orderflow.escribe_minutos"
@@ -24300,161 +24590,7 @@
             "app.db.acquire_service_lock"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
-        "total": 21,
-        "total_exacto": 21
-      },
-      "app.orderflow.declara_parada_anterior": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.orderflow._corre",
-          "app.orderflow.run"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:991",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.orderflow.declara_hueco"
-          ],
-          "orderflow_cobertura": [
-            "app.orderflow.declara_parada_anterior",
-            "app.orderflow.vuelca"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [
-          "orderflow_cobertura"
-        ],
-        "total": 21,
-        "total_exacto": 0
-      },
-      "app.orderflow.escribe_minutos": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.orderflow._corre",
-          "app.orderflow.escritor",
-          "app.orderflow.vuelca"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:788",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.orderflow.declara_hueco"
-          ],
-          "orderflow_celda": [
-            "app.orderflow.escribe_minutos"
-          ],
-          "orderflow_cobertura": [
-            "app.orderflow.declara_parada_anterior",
-            "app.orderflow.escribe_minutos",
-            "app.orderflow.vuelca"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [
-          "orderflow_celda",
-          "orderflow_cobertura"
-        ],
+        "tablas_k0": [],
         "total": 21,
         "total_exacto": 0
       },
@@ -24476,7 +24612,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:541",
+        "sitio": "app/orderflow.py:542",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -25213,7 +25349,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1796",
+        "sitio": "app/scalp_collector.py:1794",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25264,29 +25400,15 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
           "/api/price-barriers",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -25295,8 +25417,6 @@
           "/api/scalp/summary",
           "/api/stream",
           "/api/structure",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/metrics"
         ],
         "por_tabla_k0": [
@@ -25312,33 +25432,19 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/scalp_collector.py:715",
+        "sitio": "app/scalp_collector.py:713",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
           "/api/price-barriers",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -25347,14 +25453,9 @@
           "/api/scalp/summary",
           "/api/stream",
           "/api/structure",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/metrics"
         ],
         "tablas_escritas": {
-          "data_gap": [
-            "app.scalp_collector.declare_liquidation_silence"
-          ],
           "liquidations_realtime": [
             "app.scalp_collector.flush_liquidations"
           ],
@@ -25378,7 +25479,7 @@
           "market_feed_health",
           "market_feed_health_shard"
         ],
-        "total": 36,
+        "total": 20,
         "total_exacto": 11
       },
       "app.scalp_collector._write_combined_books": {
@@ -25427,7 +25528,7 @@
           "/api/stream",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:1037",
+        "sitio": "app/scalp_collector.py:1035",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25515,7 +25616,7 @@
           "/api/mesa/decide",
           "/api/price-barriers"
         ],
-        "sitio": "app/scalp_collector.py:936",
+        "sitio": "app/scalp_collector.py:934",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25616,7 +25717,7 @@
           "/api/structure",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:907",
+        "sitio": "app/scalp_collector.py:905",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25699,7 +25800,7 @@
         "por_tabla_k0": [
           "/api/scalp/execution-cost"
         ],
-        "sitio": "app/scalp_collector.py:1005",
+        "sitio": "app/scalp_collector.py:1003",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25760,70 +25861,43 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/healthz",
-          "/api/hypothesis",
           "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
           "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/api/whale/delta",
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:548",
+        "sitio": "app/scalp_collector.py:546",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
           "/api/cvd/spot",
-          "/api/daily",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/healthz",
-          "/api/hypothesis",
           "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
           "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/api/whale/delta",
           "/metrics"
         ],
         "tablas_escritas": {
-          "data_gap": [
-            "app.scalp_collector.declare_liquidation_silence"
-          ],
           "pipeline_heartbeat": [
             "app.db.heartbeat_shard"
           ]
         },
         "tablas_k0": [],
-        "total": 26,
+        "total": 14,
         "total_exacto": 0
       },
       "app.scalp_collector._write_trade_rows": {
@@ -25859,7 +25933,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:850",
+        "sitio": "app/scalp_collector.py:848",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25945,7 +26019,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:742",
+        "sitio": "app/scalp_collector.py:740",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26026,7 +26100,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1129",
+        "sitio": "app/scalp_collector.py:1127",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26097,7 +26171,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1249",
+        "sitio": "app/scalp_collector.py:1247",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26168,7 +26242,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1303",
+        "sitio": "app/scalp_collector.py:1301",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26239,7 +26313,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1766",
+        "sitio": "app/scalp_collector.py:1764",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26321,7 +26395,7 @@
           "/api/mesa/decide",
           "/api/price-barriers"
         ],
-        "sitio": "app/scalp_collector.py:1735",
+        "sitio": "app/scalp_collector.py:1733",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26415,30 +26489,8 @@
           "/api/trend-matrix",
           "/metrics"
         ],
-        "por_tabla_k0": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/liquidations",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "sitio": "app/scalp_collector.py:493",
+        "por_tabla_k0": [],
+        "sitio": "app/scalp_collector.py:494",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26479,7 +26531,7 @@
         ],
         "tablas_escritas": {
           "data_gap": [
-            "app.scalp_collector.declare_liquidation_silence"
+            "app.datos.data_gap.alarga_silencio_liquidaciones"
           ],
           "liquidations_realtime": [
             "app.scalp_collector.flush_liquidations"
@@ -26500,11 +26552,9 @@
             "app.db.acquire_service_lock"
           ]
         },
-        "tablas_k0": [
-          "data_gap"
-        ],
+        "tablas_k0": [],
         "total": 36,
-        "total_exacto": 21
+        "total_exacto": 0
       },
       "app.scalp_collector.drenar_minutos": {
         "cota_mas_ancha_que_k0": true,
@@ -26536,7 +26586,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:821",
+        "sitio": "app/scalp_collector.py:819",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26626,7 +26676,7 @@
           "/api/stream",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:962",
+        "sitio": "app/scalp_collector.py:960",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26719,7 +26769,7 @@
           "/api/structure",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:1095",
+        "sitio": "app/scalp_collector.py:1093",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26794,7 +26844,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:750",
+        "sitio": "app/scalp_collector.py:748",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26874,7 +26924,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1188",
+        "sitio": "app/scalp_collector.py:1186",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26945,7 +26995,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1394",
+        "sitio": "app/scalp_collector.py:1392",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27017,7 +27067,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:737",
+        "sitio": "app/scalp_collector.py:735",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27095,7 +27145,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1615",
+        "sitio": "app/scalp_collector.py:1613",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27190,7 +27240,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1731",
+        "sitio": "app/scalp_collector.py:1729",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27273,7 +27323,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:655",
+        "sitio": "app/scalp_collector.py:653",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27330,7 +27380,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:589",
+        "sitio": "app/scalp_collector.py:587",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27408,7 +27458,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:618",
+        "sitio": "app/scalp_collector.py:616",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27500,7 +27550,7 @@
           "/api/scalp/signals",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:1510",
+        "sitio": "app/scalp_collector.py:1508",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27575,7 +27625,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1716",
+        "sitio": "app/scalp_collector.py:1714",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27611,29 +27661,15 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
           "/api/price-barriers",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -27642,38 +27678,22 @@
           "/api/scalp/summary",
           "/api/stream",
           "/api/structure",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:679",
+        "sitio": "app/scalp_collector.py:677",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/daily",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
           "/api/hypothesis",
           "/api/liquidation-map",
-          "/api/liquidations",
           "/api/mesa/decide",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
           "/api/price-barriers",
-          "/api/profile",
           "/api/quality/feeds",
           "/api/scalp/alerts",
-          "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
           "/api/scalp/liquidations",
@@ -27682,14 +27702,9 @@
           "/api/scalp/summary",
           "/api/stream",
           "/api/structure",
-          "/api/swing-score",
-          "/api/trend-matrix",
           "/metrics"
         ],
         "tablas_escritas": {
-          "data_gap": [
-            "app.scalp_collector.declare_liquidation_silence"
-          ],
           "liquidations_realtime": [
             "app.scalp_collector.flush_liquidations"
           ],
@@ -27710,7 +27725,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 36,
+        "total": 20,
         "total_exacto": 0
       },
       "app.scalp_collector.segundos_cubiertos": {
@@ -27742,7 +27757,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:798",
+        "sitio": "app/scalp_collector.py:796",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -27812,7 +27827,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1690",
+        "sitio": "app/scalp_collector.py:1688",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -37723,12 +37738,12 @@
       "campos": {
         "coverage": "literal en app/api.py:1228",
         "coverage.served_window": "literal en app/api.py:1228",
-        "coverage.served_window.complete": "literal en app/data_gaps.py:294",
-        "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:292",
-        "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:293",
-        "coverage.served_window.sources": "literal en app/data_gaps.py:295",
-        "coverage.served_window.window_end": "literal en app/data_gaps.py:291",
-        "coverage.served_window.window_start": "literal en app/data_gaps.py:290",
+        "coverage.served_window.complete": "literal en app/data_gaps.py:283",
+        "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:281",
+        "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:282",
+        "coverage.served_window.sources": "literal en app/data_gaps.py:284",
+        "coverage.served_window.window_end": "literal en app/data_gaps.py:280",
+        "coverage.served_window.window_start": "literal en app/data_gaps.py:279",
         "coverage.status": "literal en app/api.py:1228",
         "interval": "literal en app/api.py:1226",
         "rows": "literal en app/api.py:1227",
@@ -50745,12 +50760,12 @@
       "campos": {
         "coverage": "literal en app/api.py:2491",
         "coverage.served_window": "literal en app/api.py:2491",
-        "coverage.served_window.complete": "literal en app/data_gaps.py:294",
-        "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:292",
-        "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:293",
-        "coverage.served_window.sources": "literal en app/data_gaps.py:295",
-        "coverage.served_window.window_end": "literal en app/data_gaps.py:291",
-        "coverage.served_window.window_start": "literal en app/data_gaps.py:290",
+        "coverage.served_window.complete": "literal en app/data_gaps.py:283",
+        "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:281",
+        "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:282",
+        "coverage.served_window.sources": "literal en app/data_gaps.py:284",
+        "coverage.served_window.window_end": "literal en app/data_gaps.py:280",
+        "coverage.served_window.window_start": "literal en app/data_gaps.py:279",
         "logic_version": "literal en app/api.py:2489",
         "note": "literal en app/api.py:2492",
         "rows": "literal en app/api.py:2490",
@@ -52657,131 +52672,143 @@
       "escrita_por": [],
       "escritores_del_arbol": [
         {
-          "funcion": "app.data_gaps.close_partitioned_gap",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:1109",
+          "funcion": "app.datos.data_gap.marca_irrecuperable",
+          "origen": "constante IRRECUPERABLE_SQL",
+          "sitio": "app/datos/data_gap.py:102",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.data_gaps._mark_unrecoverable",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:1260",
+          "funcion": "app.datos.data_gap.apunta_fallo",
+          "origen": "constante FALLO_SQL",
+          "sitio": "app/datos/data_gap.py:110",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.data_gaps._record_recovery_failure",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:1279",
+          "funcion": "app.datos.data_gap.marca_recuperado",
+          "origen": "constante RECUPERADO_SQL",
+          "sitio": "app/datos/data_gap.py:117",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.data_gaps.recover_gap",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:1334",
+          "funcion": "app.datos.data_gap.declara_hueco",
+          "origen": "constante HUECO_LIBRO_SQL",
+          "sitio": "app/datos/data_gap.py:127",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.data_gaps.record_data_gap",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:337",
+          "funcion": "app.datos.data_gap.declara_hueco",
+          "origen": "constante HUECO_ORDERFLOW_SQL",
+          "sitio": "app/datos/data_gap.py:142",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.datos.data_gap.alarga_silencio_liquidaciones",
+          "origen": "constante SILENCIO_LIQ_SQL",
+          "sitio": "app/datos/data_gap.py:161",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.datos.data_gap.repone",
+          "origen": "constante GAP_REPUESTO_SQL",
+          "sitio": "app/datos/data_gap.py:169",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.datos.data_gap.repone_suelto",
+          "origen": "constante GAP_SUELTO_SQL",
+          "sitio": "app/datos/data_gap.py:178",
           "verbo": "INSERT"
         },
         {
-          "funcion": "app.data_gaps.reconcile_cadence_coverage",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:599",
-          "verbo": "UPDATE"
-        },
-        {
-          "funcion": "app.data_gaps.reconcile_cadence_coverage",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:678",
-          "verbo": "UPDATE"
-        },
-        {
-          "funcion": "app.data_gaps.reconcile_cadence_coverage",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:702",
-          "verbo": "UPDATE"
-        },
-        {
-          "funcion": "app.data_gaps.archive_beyond_source_horizon",
+          "funcion": "app.datos.data_gap.archiva_horizonte",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/data_gaps.py:779",
+          "sitio": "app/datos/data_gap.py:216",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.data_gaps.archive_beyond_source_horizon",
+          "funcion": "app.datos.data_gap.archiva_horizonte",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:779",
+          "sitio": "app/datos/data_gap.py:216",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.data_gaps.archive_source_response_absence",
+          "funcion": "app.datos.data_gap.archiva_ausencia",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/data_gaps.py:877",
+          "sitio": "app/datos/data_gap.py:249",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.data_gaps.archive_source_response_absence",
+          "funcion": "app.datos.data_gap.archiva_ausencia",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:877",
+          "sitio": "app/datos/data_gap.py:249",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.libro.declara_hueco",
-          "origen": "constante GAP_SQL",
-          "sitio": "app/libro.py:802",
+          "funcion": "app.datos.data_gap.registra",
+          "origen": "constante REGISTRA_SQL",
+          "sitio": "app/datos/data_gap.py:30",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.datos.data_gap.reabre",
+          "origen": "constante REABRE_SQL",
+          "sitio": "app/datos/data_gap.py:42",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.orderflow.declara_hueco",
-          "origen": "constante GAP_SQL",
-          "sitio": "app/orderflow.py:760",
+          "funcion": "app.datos.data_gap.archiva_ausencia_por_id",
+          "origen": "constante AUSENCIA_POR_ID_SQL",
+          "sitio": "app/datos/data_gap.py:49",
           "verbo": "UPDATE"
         },
         {
-          "funcion": "app.scalp_collector.declare_liquidation_silence",
-          "origen": "literal",
-          "sitio": "app/scalp_collector.py:516",
+          "funcion": "app.datos.data_gap.recupera_por_cadencia",
+          "origen": "constante CADENCIA_SQL",
+          "sitio": "app/datos/data_gap.py:67",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.datos.data_gap.cierra_partido",
+          "origen": "constante PARTIDO_SQL",
+          "sitio": "app/datos/data_gap.py:84",
           "verbo": "UPDATE"
         }
       ],
       "lectores_del_arbol": [
         {
-          "funcion": "app.data_gaps.close_partitioned_gap",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:1082"
-        },
-        {
           "funcion": "app.data_gaps._load_gap",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1240"
+          "sitio": "app/data_gaps.py:1121"
         },
         {
           "funcion": "app.data_gaps.recover_unresolved_gaps",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1367"
+          "sitio": "app/data_gaps.py:1222"
         },
         {
           "funcion": "app.data_gaps.blocking_requirement_keys",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/data_gaps.py:138"
+          "sitio": "app/data_gaps.py:127"
         },
         {
           "funcion": "app.data_gaps.blocking_requirement_keys",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:138"
+          "sitio": "app/data_gaps.py:127"
         },
         {
           "funcion": "app.data_gaps._cubierto_por_otro_detector",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:476"
+          "sitio": "app/data_gaps.py:455"
         },
         {
           "funcion": "app.data_gaps.reconcile_cadence_coverage",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:632"
+          "sitio": "app/data_gaps.py:603"
+        },
+        {
+          "funcion": "app.data_gaps.close_partitioned_gap",
+          "origen": "literal",
+          "sitio": "app/data_gaps.py:979"
         },
         {
           "funcion": "app.entradas.resultados.resolver_fila",
@@ -53105,13 +53132,13 @@
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1745",
+          "sitio": "app/scalp_collector.py:1743",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.scalp_collector._write_combined_minute",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:943",
+          "sitio": "app/scalp_collector.py:941",
           "verbo": "INSERT"
         }
       ],
@@ -53134,12 +53161,12 @@
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1745"
+          "sitio": "app/scalp_collector.py:1743"
         },
         {
           "funcion": "app.scalp_collector._write_combined_minute",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:943"
+          "sitio": "app/scalp_collector.py:941"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
@@ -53163,7 +53190,7 @@
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:914",
+          "sitio": "app/scalp_collector.py:912",
           "verbo": "INSERT"
         }
       ],
@@ -53196,7 +53223,7 @@
         {
           "funcion": "app.scalp_collector._write_combined_realtime",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:914"
+          "sitio": "app/scalp_collector.py:912"
         },
         {
           "funcion": "app.scalp_logic._cvd_fut_window",
@@ -53311,7 +53338,7 @@
         {
           "funcion": "app.scalp_collector.flush_liquidations",
           "origen": "constante LIQUIDATION_INSERT_SQL",
-          "sitio": "app/scalp_collector.py:76",
+          "sitio": "app/scalp_collector.py:77",
           "verbo": "INSERT"
         }
       ],
@@ -53497,7 +53524,7 @@
         {
           "funcion": "app.scalp_collector._restore_liquidation_heartbeat",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:727",
+          "sitio": "app/scalp_collector.py:725",
           "verbo": "UPDATE"
         }
       ],
@@ -54134,7 +54161,7 @@
         {
           "funcion": "app.scalp_collector._write_ladders",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1018",
+          "sitio": "app/scalp_collector.py:1016",
           "verbo": "INSERT"
         }
       ],
@@ -54160,13 +54187,13 @@
         {
           "funcion": "app.scalp_collector._write_combined_books",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1042",
+          "sitio": "app/scalp_collector.py:1040",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.scalp_collector.flush_books",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:986",
+          "sitio": "app/scalp_collector.py:984",
           "verbo": "INSERT"
         }
       ],
@@ -54214,7 +54241,7 @@
         {
           "funcion": "app.scalp_collector._write_combined_books",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1042"
+          "sitio": "app/scalp_collector.py:1040"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
@@ -54252,12 +54279,12 @@
         {
           "funcion": "app.libro._corre",
           "origen": "literal",
-          "sitio": "app/libro.py:1086"
+          "sitio": "app/libro.py:1073"
         },
         {
           "funcion": "app.orderflow._corre",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1592"
+          "sitio": "app/orderflow.py:1578"
         },
         {
           "funcion": "app.orderflow_lectura.pasos",
@@ -54406,7 +54433,7 @@
         {
           "funcion": "app.scalp_collector.persist_scalp_signals",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1569",
+          "sitio": "app/scalp_collector.py:1567",
           "verbo": "INSERT"
         }
       ],
@@ -55513,13 +55540,13 @@
         {
           "funcion": "app.libro.poda",
           "origen": "literal",
-          "sitio": "app/libro.py:1056",
+          "sitio": "app/libro.py:1043",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.libro.escribe_minuto",
           "origen": "constante COBERTURA_SQL",
-          "sitio": "app/libro.py:820",
+          "sitio": "app/libro.py:806",
           "verbo": "INSERT"
         }
       ],
@@ -55527,12 +55554,12 @@
         {
           "funcion": "app.libro.poda",
           "origen": "literal",
-          "sitio": "app/libro.py:1056"
+          "sitio": "app/libro.py:1043"
         },
         {
           "funcion": "app.libro.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/libro.py:925"
+          "sitio": "app/libro.py:912"
         },
         {
           "funcion": "app.libro_lectura.cobertura",
@@ -55546,7 +55573,7 @@
         {
           "funcion": "app.libro.escribe_minuto",
           "origen": "constante FOTO_SQL",
-          "sitio": "app/libro.py:816",
+          "sitio": "app/libro.py:802",
           "verbo": "INSERT"
         }
       ],
@@ -55607,7 +55634,7 @@
         {
           "funcion": "app.scalp_collector._restore_liquidation_heartbeat",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:718",
+          "sitio": "app/scalp_collector.py:716",
           "verbo": "UPDATE"
         }
       ],
@@ -55620,17 +55647,17 @@
         {
           "funcion": "app.scalp_collector.declare_liquidation_silence",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:505"
+          "sitio": "app/scalp_collector.py:506"
         },
         {
           "funcion": "app.scalp_collector.reset_liquidation_feed_health",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:694"
+          "sitio": "app/scalp_collector.py:692"
         },
         {
           "funcion": "app.scalp_collector._restore_liquidation_heartbeat",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:727"
+          "sitio": "app/scalp_collector.py:725"
         }
       ]
     },
@@ -55702,13 +55729,13 @@
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:828",
+          "sitio": "app/orderflow.py:814",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:831",
+          "sitio": "app/orderflow.py:817",
           "verbo": "INSERT"
         }
       ],
@@ -55716,12 +55743,12 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante SUMA_HORA_SQL",
-          "sitio": "app/orderflow.py:128"
+          "sitio": "app/orderflow.py:129"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:828"
+          "sitio": "app/orderflow.py:814"
         }
       ]
     },
@@ -55730,13 +55757,13 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante SUMA_HORA_SQL",
-          "sitio": "app/orderflow.py:128",
+          "sitio": "app/orderflow.py:129",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1318",
+          "sitio": "app/orderflow.py:1304",
           "verbo": "DELETE"
         }
       ],
@@ -55744,52 +55771,52 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1318"
+          "sitio": "app/orderflow.py:1304"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante MARCA_SQL",
-          "sitio": "app/orderflow.py:135"
+          "sitio": "app/orderflow.py:136"
         }
       ]
     },
     "orderflow_cobertura": {
       "escritores": [
         {
-          "funcion": "app.orderflow.declara_parada_anterior",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1002",
-          "verbo": "UPDATE"
-        },
-        {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1276",
+          "sitio": "app/orderflow.py:1262",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:838",
+          "sitio": "app/orderflow.py:824",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.vuelca",
           "origen": "literal",
-          "sitio": "app/orderflow.py:906",
+          "sitio": "app/orderflow.py:892",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.orderflow.declara_parada_anterior",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:988",
           "verbo": "UPDATE"
         }
       ],
       "lectores": [
         {
-          "funcion": "app.orderflow.declara_parada_anterior",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1013"
-        },
-        {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1276"
+          "sitio": "app/orderflow.py:1262"
+        },
+        {
+          "funcion": "app.orderflow.declara_parada_anterior",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:999"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
@@ -55803,7 +55830,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1273",
+          "sitio": "app/orderflow.py:1259",
           "verbo": "DELETE"
         }
       ],
@@ -55826,7 +55853,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1273"
+          "sitio": "app/orderflow.py:1259"
         },
         {
           "funcion": "app.orderflow_lectura.grandes",
@@ -55840,13 +55867,13 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1281",
+          "sitio": "app/orderflow.py:1267",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "constante MARCA_SQL",
-          "sitio": "app/orderflow.py:135",
+          "sitio": "app/orderflow.py:136",
           "verbo": "INSERT"
         }
       ],
@@ -55854,7 +55881,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1281"
+          "sitio": "app/orderflow.py:1267"
         },
         {
           "funcion": "app.orderflow_lectura._paso_resuelto",
@@ -55868,7 +55895,7 @@
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1341",
+          "sitio": "app/orderflow.py:1327",
           "verbo": "DELETE"
         }
       ],
@@ -55876,7 +55903,7 @@
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1341"
+          "sitio": "app/orderflow.py:1327"
         }
       ]
     },
@@ -55885,13 +55912,13 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1285",
+          "sitio": "app/orderflow.py:1271",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "constante MARCA_MINUTO_SQL",
-          "sitio": "app/orderflow.py:188",
+          "sitio": "app/orderflow.py:189",
           "verbo": "INSERT"
         }
       ],
@@ -55899,7 +55926,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1285"
+          "sitio": "app/orderflow.py:1271"
         }
       ]
     },
@@ -55908,7 +55935,7 @@
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1381",
+          "sitio": "app/orderflow.py:1367",
           "verbo": "DELETE"
         }
       ],
@@ -55916,7 +55943,7 @@
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1381"
+          "sitio": "app/orderflow.py:1367"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
@@ -55930,13 +55957,13 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1289",
+          "sitio": "app/orderflow.py:1275",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante MARCA_ORDEN_SQL",
-          "sitio": "app/orderflow.py:257",
+          "sitio": "app/orderflow.py:258",
           "verbo": "INSERT"
         }
       ],
@@ -55944,7 +55971,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1289"
+          "sitio": "app/orderflow.py:1275"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
@@ -55983,13 +56010,13 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1495",
+          "sitio": "app/orderflow.py:1481",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "constante INSERTA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:327",
+          "sitio": "app/orderflow.py:328",
           "verbo": "INSERT"
         }
       ],
@@ -55997,12 +56024,12 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1495"
+          "sitio": "app/orderflow.py:1481"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "constante SEMANA_SQL",
-          "sitio": "app/orderflow.py:335"
+          "sitio": "app/orderflow.py:336"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
@@ -56016,7 +56043,7 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "constante MARCA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:331",
+          "sitio": "app/orderflow.py:332",
           "verbo": "INSERT"
         }
       ],
@@ -56024,7 +56051,7 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "constante DIAS_COMPLETOS_SQL",
-          "sitio": "app/orderflow.py:340"
+          "sitio": "app/orderflow.py:341"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
@@ -56038,13 +56065,13 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1563",
+          "sitio": "app/orderflow.py:1549",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1566",
+          "sitio": "app/orderflow.py:1552",
           "verbo": "INSERT"
         }
       ],
@@ -56052,22 +56079,22 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1554"
+          "sitio": "app/orderflow.py:1540"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:260"
+          "sitio": "app/orderflow.py:261"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales.suelos",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:260"
+          "sitio": "app/orderflow.py:261"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:260"
+          "sitio": "app/orderflow.py:261"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",

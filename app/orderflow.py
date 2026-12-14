@@ -50,6 +50,7 @@ import asyncpg
 from websockets.asyncio.client import connect
 
 from app.config import _PROJECT_ROOT, get_settings
+from app.datos import data_gap as DG
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -756,21 +757,6 @@ class Almacen:
 
 
 # --------------------------------------------------------------------------------------------- escritura
-GAP_SQL = """
-WITH ext AS (
-  UPDATE data_gap SET end_ts=$6
-   WHERE feed='orderflow' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
-     AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable' AND end_ts=$5
-  RETURNING id
-)
-INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
-                     detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
-SELECT 'orderflow','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.orderflow','unrecoverable',now(),
-       'decision OF-1: un flujo de operaciones no se rellena; el minuto queda declarado incompleto',
-       '{"method": "orderflow_sin_cobertura", "tabla": "orderflow_cobertura"}'::jsonb
- WHERE NOT EXISTS (SELECT 1 FROM ext)
-ON CONFLICT DO NOTHING
-"""
 
 
 def _ts(segundos: int) -> datetime:
@@ -781,8 +767,8 @@ async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde
                         evidencia: str, motivo: str) -> None:
     """[desde, hasta) en segundos de epoch, alineado a minuto. Un hueco contiguo al anterior del mismo tipo lo
     alarga en vez de abrir otra fila: un venue caido un dia es UNA fila por activo, no 1440."""
-    await conn.execute(GAP_SQL, venue, MERCADOS[venue].mercado, activo, evidencia, _ts(desde), _ts(hasta),
-                       motivo[:500])
+    await DG.declara_hueco(conn, "orderflow", venue, MERCADOS[venue].mercado, activo, evidencia, _ts(desde),
+                           _ts(hasta), motivo[:500])
 
 
 async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[int], ahora: float,

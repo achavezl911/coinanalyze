@@ -8,6 +8,8 @@ from typing import Any, Literal, Protocol
 
 import asyncpg
 
+from app.datos import data_gap as DG
+
 GapStatus = Literal["unresolved", "recovered", "unrecoverable"]
 FeedClass = Literal["cadence", "event_stream"]
 EvidenceType = Literal[
@@ -53,19 +55,6 @@ NO_CADENCE_ADAPTER_REASON = (
 PROVIDER_HORIZON_REASON = (
     "source no longer serves this window: it came back empty while a recent control "
     "window returned data"
-)
-
-# LA UNICA FILA QUE SE PUEDE REESCRIBIR es la que no tiene NINGUN metodo escrito. La
-# noche del 2026-08-29 un --limit de recover_gaps.py archivo 10 filas con
-# recovery_metadata='{}' -- sin prueba --, y K04 las cuenta como archivado en falso. Para
-# repararlas hace falta poder escribir sobre una fila que ya esta 'unrecoverable', y esa
-# es una capacidad peligrosa: mal acotada, permite tapar una prueba buena con otra. Se
-# acota por AUSENCIA de method, no por "la prueba no se sostiene": una fila con un method
-# desconocido o con una prueba mala NO se toca, se mira. Reescribir en silencio lo que no
-# entiendes es como se fabrica una prueba con buena letra.
-_REESCRIBIBLE = (
-    "(status='unresolved' OR "
-    " (status='unrecoverable' AND recovery_metadata->>'method' IS NULL))"
 )
 
 
@@ -332,18 +321,8 @@ async def record_data_gap(
             raise ValueError("event streams cannot declare an invented cadence")
     else:
         raise ValueError(f"unsupported feed class: {feed_class}")
-    gap_id = await conn.fetchval(
-        """
-        INSERT INTO data_gap(
-          feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,
-          expected_cadence,evidence_type,detection_reason,detection_source
-        ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-        ON CONFLICT(
-          feed,exchange,market,symbol,granularity,
-          start_ts,end_ts,evidence_type,detection_source
-        ) DO UPDATE SET detection_reason=EXCLUDED.detection_reason
-        RETURNING id
-        """,
+    gap_id = await DG.registra(
+        conn,
         feed,
         feed_class,
         exchange,
@@ -594,15 +573,7 @@ async def reconcile_cadence_coverage(
         )
         # If the same evidence interval had previously recovered and disappears again,
         # it must block again. Explicitly unrecoverable rows remain immutable.
-        await conn.execute(
-            """
-            UPDATE data_gap
-            SET status='unresolved', resolved_at=NULL, recovered_at=NULL,
-                recovered_by=NULL, resolution_reason=NULL
-            WHERE id=$1 AND status='recovered'
-            """,
-            gap_id,
-        )
+        await DG.reabre(conn, gap_id)
 
     def _source_skipped(gap_start: datetime, gap_end: datetime) -> bool:
         """La fuente cubrio este tramo entero y no mando ni uno de sus buckets.
@@ -673,49 +644,14 @@ async def reconcile_cadence_coverage(
                 # vez de poner un 0 literal porque un 0 escrito a mano no es una medida,
                 # y si algun dia las dos comprobaciones se separaran, esto lo diria.
                 dentro = sum(1 for b in returned if gap_start <= b < gap_end)
-                resultado = await conn.execute(
-                    """
-                    UPDATE data_gap
-                    SET status='unrecoverable',
-                        resolved_at=clock_timestamp(), recovered_at=NULL,
-                        recovery_attempts=recovery_attempts+1,
-                        last_recovery_attempt_at=clock_timestamp(),
-                        resolution_reason=$2,
-                        recovery_metadata=jsonb_build_object(
-                            'method','source_response_absence',
-                            'proof_source',$3::text,
-                            'response_first_bucket',$4::timestamptz,
-                            'response_last_bucket',$5::timestamptz,
-                            'window_returned_rows',$6::int,
-                            'response_returned_rows',$7::int
-                        )
-                    WHERE id=$1 AND status='unresolved'
-                    """,
-                    int(row["id"]), SOURCE_ABSENCE_REASON, detection_source,
+                resultado = await DG.archiva_ausencia_por_id(
+                    conn, int(row["id"]), SOURCE_ABSENCE_REASON, detection_source,
                     first_returned, last_returned, dentro, len(returned),
                 )
                 if resultado == "UPDATE 1":
                     archived += 1
             continue
-        result = await conn.execute(
-            """
-            UPDATE data_gap
-            SET status='recovered',
-                resolved_at=clock_timestamp(), recovered_at=clock_timestamp(),
-                recovered_by='cadence_reconciliation',
-                recovery_attempts=recovery_attempts+1,
-                last_recovery_attempt_at=clock_timestamp(),
-                resolution_reason='all expected buckets are present in explicit cadence proof',
-                recovery_metadata=jsonb_build_object(
-                    'method','cadence_reconciliation',
-                    'proof_source',$4::text,
-                    'verified_start',$2::timestamptz,
-                    'verified_end',$3::timestamptz
-                )
-            WHERE id=$1 AND status='unresolved'
-            """,
-            int(row["id"]), start, end, detection_source,
-        )
+        result = await DG.recupera_por_cadencia(conn, int(row["id"]), start, end, detection_source)
         if result == "UPDATE 1":
             recovered += 1
 
@@ -732,6 +668,12 @@ async def reconcile_cadence_coverage(
         archived_gaps=archived,
         omitted_gaps=omitidos,
     )
+
+
+def _filas(etiqueta: str) -> int:
+    """Las filas que cuenta la etiqueta de la escritura («<verbo> <n>»); 0 si no trae recuento."""
+    n = etiqueta.rsplit(" ", 1)[-1]
+    return int(n) if n.isdigit() else 0
 
 
 async def archive_beyond_source_horizon(
@@ -774,34 +716,12 @@ async def archive_beyond_source_horizon(
     if control_end <= window_end:
         raise ValueError("the control window must be more recent than the archived window")
 
-    result = await conn.execute(
-        f"""
-        UPDATE data_gap
-        SET status='unrecoverable',
-            resolved_at=clock_timestamp(), recovered_at=NULL,
-            recovery_attempts=recovery_attempts+1,
-            last_recovery_attempt_at=clock_timestamp(),
-            resolution_reason=$8,
-            recovery_metadata=jsonb_build_object(
-                'method','provider_horizon_exhausted',
-                'window_start',$6::timestamptz,
-                'window_end',$7::timestamptz,
-                'window_returned_rows',0,
-                'control_start',$9::timestamptz,
-                'control_end',$10::timestamptz,
-                'control_returned_rows',$11::int,
-                'checked_at',clock_timestamp()
-            )
-        WHERE feed=$1 AND feed_class='cadence'
-          AND exchange=$2 AND market=$3 AND symbol=$4 AND granularity=$5
-          AND {_REESCRIBIBLE}
-          AND start_ts >= $6 AND end_ts <= $7
-        """,  # noqa: S608 -- _REESCRIBIBLE es una constante del modulo, no entrada
-        feed, exchange, market, symbol, granularity,
+    result = await DG.archiva_horizonte(
+        conn, feed, exchange, market, symbol, granularity,
         window_start, window_end, PROVIDER_HORIZON_REASON,
         control_start, control_end, int(control_returned_rows),
     )
-    return int(result.rsplit(" ", 1)[-1]) if result.startswith("UPDATE ") else 0
+    return _filas(result)
 
 
 async def archive_source_response_absence(
@@ -872,36 +792,13 @@ async def archive_source_response_absence(
             "gap or ends before it proves nothing about the missing buckets"
         )
 
-    result = await conn.execute(
-        f"""
-        UPDATE data_gap
-        SET status='unrecoverable',
-            resolved_at=clock_timestamp(), recovered_at=NULL,
-            recovery_attempts=recovery_attempts+1,
-            last_recovery_attempt_at=clock_timestamp(),
-            resolution_reason=$8,
-            recovery_metadata=jsonb_build_object(
-                'method','source_response_absence',
-                'proof_source',$9::text,
-                'response_first_bucket',$10::timestamptz,
-                'response_last_bucket',$11::timestamptz,
-                'window_start',$6::timestamptz,
-                'window_end',$7::timestamptz,
-                'window_returned_rows',$12::int,
-                'response_returned_rows',$13::int,
-                'checked_at',clock_timestamp()
-            )
-        WHERE feed=$1 AND feed_class='cadence'
-          AND exchange=$2 AND market=$3 AND symbol=$4 AND granularity=$5
-          AND {_REESCRIBIBLE}
-          AND start_ts >= $6 AND end_ts <= $7
-        """,  # noqa: S608 -- _REESCRIBIBLE es una constante del modulo, no entrada
-        feed, exchange, market, symbol, granularity,
+    result = await DG.archiva_ausencia(
+        conn, feed, exchange, market, symbol, granularity,
         window_start, window_end, SOURCE_ABSENCE_REASON,
         proof_source, response_first_bucket, response_last_bucket,
         int(window_returned_rows), int(response_returned_rows),
     )
-    return int(result.rsplit(" ", 1)[-1]) if result.startswith("UPDATE ") else 0
+    return _filas(result)
 
 
 # LA TERCERA VIA, y nace de un hueco que las otras dos no saben cerrar SIN MENTIR.
@@ -1104,24 +1001,8 @@ async def close_partitioned_gap(
             "buckets accounted for nowhere"
         )
 
-    await conn.execute(
-        """
-        UPDATE data_gap
-        SET status='unrecoverable',
-            resolved_at=clock_timestamp(), recovered_at=NULL,
-            recovery_attempts=recovery_attempts+1,
-            last_recovery_attempt_at=clock_timestamp(),
-            resolution_reason=$2,
-            recovery_metadata=jsonb_build_object(
-                'method','partitioned_by_source_coverage',
-                'proof_source',$3::text,
-                'partition_detection_source',$4::text,
-                'partition_children',$5::int,
-                'checked_at',clock_timestamp()
-            )
-        WHERE id=$1 AND status='unresolved'
-        """,
-        gap_id, PARTITION_REASON, proof_source,
+    await DG.cierra_partido(
+        conn, gap_id, PARTITION_REASON, proof_source,
         PARTITION_DETECTION_SOURCE, len(hijos),
     )
     return "unrecoverable"
@@ -1255,17 +1136,7 @@ async def _mark_unrecoverable(
             raise LookupError(f"data gap {gap_id} does not exist")
         if gap.status != "unresolved":
             return gap.status
-        await conn.execute(
-            """
-            UPDATE data_gap SET
-              status='unrecoverable',resolved_at=now(),recovered_at=NULL,
-              recovery_attempts=recovery_attempts+1,last_recovery_attempt_at=now(),
-              resolution_reason=$2,recovery_metadata='{}'::jsonb
-            WHERE id=$1
-            """,
-            gap_id,
-            reason[:500],
-        )
+        await DG.marca_irrecuperable(conn, gap_id, reason[:500])
     return "unrecoverable"
 
 
@@ -1274,16 +1145,7 @@ async def _record_recovery_failure(
     gap_id: int,
     reason: str,
 ) -> None:
-    await conn.execute(
-        """
-        UPDATE data_gap SET
-          recovery_attempts=recovery_attempts+1,last_recovery_attempt_at=now(),
-          resolution_reason=$2
-        WHERE id=$1 AND status='unresolved'
-        """,
-        gap_id,
-        reason[:500],
-    )
+    await DG.apunta_fallo(conn, gap_id, reason[:500])
 
 
 async def recover_gap(
@@ -1329,15 +1191,8 @@ async def recover_gap(
                 return current.status
             validate_recovery(current, adapter, observations)
             await adapter.persist(conn, observations)
-            await conn.execute(
-                """
-                UPDATE data_gap SET
-                  status='recovered',resolved_at=now(),recovered_at=now(),recovered_by=$2,
-                  recovery_attempts=recovery_attempts+1,last_recovery_attempt_at=now(),
-                  resolution_reason='validated exact-source recovery',
-                  recovery_metadata=$3::jsonb
-                WHERE id=$1
-                """,
+            await DG.marca_recuperado(
+                conn,
                 gap_id,
                 adapter.name[:120],
                 json.dumps(
