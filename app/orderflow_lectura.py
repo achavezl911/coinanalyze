@@ -464,6 +464,15 @@ def _operacion(f: Any) -> dict[str, Any]:
             "usd": texto(f["usd"]), "agresor": "compra" if f["compra"] else "venta", "id": f["id"]}
 
 
+# F2 PR 6 (T7a): la cinta guarda hoy y ayer (UTC) enteros (app/orderflow.py, _poda_cinta), asi que lo pedido se recorta
+# a disponible_desde: las 00:00Z de ayer, o la primera fila del activo si es posterior. Una hija de antes que espera al
+# archivo no se sirve: puede irse en la vuelta siguiente.
+RETENCION_CINTA = "hoy y ayer (UTC) enteros"
+DISPONIBLE_SQL = """
+SELECT greatest(a, (SELECT min(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts >= a))
+  FROM (SELECT date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' - interval '1 day' AS a) d"""
+
+
 async def cinta(conn: Any, *, symbol: str, venues: str | None, min_usd: str | None, minutos: int,
                 limit: int) -> dict[str, Any]:
     activo = activo_de(symbol)
@@ -474,14 +483,15 @@ async def cinta(conn: Any, *, symbol: str, venues: str | None, min_usd: str | No
         raise Peticion(f"min_usd no es un numero: {min_usd!r}") from exc
     if not minimo.is_finite() or minimo < 0:
         raise Peticion("min_usd tiene que ser >= 0")
+    desde = await conn.fetchval(DISPONIBLE_SQL, activo)
     filas = await conn.fetch(
         """SELECT ts, venue, precio, base, usd, compra, id FROM orderflow_cinta
-            WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= now() - make_interval(mins => $3)
+            WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= greatest(now() - make_interval(mins => $3), $6)
               AND usd >= $4
-            ORDER BY ts DESC, venue, id LIMIT $5""", activo, vs, minutos, minimo, limit + 1)
+            ORDER BY ts DESC, venue, id LIMIT $5""", activo, vs, minutos, minimo, limit + 1, desde)
     return {"que": "la cinta: cada operacion, la mas reciente primero", "symbol": activo, "venues": vs,
             "min_usd": texto(minimo), "minutos": minutos, "limit": limit, "truncada": len(filas) > limit,
-            "retencion_h": get_settings().ORDERFLOW_TAPE_RETENTION_HOURS,
+            "retencion": RETENCION_CINTA, "disponible_desde": iso(desde),
             "operaciones": [_operacion(f) for f in filas[:limit]]}
 
 
@@ -552,7 +562,7 @@ async def referencia(conn: Any) -> dict[str, Any]:
         "operaciones": "tal como las publica el venue: Binance (aggTrade) y OKX (trades) agregan las de un mismo "
                        "agresor al mismo precio",
         "grandes_usd": {k: texto(v) for k, v in carga_config()["grandes_usd"].items()},
-        "retencion": {"celdas_dias": s.ORDERFLOW_CELL_RETENTION_DAYS, "cinta_horas": s.ORDERFLOW_TAPE_RETENTION_HOURS,
+        "retencion": {"celdas_dias": s.ORDERFLOW_CELL_RETENTION_DAYS, "cinta": RETENCION_CINTA,
                       "grandes_dias": s.ORDERFLOW_LARGE_RETENTION_DAYS,
                       "cobertura": f"{s.ORDERFLOW_CELL_RETENTION_DAYS} dias los minutos completos; los "
                                    "incompletos no se podan"},
@@ -1165,7 +1175,7 @@ async def ordenes(conn: Any, *, symbol: str, venues: str | None, min_usd: str | 
     return {"que": "las ordenes de mercado agregadas de la cinta, la mas reciente primero", "definicion": DEFINICION_ORDEN,
             "symbol": activo, "venues": vs, "min_usd": texto(minimo), "desde": iso(a), "hasta": iso(max(a, b)),
             "margen_s": MARGEN_ORDENES // timedelta(seconds=1), "limit": limit, "truncada": len(filas) > limit,
-            "retencion_h": get_settings().ORDERFLOW_TAPE_RETENTION_HOURS,
+            "retencion": RETENCION_CINTA,
             "ordenes": [{"ts": iso(f["ms"]), "venue": f["venue"], "agresor": "compra" if f["compra"] else "venta",
                          "operaciones": f["n"], "base": texto(f["base"]), "usd": texto(f["usd"]),
                          "precio_min": texto(f["pmin"]), "precio_max": texto(f["pmax"])} for f in filas[:limit]]}
@@ -1184,7 +1194,7 @@ PCT = Decimal("0.0001")
 VENTANAS_AHORA = (1, 3, 5, 15, 60)  # minutos
 TOPE_DIAS_TAMANOS = 30
 TOPE_HORAS_SPOT = 168
-FUENTE_CINTA = ("cinta: orderflow_cinta, que guarda 48 h y queda ~0,2 % por debajo de orderflow_minuto (no recupera los "
+FUENTE_CINTA = ("cinta: orderflow_cinta, que guarda hoy y ayer (UTC) y queda ~0,2 % por debajo de orderflow_minuto (no recupera los "
                 "huecos que se reparan en los minutos)")
 FUENTE_ORDEN = ("orderflow_orden: las ordenes M de la cinta por encima de su suelo, por hora cerrada; una hora vale si "
                 "tiene marca (no perdida) en orderflow_orden_hecha. Fuente ultima: cinta")

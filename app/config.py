@@ -218,7 +218,10 @@ class Settings(BaseSettings):
     REALTIME_RETENTION_HOURS: int = Field(default=2, ge=1, le=48)
     # OF-1 · app/orderflow.py. La cinta es la que manda en disco (cada operacion de nueve mercados).
     # La cobertura de los minutos completos se poda con las celdas; la de los incompletos no se poda.
-    ORDERFLOW_TAPE_RETENTION_HOURS: int = Field(default=48, ge=1, le=168)
+    # F2 PR 6 (T7a): la cinta ya no se retiene por horas (ORDERFLOW_TAPE_RETENTION_HOURS se quito; si sigue en el
+    # entorno se ignora y app/orderflow.py lo avisa al arrancar). Guarda hoy y ayer (UTC) enteros y tira anteayer
+    # entera cuando el MANIFIESTO del archivo (tools/archivo/archiva.sh) lista sus 24 horas, o a las 72 h.
+    ORDERFLOW_TAPE_MANIFEST_PATH: str = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
     # OF-1b · las celdas sumadas por hora (orderflow_celda_hora). P1: el dia mayor de la muestra (BTC+ETH, 10-30)
     # ocupa 35.1 MB; con SOL (x1.162 por filas del 11-03) 40.8 MB. 23 dias son 24 particiones vivas: 979 MB < 1 GB.

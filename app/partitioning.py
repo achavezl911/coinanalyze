@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Protocol
 
 LOGGER = logging.getLogger(__name__)
@@ -53,6 +53,14 @@ SELECT c.relname, pg_relation_size(c.oid) / current_setting('block_size')::bigin
    AND c.relname ~ ('^' || $1::text || '_p[0-9]{8}$')
    AND to_date(right(c.relname, 8), 'YYYYMMDD')::timestamp AT TIME ZONE 'UTC' < $2
  ORDER BY c.relname"""
+
+
+HIJAS_SQL = """
+SELECT to_date(right(c.relname, 8), 'YYYYMMDD') AS dia
+  FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+ WHERE i.inhparent = to_regclass(format('%I.%I', current_schema(), $1::text))
+   AND c.relname ~ ('^' || $1::text || '_p[0-9]{8}$')
+ ORDER BY 1"""
 
 
 class _ExecuteConnection(Protocol):
@@ -127,3 +135,22 @@ async def apply_temporal_retention(
                     table, hija["relname"], corte, desde, BLOQUES_POR_TRAMO,
                 )
     return Poda(corte, tiradas, borradas, True)
+
+
+# F2 PR 6 (T7a) · la poda SOLO DROP (orderflow_cinta): la tabla decide que dias tira y cada hija se tira entera, en su
+# transaccion y bajo el cerrojo de drop_expired_temporal_partitions; nunca pasa por podar_temporal_tramo (DELETE).
+async def hijas_diarias(conn: _RetentionConnection, table: str) -> list[date]:
+    if table not in PARTITIONED_TEMPORAL_TABLES:
+        raise ValueError(f"table is not managed by temporal partitioning: {table}")
+    return [f["dia"] for f in await conn.fetch(HIJAS_SQL, table)]
+
+
+async def tira_hija(conn: _RetentionConnection, table: str, dia: date, *,
+                    transaccion: Callable[[], AbstractAsyncContextManager[Any]] | None = None) -> None:
+    if table not in PARTITIONED_TEMPORAL_TABLES:
+        raise ValueError(f"table is not managed by temporal partitioning: {table}")
+    async with (transaccion or conn.transaction)():
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':retention:' || $1::text, 0))",
+                           table)
+        nombre = await conn.fetchval("SELECT format('%I.%I', current_schema(), $1::text)", f"{table}_p{dia:%Y%m%d}")
+        await conn.execute(f"DROP TABLE IF EXISTS {nombre}")
