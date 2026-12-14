@@ -75,6 +75,7 @@ bot_sombra_candidata	ts	sin_poda	DELETE y TRUNCATE rechazados (sql/schema.sql:35
 entrada_resultado	registered_at	sin_poda	append-only por disparador (sql/schema.sql:2952) y cero DELETE FROM entrada_resultado en app/ y scripts/
 libro_cobertura	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1030-1032 DELETE de los minutos completos (segundos=60) pasada la retencion; los incompletos se quedan
 libro_foto	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1028 apply_temporal_retention(LIBRO_RETENTION_DAYS*24)
+libro_minuto	minuto	dias:LIBRO_MINUTO_RETENTION_DAYS	T35: app/libro_minuto.py tira las particiones diarias caducadas
 libro_honda	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1029 apply_temporal_retention(LIBRO_RETENTION_DAYS*24)
 orderflow_cinta	ts	horas:ORDERFLOW_TAPE_RETENTION_HOURS	app/orderflow.py:863 particionada(ORDERFLOW_TAPE_RETENTION_HOURS)
 orderflow_celda	ts	dias:ORDERFLOW_CELL_RETENTION_DAYS	app/orderflow.py:858-860 particionada(ORDERFLOW_CELL_RETENTION_DAYS*24, tope); scripts/orderflow_repone_binance.py:126 la repone a mano

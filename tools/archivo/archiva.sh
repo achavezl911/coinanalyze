@@ -13,7 +13,7 @@ export TZ=UTC LC_ALL=C
 D=/mnt/archivo; R=$D/coinalyze; M=$R/MANIFIESTO.tsv; MAX_HORAS=${MAX_HORAS:-400}; CT=140
 [ -f "$D/.DISCO-ARCHIVO" ] || { echo "ABORTO: no esta el testigo $D/.DISCO-ARCHIVO (el disco no esta montado): no escribo"; exit 3; }
 exec 9>"$R/.archiva.lock"; flock -n 9 || { echo "ABORTO: ya hay un archiva.sh corriendo"; exit 4; }
-declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
+declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [libro_minuto]=libro-minuto [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
                 [futures_trades_realtime]=futuros-realtime [orderbook_snapshot]=libro-l1 [libro_cobertura]=libro
                 [orderflow_cobertura]=celdas [liquidations_realtime]=liquidaciones-realtime
                 [liquidations]=liquidaciones-5min [open_interest]=oi [oi_bybit]=oi-bybit [funding_rate]=funding
@@ -22,7 +22,7 @@ declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [orderflow_celda]=cel
                 [derivados_vivo]=derivados)
 # liquidations_realtime (2026-10-20, operador, para el BOT): las liquidaciones segundo a segundo de los venues (retencion 12 h en 140)
 # son la materia prima para medir las cascadas y los barridos; K115 la anota como «no juzgada» hasta que la juzgue
-TABLAS=(scalp_signal_snapshot orderbook_snapshot futures_trades_realtime orderflow_cinta libro_foto orderflow_celda libro_cobertura orderflow_cobertura liquidations_realtime
+TABLAS=(scalp_signal_snapshot orderbook_snapshot futures_trades_realtime orderflow_cinta libro_foto libro_minuto orderflow_celda libro_cobertura orderflow_cobertura liquidations_realtime
         liquidations open_interest oi_bybit funding_rate predicted_funding_rate long_short_ratio spot_trades_agg metrics_snapshot derivados_vivo)
 [ -f "$M" ] || printf 'tabla\thora\tfilas\tbytes\tsha256\tescrito\n' > "$M"
 
@@ -34,13 +34,17 @@ sql140() {  # $1 = SQL; salida por stdout (texto plano, sin cabeceras)
     printf %s '$enc' | base64 -d | psql -X -A -t -q -v ON_ERROR_STOP=1 -f -"
 }
 
+# La clave de particion de libro_minuto es minuto. ts conserva el segundo de la foto.
+declare -A TIEMPO=([libro_minuto]=minuto)
+
 una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z)
   local t=$1 h=$2 dia carpeta f tmp n_db n_f bytes sha
+  local marca=${TIEMPO[$t]:-ts}
   grep -q -P "^$t\t$h\t" "$M" && return 0
   dia=${h:0:10}; carpeta="$R/${DIR[$t]}/$dia"; mkdir -p "$carpeta"
   f="$carpeta/$t-$(echo "$h" | tr -d ':-' | cut -c1-11)Z.tsv.gz"; tmp="$f.tmp.$$"
-  n_db=$(sql140 "SELECT count(*) FROM $t WHERE ts >= '$h' AND ts < timestamptz '$h' + interval '1 hour'") || { echo "FALLO count $t $h"; return 1; }
-  sql140 "COPY (SELECT * FROM $t WHERE ts >= '$h' AND ts < timestamptz '$h' + interval '1 hour' ORDER BY ts) TO STDOUT" | gzip -6 > "$tmp"
+  n_db=$(sql140 "SELECT count(*) FROM $t WHERE $marca >= '$h' AND $marca < timestamptz '$h' + interval '1 hour'") || { echo "FALLO count $t $h"; return 1; }
+  sql140 "COPY (SELECT * FROM $t WHERE $marca >= '$h' AND $marca < timestamptz '$h' + interval '1 hour' ORDER BY ts) TO STDOUT" | gzip -6 > "$tmp"
   if [ "${PIPESTATUS[0]}" != 0 ] || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
   n_f=$(zcat "$tmp" | wc -l)
   if [ "$n_f" != "$n_db" ]; then echo "FALLO filas $t $h: fichero $n_f, base $n_db"; rm -f "$tmp"; return 1; fi
@@ -55,12 +59,22 @@ ahora=$(date -u -d '-10 min' +%Y-%m-%dT%H:00:00Z); hechas=0; fallos=0   # solo h
 for t in "${TABLAS[@]}"; do
   # min(ts) POR SIMBOLO: cinta, celdas, libro y DECIDE no tienen indice que empiece por ts y el min(ts) plano barria
   # todas sus particiones en cada pase (la cinta, 1865 MB); asi va por (symbol, ...) en ~1 ms (campana 147, P2)
-  primera=$(sql140 "WITH RECURSIVE s AS (SELECT min(symbol) AS v FROM $t UNION ALL SELECT (SELECT min(symbol) FROM $t WHERE symbol > s.v) FROM s WHERE s.v IS NOT NULL)
+  fin=$ahora
+  if [ "$t" = libro_minuto ]; then
+    # No sellar en el manifiesto una hora que el relleno todavia no ha terminado de copiar.
+    limites=$(sql140 "SELECT to_char(min(minuto), 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"'),
+                            to_char(max(minuto), 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"') FROM libro_minuto") \
+      || { echo "FALLO limites $t"; fallos=$((fallos+1)); continue; }
+    IFS='|' read -r primera ultima <<< "$limites"
+    [[ "$ultima" < "$fin" ]] && fin=$ultima
+  else
+    primera=$(sql140 "WITH RECURSIVE s AS (SELECT min(symbol) AS v FROM $t UNION ALL SELECT (SELECT min(symbol) FROM $t WHERE symbol > s.v) FROM s WHERE s.v IS NOT NULL)
     SELECT to_char(date_trunc('hour', min(m)), 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"') FROM (SELECT (SELECT min(ts) FROM $t WHERE symbol = s.v) AS m FROM s WHERE s.v IS NOT NULL) x") \
-    || { echo "FALLO min $t"; fallos=$((fallos+1)); continue; }
+      || { echo "FALLO min $t"; fallos=$((fallos+1)); continue; }
+  fi
   [ -n "$primera" ] || continue
   h=$primera
-  while [ "$h" \< "$ahora" ] && [ $hechas -lt "$MAX_HORAS" ]; do
+  while [ "$h" \< "$fin" ] && [ $hechas -lt "$MAX_HORAS" ]; do
     if ! grep -q -P "^$t\t$h\t" "$M"; then
       if una "$t" "$h"; then hechas=$((hechas+1)); else fallos=$((fallos+1)); fi
     fi

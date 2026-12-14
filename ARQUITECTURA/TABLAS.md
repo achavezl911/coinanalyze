@@ -68,17 +68,17 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 72 tablas del esquema |
+| | de 73 tablas del esquema |
 |---|---|
-| de SERIE | **45** |
+| de SERIE | **46** |
 | de serie que DECLARAN cobertura cuantitativa | **1** |
-| de serie que NO declaran ninguna | **44** |
+| de serie que NO declaran ninguna | **45** |
 
 | tabla | columnas de cobertura |
 |---|---|
 | `signal_observation` | `evidence_coverage_pct` |
 
-**Las 44 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 45 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -99,6 +99,7 @@ distinguir un periodo vacio de uno no medido:
 - `libro_cobertura`
 - `libro_foto`
 - `libro_honda`
+- `libro_minuto`
 - `liquidations`
 - `liquidations_realtime`
 - `long_short_ratio`
@@ -177,7 +178,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3648`, 3 columnas.
+`sql/schema.sql:3675`, 3 columnas.
 
 La escriben:
 
@@ -224,7 +225,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2384`, 10 columnas.
+`sql/schema.sql:2386`, 10 columnas.
 
 La escriben:
 
@@ -298,7 +299,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2778`, 8 columnas.
+`sql/schema.sql:2780`, 8 columnas.
 
 La escriben:
 
@@ -311,7 +312,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2741`, 26 columnas.
+`sql/schema.sql:2743`, 26 columnas.
 
 La escriben:
 
@@ -324,7 +325,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2731`, 6 columnas.
+`sql/schema.sql:2733`, 6 columnas.
 
 La escriben:
 
@@ -337,7 +338,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:2910`, 12 columnas.
+`sql/schema.sql:2912`, 12 columnas.
 
 La escriben:
 
@@ -714,7 +715,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:2992`, 2 columnas.
+`sql/schema.sql:2994`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -831,7 +832,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2559`, 8 columnas.
+`sql/schema.sql:2561`, 8 columnas.
 
 La escriben:
 
@@ -922,6 +923,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_cobertura` — la escriben 2: `app/libro.py:1056`, `app/libro.py:820`
 - `libro_foto` — la escriben 1: `app/libro.py:816`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
+- `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `market_assets` — la escriben 1: `app/db.py:265`
 - `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:718`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
