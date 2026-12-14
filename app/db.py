@@ -37,6 +37,7 @@ HEARTBEAT_MAX_AGES = {
 EDADES_MAX_S = {
     "api": 180.0,  # latido de la API, requerido en healthz
     "metrics_snapshot": 180.0,  # la ultima foto de cada simbolo, en healthz y en data_confidence
+    "metrics_snapshot_tramo": 90.0,  # tramo de quality_score, no edad maxima: mas vieja resta 15 y no 35
     "libro_combinado": 30.0,  # el libro combinado de data_confidence
 }
 # data_confidence es mas laxo con ws y scalp que healthz (HEARTBEAT_MAX_AGES).

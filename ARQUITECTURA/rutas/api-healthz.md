@@ -41,9 +41,9 @@ LEE:
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:473`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:529`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:602`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -64,15 +64,15 @@ Llamadas directas del handler:
 
 - `app.api.latido_vigia` — `app/api.py:4276`
 - `app.api.records` — `app/api.py:274`
-- `app.db.db_identity` — `app/db.py:119`
-- `app.db.healthz_required_max_ages` — `app/db.py:53`
-- `app.db.heartbeat` — `app/db.py:464`
-- `app.db.heartbeat_max_age` — `app/db.py:150`
-- `app.db.required_heartbeat_failures` — `app/db.py:165`
+- `app.db.db_identity` — `app/db.py:120`
+- `app.db.healthz_required_max_ages` — `app/db.py:54`
+- `app.db.heartbeat` — `app/db.py:465`
+- `app.db.heartbeat_max_age` — `app/db.py:151`
+- `app.db.required_heartbeat_failures` — `app/db.py:166`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.db._ingest_required_max_ages` — `app/db.py:46`
+- `app.db._ingest_required_max_ages` — `app/db.py:47`
 
 </details>
 
@@ -113,7 +113,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
 | **panel** | `static/js/07-decision-y-ciclos.js:245`, `static/js/07-decision-y-ciclos.js:406` | — |
-| **tests** | `tests/test_bot_r3.py:337`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:291`, `tests/test_deploy_wrapper.py:486` _(+2)_ | `tests/test_bot_r3.py:336`, `tests/test_bot_r3.py:338`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+5)_ |
+| **tests** | `tests/test_bot_r3.py:337`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:291`, `tests/test_deploy_wrapper.py:486` _(+2)_ | `tests/test_bot_r3.py:336`, `tests/test_bot_r3.py:338`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+6)_ |
 
 **La llama el panel: es superficie de producto.**
 

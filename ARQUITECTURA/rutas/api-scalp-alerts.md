@@ -34,9 +34,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:643`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:672`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:769`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`

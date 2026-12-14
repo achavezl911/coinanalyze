@@ -1656,38 +1656,38 @@
     },
     "app.db._ingest_required_max_ages": {
       "fichero": "app/db.py",
-      "linea": 46,
-      "sitio": "`app/db.py:46`"
+      "linea": 47,
+      "sitio": "`app/db.py:47`"
     },
     "app.db.ai_context_required_max_ages": {
       "fichero": "app/db.py",
-      "linea": 62,
-      "sitio": "`app/db.py:62`"
+      "linea": 63,
+      "sitio": "`app/db.py:63`"
     },
     "app.db.db_identity": {
       "fichero": "app/db.py",
-      "linea": 119,
-      "sitio": "`app/db.py:119`"
+      "linea": 120,
+      "sitio": "`app/db.py:120`"
     },
     "app.db.healthz_required_max_ages": {
       "fichero": "app/db.py",
-      "linea": 53,
-      "sitio": "`app/db.py:53`"
+      "linea": 54,
+      "sitio": "`app/db.py:54`"
     },
     "app.db.heartbeat": {
       "fichero": "app/db.py",
-      "linea": 464,
-      "sitio": "`app/db.py:464`"
+      "linea": 465,
+      "sitio": "`app/db.py:465`"
     },
     "app.db.heartbeat_max_age": {
       "fichero": "app/db.py",
-      "linea": 150,
-      "sitio": "`app/db.py:150`"
+      "linea": 151,
+      "sitio": "`app/db.py:151`"
     },
     "app.db.required_heartbeat_failures": {
       "fichero": "app/db.py",
-      "linea": 165,
-      "sitio": "`app/db.py:165`"
+      "linea": 166,
+      "sitio": "`app/db.py:166`"
     },
     "app.delta_profile._floor_log10": {
       "fichero": "app/delta_profile.py",
@@ -12547,7 +12547,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:46",
+        "sitio": "app/db.py:47",
         "solo_por_tabla": [
           "/api/cvd",
           "/api/cvd/spot",
@@ -12620,7 +12620,7 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/db.py:712",
+        "sitio": "app/db.py:713",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12703,7 +12703,7 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/db.py:662",
+        "sitio": "app/db.py:663",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12790,7 +12790,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:317",
+        "sitio": "app/db.py:318",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12889,7 +12889,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:62",
+        "sitio": "app/db.py:63",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -13018,7 +13018,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:356",
+        "sitio": "app/db.py:357",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13315,7 +13315,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:217",
+        "sitio": "app/db.py:218",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13428,7 +13428,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:119",
+        "sitio": "app/db.py:120",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13602,7 +13602,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:388",
+        "sitio": "app/db.py:389",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13861,7 +13861,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:53",
+        "sitio": "app/db.py:54",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13981,7 +13981,7 @@
           "/api/whale/delta",
           "/metrics"
         ],
-        "sitio": "app/db.py:464",
+        "sitio": "app/db.py:465",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14160,7 +14160,7 @@
           "/api/whale/delta",
           "/metrics"
         ],
-        "sitio": "app/db.py:500",
+        "sitio": "app/db.py:501",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14270,7 +14270,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:150",
+        "sitio": "app/db.py:151",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14369,7 +14369,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:488",
+        "sitio": "app/db.py:489",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14528,7 +14528,7 @@
           "/api/whale/delta",
           "/metrics"
         ],
-        "sitio": "app/db.py:582",
+        "sitio": "app/db.py:583",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14616,7 +14616,7 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/db.py:634",
+        "sitio": "app/db.py:635",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14659,7 +14659,7 @@
           "/api/scalp/summary"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:692",
+        "sitio": "app/db.py:693",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14700,7 +14700,7 @@
           "/api/scalp/summary"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:702",
+        "sitio": "app/db.py:703",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14761,7 +14761,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:831",
+        "sitio": "app/db.py:832",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14852,7 +14852,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:855",
+        "sitio": "app/db.py:856",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14938,7 +14938,7 @@
           "/api/scalp/summary"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:880",
+        "sitio": "app/db.py:881",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15026,7 +15026,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:398",
+        "sitio": "app/db.py:399",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15164,7 +15164,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:124",
+        "sitio": "app/db.py:125",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15285,7 +15285,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:165",
+        "sitio": "app/db.py:166",
         "solo_por_tabla": [
           "/api/cvd",
           "/api/cvd/spot",
@@ -15363,7 +15363,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:290",
+        "sitio": "app/db.py:291",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15507,7 +15507,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/db.py:429",
+        "sitio": "app/db.py:430",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42558,6 +42558,7 @@
             "tests/test_deploy_health_gate.py:146",
             "tests/test_deploy_health_gate.py:200",
             "tests/test_deploy_wrapper.py:67",
+            "tests/test_guardian.py:410",
             "tests/test_ingest_health.py:236",
             "tests/test_smoke_arranque.py:1"
           ]
@@ -42566,7 +42567,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 20,
-        "n_menciones": 17,
+        "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -55845,19 +55846,19 @@
         {
           "funcion": "app.db.mark_feed_connected",
           "origen": "literal",
-          "sitio": "app/db.py:643",
+          "sitio": "app/db.py:644",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.db._mark_feed_unhealthy",
           "origen": "literal",
-          "sitio": "app/db.py:672",
+          "sitio": "app/db.py:673",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.db._mark_feed_shard_health",
           "origen": "literal",
-          "sitio": "app/db.py:769",
+          "sitio": "app/db.py:770",
           "verbo": "INSERT"
         },
         {
@@ -56649,19 +56650,19 @@
         {
           "funcion": "app.db.heartbeat",
           "origen": "literal",
-          "sitio": "app/db.py:473",
+          "sitio": "app/db.py:474",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.db.heartbeat_component",
           "origen": "literal",
-          "sitio": "app/db.py:529",
+          "sitio": "app/db.py:530",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.db.heartbeat_shard",
           "origen": "literal",
-          "sitio": "app/db.py:602",
+          "sitio": "app/db.py:603",
           "verbo": "INSERT"
         }
       ],
@@ -56684,12 +56685,12 @@
         {
           "funcion": "app.db.heartbeat_component",
           "origen": "literal",
-          "sitio": "app/db.py:529"
+          "sitio": "app/db.py:530"
         },
         {
           "funcion": "app.db.heartbeat_shard",
           "origen": "literal",
-          "sitio": "app/db.py:602"
+          "sitio": "app/db.py:603"
         },
         {
           "funcion": "app.liq_canal_mudo._main",
@@ -57983,7 +57984,7 @@
         {
           "funcion": "app.db.sync_market_catalog",
           "origen": "literal",
-          "sitio": "app/db.py:302",
+          "sitio": "app/db.py:303",
           "verbo": "INSERT"
         }
       ],
@@ -57994,7 +57995,7 @@
         {
           "funcion": "app.db._mark_feed_shard_health",
           "origen": "literal",
-          "sitio": "app/db.py:735",
+          "sitio": "app/db.py:736",
           "verbo": "INSERT"
         },
         {
@@ -58008,7 +58009,7 @@
         {
           "funcion": "app.db._mark_feed_shard_health",
           "origen": "literal",
-          "sitio": "app/db.py:769"
+          "sitio": "app/db.py:770"
         },
         {
           "funcion": "app.scalp_collector.declare_liquidation_silence",
@@ -58526,7 +58527,7 @@
         {
           "funcion": "app.db.acquire_service_lock",
           "origen": "literal",
-          "sitio": "app/db.py:338",
+          "sitio": "app/db.py:339",
           "verbo": "INSERT"
         }
       ],
@@ -58534,7 +58535,7 @@
         {
           "funcion": "app.db.assert_service_ownership",
           "origen": "literal",
-          "sitio": "app/db.py:371"
+          "sitio": "app/db.py:372"
         }
       ]
     },
@@ -58597,7 +58598,7 @@
         {
           "funcion": "app.db.sync_market_catalog",
           "origen": "literal",
-          "sitio": "app/db.py:307",
+          "sitio": "app/db.py:308",
           "verbo": "INSERT"
         }
       ],
