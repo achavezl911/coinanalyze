@@ -41,9 +41,9 @@ LEE:
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
   - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:473`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:529`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:602`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -64,15 +64,15 @@ Llamadas directas del handler:
 
 - `app.api.latido_vigia` — `app/api.py:4267`
 - `app.api.records` — `app/api.py:274`
-- `app.db.db_identity` — `app/db.py:119`
-- `app.db.healthz_required_max_ages` — `app/db.py:53`
-- `app.db.heartbeat` — `app/db.py:464`
-- `app.db.heartbeat_max_age` — `app/db.py:150`
-- `app.db.required_heartbeat_failures` — `app/db.py:165`
+- `app.db.db_identity` — `app/db.py:120`
+- `app.db.healthz_required_max_ages` — `app/db.py:54`
+- `app.db.heartbeat` — `app/db.py:465`
+- `app.db.heartbeat_max_age` — `app/db.py:151`
+- `app.db.required_heartbeat_failures` — `app/db.py:166`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.db._ingest_required_max_ages` — `app/db.py:46`
+- `app.db._ingest_required_max_ages` — `app/db.py:47`
 
 </details>
 

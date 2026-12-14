@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import re
 import socket
 import time
 from datetime import UTC, datetime
@@ -198,38 +199,74 @@ def test_r13_interface_error_es_de_base():
 
 # PR 30 (T14b) · una sola tabla de umbrales de edad (app/db.py): health() y data_confidence la leen. Los nombres nuevos se
 # leen por db.<nombre> dentro de cada prueba, para que (c) corra igual sobre la base de antes del cambio.
-_EDAD_LITERAL = "literal numerico de edad"
+# (a) mira TODO literal numerico de estas funciones (R1: asignado, comparado, en un dict, argumento o suelto); quality_score
+# entra porque data_confidence_row la llama y su nota sale en la misma respuesta.
+_FUNCIONES_SIN_EDADES = {"app/api.py": ("health",), "app/ai_context.py": ("data_confidence_row", "quality_score")}
+_VENUES = r"\w+\.get\('(spot|futures|book)_venues_live'\) or 0"
+# Lo que NO es edad, por posicion: (funciones, la expresion que contiene al literal, que es). Corta a proposito.
+PERMITIDOS = (
+    (("health",), r"s\.split\(':', 1\)(\[0\])?", "maxsplit 1 y parte 0: el servicio antes del primer «:»"),
+    (("data_confidence_row",), r"\('8h', 28800\)", "la ventana de flujo de 8 h que se pide, no una edad maxima"),
+    (("data_confidence_row", "quality_score"), _VENUES, "un contador de venues que no llega cuenta 0"),
+    (("data_confidence_row", "quality_score"), rf"int\({_VENUES}\) (==|>=|<) 2", "dos venues (binance y bybit)"),
+    (("quality_score",), r"score -?= \d+", "puntos de la nota: parte de 100 y resta por fallo"),
+    (("quality_score",), r"max\(0, min\(100, score\)\)|min\(100, score\)", "la nota se recorta a 0..100"),
+)
 
 
-def _literales_de_edad(nodos) -> list[tuple[int, object]]:
-    """Un float, o un numero comparado con algo que nombra un lag, o el valor de un dict literal: eso es una edad."""
-    malos = []
-    for n in nodos:
-        if isinstance(n, ast.Constant) and isinstance(n.value, float):
-            malos.append((n.lineno, n.value))
-        elif isinstance(n, ast.Compare) and "lag" in ast.unparse(n):
-            malos += [(c.lineno, c.value) for c in [n.left, *n.comparators] if isinstance(c, ast.Constant)
-                      and isinstance(c.value, int | float) and not isinstance(c.value, bool)]
-        elif isinstance(n, ast.Dict):
-            malos += [(v.lineno, v.value) for v in n.values if isinstance(v, ast.Constant)
-                      and isinstance(v.value, int | float) and not isinstance(v.value, bool)]
-    return sorted(set(malos))
+def _literales_no_permitidos(raiz: Path) -> tuple[list[tuple[str, object, str]], set[int]]:
+    """Cada literal numerico de _FUNCIONES_SIN_EDADES que no case con PERMITIDOS, y las entradas de PERMITIDOS usadas."""
+    malos, usados = [], set()
+    for fichero, nombres in _FUNCIONES_SIN_EDADES.items():
+        arbol = ast.parse((raiz / fichero).read_text())
+        for f in (n for n in ast.walk(arbol) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)
+                  and n.name in nombres):
+            padres = {hijo: n for n in ast.walk(f) for hijo in ast.iter_child_nodes(n)}
+            for c in ast.walk(f):
+                if not (isinstance(c, ast.Constant) and isinstance(c.value, int | float)
+                        and not isinstance(c.value, bool)):
+                    continue
+                contexto = ast.unparse(padres[c])
+                i = next((i for i, (fs, patron, _) in enumerate(PERMITIDOS)
+                          if f.name in fs and re.fullmatch(patron, contexto)), None)
+                if i is None:
+                    malos.append((f.name, c.value, contexto))
+                else:
+                    usados.add(i)
+    return malos, usados
 
 
-def _asignacion(funcion, nombre):
-    return next(n for n in ast.walk(funcion) if isinstance(n, ast.Assign)
-                and any(isinstance(t, ast.Name) and t.id == nombre for t in n.targets))
+# Los mutantes de la auditoria del 12-14: una edad ligada a un nombre, o metida en un dict como argumento.
+MUTANTES = {
+    "health_limite": ("app/api.py", (
+        ("    required = healthz_required_max_ages()\n", "    limite = 180\n    required = healthz_required_max_ages()\n"),
+        ('float(row["lag_seconds"]) > EDADES_MAX_S["metrics_snapshot"]', 'float(row["lag_seconds"]) > limite'),
+    ), [("health", 180, "limite = 180")]),
+    "data_confidence_tope": ("app/ai_context.py", (
+        ('    snapshot_ok = snapshot_lag is not None and snapshot_lag <= EDADES_MAX_S["metrics_snapshot"]',
+         "    tope = 180\n    snapshot_ok = snapshot_lag is not None and snapshot_lag <= tope"),
+    ), [("data_confidence_row", 180, "tope = 180")]),
+    "data_confidence_scalp_en_dict": ("app/ai_context.py", (
+        ("required_heartbeat_failures(collector_heartbeats, required_heartbeats)",
+         'required_heartbeat_failures(collector_heartbeats, {**required_heartbeats, "scalp": 180.0})'),
+    ), [("data_confidence_row", 180.0, "{**required_heartbeats, 'scalp': 180.0}")]),
+}
 
 
-def test_t14b_a_health_y_data_confidence_sin_literales_de_edad():
-    api_ast = ast.parse((REPO / "app/api.py").read_text())
-    health = next(n for n in ast.walk(api_ast) if isinstance(n, ast.AsyncFunctionDef) and n.name == "health")
-    assert _literales_de_edad(ast.walk(health)) == [], _EDAD_LITERAL
-    ctx_ast = ast.parse((REPO / "app/ai_context.py").read_text())
-    dc = next(n for n in ast.walk(ctx_ast) if isinstance(n, ast.AsyncFunctionDef) and n.name == "data_confidence_row")
-    desde, hasta = _asignacion(dc, "book_ok").lineno, _asignacion(dc, "required_heartbeats").end_lineno
-    bloque = [n for n in ast.walk(dc) if desde <= getattr(n, "lineno", 0) <= hasta]
-    assert len(bloque) > 20 and _literales_de_edad(bloque) == [], _EDAD_LITERAL
+def test_t14b_a_health_y_data_confidence_sin_literales_de_edad(tmp_path):
+    malos, usados = _literales_no_permitidos(REPO)
+    assert malos == []
+    assert usados == set(range(len(PERMITIDOS))), "una entrada de PERMITIDOS que ya no se usa sobra"
+    for nombre, (fichero, cambios, cazados) in MUTANTES.items():  # sobre una copia en tmp, nunca sobre el repo
+        for f in _FUNCIONES_SIN_EDADES:
+            (tmp_path / nombre / f).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / nombre / f).write_text((REPO / f).read_text())
+        texto = (tmp_path / nombre / fichero).read_text()
+        for viejo, nuevo in cambios:
+            assert texto.count(viejo) == 1, (nombre, viejo)
+            texto = texto.replace(viejo, nuevo)
+        (tmp_path / nombre / fichero).write_text(texto)
+        assert _literales_no_permitidos(tmp_path / nombre)[0] == cazados, nombre
 
 
 REQUERIDOS = ("ingest", "ingest:ohlcv_1m", "ingest:metrics_5m", "ws", "scalp", "daily", "api")
@@ -303,6 +340,12 @@ async def test_t14b_b_healthz_y_data_confidence_siguen_a_la_tabla(monkeypatch, h
     assert (await confianza(conn))["collectors_stale"] is True
     monkeypatch.setitem(db.AI_CONTEXT_HEARTBEAT_MAX_AGES, "ws", 181.0)
     assert (await confianza(conn))["collectors_stale"] is False
+
+    # R1 · quality_score lee la misma edad de snapshot: 180.5 s resta 35; con la tabla a 181, cae en el tramo (resta 15).
+    conn = _Conn(dict.fromkeys(REQUERIDOS, 0.0), snapshot_lag=180.5)
+    assert (await confianza(conn))["quality_score"] == 65
+    monkeypatch.setitem(db.EDADES_MAX_S, "metrics_snapshot", 181.0)
+    assert (await confianza(conn))["quality_score"] == 85
 
 
 async def test_t14b_c_las_cifras_no_cambian(monkeypatch, healthz, confianza):

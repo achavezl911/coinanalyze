@@ -44,9 +44,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:643`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:672`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:769`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -64,9 +64,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:473`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:529`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:602`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1569`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
@@ -114,9 +114,9 @@ Llamadas directas del handler:
 - `app.ai_context.palabra_registrada` — `app/ai_context.py:1416`
 - `app.ai_context.palabra_sostenida` — `app/ai_context.py:1442`
 - `app.ai_context.quality_score` — `app/ai_context.py:615`
-- `app.db._ingest_required_max_ages` — `app/db.py:46`
-- `app.db.ai_context_required_max_ages` — `app/db.py:62`
-- `app.db.required_heartbeat_failures` — `app/db.py:165`
+- `app.db._ingest_required_max_ages` — `app/db.py:47`
+- `app.db.ai_context_required_max_ages` — `app/db.py:63`
+- `app.db.required_heartbeat_failures` — `app/db.py:166`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`

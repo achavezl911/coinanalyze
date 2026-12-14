@@ -534,9 +534,9 @@ La escriben:
 
 La escriben:
 
-- `app.db.mark_feed_connected` — **INSERT** en `app/db.py:643`
-- `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:672`
-- `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:769`
+- `app.db.mark_feed_connected` — **INSERT** en `app/db.py:644`
+- `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:673`
+- `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:770`
 - `app.scalp_collector._restore_liquidation_heartbeat` — **UPDATE** en `app/scalp_collector.py:727`
 
 **Si cambia el contenido o el esquema de `market_feed_health`, estas 11 rutas lo notan:**
@@ -755,9 +755,9 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 La escriben:
 
-- `app.db.heartbeat` — **INSERT** en `app/db.py:473`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:529`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:602`
+- `app.db.heartbeat` — **INSERT** en `app/db.py:474`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:530`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:603`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -948,8 +948,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_cobertura` — la escriben 2: `app/libro.py:1056`, `app/libro.py:820`
 - `libro_foto` — la escriben 1: `app/libro.py:816`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
-- `market_assets` — la escriben 1: `app/db.py:302`
-- `market_feed_health_shard` — la escriben 2: `app/db.py:735`, `app/scalp_collector.py:718`
+- `market_assets` — la escriben 1: `app/db.py:303`
+- `market_feed_health_shard` — la escriben 2: `app/db.py:736`, `app/scalp_collector.py:718`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`
@@ -966,8 +966,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:335`
 - `orderflow_umbral` — la escriben 2: `app/orderflow.py:1569`, `app/orderflow.py:1572`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
-- `service_ownership` — la escriben 1: `app/db.py:338`
+- `service_ownership` — la escriben 1: `app/db.py:339`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
-- `symbols` — la escriben 1: `app/db.py:307`
+- `symbols` — la escriben 1: `app/db.py:308`
 

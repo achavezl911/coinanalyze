@@ -616,9 +616,9 @@ def quality_score(confidence: dict[str, Any]) -> int:
     score = 100
     snapshot_lag = as_float(confidence.get("snapshot_lag_seconds"))
     book_lag = as_float(confidence.get("combined_book_lag_seconds"))
-    if snapshot_lag is None or snapshot_lag > 180:
+    if snapshot_lag is None or snapshot_lag > EDADES_MAX_S["metrics_snapshot"]:
         score -= 35
-    elif snapshot_lag > 90:
+    elif snapshot_lag > EDADES_MAX_S["metrics_snapshot_tramo"]:
         score -= 15
     if int(confidence.get("spot_venues_live") or 0) < 2:
         score -= 20
@@ -626,7 +626,7 @@ def quality_score(confidence: dict[str, Any]) -> int:
         score -= 20
     if int(confidence.get("book_venues_live") or 0) < 2:
         score -= 15
-    if book_lag is None or book_lag > 30:
+    if book_lag is None or book_lag > EDADES_MAX_S["libro_combinado"]:
         score -= 10
     if confidence.get("collectors_stale"):
         score -= 40  # colector caido = staleness real
