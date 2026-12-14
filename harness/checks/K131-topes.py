@@ -11,6 +11,7 @@ MANIFIESTO = "deploy/140/unidades.txt"
 TABLA = "deploy/140/topes-memoria.tsv"
 POSTGRES = "deploy/140/postgresql"
 DIRECTIVAS = ("MemoryMax", "MemorySwapMax")
+AJENAS = ("MemoryLimit", "MemoryHigh", "MemoryLow", "MemoryMin", "MemoryZSwapMax")
 CONSTANTES = ("RAM_140_MIB", "RESERVA_MIB")
 SYSTEMD = {"": 1, "K": 1024, "M": MIB, "G": 1024 * MIB, "T": 1024 * 1024 * MIB}
 PG = {"": 8192, "B": 1, "kB": 1024, "MB": MIB, "GB": 1024 * MIB, "TB": 1024 * 1024 * MIB}
@@ -44,8 +45,9 @@ def techo(x):
 
 
 def directivas(arbol, ficheros):
-    """La última MemoryMax/MemorySwapMax de [Service] en la unidad y sus drop-ins, en el orden de systemd."""
-    vistas = {}
+    """La última MemoryMax/MemorySwapMax de [Service] en la unidad y sus drop-ins, en el orden de systemd,
+    y cada otra directiva de memoria con valor (fichero:línea)."""
+    vistas, ajenas = {}, []
     for origen in ficheros:
         ruta = arbol / origen
         if not ruta.is_file():
@@ -58,10 +60,14 @@ def directivas(arbol, ficheros):
             if linea.startswith("["):
                 seccion = linea
                 continue
-            clave, igual, valor = linea.partition("=")
-            if igual and seccion == "[Service]" and clave.strip() in DIRECTIVAS:
-                vistas[clave.strip()] = tamano(valor.strip(), f"{origen}:{n}")
-    return {d: vistas.get(d) for d in DIRECTIVAS}
+            clave, igual, valor = (c.strip() for c in linea.partition("="))
+            if not igual or seccion != "[Service]":
+                continue
+            if clave in DIRECTIVAS:
+                vistas[clave] = tamano(valor, f"{origen}:{n}")
+            elif clave in AJENAS and valor not in ("", "infinity"):
+                ajenas.append(f"{clave}={valor} en {origen}:{n}")
+    return {d: vistas.get(d) for d in DIRECTIVAS}, ajenas
 
 
 def unidades(arbol):
@@ -148,10 +154,11 @@ def comprueba(arbol):
     suma = 0
     for unidad, ficheros in mapa.items():
         try:
-            topes = directivas(arbol, ficheros)
+            topes, ajenas = directivas(arbol, ficheros)
         except (OSError, ValueError) as error:
             rojos.append(str(error))
             continue
+        rojos.extend(f"{unidad}: directiva de memoria no admitida: usa MemoryMax/MemorySwapMax ({a})" for a in ajenas)
         tope, swap = topes["MemoryMax"], topes["MemorySwapMax"]
         suma += tope or 0
         fila = filas.get(unidad)

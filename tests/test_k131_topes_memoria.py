@@ -149,3 +149,36 @@ def test_e_shared_buffers_4gib_es_verde(arbol, linea):
 def test_e_comentado_no_cuenta(arbol):
     _escribe(arbol, "deploy/140/postgresql/30-x.conf", "#shared_buffers = 7GB\n")
     _verde(arbol, "1839 <= 5120", "20-coinalyze-reinicio.conf:6")
+
+
+# R1 · otras directivas de memoria: el repo solo usa MemoryMax y MemorySwapMax
+API = "deploy/systemd/coinalyze-api.service"
+
+
+@pytest.mark.parametrize("linea", ["MemoryLimit=300M", "MemoryHigh=300M", "MemoryLow=64M", "MemoryMin=64M",
+                                   "MemoryZSwapMax=64M"])
+def test_r1_otra_directiva_de_memoria_es_rojo(arbol, linea):
+    _cambia(arbol, API, "[Service]\n", f"[Service]\n{linea}\n")
+    n = (arbol / API).read_text(encoding="utf-8").splitlines().index(linea) + 1
+    _rojo(arbol, "coinalyze-api.service: directiva de memoria no admitida: usa MemoryMax/MemorySwapMax",
+          f"{linea} en {API}:{n}")
+
+
+def test_r1_otra_directiva_en_dropin_del_manifiesto_es_rojo(arbol):
+    _escribe(arbol, "deploy/140/coinalyze-orderflow.service.d/50-x.conf", "[Service]\nMemoryHigh=300M\n")
+    with (arbol / "deploy/140/unidades.txt").open("a", encoding="utf-8") as f:
+        f.write("deploy/140/coinalyze-orderflow.service.d/50-x.conf coinalyze-orderflow.service.d/50-x.conf\n")
+    _rojo(arbol, "coinalyze-orderflow.service: directiva de memoria no admitida",
+          "MemoryHigh=300M en deploy/140/coinalyze-orderflow.service.d/50-x.conf:2")
+
+
+@pytest.mark.parametrize("linea", ["MemoryHigh=infinity", "MemoryHigh="])
+def test_r1_sin_valor_o_infinity_es_verde(arbol, linea):
+    _cambia(arbol, API, "[Service]\n", f"[Service]\n{linea}\n")
+    _verde(arbol, "coinalyze-api.service: sin tope", "1839 <= 5120")
+
+
+def test_r1_fuera_del_manifiesto_no_cuenta(arbol):
+    _escribe(arbol, "deploy/systemd/coinalyze-scalp@.service.d/50-x.conf", "[Service]\nMemoryHigh=300M\n")
+    _cambia(arbol, "deploy/systemd/coinalyze-scalp@.service", "[Service]\n", "[Service]\nMemoryLimit=300M\n")
+    _verde(arbol, "1839 <= 5120")
