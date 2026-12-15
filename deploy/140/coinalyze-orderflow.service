@@ -3,14 +3,14 @@
 # envoltorio de root (deploy/140/deploy-coinalyze:27) y no hace falta: PartOf hace que el `systemctl stop` de la API
 # la pare (el despliegue necesita la base sin sesiones) y WantedBy hace que el `systemctl start` de la API la arranque.
 # La instala el OPERADOR una vez; la instruccion exacta esta en la entrega de la campana 140.
-# Limites: medido en el banco de 143 el 2026-10-17 con los nueve venues, 59 MB de RSS y ~2.2 % de un nucleo.
-# MemoryMax (OF-1 ROBUSTO): el 2026-12-04 17:12:53 CST murio por OOM a 256M con la base atascada (cinta sin tope util:
-# 300000 filas, grandes y minutos sin tope). Hoy todo lo retenido tiene tope (app/orderflow.py), y la cuenta es:
-#   59 MB de base + cinta 60000 x 517 B = 31 MB + grandes 10000 x ~600 B = 6 MB
-#   + minutos: 6 x 150000 operaciones/min (pico estimado de los nueve venues) x 111 B = 100 MB  -> 196 MB
-#   x 1.3 de fragmentacion y del lote en vuelo (2000 filas) -> ~255 MB; con margen, 384M.
-# (517 y 111 B: tracemalloc en el repo, c903dcc. Pico: /api/orderflow/cobertura de 140 el 2026-12-04 23:05-23:18Z,
-#  binance_usdm 262854 operaciones en ~582 s, ~27000/min; los nueve a 150000/min es una estimacion, no una medida.)
+# Topes de memoria (T8b). Cifras en deploy/140/topes-memoria.tsv; las comprueba harness/checks/K131-los-topes-de-memoria.sh
+#   MemoryMax     = techo(1,3 x max(pico valido del banco, pico de RAM en 140)) MiB
+#                 = techo(1,3 x max(233,0, 208,9)) = techo(302,9) = 303M
+#   MemorySwapMax = techo(1,3 x pico de swap en 140) MiB = techo(1,3 x 129,7) = techo(168,61) = 169M
+#   (el banco no mide swap; MemoryMax no acota el swap: el 2026-12-04 22:59Z murio por OOM con 259,1 MiB de RAM y 432,8
+#   de swap). Banco: 233,0 MiB de VmHWM (143, 20Z, ritmo x1, banco b64c94e0909f; hechos.tsv F2T8.BANCO.PICO,
+#   entregas/20261214-1443-f2-banco-carga-tabla.tsv de 143). 140: 208,9 MiB de RAM y 129,7 de swap en la vida que acabo
+#   el 2026-12-07 00:05Z (diario de systemd, 14 vidas desde el 2026-12-05 19:00Z; hechos.tsv F2T8.PROD140.ORDERFLOW).
 # Colgado: el guardian comun (app/guardian.py, T4 B) sale con 70 tras 180 s sin escribir y manda WATCHDOG=1 por el
 # socket de systemd (stdlib, sin sd_notify); si el hilo mismo se cuelga, WatchdogSec mata con SIGKILL. Restart=on-failure
 # lo rearranca. El apagado esta acotado a 25 s < TimeoutStopSec.
@@ -33,7 +33,8 @@ WatchdogSec=90
 NotifyAccess=main
 WatchdogSignal=SIGKILL
 TimeoutStopSec=30s
-MemoryMax=384M
+MemoryMax=303M
+MemorySwapMax=169M
 CPUQuota=50%
 NoNewPrivileges=true
 PrivateTmp=true

@@ -1,0 +1,16 @@
+# TOPES DE MEMORIA de las unidades de deploy/140/unidades.txt (T8b). Lo comprueba harness/checks/K131-los-topes-de-memoria.sh.
+# Toda unidad del manifiesto con MemoryMax o MemorySwapMax tiene fila; una fila sin unidad, o sin cita, es ROJO.
+# regla=banco: MemoryMax = techo(1,3 x max(banco_pico_mib, prod_ram_mib)) MiB y MemorySwapMax = techo(1,3 x prod_swap_mib) MiB,
+#   EXACTOS (tope y swap van a «-»: salen de la regla). banco_pico_mib es VmHWM/1024 (MiB, como la M de systemd).
+# regla=sin_banco: el tope de hoy, sin medida de banco; la unidad debe dar EXACTAMENTE tope y swap («-» = sin tope).
+# Suma de MemoryMax <= RAM_140_MIB - shared_buffers (ultimo deploy/140/postgresql/*.conf que lo pone) - RESERVA_MIB.
+# Constantes: nombre, MiB, cita.
+RAM_140_MIB	8192	140 tiene 8192 MiB de RAM y 2048 de swap, medido el 2026-12-14 18:27Z (hechos.tsv F2T8.PROD140.RAM)
+RESERVA_MIB	1024	regla de T8b (F2 PR 14): suma de MemoryMax <= RAM de 140 - shared_buffers - 1024 MiB (hechos.tsv F2T8.PROD140.RAM)
+# unidad	regla	tope	swap	banco_pico_mib	prod_ram_mib	prod_swap_mib	cita
+coinalyze-orderflow.service	banco	-	-	233.0	208.9	129.7	banco 143 20Z x1, b64c94e0909f (hechos.tsv F2T8.BANCO.PICO; entregas/20261214-1443-f2-banco-carga-tabla.tsv de 143); 140 vida hasta 2026-12-07 00:05Z (hechos.tsv F2T8.PROD140.ORDERFLOW)
+coinalyze-libro.service	sin_banco	384M	-	-	-	-	deploy/140/coinalyze-libro.service:6 (banco de 143 del 2026-10-17, entrega P2)
+coinalyze-bot.service	sin_banco	256M	-	-	-	-	a ojo, sin medida (deploy/140/coinalyze-bot.service:29)
+coinalyze-bot-vigia.service	sin_banco	128M	-	-	-	-	a ojo, sin medida (deploy/140/coinalyze-bot-vigia.service:27)
+coinalyze-recupera.service	sin_banco	256M	-	-	-	-	a ojo, sin medida (deploy/140/coinalyze-recupera.service:26)
+coinalyze-scalp.service	sin_banco	512M	-	-	-	-	a ojo, sin medida (deploy/systemd/coinalyze-scalp.service:32)
