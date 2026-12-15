@@ -154,6 +154,24 @@ SELECT 'orderflow','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.orderflow','
 ON CONFLICT DO NOTHING
 """
 
+# ------------------------------------------------------------------------------------------------ app/derivados.py
+# Un hueco abierto se alarga en su misma fila (la clave es su inicio); si no esta, se inserta.
+HUECO_DERIVADOS_SQL = """
+WITH ext AS (
+  UPDATE data_gap SET end_ts=greatest(end_ts, $5)
+   WHERE feed='derivados' AND exchange=$1 AND market='perp' AND symbol=$2 AND granularity='5s'
+     AND evidence_type=$3 AND detection_source='app.derivados' AND start_ts=$4
+  RETURNING id
+)
+INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                     detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
+SELECT 'derivados','event_stream',$1,'perp',$2,'5s',$4,$5,$3,$6,'app.derivados','unrecoverable',now(),
+       'decision T30a: un derivado en vivo que no se leyo no se rellena (el REST solo da el valor de ahora)',
+       '{"method": "derivados_sin_muestra", "tabla": "derivados_vivo"}'::jsonb
+ WHERE NOT EXISTS (SELECT 1 FROM ext) AND $4 < $5
+ON CONFLICT DO NOTHING
+"""
+
 # ---------------------------------------------------------------------------------------- app/scalp_collector.py
 # Sin guarda de fuente ni de estado, a proposito: alarga cualquier collector_outage de liquidaciones que acabe en el
 # latido. Por eso no se funde con los HUECO_*_SQL.
@@ -299,6 +317,12 @@ async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado
         return await conn.execute(HUECO_ORDERFLOW_SQL, venue, mercado, activo, evidencia, desde, hasta, motivo)
     raise ValueError(f"declara_hueco solo es de libro y orderflow, no de {feed!r}")
 
+
+
+async def declara_hueco_derivados(conn: asyncpg.Connection, venue: str, activo: str, evidencia: str, desde: datetime,
+                                  hasta: datetime, motivo: str) -> str:
+    """derivados: alarga la fila abierta que empieza en `desde` o abre otra."""
+    return await conn.execute(HUECO_DERIVADOS_SQL, venue, activo, evidencia, desde, hasta, motivo)
 
 async def alarga_silencio_liquidaciones(conn: asyncpg.Connection, exchange: str, desde: datetime, hasta: datetime,
                                         simbolos: list[str]) -> Any:

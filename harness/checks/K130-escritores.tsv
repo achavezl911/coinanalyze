@@ -13,8 +13,7 @@ daily_session_agg	app/daily_agg.py	2
 daily_verdict	app/daily_agg.py	2
 daily_verdict_outcome	app/daily_agg.py	1
 daily_verdict_snapshot	app/daily_agg.py	1
-data_gap	app/datos/data_gap.py	17
-data_gap	app/derivados.py	2
+data_gap	app/datos/data_gap.py	19
 derivados_vivo	app/derivados.py	1
 entrada_latido	app/entradas/registro.py	1
 entrada_registro	app/entradas/registro.py	1
