@@ -38,12 +38,18 @@ set -uo pipefail
 # arbol aunque el entorno traiga otro.
 REPO=${K88_REPO:-${REPO:-/srv/coinanalyze/repo}}
 GEN="$REPO/harness/bin/arquitectura"
+# EL LECTOR DE RUTAS ES EL DEL PROPIO CHECK (el generador junto a este script), NO EL DE $REPO.
+# El gate de K15 corre el check del PR sobre el arbol de main: con el lector de $REPO, todo PR
+# que cambie rutas_del_codigo dejaba a K88 en NO MEDIDO sobre main (el de main aun no la tiene)
+# y el gate caia (CI 49425822622). La regeneracion y --comprueba siguen siendo las de $REPO.
+LECTOR="$(dirname "${BASH_SOURCE[0]}")/../bin/arquitectura"
 DOC="$REPO/ARQUITECTURA"
 API=${K88_API:-$REPO/app/api.py}
 
 # --- canal: si no se puede medir, NOMED. NOMED no es ROJO. -----------------------------
 command -v python3 >/dev/null 2>&1 || { echo "NO MEDIDO: no hay python3"; exit 2; }
 [ -r "$GEN" ] || { echo "NO MEDIDO: no encuentro el generador en $GEN"; exit 2; }
+[ -r "$LECTOR" ] || { echo "NO MEDIDO: no encuentro el lector de rutas del check en $LECTOR"; exit 2; }
 [ -r "$API" ] || { echo "NO MEDIDO: no encuentro $API, de donde sale el recuento externo"; exit 2; }
 python3 -c 'import ast,json,re,filecmp,tempfile,importlib.util' 2>/dev/null || {
   echo "NO MEDIDO: a python3 le falta alguno de ast/json/re/filecmp/tempfile/importlib"; exit 2; }
@@ -63,7 +69,7 @@ fi
 # (tests/test_k88_routers.py); aqui se compara con lo COMMITEADO, que es lo que caza un
 # documento sin regenerar. Lo que la funcion no sabe leer es NO MEDIDO con fichero:linea.
 # Compara el camino Y SUS METODOS: un camino servido con POST que el documento da por GET es ROJO.
-rutas_codigo=$(python3 -B - "$GEN" "$REPO" "$API" 2>&1 <<'PY'
+rutas_codigo=$(python3 -B - "$LECTOR" "$REPO" "$API" 2>&1 <<'PY'
 import importlib.machinery, importlib.util, sys
 from pathlib import Path
 gen, repo, api = sys.argv[1:4]
