@@ -139,3 +139,42 @@ def test_c_sin_poder_leer_es_no_medido(tmp_path: Path, rompe: str) -> None:
     assert e.returncode == 2 and e.stdout.startswith("NO MEDIDO"), e.stdout
     if rompe == "rutas_ilegible":
         assert "app/rutas/" in r.stdout, r.stdout
+
+
+X_PY = """from fastapi import APIRouter
+
+router = APIRouter()
+otro = APIRouter()
+
+
+@router.get("/api/x")
+def x() -> dict:
+    return {}
+"""
+MONTA_X = "\nfrom app.rutas import x as rutas_x  # noqa: E402\napp.include_router(rutas_x.router)\n"
+
+
+@pytest.mark.parametrize(("fichero", "forma"), [
+    ("app/rutas/x.py", "router.include_router(otro)"),
+    ("app/rutas/x.py", 'router.add_api_route("/api/x2", x, methods=["GET"])'),
+    ("app/rutas/x.py", 'router.mount("/sub", otro)'),
+    ("app/api.py", 'app.add_api_route("/api/y", lambda: {}, methods=["GET"])'),
+    ("app/api.py", 'app.mount("/sub", FastAPI())'),
+    ("app/api.py", "app.router.routes.append(rutas_x.router.routes[0])"),
+    ("app/api.py", '@app.router.get("/api/z")\ndef z() -> dict:\n    return {}'),
+])
+def test_d_forma_de_montar_que_no_sigue_es_no_medido(tmp_path: Path, fichero: str, forma: str) -> None:
+    """R2 (c): una forma de montar rutas que K20-rutas.py no sigue es NO MEDIDO con fichero:linea, nunca menos rutas."""
+    b, rel = harness_falso(tmp_path, PROD_FALSO), release(tmp_path, ROOT)
+    (rel / "app/rutas/x.py").write_text(X_PY, encoding="utf-8")
+    with (rel / "app/api.py").open("a", encoding="utf-8") as f:
+        f.write(MONTA_X)
+    antes = enumera(b, rel)
+    assert antes.returncode == 0 and "GET /api/x" in antes.stdout.splitlines(), antes.stdout  # x.py montado, legible
+    destino = rel / fichero
+    linea = len(destino.read_text(encoding="utf-8").splitlines()) + 1
+    with destino.open("a", encoding="utf-8") as f:
+        f.write(forma + "\n")
+    e, r = enumera(b, rel), rutas_prod(b, rel)
+    assert e.returncode == 2 and e.stdout.startswith(f"NO MEDIDO: {fichero}:{linea}: "), e.stdout
+    assert r.returncode == 2 and f"{fichero}:{linea}: " in r.stdout, r.stdout + r.stderr

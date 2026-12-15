@@ -8,7 +8,9 @@ se hace aqui, sobre la salida. Se leen app/api.py (@app.get/@app.post) y cada mo
 app.include_router(<modulo>.<router>) (app/rutas/*.py, app/derivados_lectura.py), con el prefijo del include y
 del APIRouter. Un release viejo sin include_router da solo app/api.py. Lo que no se pueda leer o entender
 (un fichero que no compila -bin/prod devuelve el error de cat o de ssh como texto-, un modulo que no se sabe
-resolver, un camino que no es literal) es NO MEDIDO: nunca menos rutas en silencio.
+resolver, un camino que no es literal) es NO MEDIDO: nunca menos rutas en silencio. Tambien (R2) cualquier forma de
+montar rutas que no se sigue (no_seguidas): en app/api.py, todo lo que no sea @app.get/@app.post, app.include_router
+de un modulo o app.mount de StaticFiles; en un modulo montado, todo lo que no sea @<router>.get/@<router>.post.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ import subprocess
 import sys
 
 METODOS = {"get": "GET", "post": "POST"}
+MONTA = {"include_router", "add_api_route", "add_route", "api_route", "route", "mount"}
 
 
 class NoMedido(Exception):
@@ -80,11 +83,43 @@ def modulos_importados(arbol: ast.Module) -> dict[str, str]:
     return nombres
 
 
+def no_seguidas(arbol: ast.Module, donde: str, objeto: str, seguida=lambda nodo: False) -> None:
+    """R2: cualquier otra forma de montar rutas (MONTA, routes=[...], .routes.append) que este lector no sigue, o una
+    @x.get/@x.post sobre algo que no es el objeto que se lee, es NO MEDIDO con fichero:linea: nunca menos rutas."""
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for d in nodo.decorator_list:
+                if (isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in METODOS
+                        and not (isinstance(d.func.value, ast.Name) and d.func.value.id == objeto)):
+                    raise NoMedido(f"{donde}:{d.lineno}: @{ast.unparse(d.func)} sobre algo que no es {objeto}")
+        if not isinstance(nodo, ast.Call) or seguida(nodo):
+            continue
+        f = nodo.func
+        if isinstance(f, ast.Attribute) and (f.attr in MONTA or (
+                f.attr in ("append", "extend", "insert") and isinstance(f.value, ast.Attribute) and f.value.attr == "routes")):
+            raise NoMedido(f"{donde}:{nodo.lineno}: {ast.unparse(f)}(...) monta rutas que este lector no sigue")
+        if kwarg(nodo, "routes") is not None:
+            raise NoMedido(f"{donde}:{nodo.lineno}: {ast.unparse(f)}(routes=...) monta rutas que este lector no sigue")
+
+
+def _estaticos(nodo: ast.Call) -> bool:
+    """app.mount("/static", StaticFiles(...)): ficheros, no rutas de la API (K20 no los barre)."""
+    sub = nodo.args[1] if len(nodo.args) > 1 else kwarg(nodo, "app")
+    return isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id == "StaticFiles"
+
+
 def enumera(prod: str, raiz: str) -> set[tuple[str, str]]:
     api = leer(prod, raiz, "app/api.py")
     rutas = decoradas(api, "app", "", "app/api.py")
     if not rutas:
         raise NoMedido(f"{raiz}/app/api.py: ninguna @app.get/@app.post")
+
+    def de_app(nodo: ast.Call) -> bool:  # lo que se sigue: app.include_router(...) y el mount de static/
+        f = nodo.func
+        return (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "app"
+                and (f.attr == "include_router" or (f.attr == "mount" and _estaticos(nodo))))
+
+    no_seguidas(api, "app/api.py", "app", de_app)
     importados = modulos_importados(api)
     for nodo in ast.walk(api):
         if not (isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Attribute)
@@ -107,6 +142,7 @@ def enumera(prod: str, raiz: str) -> set[tuple[str, str]]:
                 prefijo_router = literal(kwarg(a.value, "prefix"), f"{relativo}:{a.lineno}")
         if prefijo_router is None:
             raise NoMedido(f"{donde}: {relativo} no define {r.attr} = APIRouter(...)")
+        no_seguidas(mod, relativo, r.attr)  # dentro de un modulo montado no se sigue ninguna forma de montar
         prefijo = literal(kwarg(nodo, "prefix"), donde) + prefijo_router
         de_modulo = decoradas(mod, r.attr, prefijo, relativo)
         if not de_modulo:

@@ -71,9 +71,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/compara_rutas.py:101` | — |
-| **tests** | `tests/js/terminal_vistas.test.js:19`, `tests/test_compara_rutas.py:705`, `tests/test_libro_mapa.py:22`, `tests/test_rutas_mercado.py:95` _(+1)_ | — |
+| **tests** | `tests/js/terminal_vistas.test.js:19`, `tests/test_compara_rutas.py:705`, `tests/test_k20_barrido.py:54`, `tests/test_libro_mapa.py:22` _(+2)_ | — |
 
-**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

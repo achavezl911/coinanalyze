@@ -49,7 +49,9 @@ RUTAS_PROD=$(printf '%s\n' "$RUTAS_PROD" | awk '$2 ~ /^\// {print $2}' | sort -u
 
 # Un parametro obligatorio que VALORES no conoce se rellena desde la declaracion de la ruta
 # (K20-rellena.py: el validador que su manejador ya llama decide que forma vale). Si no se
-# puede, PARAM y ROJO, como antes. Control: K20-control.bash.
+# puede, PARAM y ROJO, como antes. Control: K20-control.bash. `symbol` va con el que ACEPTA cada ruta (su enum o
+# el conjunto contra el que lo valida: ACTIVOS en derivados/orderflow/libro, SETTINGS.SYMBOLS en validate_symbol);
+# con BTCUSDT_PERP.A para todas, /api/derivados/vivo daba 422. Si no se sabe leer, PARAM. Prueba: test_k20_barrido.py.
 RELLENA="$K20_DIR/K20-rellena.py"
 [ -r "$RELLENA" ] || { echo "NO MEDIDO: falta $RELLENA"; exit 2; }
 
@@ -132,7 +134,10 @@ for ruta, metodos in sorted(spec["paths"].items()):
             continue
         nombre = p["name"]
         valor = VALORES.get(nombre)
-        if valor is None:
+        if nombre == "symbol":
+            # el que la ruta acepta, de su declaracion y su validador (K20-rellena.py: simbolo); None si no se lee
+            valor = k20_rellena.simbolo(app, ruta, nombre, p.get("schema") or {}, valor)
+        elif valor is None:
             valor = k20_rellena.rellenar(app, ruta, nombre, VALORES)
         if valor is None:
             desconocidos.append("%s(%s)" % (ruta, nombre))
