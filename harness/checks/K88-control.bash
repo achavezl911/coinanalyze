@@ -25,6 +25,9 @@ ORIG=${K88_CONTROL_REPO:-/srv/coinanalyze/repo}
 # cazando en otros, cometido aqui.
 YO="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 CHK="$(cd "$(dirname "$0")" && pwd)/K88-la-arquitectura-que-miente.sh"
+# EL INTERPRETE DEL ARBOL: el brazo 2b de K88 importa la aplicacion de cada copia con el, y las copias
+# no traen .venv. Como en el gate de K15, viene de fuera (VENV_PY) o es el .venv del arbol original.
+export VENV_PY="${VENV_PY:-$ORIG/.venv/bin/python}"
 [ -r "$CHK" ] || { echo "no encuentro el check en $CHK"; exit 2; }
 
 DIR=$(mktemp -d) || exit 2
@@ -52,6 +55,9 @@ cp "$ORIG/harness/bin/arquitectura" "$LIMPIO/harness/bin/" || exit 2
 cp "$ORIG/harness/bin/panel-fuentes" "$LIMPIO/harness/bin/" || exit 2
 cp "$CHK" "$LIMPIO/harness/checks/" || exit 2
 rm -rf "$LIMPIO/app/__pycache__" 2>/dev/null
+# app/api.py monta /static y no se importa sin el directorio: K88 (brazo 2b) importa la aplicacion.
+# Vacio a proposito: los ficheros del panel cambiarian los consumidores que el control fija.
+mkdir -p "$LIMPIO/static"
 python3 "$LIMPIO/harness/bin/arquitectura" --repo "$LIMPIO" >/dev/null 2>&1 || {
   echo "NO MEDIDO: el generador no corre sobre la copia"; exit 2; }
 

@@ -15,6 +15,9 @@
 # justo lo que la lista anterior no podia.
 set -uo pipefail
 ORIG=${REPO:-/srv/coinanalyze/repo}
+# EL INTERPRETE, COMO EN EL GATE (VENV_PY="$VENV"): K88 importa la aplicacion de cada arbol con el (brazo 2b).
+# Los arboles de aqui son copias sin .venv: sin el, G1 saldria NOMED. Lo puede fijar el llamante.
+VENV=${VENV_PY:-$ORIG/.venv/bin/python}
 YML="$ORIG/.github/workflows/ci.yml"
 [ -r "$YML" ] || { echo "NO MEDIDO: no encuentro $YML"; exit 2; }
 
@@ -42,7 +45,7 @@ rm -rf "$SANO/app/__pycache__" "$SANO/tests/__pycache__" 2>/dev/null
 contar() {
   local arbol="$1" verde=0 rc salida c
   for c in $CHECKS; do
-    salida=$(REPO="$arbol" bash "$ORIG/$c" 2>&1); rc=$?
+    salida=$(REPO="$arbol" VENV_PY="$VENV" bash "$ORIG/$c" 2>&1); rc=$?
     case "$rc" in
       0) verde=$((verde + 1)) ;;
       1) ;;
