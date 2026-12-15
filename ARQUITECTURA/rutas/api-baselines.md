@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/api.py:568` (cuerpo hasta la 582) · decorador en la linea 567.
+Handler `metric_baselines` · `app/api.py:443` (cuerpo hasta la 457) · decorador en la linea 442.
 
 ## Parametros de entrada
 
@@ -19,11 +19,11 @@ Handler `metric_baselines` · `app/api.py:568` (cuerpo hasta la 582) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/api.py:576 |
-| `metric` | literal en app/api.py:575 |
-| `note` | literal en app/api.py:577 |
-| `symbol` | literal en app/api.py:574 |
-| `windows` | literal en app/api.py:581 |
+| `fallback_min_ratio` | literal en app/api.py:451 |
+| `metric` | literal en app/api.py:450 |
+| `note` | literal en app/api.py:452 |
+| `symbol` | literal en app/api.py:449 |
+| `windows` | literal en app/api.py:456 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -75,7 +75,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:67` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:133`, `tests/test_compara_rutas.py:164`, `tests/test_compara_rutas.py:389` _(+1)_ | `tests/test_compara_rutas.py:379` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+1)_ | `tests/test_compara_rutas.py:380` |
 
 **No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `level_breakout_endpoint` · `app/api.py:765` (cuerpo hasta la 777) · decorador en la linea 764.
+Handler `level_breakout_endpoint` · `app/rutas/estructura.py:310` (cuerpo hasta la 323) · decorador en la linea 309.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `level` | `Annotated[float, Query(gt=0)]` | — | si |
 | `direction` | `str` | `'up'` | no |
@@ -20,7 +21,7 @@ Handler `level_breakout_endpoint` · `app/api.py:765` (cuerpo hasta la 777) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:700 |
+| `as_of` | asignado en app/rutas/estructura.py:243 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -45,8 +46,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:688`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:231`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1711`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
@@ -72,7 +73,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `HTTPException`
 - `Query`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -81,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | direction must be 'up' or 'down' | `app/api.py:773` | el propio handler |
+| 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:319` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -94,7 +95,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:456` | `harness/checks/K43-foto-unica.sh:106` |
 | **herramientas** | `tools/dato_sintetico.py:75` | `tools/dato_sintetico.py:36` |
 | **panel** | `static/js/10-contexto-y-estructura.js:873` | — |
-| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:141`, `tests/test_compara_rutas.py:156`, `tests/test_compara_rutas.py:544` | — |
+| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:142`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:545` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -131,8 +132,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.api.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.level_breakout_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.breakout._atr` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
 | `app.breakout._confirmation_checks` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
 | `app.breakout._delta_usd` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
@@ -143,6 +143,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.breakout.classify_outcome` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
 | `app.breakout.find_attempts` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
 | `app.breakout.wilson_ci` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
+| `app.rutas.estructura.level_breakout_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.scalp_logic.level_breakout` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

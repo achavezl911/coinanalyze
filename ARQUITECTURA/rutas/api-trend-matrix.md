@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trend_matrix_endpoint` · `app/api.py:858` (cuerpo hasta la 861) · decorador en la linea 857.
+Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:376` (cuerpo hasta la 379) · decorador en la linea 375.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -121,7 +122,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -204,7 +205,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.trend_matrix` | 8 | **0** | 3 ↑ | **8** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.trend_matrix_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.estructura.trend_matrix_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

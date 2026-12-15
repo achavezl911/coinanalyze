@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `rango_estructura` · `app/api.py:796` (cuerpo hasta la 819) · decorador en la linea 795.
+Handler `rango_estructura` · `app/rutas/estructura.py:335` (cuerpo hasta la 358) · decorador en la linea 334.
 
 ## Parametros de entrada
 
@@ -125,7 +125,7 @@ Llamadas directas del handler:
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `WS_SYMBOL_MAP.get`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 - `selected.split`
 
 </details>
@@ -192,13 +192,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.rango_estructura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.rango._hechos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._prueba` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._pruebas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._ventana` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._veredicto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango.estructura_de_rango` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rutas.estructura.rango_estructura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

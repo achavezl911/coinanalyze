@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_impact_endpoint` · `app/api.py:344` (cuerpo hasta la 348) · decorador en la linea 343.
+Handler `market_impact_endpoint` · `app/api.py:300` (cuerpo hasta la 304) · decorador en la linea 299.
 
 ## Parametros de entrada
 

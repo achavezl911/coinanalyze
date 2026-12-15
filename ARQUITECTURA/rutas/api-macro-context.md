@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `macro_context_endpoint` · `app/api.py:887` (cuerpo hasta la 890) · decorador en la linea 886.
+Handler `macro_context_endpoint` · `app/api.py:544` (cuerpo hasta la 547) · decorador en la linea 543.
 
 ## Parametros de entrada
 
@@ -86,7 +86,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K43-foto-unica.sh:152`, `harness/checks/K43-foto-unica.sh:211` | — |
 | **herramientas** | `tools/dato_sintetico.py:63` | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:353`, `static/js/07-decision-y-ciclos.js:432` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:124`, `tests/test_compara_rutas.py:162` | — |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:125`, `tests/test_compara_rutas.py:163` | — |
 
 **La llama el panel: es superficie de producto.**
 

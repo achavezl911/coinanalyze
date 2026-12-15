@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `context_metadata_endpoint` · `app/api.py:789` (cuerpo hasta la 792) · decorador en la linea 788.
+Handler `context_metadata_endpoint` · `app/api.py:501` (cuerpo hasta la 504) · decorador en la linea 500.
 
 ## Parametros de entrada
 
@@ -63,13 +63,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 docstring o un `.md` que la nombra. No pesan igual: una ruta cuyo unico rastro es un
 comentario no tiene consumidor, tiene quien habla de ella.
 
-| donde | llamadas | menciones |
-|---|---|---|
-| **tests** | — | `tests/test_range_validate.py:167` |
+**NINGUN rastro**, ni llamada ni mencion, en `static/app.js`, `static/index.html`,
+`harness/checks`, `tests`, `tools` ni `README.md`.
 
-**Nadie la llama.** Sus 1 rastros son todos MENCION -comentario,
-docstring o documento-. Es la forma del patron que en esta casa se ha repetido
-nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
+No prueba que este muerta -puede llamarla algo fuera del repo, o una IA por su
+nombre-, pero es la forma exacta del patron que en esta casa se ha repetido nueve
+veces. **Merece una mirada, no una conclusion.**
 
 ## Ventana · con que clave la declara (derivado)
 

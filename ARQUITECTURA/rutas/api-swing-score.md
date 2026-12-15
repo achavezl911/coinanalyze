@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `swing_score_endpoint` · `app/api.py:851` (cuerpo hasta la 854) · decorador en la linea 850.
+Handler `swing_score_endpoint` · `app/rutas/estructura.py:369` (cuerpo hasta la 372) · decorador en la linea 368.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -150,7 +151,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -171,7 +172,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K43-foto-unica.sh:156`, `harness/checks/K43-foto-unica.sh:219` | — |
 | **herramientas** | — | `tools/dato_sintetico.py:46` |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:216`, `static/js/07-decision-y-ciclos.js:356` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:129`, `tests/test_compara_rutas.py:154` | — |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:130`, `tests/test_compara_rutas.py:155` | — |
 
 **La llama el panel: es superficie de producto.**
 

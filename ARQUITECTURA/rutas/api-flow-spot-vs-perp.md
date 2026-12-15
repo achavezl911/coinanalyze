@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flow_spot_vs_perp` · `app/api.py:606` (cuerpo hasta la 628) · decorador en la linea 605.
+Handler `flow_spot_vs_perp` · `app/api.py:461` (cuerpo hasta la 483) · decorador en la linea 460.
 
 ## Parametros de entrada
 
@@ -83,7 +83,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/api.py:620` | el propio handler |
+| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/api.py:475` | el propio handler |
 | 422 | hace falta «desde» | `app/rutas/comun.py:334` | una funcion de su cierre |
 | 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:337` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:342` | una funcion de su cierre |

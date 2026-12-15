@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `entradas` · `app/api.py:311` (cuerpo hasta la 337) · decorador en la linea 310.
+Handler `entradas` · `app/api.py:267` (cuerpo hasta la 293) · decorador en la linea 266.
 
 ## Parametros de entrada
 
@@ -185,7 +185,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K106-banco.py:52`, `harness/checks/K107-control.bash:73`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:35`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:37` _(+2)_ | `harness/checks/K107-control.bash:9`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:5`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:11`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:13` _(+3)_ |
 | **herramientas** | `tools/dato_sintetico.py:71`, `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74` _(+3)_ | `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:460` |
 | **readme** | — | `README.md:55`, `README.md:88` |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:138`, `tests/test_compara_rutas.py:156`, `tests/test_compara_rutas.py:166` _(+2)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:613`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+1)_ |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:139`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:167` _(+2)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:614`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+1)_ |
 
 **No la llama el panel**, pero si 19 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

@@ -16,12 +16,12 @@ from datetime import UTC, datetime
 import pytest
 
 import app.api as api_module
-from app.api import (
+from app.config import SUPPORTED_SYMBOLS
+from app.rutas.estructura import (
     level_breakout_endpoint,
     range_validate_endpoint,
     zone_analysis_endpoint,
 )
-from app.config import SUPPORTED_SYMBOLS
 from app.rutas.scalp import scalp_signals
 from app.rutas.senales import (
     signals_execution,
@@ -146,11 +146,11 @@ async def test_outcomes_sigue_SIN_as_of() -> None:
 # elige quien pregunta: un nivel, un rango, una zona.
 LAS_TRES = (
     ("zone/analysis", zone_analysis_endpoint,
-     {"symbol": SIM, "low": 77000.0, "high": 80000.0}),
+     {"request": _Peticion(), "symbol": SIM, "low": 77000.0, "high": 80000.0}),
     ("range/validate", range_validate_endpoint,
-     {"symbol": SIM, "low": 77000.0, "high": 80000.0}),
+     {"request": _Peticion(), "symbol": SIM, "low": 77000.0, "high": 80000.0}),
     ("level/breakout", level_breakout_endpoint,
-     {"symbol": SIM, "level": 78800.0}),
+     {"request": _Peticion(), "symbol": SIM, "level": 78800.0}),
 )
 
 
@@ -171,7 +171,7 @@ async def test_el_as_of_de_las_tres_es_el_INSTANTE_y_no_la_VENTANA() -> None:
     atraso. El instante de la respuesta se toma del reloj, y se comprueba contra el reloj.
     """
     antes = datetime.now(UTC)
-    d = await _llamar(range_validate_endpoint, symbol=SIM, low=77000.0, high=80000.0)
+    d = await _llamar(range_validate_endpoint, request=_Peticion(), symbol=SIM, low=77000.0, high=80000.0)
     despues = datetime.now(UTC)
     visto = datetime.fromisoformat(d["as_of"].replace("Z", "+00:00"))
     assert antes <= visto <= despues, f"as_of={d['as_of']} fuera de [{antes}, {despues}]"

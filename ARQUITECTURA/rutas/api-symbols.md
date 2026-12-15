@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `symbols` · `app/api.py:263` (cuerpo hasta la 264) · decorador en la linea 262.
+Handler `symbols` · `app/api.py:219` (cuerpo hasta la 220) · decorador en la linea 218.
 
 ## Parametros de entrada
 
@@ -16,8 +16,8 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `asset` | literal en app/api.py:264 |
-| `symbol` | literal en app/api.py:264 |
+| `asset` | literal en app/api.py:220 |
+| `symbol` | literal en app/api.py:220 |
 
 Forma de la respuesta segun el AST: lista, lista de objetos.
 
@@ -47,7 +47,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K43-foto-unica.sh:170`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:745`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:749` | — |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **panel** | `static/js/08-arranque.js:160` | — |
-| **tests** | `tests/test_compara_rutas.py:411`, `tests/test_deploy_health_gate.py:172`, `tests/test_deploy_wrapper.py:299`, `tests/test_smoke_arranque.py:40` | `tests/test_deploy_health_gate.py:44`, `tests/test_deploy_health_gate.py:150`, `tests/test_deploy_health_gate.py:201`, `tests/test_deploy_health_gate.py:376` _(+1)_ |
+| **tests** | `tests/test_compara_rutas.py:412`, `tests/test_deploy_health_gate.py:172`, `tests/test_deploy_wrapper.py:299`, `tests/test_smoke_arranque.py:40` | `tests/test_deploy_health_gate.py:44`, `tests/test_deploy_health_gate.py:150`, `tests/test_deploy_health_gate.py:201`, `tests/test_deploy_health_gate.py:376` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from app.daily_agg import (
 )
 from app.metrics import REGIME_LOGIC_VERSION
 from app.rutas import comun
+from app.rutas import estructura as rutas_estructura
 from app.signal_execution import EXECUTION_SNAPSHOT_VERSION
 from app.signal_ledger import (
     SIGNAL_EVIDENCE_VERSION,
@@ -78,7 +80,7 @@ async def test_daily_is_current_mutable_projection_with_optional_date_limit() ->
 @pytest.mark.asyncio
 async def test_daily_as_of_fails_explicitly_instead_of_claiming_pit() -> None:
     with pytest.raises(HTTPException) as exc_info:
-        await api.daily(SYMBOL, 60, None, date(2026, 8, 11))
+        await rutas_estructura.daily(SimpleNamespace(app=api.app), SYMBOL, 60, None, date(2026, 8, 11))
     assert exc_info.value.status_code == 400
     assert "PIT replay is not supported" in str(exc_info.value.detail)
     assert "through_session_date" in str(exc_info.value.detail)
@@ -102,7 +104,7 @@ def test_daily_zero_classification_precedes_price_missing_and_direction() -> Non
 async def test_verdict_api_defaults_to_current_logic_cohort(monkeypatch: pytest.MonkeyPatch) -> None:
     conn = CaptureConnection()
     monkeypatch.setattr(api.app.state, "pool", PoolContext(conn), raising=False)
-    result = await api.verdicts(SYMBOL, 25)
+    result = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 25)
     assert "logic_version=$2" in conn.query
     assert "daily_verdict_outcome" in conn.query
     assert "daily_session_agg" not in conn.query
@@ -117,7 +119,7 @@ async def test_verdict_api_explicit_version_is_exactly_one_cohort(
 ) -> None:
     conn = CaptureConnection()
     monkeypatch.setattr(api.app.state, "pool", PoolContext(conn), raising=False)
-    result = await api.verdicts(SYMBOL, 25, "daily-verdict-v2")
+    result = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 25, "daily-verdict-v2")
     assert conn.args == (SYMBOL, "daily-verdict-v2", 25, 1)
     assert result["logic_version"] == "daily-verdict-v2"
 

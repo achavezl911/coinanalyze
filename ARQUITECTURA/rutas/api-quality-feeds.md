@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `quality_feeds` · `app/api.py:552` (cuerpo hasta la 564) · decorador en la linea 551.
+Handler `quality_feeds` · `app/api.py:427` (cuerpo hasta la 439) · decorador en la linea 426.
 
 ## Parametros de entrada
 

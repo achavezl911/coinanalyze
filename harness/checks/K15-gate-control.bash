@@ -84,7 +84,9 @@ ROTO2="$DIR/roto2"; cp -r "$SANO" "$ROTO2"
 python3 - "$ROTO2" <<'PY'
 import re, sys
 from pathlib import Path
-p = Path(sys.argv[1]) / "app/api.py"
+# la api son app/api.py y app/rutas/*.py (fase 2, PR 25-27): /api/daily vive en app/rutas/estructura.py (PR 26b1)
+p = next(f for f in [Path(sys.argv[1]) / "app/api.py", *sorted((Path(sys.argv[1]) / "app/rutas").glob("*.py"))]
+         if 'result["data_gaps"] = {' in f.read_text(encoding="utf-8"))
 t = p.read_text(encoding="utf-8")
 # se le quita el bloque data_gaps a UNA ruta de serie: la primera que lo monte a mano.
 t = t.replace('result["data_gaps"] = {', 'result["zzz_sin_gaps"] = {', 1)

@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K22-resultado-por-horizonte.sh:29` | `harness/checks/K31-cubos.py:150` |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:58` | — |
-| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:104`, `tests/test_compara_rutas.py:152`, `tests/test_compara_rutas.py:159` | `tests/test_dashboard_layout.py:241`, `tests/test_familia_demanda.py:129`, `tests/test_signals_outcomes.py:1` |
+| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:104`, `tests/test_compara_rutas.py:153`, `tests/test_compara_rutas.py:160` | `tests/test_dashboard_layout.py:241`, `tests/test_familia_demanda.py:129`, `tests/test_signals_outcomes.py:1` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

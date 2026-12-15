@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/api.py:705` (cuerpo hasta la 727) · decorador en la linea 704.
+Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:248` (cuerpo hasta la 271) · decorador en la linea 247.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `low` | `Annotated[float, Query(gt=0)]` | — | si |
 | `high` | `Annotated[float, Query(gt=0)]` | — | si |
@@ -23,7 +24,7 @@ Handler `zone_analysis_endpoint` · `app/api.py:705` (cuerpo hasta la 727) · de
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:700 |
+| `as_of` | asignado en app/rutas/estructura.py:243 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -51,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:688`
 - `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:350`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:317`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:231`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1438`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
@@ -79,7 +80,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `HTTPException`
 - `Query`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -88,13 +89,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:720` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/api.py:722` | el propio handler |
 | 422 | hace falta «desde» | `app/rutas/comun.py:334` | una funcion de su cierre |
 | 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:337` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:342` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:344` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:346` | una funcion de su cierre |
+| 422 | low must be below high | `app/rutas/estructura.py:264` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:266` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -145,9 +146,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.zone_analysis_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
+| `app.rutas.estructura.zone_analysis_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.scalp_logic.zone_analysis` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.zones._atr_pct` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |
 | `app.zones._clamp` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |

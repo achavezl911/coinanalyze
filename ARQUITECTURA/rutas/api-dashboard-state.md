@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorador en la linea 1422.
+Handler `dashboard_state` · `app/api.py:873` (cuerpo hasta la 900) · decorador en la linea 872.
 
 ## Parametros de entrada
 
@@ -18,7 +18,7 @@ Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `barriers` | literal en app/api.py:1448 |
+| `barriers` | literal en app/api.py:898 |
 | `barriers.active_zone` | literal en app/interpretation.py:1001 |
 | `barriers.available` | literal en app/interpretation.py:998 |
 | `barriers.current_price` | literal en app/interpretation.py:999 |
@@ -34,7 +34,7 @@ Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorad
 | `barriers.symbol` | literal en app/scalp_logic.py:1427 |
 | `barriers.warning` | literal en app/interpretation.py:1057 |
 | `barriers.warnings` | literal en app/interpretation.py:1048 |
-| `cvd_swing` | literal en app/api.py:1447 |
+| `cvd_swing` | literal en app/api.py:897 |
 | `cvd_swing.as_of` | literal en app/interpretation.py:643 |
 | `cvd_swing.available` | literal en app/interpretation.py:642 |
 | `cvd_swing.backtest` | literal en app/interpretation.py:661 |
@@ -50,7 +50,7 @@ Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorad
 | `cvd_swing.strength` | literal en app/interpretation.py:646 |
 | `cvd_swing.thesis` | literal en app/interpretation.py:648 |
 | `cvd_swing.warning` | literal en app/interpretation.py:680 |
-| `market_memory` | literal en app/api.py:1449 |
+| `market_memory` | literal en app/api.py:899 |
 | `market_memory.analog_summary` | literal en app/interpretation.py:508 |
 | `market_memory.analogs` | literal en app/interpretation.py:507 |
 | `market_memory.available` | literal en app/interpretation.py:491 |
@@ -64,7 +64,7 @@ Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorad
 | `market_memory.source` | literal en app/interpretation.py:516 |
 | `market_memory.symbol` | literal en app/scalp_logic.py:1755 |
 | `market_memory.warning` | literal en app/interpretation.py:517 |
-| `scalp` | literal en app/api.py:1441 |
+| `scalp` | literal en app/api.py:891 |
 | `scalp.absorption` | literal en app/scalp_logic.py:919 |
 | `scalp.absorption_context` | literal en app/scalp_logic.py:921 |
 | `scalp.absorption_delta_ratio` | literal en app/scalp_logic.py:920 |
@@ -122,7 +122,7 @@ Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorad
 | `scalp.vwap_dist_pct` | literal en app/scalp_logic.py:918 |
 | `scalp.wall_down_pct` | literal en app/scalp_logic.py:882 |
 | `scalp.wall_up_pct` | literal en app/scalp_logic.py:881 |
-| `scalp_persistence` | literal en app/api.py:1443 |
+| `scalp_persistence` | literal en app/api.py:893 |
 | `scalp_persistence.as_of` | literal en app/rutas/comun.py:455 |
 | `scalp_persistence.available` | literal en app/rutas/comun.py:446 |
 | `scalp_persistence.dias` | literal en app/rutas/comun.py:454 |
@@ -133,20 +133,20 @@ Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorad
 | `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:451 |
 | `scalp_persistence.p90_min` | literal en app/rutas/comun.py:448 |
 | `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:452 |
-| `setup` | literal en app/api.py:1446 |
+| `setup` | literal en app/api.py:896 |
 | `setup.daily_flow_source` | literal en app/interpretation.py:201 |
 | `setup.daily_slope` | literal en app/interpretation.py:200 |
 | `setup.daily_streak` | literal en app/interpretation.py:199 |
 | `setup.primary` | literal en app/interpretation.py:202 |
 | `setup.setups` | literal en app/interpretation.py:203 |
 | `setup.warning` | literal en app/interpretation.py:204 |
-| `signal_base_rate` | literal en app/api.py:1445 |
-| `signal_base_rate.as_of` | literal en app/api.py:1333 |
-| `signal_base_rate.dias_pedidos` | literal en app/api.py:1329 |
-| `signal_base_rate.horizonte_min` | literal en app/api.py:1330 |
-| `signal_base_rate.ventana_pedida_desde` | literal en app/api.py:1331 |
-| `signal_base_rate.ventana_pedida_hasta` | literal en app/api.py:1332 |
-| `snapshot` | literal en app/api.py:1440 |
+| `signal_base_rate` | literal en app/api.py:895 |
+| `signal_base_rate.as_of` | literal en app/api.py:783 |
+| `signal_base_rate.dias_pedidos` | literal en app/api.py:779 |
+| `signal_base_rate.horizonte_min` | literal en app/api.py:780 |
+| `signal_base_rate.ventana_pedida_desde` | literal en app/api.py:781 |
+| `signal_base_rate.ventana_pedida_hasta` | literal en app/api.py:782 |
+| `snapshot` | literal en app/api.py:890 |
 | `snapshot.btr_15m` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_1h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_24h` | columna de metrics_snapshot (sql/schema.sql) |
@@ -182,7 +182,7 @@ Handler `dashboard_state` · `app/api.py:1423` (cuerpo hasta la 1450) · decorad
 | `snapshot.vol_24h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_intensity` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_label` | columna de metrics_snapshot (sql/schema.sql) |
-| `symbol` | literal en app/api.py:1439 |
+| `symbol` | literal en app/api.py:889 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -251,7 +251,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.signal_base_rate` — `app/api.py:1298`
+- `app.api.signal_base_rate` — `app/api.py:748`
 - `app.interpretation.cvd_swing_read` — `app/interpretation.py:578`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:202`
@@ -325,7 +325,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:228`, `harness/checks/K43-foto-unica.sh:229`, `harness/checks/K43-foto-unica.sh:230` _(+20)_ | `harness/checks/K43-foto-unica.sh:236`, `harness/checks/K44-control.bash:254`, `harness/checks/K44-control.bash:628`, `harness/checks/K44-control.bash:720` _(+7)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:243` | `static/js/07-decision-y-ciclos.js:26`, `static/js/07-decision-y-ciclos.js:33`, `static/js/07-decision-y-ciclos.js:235` |
-| **tests** | `tests/test_deploy_wrapper.py:299`, `tests/test_metrics_endpoint.py:256`, `tests/test_rutas_mercado.py:272`, `tests/test_v121_hardening.py:35` _(+1)_ | — |
+| **tests** | `tests/test_deploy_wrapper.py:299`, `tests/test_metrics_endpoint.py:256`, `tests/test_rutas_mercado.py:281`, `tests/test_v121_hardening.py:35` _(+1)_ | — |
 
 **La llama el panel: es superficie de producto.**
 

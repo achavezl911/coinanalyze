@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/api.py:1118` (cuerpo hasta la 1122) · decorador en la linea 1117.
+Handler `data_confidence` · `app/api.py:568` (cuerpo hasta la 572) · decorador en la linea 567.
 
 ## Parametros de entrada
 
@@ -18,7 +18,7 @@ Handler `data_confidence` · `app/api.py:1118` (cuerpo hasta la 1122) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/api.py:1122 |
+| `rows` | literal en app/api.py:572 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:595 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:572 |
 | `rows.quality_score` | asignado en app/ai_context.py:607 |

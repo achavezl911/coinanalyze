@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `range_validate_endpoint` · `app/api.py:731` (cuerpo hasta la 761) · decorador en la linea 730.
+Handler `range_validate_endpoint` · `app/rutas/estructura.py:275` (cuerpo hasta la 306) · decorador en la linea 274.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `low` | `Annotated[float, Query(gt=0)]` | — | si |
 | `high` | `Annotated[float, Query(gt=0)]` | — | si |
@@ -24,7 +25,7 @@ Handler `range_validate_endpoint` · `app/api.py:731` (cuerpo hasta la 761) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:700 |
+| `as_of` | asignado en app/rutas/estructura.py:243 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -49,8 +50,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:688`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:231`
 - `app.scalp_logic.range_validate` — `app/scalp_logic.py:1586`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
@@ -71,7 +72,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `HTTPException`
 - `Query`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -80,12 +81,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:746` | el propio handler |
-| 422 | range spans more than 3x; narrow it | `app/api.py:748` | el propio handler |
-| 422 | start_date and end_date must come together | `app/api.py:750` | el propio handler |
-| 422 | start_date must be before end_date | `app/api.py:753` | el propio handler |
-| 422 | span exceeds the 730 days of history | `app/api.py:755` | el propio handler |
-| 422 | days + end_days_ago exceeds daily history | `app/api.py:757` | el propio handler |
+| 422 | low must be below high | `app/rutas/estructura.py:291` | el propio handler |
+| 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:293` | el propio handler |
+| 422 | start_date and end_date must come together | `app/rutas/estructura.py:295` | el propio handler |
+| 422 | start_date must be before end_date | `app/rutas/estructura.py:298` | el propio handler |
+| 422 | span exceeds the 730 days of history | `app/rutas/estructura.py:300` | el propio handler |
+| 422 | days + end_days_ago exceeds daily history | `app/rutas/estructura.py:302` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -139,8 +140,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.zones._ols_slope` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._rotations` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones.range_validate_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
-| `app.api.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.range_validate_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
+| `app.rutas.estructura.range_validate_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.scalp_logic.range_validate` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

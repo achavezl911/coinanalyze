@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/api.py:1100` (cuerpo hasta la 1111) · decorador en la linea 1099.
+Handler `setup` · `app/rutas/estructura.py:588` (cuerpo hasta la 599) · decorador en la linea 587.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -23,8 +24,8 @@ Handler `setup` · `app/api.py:1100` (cuerpo hasta la 1111) · decorador en la l
 | `daily_streak` | literal en app/interpretation.py:199 |
 | `primary` | literal en app/interpretation.py:202 |
 | `setups` | literal en app/interpretation.py:203 |
-| `snapshot_ts` | literal en app/api.py:1109 |
-| `symbol` | literal en app/api.py:1108 |
+| `snapshot_ts` | literal en app/rutas/estructura.py:597 |
+| `symbol` | literal en app/rutas/estructura.py:596 |
 | `warning` | literal en app/interpretation.py:204 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -68,7 +69,7 @@ Llamadas directas del handler:
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `HTTPException`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -76,8 +77,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | No data | `app/api.py:1105` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 404 | No data | `app/rutas/estructura.py:593` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -131,7 +132,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.setup` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.estructura.setup` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

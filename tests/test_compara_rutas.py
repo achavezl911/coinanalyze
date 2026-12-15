@@ -117,7 +117,8 @@ MUTANTES_15 = {
     "/api/scalp/signals": (("rutas/scalp.py", "spot_fut_divergence_norm,book_status,book_lag_seconds,",
                             "spot_fut_divergence_norm,book_status AS libro,book_lag_seconds,"),
                            r"cuerpo\.rows\[0\]\.libro: forma: sobra en B"),
-    "/api/verdicts": (("d14.return_pct AS fwd_return_14s_pct", "d7.return_pct AS fwd_return_14s_pct"),
+    "/api/verdicts": (("rutas/estructura.py", "d14.return_pct AS fwd_return_14s_pct",
+                       "d7.return_pct AS fwd_return_14s_pct"),
                       r"cuerpo\.rows\[\d+\]\.fwd_return_14s_pct: "),
     "/api/daily": (("rutas/comun.py", "s.volume_usd,s.long_liq_usd,s.short_liq_usd,", "s.volume_usd,s.long_liq_usd AS liq_largos,"
                     "s.short_liq_usd,"), r"cuerpo\.rows\[0\]\.liq_largos: forma: sobra en B"),
