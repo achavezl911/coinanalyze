@@ -57,7 +57,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `data_gap` — `sql/schema.sql:1492`, 22 columnas
+- `data_gap` — `sql/schema.sql:1609`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
   - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
@@ -73,25 +73,25 @@ LEE:
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
   - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:760`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
-- `entrada_latido` — `sql/schema.sql:2774`, 8 columnas
+- `entrada_latido` — `sql/schema.sql:2905`, 8 columnas
   - la llena `app.entradas.registro.latir` (INSERT) — `app/entradas/registro.py:222`
-- `entrada_registro` — `sql/schema.sql:2737`, 26 columnas
+- `entrada_registro` — `sql/schema.sql:2868`, 26 columnas
   - la llena `app.entradas.registro.insertar` (INSERT) — `app/entradas/registro.py:31`
-- `entrada_reglamento` — `sql/schema.sql:2727`, 6 columnas
+- `entrada_reglamento` — `sql/schema.sql:2858`, 6 columnas
   - la llena `app.entradas.registro.registrar_reglamento` (INSERT) — `app/entradas/registro.py:85`
-- `entrada_resultado` — `sql/schema.sql:2906`, 12 columnas
+- `entrada_resultado` — `sql/schema.sql:3037`, 12 columnas
   - la llena `app.entradas.resultados.guardar` (INSERT) — `app/entradas/resultados.py:62`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:751`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
   - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
-- `entrada_resultado` — `sql/schema.sql:2906`, 12 columnas
+- `entrada_resultado` — `sql/schema.sql:3037`, 12 columnas
 
 ## Funciones que la componen
 

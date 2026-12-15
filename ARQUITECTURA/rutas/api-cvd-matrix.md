@@ -45,7 +45,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `data_gap` — `sql/schema.sql:1492`, 22 columnas
+- `data_gap` — `sql/schema.sql:1609`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
   - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
@@ -91,7 +91,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
-- `app.config.get_settings` — `app/config.py:323`
+- `app.config.get_settings` — `app/config.py:324`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:44`
 - `app.metrics.optional_finite` — `app/metrics.py:82`

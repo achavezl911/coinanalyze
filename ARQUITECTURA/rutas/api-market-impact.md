@@ -33,10 +33,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `metric_baseline` — `sql/schema.sql:1347`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
+- `metric_baseline` — `sql/schema.sql:1464`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:906`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
   - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
   - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`

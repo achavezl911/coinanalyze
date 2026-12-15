@@ -34,14 +34,14 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `pipeline_heartbeat` — `sql/schema.sql:1366`, 4 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1483`, 4 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:763`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
+  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
 
 ## Funciones que la componen
 
@@ -61,12 +61,12 @@ Llamadas directas del handler:
 - `app.api.cubos_tolerados` — `app/api.py:428`
 - `app.api.lo_pedido` — `app/api.py:476`
 - `app.api.minutos_de_las_filas` — `app/api.py:436`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.data_gaps.align_down` — `app/data_gaps.py:236`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
+- `app.data_gaps.align_down` — `app/data_gaps.py:247`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1015`
 
 </details>
@@ -132,7 +132,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |

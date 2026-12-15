@@ -3,8 +3,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import signal
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import asyncpg
@@ -655,6 +657,84 @@ def ventana_barrido_5m(ahora: datetime, hard_days: int) -> tuple[int, int]:
     )
 
 
+TABLAS_SENALES = {
+    "signal_observation", "signal_outcome", "signal_outcome_final_visibility",
+    "signal_research_bundle_visibility", "signal_execution_snapshot",
+    "signal_replay_frame", "signal_walk_forward_manifest",
+}
+
+
+def meses_archivados(path: Path) -> dict[str, str]:
+    meses: dict[str, dict[str, str]] = {}
+    try:
+        with path.open() as archivo:
+            for linea in archivo:
+                if not linea.startswith("signal_"):
+                    continue
+                campos = linea.rstrip("\n").split("\t")
+                if len(campos) != 6 or not linea.endswith("\n"):
+                    continue
+                tabla, hora, filas, tam, sha, escrito = campos
+                if (hora[7:] == "-01T00:00:00Z" and filas.isdecimal() and tam.isdecimal()
+                        and int(tam) > 0 and re.fullmatch("[0-9a-f]{64}", sha)
+                        and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", escrito)):
+                    meses.setdefault(hora[:7], {})[tabla] = escrito
+    except (OSError, UnicodeError) as exc:
+        LOGGER.warning("signal_retencion manifiesto ilegible %s", exc)
+        return {}
+    return {mes: min(tablas.values()) for mes, tablas in meses.items() if tablas.keys() >= TABLAS_SENALES}
+
+
+async def retencion_senales(
+    conn: asyncpg.Connection, ownership: ServiceOwnership | None, corte: datetime,
+    path: Path = Path("/var/lib/coinalyze/archivo/MANIFIESTO.tsv"),
+    *, lote: int = 5000, segundos: float = 300,
+) -> None:
+    filas = lotes = 0
+    borrados = set()
+    try:
+        async with asyncio.timeout(segundos):
+            meses = await conn.fetch("""
+                SELECT DISTINCT to_char(observed_at AT TIME ZONE 'UTC','YYYY-MM') AS mes
+                FROM signal_observation WHERE observed_at < $1
+                UNION
+                SELECT DISTINCT to_char(created_at AT TIME ZONE 'UTC','YYYY-MM')
+                FROM signal_walk_forward_manifest WHERE created_at < $1 ORDER BY mes
+            """, corte)
+            if not meses:
+                return
+            archivo = await asyncio.to_thread(meses_archivados, path)
+            for (mes,) in meses:
+                if mes not in archivo:
+                    LOGGER.warning("signal_retencion sin_archivar=%s", mes)
+                    continue
+                try:
+                    while True:
+                        async with fenced_transaction(conn, ownership):
+                            await conn.execute("""
+                                SELECT set_config('app.signal_mes_archivado',$1,true),
+                                       set_config('app.signal_archivado_hasta',$2,true)
+                            """, mes + "-01", archivo[mes])
+                            n = await conn.fetchval("SELECT signal_retencion($1,$2)", corte, lote)
+                        lotes += 1
+                        if n:
+                            filas += n
+                            borrados.add(mes)
+                        if n < lote:
+                            break
+                except (asyncpg.ObjectNotInPrerequisiteStateError, asyncpg.DeadlockDetectedError) as exc:
+                    # 55000 exacto: un guarda reject_* rechazo una fila escrita despues de la ultima version archivada
+                    # del mes. Sus subclases (55P03 lock_timeout...) y el interbloqueo son un cerrojo: otra noche.
+                    if exc.sqlstate == "55000":
+                        LOGGER.warning("signal_retencion mes %s cambiado tras el archivo: re-archivar", mes)
+                    else:
+                        LOGGER.warning("signal_retencion mes %s aplazado: cerrojo %s", mes, exc.sqlstate)
+    except (TimeoutError, asyncpg.PostgresError) as exc:
+        LOGGER.warning("signal_retencion aplazada %r", exc)
+    finally:
+        LOGGER.info("signal_retencion meses=%s filas=%d lotes=%d", sorted(borrados), filas, lotes)
+
+
 async def apply_retention(
     conn: asyncpg.Connection,
     hard_days: int,
@@ -947,6 +1027,9 @@ async def cycle(
             else:
                 retencion = "primer_ciclo"
                 LOGGER.info("daily_retention_deferred reason=first_cycle_after_start")
+        ahora = datetime.now(UTC)
+        if aplicar_retencion and ahora.hour == 2:
+            await retencion_senales(conn, ownership, ahora - timedelta(days=settings.SIGNAL_RETENTION_DAYS))
         heartbeat_detail = (
             f"daily_candles={daily_candles},h4_candles={h4_candles},"
             f"spot_candles={spot_candles},baselines={baselines},"

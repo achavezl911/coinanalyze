@@ -7,10 +7,41 @@
 # no se repite. NO escribe si falta el testigo del disco (/mnt/archivo/.DISCO-ARCHIVO): escribiria en la raiz del nodo.
 #   archiva.sh                 todas las horas cerradas que aun estan en 140 y no estan en el manifiesto (hasta MAX_HORAS)
 #   archiva.sh <tabla> <hora>  una (hora = AAAA-MM-DDTHH:00:00Z)
+#   archiva.sh senales AAAA-MM  mes UTC cerrado hace MADUREZ_DIAS o mas, por observacion (manifiestos por creacion);
+#                               un mes ya listado entero se escribe como VERSION NUEVA (<fichero>.vN.tsv.gz, N = linea N
+#                               de esa tabla y mes en el manifiesto; las anteriores no se tocan): cuando la noche dice
+#                               «mes AAAA-MM cambiado tras el archivo: re-archivar». Cada volcado va ordenado por la clave
+#                               primaria de su tabla: el mismo mes da los mismos bytes con cualquier plan de la base
+#   archiva.sh tramo <tabla> <hora>  fuente, columna, periodo, filtro y clave con que se archiva (los usa restaura.sh); no escribe
 # Solo lee 140; no borra nada en ningun sitio.
 set -u
 export TZ=UTC LC_ALL=C
 D=/mnt/archivo; R=$D/coinalyze; M=$R/MANIFIESTO.tsv; MAX_HORAS=${MAX_HORAS:-400}; CT=140
+SENALES=(signal_observation signal_outcome signal_outcome_final_visibility signal_replay_frame
+         signal_execution_snapshot signal_research_bundle_visibility signal_walk_forward_manifest)
+declare -A CLAVE=([signal_observation]=observation_id [signal_outcome]=outcome_id [signal_replay_frame]=frame_id
+                  [signal_outcome_final_visibility]=final_visibility_id [signal_execution_snapshot]=execution_snapshot_id
+                  [signal_research_bundle_visibility]=bundle_visibility_id [signal_walk_forward_manifest]=manifest_id)
+# La clave de particion de libro_minuto es minuto. ts conserva el segundo de la foto.
+declare -A TIEMPO=([libro_minuto]=minuto)
+tramo() {  # $1 tabla, $2 hora -> fuente, ts, periodo, filtro y clave: las signal_* por MES y por su observacion (manifiestos por creacion)
+  fuente="$1 a"; ts=a.${TIEMPO[$1]:-ts}; periodo='1 hour'; clave=
+  if [[ " ${SENALES[*]} " = *" $1 "* ]]; then
+    periodo='1 month'; ts=o.observed_at; DIR[$1]=senales; clave=${CLAVE[$1]}
+    case $1 in
+      signal_walk_forward_manifest) ts=a.created_at ;;
+      signal_observation) ts=a.observed_at ;;
+      signal_outcome_final_visibility)
+        fuente+=" JOIN signal_outcome r USING(outcome_id) JOIN signal_observation o USING(observation_id)" ;;
+      *) fuente+=" JOIN signal_observation o USING(observation_id)" ;;
+    esac
+  fi
+  filtro="$ts >= '$2' AND $ts < timestamptz '$2' + interval '$periodo'"
+}
+if [ "${1:-}" = tramo ]; then
+  [ $# = 3 ] || exit 2
+  declare -A DIR; tramo "$2" "$3"; printf '%s\t%s\t%s\t%s\t%s\n' "$fuente" "$ts" "$periodo" "$filtro" "$clave"; exit 0
+fi
 [ -f "$D/.DISCO-ARCHIVO" ] || { echo "ABORTO: no esta el testigo $D/.DISCO-ARCHIVO (el disco no esta montado): no escribo"; exit 3; }
 exec 9>"$R/.archiva.lock"; flock -n 9 || { echo "ABORTO: ya hay un archiva.sh corriendo"; exit 4; }
 declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [libro_minuto]=libro-minuto [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
@@ -34,26 +65,48 @@ sql140() {  # $1 = SQL; salida por stdout (texto plano, sin cabeceras)
     printf %s '$enc' | base64 -d | psql -X -A -t -q -v ON_ERROR_STOP=1 -f -"
 }
 
-# La clave de particion de libro_minuto es minuto. ts conserva el segundo de la foto.
-declare -A TIEMPO=([libro_minuto]=minuto)
+vuelca() {  # $1 tabla, $2 hora: el COPY de su tramo, comprimido, por stdout (signal_*: en el orden total de su clave)
+  local fuente ts periodo filtro clave; tramo "$1" "$2"
+  sql140 "COPY (SELECT a.* FROM $fuente WHERE $filtro ORDER BY ${clave:+a.}${clave:-a.ts}) TO STDOUT" | gzip -6
+  [ "${PIPESTATUS[0]}${PIPESTATUS[1]}" = 00 ]
+}
 
-una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z)
+una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version]
   local t=$1 h=$2 dia carpeta f tmp n_db n_f bytes sha
-  local marca=${TIEMPO[$t]:-ts}
-  grep -q -P "^$t\t$h\t" "$M" && return 0
+  local fuente ts periodo filtro clave v="${3:-1}" sufijo=
+  tramo "$t" "$h"
+  [ "$(grep -c -P "^$t\t$h\t" "$M")" -ge "$v" ] && return 0
+  [ "$v" -gt 1 ] && sufijo=".v$v"
   dia=${h:0:10}; carpeta="$R/${DIR[$t]}/$dia"; mkdir -p "$carpeta"
-  f="$carpeta/$t-$(echo "$h" | tr -d ':-' | cut -c1-11)Z.tsv.gz"; tmp="$f.tmp.$$"
-  n_db=$(sql140 "SELECT count(*) FROM $t WHERE $marca >= '$h' AND $marca < timestamptz '$h' + interval '1 hour'") || { echo "FALLO count $t $h"; return 1; }
-  sql140 "COPY (SELECT * FROM $t WHERE $marca >= '$h' AND $marca < timestamptz '$h' + interval '1 hour' ORDER BY ts) TO STDOUT" | gzip -6 > "$tmp"
-  if [ "${PIPESTATUS[0]}" != 0 ] || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
+  f="$carpeta/$t-$(echo "$h" | tr -d ':-' | cut -c1-11)Z$sufijo.tsv.gz"; tmp="$f.tmp.$$"
+  # Para senales se acredita solo lo escrito antes de comenzar la copia.
+  local escrito
+  if [ "$periodo" = '1 month' ]; then escrito=$(date -u +%FT%TZ); fi
+  n_db=$(sql140 "SELECT count(*) FROM $fuente WHERE $filtro") || { echo "FALLO count $t $h"; return 1; }
+  if ! vuelca "$t" "$h" > "$tmp" || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
   n_f=$(zcat "$tmp" | wc -l)
   if [ "$n_f" != "$n_db" ]; then echo "FALLO filas $t $h: fichero $n_f, base $n_db"; rm -f "$tmp"; return 1; fi
   bytes=$(stat -c %s "$tmp"); sha=$(sha256sum "$tmp" | cut -d' ' -f1)
-  mv -f "$tmp" "$f" && sync -f "$f"
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$t" "$h" "$n_f" "$bytes" "$sha" "$(date -u +%FT%TZ)" >> "$M"
+  mv -f "$tmp" "$f" && sync -f "$f" || return 1
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$t" "$h" "$n_f" "$bytes" "$sha" "${escrito:-$(date -u +%FT%TZ)}" >> "$M" || return 1
   echo "ok $t $h $n_f filas $bytes B"
 }
 
+if [ "${1:-}" = senales ]; then
+  [[ $# = 2 && $2 =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]] || exit 2
+  h="$2-01T00:00:00Z"
+  # Medido en 140: un outcome cambio hasta 7 d 5 h despues del fin de mes de su observacion y una final_visibility
+  # nacio hasta 10 d 16 h despues; un mes archivado antes quedaria cambiado tras su archivo.
+  MADUREZ_DIAS=20
+  if [ "$(date -u -d "$2-01 00:00 UTC +1 month +$MADUREZ_DIAS days" +%s)" -gt "$(date -u +%s)" ]; then
+    echo "mes $2 cerrado hace menos de $MADUREZ_DIAS dias: no se archiva"; exit 0
+  fi
+  v=999999   # version = 1 + las veces que esta listada la tabla menos listada (un mes a medias se completa)
+  for t in "${SENALES[@]}"; do n=$(grep -c -P "^$t\t$h\t" "$M"); [ "$n" -lt "$v" ] && v=$n; done
+  v=$((v+1))
+  for t in "${SENALES[@]}"; do una "$t" "$h" "$v" || exit 1; done
+  hechas=0; fallos=0
+else
 if [ $# -eq 2 ]; then una "$1" "$2"; exit $?; fi
 ahora=$(date -u -d '-10 min' +%Y-%m-%dT%H:00:00Z); hechas=0; fallos=0   # solo horas cerradas hace >= 10 min (minutos escritos tarde)
 for t in "${TABLAS[@]}"; do
@@ -81,6 +134,7 @@ for t in "${TABLAS[@]}"; do
     h=$(date -u -d "${h/T/ } +1 hour" +%Y-%m-%dT%H:00:00Z)
   done
 done
+fi
 # el MANIFIESTO, copiado DENTRO de 140 (solo lectura para el arnes, que lo lee por el canal que ya tiene: bin/prod)
 pct exec $CT -- mkdir -p /var/lib/coinalyze/archivo && pct push $CT "$M" /var/lib/coinalyze/archivo/MANIFIESTO.tsv && pct exec $CT -- chmod 0644 /var/lib/coinalyze/archivo/MANIFIESTO.tsv \
   && echo "manifiesto copiado a 140:/var/lib/coinalyze/archivo/MANIFIESTO.tsv" || { echo "FALLO al copiar el manifiesto a 140"; fallos=$((fallos+1)); }

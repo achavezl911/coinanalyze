@@ -175,7 +175,8 @@ def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], 
             vistas[(c[0], c[1])] += 1
         except (AssertionError, ValueError):
             malas.append(f"linea {i}: {li[:80]!r}")
-    malas += [f"{t} {h} esta {n} veces" for (t, h), n in sorted(vistas.items()) if n > 1]
+    # Un mes de signal_* puede tener varias versiones (archiva.sh senales); las horas, una sola linea.
+    malas += [f"{t} {h} esta {n} veces" for (t, h), n in sorted(vistas.items()) if n > 1 and not t.startswith("signal_")]
     return m, malas
 
 
