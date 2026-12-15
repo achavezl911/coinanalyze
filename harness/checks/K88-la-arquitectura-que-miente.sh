@@ -29,7 +29,7 @@
 # (importar app.api no abre la base: el pool se crea al arrancar) con su interprete (VENV_PY).
 #
 # LO QUE EL BRAZO 2b NO MIDE (residuo aceptado; sale tambien en el VERDE):
-# sin arrancar la aplicacion: lo anadido en el arranque (lifespan, eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan
+# sin arrancar la aplicacion: lo anadido en el arranque (lifespan, eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan; un hijo que se va a otra sesion (setsid) puede quedar vivo
 set -uo pipefail
 
 # EL ARBOL LO PUEDE FIJAR EL LLAMANTE, Y NO SOLO POR K88_REPO. El gate de K15 en
@@ -179,6 +179,8 @@ python3 -c '
 import os, signal, subprocess, sys, time
 s, out, err, repo, pya, modulo = sys.argv[1:7]
 fin = time.monotonic() + float(s)
+if os.environ.get("K88_MARCA_BRAZO"):  # el instante de arranque del brazo: su prueba mide el brazo, no K88 entero
+    print(f"K88 brazo 2b arranca {time.time():.3f}", file=sys.stderr, flush=True)
 with open(out, "wb") as o, open(err, "wb") as e:
     p = subprocess.Popen([pya, "-I", "-B", "-", repo, modulo], cwd=repo, stdout=o, stderr=e, start_new_session=True)
 rc = None
@@ -598,7 +600,7 @@ m_sin=$(printf '%s\n' "$marca" | awk '/^SINREVISAR/{print $2}')
 echo "ARQUITECTURA/ describe las $n_doc rutas del codigo, coincide con la regeneracion fresca"
 echo "  y los cuatro controles de impacto cuadran con su respuesta conocida"
 echo "  VERDAD DE CAMPO: la aplicacion importada sirve $n_cam_serv caminos ($n_serv pares metodo-camino), los mismos que lee el lector y describe el documento; fuera, como en el generador: $fuera_v"
-echo "  NO MIDE: sin arrancar la aplicacion: lo anadido en el arranque (lifespan, eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan"
+echo "  NO MIDE: sin arrancar la aplicacion: lo anadido en el arranque (lifespan, eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan; un hijo que se va a otra sesion (setsid) puede quedar vivo"
 printf '  capa DECLARADA: %s completas · %s incompletas · %s sin declarar (de %s). No es ROJO: se cuenta.\n' \
   "$completas" "$incompletas" "$faltan" "$n_doc"
 printf '  MARCA DE AGUA: %s de %s ficha(s) SIN REVISAR -sus hechos cambiaron desde que se escribio su prosa-.\n' \
