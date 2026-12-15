@@ -6,12 +6,17 @@ testigo de lo que se pidio.
 (a) La app de esta rama (base de pruebas con el dato plantado de test_compara_rutas y, si MUESTRA_MERCADO apunta a la
     muestra de 140, con ella), con un envoltorio que pone la cabecera interna que en 140 pone su proxy: ningun 4xx por
     symbol, y /api/derivados/vivo con uno de ACTIVOS y 200. Con el K20 de R1 (BTCUSDT_PERP.A para todas) daban 422
-    derivados/vivo y las 21 de orderflow, libro y flujo. Quedan 13 con 422 «falta desde»: declaran desde opcional y
-    su lectura lo exige (orderflow_lectura.instante); K20 solo rellena los obligatorios. No es de symbol: FALTA_DESDE
-    las fija, y K20 sale rc 1 por ellas y solo por ellas (vaciar FALTA_DESDE cuando se arregle).
+    derivados/vivo y las 21 de orderflow, libro y flujo. R3: las 13 de EXIGEN_DESDE (desde opcional que
+    orderflow_lectura.instante exige) reciben desde y hasta (los ultimos 15 minutos; grandes-zona, que pide bordes de
+    60 min, la rechaza y recibe la hora en punto anterior) y dan 2xx, y K20 sale rc 0. Con el K20 de R2 daban 422
+    «falta desde» y K20 rc 1.
 (b) Un arbol plantado: una ruta montada con un validador propio (`in` contra un conjunto que no es ninguno de app/)
     recibe un symbol de ese conjunto y rc 0; una ruta cuyo validador K20 no sabe leer (.startswith) da PARAM, rc 1, y
     no se pide nunca.
+(c) R3: una ruta que tarda mas de 20 s se espera si tiene limite propio en K20 (/api/ai/context/bundle, 45 s) y da
+    sin_respuesta si no lo tiene.
+(d) R3: un symbol que pasa por una llamada antes de validarse (ALIAS.get(symbol, symbol)) es PARAM, sin peticion;
+    con el K20 de R2 se llamaba a ciegas y daba LLAMADA.
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -49,7 +55,7 @@ async def app(scope, receive, send):
     await _app(scope, receive, send)
 """
 ACCESO = re.compile(r'"GET (\S+) HTTP/[\d.]+" (\d{3})')
-FALTA_DESDE = {f"/api/orderflow/{r}" for r in ("cobertura", "footprint", "grandes", "grandes-capa", "grandes-zona",
+EXIGEN_DESDE = {f"/api/orderflow/{r}" for r in ("cobertura", "footprint", "grandes", "grandes-capa", "grandes-zona",
                                                  "indicadores", "perfil", "sesiones", "tpo", "vwap")} | {
     "/api/libro/cobertura", "/api/libro/fotos", "/api/libro/mapa"}
 
@@ -155,15 +161,22 @@ def test_a_barrido_entero_de_la_rama(tmp_path: Path, dato: str) -> None:
     assert not [x for x in con_4xx if "symbol" in x[3]], detalle
     vivo = [(q, s) for c, q, s in pedidas if c == "/api/derivados/vivo"]
     assert vivo and all(q.get("symbol", [""])[0] in ACTIVOS and s == 200 for q, s in vivo), vivo
-    # lo que queda es FALTA_DESDE, cada una pedida una vez, con su 422 «falta desde», y K20 cae solo por ellas
-    assert sorted((c, s, cuerpo) for c, _, s, cuerpo in con_4xx) == sorted(
-        (c, 422, '{"detail":"falta desde (ISO-8601 con zona)"}') for c in FALTA_DESDE), detalle
-    if FALTA_DESDE:
-        assert r.returncode == 1, r.stdout + r.stderr
-        assert r.stdout.startswith("el barrido no supo llamar a: "), r.stdout
-        assert set(r.stdout.split(": ", 1)[1].split()) == {f"{c}=422" for c in FALTA_DESDE}, r.stdout
-    else:
-        assert r.returncode == 0 and " rutas de las " in r.stdout, r.stdout + r.stderr
+    # las 13 que exigen desde reciben desde y hasta: los ultimos 15 minutos y 2xx; grandes-zona (bordes de 60 min) la
+    # rechaza con su 422, el unico 4xx del barrido, y con la hora en punto anterior da 2xx
+    assert [(c, s) for c, _, s, _ in con_4xx] == [("/api/orderflow/grandes-zona", 422)], detalle
+    # desde, o hasta si desde cae en la hora en punto (ventana de :00 a :15)
+    assert re.fullmatch(r'\{"detail":"(desde|hasta) tiene que caer en un borde de vela \(60 min, UTC\)"\}',
+                        next(iter(con_4xx))[3]), detalle
+    exigen: dict[str, list] = {}
+    for c, q, s in pedidas:
+        if c in EXIGEN_DESDE:
+            a, b = (datetime.fromisoformat(q[k][0]) for k in ("desde", "hasta"))
+            assert a.tzinfo and a.second == 0 and b.second == 0, (c, q)
+            exigen.setdefault(c, []).append((b - a, s))
+    quince, hora = timedelta(minutes=15), timedelta(hours=1)
+    assert exigen == {c: [(quince, 200)] for c in EXIGEN_DESDE - {"/api/orderflow/grandes-zona"}} | {
+        "/api/orderflow/grandes-zona": [(quince, 422), (hora, 200)]}, exigen
+    assert r.returncode == 0 and " rutas de las " in r.stdout, r.stdout + r.stderr
 
 
 PLANTADA_API = """from fastapi import FastAPI, HTTPException
@@ -226,3 +239,74 @@ def test_b_validador_propio_y_validador_ilegible(tmp_path: Path, ilegible: bool)
     else:
         assert r.returncode == 0, r.stdout + r.stderr
         assert r.stdout.startswith("2 rutas de las 2 "), r.stdout
+
+
+PLANTADA_LENTA = """import asyncio
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/api/ohlcv")
+def ohlcv(symbol: str):
+    return {"rows": [{"close": 100.0}]}
+
+
+@app.get("/api/ai/context/bundle")
+async def bundle():
+    await asyncio.sleep(22)
+    return {}
+
+
+@app.get("/api/lenta")
+async def lenta():
+    await asyncio.sleep(22)
+    return {}
+"""
+
+
+def test_c_ruta_lenta_con_y_sin_limite_propio(tmp_path: Path) -> None:
+    """22 s: mas que el limite general (20 s), menos que el de /api/ai/context/bundle (45 s)."""
+    arbol = tmp_path / "arbol"
+    (arbol / "app").mkdir(parents=True)
+    (arbol / "app/__init__.py").write_text("", encoding="utf-8")
+    (arbol / "app/api.py").write_text(PLANTADA_LENTA, encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(arbol)}
+    with servido(arbol, "app.api:app", env, tmp_path) as (url, registro):
+        r = barrido(tmp_path, url, repo=arbol)
+        time.sleep(3)  # que /api/lenta acabe y el registro tenga lo suyo
+        pedidas = accesos(registro)
+    assert ("/api/ai/context/bundle", {}, 200) in pedidas, (pedidas, r.stdout)
+    assert (r.returncode, r.stdout.strip()) == (1, "el barrido no supo llamar a: /api/lenta=sin_respuesta"), (
+        r.stdout + r.stderr)
+
+
+PLANTADA_ALIAS = """
+
+ALIAS = {"XBT": "BTC"}
+ACTIVOS_ALIAS = ("BTC", "ETH")
+
+
+@router.get("/api/alias")
+async def alias(symbol: str):
+    s = ALIAS.get(symbol, symbol)
+    if s not in ACTIVOS_ALIAS:
+        raise HTTPException(status_code=422, detail="symbol: uno de ACTIVOS_ALIAS")
+    return {"symbol": s}
+"""
+
+
+def test_d_symbol_por_una_llamada_antes_de_validarse_es_param(tmp_path: Path) -> None:
+    arbol = tmp_path / "arbol"
+    (arbol / "app").mkdir(parents=True)
+    (arbol / "app/__init__.py").write_text("", encoding="utf-8")
+    (arbol / "app/api.py").write_text(PLANTADA_API, encoding="utf-8")
+    (arbol / "app/propio.py").write_text(PLANTADA_PROPIO + PLANTADA_ALIAS, encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(arbol)}
+    with servido(arbol, "app.api:app", env, tmp_path) as (url, registro):
+        r = barrido(tmp_path, url, repo=arbol)
+        pedidas = accesos(registro)
+    assert (r.returncode, r.stdout.strip()) == (
+        1, "el barrido no sabe rellenar un parametro obligatorio nuevo: /api/alias(symbol)"), r.stdout + r.stderr
+    assert not [c for c, _, _ in pedidas if c == "/api/alias"], pedidas  # nunca una llamada a ciegas

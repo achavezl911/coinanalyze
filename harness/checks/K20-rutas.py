@@ -22,6 +22,10 @@ import sys
 
 METODOS = {"get": "GET", "post": "POST"}
 MONTA = {"include_router", "add_api_route", "add_route", "api_route", "route", "mount"}
+# R3: llamar a uno de estos sobre app o un router SIN decorar (router.get("/x")(f), app.get(...)(f),
+# getattr(router, "get")(...)) tambien monta una ruta que decoradas() no ve: NO MEDIDO.
+LLAMA = {"get", "post", "put", "delete", "patch", "api_route", "route", "websocket", "add_api_route", "include_router",
+         "mount"}
 
 
 class NoMedido(Exception):
@@ -85,7 +89,19 @@ def modulos_importados(arbol: ast.Module) -> dict[str, str]:
 
 def no_seguidas(arbol: ast.Module, donde: str, objeto: str, seguida=lambda nodo: False) -> None:
     """R2: cualquier otra forma de montar rutas (MONTA, routes=[...], .routes.append) que este lector no sigue, o una
-    @x.get/@x.post sobre algo que no es el objeto que se lee, es NO MEDIDO con fichero:linea: nunca menos rutas."""
+    @x.get/@x.post sobre algo que no es el objeto que se lee, es NO MEDIDO con fichero:linea: nunca menos rutas.
+    R3: tambien una de LLAMA sobre app o un router (el objeto, x.router o un nombre = APIRouter()/FastAPI()) que no es
+    un decorador, y cualquier getattr(x, "<una de LLAMA>")."""
+    decoradores = {id(d) for n in ast.walk(arbol) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                   for d in n.decorator_list}
+    enrutadores = {objeto} | {
+        t.id for n in ast.walk(arbol) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+        and (getattr(n.value.func, "attr", None) or getattr(n.value.func, "id", None)) in ("APIRouter", "FastAPI")
+        for t in n.targets if isinstance(t, ast.Name)}
+
+    def enrutador(x: ast.AST) -> bool:
+        return (isinstance(x, ast.Name) and x.id in enrutadores) or (isinstance(x, ast.Attribute) and x.attr == "router")
+
     for nodo in ast.walk(arbol):
         if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for d in nodo.decorator_list:
@@ -95,6 +111,12 @@ def no_seguidas(arbol: ast.Module, donde: str, objeto: str, seguida=lambda nodo:
         if not isinstance(nodo, ast.Call) or seguida(nodo):
             continue
         f = nodo.func
+        if (isinstance(f, ast.Name) and f.id == "getattr" and len(nodo.args) > 1
+                and isinstance(nodo.args[1], ast.Constant) and nodo.args[1].value in LLAMA):
+            raise NoMedido(f"{donde}:{nodo.lineno}: {ast.unparse(nodo)} monta rutas que este lector no sigue")
+        if (id(nodo) not in decoradores and isinstance(f, ast.Attribute) and f.attr in LLAMA
+                and enrutador(f.value)):
+            raise NoMedido(f"{donde}:{nodo.lineno}: {ast.unparse(f)}(...) sin decorar monta rutas que este lector no sigue")
         if isinstance(f, ast.Attribute) and (f.attr in MONTA or (
                 f.attr in ("append", "extend", "insert") and isinstance(f.value, ast.Attribute) and f.value.attr == "routes")):
             raise NoMedido(f"{donde}:{nodo.lineno}: {ast.unparse(f)}(...) monta rutas que este lector no sigue")

@@ -58,6 +58,7 @@ RELLENA="$K20_DIR/K20-rellena.py"
 salida=$(cd "$REPO" && RUTAS_PROD="$RUTAS_PROD" K20_RELLENA="$RELLENA" "$PY" - "$API_PROD" "$NETRC" <<'PY' 2>&1
 import json, subprocess, sys, urllib.parse
 import importlib.util
+from datetime import UTC, datetime, timedelta
 _spec = importlib.util.spec_from_file_location("k20_rellena", __import__("os").environ["K20_RELLENA"])
 k20_rellena = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(k20_rellena)
@@ -110,6 +111,27 @@ VALORES = {
     "high": "%.2f" % (cierre * 1.02),
 }
 
+# Un parametro OPCIONAL que el manejador exige (k20_rellena.exigido: lo sigue hasta la funcion que lanza el 422 si
+# falta; hoy desde y hasta de 10 de orderflow y 3 de libro, por orderflow_lectura.instante) va con un valor barato y
+# fijo: los ultimos 15 minutos, en bordes de minuto (las velas empiezan en minutos UTC). Ventana corta: no carga 140.
+# Si la ruta la rechaza (4xx), la hora en punto anterior: /api/orderflow/grandes-zona pide bordes de vela de 60 min, y
+# una hora para todas pasaria el tope de /api/libro/fotos (2000 fotos; una cada 5 s por venue). Si las dos dan 4xx,
+# LLAMADA. Un opcional exigido que no esta aqui y que k20_rellena.rellenar no sabe formar: PARAM. Prueba:
+# test_k20_barrido.py.
+_minuto = datetime.now(UTC).replace(second=0, microsecond=0)
+_hora = _minuto.replace(minute=0)
+VENTANAS = [
+    {"desde": (_minuto - timedelta(minutes=15)).isoformat(), "hasta": _minuto.isoformat()},
+    {"desde": (_hora - timedelta(hours=1)).isoformat(), "hasta": _hora.isoformat()},
+]
+
+# El tiempo de cada ruta: ninguna sin limite. 20 s salvo las de esta tabla, cada una con su medida y su fecha.
+LIMITE_S = "20"
+LIMITES_S = {
+    "/api/stream": "5",  # SSE: no termina nunca; con un limite corto curl da igual el codigo de la cabecera
+    "/api/ai/context/bundle": "45",  # 19,9-20,0 s en 140 (auditoria de PR 25 R2, 2026-12-15): con 20 s, sin respuesta
+}
+
 import os
 rutas_prod = set(os.environ["RUTAS_PROD"].split())
 # Las dos asimetrias se cuentan por separado y NO significan lo mismo:
@@ -128,13 +150,17 @@ for ruta, metodos in sorted(spec["paths"].items()):
     if op is None:
         continue
     query = {}
+    con_ventana = False
     falta = False
     for p in op.get("parameters", []):
-        if not p.get("required"):
-            continue
         nombre = p["name"]
         valor = VALORES.get(nombre)
-        if nombre == "symbol":
+        if not p.get("required"):
+            if not k20_rellena.exigido(app, ruta, nombre):
+                continue
+            con_ventana |= nombre in VENTANAS[0]
+            valor = VENTANAS[0].get(nombre) or k20_rellena.rellenar(app, ruta, nombre, VALORES)
+        elif nombre == "symbol":
             # el que la ruta acepta, de su declaracion y su validador (K20-rellena.py: simbolo); None si no se lee
             valor = k20_rellena.simbolo(app, ruta, nombre, p.get("schema") or {}, valor)
         elif valor is None:
@@ -146,10 +172,11 @@ for ruta, metodos in sorted(spec["paths"].items()):
         query[nombre] = valor
     if falta:
         continue
-    destino = ruta + ("?" + urllib.parse.urlencode(query) if query else "")
-    # /api/stream es SSE: no termina nunca. Con max-time corto curl igualmente
-    # devuelve el codigo de la cabecera, que es lo unico que mira K20.
-    codigo = pedir(destino, "5" if ruta == "/api/stream" else "20")
+    for v in VENTANAS if con_ventana else [{}]:
+        q = {**query, **{k: x for k, x in v.items() if k in query}}
+        codigo = pedir(ruta + ("?" + urllib.parse.urlencode(q) if q else ""), LIMITES_S.get(ruta, LIMITE_S))
+        if not codigo.startswith("4"):
+            break
     total += 1
     if codigo.startswith("5"):
         rotos.append("%s=%s" % (ruta, codigo))

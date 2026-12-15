@@ -38673,26 +38673,31 @@
       "consumidores": {
         "checks": {
           "llamadas": [
+            "harness/checks/K20-cincoxx.sh:132",
             "harness/checks/K31-eslabon5.sh:65"
           ],
           "menciones": []
         },
         "tests": {
           "llamadas": [
-            "tests/test_bot_estructura.py:51"
+            "tests/test_bot_estructura.py:51",
+            "tests/test_k20_barrido.py:280"
           ],
           "menciones": [
             "tests/genera_dorado_estructura.py:7",
             "tests/test_bot_estructura.py:4",
             "tests/test_contrato_rutas.py:30",
-            "tests/test_contrato_rutas.py:31"
+            "tests/test_contrato_rutas.py:31",
+            "tests/test_k20_barrido.py:16",
+            "tests/test_k20_barrido.py:256",
+            "tests/test_k20_barrido.py:270"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
-        "n_menciones": 4,
+        "n_llamadas": 4,
+        "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -41066,7 +41071,7 @@
             "tests/test_derivados_vivo.py:319",
             "tests/test_derivados_vivo.py:327",
             "tests/test_derivados_vivo.py:332",
-            "tests/test_k20_barrido.py:156"
+            "tests/test_k20_barrido.py:162"
           ],
           "menciones": [
             "tests/test_k20_barrido.py:8"
@@ -42708,7 +42713,7 @@
             "tests/test_deploy_health_gate.py:374",
             "tests/test_deploy_wrapper.py:291",
             "tests/test_deploy_wrapper.py:486",
-            "tests/test_k20_barrido.py:74",
+            "tests/test_k20_barrido.py:80",
             "tests/test_pg_reinicio.py:223",
             "tests/test_smoke_arranque.py:39"
           ],
@@ -43506,7 +43511,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_k20_barrido.py:54"
+            "tests/test_k20_barrido.py:60"
           ],
           "menciones": []
         }
@@ -43638,7 +43643,8 @@
             "harness/checks/K111-banco.py:208",
             "harness/checks/K111-control.bash:13",
             "harness/checks/K111-el-libro-pintado-es-el-servido.sh:15",
-            "harness/checks/K111-libro.py:31"
+            "harness/checks/K111-libro.py:31",
+            "harness/checks/K20-cincoxx.sh:118"
           ]
         },
         "herramientas": {
@@ -43651,7 +43657,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:705",
-            "tests/test_k20_barrido.py:54",
+            "tests/test_k20_barrido.py:60",
             "tests/test_libro.py:672"
           ],
           "menciones": []
@@ -43660,7 +43666,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 6,
-        "n_menciones": 7,
+        "n_menciones": 8,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -43793,7 +43799,8 @@
           "llamadas": [],
           "menciones": [
             "harness/checks/K111-banco.py:16",
-            "harness/checks/K111-banco.py:293"
+            "harness/checks/K111-banco.py:293",
+            "harness/checks/K20-rellena.py:438"
           ]
         },
         "herramientas": {
@@ -43806,7 +43813,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 1,
-        "n_menciones": 2,
+        "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -43929,7 +43936,7 @@
           "llamadas": [
             "tests/js/terminal_vistas.test.js:19",
             "tests/test_compara_rutas.py:705",
-            "tests/test_k20_barrido.py:54",
+            "tests/test_k20_barrido.py:60",
             "tests/test_libro_mapa.py:22",
             "tests/test_rutas_mercado.py:95",
             "tests/test_rutas_mercado.py:267"
@@ -45647,8 +45654,8 @@
           "llamadas": [
             "harness/checks/K02-cobertura-hueco.sh:83",
             "harness/checks/K03-hueco-declarado.sh:46",
-            "harness/checks/K20-cincoxx.sh:88",
-            "harness/checks/K20-cincoxx.sh:103",
+            "harness/checks/K20-cincoxx.sh:89",
+            "harness/checks/K20-cincoxx.sh:104",
             "harness/checks/K20-control.bash:103",
             "harness/checks/K31-eslabon5.sh:69",
             "harness/checks/K43-control.bash:186",
@@ -45686,7 +45693,8 @@
             "tests/test_contrato_rutas.py:25",
             "tests/test_huecos_r1_apagon_postgres.py:38",
             "tests/test_huecos_r1_apagon_postgres.py:152",
-            "tests/test_k20_barrido.py:177",
+            "tests/test_k20_barrido.py:190",
+            "tests/test_k20_barrido.py:251",
             "tests/test_ohlcv_sin_precio.py:1",
             "tests/test_p1_timeframes_and_spot.py:53",
             "tests/test_recupera_r1_postgres.py:5",
@@ -45698,7 +45706,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 18,
-        "n_menciones": 16,
+        "n_menciones": 17,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -47113,17 +47121,31 @@
         }
       ],
       "consumidores": {
+        "checks": {
+          "llamadas": [],
+          "menciones": [
+            "harness/checks/K20-cincoxx.sh:117"
+          ]
+        },
         "herramientas": {
           "llamadas": [
             "tools/compara_rutas.py:98"
+          ],
+          "menciones": []
+        },
+        "tests": {
+          "llamadas": [
+            "tests/test_k20_barrido.py:166",
+            "tests/test_k20_barrido.py:177",
+            "tests/test_k20_barrido.py:178"
           ],
           "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 1,
-        "n_menciones": 0,
+        "n_llamadas": 4,
+        "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -51453,7 +51475,7 @@
             "tests/js/mesa_f12a.test.js:136"
           ],
           "menciones": [
-            "tests/test_k20_barrido.py:137"
+            "tests/test_k20_barrido.py:143"
           ]
         }
       },
@@ -52716,12 +52738,11 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:152",
+            "harness/checks/K20-cincoxx.sh:131",
             "harness/checks/K31-eslabon5.sh:65",
             "harness/checks/K43-foto-unica.sh:170"
           ],
           "menciones": [
-            "harness/checks/K20-cincoxx.sh:150",
             "harness/checks/K31-eslabon5.sh:57"
           ]
         },
@@ -52747,7 +52768,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 6,
-        "n_menciones": 2,
+        "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
       },

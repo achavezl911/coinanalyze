@@ -158,37 +158,66 @@ def _un_nombre(nodo) -> str | None:
     return None
 
 
+def _pos(nodo) -> tuple[int, int]:
+    return getattr(nodo, "lineno", 0), getattr(nodo, "col_offset", 0)
+
+
 class _Sigue:
-    """Recorre las funciones por las que pasa el symbol y junta (conjunto, transformaciones) de cada `in`."""
+    """Recorre las funciones por las que pasa el symbol y junta (conjunto, transformaciones) de cada `in`.
+
+    R3 (C4): cada funcion devuelve (valida, paso sin validar): si el symbol pasa por una llamada que no se sigue
+    (metodo de un objeto local, builtin, tipo) o por un subindice ANTES de validarse (en el orden del fuente, contando
+    lo que validan las funciones de app/ a las que se pasa), su valor ya no es el pedido: ILEGIBLE, nunca a ciegas."""
 
     def __init__(self) -> None:
         self.conjuntos: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
-        self.vistos: set = set()
+        self.vistos: dict = {}
+        self.eventos: list[list] = []
 
-    def funcion(self, fn, escalares: dict, dicts: dict, ligaduras: dict, prof: int) -> None:
+    def al_entrar(self, defn, escalares: dict) -> None:
+        pass
+
+    def funcion(self, fn, escalares: dict, dicts: dict, ligaduras: dict, prof: int) -> tuple[bool, str | None]:
         """escalares: nombre -> transformaciones; dicts: nombre -> {clave que lleva el symbol: transformaciones}."""
         fn = inspect.unwrap(fn)
         if prof > _PROFUNDIDAD:
             raise _Ilegible(f"{fn.__qualname__}: demasiado hondo")
         clave = (fn, tuple(sorted(escalares.items())), tuple(sorted((n, tuple(sorted(c.items()))) for n, c in dicts.items())))
         if clave in self.vistos:
-            return
-        self.vistos.add(clave)
+            return self.vistos[clave]
+        self.vistos[clave] = (False, None)  # una recursion no valida ni pasa nada
         try:
             defn = ast.parse(textwrap.dedent(inspect.getsource(fn))).body[0]
         except (OSError, TypeError, SyntaxError, IndexError) as exc:
             raise _Ilegible(f"{fn}: sin fuente") from exc
+        self.al_entrar(defn, escalares)
         padres = {h: n for n in ast.walk(defn) for h in ast.iter_child_nodes(n)}
         ctx = (fn.__globals__, ligaduras, padres, prof)
         hechos: set[str] = set()
-        while nuevos := [n for n in [*escalares, *dicts] if n not in hechos]:
-            hechos.update(nuevos)
-            for nodo in ast.walk(defn):
-                if isinstance(nodo, ast.Name) and isinstance(nodo.ctx, ast.Load) and nodo.id in nuevos:
-                    if nodo.id in escalares:
-                        self.escalar(nodo, escalares[nodo.id], escalares, dicts, ctx)
-                    else:
-                        self.diccionario(nodo, dicts[nodo.id], escalares, dicts, ctx)
+        self.eventos.append([])
+        try:
+            while nuevos := [n for n in [*escalares, *dicts] if n not in hechos]:
+                hechos.update(nuevos)
+                for nodo in ast.walk(defn):
+                    if isinstance(nodo, ast.Name) and isinstance(nodo.ctx, ast.Load) and nodo.id in nuevos:
+                        if nodo.id in escalares:
+                            self.escalar(nodo, escalares[nodo.id], escalares, dicts, ctx)
+                        else:
+                            self.diccionario(nodo, dicts[nodo.id], escalares, dicts, ctx)
+        finally:
+            eventos = self.eventos.pop()
+        valida, paso = False, None
+        for _, tipo, que in sorted(eventos, key=lambda e: (e[0], e[1] == "valida")):  # a igual sitio, el paso antes
+            if tipo == "valida":
+                valida = True
+            elif not valida and paso is None:
+                paso = f"{fn.__module__}:{fn.__qualname__}: {que}"
+        self.vistos[clave] = (valida, paso)
+        return valida, paso
+
+    def marca(self, nodo, tipo: str, que: str = "") -> None:
+        if self.eventos:
+            self.eventos[-1].append((_pos(nodo), tipo, que))
 
     def escalar(self, nodo, cadena, escalares, dicts, ctx) -> None:
         globales, ligaduras, padres, _ = ctx
@@ -213,6 +242,7 @@ class _Sigue:
                 if conjunto is None:
                     raise _Ilegible(f"{donde}: `in` contra algo que no es un conjunto de textos legible")
                 self.conjuntos.append((conjunto, cadena))
+                self.marca(pa, "valida")
                 return
             raise _Ilegible(f"{donde}: comparacion que no se sabe leer")
         if isinstance(pa, ast.Attribute) and pa.value is nodo:
@@ -255,7 +285,9 @@ class _Sigue:
             return self.llamada(padres[pa], ("kw", pa.arg), ("escalar", cadena), ctx, donde)
         if isinstance(pa, ast.Call) and nodo in pa.args:
             return self.llamada(pa, ("pos", pa.args.index(nodo)), ("escalar", cadena), ctx, donde)
-        # lo demas es dato: return, f-string, condicion de un if, una tupla de SQL, un subindice...
+        if isinstance(pa, ast.Subscript):
+            self.marca(pa, "paso", ast.unparse(pa))
+        # lo demas es dato: return, f-string, condicion de un if, una tupla de SQL, un subindice ya validado...
 
     def diccionario(self, nodo, claves, escalares, dicts, ctx) -> None:
         globales, _, padres, _ = ctx
@@ -286,9 +318,12 @@ class _Sigue:
     def llamada(self, llamada, posicion, carga, ctx, donde) -> None:
         globales, ligaduras, _, prof = ctx
         obj = _resuelve(llamada.func, globales, ligaduras)
+        paso = carga[0] == "escalar"  # C4: el symbol entra en una llamada que no se sigue
         if obj is _NADA:
             if isinstance(llamada.func, ast.Attribute):
-                return  # metodo de un objeto local (conn.fetch, request...): dato
+                if paso:
+                    self.marca(llamada, "paso", ast.unparse(llamada))
+                return  # metodo de un objeto local (conn.fetch, request...): dato, si ya esta validado
             raise _Ilegible(f"{donde}: {ast.unparse(llamada.func)} no se sabe resolver")
         desplaza = 0
         if inspect.ismethod(obj):
@@ -296,7 +331,9 @@ class _Sigue:
         if isinstance(obj, type) or inspect.isbuiltin(obj):
             if isinstance(obj, type) and (obj.__module__ or "").split(".")[0] == "app":
                 raise _Ilegible(f"{donde}: la clase {obj.__qualname__} de app/ recibe el symbol")
-            return  # str(), len(), set(), HTTPException(...): dato
+            if paso:
+                self.marca(llamada, "paso", ast.unparse(llamada))
+            return  # str(), len(), set(), HTTPException(...), ALIAS.get(symbol): dato, si ya esta validado
         obj = inspect.unwrap(obj)
         if not inspect.isfunction(obj) or (obj.__module__ or "").split(".")[0] != "app":
             raise _Ilegible(f"{donde}: {ast.unparse(llamada.func)} (no es una funcion de app/) recibe el symbol")
@@ -338,7 +375,11 @@ class _Sigue:
                 escalares.update(e)
                 for n, c in d.items():
                     dicts.setdefault(n, {}).update(c)
-        self.funcion(obj, escalares, dicts, liga, prof + 1)
+        valida, sin_validar = self.funcion(obj, escalares, dicts, liga, prof + 1)
+        if sin_validar:
+            self.marca(llamada, "paso", sin_validar)
+        if valida:
+            self.marca(llamada, "valida")
 
 
 def simbolo(app, ruta: str, nombre: str, esquema: dict, defecto: str) -> str | None:
@@ -351,10 +392,92 @@ def simbolo(app, ruta: str, nombre: str, esquema: dict, defecto: str) -> str | N
     if "enum" in esquema:
         s.conjuntos.append((tuple(esquema["enum"]), ()))
     try:
-        s.funcion(fn, {nombre: ()}, {}, {}, 0)
+        _, sin_validar = s.funcion(fn, {nombre: ()}, {}, {}, 0)
     except _Ilegible:
+        return None
+    if sin_validar and "enum" not in esquema:  # con enum, FastAPI lo valida antes del manejador
         return None
     for candidato in [defecto] + [c for conjunto, _ in s.conjuntos for c in conjunto]:
         if isinstance(candidato, str) and all(_aplica(t, candidato) in conjunto for conjunto, t in s.conjuntos):
             return candidato
     return None
+
+
+# ----------------------------------------------------------------- opcional que el manejador EXIGE (PR 25 R3)
+# Diez de orderflow y tres de libro declaran `desde: str | None = None` y lo exigen: orderflow_lectura.instante lanza
+# Peticion (422) si falta. K20 solo rellenaba los obligatorios y daba 422 «falta desde». Se sigue el parametro desde el
+# manejador como el symbol; es EXIGIDO si llega, por un camino sin ramas (ni dentro de un `if`, ni de
+# `... if x else ...`), a una funcion cuya primera sentencia que lo nombra es `if not x: raise` o `if x is None: raise`.
+# Lo que no se sabe seguir no exige: si exigia, la ruta da 4xx y K20 dice LLAMADA (falla cerrado).
+
+
+def _menciona(nodo, nombres) -> bool:
+    return any(isinstance(n, ast.Name) and n.id in nombres for n in ast.walk(nodo))
+
+
+def _guarda(sentencia, nombres) -> bool:
+    if not (isinstance(sentencia, ast.If) and sentencia.body and isinstance(sentencia.body[0], ast.Raise)):
+        return False
+    t = sentencia.test
+    if isinstance(t, ast.UnaryOp) and isinstance(t.op, ast.Not):
+        return isinstance(t.operand, ast.Name) and t.operand.id in nombres
+    return (isinstance(t, ast.Compare) and isinstance(t.left, ast.Name) and t.left.id in nombres and len(t.ops) == 1
+            and isinstance(t.ops[0], ast.Is) and isinstance(t.comparators[0], ast.Constant)
+            and t.comparators[0].value is None)
+
+
+def _secuencia(cuerpo):
+    """Las sentencias que se ejecutan siempre, en orden (entra en with y en el cuerpo de un try)."""
+    for s in cuerpo:
+        yield s
+        if isinstance(s, (ast.With, ast.AsyncWith, ast.Try)):
+            yield from _secuencia(s.body)
+
+
+def _condicionado(nodo, padres) -> bool:
+    """¿Esta en una rama que puede no ejecutarse? (/api/libro/honda: `instante(hasta)` en el else de `if desde is None`)"""
+    hijo, pa = nodo, padres.get(nodo)
+    while pa is not None:
+        if isinstance(pa, (ast.If, ast.IfExp, ast.While)) and hijo is not pa.test:
+            return True
+        if isinstance(pa, (ast.For, ast.AsyncFor, ast.Match, ast.comprehension)) or (
+                isinstance(pa, ast.BoolOp) and hijo is not pa.values[0]):
+            return True
+        hijo, pa = pa, padres.get(pa)
+    return False
+
+
+class _Exige(_Sigue):
+    def __init__(self) -> None:
+        super().__init__()
+        self.exige = False
+
+    def al_entrar(self, defn, escalares) -> None:
+        for s in _secuencia(defn.body):
+            if _guarda(s, escalares):
+                self.exige = True
+                return
+            cabeza = s.items if isinstance(s, (ast.With, ast.AsyncWith)) else [] if isinstance(s, ast.Try) else [s]
+            if any(_menciona(c, escalares) for c in cabeza):
+                return
+
+    def escalar(self, nodo, cadena, escalares, dicts, ctx) -> None:
+        if _condicionado(nodo, ctx[2]):
+            return  # puede no llegar: no exige
+        try:
+            super().escalar(nodo, cadena, escalares, dicts, ctx)
+        except _Ilegible:
+            pass  # aqui no restringe nada: si exigia, la ruta da 4xx y K20 lo dice
+
+
+def exigido(app, ruta: str, nombre: str) -> bool:
+    """¿El manejador de `ruta` lanza si falta el parametro opcional `nombre`?"""
+    fn = _manejador(app, ruta)
+    if fn is None:
+        return False
+    s = _Exige()
+    try:
+        s.funcion(fn, {nombre: ()}, {}, {}, 0)
+    except _Ilegible:
+        return False
+    return s.exige

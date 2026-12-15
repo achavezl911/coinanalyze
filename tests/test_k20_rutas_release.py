@@ -6,6 +6,7 @@ que ejecuta la orden en local sobre un release falso.
 (a) release = esta rama (api.py + app/rutas/): los caminos son los GET/POST que la app monta (rutas_montadas: esta
     FastAPI no copia a app.routes las de un include_router), y K20-rutas.py da los mismos pares (metodo, camino);
     (b) release = origin/main: los de su app; (c) app/rutas/ ilegible o bin/prod sin canal: NO MEDIDO (rc 2).
+(d) R2 y (e) R3: una forma de montar rutas que no se sigue (tambien router.get("/x")(f) sin decorar) es NO MEDIDO.
 """
 
 from __future__ import annotations
@@ -177,4 +178,29 @@ def test_d_forma_de_montar_que_no_sigue_es_no_medido(tmp_path: Path, fichero: st
         f.write(forma + "\n")
     e, r = enumera(b, rel), rutas_prod(b, rel)
     assert e.returncode == 2 and e.stdout.startswith(f"NO MEDIDO: {fichero}:{linea}: "), e.stdout
+    assert r.returncode == 2 and f"{fichero}:{linea}: " in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize(("fichero", "forma", "camino"), [
+    ("app/rutas/x.py", 'router.get("/api/x3")(x)', "/api/x3"),
+    ("app/api.py", 'app.get("/api/y3")(lambda: {})', "/api/y3"),
+    ("app/rutas/x.py", 'getattr(router, "get")("/api/x4")(x)', "/api/x4"),
+])
+def test_e_llamada_sin_decorar_es_no_medido(tmp_path: Path, fichero: str, forma: str, camino: str) -> None:
+    """R3 (c): get/post/... llamado sobre app o un router sin decorar (tambien por getattr) monta una ruta que
+    decoradas() no ve: NO MEDIDO con fichero:linea. Con el lector de R2, rc 0 y `camino` fuera: una ruta de menos."""
+    b, rel = harness_falso(tmp_path, PROD_FALSO), release(tmp_path, ROOT)
+    (rel / "app/rutas/x.py").write_text(X_PY, encoding="utf-8")
+    with (rel / "app/api.py").open("a", encoding="utf-8") as f:
+        f.write(MONTA_X)
+    antes = enumera(b, rel)
+    assert antes.returncode == 0 and "GET /api/x" in antes.stdout.splitlines(), antes.stdout
+    destino = rel / fichero
+    linea = len(destino.read_text(encoding="utf-8").splitlines()) + 1
+    with destino.open("a", encoding="utf-8") as f:
+        f.write(forma + "\n")
+    e, r = enumera(b, rel), rutas_prod(b, rel)
+    n, n_antes = len(e.stdout.splitlines()), len(antes.stdout.splitlines())
+    assert e.returncode == 2 and e.stdout.startswith(f"NO MEDIDO: {fichero}:{linea}: "), (
+        f"rc {e.returncode}, {n} rutas (antes {n_antes}), {camino} {'dentro' if camino in e.stdout else 'fuera'}")
     assert r.returncode == 2 and f"{fichero}:{linea}: " in r.stdout, r.stdout + r.stderr
