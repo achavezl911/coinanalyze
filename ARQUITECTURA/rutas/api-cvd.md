@@ -135,7 +135,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K02-cobertura-hueco.sh:81`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K02-cobertura-hueco.sh:78`, `harness/checks/K31-cubos.py:40`, `harness/checks/K88-control.bash:356`, `harness/checks/K88-control.bash:448` _(+1)_ |
+| **checks** | `harness/checks/K02-cobertura-hueco.sh:81`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K02-cobertura-hueco.sh:78`, `harness/checks/K31-cubos.py:40`, `harness/checks/K88-control.bash:362`, `harness/checks/K88-control.bash:454` _(+1)_ |
 
 **No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

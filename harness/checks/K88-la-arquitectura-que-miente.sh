@@ -21,11 +21,12 @@
 # EL CRITERIO 2 COMPARA LAS RUTAS DEL CODIGO CON LO COMMITEADO, NO CON LO QUE EL GENERADOR
 # ESCRIBIRIA. Las rutas salen de rutas_del_codigo(), la misma funcion del generador: un grep
 # aparte fue el instrumento "externo" hasta el lote 1 y estaba ciego a otras formas que el
-# generador, asi que daba VERDE y ROJO en falso. Que esa funcion no se quede ciega lo prueba
-# tests/test_k88_routers.py contra las rutas de la aplicacion importada de verdad.
+# generador, asi que daba VERDE y ROJO en falso. Que esa funcion no se quede ciega lo mide el
+# brazo 2b en cada corrida: compara su lista con lo que sirve la aplicacion importada de verdad.
 #
 # NO TOCA PRODUCCION NI LA BASE. El sujeto es EL ARBOL. Corre sin red, sin ssh y sin
-# PostgreSQL: es analisis estatico contra ficheros.
+# PostgreSQL: analisis estatico contra ficheros, y el brazo 2b importa la aplicacion del arbol
+# (importar app.api no abre la base: el pool se crea al arrancar) con su interprete (VENV_PY).
 set -uo pipefail
 
 # EL ARBOL LO PUEDE FIJAR EL LLAMANTE, Y NO SOLO POR K88_REPO. El gate de K15 en
@@ -65,8 +66,8 @@ fi
 # otro lector: los dos ciegos a api_route/add_api_route -VERDE sobre una ruta sin describir- y
 # en desacuerdo en route/head/prefix -ROJO sobre una descrita-. Dos lectores a medias no son
 # un instrumento externo. Lo que impide que esta funcion se quede ciega sin que nadie lo vea
-# es la prueba que la compara con las rutas de la aplicacion importada de verdad
-# (tests/test_k88_routers.py); aqui se compara con lo COMMITEADO, que es lo que caza un
+# es el brazo 2b, que la compara con las rutas de la aplicacion importada de verdad;
+# aqui se compara con lo COMMITEADO, que es lo que caza un
 # documento sin regenerar. Lo que la funcion no sabe leer es NO MEDIDO con fichero:linea.
 # Compara el camino Y SUS METODOS: un camino servido con POST que el documento da por GET es ROJO.
 rutas_codigo=$(python3 -B - "$LECTOR" "$REPO" "$API" 2>&1 <<'PY'
@@ -143,6 +144,124 @@ distintos=$(awk -F'\t' 'NR == FNR { c[$1] = $2; next } ($1 in c) && c[$1] != $2 
 if [ -n "$distintos" ]; then
   cuantas=$(printf '%s\n' "$distintos" | grep -c .)
   echo "$cuantas rutas se sirven con otros metodos de los que dice ARQUITECTURA/: $(printf '%s\n' "$distintos" | awk -F'\t' '{printf "%s%s codigo=%s doc=%s", (NR > 1 ? "; " : ""), $1, $2, $3}' | cut -c1-200)"
+  exit 1
+fi
+
+# --- BRAZO 2b · VERDAD DE CAMPO · lo que la aplicacion importada SIRVE ------------------
+# El lector de arriba es estatico, y cerrarlo enumerando formas no acaba: R2, R3 y R4 encontraron
+# cada vez las siguientes (un walrus, una ruta ligada en una clase, vars(router)["routes"], ...), y
+# con cada una el documento y el lector coincidian en no verla: VERDE en falso. Aqui se importa la
+# aplicacion del arbol medido, con SU interprete (VENV_PY si viene de fuera, como en K20; si no, el
+# .venv del arbol), en un proceso aparte, y se recorre lo que sirve de verdad: app.router.routes
+# entero (rutas, routers incluidos, Mount con sus hijas, Host, y las de baja prioridad). El lector
+# sigue dando el fichero:linea; esto da la verdad. Se comparan pares (metodo, camino):
+#   servida y no leida -> ROJO; documentada o leida y no servida -> ROJO;
+#   sin interprete o sin poder importar -> NO MEDIDO, nunca VERDE sin este brazo.
+# El websocket y los estaticos (StaticFiles) quedan fuera, como en el generador: se cuentan y se dicen.
+# Una ruta de un tipo que no se conoce se cuenta servida con su tipo por metodo: no la lee nadie.
+PYA="${VENV_PY:-$REPO/.venv/bin/python}"
+[ -x "$PYA" ] || { echo "NO MEDIDO: no hay interprete para importar la aplicacion del arbol medido: $PYA (VENV_PY)"; exit 2; }
+case "$API" in
+  "$REPO"/*.py) modulo=${API#"$REPO"/}; modulo=${modulo%.py}; modulo=${modulo//\//.} ;;
+  *) echo "NO MEDIDO: $API no esta dentro de $REPO: no se puede importar como modulo del arbol"; exit 2 ;;
+esac
+err_v=$(mktemp) || { echo "NO MEDIDO: no se pudo crear un temporal"; exit 2; }
+verdad=$(cd "$REPO" && timeout 300 "$PYA" -I -B - "$REPO" "$modulo" 2>"$err_v" <<'PY'
+import importlib, os, sys
+repo, modulo = sys.argv[1:3]
+sys.path.insert(0, repo)
+
+
+def nomed(msg):
+    print("NOMED\t" + ((msg.strip().splitlines() or ["?"])[0])[:200])
+    sys.exit(3)
+
+
+try:
+    mod = importlib.import_module(modulo)
+    app = mod.app
+    from fastapi.routing import APIRoute, iter_route_contexts
+    from starlette.routing import Host, Mount, Route, WebSocketRoute
+    from starlette.staticfiles import StaticFiles
+except BaseException as e:  # tambien SystemExit: una importacion que sale no ha servido nada
+    nomed(f"{type(e).__name__}: {e}")
+# el paquete instalado en el interprete (pip install -e del arbol del PR) no puede suplantar al arbol medido
+if not os.path.realpath(mod.__file__).startswith(os.path.realpath(repo) + os.sep):
+    nomed(f"{modulo} se importo de {mod.__file__}, fuera del arbol medido")
+
+servidas, fuera = {}, {"websocket": 0, "estaticos": 0}
+
+
+def pon(camino, metodos):
+    servidas.setdefault(str(camino), set()).update(metodos)
+
+
+def una(r, camino, pre):
+    if isinstance(r, WebSocketRoute):
+        fuera["websocket"] += 1
+    elif isinstance(r, Route):
+        pon(pre + camino, r.methods or {"CUALQUIERA"})  # methods vacio: Starlette sirve todos
+    elif isinstance(r, Mount):
+        if isinstance(r.app, StaticFiles):
+            fuera["estaticos"] += 1
+        elif r.routes:
+            anda(r.routes, pre + camino, getattr(r.app, "router", r.app))
+        else:
+            pon(pre + camino + "/{path}", {"CUALQUIERA"})  # una aplicacion montada sin rutas que enumerar
+    elif isinstance(r, Host):
+        anda(r.routes, pre, getattr(r.app, "router", r.app))
+    else:
+        pon(pre + str(camino), {type(r).__name__})
+
+
+def anda(rutas, pre, router):
+    for rc in iter_route_contexts(list(rutas)):
+        r, ctx = rc.route, rc._route_context
+        efectiva = (getattr(ctx, "starlette_route", None) if ctx is not None else None) or r
+        una(r, rc.path if isinstance(r, APIRoute) else getattr(efectiva, "path", None), pre)
+    for c in getattr(router, "_iter_low_priority_routes", lambda: [])():
+        r = getattr(c, "starlette_route", None) or getattr(c, "original_route", None) or c
+        una(r, getattr(r, "path", None), pre)
+
+
+try:
+    anda(app.router.routes, "", app.router)
+except Exception as e:
+    nomed(f"recorriendo app.router.routes: {type(e).__name__}: {e}")
+for c, ms in sorted(servidas.items()):
+    print("R\t" + c + "\t" + ",".join(sorted(ms)))
+print(f"F\t{fuera['websocket']}\t{fuera['estaticos']}")
+PY
+); rc_v=$?
+error_v=$(grep -v '^\s*$' "$err_v" | tail -1 | cut -c1-160); rm -f "$err_v"
+nomed_v=$(printf '%s\n' "$verdad" | sed -n 's/^NOMED\t//p' | head -1)
+if [ -n "$nomed_v" ]; then
+  echo "NO MEDIDO: no se puede importar la aplicacion del arbol medido ($modulo): $nomed_v"; exit 2
+fi
+case "$rc_v" in
+  0) ;;
+  124) echo "NO MEDIDO: importar la aplicacion del arbol medido no acabo en 300 s"; exit 2 ;;
+  *) echo "NO MEDIDO: no se puede importar la aplicacion del arbol medido (rc=$rc_v): ${error_v:-sin mensaje}"; exit 2 ;;
+esac
+fuera_v=$(printf '%s\n' "$verdad" | awk -F'\t' '$1 == "F" { print $2 " websocket y " $3 " mount(s) de estaticos" }')
+[ -n "$fuera_v" ] || { echo "NO MEDIDO: la enumeracion de la aplicacion no acabo (sin linea final)"; exit 2; }
+# camino<TAB>m1,m2 -> "METODO camino", uno por linea
+pares() { awk -F'\t' 'NF >= 2 { n = split($2, m, ","); for (i = 1; i <= n; i++) print m[i] " " $1 }' | sort -u; }
+p_serv=$(printf '%s\n' "$verdad" | awk -F'\t' '$1 == "R" { print $2 "\t" $3 }' | pares)
+p_leid=$(printf '%s\n' "$metodos_codigo" | pares)
+p_doc=$(printf '%s\n' "$metodos_doc" | pares)
+n_serv=$(printf '%s\n' "$p_serv" | grep -c . || true)
+n_cam_serv=$(printf '%s\n' "$verdad" | grep -c '^R' || true)
+no_leidas=$(comm -23 <(printf '%s\n' "$p_serv") <(printf '%s\n' "$p_leid") | grep .)
+no_servidas=$(comm -23 <(printf '%s\n%s\n' "$p_leid" "$p_doc" | grep . | sort -u) <(printf '%s\n' "$p_serv") | grep .)
+if [ -n "$no_leidas" ]; then
+  printf '%s\n' "$no_leidas" | head -6 | sed 's/^/servida y no la ve el lector: /'
+  echo "  $(printf '%s\n' "$no_leidas" | grep -c .) de $n_serv pares (metodo, camino) que la aplicacion importada sirve no los lee rutas_del_codigo: el documento no los tiene"
+  exit 1
+fi
+if [ -n "$no_servidas" ]; then
+  printf '%s\n' "$no_servidas" | head -6 | sed 's/^/documentada y no servida: /'
+  echo "  $(printf '%s\n' "$no_servidas" | grep -c .) pares que el lector y ARQUITECTURA/ dan por servidos y la aplicacion importada no sirve"
   exit 1
 fi
 
@@ -448,6 +567,7 @@ m_sin=$(printf '%s\n' "$marca" | awk '/^SINREVISAR/{print $2}')
 
 echo "ARQUITECTURA/ describe las $n_doc rutas del codigo, coincide con la regeneracion fresca"
 echo "  y los cuatro controles de impacto cuadran con su respuesta conocida"
+echo "  VERDAD DE CAMPO: la aplicacion importada sirve $n_cam_serv caminos ($n_serv pares metodo-camino), los mismos que lee el lector y describe el documento; fuera, como en el generador: $fuera_v"
 printf '  capa DECLARADA: %s completas · %s incompletas · %s sin declarar (de %s). No es ROJO: se cuenta.\n' \
   "$completas" "$incompletas" "$faltan" "$n_doc"
 printf '  MARCA DE AGUA: %s de %s ficha(s) SIN REVISAR -sus hechos cambiaron desde que se escribio su prosa-.\n' \

@@ -155,7 +155,8 @@ FORMAS.update({
 
 
 def k88(repo: Path, timeout: int = 1800) -> tuple[int, str]:
-    env = {**os.environ, "K88_REPO": str(repo)}
+    # r5: el brazo 2b importa la aplicacion con el interprete del arbol medido; aqui, el de las pruebas
+    env = {**os.environ, "K88_REPO": str(repo), "VENV_PY": sys.executable}
     r = subprocess.run(["bash", str(CHECK)], capture_output=True, text=True, env=env, timeout=timeout)
     return r.returncode, r.stdout + r.stderr
 
@@ -216,11 +217,16 @@ def planta(t: Path, forma: str, modulo: str = "x_k88") -> list[str]:
 
 @pytest.fixture
 def arbol(tmp_path: Path) -> Path:
+    return copia_del_arbol(tmp_path)
+
+
+def copia_del_arbol(tmp_path: Path) -> Path:
     t = tmp_path / "repo"
     shutil.copytree(ROOT / "app", t / "app", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(ROOT / "ARQUITECTURA", t / "ARQUITECTURA")
     (t / "harness/bin").mkdir(parents=True)
     (t / "sql").mkdir()
+    (t / "static").mkdir()  # r5: app/api.py monta /static y no se importa sin el directorio (K88 la importa)
     for f in ("harness/bin/arquitectura", "harness/bin/panel-fuentes", "sql/schema.sql"):
         shutil.copy(ROOT / f, t / f)
     return t

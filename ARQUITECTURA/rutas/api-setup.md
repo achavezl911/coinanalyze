@@ -87,7 +87,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:167`, `harness/checks/K88-control.bash:168`, `harness/checks/K88-control.bash:489` |
+| **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:173`, `harness/checks/K88-control.bash:174`, `harness/checks/K88-control.bash:495` |
 | **tests** | `tests/js/mesa_f12a.test.js:136` | — |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
