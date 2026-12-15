@@ -53,7 +53,15 @@ FORMAS = {
                           ["/api/zzz-e/vivo", "/api/zzz-f/api/zzz-e/vivo"]),
     "app_api_route": (None, '\n\n@app.api_route("/api/zzz-g/app-api-route", methods=["GET", "POST"])\n'
                             "def zzz_g():\n    return {}\n", ["/api/zzz-g/app-api-route"]),
+    # r2: methods POSICIONAL (Starlette lo admite en route y add_route) y routes=[] literal vacio, que no monta nada
+    "route_posicional": ('router = APIRouter()\n\n\n@router.route("/api/zzz-j/route", ["POST"])\ndef g(request):\n'
+                         "    return None\n", "app.include_router({m}.router)", ["/api/zzz-j/route"]),
+    "add_route_posicional": ('router = APIRouter()\nrouter.add_route("/api/zzz-j/add-route", f, ["POST"])\n',
+                             "app.include_router({m}.router)", ["/api/zzz-j/add-route"]),
+    "routes_vacio": ('router = APIRouter(routes=[])\n\n\n@router.get("/api/zzz-k/vivo")\ndef g():\n    return {}\n',
+                     "app.include_router({m}.router)", ["/api/zzz-k/vivo"]),
 }
+POSICIONALES = ("add_route_posicional", "route_posicional")
 
 
 def k88(repo: Path, timeout: int = 1800) -> tuple[int, str]:
@@ -135,16 +143,69 @@ def test_a_la_funcion_da_las_rutas_que_sirve_la_aplicacion() -> None:
     assert pares(gen().rutas_del_codigo(ROOT)) == ciertas
 
 
+HTTP = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from fastapi.testclient import TestClient
+from app.api import app
+cli = TestClient(app, raise_server_exceptions=False)
+print(json.dumps({c: sorted(m for m in json.loads(sys.argv[3]) if cli.request(m, c).status_code != 405)
+                  for c in json.loads(sys.argv[2])}))
+"""
+METODOS_HTTP = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+
+
+def minima(t: Path) -> Path:
+    (t / "app").mkdir()
+    (t / "app/__init__.py").write_text("")
+    (t / "app/api.py").write_text("from fastapi import FastAPI\n\napp = FastAPI(docs_url=None, redoc_url=None,"
+                                  " openapi_url=None)\n")
+    return t
+
+
 @pytest.mark.parametrize("forma", sorted(FORMAS))
 def test_a_cada_forma_coincide_con_fastapi(tmp_path: Path, forma: str) -> None:
-    (tmp_path / "app").mkdir()
-    (tmp_path / "app/__init__.py").write_text("")
-    (tmp_path / "app/api.py").write_text("from fastapi import FastAPI\n\napp = FastAPI(docs_url=None, redoc_url=None,"
-                                         " openapi_url=None)\n")
+    minima(tmp_path)
     planta(tmp_path, forma)
     ciertas = verdad(tmp_path)
     assert {c for _, c in ciertas} == set(FORMAS[forma][2])
     assert pares(gen().rutas_del_codigo(tmp_path)) == ciertas
+
+
+def test_a_la_funcion_da_los_metodos_de_cada_camino_de_la_aplicacion() -> None:
+    """r2 (c): por camino, el conjunto de metodos, no solo el camino (es lo que K88 compara ahora)."""
+    por: dict[str, set[str]] = {}
+    for m, c in verdad(ROOT):
+        por.setdefault(c, set()).add(m)
+    de_la_funcion: dict[str, set[str]] = {}
+    for r in gen().rutas_del_codigo(ROOT):
+        de_la_funcion.setdefault(r["camino"], set()).update(r["metodos"])
+    assert de_la_funcion == por
+
+
+@pytest.mark.parametrize("forma", POSICIONALES)
+def test_a_methods_posicional_es_lo_que_se_sirve_por_http(tmp_path: Path, forma: str) -> None:
+    """r2 (c): verdad de campo por HTTP: un metodo se sirve si no da 405; la funcion dice exactamente esos (POST)."""
+    caminos = planta(minima(tmp_path), forma)
+    r = subprocess.run([sys.executable, "-B", "-c", HTTP, str(tmp_path), json.dumps(caminos), json.dumps(METODOS_HTTP)],
+                       capture_output=True, text=True, timeout=600, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr[-2000:]
+    servidos = json.loads(r.stdout)
+    assert servidos == {c: ["POST"] for c in caminos}
+    assert {x["camino"]: x["metodos"] for x in gen().rutas_del_codigo(tmp_path)} == servidos
+
+
+def test_a_routes_en_el_constructor_se_sirve_y_es_no_medido(tmp_path: Path) -> None:
+    """r2 (a) H1: APIRouter(routes=[APIRoute(...)]) montado sirve su ruta; la funcion no la lee y lo dice, no da 0."""
+    minima(tmp_path)
+    (tmp_path / "app/x_k88.py").write_text(CABECERA + "from fastapi.routing import APIRoute  # noqa: E402\n"
+                                           'router = APIRouter(routes=[APIRoute("/api/zzz-l/vivo", f)])\n')
+    with (tmp_path / "app/api.py").open("a") as fa:
+        fa.write("\nfrom app import x_k88  # noqa: E402\napp.include_router(x_k88.router)\n")
+    assert ("GET", "/api/zzz-l/vivo") in verdad(tmp_path)
+    m = gen()
+    with pytest.raises(m.RutaNoMedida, match=r"^app/x_k88\.py:9: APIRouter\(routes=\.\.\.\) monta rutas que no se leen"):
+        m.rutas_del_codigo(tmp_path)
 
 
 def test_a_el_arbol_de_la_rama_es_verde() -> None:
@@ -181,13 +242,30 @@ def test_b_todas_las_formas_regeneradas_son_verdes(arbol: Path) -> None:
     (arbol / "ARQUITECTURA/declarada").mkdir(exist_ok=True)
     (arbol / "ARQUITECTURA/declarada/revisado.tsv").write_text(
         "".join(f"{c}\t{s}\tdeadbeef\t2026-01-01\n" for c, s in sorted(rev.items())))
-    doc = {x["camino"] for x in json.loads((arbol / "ARQUITECTURA/derivada.json").read_text())["rutas"]}
-    assert set(caminos) <= doc
+    doc = {x["camino"]: x["metodos"] for x in json.loads((arbol / "ARQUITECTURA/derivada.json").read_text())["rutas"]}
+    assert set(caminos) <= set(doc)
     assert "/api/zzz-h/suelto" not in doc  # (d) el generador no describe un router sin montar
+    for forma in POSICIONALES:  # r2 (b): el methods posicional llega al documento
+        assert [doc[c] for c in FORMAS[forma][2]] == [["POST"]], forma
     rc, out = k88(arbol)
     assert rc == 0, out
     r = generador(arbol, "--comprueba")
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("forma,dice", [("route_posicional", ["GET", "HEAD"]), ("add_route_posicional", ["GET", "HEAD"]),
+                                        ("route_posicional", ["POST", "PUT"])])
+def test_b_metodos_distintos_del_documento_es_rojo(arbol: Path, forma: str, dice: list[str]) -> None:
+    """r2 (b) H2 sin regenerar: el camino esta descrito pero con otros metodos (de menos o de mas): ROJO con los dos."""
+    (camino,) = planta(arbol, forma)
+    p = arbol / "ARQUITECTURA/derivada.json"
+    d = json.loads(p.read_text())
+    d["rutas"].append({"camino": camino, "metodos": dice})
+    p.write_text(json.dumps(d))
+    rc, out = k88(arbol)
+    assert rc == 1, out
+    assert out.splitlines()[0] == (f"1 rutas se sirven con otros metodos de los que dice ARQUITECTURA/: {camino} "
+                                   f"codigo=POST doc={','.join(dice)}"), out
 
 
 # ----------------------------------------------------------------------------------------------- (c) NO MEDIDO
@@ -202,6 +280,17 @@ def test_b_todas_las_formas_regeneradas_son_verdes(arbol: Path) -> None:
     ('router = APIRouter()\nC = "/api/zzz-i/vivo"\nrouter.add_api_route(C, f)\n', "app.include_router(x_k88.router)", 10,
      "un camino que no es un literal"),
     ('router = APIRouter()\n', "app.include_router(x_k88.otro)", None, "no se resuelve que router monta"),
+    # r2: routes= en el constructor (H1) y posicionales de mas que no son un methods literal (H2)
+    ('from fastapi.routing import APIRoute  # noqa: E402\nrouter = APIRouter(routes=[APIRoute("/api/zzz-l/vivo", f)])\n',
+     "app.include_router(x_k88.router)", 9, "APIRouter(routes=...) monta rutas que no se leen"),
+    ('M = ["POST"]\nrouter = APIRouter()\n\n\n@router.route("/api/zzz-i/vivo", M)\ndef g(request):\n    return None\n',
+     "app.include_router(x_k88.router)", 12, "methods posicional que no es una lista literal"),
+    ('router = APIRouter()\nrouter.add_route("/api/zzz-i/vivo", f, "POST")\n', "app.include_router(x_k88.router)", 9,
+     "methods posicional que no es una lista literal"),
+    ('router = APIRouter()\n\n\n@router.route("/api/zzz-i/vivo", ["POST"], "n")\ndef g(request):\n    return None\n',
+     "app.include_router(x_k88.router)", 11, "router.route(...) lleva un argumento posicional que no se sabe leer"),
+    ('router = APIRouter()\n\n\n@router.api_route("/api/zzz-i/vivo", ["POST"])\ndef g():\n    return {}\n',
+     "app.include_router(x_k88.router)", 11, "router.api_route(...) lleva un argumento posicional que no se sabe leer"),
 ])
 def test_c_lo_que_no_se_sabe_leer_es_no_medido(arbol: Path, cuerpo: str, monta: str, linea: int | None,
                                                motivo: str) -> None:
@@ -215,6 +304,18 @@ def test_c_lo_que_no_se_sabe_leer_es_no_medido(arbol: Path, cuerpo: str, monta: 
     assert out.splitlines()[0].startswith(f"NO MEDIDO: {sitio}: {motivo}"), out
     r = generador(arbol, "--json")  # el generador tampoco describe un mapa sin esa ruta
     assert r.returncode == 2 and f"NO MEDIDO: {sitio}" in r.stderr, r.stdout[-500:] + r.stderr
+
+
+def test_c_routes_en_fastapi_es_no_medido(arbol: Path) -> None:
+    """r2 (a): FastAPI(routes=...) en app/api.py tambien sirve rutas que no se leen."""
+    api = arbol / "app/api.py"
+    texto = api.read_text()
+    assert texto.count("\napp = FastAPI(\n") == 1
+    api.write_text(texto.replace("\napp = FastAPI(\n", "\napp = FastAPI(\n    routes=RUTAS_ZZZ,\n"))
+    linea = texto[: texto.index("\napp = FastAPI(\n")].count("\n") + 2
+    rc, out = k88(arbol)
+    assert rc == 2, out
+    assert out.splitlines()[0].startswith(f"NO MEDIDO: app/api.py:{linea}: FastAPI(routes=...) monta rutas que no se leen"), out
 
 
 # ---------------------------------------------------------------------------------------------- (d) sin montar
