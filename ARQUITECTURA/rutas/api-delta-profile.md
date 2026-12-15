@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `delta_profile_endpoint` · `app/api.py:2148` (cuerpo hasta la 2173) · decorador en la linea 2147.
+Handler `delta_profile_endpoint` · `app/api.py:1110` (cuerpo hasta la 1135) · decorador en la linea 1109.
 
 ## Parametros de entrada
 
@@ -52,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declara_ventana` — `app/api.py:1938`
-- `app.api.validate_symbol` — `app/api.py:261`
-- `app.api.ventana_pedida` — `app/api.py:1905`
+- `app.api.declara_ventana` — `app/api.py:900`
+- `app.api.ventana_pedida` — `app/api.py:867`
 - `app.delta_profile.delta_profile` — `app/delta_profile.py:222`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
@@ -86,13 +86,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1922` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1925` | una funcion de su cierre |
-| 422 | — | `app/api.py:1930` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1932` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1934` | una funcion de su cierre |
-| 422 | — | `app/api.py:2165` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | — | `app/api.py:1127` | el propio handler |
+| 422 | hace falta «desde» | `app/api.py:884` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/api.py:887` | una funcion de su cierre |
+| 422 | — | `app/api.py:892` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:894` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/api.py:896` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -138,7 +138,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |

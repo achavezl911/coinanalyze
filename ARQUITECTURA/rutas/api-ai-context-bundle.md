@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_context_bundle` · `app/api.py:3767` (cuerpo hasta la 3784) · decorador en la linea 3766.
+Handler `ai_context_bundle` · `app/api.py:2707` (cuerpo hasta la 2724) · decorador en la linea 2706.
 
 ## Parametros de entrada
 
@@ -154,7 +154,7 @@ Llamadas directas del handler:
 
 - `app.ai_context.build_ai_context` — `app/ai_context.py:1075`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:220`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Alcanzables de forma indirecta (174)</summary>
 
@@ -353,8 +353,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:3780` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | — | `app/api.py:2720` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -365,7 +365,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:65` | — |
-| **tests** | `tests/test_bot_estructura.py:51` | `tests/genera_dorado_estructura.py:7`, `tests/test_bot_estructura.py:4` |
+| **tests** | `tests/test_bot_estructura.py:51` | `tests/genera_dorado_estructura.py:7`, `tests/test_bot_estructura.py:4`, `tests/test_contrato_rutas.py:30`, `tests/test_contrato_rutas.py:31` |
 
 **No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -402,7 +402,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.get_settings` | 3 | **0** | 53 ↑ | **3** | [impacto](../impacto/app-config.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 49 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |

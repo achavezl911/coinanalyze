@@ -4,9 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-import app.api as api
 import app.data_gaps as data_gaps
-from app.api import mask_gapped_series_rows
 from app.data_gaps import (
     DataGap,
     RecoveryObservation,
@@ -19,6 +17,9 @@ from app.data_gaps import (
     validate_recovery,
 )
 from app.metrics import session_bounds
+from app.rutas import comun as rutas_comun
+from app.rutas import series as rutas_series
+from app.rutas.comun import mask_gapped_series_rows
 
 
 def test_missing_cadence_windows_use_the_supplied_feed_cadence() -> None:
@@ -104,7 +105,7 @@ async def test_chart_gap_nulls_the_bucket_and_all_later_cumulative_values(
     async def blocked(_conn, _requirements):
         return {"value:1", "cumulative:1", "cumulative:2"}
 
-    monkeypatch.setattr(api, "blocking_requirement_keys", blocked)
+    monkeypatch.setattr(rutas_comun, "blocking_requirement_keys", blocked)
     await mask_gapped_series_rows(
         object(),  # type: ignore[arg-type]
         rows,
@@ -144,7 +145,7 @@ async def test_la_ventana_de_una_sesion_diaria_es_la_de_nueva_york(monkeypatch) 
         pedidas.extend((r.start, r.end) for r in requirements)
         return set()
 
-    monkeypatch.setattr(api, "blocking_requirement_keys", blocked)
+    monkeypatch.setattr(rutas_comun, "blocking_requirement_keys", blocked)
     await mask_gapped_series_rows(
         object(),  # type: ignore[arg-type]
         filas,
@@ -178,7 +179,7 @@ async def test_el_cambio_de_horario_no_dura_24_h_y_la_ventana_lo_respeta(monkeyp
         pedidas.extend((r.start, r.end) for r in requirements)
         return set()
 
-    monkeypatch.setattr(api, "blocking_requirement_keys", blocked)
+    monkeypatch.setattr(rutas_comun, "blocking_requirement_keys", blocked)
     await mask_gapped_series_rows(
         object(),  # type: ignore[arg-type]
         filas,
@@ -207,7 +208,7 @@ async def test_una_fila_sin_sesion_resoluble_no_se_enmascara(monkeypatch) -> Non
     async def blocked(_conn, requirements):
         raise AssertionError("no se puede pedir nada sin ventana resoluble")
 
-    monkeypatch.setattr(api, "blocking_requirement_keys", blocked)
+    monkeypatch.setattr(rutas_comun, "blocking_requirement_keys", blocked)
     await mask_gapped_series_rows(
         object(),  # type: ignore[arg-type]
         filas,
@@ -299,8 +300,8 @@ async def test_el_bucket_ausente_sale_en_la_cobertura_aunque_no_deje_fila(monkey
             }
         ]
 
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
-    sobre = await api.declared_series_response(
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
+    sobre = await rutas_series.declared_series_response(
         object(),  # type: ignore[arg-type]
         filas,
         interval="1hour",
@@ -336,8 +337,8 @@ async def test_faltar_sin_detector_no_es_lo_mismo_que_no_faltar(monkeypatch) -> 
     async def declarados(_conn, **_kwargs):
         return []
 
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
-    sobre = await api.declared_series_response(
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
+    sobre = await rutas_series.declared_series_response(
         object(),  # type: ignore[arg-type]
         filas,
         interval="15min",
@@ -363,8 +364,8 @@ async def test_una_serie_completa_y_sin_huecos_se_declara_limpia(monkeypatch) ->
     async def declarados(_conn, **_kwargs):
         return []
 
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
-    sobre = await api.declared_series_response(
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
+    sobre = await rutas_series.declared_series_response(
         object(),  # type: ignore[arg-type]
         filas,
         interval="15min",
@@ -383,8 +384,8 @@ async def test_una_serie_vacia_dice_no_data_y_no_inventa_ventana(monkeypatch) ->
     async def declarados(_conn, **_kwargs):
         raise AssertionError("sin filas no hay ventana que consultar")
 
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
-    sobre = await api.declared_series_response(
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
+    sobre = await rutas_series.declared_series_response(
         object(),  # type: ignore[arg-type]
         [],
         interval="5min",

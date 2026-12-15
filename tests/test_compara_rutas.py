@@ -44,7 +44,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tools"))
 import compara_rutas as cr  # noqa: E402
 from conftest import _borra, _con_base, _copia  # noqa: E402
-from test_contrato_rutas import MUEVE_OHLCV, _arbol_plantado  # noqa: E402
+from test_contrato_rutas import MUEVE_UNA, _arbol_plantado  # noqa: E402
 
 # dos horas de velas (ayer, 12-14 h UTC); la ultima, tambien de celdas
 INICIO = datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0) - timedelta(days=1)
@@ -54,6 +54,8 @@ QUINCE = {"/api/signals/execution", "/api/signals/ledger", "/api/signals/outcome
           "/api/signals/visibility", "/api/scalp/signals", "/api/verdicts", "/api/daily", "/api/macro-context",
           "/api/external-macro", "/api/swing-score", "/api/baselines", "/api/carry/matriz", "/api/entradas",
           "/api/level/breakout"}
+# PR 25: las de sesion (la sesion asia, que la muestra no trae) y las dos del lote 2 que leen tablas de fuera de ella
+DE_PR25 = {"/api/orderflow/sesiones", "/api/orderflow/tpo", "/api/orderflow/vwap", "/api/derivados/vivo", "/api/posicion"}
 SOLO_QUINCE = "^(" + "|".join(re.escape(c) for c in sorted(QUINCE)) + r")(\?|$)"
 # Las rutas que el dato plantado alimenta: tienen que salir CON dato; las demas leen tablas que aqui no se plantan.
 CUBIERTAS = {"/api/ohlcv", "/api/orderflow/footprint", "/api/orderflow/perfil", "/api/orderflow/tpo",
@@ -71,15 +73,15 @@ VENTANA_CELDAS = """ WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 
 MUTANTES = {
     "campo": ("orderflow_lectura.py", '"total": texto(compra + venta), "operaciones": ops}',
               '"total": texto(compra + venta), "ops": ops}'),
-    "orden": ("round(sample_count::numeric * 100 / expected_count, 1) AS coverage_pct\n"
+    "orden": ("rutas/series.py", "round(sample_count::numeric * 100 / expected_count, 1) AS coverage_pct\n"
               "            FROM grouped ORDER BY bucket\n",
               "round(sample_count::numeric * 100 / expected_count, 1) AS coverage_pct\n"
               "            FROM grouped ORDER BY bucket DESC\n"),
     "compra_venta": ("orderflow_lectura.py", '    c, v = ("cb", "vb") if u == "base" else ("cu", "vu")\n    velas = []',
                      '    c, v = ("vb", "cb") if u == "base" else ("vu", "cu")\n    velas = []'),
-    "quita_vela": ("        result = records(rows)\n        # Un bucket con hueco declarado",
+    "quita_vela": ("rutas/series.py", "        result = records(rows)\n        # Un bucket con hueco declarado",
                    "        result = records(rows)[1:]\n        # Un bucket con hueco declarado"),
-    "valor": ("SUM(volume * close) AS volume_usd,", "SUM(volume * open) AS volume_usd,"),
+    "valor": ("rutas/series.py", "SUM(volume * close) AS volume_usd,", "SUM(volume * open) AS volume_usd,"),
     "borde_ventana": ("orderflow_lectura.py", VENTANA_CELDAS, VENTANA_CELDAS.replace("ts >= $3", "ts > $3")),
     "agregado": ("orderflow_lectura.py", CELDAS + VENTANA_CELDAS,
                  (CELDAS + VENTANA_CELDAS).replace("sum(compras)::bigint", "count(*)::bigint")),
@@ -271,9 +273,9 @@ def _tablas(salida: str) -> dict[str, dict[str, int]]:
 
 
 def _todas_con_filas(salida: str) -> dict[str, dict[str, int]]:
-    """R3 (a): las 15 con su mapa y cada tabla suya (salvo las de hueco) con filas > 0."""
+    """R3 (a): las 15 (y las 5 de PR 25) con su mapa y cada tabla suya (salvo las de hueco) con filas > 0."""
     tablas = _tablas(salida)
-    assert set(tablas) == QUINCE, sorted(set(tablas) ^ QUINCE)
+    assert set(tablas) == QUINCE | DE_PR25, sorted(set(tablas) ^ (QUINCE | DE_PR25))
     for ruta, filas in tablas.items():
         assert set(filas) == {t for t, rutas in cr.dato_sintetico.MAPA.items() if ruta in rutas}, (ruta, filas)
         assert all(n > 0 for t, n in filas.items() if t not in cr.dato_sintetico.HUECO), (ruta, filas)
@@ -329,10 +331,11 @@ def test_siete_mutantes_de_dato_dan_rc_1(dsn, tmp_path, capsys):
         assert re.search(rf"^ARBOL {re.escape(str(arbol))}: [12] URL con diferencias$", salida, re.M), (clase, salida)
 
 
-def test_mover_ohlcv_a_un_apirouter_no_cambia_lo_que_responde(dsn, tmp_path, capsys):
-    """(a) lo que haran PR 25-27, con dato: la ruta movida se sigue pidiendo y responde lo mismo."""
-    movido = _arbol_plantado(tmp_path, *MUEVE_OHLCV)
-    assert cr.main([str(RAIZ), str(movido), "--dsn", dsn, "--solo", r"^/api/ohlcv\?"]) == 0, capsys.readouterr().out
+def test_mover_una_ruta_a_un_apirouter_no_cambia_lo_que_responde(dsn, tmp_path, capsys):
+    """(a) lo que haran PR 25-27, con dato: la ruta movida se sigue pidiendo y responde lo mismo (PR 25 ya movio
+    /api/ohlcv: se planta /api/ai/context, que el dato plantado cubre)."""
+    movido = _arbol_plantado(tmp_path, *MUEVE_UNA)
+    assert cr.main([str(RAIZ), str(movido), "--dsn", dsn, "--solo", r"^/api/ai/context\?"]) == 0, capsys.readouterr().out
     assert "1 URL pedidas, 1 comparadas, 1 con dato, 0 sin dato" in _resumen(capsys.readouterr().out)
 
 

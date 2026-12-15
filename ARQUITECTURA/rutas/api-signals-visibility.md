@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_visibility` · `app/api.py:3176` (cuerpo hasta la 3255) · decorador en la linea 3175.
+Handler `signals_visibility` · `app/api.py:2116` (cuerpo hasta la 2195) · decorador en la linea 2115.
 
 ## Parametros de entrada
 
@@ -23,16 +23,16 @@ Handler `signals_visibility` · `app/api.py:3176` (cuerpo hasta la 3255) · deco
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3249 |
-| `certificates` | literal en app/api.py:3254 |
-| `count` | literal en app/api.py:3252 |
-| `limit` | literal en app/api.py:3251 |
-| `since` | literal en app/api.py:3246 |
-| `status` | literal en app/api.py:3250 |
-| `symbol` | literal en app/api.py:3245 |
-| `truncated` | literal en app/api.py:3253 |
-| `until` | literal en app/api.py:3247 |
-| `ventana_maxima_h` | literal en app/api.py:3248 |
+| `as_of` | literal en app/api.py:2189 |
+| `certificates` | literal en app/api.py:2194 |
+| `count` | literal en app/api.py:2192 |
+| `limit` | literal en app/api.py:2191 |
+| `since` | literal en app/api.py:2186 |
+| `status` | literal en app/api.py:2190 |
+| `symbol` | literal en app/api.py:2185 |
+| `truncated` | literal en app/api.py:2193 |
+| `until` | literal en app/api.py:2187 |
+| `ventana_maxima_h` | literal en app/api.py:2188 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -59,10 +59,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
+- `app.rutas.comun.records` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (10)</summary>
 
@@ -85,13 +85,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | status tiene que ser evaluated o not_evaluable | `app/api.py:3201` | el propio handler |
-| 422 | — | `app/api.py:3209` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:3211` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:3213` | el propio handler |
-| 422 | — | `app/api.py:3215` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | status tiene que ser evaluated o not_evaluable | `app/api.py:2141` | el propio handler |
+| 422 | — | `app/api.py:2149` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/api.py:2151` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/api.py:2153` | el propio handler |
+| 422 | — | `app/api.py:2155` | el propio handler |
+| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -102,9 +102,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K25-visibilidad-de-lo-final.sh:110`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:164` | — |
-| **herramientas** | `tools/dato_sintetico.py:45`, `tools/dato_sintetico.py:55`, `tools/dato_sintetico.py:58` | — |
+| **herramientas** | `tools/dato_sintetico.py:45`, `tools/dato_sintetico.py:58`, `tools/dato_sintetico.py:61` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:422` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:111`, `tests/test_compara_rutas.py:151`, `tests/test_compara_rutas.py:157` _(+1)_ | `tests/test_signals_visibility.py:1` |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:113`, `tests/test_compara_rutas.py:153`, `tests/test_compara_rutas.py:159` _(+1)_ | `tests/test_signals_visibility.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -140,10 +140,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.signals_visibility` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

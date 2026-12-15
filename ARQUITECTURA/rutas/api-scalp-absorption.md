@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_absorption` · `app/api.py:2005` (cuerpo hasta la 2010) · decorador en la linea 2004.
+Handler `scalp_absorption` · `app/api.py:967` (cuerpo hasta la 972) · decorador en la linea 966.
 
 ## Parametros de entrada
 
@@ -45,7 +45,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5699`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
@@ -71,7 +71,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -83,7 +83,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:225` | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:327` | — |
-| **tests** | — | `tests/test_metrics_endpoint.py:231` |
+| **tests** | — | `tests/test_metrics_endpoint.py:232` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -122,7 +122,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 24 | **0** | 12 ↑ | **24** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `snapshot` · `app/api.py:864` (cuerpo hasta la 880) · decorador en la linea 863.
+Handler `snapshot` · `app/api.py:421` (cuerpo hasta la 437) · decorador en la linea 420.
 
 ## Parametros de entrada
 
@@ -80,9 +80,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.latest_snapshot` — `app/api.py:716`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api.latest_snapshot` — `app/api.py:273`
+- `app.rutas.comun.records` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
@@ -99,8 +99,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 404 | No data | `app/api.py:870` | el propio handler |
+| 404 | No data | `app/api.py:427` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -110,7 +110,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K31-cubos.py:109` |
+| **checks** | — | `harness/checks/K31-cubos.py:112` |
 | **tests** | — | `tests/test_pr24_daily_historical_integrity.py:89` |
 
 **Nadie la llama.** Sus 2 rastros son todos MENCION -comentario,
@@ -149,8 +149,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
 | `app.api.snapshot` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 

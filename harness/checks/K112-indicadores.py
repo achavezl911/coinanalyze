@@ -87,7 +87,7 @@ INDICADORES = ["delta", "cvd", "oi", "oib", "funding", "ls", "liq", "grandes", "
 # OF-6a (campana 148): lo que el hash de /flujo tambien acepta (flujo-calculo.js), para leerlo TODO
 CAPAS, CELDAS, FILAS_RESUMEN = ["perfil", "vwap", "dinamico"], ["bidask", "delta", "volumen", "trades", "des"], \
     ["vol", "compra", "venta", "delta", "deltap", "cvd", "ops"]
-# remate 3 (148): la frase de la ruta del footprint con la consulta cancelada (app/api.py)
+# remate 3 (148): la frase de la ruta del footprint con la consulta cancelada (app/rutas/orderflow.py)
 FOOTPRINT_TIEMPO_AGOTADO = "la consulta paso de 20 s: pide menos velas o un marco menor"
 DEFECTO = ["delta", "cvd", "grandes", "cinta"]
 PANELES = ["delta", "cvd", "oi", "oib", "funding", "ls", "liq"]
@@ -1070,7 +1070,7 @@ def servido_tiempo_agotado(rojos: list, nomed: list, info: list) -> None:
         "from decimal import Decimal\n"
         "import asyncpg\n"
         "from fastapi import HTTPException\n"
-        "import app.api as api, app.orderflow_lectura as lec\n"
+        "import app.api as api, app.orderflow_lectura as lec, app.rutas.orderflow as rutas_of\n"
         f"assert api.__file__.startswith({raiz_app!r}), api.__file__\n"
         # como una conexion recien sacada del pool: fuera de transaccion, abre las suyas, el SET pasa y la consulta se cancela
         "class T:\n"
@@ -1093,14 +1093,14 @@ def servido_tiempo_agotado(rojos: list, nomed: list, info: list) -> None:
         "class P:\n"
         "    def acquire(self): return A()\n"
         "class Q:\n"
-        "    def __init__(self, **q): self.query_params = q\n"
+        "    def __init__(self, **q): self.query_params = q; self.app = api.app\n"
         "async def pasos(_c): return {'BTC': Decimal('0.1')}\n"
         "lec.pasos = pasos\n"
         "api.app.state.pool = P()\n"
         "q = dict(symbol='BTC', marco='1d', desde='2026-10-20T00:00:00Z', hasta='2026-11-03T00:00:00Z', paso='auto')\n"
         "async def main():\n"
         "    try:\n"
-        "        await api.orderflow_footprint(Q(**q), **q)\n"
+        "        await rutas_of.orderflow_footprint(Q(**q), **q)\n"
         "        print('ESTADO 200')\n"
         "    except HTTPException as exc:\n"
         "        print('ESTADO', exc.status_code, exc.detail)\n"

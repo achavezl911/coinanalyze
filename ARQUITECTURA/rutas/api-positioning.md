@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `positioning` · `app/api.py:1577` (cuerpo hasta la 1581) · decorador en la linea 1576.
+Handler `positioning` · `app/api.py:539` (cuerpo hasta la 543) · decorador en la linea 538.
 
 ## Parametros de entrada
 
@@ -61,7 +61,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5998`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -82,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -133,7 +133,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.positioning_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.api.positioning` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/api.py:3326` (cuerpo hasta la 3330) · decorador en la linea 3325.
+Handler `data_confidence` · `app/api.py:2266` (cuerpo hasta la 2270) · decorador en la linea 2265.
 
 ## Parametros de entrada
 
@@ -18,7 +18,7 @@ Handler `data_confidence` · `app/api.py:3326` (cuerpo hasta la 3330) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/api.py:3330 |
+| `rows` | literal en app/api.py:2270 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:595 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:572 |
 | `rows.quality_score` | asignado en app/ai_context.py:607 |
@@ -62,7 +62,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
@@ -87,7 +87,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -137,7 +137,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flow_spot_vs_perp` · `app/api.py:1963` (cuerpo hasta la 1985) · decorador en la linea 1962.
+Handler `flow_spot_vs_perp` · `app/api.py:925` (cuerpo hasta la 947) · decorador en la linea 924.
 
 ## Parametros de entrada
 
@@ -56,9 +56,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declara_ventana` — `app/api.py:1938`
-- `app.api.validate_symbol` — `app/api.py:261`
-- `app.api.ventana_pedida` — `app/api.py:1905`
+- `app.api.declara_ventana` — `app/api.py:900`
+- `app.api.ventana_pedida` — `app/api.py:867`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:6077`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
@@ -82,13 +82,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1922` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1925` | una funcion de su cierre |
-| 422 | — | `app/api.py:1930` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1932` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1934` | una funcion de su cierre |
-| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/api.py:1977` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/api.py:884` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/api.py:887` | una funcion de su cierre |
+| 422 | — | `app/api.py:892` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:894` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/api.py:896` | una funcion de su cierre |
+| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/api.py:939` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -134,7 +134,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.api.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-api.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `panel` · `app/api.py:4491` (cuerpo hasta la 4493) · decorador en la linea 4490.
+Handler `panel` · `app/api.py:3108` (cuerpo hasta la 3110) · decorador en la linea 3107.
 
 ## Parametros de entrada
 
@@ -51,10 +51,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K102-sobre-plantado.py:262`, `harness/checks/K43-control.bash:179`, `harness/checks/K44-control.bash:918`, `harness/checks/K44-control.bash:919` _(+9)_ | `harness/checks/K102-sobre-plantado.py:258`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:48`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:50`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:248` _(+1)_ |
-| **herramientas** | `tools/compara_rutas.py:113` | — |
+| **herramientas** | `tools/compara_rutas.py:115` | — |
 | **panel-html** | — | `static/index.html:89` |
 | **readme** | — | `README.md:63` |
-| **tests** | `tests/js/harness.js:169`, `tests/test_contrato_rutas.py:61`, `tests/test_espacio_cabeceras.py:62`, `tests/test_la_puerta.py:43` _(+3)_ | `tests/js/harness.js:168`, `tests/test_la_puerta.py:3`, `tests/test_la_puerta.py:124` |
+| **tests** | `tests/js/harness.js:169`, `tests/test_contrato_rutas.py:63`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:47` _(+3)_ | `tests/js/harness.js:168`, `tests/test_la_puerta.py:3`, `tests/test_la_puerta.py:128` |
 
 **No la llama el panel**, pero si 21 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

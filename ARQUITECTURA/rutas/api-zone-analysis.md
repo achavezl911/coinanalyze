@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/api.py:2200` (cuerpo hasta la 2222) · decorador en la linea 2199.
+Handler `zone_analysis_endpoint` · `app/api.py:1162` (cuerpo hasta la 1184) · decorador en la linea 1161.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `zone_analysis_endpoint` · `app/api.py:2200` (cuerpo hasta la 2222) · 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:2195 |
+| `as_of` | asignado en app/api.py:1157 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -51,16 +51,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declara_ventana` — `app/api.py:1938`
-- `app.api.sella_respuesta` — `app/api.py:2183`
-- `app.api.validate_symbol` — `app/api.py:261`
-- `app.api.ventana_pedida` — `app/api.py:1905`
+- `app.api.declara_ventana` — `app/api.py:900`
+- `app.api.sella_respuesta` — `app/api.py:1145`
+- `app.api.ventana_pedida` — `app/api.py:867`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1438`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2651`
 - `app.interpretation.number` — `app/interpretation.py:10`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
@@ -87,14 +87,14 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1922` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1925` | una funcion de su cierre |
-| 422 | — | `app/api.py:1930` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1932` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1934` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:2215` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/api.py:2217` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | low must be below high | `app/api.py:1177` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/api.py:1179` | el propio handler |
+| 422 | hace falta «desde» | `app/api.py:884` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/api.py:887` | una funcion de su cierre |
+| 422 | — | `app/api.py:892` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:894` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/api.py:896` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -140,9 +140,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.api.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-api.md) |
 | `app.api.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |

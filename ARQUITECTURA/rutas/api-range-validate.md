@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `range_validate_endpoint` · `app/api.py:2226` (cuerpo hasta la 2256) · decorador en la linea 2225.
+Handler `range_validate_endpoint` · `app/api.py:1188` (cuerpo hasta la 1218) · decorador en la linea 1187.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `range_validate_endpoint` · `app/api.py:2226` (cuerpo hasta la 2256) ·
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:2195 |
+| `as_of` | asignado en app/api.py:1157 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -49,14 +49,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:2183`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api.sella_respuesta` — `app/api.py:1145`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.range_validate` — `app/scalp_logic.py:1586`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2651`
 - `app.interpretation.number` — `app/interpretation.py:10`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
 - `app.zones._atr_abs` — `app/zones.py:545`
 - `app.zones._edge_episodes` — `app/zones.py:525`
 - `app.zones._ols_slope` — `app/zones.py:497`
@@ -79,13 +79,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:2241` | el propio handler |
-| 422 | range spans more than 3x; narrow it | `app/api.py:2243` | el propio handler |
-| 422 | start_date and end_date must come together | `app/api.py:2245` | el propio handler |
-| 422 | start_date must be before end_date | `app/api.py:2248` | el propio handler |
-| 422 | span exceeds the 730 days of history | `app/api.py:2250` | el propio handler |
-| 422 | days + end_days_ago exceeds daily history | `app/api.py:2252` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | low must be below high | `app/api.py:1203` | el propio handler |
+| 422 | range spans more than 3x; narrow it | `app/api.py:1205` | el propio handler |
+| 422 | start_date and end_date must come together | `app/api.py:1207` | el propio handler |
+| 422 | start_date must be before end_date | `app/api.py:1210` | el propio handler |
+| 422 | span exceeds the 730 days of history | `app/api.py:1212` | el propio handler |
+| 422 | days + end_days_ago exceeds daily history | `app/api.py:1214` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -131,8 +131,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |

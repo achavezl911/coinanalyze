@@ -44,6 +44,9 @@ SOBRES = {'declared_series_response'}
 
 REPO = pathlib.Path(__import__('os').environ.get('REPO', '/srv/coinanalyze/repo'))
 API = REPO / 'app/api.py'
+# LA API ES app/api.py MAS app/rutas/*.py (fase 2, PR 25-27): las rutas movidas viven alli y api.py las monta con
+# include_router. Un arbol sin app/rutas/ se lee igual: solo api.py.
+FUENTES = [API, *sorted((REPO / 'app' / 'rutas').glob('*.py'))]
 
 
 def llamada(n):
@@ -117,10 +120,10 @@ def devueltas(fn, dominio):
 
 def main() -> int:
     sonda = json.load(sys.stdin)
-    arbol = ast.parse(API.read_text(encoding='utf-8'))
+    arboles = [ast.parse(f.read_text(encoding='utf-8')) for f in FUENTES]
 
     handlers, nombres_handler, locales = {}, set(), set()
-    for n in ast.walk(arbol):
+    for n in (n for arbol in arboles for n in ast.walk(arbol)):
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
             ruta = None
             for d in n.decorator_list:
@@ -136,8 +139,10 @@ def main() -> int:
                 locales.add(n.name)
 
     dominio = set(locales)
-    for n in ast.walk(arbol):
-        if isinstance(n, ast.ImportFrom) and (n.module or '').startswith('app.'):
+    for n in (n for arbol in arboles for n in ast.walk(arbol)):
+        # lo que la api importa de si misma (app.rutas) no es una productora: ya esta en sus locales
+        if (isinstance(n, ast.ImportFrom) and (n.module or '').startswith('app.')
+                and not (n.module + '.').startswith('app.rutas.')):
             for al in n.names:
                 dominio.add(al.asname or al.name)
     dominio -= nombres_handler

@@ -2,6 +2,7 @@
 bot_crudo	app/bot/servicio.py	2
 bot_estado	app/bot/servicio.py	1
 bot_estado	app/bot/vigia.py	1
+bot_estado	tools/dato_sintetico.py	1
 bot_evaluacion	app/bot/servicio.py	3
 bot_evento	app/bot/servicio.py	1
 bot_evento	app/bot/vigia.py	1
@@ -20,6 +21,7 @@ data_gap	app/orderflow.py	2
 data_gap	app/scalp_collector.py	1
 data_gap	scripts/orderflow_repone.py	2
 derivados_vivo	app/derivados.py	1
+derivados_vivo	tools/dato_sintetico.py	1
 entrada_latido	app/entradas/registro.py	1
 entrada_registro	app/entradas/registro.py	1
 entrada_reglamento	app/entradas/registro.py	1
@@ -59,6 +61,7 @@ orderbook_depth	app/scalp_collector.py	1
 orderbook_snapshot	app/scalp_collector.py	2
 orderflow_celda	app/orderflow.py	2
 orderflow_celda	scripts/orderflow_repone.py	2
+orderflow_celda	tools/dato_sintetico.py	1
 orderflow_celda_hora	app/orderflow.py	2
 orderflow_cinta	app/orderflow.py	1
 orderflow_cobertura	app/orderflow.py	4

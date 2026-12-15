@@ -137,7 +137,8 @@ def test_extract_epoch_llega_al_json_como_numero_y_no_como_decimal() -> None:
     porque el nombre decia `float8` y la regla acepta varios tipos: una etiqueta que dice una
     cosa y un criterio que comprueba otra es justo lo que este arnes persigue.)
     """
-    for name in ("app/api.py", "app/ai_context.py", "app/scalp_logic.py"):
+    # app/rutas/: las rutas que salen de app/api.py (fase 2, PR 25-27) siguen bajo la regla
+    for name in ("app/api.py", *(str(p.relative_to(ROOT)) for p in sorted((ROOT / "app" / "rutas").glob("*.py"))), "app/ai_context.py", "app/scalp_logic.py"):
         source = (ROOT / name).read_text(encoding="utf-8")
         for line in source.splitlines():
             assert not _publica_epoch_sin_cast_numerico(line), (

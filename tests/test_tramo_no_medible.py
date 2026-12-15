@@ -4,7 +4,7 @@ Lo que se prueba no es que salga un texto, sino que la declaracion SE CALCULA: e
 con un simbolo cuyo umbral si se alcanza, no declara nada. El control se mueve.
 """
 
-from app.api import declarar_tramo_no_medible
+from app.rutas.series import declarar_tramo_no_medible
 
 
 def declara(sobre, ws):

@@ -260,12 +260,16 @@ def test_spot_combined_writers_require_two_venues():
     assert "SELECT ts,symbol,'combined',2,SUM(buy_vol_usd)" in src
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
 def test_combined_consumers_reject_legacy_rows():
-    root = Path(__file__).resolve().parents[1]
-    for rel in ("app/api.py", "app/scalp_logic.py", "app/daily_agg.py"):
-        src = (root / rel).read_text()
-        assert not re.search(r"exchange='combined'(?! AND venue_count=2)", src)
-        assert "exchange='combined' AND venue_count=2" in src
+    root = ROOT
+    # «la api»: app/api.py y app/rutas/*.py, donde viven las rutas que salen de api.py (fase 2, PR 25-27)
+    la_api = "\n".join(p.read_text() for p in [root / "app/api.py", *sorted((root / "app/rutas").glob("*.py"))])
+    for rel, src in (("la api", la_api), *((r, (root / r).read_text()) for r in ("app/scalp_logic.py", "app/daily_agg.py"))):
+        assert not re.search(r"exchange='combined'(?! AND venue_count=2)", src), rel
+        assert "exchange='combined' AND venue_count=2" in src, rel
     metrics = (root / "app" / "metrics.py").read_text()
     assert not re.search(r"exchange = 'combined'(?! AND venue_count = 2)", metrics)
     assert "exchange = 'combined' AND venue_count = 2" in metrics

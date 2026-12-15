@@ -14,7 +14,7 @@ K52b filtraba symbol='BTCUSDT_PERP.A' sobre una tabla cuyos simbolos son BTC/ETH
 -app/api.py:1020 traduce con WS_SYMBOL_MAP- y devolvia cero filas pase lo que pase, que se
 lee exactamente igual que el fallo que se estaba buscando.
 
-No reimplementan el SELECT: llaman a api.whale_delta con un pool de pega, asi que si el
+No reimplementan el SELECT: llaman a la ruta whale_delta (app/rutas/series.py) con un pool de pega, asi que si el
 SELECT de la ruta no cambia, estas pruebas no pueden ponerse verdes.
 """
 
@@ -25,11 +25,13 @@ import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
 
 import app.api as api
+from app.rutas import series as rutas_series
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -132,7 +134,7 @@ async def _censo(conn, inicio: datetime) -> dict[str, int]:
 async def _servir(conn, monkeypatch) -> dict:
     assert SIMBOLO in api.SETTINGS.SYMBOLS, "el fixture pide un simbolo que la config no sirve"
     monkeypatch.setattr(api.app.state, "pool", _PoolDePega(conn), raising=False)
-    return await api.whale_delta(symbol=SIMBOLO, interval="15min", limit=384)
+    return await rutas_series.whale_delta(SimpleNamespace(app=api.app), symbol=SIMBOLO, interval="15min", limit=384)
 
 
 def _viejos(fila: dict) -> tuple:
@@ -283,7 +285,7 @@ async def test_la_OTRA_ruta_declara_lo_mismo(conn, monkeypatch):
     assert await _censo(conn, BUCKET_A) == {"binance": 15, "bybit": 14, "combined": 14}
 
     monkeypatch.setattr(api.app.state, "pool", _PoolDePega(conn), raising=False)
-    sobre = await api.cvd_spot(symbol=SIMBOLO, interval="15min", limit=384)
+    sobre = await rutas_series.cvd_spot(SimpleNamespace(app=api.app), symbol=SIMBOLO, interval="15min", limit=384)
     filas = sobre["rows"]
     assert filas != [], "la otra ruta no devolvio filas"
     a = next(f for f in filas if f["bucket"] == BUCKET_A)
@@ -301,7 +303,7 @@ async def test_el_esperado_sale_del_INTERVAL_y_no_de_una_constante(conn, monkeyp
     fijo seria correcto en una y falso en la otra. Se pide el MISMO dato con otro ancho."""
     await _bucket(conn, BUCKET_A, hueco_en=MINUTO_DEL_ARRANQUE)
     monkeypatch.setattr(api.app.state, "pool", _PoolDePega(conn), raising=False)
-    sobre = await api.whale_delta(symbol=SIMBOLO, interval="5min", limit=384)
+    sobre = await rutas_series.whale_delta(SimpleNamespace(app=api.app), symbol=SIMBOLO, interval="5min", limit=384)
     for f in sobre["rows"]:
         assert f["minutes_expected"] == 5, f
     # el minuto 05:20 cae en el cubo de 5 min que empieza en 05:20

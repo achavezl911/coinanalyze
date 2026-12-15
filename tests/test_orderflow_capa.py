@@ -24,6 +24,7 @@ from fastapi import HTTPException
 from app import api
 from app import orderflow as of
 from app import orderflow_lectura as lec
+from app.rutas import orderflow as rutas_orderflow
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(ROOT, "sql", "schema.sql"), encoding="utf-8") as _f:
@@ -88,6 +89,7 @@ class _Pool:
 class _Peticion:
     def __init__(self, **query) -> None:
         self.query_params = query
+        self.app = api.app  # la ruta saca el pool de request.app.state
 
 
 async def _ordenes(conn, filas, symbol: str = "BTC") -> None:
@@ -386,7 +388,7 @@ async def test_c_falta_dato_por_tramo(conn) -> None:
 async def test_c_la_ruta_y_sus_422(conn, monkeypatch) -> None:
     monkeypatch.setattr(api.app.state, "pool", _Pool(conn), raising=False)
     desde, hasta = "2026-12-14T00:00:00Z", "2026-12-15T00:00:00Z"
-    ok = await api.orderflow_grandes_capa(_Peticion(symbol="BTC", desde=desde, hasta=hasta, marco="15m"),
+    ok = await rutas_orderflow.orderflow_grandes_capa(_Peticion(symbol="BTC", desde=desde, hasta=hasta, marco="15m"),
                                           symbol="BTC", desde=desde, hasta=hasta, marco="15m")
     json.dumps(ok)
     assert ok["as_of"].endswith("Z") and len(ok["velas"]) == 96 and ok["tope_celdas"] == lec.TOPE_CELDAS
@@ -405,7 +407,7 @@ async def test_c_la_ruta_y_sus_422(conn, monkeypatch) -> None:
     for kw, extra, motivo in malos:
         q = {k: str(v) for k, v in kw.items() if v is not None}
         with pytest.raises(HTTPException) as exc:
-            await api.orderflow_grandes_capa(_Peticion(**q, **extra), **kw)
+            await rutas_orderflow.orderflow_grandes_capa(_Peticion(**q, **extra), **kw)
         assert exc.value.status_code == 422, (kw, extra)
         assert motivo in str(exc.value.detail), exc.value.detail
     # el tope de celdas: dos celdas con un tope de una
@@ -415,8 +417,8 @@ async def test_c_la_ruta_y_sus_422(conn, monkeypatch) -> None:
     monkeypatch.setattr(lec, "TOPE_CELDAS", 1)
     kw = {"symbol": "BTC", "desde": desde, "hasta": hasta, "marco": "1h", "paso": "10"}
     with pytest.raises(HTTPException) as exc:
-        await api.orderflow_grandes_capa(_Peticion(**kw), **kw)
+        await rutas_orderflow.orderflow_grandes_capa(_Peticion(**kw), **kw)
     assert exc.value.status_code == 422 and "mas de 1 celdas" in exc.value.detail
     kw["paso"] = "1000"  # las dos en una celda: cabe
-    r = await api.orderflow_grandes_capa(_Peticion(**kw), **kw)
+    r = await rutas_orderflow.orderflow_grandes_capa(_Peticion(**kw), **kw)
     assert r["celdas"] == 1 and r["velas"][0]["niveles"][0]["compra"]["n"] == 2

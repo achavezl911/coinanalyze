@@ -16,6 +16,7 @@ import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
@@ -24,6 +25,7 @@ import app.api as api
 import scripts.recupera_huecos as recupera
 from app.data_gaps import BLOQUEA_SQL, PARTITION_DETECTION_SOURCE
 from app.ingest import upsert_ohlcv
+from app.rutas import series as rutas_series
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -148,9 +150,11 @@ async def _minutos_tapados(conn) -> int:
 
 async def _sonda(conn, monkeypatch) -> tuple[int, int, list[dict]]:
     """(sin precio, velas) de 1 h en la ventana de la sonda h01, y lo declarado, por la ruta real /api/ohlcv."""
-    monkeypatch.setattr(api, "validate_symbol", lambda s: s)
+    validados: list[str] = []  # la ruta valida el simbolo con el validate_symbol de SU modulo (PR 25)
+    monkeypatch.setattr(rutas_series, "validate_symbol", lambda s: validados.append(s) or s)
     monkeypatch.setattr(api.app.state, "pool", _Pool(conn), raising=False)
-    r = await api.ohlcv(SYM, interval="1hour", limit=120)
+    r = await rutas_series.ohlcv(SimpleNamespace(app=api.app), SYM, interval="1hour", limit=120)
+    assert validados == [SYM]
     dentro = [f for f in r["rows"] if SONDA[0] <= f["bucket"] < SONDA[1]]
     return sum(f["close"] is None for f in dentro), len(dentro), r["data_gaps"]["declared"]
 

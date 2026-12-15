@@ -106,7 +106,9 @@ VENTANA_TABLA = {
 # segundo y venue (422); carry/matriz filtra con current_date, que es la fecha de la MAQUINA y no el reloj plantado (una
 # palabra de SQL, no una funcion que el esquema del reloj pueda tapar): 90 dias, su tope, para que una muestra de unas
 # semanas siga cayendo dentro.
-MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60"}, "/api/carry/matriz": {"dias": "90"}}
+# Las del lote 2 que piden el ACTIVO sin ser de orderflow ni libro (PR 25): con el simbolo del perpetuo dan 422.
+MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60"}, "/api/carry/matriz": {"dias": "90"},
+                "/api/derivados/vivo": {"symbol": ACTIVO}, "/api/flujo/neto": {"symbol": ACTIVO}}
 # Las UNICAS que pueden responder lo mismo con la base vacia: no leen ninguna tabla de dato. Cualquier otra que compare
 # vacio contra vacio es SIN JUICIO (rc 3).
 SIN_DATO = {
@@ -159,6 +161,42 @@ def urls_del_contrato(contrato: dict, ventanas: dict[str, tuple[str, str]] | Non
         q = urllib.parse.urlencode({**{n: muestra[n] for n in obligatorios}, **MUESTRA_RUTA.get(camino, {})})
         urls.append(camino + (f"?{q}" if q else ""))
     return urls, excluidas
+
+
+ORIGEN_VELAS = datetime.fromisoformat("2000-01-01T00:00:00+00:00")  # el de app/orderflow_lectura.py
+UNIDAD_MARCO = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+
+
+def urls_de_mas(entradas: list, ventanas: dict[str, tuple[str, str]] | None = None,
+                reloj: str = RELOJ) -> tuple[list[str], dict[str, tuple[int, str]]]:
+    """Las URL de --urls: (URL, {URL: (estado, motivo)} de las que DECLARAN su error). Una entrada es la URL o
+    {"url", "estado", "motivo", "minutos"}: un 4xx pedido a proposito (un valor invalido) se compara igual y no es SIN
+    JUICIO, pero si A no da ese estado, rc 1. Una de VENTANA_TABLA sin desde/hasta lleva la ventana del dato de su ruta
+    (la de las URL del contrato) ensanchada a los bordes de su marco (el de 4 h o 1 d no cabe en una hora); con
+    `sesion`, desde el inicio de su dia UTC (asia acaba a las 08:00 y la hora del dato es posterior); con `minutos`,
+    solo los ultimos de esa hora (un marco de 5 s con todos los venues pasa del tope de fotos de una hora)."""
+    hora = datetime.fromisoformat(reloj).replace(minute=0, second=0, microsecond=0)
+    urls, declarados = [], {}
+    for entrada in entradas:
+        url = entrada if isinstance(entrada, str) else entrada["url"]
+        camino, _, consulta = url.partition("?")
+        q = dict(urllib.parse.parse_qsl(consulta))
+        if camino in VENTANA_TABLA and not {"desde", "hasta"} & set(q):
+            a, b = ((datetime.fromisoformat(x.replace("Z", "+00:00")) for x in (ventanas or {})[camino])
+                    if camino in (ventanas or {}) else (hora - timedelta(hours=1), hora))
+            m = re.fullmatch(r"(\d+)([smhd])", q.get("marco", "1m"))
+            paso = timedelta(seconds=int(m[1]) * UNIDAD_MARCO[m[2]]) if m else timedelta(minutes=1)
+            if "sesion" in q:
+                a -= (a - ORIGEN_VELAS) % timedelta(days=1)
+            if not isinstance(entrada, str) and "minutos" in entrada:
+                a = b - timedelta(minutes=int(entrada["minutos"]))
+            a -= (a - ORIGEN_VELAS) % paso
+            b += -(b - ORIGEN_VELAS) % paso
+            url = camino + "?" + urllib.parse.urlencode({**q, "desde": _iso(a), "hasta": _iso(b)})
+        urls.append(url)
+        if not isinstance(entrada, str) and "estado" in entrada:
+            declarados[url] = (int(entrada["estado"]), entrada.get("motivo", ""))
+    return urls, declarados
 
 
 def normaliza(v: Any) -> Any:
@@ -527,8 +565,10 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.monotonic()
     reloj, ventanas, lineas_ventana = ventanas_del_dato(a.dsn, a.reloj)
     urls, excluidas = urls_del_contrato(json.loads(CONTRATO.read_text(encoding="utf-8")), ventanas, reloj)
+    declarados: dict[str, tuple[int, str]] = {}
     if a.urls:
-        urls += [u for u in json.loads(a.urls.read_text(encoding="utf-8")) if u not in urls]
+        de_mas, declarados = urls_de_mas(json.loads(a.urls.read_text(encoding="utf-8")), ventanas, reloj)
+        urls += [u for u in de_mas if u not in urls]
     if a.solo:
         urls = [u for u in urls if re.search(a.solo, u)]
     arbol_a, arboles_b = a.arboles[0], a.arboles[1:]
@@ -542,8 +582,10 @@ def main(argv: list[str] | None = None) -> int:
         rv = corre(arbol_a, dsn_vacia, reloj, urls)
     campos, no_estables = mascara(diferencias(ra, ra2))
     con_vacia = enmascara(diferencias(ra, rv), campos)
+    declarados = {u: e for u, e in declarados.items() if u in urls}
+    estado_otro = {u: ra[u]["estado"] for u, (e, _) in declarados.items() if ra[u]["estado"] != e}
     sin_dato = {u: ("igual que con la base vacia" if u not in con_vacia else f"estado {ra[u]['estado']}")
-                for u in urls if u not in con_vacia or ra[u]["estado"] >= 400}
+                for u in urls if (u not in con_vacia or ra[u]["estado"] >= 400) and u not in declarados}
     vacias = {u: [t for t, n in tablas.get(u.split("?", 1)[0], []) if n == 0 and t not in dato_sintetico.HUECO]
               for u in urls}
     vacias = {u: ts for u, ts in vacias.items() if ts}
@@ -557,6 +599,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"SINTETICO {linea}")
     for clave, motivo in sorted(excluidas.items()):
         print(f"EXCLUIDA {clave}: {motivo}")
+    for url, (estado, motivo) in declarados.items():
+        print(f"ERROR DECLARADO {url}: estado {estado} ({motivo}); A dio {ra[url]['estado']}"
+              + ("" if url not in estado_otro else ": NO ES EL DECLARADO (rc 1)"))
     for url, como in sin_dato.items():
         motivo = sin_dato_declarada(url)
         print(f"SIN DATO {url}: {como}; " + (f"declarada: {motivo}" if motivo else "SIN JUICIO: lee la base"))
@@ -575,16 +620,17 @@ def main(argv: list[str] | None = None) -> int:
         _imprime(f"DIFERENCIA [{b}]" if len(arboles_b) > 1 else "DIFERENCIA", difs)
         print(f"ARBOL {b}: {len(difs)} URL con diferencias")
     estados = Counter(v["estado"] for v in ra.values())
-    rc = 1 if n_difs or no_estables else 3 if sin_juicio else 0
-    print({1: f"RC 1: {n_difs} URL con diferencias, {len(no_estables)} no estables",
+    rc = 1 if n_difs or no_estables or estado_otro else 3 if sin_juicio else 0
+    print({1: f"RC 1: {n_difs} URL con diferencias, {len(no_estables)} no estables"
+              + (f", {len(estado_otro)} con un estado que no es el declarado" if estado_otro else ""),
            3: f"RC 3: sin juicio en {len(sin_juicio)} rutas: {lista}",
            0: "RC 0: todas comparadas con dato (salvo SIN_DATO) y sin diferencias"}[rc]
           + (f"; y sin juicio en {len(sin_juicio)} rutas: {lista}" if rc == 1 and sin_juicio else ""))
-    print(f"{len(urls)} URL pedidas, {len(urls)} comparadas, {len(urls) - len(sin_dato)} con dato,"
+    print(f"{len(urls)} URL pedidas, {len(urls)} comparadas, {len(urls) - len(sin_dato) - len(declarados)} con dato,"
           f" {len(sin_dato)} sin dato ({len(sin_juicio)} sin juicio), {len(no_estables)} no estables,"
           f" {sum(map(len, campos.values()))} campos enmascarados en {len(campos)} URL, {len(excluidas)} rutas"
           f" excluidas, {n_difs} con diferencias; estados de A {dict(sorted(estados.items()))};"
-          f" {time.monotonic() - t0:.0f} s")
+          f" {time.monotonic() - t0:.0f} s" + (f"; {len(declarados)} con su error declarado" if declarados else ""))
     return rc
 
 

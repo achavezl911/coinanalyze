@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `level_breakout_endpoint` · `app/api.py:2260` (cuerpo hasta la 2272) · decorador en la linea 2259.
+Handler `level_breakout_endpoint` · `app/api.py:1222` (cuerpo hasta la 1234) · decorador en la linea 1221.
 
 ## Parametros de entrada
 
@@ -20,7 +20,7 @@ Handler `level_breakout_endpoint` · `app/api.py:2260` (cuerpo hasta la 2272) ·
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:2195 |
+| `as_of` | asignado en app/api.py:1157 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -45,13 +45,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:2183`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api.sella_respuesta` — `app/api.py:1145`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1711`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2651`
 - `app.breakout._atr` — `app/breakout.py:58`
 - `app.breakout._confirmation_checks` — `app/breakout.py:330`
 - `app.breakout._delta_usd` — `app/breakout.py:77`
@@ -63,6 +62,7 @@ Llamadas directas del handler:
 - `app.breakout.find_attempts` — `app/breakout.py:90`
 - `app.breakout.wilson_ci` — `app/breakout.py:46`
 - `app.interpretation.number` — `app/interpretation.py:10`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
 
 </details>
 
@@ -80,8 +80,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | direction must be 'up' or 'down' | `app/api.py:2268` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | direction must be 'up' or 'down' | `app/api.py:1230` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -92,9 +92,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:456` | `harness/checks/K43-foto-unica.sh:106` |
-| **herramientas** | `tools/dato_sintetico.py:72` | `tools/dato_sintetico.py:36` |
+| **herramientas** | `tools/dato_sintetico.py:75` | `tools/dato_sintetico.py:36` |
 | **panel** | `static/js/10-contexto-y-estructura.js:873` | — |
-| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:139`, `tests/test_compara_rutas.py:154`, `tests/test_compara_rutas.py:541` | — |
+| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:141`, `tests/test_compara_rutas.py:156`, `tests/test_compara_rutas.py:544` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -128,8 +128,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.api.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
 | `app.api.level_breakout_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/api.py:2510` (cuerpo hasta la 2591) · decorador en la linea 2509.
+Handler `daily` · `app/api.py:1472` (cuerpo hasta la 1553) · decorador en la linea 1471.
 
 ## Parametros de entrada
 
@@ -21,18 +21,18 @@ Handler `daily` · `app/api.py:2510` (cuerpo hasta la 2591) · decorador en la l
 
 | campo | de donde sale |
 |---|---|
-| `coverage_note` | literal en app/api.py:849 |
-| `data_gaps` | asignado en app/api.py:2574 |
-| `knowledge_time_replay` | literal en app/api.py:846 |
-| `projection_latest_session_date` | literal en app/api.py:842 |
-| `quick_read` | literal en app/api.py:847 |
-| `rows` | literal en app/api.py:838 |
-| `sources` | literal en app/api.py:848 |
-| `streak` | literal en app/api.py:836 |
-| `streak_source` | literal en app/api.py:837 |
-| `symbol` | literal en app/api.py:835 |
-| `temporal_semantics` | literal en app/api.py:845 |
-| `through_session_date` | literal en app/api.py:839 |
+| `coverage_note` | literal en app/api.py:406 |
+| `data_gaps` | asignado en app/api.py:1536 |
+| `knowledge_time_replay` | literal en app/api.py:403 |
+| `projection_latest_session_date` | literal en app/api.py:399 |
+| `quick_read` | literal en app/api.py:404 |
+| `rows` | literal en app/api.py:395 |
+| `sources` | literal en app/api.py:405 |
+| `streak` | literal en app/api.py:393 |
+| `streak_source` | literal en app/api.py:394 |
+| `symbol` | literal en app/api.py:392 |
+| `temporal_semantics` | literal en app/api.py:402 |
+| `through_session_date` | literal en app/api.py:396 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -76,21 +76,21 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._session_window` — `app/api.py:697`
-- `app.api.daily_data` — `app/api.py:743`
-- `app.api.mask_gapped_series_rows` — `app/api.py:297`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._session_window` — `app/api.py:254`
+- `app.api.daily_data` — `app/api.py:300`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:30`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.api.records` — `app/api.py:274`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:78`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.metrics.session_bounds` — `app/metrics.py:63`
+- `app.rutas.comun.records` — `app/rutas/comun.py:26`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -115,8 +115,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:2517` | el propio handler |
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:1479` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -126,10 +126,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K02-cobertura-hueco.sh:81`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
-| **herramientas** | `tools/dato_sintetico.py:60`, `tools/dato_sintetico.py:84` | — |
+| **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
+| **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:87` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:219`, `static/js/07-decision-y-ciclos.js:321`, `static/js/07-decision-y-ciclos.js:431` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:120`, `tests/test_compara_rutas.py:160`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:128` |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:122`, `tests/test_compara_rutas.py:162`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -165,16 +165,16 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.metrics.session_bounds` | 2 | **0** | 53 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.api.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-api.md) |
 | `app.data_gaps.declared_gap_windows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-data_gaps.md) |
+| `app.rutas.comun.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.api._session_window` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-api.md) |

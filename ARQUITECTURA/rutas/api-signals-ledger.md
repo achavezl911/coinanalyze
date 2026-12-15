@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_ledger` · `app/api.py:2787` (cuerpo hasta la 2894) · decorador en la linea 2786.
+Handler `signals_ledger` · `app/api.py:1727` (cuerpo hasta la 1834) · decorador en la linea 1726.
 
 ## Parametros de entrada
 
@@ -22,17 +22,17 @@ Handler `signals_ledger` · `app/api.py:2787` (cuerpo hasta la 2894) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:2885 |
-| `count` | literal en app/api.py:2891 |
-| `limit` | literal en app/api.py:2886 |
-| `observations` | literal en app/api.py:2893 |
-| `since` | literal en app/api.py:2882 |
-| `symbol` | literal en app/api.py:2881 |
-| `transition_types` | literal en app/api.py:2889 |
-| `transition_types_nota` | literal en app/api.py:2890 |
-| `truncated` | literal en app/api.py:2892 |
-| `until` | literal en app/api.py:2883 |
-| `ventana_maxima_h` | literal en app/api.py:2884 |
+| `as_of` | literal en app/api.py:1825 |
+| `count` | literal en app/api.py:1831 |
+| `limit` | literal en app/api.py:1826 |
+| `observations` | literal en app/api.py:1833 |
+| `since` | literal en app/api.py:1822 |
+| `symbol` | literal en app/api.py:1821 |
+| `transition_types` | literal en app/api.py:1829 |
+| `transition_types_nota` | literal en app/api.py:1830 |
+| `truncated` | literal en app/api.py:1832 |
+| `until` | literal en app/api.py:1823 |
+| `ventana_maxima_h` | literal en app/api.py:1824 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -52,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
+- `app.rutas.comun.records` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (10)</summary>
 
@@ -78,12 +78,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | — | `app/api.py:2808` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:2810` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:2812` | el propio handler |
-| 422 | — | `app/api.py:2814` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | — | `app/api.py:1748` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/api.py:1750` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/api.py:1752` | el propio handler |
+| 422 | — | `app/api.py:1754` | el propio handler |
+| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -93,10 +93,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K21-ledger-de-senales.sh:32`, `harness/checks/K24-replay-del-contexto.sh:88`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K24-replay-del-contexto.sh:19`, `harness/checks/K31-cubos.py:145`, `harness/checks/K88-control.bash:490` |
+| **checks** | `harness/checks/K21-ledger-de-senales.sh:32`, `harness/checks/K24-replay-del-contexto.sh:88`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K24-replay-del-contexto.sh:19`, `harness/checks/K31-cubos.py:150`, `harness/checks/K88-control.bash:490` |
 | **herramientas** | `tools/dato_sintetico.py:44` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:419` | — |
-| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:99`, `tests/test_compara_rutas.py:150` | `tests/test_signals_ledger.py:1` |
+| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:101`, `tests/test_compara_rutas.py:152` | `tests/test_signals_ledger.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -132,10 +132,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.signals_ledger` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

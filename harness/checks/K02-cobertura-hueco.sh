@@ -69,6 +69,8 @@ _REPO_LLAMANTE=${REPO:-}
 B=/srv/coinanalyze/harness; . "$B/env"
 REPO=${_REPO_LLAMANTE:-${REPO:-/srv/coinanalyze/repo}}
 API="$REPO/app/api.py"
+# LA API ES app/api.py MAS app/rutas/*.py (fase 2, PR 25-27): las series viven en app/rutas/series.py y api.py las
+# monta con include_router. Un arbol sin app/rutas/ (main antes de PR 25) se lee igual: solo api.py.
 # El sujeto sigue escrito a mano y sigue siendo correcto decirlo: son las rutas que sirven
 # una SERIE de cubos. `funding-context` y `oi-context` no la sirven (ver K03).
 #
@@ -83,15 +85,14 @@ SERIE=${K02_SERIE:-"/api/ohlcv /api/oi /api/liquidations /api/whale/delta /api/d
 [ -r "$API" ] || { echo "NO MEDIDO: no se puede leer app/api.py"; exit 2; }
 command -v python3 >/dev/null 2>&1 || { echo "NO MEDIDO: no hay python3"; exit 2; }
 
-grep -q 'async def declared_series_response' "$API" \
+grep -qs 'async def declared_series_response' "$API" "$REPO"/app/rutas/*.py \
   || { echo "NO MEDIDO: declared_series_response ya no existe: el check hay que reescribirlo"; exit 2; }
 
 salida=$(python3 - "$API" "$REPO" $SERIE <<'PY' 2>&1
 import ast, json, sys
 from pathlib import Path
 api, repo, rutas = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
-src = api.read_text(encoding="utf-8")
-arbol = ast.parse(src)
+fuentes = [api, *sorted((repo / "app" / "rutas").glob("*.py"))]
 
 # TABLAS CON covered_seconds: se leen del catalogo, no se teclean. Son las unicas donde la
 # cobertura por cubo es POSIBLE, asi que decide a quien se le puede exigir.
@@ -113,7 +114,8 @@ def ruta_de(fn):
     return None
 
 info = {}
-for fn in ast.walk(arbol):
+for fn, src in ((fn, src) for f in fuentes for src in [f.read_text(encoding="utf-8")]
+                for fn in ast.walk(ast.parse(src))):
     if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
         continue
     r = ruta_de(fn)
@@ -143,14 +145,14 @@ PY
 case "$salida" in
   ERRCAT*) echo "NO MEDIDO: no se pudo leer el catalogo de tablas: $(printf '%s' "$salida" | cut -c1-100)"; exit 2 ;;
 esac
-[ "$rc" = "0" ] || { echo "NO MEDIDO: no se pudo analizar app/api.py: $(printf '%s' "$salida" | tail -1 | cut -c1-110)"; exit 2; }
+[ "$rc" = "0" ] || { echo "NO MEDIDO: no se pudo analizar app/api.py y app/rutas/: $(printf '%s' "$salida" | tail -1 | cut -c1-110)"; exit 2; }
 
 n_res=$(printf '%s' "$salida" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["rutas"]))' 2>/dev/null)
 n_pedidas=$(printf '%s\n' $SERIE | grep -c .)
 # CERO RUTAS RESUELTAS NO ES CERO DEFECTOS: si el AST deja de reconocer los decoradores,
 # "todas cumplen" seria indistinguible de "no he mirado ninguna".
 [ "${n_res:-0}" = "$n_pedidas" ] || {
-  echo "NO MEDIDO: solo se resolvieron ${n_res:-0} de $n_pedidas rutas de serie en app/api.py"; exit 2; }
+  echo "NO MEDIDO: solo se resolvieron ${n_res:-0} de $n_pedidas rutas de serie en app/api.py y app/rutas/"; exit 2; }
 
 # --- el veredicto ----------------------------------------------------------------------
 # QUE FEED PUEDE HONRAR UNA LLAMADA AL ENMASCARADO. Se DERIVA de DOS instrumentos y se unen,

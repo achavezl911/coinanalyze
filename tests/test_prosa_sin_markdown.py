@@ -63,7 +63,7 @@ def test_ninguna_cadena_publicable_lleva_marca_de_markdown():
     enrojece antes de que el lector vea los asteriscos en la portada."""
     culpables = []
     total = 0
-    for py in sorted(APP.glob("*.py")):
+    for py in sorted([*APP.glob("*.py"), *APP.glob("rutas/*.py")]):  # rutas/: las que salen de api.py (PR 25-27)
         for linea, valor in cadenas_valor(py.read_text(encoding="utf-8")):
             total += 1
             if MARCA.search(valor):

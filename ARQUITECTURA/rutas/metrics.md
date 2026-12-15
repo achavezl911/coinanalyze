@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `prometheus_metrics` · `app/api.py:3829` (cuerpo hasta la 3903) · decorador en la linea 3828.
+Handler `prometheus_metrics` · `app/api.py:2769` (cuerpo hasta la 2843) · decorador en la linea 2768.
 
 ## Parametros de entrada
 
@@ -54,7 +54,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._parse_heartbeat_detail` — `app/api.py:3811`
+- `app.api._parse_heartbeat_detail` — `app/api.py:2751`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (11)</summary>
 
@@ -78,7 +78,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Metrics disabled | `app/api.py:3831` | el propio handler |
+| 404 | Metrics disabled | `app/api.py:2771` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -88,8 +88,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **herramientas** | — | `tools/compara_rutas.py:181` |
-| **tests** | `tests/test_contrato_rutas.py:92`, `tests/test_espacio_cabeceras.py:62`, `tests/test_metrics_endpoint.py:252` | `tests/test_compara_rutas.py:313`, `tests/test_contrato_rutas.py:90`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` |
+| **herramientas** | — | `tools/compara_rutas.py:219` |
+| **tests** | `tests/test_contrato_rutas.py:94`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:253` | `tests/test_compara_rutas.py:315`, `tests/test_contrato_rutas.py:92`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

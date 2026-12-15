@@ -20,13 +20,15 @@ sys.path.insert(0, str(RAIZ / "tools"))
 import contrato_rutas as cr  # noqa: E402
 
 ANTES = "    dias: Annotated[int, Query(ge=2, le=90)] = 15,\n"  # de GET /api/carry/matriz
-# Lo que haran PR 25-27: GET /api/ohlcv sale de @app a un APIRouter con prefijo, incluido donde estaba (el orden de
+# Lo que haran PR 25-27: una GET sale de @app a un APIRouter con prefijo, incluido donde estaba (el orden de
 # registro no cambia). Con la FastAPI fijada, include_router NO copia la ruta a app.routes: la cuelga de un nodo.
-MUEVE_OHLCV = (
-    ('@app.get("/api/ohlcv")\n',
+# PR 25 ya movio /api/ohlcv a app/rutas/series.py: el plantado mueve /api/ai/context, que sigue en app/api.py.
+MUEVE_UNA = (
+    ('@app.get("/api/ai/context")\n',
      'import fastapi as _fastapi  # noqa: E402\n_rutas_velas = _fastapi.APIRouter(prefix="/api")\n\n\n'
-     '@_rutas_velas.get("/ohlcv")\n'),
-    ('@app.get("/api/cvd")\n', 'app.include_router(_rutas_velas)\n\n\n@app.get("/api/cvd")\n'),
+     '@_rutas_velas.get("/ai/context")\n'),
+    ('@app.get("/api/ai/context/bundle")\n',
+     'app.include_router(_rutas_velas)\n\n\n@app.get("/api/ai/context/bundle")\n'),
 )
 
 
@@ -77,19 +79,19 @@ def test_mover_una_ruta_a_un_apirouter_no_cambia_el_contrato(tmp_path):
     """(a) R1: la ruta movida sigue en el contrato por (metodo, camino completo); el comparador la sigue pidiendo."""
     import compara_rutas
 
-    arbol = _arbol_plantado(tmp_path, *MUEVE_OHLCV)
+    arbol = _arbol_plantado(tmp_path, *MUEVE_UNA)
     assert "app.include_router(_rutas_velas)" in (arbol / "app" / "api.py").read_text(encoding="utf-8")
     r = _contrato_de(arbol)
-    assert (r.returncode, r.stdout.strip()) == (0, "contrato igual: 102 rutas"), r.stdout + r.stderr[-2000:]
+    assert (r.returncode, r.stdout.strip()) == (0, "contrato igual: 105 rutas"), r.stdout + r.stderr[-2000:]
     regenerado = _contrato_de(arbol, "--json")
     assert regenerado.returncode == 0, regenerado.stderr[-2000:]
     regenerado = json.loads(regenerado.stdout)
     assert regenerado == json.loads(cr.FICHERO.read_text(encoding="utf-8"))
     assert not [k for k in regenerado if " 0x" in k or "object at" in k]
     urls = compara_rutas.urls_del_contrato(regenerado)[0]
-    # 98 de PR 24 mas /metrics, que ahora se compara (D3)
+    # 98 de PR 24 mas /metrics, que ahora se compara (D3), y las 3 del lote 2 (derivados, flujo neto y posicion)
     assert urls == compara_rutas.urls_del_contrato(json.loads(cr.FICHERO.read_text(encoding="utf-8")))[0]
-    assert len(urls) == 99 and "/api/ohlcv?symbol=BTCUSDT_PERP.A" in urls and "/metrics" in urls, len(urls)
+    assert len(urls) == 102 and "/api/ai/context?symbol=BTCUSDT_PERP.A" in urls and "/metrics" in urls, len(urls)
 
 
 def test_el_arbol_de_rutas_se_recorre_con_sus_prefijos():

@@ -102,7 +102,9 @@ def test_el_impacto_declara_que_no_es_el_slippage_de_tu_orden() -> None:
 
 def test_no_se_afirma_spoofing_en_ninguna_parte() -> None:
     """El feed no da profundidad que abarque precio: no se puede sostener esa afirmacion."""
-    for name in ("scalp_logic.py", "api.py", "scalp_collector.py"):
+    # rutas/: las rutas que salen de api.py (fase 2, PR 25-27) siguen bajo la regla
+    rutas = (f"rutas/{p.name}" for p in sorted((ROOT / "app" / "rutas").glob("*.py")))
+    for name in ("scalp_logic.py", "api.py", *rutas, "scalp_collector.py"):
         source = (ROOT / "app" / name).read_text(encoding="utf-8")
         for linea in source.splitlines():
             texto = linea.lower()

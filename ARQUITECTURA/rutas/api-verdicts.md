@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `verdicts` · `app/api.py:2413` (cuerpo hasta la 2499) · decorador en la linea 2412.
+Handler `verdicts` · `app/api.py:1375` (cuerpo hasta la 1461) · decorador en la linea 1374.
 
 ## Parametros de entrada
 
@@ -20,18 +20,18 @@ Handler `verdicts` · `app/api.py:2413` (cuerpo hasta la 2499) · decorador en l
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/api.py:2492 |
-| `coverage.served_window` | literal en app/api.py:2492 |
+| `coverage` | literal en app/api.py:1454 |
+| `coverage.served_window` | literal en app/api.py:1454 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:294 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:292 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:293 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:295 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:291 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:290 |
-| `logic_version` | literal en app/api.py:2490 |
-| `note` | literal en app/api.py:2493 |
-| `rows` | literal en app/api.py:2491 |
-| `symbol` | literal en app/api.py:2489 |
+| `logic_version` | literal en app/api.py:1452 |
+| `note` | literal en app/api.py:1455 |
+| `rows` | literal en app/api.py:1453 |
+| `symbol` | literal en app/api.py:1451 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,10 +53,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._session_window` — `app/api.py:697`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._session_window` — `app/api.py:254`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
+- `app.rutas.comun.records` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
@@ -86,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -97,9 +97,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:161` | — |
-| **herramientas** | `tools/dato_sintetico.py:62`, `tools/dato_sintetico.py:63` | — |
+| **herramientas** | `tools/dato_sintetico.py:65`, `tools/dato_sintetico.py:66` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:418` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:118`, `tests/test_compara_rutas.py:161`, `tests/test_compara_rutas.py:173` | — |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:120`, `tests/test_compara_rutas.py:163`, `tests/test_compara_rutas.py:175` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -135,9 +135,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.metrics.session_bounds` | 2 | **0** | 53 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |

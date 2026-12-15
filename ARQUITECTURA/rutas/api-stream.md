@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/api.py:4408` (cuerpo hasta la 4413) · decorador en la linea 4407.
+Handler `stream` · `app/api.py:3025` (cuerpo hasta la 3030) · decorador en la linea 3024.
 
 ## Parametros de entrada
 
@@ -43,11 +43,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.stream_generator` — `app/api.py:4360`
+- `app.api.stream_generator` — `app/api.py:2977`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.api.records` — `app/api.py:274`
+- `app.rutas.comun.records` — `app/rutas/comun.py:26`
 
 </details>
 
@@ -108,7 +108,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.stream` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.api.stream_generator` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 

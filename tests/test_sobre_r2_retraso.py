@@ -2,7 +2,7 @@
 
 SOBRE R1 anadio la edad y la ventana PEDIDA, pero `status` y `complete` seguian saliendo de lo
 SERVIDO: un proveedor parado 8 h seguia diciendo clean. Ahora, si la ventana pedida trae mas
-cubos sin fila que el retraso normal de su feed (`api.RETRASO_TOLERADO`, medido en 140 el
+cubos sin fila que el retraso normal de su feed (`rutas_series.RETRASO_TOLERADO`, medido en 140 el
 2026-11-24/25), el sobre no dice clean ni complete. Las edades de estos casos son las medidas:
 ohlcv p50 34 s, cvd/spot p50 154 s (2 cubos sin declarar).
 """
@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-import app.api as api
+from app.rutas import series as rutas_series
 
 MIN = timedelta(minutes=1)
 HORA = timedelta(hours=1)
@@ -38,8 +38,8 @@ def huecos(*tramos: tuple[datetime, datetime]):
 
 
 async def sobre(monkeypatch, rows, *, feed="ohlcv_1min", ahora=T, limit=600, bucket=MIN, tramos=()):
-    monkeypatch.setattr(api, "declared_gap_windows", huecos(*tramos))
-    return await api.declared_series_response(
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", huecos(*tramos))
+    return await rutas_series.declared_series_response(
         object(),  # type: ignore[arg-type]
         rows,
         interval="1min",
@@ -143,9 +143,9 @@ async def test_oi_pedido_a_1min_se_juzga_en_su_cubo_nativo_de_5_min(monkeypatch)
 
 
 def test_tolerancias_en_un_sitio() -> None:
-    assert api.cubos_tolerados("ohlcv_1min", MIN) == 2
-    assert api.cubos_tolerados("spot_trades", MIN) == 5
-    assert api.cubos_tolerados("spot_trades", 5 * MIN) == 1
-    assert api.cubos_tolerados("liquidations", HORA) == 1
-    assert api.cubos_tolerados("open_interest_5min", 5 * MIN) == 2
-    assert api.cubos_tolerados("feed_que_no_existe", MIN) is None
+    assert rutas_series.cubos_tolerados("ohlcv_1min", MIN) == 2
+    assert rutas_series.cubos_tolerados("spot_trades", MIN) == 5
+    assert rutas_series.cubos_tolerados("spot_trades", 5 * MIN) == 1
+    assert rutas_series.cubos_tolerados("liquidations", HORA) == 1
+    assert rutas_series.cubos_tolerados("open_interest_5min", 5 * MIN) == 2
+    assert rutas_series.cubos_tolerados("feed_que_no_existe", MIN) is None

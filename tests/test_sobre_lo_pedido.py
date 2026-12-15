@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-import app.api as api
+from app.rutas import series as rutas_series
 
 MIN = timedelta(minutes=1)
 HORA = timedelta(hours=1)
@@ -42,7 +42,7 @@ def huecos(*tramos: tuple[datetime, datetime]):
 
 
 async def sobre(rows, *, limit=600, ahora=T, bucket=MIN, **extra):
-    return await api.declared_series_response(
+    return await rutas_series.declared_series_response(
         object(),  # type: ignore[arg-type]
         rows,
         interval="1min",
@@ -61,7 +61,7 @@ async def sobre(rows, *, limit=600, ahora=T, bucket=MIN, **extra):
 async def test_m03_serie_parada_hace_8_h_dice_su_edad_y_sus_cubos_sin_declarar(monkeypatch) -> None:
     """El caso M-03 del banco de fable-dz2: «undeclared 480 cubos, edad 28800 s»."""
     declarados, _ = huecos()
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
     gaps = (await sobre(filas(T - 10 * HORA, T - 8 * HORA)))["data_gaps"]
     assert gaps["requested_window"]["undeclared_buckets"] == 480
     assert gaps["age_seconds"] == 28800
@@ -77,7 +77,7 @@ async def test_m03_serie_parada_hace_8_h_dice_su_edad_y_sus_cubos_sin_declarar(m
 @pytest.mark.asyncio
 async def test_m03_con_el_hueco_declarado_quedan_sin_declarar_solo_60(monkeypatch) -> None:
     declarados, _ = huecos((T - 8 * HORA, T - HORA))
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
     gaps = (await sobre(filas(T - 10 * HORA, T - 8 * HORA)))["data_gaps"]
     assert len(gaps["requested_window"]["declared"]) == 1
     assert gaps["requested_window"]["undeclared_buckets"] == 60
@@ -88,7 +88,7 @@ async def test_m03_con_el_hueco_declarado_quedan_sin_declarar_solo_60(monkeypatc
 @pytest.mark.asyncio
 async def test_control_serie_entera_edad_cero_y_nada_sin_declarar(monkeypatch) -> None:
     declarados, _ = huecos()
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
     gaps = (await sobre(filas(T - 10 * HORA, T)))["data_gaps"]
     assert (gaps["status"], gaps["age_seconds"]) == ("clean", 0)
     assert gaps["requested_window"]["undeclared_buckets"] == 0
@@ -98,7 +98,7 @@ async def test_control_serie_entera_edad_cero_y_nada_sin_declarar(monkeypatch) -
 async def test_el_cubo_en_curso_no_da_una_edad_negativa(monkeypatch) -> None:
     """La ruta sirve el cubo que se esta llenando: su final esta en el futuro."""
     declarados, _ = huecos()
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
     ahora = T + timedelta(seconds=25)
     gaps = (await sobre(filas(T - 10 * HORA, T + MIN), ahora=ahora))["data_gaps"]
     assert gaps["age_seconds"] == 0
@@ -111,7 +111,7 @@ async def test_el_cubo_en_curso_no_da_una_edad_negativa(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_sin_filas_tambien_se_pregunta_por_huecos(monkeypatch) -> None:
     declarados, llamadas = huecos((T - 2 * HORA, T))
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
     gaps = (await sobre([], limit=180))["data_gaps"]
     assert llamadas == [(T - 3 * HORA, T)]
     assert gaps["status"] == "no_data"
@@ -122,7 +122,7 @@ async def test_sin_filas_tambien_se_pregunta_por_huecos(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_sin_limit_no_hay_ventana_pedida_y_si_edad(monkeypatch) -> None:
     declarados, llamadas = huecos()
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
     gaps = (await sobre(filas(T - HORA, T - 30 * MIN), limit=None))["data_gaps"]
     assert gaps["requested_window"] is None
     assert gaps["age_seconds"] == 1800
@@ -133,7 +133,7 @@ async def test_sin_limit_no_hay_ventana_pedida_y_si_edad(monkeypatch) -> None:
 async def test_liquidaciones_rala_la_edad_y_los_ceros_los_da_el_latido(monkeypatch) -> None:
     """dz2 N1: en /api/liquidations un cubo sin fila es cero si el barrido ok lo certifica."""
     declarados, _ = huecos()
-    monkeypatch.setattr(api, "declared_gap_windows", declarados)
+    monkeypatch.setattr(rutas_series, "declared_gap_windows", declarados)
     rows = filas(T - 10 * HORA, T - 9 * HORA, HORA)  # una sola hora con liquidaciones
     ok = {"estado": "ok", "desde": T - 74 * HORA, "hasta": T - 5 * timedelta(minutes=5)}
     latido = {"valor": ok}
@@ -141,7 +141,7 @@ async def test_liquidaciones_rala_la_edad_y_los_ceros_los_da_el_latido(monkeypat
     async def barrido(_conn):
         return latido["valor"]
 
-    monkeypatch.setattr(api.orderflow_lectura, "_barrido_liquidaciones", barrido)
+    monkeypatch.setattr(rutas_series.orderflow_lectura, "_barrido_liquidaciones", barrido)
     gaps = (await sobre(rows, limit=10, bucket=HORA, rala=True))["data_gaps"]
     assert gaps["as_of"] == ok["hasta"].isoformat()
     assert gaps["age_seconds"] == 1500
@@ -154,7 +154,7 @@ async def test_liquidaciones_rala_la_edad_y_los_ceros_los_da_el_latido(monkeypat
 
 
 def test_los_seis_llamadores_pasan_limit() -> None:
-    arbol = ast.parse(inspect.getsource(api))
+    arbol = ast.parse(inspect.getsource(rutas_series))  # el sobre y sus seis llamadores viven en app/rutas/series.py
     llamadas = [
         nodo
         for nodo in ast.walk(arbol)

@@ -117,6 +117,13 @@ def _hojas(rutas, prefijo: str = ""):
             yield prefijo + getattr(ruta, "path", ""), ruta
 
 
+def rutas_montadas(app) -> list[tuple[str, Any]]:
+    """(camino completo, ruta) de cada ruta que la app sirve DE VERDAD, las de un include_router tambien (PR 25): las
+    pruebas que buscaban una ruta en app.routes en plano dejan de verla cuando se muda a app/rutas/. Cada ruta lleva
+    .endpoint y .methods como una de app.routes."""
+    return list(_hojas(app.routes))
+
+
 def _atiende(hojas: list, camino: str, metodo: str) -> str:
     """La primera hoja, en orden de registro, cuyo patron (camino completo) y metodo casan: la que despacha."""
     from fastapi.routing import APIWebSocketRoute

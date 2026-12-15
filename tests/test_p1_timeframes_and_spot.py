@@ -11,8 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from app.api import HISTORICAL_INTERVALS, scalp_delta_matrix
+from app.api import scalp_delta_matrix
 from app.config import SPOT_HISTORY_MAP, SUPPORTED_SYMBOLS
+from app.rutas.series import HISTORICAL_INTERVALS
 from app.scalp_logic import flow_confirmation
 
 ROOT = Path(__file__).resolve().parents[1]

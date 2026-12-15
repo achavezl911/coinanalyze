@@ -16,6 +16,7 @@ import copy
 import inspect
 import json
 import os
+import sys
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -26,6 +27,10 @@ import entradas_vista_banco as EB
 import pytest
 
 from app import api
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
+
 from app.entradas import codigo as C
 from app.entradas import foto as F
 from app.entradas import motor as M
@@ -145,7 +150,7 @@ def _planes(respuesta: dict, tipo: str) -> list[dict]:
 
 
 def test_la_ruta_de_la_mesa_es_get_y_solo_admite_el_activo():
-    rutas = [r for r in api.app.routes if getattr(r, "path", None) == "/api/mesa/entradas"]
+    rutas = [r for c, r in rutas_montadas(api.app) if c == "/api/mesa/entradas"]
     assert len(rutas) == 1 and rutas[0].methods == {"GET"}
     assert [n for n in inspect.signature(api.mesa_entradas).parameters if n != "request"] == ["symbol"]
 

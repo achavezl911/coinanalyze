@@ -50,6 +50,9 @@ _DIA = "ts <= $1 AND ts > $1 - interval '1 day'"
 _VIDAS = ("(SELECT symbol, vela_cierre, date_trunc('minute', registered_at) + interval '1 minute' AS entrada,"
           " least($1, (foto->'plan'->'caducidad'->>'caduca_en')::timestamptz) AS fin"
           " FROM entrada_registro WHERE estado = 'DISPARADO')")
+# La sesion asia del dia del reloj (00:00-08:00 UTC), hasta el reloj.
+ASIA = (f"symbol = '{ACTIVO}' AND ts >= date_trunc('day', $1 AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"
+        " AND ts < date_trunc('day', $1 AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + interval '8 hours' AND ts < $1")
 MAPA: dict[str, dict[str, str | None]] = {
     "signal_observation": dict.fromkeys(SENALES, f"{_S} AND observed_at <= $1"),
     "signal_outcome": dict.fromkeys(("/api/signals/outcomes", "/api/signals/visibility")),
@@ -82,6 +85,10 @@ MAPA: dict[str, dict[str, str | None]] = {
     "spot_trades_agg": dict.fromkeys(SWING, f"symbol = '{ACTIVO}' AND {_DIA}"),
     "spot_trades_realtime": dict.fromkeys(SWING, f"symbol = '{ACTIVO}' AND {_DIA}"),
     "data_gap": dict.fromkeys(("/api/daily", *SWING, "/api/entradas")),
+    # PR 25: la sesion asia de las rutas de sesion (la muestra no la trae) y las dos del lote 2 que leen tablas de fuera
+    "orderflow_celda": dict.fromkeys(("/api/orderflow/sesiones", "/api/orderflow/tpo", "/api/orderflow/vwap"), ASIA),
+    "derivados_vivo": {"/api/derivados/vivo": f"symbol = '{ACTIVO}'"},
+    "bot_estado": {"/api/posicion": "clave = 'bot'"},
 }
 # Las que se leen y con 0 filas estan BIEN: no deciden el juicio (se listan igual, con sus filas).
 HUECO = {"data_gap": "huecos declarados: 0 filas es que no hay hueco que tape el dato"}
@@ -610,6 +617,72 @@ async def _spot_rt(c, reloj: datetime) -> None:
     await _trades(c, reloj, "spot_trades_realtime", ACTIVO)
 
 
+# ----------------------------------------------------------------- PR 25 · lo que la muestra no trae de las rutas movidas
+# y de las del lote 2 que la red de PR 24 no conocia (derivados en vivo, posicion del bot)
+
+def _dia(reloj: datetime) -> datetime:
+    return reloj.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+async def _celdas_asia(c, reloj: datetime) -> int:
+    """La muestra guarda 6 h de orderflow_celda y la sesion asia (00:00-08:00 UTC) cae fuera: las celdas de ACTIVO de
+    esa sesion del dia del reloj (hasta el reloj), por minuto en dos venues y tres niveles, si no tiene ninguna. Se
+    planta por VENTANA: la tabla tiene las suyas."""
+    if await c.fetchval(f"SELECT count(*) FROM orderflow_celda WHERE {ASIA}", reloj):
+        return 0
+    filas, t = [], _dia(reloj)
+    fin = min(t + timedelta(hours=8), reloj.replace(second=0, microsecond=0))
+    k = 0
+    while t < fin:
+        centro = round(PRECIO[SIMBOLO] * (1 + _onda(k, 0.2)))
+        for j, venue in enumerate(("binance_usdm", "binance_spot")):
+            for d in (-1, 0, 1):
+                compra = round(0.05 + 0.01 * ((k + j + d) % 7), 4)
+                venta = round(0.05 + 0.01 * ((k + 2 * j - d) % 5), 4)
+                filas.append((t, venue, ACTIVO, centro + d, compra, venta, round(compra * (centro + d), 2),
+                              round(venta * (centro + d), 2), 1 + (k + d) % 3, 1 + (k + j) % 2))
+        t += timedelta(minutes=1)
+        k += 1
+    await c.executemany("INSERT INTO orderflow_celda (ts, venue, symbol, nivel, compra_base, venta_base, compra_usd,"
+                        " venta_usd, compras, ventas) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", filas)
+    return len(filas)
+
+
+async def _derivados(c, reloj: datetime) -> None:
+    """derivados_vivo de ACTIVO: un valor por minuto y venue en la ultima hora (edad corta: estado ok)."""
+    filas = []
+    for k, ts in enumerate(_cada(reloj, 1, 60)):
+        for j, venue in enumerate(("binance_usdm", "bybit_linear")):
+            marca = round(PRECIO[SIMBOLO] * (1 + _onda(k + j, 0.1)), 2)
+            oi = round(80000 + 1000 * _onda(k, 10) + 5000 * j, 3)
+            filas.append((ts, ts + timedelta(seconds=2), venue, ACTIVO, oi, round(oi * marca, 2), marca,
+                          round(marca * 0.9998, 2), round(0.0001 + _onda(k, 0.001), 8),
+                          ts.replace(minute=0) + timedelta(hours=8 - ts.hour % 8)))
+    await c.executemany("INSERT INTO derivados_vivo (ts, recibido, venue, symbol, oi_base, oi_usd, marca, indice,"
+                        " funding_previsto, funding_proximo) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", filas)
+
+
+async def _bot(c, reloj: datetime) -> None:
+    """La fila 'bot' de bot_estado con UNA posicion de SIMBOLO abierta 10 h antes del reloj (lo que /api/posicion
+    lee); leida 30 s antes del reloj. MARCA en una clave que la lista blanca de la ruta no deja salir."""
+    entrada = PRECIO[SIMBOLO]
+    pos = {"marca_sintetica": MARCA, "leida": _iso_z(reloj - timedelta(seconds=30)), "lista": [{
+        "symbol": FUTURES_PAR, "lado": "largo", "cantidad": 0.01, "entrada": entrada, "marca": entrada * 1.002,
+        "liquidacion": entrada * 0.8, "stop": entrada * 0.98, "objetivo": entrada * 1.04, "apalancamiento": 5,
+        "pnl_abierto": 0.94, "actualizada": _iso_z(reloj - timedelta(seconds=30)),
+        "abierta": _iso_z(reloj - timedelta(hours=10))}]}
+    await c.execute("INSERT INTO bot_estado (clave, ts, estado) VALUES ('bot', $1, $2::jsonb)", reloj,
+                    json.dumps({"posiciones": pos}))
+
+
+def _iso_z(t: datetime) -> str:
+    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+FUTURES_PAR = "BTCUSDT"  # el futures_pair de SIMBOLO en app/config.py (MARKET_SYMBOL_CATALOG)
+POR_VENTANA = {"orderflow_celda"}  # se plantan si su VENTANA esta vacia aunque la tabla tenga filas; dan sus filas
+
+
 # Por TABLA, en orden de claves ajenas (madre antes que hija): cada una se planta si esta VACIA. ohlcv aparte.
 PLANTAS = {
     "ohlcv": None, "funding_rate": _funding, "open_interest": _interes, "futures_trades_realtime": _futuros_rt,
@@ -620,6 +693,7 @@ PLANTAS = {
     "daily_verdict_outcome": _retornos, "metric_baseline": _baselines, "external_macro_observation": _macro,
     "macro_event": _eventos, "entrada_reglamento": _reglamento, "entrada_registro": _entradas,
     "entrada_resultado": _resultados, "entrada_latido": _latidos,
+    "orderflow_celda": _celdas_asia, "derivados_vivo": _derivados, "bot_estado": _bot,
 }
 TABLAS = tuple(PLANTAS)
 assert set(MAPA) == set(PLANTAS) | set(HUECO), set(MAPA) ^ (set(PLANTAS) | set(HUECO))
@@ -642,6 +716,15 @@ async def planta(c, reloj: datetime, fuera: set[str] = frozenset()) -> list[str]
             n4, n1 = await _velas_4h(c, reloj), await _velas_1m(c, reloj)
             lineas.append(f"ohlcv: {n4} velas 4hour sinteticas cerradas (hasta {VELAS_4H} por perpetuo) y {n1} de"
                           f" 1min (solo si {SIMBOLO} no tiene ninguna en el ultimo dia)")
+            continue
+        if tabla in POR_VENTANA:
+            try:
+                async with c.transaction():
+                    n = await funcion(c, reloj)
+            except Exception as e:  # noqa: BLE001 - nunca en silencio, como abajo
+                lineas.append(f"{tabla}: 0 filas sinteticas: no se pudo plantar ({type(e).__name__}: {e})"[:400])
+                continue
+            lineas.append(f"{tabla}: {n} filas sinteticas" if n else f"{tabla}: ya tiene filas en su ventana; no se planta")
             continue
         antes = await c.fetchval(f"SELECT count(*) FROM {tabla}")
         if antes:

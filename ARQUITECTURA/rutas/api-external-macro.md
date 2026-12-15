@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/api.py:2389` (cuerpo hasta la 2395) · decorador en la linea 2388.
+Handler `external_macro_endpoint` · `app/api.py:1351` (cuerpo hasta la 1357) · decorador en la linea 1350.
 
 ## Parametros de entrada
 
@@ -90,9 +90,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:261`
 - `app.external_macro.align_with_internal` — `app/external_macro.py:463`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:485`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6661`
 
 <details><summary>Alcanzables de forma indirecta (48)</summary>
@@ -161,7 +161,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -172,9 +172,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:209` | `harness/checks/K20-cincoxx.sh:2` |
-| **herramientas** | `tools/dato_sintetico.py:66`, `tools/dato_sintetico.py:67` | `tools/dato_sintetico.py:46` |
+| **herramientas** | `tools/dato_sintetico.py:69`, `tools/dato_sintetico.py:70` | `tools/dato_sintetico.py:46` |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:220`, `static/js/07-decision-y-ciclos.js:433` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124`, `tests/test_compara_rutas.py:152` _(+5)_ | `tests/test_dashboard_layout.py:130` |
+| **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:126`, `tests/test_compara_rutas.py:154` _(+5)_ | `tests/test_dashboard_layout.py:130` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -213,7 +213,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.swing_score` | 2 | **0** | 49 ↑ | **2** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |

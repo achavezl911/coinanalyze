@@ -174,16 +174,20 @@ def test_cada_parche_sobre_app_muerde_un_nombre_que_existe():
 
 def test_renombrar_un_nombre_parcheado_rompe_la_guarda(tmp_path):
     lista, _ = parches(RAIZ)
-    # uno de app/api.py que este definido con def: el que movera PR 25-27
-    texto = (RAIZ / "app" / "api.py").read_text(encoding="utf-8")
-    sitio, mod, nom = next((s, m, n) for s, m, n in lista if m == "app.api" and f"\ndef {n}(" in texto)
+    # uno de la api (app/api.py o app/rutas/, adonde PR 25 movio las series) definido con def: el que
+    # moveria el PR siguiente
+    def fuente(m: str) -> str:
+        return _fichero_de(RAIZ, m).read_text(encoding="utf-8")
+
+    sitio, mod, nom, d = next((s, m, n, d) for s, m, n in lista for d in ("\ndef ", "\nasync def ")
+                              if (m == "app.api" or m.startswith("app.rutas.")) and f"{d}{n}(" in fuente(m))
     (tmp_path / "tests").symlink_to(RAIZ / "tests")
     shutil.copytree(RAIZ / "app", tmp_path / "app")
-    plantado = tmp_path / "app" / "api.py"
-    plantado.write_text(texto.replace(f"\ndef {nom}(", f"\ndef {nom}_movido(", 1), encoding="utf-8")
+    plantado = tmp_path / _fichero_de(RAIZ, mod).relative_to(RAIZ)
+    plantado.write_text(fuente(mod).replace(f"{d}{nom}(", f"{d}{nom}_movido(", 1), encoding="utf-8")
     lineas = rotos(tmp_path)
-    assert f"{sitio}: parchea app.api.{nom}: AUSENTE del modulo" in lineas, lineas
-    assert all(f"app.api.{nom}:" in linea for linea in lineas), lineas
+    assert f"{sitio}: parchea {mod}.{nom}: AUSENTE del modulo" in lineas, lineas
+    assert all(f"{mod}.{nom}:" in linea for linea in lineas), lineas
 
 
 def test_un_import_que_el_modulo_no_lee_no_vale(tmp_path):

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_execution_cost` · `app/api.py:1831` (cuerpo hasta la 1884) · decorador en la linea 1830.
+Handler `scalp_execution_cost` · `app/api.py:793` (cuerpo hasta la 846) · decorador en la linea 792.
 
 ## Parametros de entrada
 
@@ -29,9 +29,9 @@ Handler `scalp_execution_cost` · `app/api.py:1831` (cuerpo hasta la 1884) · de
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/scalp_logic.py:5627 |
-| `assessment` | asignado en app/api.py:1870 |
+| `assessment` | asignado en app/api.py:832 |
 | `note` | literal en app/scalp_logic.py:5629 |
-| `profiles` | asignado en app/api.py:1883 |
+| `profiles` | asignado en app/api.py:845 |
 | `sizes_usd` | literal en app/scalp_logic.py:5626 |
 | `stale_after_seconds` | literal en app/scalp_logic.py:5628 |
 | `status` | literal en app/scalp_logic.py:5631 |
@@ -86,8 +86,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._slippage_para` — `app/api.py:1887`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._slippage_para` — `app/api.py:849`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5430`
@@ -143,10 +143,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:1852` | el propio handler |
-| 422 | sizes debe ser una lista de numeros | `app/api.py:1858` | el propio handler |
-| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/api.py:1860` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 422 | — | `app/api.py:814` | el propio handler |
+| 422 | sizes debe ser una lista de numeros | `app/api.py:820` | el propio handler |
+| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/api.py:822` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -192,7 +192,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 24 | **0** | 12 ↑ | **24** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 16 | **0** | 15 ↑ | **16** | [impacto](../impacto/app-metrics.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa` · `app/api.py:4481` (cuerpo hasta la 4487) · decorador en la linea 4480.
+Handler `mesa` · `app/api.py:3098` (cuerpo hasta la 3104) · decorador en la linea 3097.
 
 ## Parametros de entrada
 
@@ -51,9 +51,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K102-control.bash:275`, `harness/checks/K102-control.bash:286`, `harness/checks/K102-control.bash:288`, `harness/checks/K102-control.bash:567` _(+39)_ | `harness/checks/K102-control.bash:270`, `harness/checks/K102-control.bash:272`, `harness/checks/K102-control.bash:1063`, `harness/checks/K102-decide-lo-primero.sh:121` _(+14)_ |
-| **herramientas** | `tools/compara_rutas.py:113` | — |
+| **herramientas** | `tools/compara_rutas.py:115` | — |
 | **readme** | — | `README.md:60` |
-| **tests** | `tests/js/mesa_remate.test.js:84`, `tests/test_espacio_cabeceras.py:62`, `tests/test_la_puerta.py:39`, `tests/test_la_puerta.py:126` | `tests/test_la_puerta.py:3` |
+| **tests** | `tests/js/mesa_remate.test.js:84`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:43`, `tests/test_la_puerta.py:130` | `tests/test_la_puerta.py:3` |
 
 **No la llama el panel**, pero si 48 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

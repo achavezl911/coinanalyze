@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/api.py:3266` (cuerpo hasta la 3322) · decorador en la linea 3265.
+Handler `liquidation_levels` · `app/api.py:2206` (cuerpo hasta la 2262) · decorador en la linea 2205.
 
 ## Parametros de entrada
 
@@ -21,13 +21,13 @@ Handler `liquidation_levels` · `app/api.py:3266` (cuerpo hasta la 3322) · deco
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3318 |
-| `bucket_bps` | literal en app/api.py:3317 |
-| `minutes` | literal en app/api.py:3316 |
-| `rows` | literal en app/api.py:3321 |
-| `symbol` | literal en app/api.py:3315 |
-| `window_end` | literal en app/api.py:3320 |
-| `window_start` | literal en app/api.py:3319 |
+| `as_of` | literal en app/api.py:2258 |
+| `bucket_bps` | literal en app/api.py:2257 |
+| `minutes` | literal en app/api.py:2256 |
+| `rows` | literal en app/api.py:2261 |
+| `symbol` | literal en app/api.py:2255 |
+| `window_end` | literal en app/api.py:2260 |
+| `window_start` | literal en app/api.py:2259 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -54,8 +54,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun.records` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (7)</summary>
 
@@ -75,7 +75,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -123,8 +123,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.liquidation_levels` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

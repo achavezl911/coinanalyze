@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/api.py:1793` (cuerpo hasta la 1807) · decorador en la linea 1792.
+Handler `metric_baselines` · `app/api.py:755` (cuerpo hasta la 769) · decorador en la linea 754.
 
 ## Parametros de entrada
 
@@ -19,11 +19,11 @@ Handler `metric_baselines` · `app/api.py:1793` (cuerpo hasta la 1807) · decora
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/api.py:1801 |
-| `metric` | literal en app/api.py:1800 |
-| `note` | literal en app/api.py:1802 |
-| `symbol` | literal en app/api.py:1799 |
-| `windows` | literal en app/api.py:1806 |
+| `fallback_min_ratio` | literal en app/api.py:763 |
+| `metric` | literal en app/api.py:762 |
+| `note` | literal en app/api.py:764 |
+| `symbol` | literal en app/api.py:761 |
+| `windows` | literal en app/api.py:768 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -43,7 +43,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -64,7 +64,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -74,8 +74,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **herramientas** | `tools/dato_sintetico.py:64` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:131`, `tests/test_compara_rutas.py:162`, `tests/test_compara_rutas.py:386` _(+1)_ | `tests/test_compara_rutas.py:376` |
+| **herramientas** | `tools/dato_sintetico.py:67` | — |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:133`, `tests/test_compara_rutas.py:164`, `tests/test_compara_rutas.py:389` _(+1)_ | `tests/test_compara_rutas.py:379` |
 
 **No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -110,7 +110,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.api.metric_baselines` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

@@ -86,9 +86,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_derivados_vivo.py:319`, `tests/test_derivados_vivo.py:327`, `tests/test_derivados_vivo.py:332` | — |
+| **herramientas** | `tools/compara_rutas.py:111`, `tools/dato_sintetico.py:90` | — |
+| **tests** | `tests/test_compara_rutas.py:58`, `tests/test_derivados_vivo.py:319`, `tests/test_derivados_vivo.py:327`, `tests/test_derivados_vivo.py:332` | — |
 
-**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

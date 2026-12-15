@@ -350,7 +350,8 @@ def test_daily_history_declares_where_each_leg_comes_from() -> None:
 
 def test_no_module_still_claims_the_futures_leg_is_a_multi_venue_aggregate() -> None:
     """`.A` en Coinalyze es Binance: verificado contra su catalogo y contra el OI real."""
-    for name in ("app/api.py", "app/scalp_logic.py", "app/ai_context.py"):
+    # app/rutas/: las rutas que salen de app/api.py (fase 2, PR 25-27) siguen bajo la regla
+    for name in ("app/api.py", *(str(p.relative_to(ROOT)) for p in sorted((ROOT / "app" / "rutas").glob("*.py"))), "app/scalp_logic.py", "app/ai_context.py"):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "coinalyze_aggregate" not in text, name
         assert "todos los venues" not in text, name

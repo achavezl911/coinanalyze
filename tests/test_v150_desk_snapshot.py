@@ -10,11 +10,16 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import sys
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from app import api
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
 
 
 class _ConnFalsa:
@@ -126,7 +131,7 @@ def test_parametros_invalidos_son_422(
 
 def test_los_endpoints_originales_siguen_existiendo() -> None:
     """No romper otras vistas: el snapshot AGREGA, no sustituye."""
-    rutas = {getattr(r, "path", None) for r in api.app.routes}
+    rutas = {c for c, _ in rutas_montadas(api.app)}
     for ruta in ("/api/profile", "/api/hypothesis", "/api/trend-matrix", "/api/dashboard/state"):
         assert ruta in rutas, ruta
     assert "/api/desk/state" in rutas
