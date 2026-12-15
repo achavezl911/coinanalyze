@@ -17,17 +17,18 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
-| [`bot_estado`](#bot-estado) | 2 | 1 | 0 |
+| [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 2 | 22 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 15 | 21 | 0 |
+| [`data_gap`](#data-gap) | 18 | 21 | 0 |
+| [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
 | [`entrada_reglamento`](#entrada-reglamento) | 1 | 2 | 0 |
 | [`entrada_resultado`](#entrada-resultado) | 1 | 2 | 2 |
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
-| [`funding_rate`](#funding-rate) | 1 | 6 | 0 |
+| [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
 | [`liquidations`](#liquidations) | 2 | 5 | 0 |
@@ -37,14 +38,14 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 11 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 40 | 0 |
-| [`oi_bybit`](#oi-bybit) | 1 | 3 | 0 |
-| [`open_interest`](#open-interest) | 1 | 20 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
+| [`oi_bybit`](#oi-bybit) | 2 | 3 | 0 |
+| [`open_interest`](#open-interest) | 2 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 1 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
 | [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
-| [`predicted_funding_rate`](#predicted-funding-rate) | 1 | 3 | 0 |
+| [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
 | [`scalp_signal_snapshot`](#scalp-signal-snapshot) | 1 | 5 | 0 |
 | [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 1 | 0 |
 | [`signal_observation`](#signal-observation) | 1 | 7 | 0 |
@@ -68,17 +69,17 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 72 tablas del esquema |
+| | de 74 tablas del esquema |
 |---|---|
-| de SERIE | **45** |
+| de SERIE | **47** |
 | de serie que DECLARAN cobertura cuantitativa | **1** |
-| de serie que NO declaran ninguna | **44** |
+| de serie que NO declaran ninguna | **46** |
 
 | tabla | columnas de cobertura |
 |---|---|
 | `signal_observation` | `evidence_coverage_pct` |
 
-**Las 44 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 46 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -92,6 +93,7 @@ distinguir un periodo vacio de uno no medido:
 - `daily_session_agg`
 - `daily_verdict`
 - `daily_verdict_snapshot`
+- `derivados_vivo`
 - `external_api_rate_event`
 - `funding_rate`
 - `futures_trades_agg`
@@ -99,6 +101,7 @@ distinguir un periodo vacio de uno no medido:
 - `libro_cobertura`
 - `libro_foto`
 - `libro_honda`
+- `libro_minuto`
 - `liquidations`
 - `liquidations_realtime`
 - `long_short_ratio`
@@ -126,6 +129,16 @@ distinguir un periodo vacio de uno no medido:
 - `scalp_signal_snapshot`
 - `spot_trades_agg`
 - `spot_trades_realtime`
+
+### Columnas que NO estan en su `CREATE TABLE`
+
+**1 columnas en 1 tablas** se añaden con
+`ALTER TABLE ... ADD COLUMN`. Un instrumento que lea solo los `CREATE` no las ve — y
+**este generador no las veia hasta F4**: `daily_session_agg` figuraba con 14 columnas
+y tiene 37, y entre las que faltaban estaba **`covered_seconds`**, que es justamente
+la columna con la que el sistema declara si un minuto se midio entero.
+
+- `pipeline_heartbeat` — 1: `release`
 
 ## LA CADENCIA · cada cuanto escribe quien escribe
 
@@ -169,33 +182,34 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:967` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:756` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1515` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:965` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:754` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1513` |
 
 ## Detalle · quien escribe cada una
 
 ### bot_estado
 
-`sql/schema.sql:3775`, 3 columnas.
+`sql/schema.sql:3829`, 3 columnas.
 
 La escriben:
 
-- `app.bot.servicio.Bot.latido` — **INSERT** en `app/bot/servicio.py:604`
+- `app.bot.servicio.Bot.latido` — **INSERT** en `app/bot/servicio.py:618`
 - `app.bot.vigia.pasada` — **INSERT** en `app/bot/vigia.py:788`
 
-**Si cambia el contenido o el esquema de `bot_estado`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `bot_estado`, estas 2 rutas lo notan:**
 
 - [`/api/healthz`](rutas/api-healthz.md)
+- [`/api/posicion`](rutas/api-posicion.md)
 
 ### daily_session_agg
 
-`sql/schema.sql:1236`, 14 columnas.
+`sql/schema.sql:1232`, 14 columnas.
 
 La escriben:
 
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:210`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:770`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:221`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:758`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 22 rutas lo notan:**
 
@@ -224,11 +238,11 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2497`, 10 columnas.
+`sql/schema.sql:2502`, 10 columnas.
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:529`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:540`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -238,11 +252,11 @@ La escriben:
 
 ### daily_verdict_snapshot
 
-`sql/schema.sql:1303`, 26 columnas.
+`sql/schema.sql:1299`, 26 columnas.
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:440`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:451`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -252,25 +266,28 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1609`, 22 columnas.
+`sql/schema.sql:1610`, 22 columnas.
 
 La escriben:
 
-- `app.data_gaps.close_partitioned_gap` — **UPDATE** en `app/data_gaps.py:1109`
-- `app.data_gaps._mark_unrecoverable` — **UPDATE** en `app/data_gaps.py:1260`
-- `app.data_gaps._record_recovery_failure` — **UPDATE** en `app/data_gaps.py:1279`
-- `app.data_gaps.recover_gap` — **UPDATE** en `app/data_gaps.py:1334`
-- `app.data_gaps.record_data_gap` — **INSERT** en `app/data_gaps.py:337`
-- `app.data_gaps.reconcile_cadence_coverage` — **UPDATE** en `app/data_gaps.py:599`
-- `app.data_gaps.reconcile_cadence_coverage` — **UPDATE** en `app/data_gaps.py:678`
-- `app.data_gaps.reconcile_cadence_coverage` — **UPDATE** en `app/data_gaps.py:702`
-- `app.data_gaps.archive_beyond_source_horizon` — **UPDATE** en `app/data_gaps.py:779`
-- `app.data_gaps.archive_beyond_source_horizon` — **UPDATE** en `app/data_gaps.py:779`
-- `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
-- `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
-- `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:802`
-- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:760`
-- `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:516`
+- `app.datos.data_gap.marca_irrecuperable` — **UPDATE** en `app/datos/data_gap.py:102`
+- `app.datos.data_gap.apunta_fallo` — **UPDATE** en `app/datos/data_gap.py:110`
+- `app.datos.data_gap.marca_recuperado` — **UPDATE** en `app/datos/data_gap.py:117`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:127`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:142`
+- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:160`
+- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:179`
+- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:187`
+- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:196`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:234`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:234`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:267`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:267`
+- `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:30`
+- `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:42`
+- `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:49`
+- `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:67`
+- `app.datos.data_gap.cierra_partido` — **UPDATE** en `app/datos/data_gap.py:84`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
 
@@ -296,9 +313,21 @@ La escriben:
 - [`/api/swing-score`](rutas/api-swing-score.md)
 - [`/api/trend-matrix`](rutas/api-trend-matrix.md)
 
+### derivados_vivo
+
+`sql/schema.sql:3437`, 10 columnas.
+
+La escriben:
+
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:308`
+
+**Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
+
+- [`/api/derivados/vivo`](rutas/api-derivados-vivo.md)
+
 ### entrada_latido
 
-`sql/schema.sql:2905`, 8 columnas.
+`sql/schema.sql:2910`, 8 columnas.
 
 La escriben:
 
@@ -311,7 +340,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2868`, 26 columnas.
+`sql/schema.sql:2873`, 26 columnas.
 
 La escriben:
 
@@ -324,7 +353,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2858`, 6 columnas.
+`sql/schema.sql:2863`, 6 columnas.
 
 La escriben:
 
@@ -337,7 +366,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3037`, 12 columnas.
+`sql/schema.sql:3042`, 12 columnas.
 
 La escriben:
 
@@ -352,7 +381,7 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 ### external_macro_observation
 
-`sql/schema.sql:1433`, 5 columnas.
+`sql/schema.sql:1429`, 5 columnas.
 
 La escriben:
 
@@ -371,15 +400,17 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:751`
+- `app.datos.funding_rate.upsert` — **INSERT** en `app/datos/funding_rate.py:16`
+- `app.datos.funding_rate.retencion` — **DELETE** en `app/datos/funding_rate.py:26`
 
-**Si cambia el contenido o el esquema de `funding_rate`, estas 6 rutas lo notan:**
+**Si cambia el contenido o el esquema de `funding_rate`, estas 7 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
 - [`/api/entradas`](rutas/api-entradas.md)
 - [`/api/funding-context`](rutas/api-funding-context.md)
 - [`/api/mesa/entradas`](rutas/api-mesa-entradas.md)
+- [`/api/posicion`](rutas/api-posicion.md)
 - [`/api/rango/estructura`](rutas/api-rango-estructura.md)
 
 ### futures_trades_agg
@@ -388,8 +419,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1745`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:943`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1743`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:941`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -407,7 +438,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:914`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:912`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -435,8 +466,8 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:757`
-- `app.ingest.upsert_liquidations` — **INSERT** en `app/ingest.py:320`
+- `app.datos.liquidations.upsert` — **INSERT** en `app/datos/liquidations.py:16`
+- `app.datos.liquidations.retencion` — **DELETE** en `app/datos/liquidations.py:23`
 
 **Si cambia el contenido o el esquema de `liquidations`, estas 5 rutas lo notan:**
 
@@ -452,7 +483,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_liquidations` — **INSERT** en `app/scalp_collector.py:76`
+- `app.scalp_collector.flush_liquidations` — **INSERT** en `app/scalp_collector.py:77`
 
 **Si cambia el contenido o el esquema de `liquidations_realtime`, estas 15 rutas lo notan:**
 
@@ -478,8 +509,8 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:760`
-- `app.ingest.upsert_long_short` — **INSERT** en `app/ingest.py:361`
+- `app.datos.long_short_ratio.upsert` — **INSERT** en `app/datos/long_short_ratio.py:16`
+- `app.datos.long_short_ratio.retencion` — **DELETE** en `app/datos/long_short_ratio.py:23`
 
 **Si cambia el contenido o el esquema de `long_short_ratio`, estas 3 rutas lo notan:**
 
@@ -489,7 +520,7 @@ La escriben:
 
 ### macro_event
 
-`sql/schema.sql:1444`, 6 columnas.
+`sql/schema.sql:1440`, 6 columnas.
 
 La escriben:
 
@@ -504,14 +535,14 @@ La escriben:
 
 ### market_feed_health
 
-`sql/schema.sql:1515`, 7 columnas.
+`sql/schema.sql:1516`, 7 columnas.
 
 La escriben:
 
-- `app.db.mark_feed_connected` — **INSERT** en `app/db.py:598`
-- `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:627`
-- `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:724`
-- `app.scalp_collector._restore_liquidation_heartbeat` — **UPDATE** en `app/scalp_collector.py:727`
+- `app.db.mark_feed_connected` — **INSERT** en `app/db.py:644`
+- `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:673`
+- `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:770`
+- `app.scalp_collector._restore_liquidation_heartbeat` — **UPDATE** en `app/scalp_collector.py:725`
 
 **Si cambia el contenido o el esquema de `market_feed_health`, estas 11 rutas lo notan:**
 
@@ -529,11 +560,11 @@ La escriben:
 
 ### metric_baseline
 
-`sql/schema.sql:1464`, 14 columnas.
+`sql/schema.sql:1460`, 14 columnas.
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:906`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:894`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -555,12 +586,12 @@ La escriben:
 
 ### metrics_snapshot
 
-`sql/schema.sql:1149`, 35 columnas.
+`sql/schema.sql:1145`, 35 columnas.
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:766`
-- `app.metrics.insert_snapshot` — **INSERT** en `app/metrics.py:751`
+- `app.datos.metrics_snapshot.inserta` — **INSERT** en `app/datos/metrics_snapshot.py:18`
+- `app.datos.metrics_snapshot.retencion` — **DELETE** en `app/datos/metrics_snapshot.py:34`
 
 **Si cambia el contenido o el esquema de `metrics_snapshot`, estas 9 rutas lo notan:**
 
@@ -580,12 +611,12 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:737`
-- `app.ingest.upsert_ohlcv` — **INSERT** en `app/ingest.py:158`
-- `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
-- `app.ingest.rollup_ohlcv_5m` — **INSERT** en `app/ingest.py:204`
+- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:16`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:44`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 40 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -597,6 +628,7 @@ La escriben:
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/divergences`](rutas/api-divergences.md)
 - [`/api/entradas`](rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](rutas/api-estructura-cerrada.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](rutas/api-flow-spot-vs-perp.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
@@ -609,6 +641,7 @@ La escriben:
 - [`/api/ohlcv`](rutas/api-ohlcv.md)
 - [`/api/oi-context`](rutas/api-oi-context.md)
 - [`/api/passive-flow`](rutas/api-passive-flow.md)
+- [`/api/posicion`](rutas/api-posicion.md)
 - [`/api/price-barriers`](rutas/api-price-barriers.md)
 - [`/api/profile`](rutas/api-profile.md)
 - [`/api/quality/feeds`](rutas/api-quality-feeds.md)
@@ -634,7 +667,8 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:748`
+- `app.datos.oi_bybit.upsert` — **INSERT** en `app/datos/oi_bybit.py:16`
+- `app.datos.oi_bybit.retencion` — **DELETE** en `app/datos/oi_bybit.py:26`
 
 **Si cambia el contenido o el esquema de `oi_bybit`, estas 3 rutas lo notan:**
 
@@ -648,7 +682,8 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:745`
+- `app.datos.open_interest.upsert` — **INSERT** en `app/datos/open_interest.py:16`
+- `app.datos.open_interest.retencion` — **DELETE** en `app/datos/open_interest.py:26`
 
 **Si cambia el contenido o el esquema de `open_interest`, estas 20 rutas lo notan:**
 
@@ -679,7 +714,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1018`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1016`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
 
@@ -691,8 +726,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1042`
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:986`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1040`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:984`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -714,7 +749,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3119`, 2 columnas.
+`sql/schema.sql:3124`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -725,13 +760,13 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 ### pipeline_heartbeat
 
-`sql/schema.sql:1483`, 4 columnas.
+`sql/schema.sql:1479`, 5 columnas.
 
 La escriben:
 
-- `app.db.heartbeat` — **INSERT** en `app/db.py:436`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:490`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:560`
+- `app.db.heartbeat` — **INSERT** en `app/db.py:474`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:530`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:603`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -758,7 +793,8 @@ Rutas que ESCRIBEN en `pipeline_heartbeat`: `/api/healthz`
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:754`
+- `app.datos.predicted_funding_rate.upsert` — **INSERT** en `app/datos/predicted_funding_rate.py:16`
+- `app.datos.predicted_funding_rate.retencion` — **DELETE** en `app/datos/predicted_funding_rate.py:26`
 
 **Si cambia el contenido o el esquema de `predicted_funding_rate`, estas 3 rutas lo notan:**
 
@@ -772,7 +808,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1569`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1567`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -784,7 +820,7 @@ La escriben:
 
 ### signal_execution_snapshot
 
-`sql/schema.sql:991`, 21 columnas.
+`sql/schema.sql:987`, 21 columnas.
 
 La escriben:
 
@@ -814,7 +850,7 @@ La escriben:
 
 ### signal_outcome
 
-`sql/schema.sql:753`, 27 columnas.
+`sql/schema.sql:750`, 27 columnas.
 
 La escriben:
 
@@ -831,7 +867,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2679`, 8 columnas.
+`sql/schema.sql:2684`, 8 columnas.
 
 La escriben:
 
@@ -843,7 +879,7 @@ La escriben:
 
 ### signal_replay_frame
 
-`sql/schema.sql:944`, 7 columnas.
+`sql/schema.sql:940`, 7 columnas.
 
 La escriben:
 
@@ -859,9 +895,9 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:763`
-- `app.ws_collector._write_minute` — **INSERT** en `app/ws_collector.py:278`
-- `app.ws_collector._write_minute` — **INSERT** en `app/ws_collector.py:299`
+- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:17`
+- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:37`
+- `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:66`
 
 **Si cambia el contenido o el esquema de `spot_trades_agg`, estas 12 rutas lo notan:**
 
@@ -884,8 +920,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:428`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:445`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:380`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:397`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
@@ -910,38 +946,39 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1031`, `app/bot/servicio.py:1039`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1168`, `app/bot/servicio.py:1212`, `app/bot/servicio.py:1263`
-- `bot_evento` — la escriben 2: `app/bot/servicio.py:472`, `app/bot/vigia.py:775`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:659`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1066`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1045`, `app/bot/servicio.py:1053`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1182`, `app/bot/servicio.py:1226`, `app/bot/servicio.py:1277`
+- `bot_evento` — la escriben 2: `app/bot/servicio.py:485`, `app/bot/vigia.py:775`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:673`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1080`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:481`, `app/daily_agg.py:774`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:492`, `app/daily_agg.py:762`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:68`, `app/coinalyze.py:87`
-- `libro_cobertura` — la escriben 2: `app/libro.py:1056`, `app/libro.py:820`
-- `libro_foto` — la escriben 1: `app/libro.py:816`
+- `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
+- `libro_foto` — la escriben 1: `app/libro.py:802`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
-- `market_assets` — la escriben 1: `app/db.py:265`
-- `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:718`
+- `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
+- `market_assets` — la escriben 1: `app/db.py:303`
+- `market_feed_health_shard` — la escriben 2: `app/db.py:736`, `app/scalp_collector.py:716`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 2: `app/daily_agg.py:604`, `app/daily_agg.py:604`
-- `orderflow_celda` — la escriben 2: `app/orderflow.py:828`, `app/orderflow.py:831`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:128`, `app/orderflow.py:1318`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1002`, `app/orderflow.py:1276`, `app/orderflow.py:838`, `app/orderflow.py:906`
-- `orderflow_grande` — la escriben 1: `app/orderflow.py:1273`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1281`, `app/orderflow.py:135`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1341`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1285`, `app/orderflow.py:188`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1381`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1289`, `app/orderflow.py:257`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1495`, `app/orderflow.py:327`
-- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:331`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1563`, `app/orderflow.py:1566`
+- `open_interest_daily` — la escriben 2: `app/daily_agg.py:615`, `app/daily_agg.py:615`
+- `orderflow_celda` — la escriben 2: `app/orderflow.py:822`, `app/orderflow.py:825`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1448`
+- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1406`, `app/orderflow.py:832`, `app/orderflow.py:900`, `app/orderflow.py:996`
+- `orderflow_grande` — la escriben 1: `app/orderflow.py:1403`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1411`, `app/orderflow.py:145`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1471`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1415`, `app/orderflow.py:197`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1511`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1419`, `app/orderflow.py:266`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1625`, `app/orderflow.py:336`
+- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:340`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1693`, `app/orderflow.py:1696`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
-- `service_ownership` — la escriben 1: `app/db.py:301`
+- `service_ownership` — la escriben 1: `app/db.py:339`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
-- `symbols` — la escriben 1: `app/db.py:270`
+- `symbols` — la escriben 1: `app/db.py:308`
 

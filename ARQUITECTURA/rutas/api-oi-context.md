@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `oi_context_endpoint` · `app/api.py:2331` (cuerpo hasta la 2334) · decorador en la linea 2330.
+Handler `oi_context_endpoint` · `app/api.py:2339` (cuerpo hasta la 2342) · decorador en la linea 2338.
 
 ## Parametros de entrada
 
@@ -43,18 +43,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1236`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:770`
+- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 - `oi_bybit` — `sql/schema.sql:198`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:748`
+  - la llena `app.datos.oi_bybit.upsert` (INSERT) — `app/datos/oi_bybit.py:16`
+  - la llena `app.datos.oi_bybit.retencion` (DELETE) — `app/datos/oi_bybit.py:26`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:745`
+  - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 
 ## Funciones que la componen
 
@@ -63,16 +65,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:268`
 - `app.scalp_logic.oi_context` — `app/scalp_logic.py:3351`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.align_down` — `app/data_gaps.py:247`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.align_down` — `app/data_gaps.py:236`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3308`
 - `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3320`
 - `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3278`
@@ -93,7 +95,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -140,7 +142,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |

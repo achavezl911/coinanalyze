@@ -21,7 +21,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/posicion.py:47` · clave completa `app.posicion._fecha`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -44,7 +44,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/posicion.py:43` · clave completa `app.posicion._iso`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -67,7 +67,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/posicion.py:57` · clave completa `app.posicion._num`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -90,7 +90,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/posicion.py:61` · clave completa `app.posicion.agregado`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -113,7 +113,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/posicion.py:76` · clave completa `app.posicion.excursion`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -136,7 +136,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/posicion.py:97` · clave completa `app.posicion.funding`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -159,7 +159,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/posicion.py:66` · clave completa `app.posicion.liquidaciones`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -182,7 +182,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/posicion.py:121` · clave completa `app.posicion.posicion`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

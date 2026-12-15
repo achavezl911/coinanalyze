@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/api.py:4408` (cuerpo hasta la 4413) · decorador en la linea 4407.
+Handler `stream` · `app/api.py:4415` (cuerpo hasta la 4420) · decorador en la linea 4414.
 
 ## Parametros de entrada
 
@@ -43,11 +43,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.stream_generator` — `app/api.py:4360`
+- `app.api.stream_generator` — `app/api.py:4367`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.api.records` — `app/api.py:274`
+- `app.api.records` — `app/api.py:281`
 
 </details>
 

@@ -2,14 +2,14 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-101 rutas descubiertas en el arbol. Para trabajar sobre una,
+104 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 174 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 175 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 176 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 177 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 10 | [ficha](rutas/api-carry-matriz.md) |
@@ -21,16 +21,18 @@
 | `/api/cvd/spot` | GET | 19 | 3 | 16 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 2 | 13 | [ficha](rutas/api-daily.md) |
 | `/api/dashboard/state` | GET | 165 | 14 | 44 | [ficha](rutas/api-dashboard-state.md) |
-| `/api/data-confidence` | GET | 6 | 5 | 5 | [ficha](rutas/api-data-confidence.md) |
+| `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 13 | [ficha](rutas/api-delta-profile.md) |
+| `/api/derivados/vivo` | GET | 6 | 1 | 2 | [ficha](rutas/api-derivados-vivo.md) |
 | `/api/desk/state` | GET | 26 | 13 | 85 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 50 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
 | `/api/external-macro` | GET | 1 | 6 | 52 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 6 | [ficha](rutas/api-flow-spot-vs-perp.md) |
+| `/api/flujo/neto` | GET | 1 | 0 | 3 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
-| `/api/healthz` | GET | 8 | 4 | 6 | [ficha](rutas/api-healthz.md) |
+| `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 12 | 83 | [ficha](rutas/api-hypothesis.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 15 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 3 | [ficha](rutas/api-libro-cobertura.md) |
@@ -44,7 +46,7 @@
 | `/api/macro-context` | GET | 7 | 1 | 10 | [ficha](rutas/api-macro-context.md) |
 | `/api/market-impact` | GET | 6 | 2 | 7 | [ficha](rutas/api-market-impact.md) |
 | `/api/market-memory` | GET | 13 | 1 | 5 | [ficha](rutas/api-market-memory.md) |
-| `/api/mesa/decide` | GET | 3 | 15 | 57 | [ficha](rutas/api-mesa-decide.md) |
+| `/api/mesa/decide` | GET | 3 | 15 | 59 | [ficha](rutas/api-mesa-decide.md) |
 | `/api/mesa/entradas` | GET | 8 | 8 | 78 | [ficha](rutas/api-mesa-entradas.md) |
 | `/api/ohlcv` | GET | 19 | 3 | 17 | [ficha](rutas/api-ohlcv.md) |
 | `/api/oi` | GET | 19 | 3 | 16 | [ficha](rutas/api-oi.md) |
@@ -66,6 +68,7 @@
 | `/api/orderflow/tpo` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-tpo.md) |
 | `/api/orderflow/vwap` | GET | 1 | 0 | 3 | [ficha](rutas/api-orderflow-vwap.md) |
 | `/api/passive-flow` | GET | 16 | 3 | 23 | [ficha](rutas/api-passive-flow.md) |
+| `/api/posicion` | GET | 5 | 3 | 9 | [ficha](rutas/api-posicion.md) |
 | `/api/positioning` | GET | 17 | 1 | 3 | [ficha](rutas/api-positioning.md) |
 | `/api/price-barriers` | GET | 15 | 5 | 8 | [ficha](rutas/api-price-barriers.md) |
 | `/api/profile` | GET | 14 | 5 | 32 | [ficha](rutas/api-profile.md) |
@@ -111,7 +114,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 101. Cada una con su motivo en la ficha.
+10 de 104. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -128,17 +131,18 @@
 
 | tabla | la leen | la escriben |
 |---|---|---|
-| `bot_estado` | 1 | 0 |
+| `bot_estado` | 2 | 0 |
 | `daily_session_agg` | 22 | 0 |
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
 | `data_gap` | 21 | 0 |
+| `derivados_vivo` | 1 | 0 |
 | `entrada_latido` | 2 | 0 |
 | `entrada_registro` | 2 | 0 |
 | `entrada_reglamento` | 2 | 0 |
 | `entrada_resultado` | 2 | 2 |
 | `external_macro_observation` | 3 | 0 |
-| `funding_rate` | 6 | 0 |
+| `funding_rate` | 7 | 0 |
 | `futures_trades_agg` | 7 | 0 |
 | `futures_trades_realtime` | 17 | 0 |
 | `liquidations` | 5 | 0 |
@@ -148,7 +152,7 @@
 | `market_feed_health` | 11 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 41 | 0 |
+| `ohlcv` | 42 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 1 | 0 |

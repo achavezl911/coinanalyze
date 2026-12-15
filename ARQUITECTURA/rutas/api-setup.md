@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/api.py:2594` (cuerpo hasta la 2605) · decorador en la linea 2593.
+Handler `setup` · `app/api.py:2602` (cuerpo hasta la 2613) · decorador en la linea 2601.
 
 ## Parametros de entrada
 
@@ -23,8 +23,8 @@ Handler `setup` · `app/api.py:2594` (cuerpo hasta la 2605) · decorador en la l
 | `daily_streak` | literal en app/interpretation.py:199 |
 | `primary` | literal en app/interpretation.py:202 |
 | `setups` | literal en app/interpretation.py:203 |
-| `snapshot_ts` | literal en app/api.py:2603 |
-| `symbol` | literal en app/api.py:2602 |
+| `snapshot_ts` | literal en app/api.py:2611 |
+| `symbol` | literal en app/api.py:2610 |
 | `warning` | literal en app/interpretation.py:204 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -35,12 +35,12 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1236`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:770`
-- `metrics_snapshot` — `sql/schema.sql:1149`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:766`
-  - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
+- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
+- `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
+  - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
+  - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 
 ## Funciones que la componen
 
@@ -49,14 +49,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.daily_data` — `app/api.py:742`
-- `app.api.latest_snapshot` — `app/api.py:715`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.daily_data` — `app/api.py:750`
+- `app.api.latest_snapshot` — `app/api.py:723`
+- `app.api.validate_symbol` — `app/api.py:268`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.api.records` — `app/api.py:273`
+- `app.api.records` — `app/api.py:281`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
@@ -76,8 +76,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | No data | `app/api.py:2599` | el propio handler |
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | No data | `app/api.py:2607` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -87,7 +87,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:161`, `harness/checks/K88-control.bash:162`, `harness/checks/K88-control.bash:479` |
+| **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:167`, `harness/checks/K88-control.bash:168`, `harness/checks/K88-control.bash:489` |
 | **tests** | `tests/js/mesa_f12a.test.js:136` | — |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
@@ -123,8 +123,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.interpretation.evaluate_setups` | 4 | **0** | 48 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |

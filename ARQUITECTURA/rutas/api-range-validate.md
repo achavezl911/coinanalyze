@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `range_validate_endpoint` · `app/api.py:2225` (cuerpo hasta la 2255) · decorador en la linea 2224.
+Handler `range_validate_endpoint` · `app/api.py:2233` (cuerpo hasta la 2263) · decorador en la linea 2232.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `range_validate_endpoint` · `app/api.py:2225` (cuerpo hasta la 2255) ·
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:2194 |
+| `as_of` | asignado en app/api.py:2202 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -37,10 +37,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 
 ## Funciones que la componen
 
@@ -49,13 +49,13 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:2182`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.sella_respuesta` — `app/api.py:2190`
+- `app.api.validate_symbol` — `app/api.py:268`
 - `app.scalp_logic.range_validate` — `app/scalp_logic.py:1586`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2650`
+- `app.api._utc_iso` — `app/api.py:2658`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.zones._atr_abs` — `app/zones.py:545`
 - `app.zones._edge_episodes` — `app/zones.py:525`
@@ -79,13 +79,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:2240` | el propio handler |
-| 422 | range spans more than 3x; narrow it | `app/api.py:2242` | el propio handler |
-| 422 | start_date and end_date must come together | `app/api.py:2244` | el propio handler |
-| 422 | start_date must be before end_date | `app/api.py:2247` | el propio handler |
-| 422 | span exceeds the 730 days of history | `app/api.py:2249` | el propio handler |
-| 422 | days + end_days_ago exceeds daily history | `app/api.py:2251` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | low must be below high | `app/api.py:2248` | el propio handler |
+| 422 | range spans more than 3x; narrow it | `app/api.py:2250` | el propio handler |
+| 422 | start_date and end_date must come together | `app/api.py:2252` | el propio handler |
+| 422 | start_date must be before end_date | `app/api.py:2255` | el propio handler |
+| 422 | span exceeds the 730 days of history | `app/api.py:2257` | el propio handler |
+| 422 | days + end_days_ago exceeds daily history | `app/api.py:2259` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -132,7 +132,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |

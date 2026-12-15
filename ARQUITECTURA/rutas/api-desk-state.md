@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `desk_state` · `app/api.py:1665` (cuerpo hasta la 1772) · decorador en la linea 1664.
+Handler `desk_state` · `app/api.py:1673` (cuerpo hasta la 1780) · decorador en la linea 1672.
 
 ## Parametros de entrada
 
@@ -21,32 +21,32 @@ Handler `desk_state` · `app/api.py:1665` (cuerpo hasta la 1772) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:1746 |
-| `components` | literal en app/api.py:1750 |
-| `components.data_quality` | literal en app/api.py:1731 |
-| `components.delta_matrix` | literal en app/api.py:1727 |
-| `components.hypothesis` | literal en app/api.py:1729 |
-| `components.profile` | literal en app/api.py:1728 |
-| `components.reference_levels` | literal en app/api.py:1736 |
-| `components.scalp` | literal en app/api.py:1730 |
-| `components.trend_matrix` | literal en app/api.py:1726 |
-| `direction` | literal en app/api.py:1748 |
-| `note` | literal en app/api.py:1767 |
-| `partial` | literal en app/api.py:1761 |
-| `partial.profile_coverage_pct` | literal en app/api.py:1765 |
-| `partial.profile_missing_data` | literal en app/api.py:1763 |
-| `partial.scalp_coverage_pct` | literal en app/api.py:1764 |
-| `partial.scalp_missing_components` | literal en app/api.py:1762 |
-| `profile` | literal en app/api.py:1747 |
-| `setup` | literal en app/api.py:1749 |
-| `source_timestamps` | literal en app/api.py:1751 |
-| `source_timestamps.basis_status` | literal en app/api.py:1754 |
-| `source_timestamps.book_lag_seconds` | literal en app/api.py:1752 |
-| `source_timestamps.book_status` | literal en app/api.py:1753 |
-| `source_timestamps.collectors` | literal en app/api.py:1756 |
-| `source_timestamps.liquidations_last_event_age_s` | literal en app/api.py:1757 |
-| `source_timestamps.liquidations_measured` | literal en app/api.py:1755 |
-| `symbol` | literal en app/api.py:1745 |
+| `as_of` | literal en app/api.py:1754 |
+| `components` | literal en app/api.py:1758 |
+| `components.data_quality` | literal en app/api.py:1739 |
+| `components.delta_matrix` | literal en app/api.py:1735 |
+| `components.hypothesis` | literal en app/api.py:1737 |
+| `components.profile` | literal en app/api.py:1736 |
+| `components.reference_levels` | literal en app/api.py:1744 |
+| `components.scalp` | literal en app/api.py:1738 |
+| `components.trend_matrix` | literal en app/api.py:1734 |
+| `direction` | literal en app/api.py:1756 |
+| `note` | literal en app/api.py:1775 |
+| `partial` | literal en app/api.py:1769 |
+| `partial.profile_coverage_pct` | literal en app/api.py:1773 |
+| `partial.profile_missing_data` | literal en app/api.py:1771 |
+| `partial.scalp_coverage_pct` | literal en app/api.py:1772 |
+| `partial.scalp_missing_components` | literal en app/api.py:1770 |
+| `profile` | literal en app/api.py:1755 |
+| `setup` | literal en app/api.py:1757 |
+| `source_timestamps` | literal en app/api.py:1759 |
+| `source_timestamps.basis_status` | literal en app/api.py:1762 |
+| `source_timestamps.book_lag_seconds` | literal en app/api.py:1760 |
+| `source_timestamps.book_status` | literal en app/api.py:1761 |
+| `source_timestamps.collectors` | literal en app/api.py:1764 |
+| `source_timestamps.liquidations_last_event_age_s` | literal en app/api.py:1765 |
+| `source_timestamps.liquidations_measured` | literal en app/api.py:1763 |
+| `symbol` | literal en app/api.py:1753 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -56,60 +56,64 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1236`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:210`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:770`
-- `data_gap` — `sql/schema.sql:1609`, 22 columnas
-  - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
-  - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
-  - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
-  - la llena `app.data_gaps.recover_gap` (UPDATE) — `app/data_gaps.py:1334`
-  - la llena `app.data_gaps.record_data_gap` (INSERT) — `app/data_gaps.py:337`
-  - la llena `app.data_gaps.reconcile_cadence_coverage` (UPDATE) — `app/data_gaps.py:599`
-  - la llena `app.data_gaps.reconcile_cadence_coverage` (UPDATE) — `app/data_gaps.py:678`
-  - la llena `app.data_gaps.reconcile_cadence_coverage` (UPDATE) — `app/data_gaps.py:702`
-  - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
-  - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
-  - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:760`
-  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
+- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
+- `data_gap` — `sql/schema.sql:1610`, 22 columnas
+  - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:102`
+  - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:110`
+  - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:117`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:127`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:142`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:160`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:179`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:187`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:196`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:234`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:234`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:267`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:267`
+  - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
+  - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
+  - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
+  - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
+  - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:84`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1745`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:943`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1743`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:941`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:912`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1515`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
-  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
-- `metric_baseline` — `sql/schema.sql:1464`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:906`
+  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:77`
+- `market_feed_health` — `sql/schema.sql:1516`, 7 columnas
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
+  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:725`
+- `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:894`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:737`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:745`
+  - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
-- `pipeline_heartbeat` — `sql/schema.sql:1483`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1040`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:984`
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:763`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -136,7 +140,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:268`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.data_quality` — `app/scalp_logic.py:4363`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
@@ -153,14 +157,14 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (71)</summary>
 
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:44`
-- `app.metrics.current_nyse_start` — `app/metrics.py:52`
-- `app.metrics.optional_finite` — `app/metrics.py:82`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
+- `app.metrics.current_nyse_start` — `app/metrics.py:53`
+- `app.metrics.optional_finite` — `app/metrics.py:83`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3256`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5421`
@@ -247,10 +251,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:1685` | el propio handler |
-| 422 | — | `app/api.py:1689` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
 | 422 | — | `app/api.py:1693` | el propio handler |
+| 422 | — | `app/api.py:1697` | el propio handler |
+| 422 | — | `app/api.py:1701` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -298,12 +302,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
-| `app.scalp_logic.resolve_matrix_as_of` | 24 | **0** | 12 ↑ | **24** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 16 | **0** | 15 ↑ | **16** | [impacto](../impacto/app-metrics.md) |
-| `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
