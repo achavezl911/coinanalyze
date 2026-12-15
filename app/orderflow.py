@@ -1226,7 +1226,7 @@ async def _particion_hora(conn: asyncpg.Connection, own: ServiceOwnership | None
     cerrojo y con su mismo nombre."""
     assert tabla in ("orderflow_celda_hora", "orderflow_minuto", "orderflow_orden")
     nombre = f"{tabla}_p{dia:%Y%m%d}"
-    if await conn.fetchval("SELECT to_regclass($1)", nombre) is not None:
+    if await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text))", nombre) is not None:
         return
     async with fenced_transaction(conn, own):
         await conn.execute(
