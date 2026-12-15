@@ -753,6 +753,26 @@ class RutaNoMedida(Exception):
     pass
 
 
+# Las formas de leer X.routes que no la cambian. Cualquier otra (append/extend/insert, +=, =, [i] = ..., del, o
+# guardarla o pasarla a otro sitio, desde donde se escribe despues) monta o quita rutas que se sirven y no se leen.
+LEEN_SIN_TOCAR = {"len", "list", "tuple", "sorted", "enumerate", "iter", "any", "all", "set"}
+
+
+def _lee_sin_tocar(n: ast.Attribute, padre: dict) -> bool:
+    p = padre.get(id(n))
+    if not isinstance(n.ctx, ast.Load):
+        return False
+    if isinstance(p, ast.Attribute):
+        return p.attr in ("count", "index", "copy")
+    if isinstance(p, ast.Subscript):
+        return p.value is n and isinstance(p.ctx, ast.Load)
+    if isinstance(p, (ast.For, ast.AsyncFor, ast.comprehension)):
+        return p.iter is n
+    if isinstance(p, ast.Call):
+        return any(a is n for a in p.args) and getattr(p.func, "id", None) in LEEN_SIN_TOCAR
+    return isinstance(p, ast.Compare)
+
+
 def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> list[dict]:
     """[{camino, metodos, fichero, linea, handler}] de cada ruta HTTP montada en la app de `api`."""
     api = (api or repo / "app/api.py").resolve()
@@ -821,6 +841,13 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
         return None
 
     usos = {}  # objeto -> [(mod, attr, decorador o llamada, funcion decorada o None)]
+    a_mano = {}  # objeto -> [sitio]: su lista de rutas (X.routes, app.router.routes) tocada fuera de una lectura
+    for m, (rel, arbol) in mods.items():
+        padre = {id(h): n for n in ast.walk(arbol) for h in ast.iter_child_nodes(n)}
+        for n in ast.walk(arbol):
+            if isinstance(n, ast.Attribute) and n.attr == "routes" and (o := resuelve(n.value, m)) and o[0] == "obj" \
+                    and not _lee_sin_tocar(n, padre):
+                a_mano.setdefault(o[1], []).append((rel, n.lineno, ast.unparse(n)))
     for m, (_rel, arbol) in mods.items():
         decoradores = set()
         for n in ast.walk(arbol):
@@ -855,6 +882,10 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
         rs = arg(ctor, None, "routes", f"{mods[obj[0]][0]}:{ctor.lineno}")
         if rs is not None and not (isinstance(rs, ast.List) and not rs.elts):
             raise RutaNoMedida(f"{mods[obj[0]][0]}:{ctor.lineno}: {tipo}(routes=...) monta rutas que no se leen")
+        # X.routes.append/extend/insert, +=, X.routes = ..., o la lista pasada a otro sitio: se sirve y no se lee
+        if obj in a_mano:
+            rel, ln, expr = min(a_mano[obj])
+            raise RutaNoMedida(f"{rel}:{ln}: {expr} se escribe a mano y monta rutas que no se leen")
         propio = ""
         if tipo == "APIRouter":
             s = f"{mods[obj[0]][0]}:{ctor.lineno}"
@@ -904,6 +935,9 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
                 mk = mp if mp is not None else arg(c, None, "methods", sitio)
                 if mk is None or (isinstance(mk, ast.Constant) and mk.value is None):
                     metodos = {"GET"}
+                elif isinstance(mk, (ast.List, ast.Tuple, ast.Set)) and not mk.elts:
+                    # Starlette sirve una ruta sin metodos en TODOS (if self.methods and ...): no es "ninguno"
+                    raise RutaNoMedida(f"{sitio}: methods vacio, que se sirve con cualquier metodo")
                 elif isinstance(mk, (ast.List, ast.Tuple, ast.Set)):
                     metodos = {literal(e, sitio, "un metodo").upper() for e in mk.elts}
                 else:

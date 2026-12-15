@@ -61,6 +61,45 @@ FORMAS = {
     "routes_vacio": ('router = APIRouter(routes=[])\n\n\n@router.get("/api/zzz-k/vivo")\ndef g():\n    return {}\n',
                      "app.include_router({m}.router)", ["/api/zzz-k/vivo"]),
 }
+
+# r3: la lista de rutas escrita a mano (se sirve y la funcion no la lee). (cuerpo del modulo o None si va en app/api.py,
+# lo que se anade a app/api.py, camino, trozo de la linea que la escribe)
+APIROUTE = "from fastapi.routing import APIRoute  # noqa: E402\n"
+A_MANO = {
+    "append": ('router = APIRouter()\nrouter.routes.append(APIRoute("/api/zzz-m/append", f))\n', "/api/zzz-m/append",
+               "router.routes.append("),
+    "extend": ('router = APIRouter()\nrouter.routes.extend([APIRoute("/api/zzz-m/extend", f)])\n', "/api/zzz-m/extend",
+               "router.routes.extend("),
+    "mas_igual": ('router = APIRouter()\nrouter.routes += [APIRoute("/api/zzz-m/mas-igual", f)]\n', "/api/zzz-m/mas-igual",
+                  "router.routes +="),
+    "insert": ('router = APIRouter()\nrouter.routes.insert(0, APIRoute("/api/zzz-m/insert", f))\n', "/api/zzz-m/insert",
+               "router.routes.insert("),
+    "asignacion": ('router = APIRouter()\nrouter.routes = [APIRoute("/api/zzz-m/asignacion", f)]\n',
+                   "/api/zzz-m/asignacion", "router.routes = "),
+    "alias": ('router = APIRouter()\nrs = router.routes\nrs.append(APIRoute("/api/zzz-m/alias", f))\n',
+              "/api/zzz-m/alias", "rs = router.routes"),
+    "app_router_routes": (None, "/api/zzz-m/app", "app.router.routes.append("),
+}
+# el control: el mismo camino con un decorador normal, que se describe y da VERDE tras regenerar
+for _forma, (_cuerpo, _camino, _) in A_MANO.items():
+    FORMAS[f"control_{_forma}"] = (
+        (f'router = APIRouter()\n\n\n@router.get("{_camino}")\ndef g():\n    return {{}}\n',
+         "app.include_router({m}.router)", [_camino]) if _cuerpo else
+        (None, f'\n\n@app.get("{_camino}")\ndef zzz_m():\n    return {{}}\n', [_camino]))
+
+# r3: methods vacio, que Starlette sirve con TODOS los metodos (if self.methods and ...)
+VACIOS = {
+    "route": ('router = APIRouter()\n\n\n@router.route("/api/zzz-n/route", methods=[])\ndef g(request):\n'
+              "    return None\n", "/api/zzz-n/route", "@router.route("),
+    "route_posicional": ('router = APIRouter()\n\n\n@router.route("/api/zzz-n/route-pos", [])\ndef g(request):\n'
+                         "    return None\n", "/api/zzz-n/route-pos", "@router.route("),
+    "add_route": ('router = APIRouter()\nrouter.add_route("/api/zzz-n/add-route", f, methods=[])\n',
+                  "/api/zzz-n/add-route", "router.add_route("),
+    "add_route_posicional": ('router = APIRouter()\nrouter.add_route("/api/zzz-n/add-route-pos", f, [])\n',
+                             "/api/zzz-n/add-route-pos", "router.add_route("),
+    "add_api_route": ('router = APIRouter()\nrouter.add_api_route("/api/zzz-n/add-api-route", f, methods=[], '
+                      'operation_id="zzz_n")\n', "/api/zzz-n/add-api-route", "router.add_api_route("),
+}
 POSICIONALES = ("add_route_posicional", "route_posicional")
 
 
@@ -316,6 +355,87 @@ def test_c_routes_en_fastapi_es_no_medido(arbol: Path) -> None:
     rc, out = k88(arbol)
     assert rc == 2, out
     assert out.splitlines()[0].startswith(f"NO MEDIDO: app/api.py:{linea}: FastAPI(routes=...) monta rutas que no se leen"), out
+
+
+# ------------------------------------------------------------------- r3: la lista de rutas a mano y methods vacio
+CODIGOS = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from fastapi.testclient import TestClient
+from app.api import app
+cli = TestClient(app, raise_server_exceptions=False)
+print(json.dumps({c: {m: cli.request(m, c).status_code for m in json.loads(sys.argv[3])} for c in json.loads(sys.argv[2])}))
+"""
+NO_EXISTE = "/api/zzz-no-existe"
+
+
+def codigos(repo: Path, caminos: list[str]) -> dict[str, dict[str, int]]:
+    r = subprocess.run([sys.executable, "-B", "-c", CODIGOS, str(repo), json.dumps([*caminos, NO_EXISTE]),
+                        json.dumps(METODOS_HTTP)], capture_output=True, text=True, timeout=600, cwd=repo)
+    assert r.returncode == 0, r.stderr[-2000:]
+    out = json.loads(r.stdout)
+    assert set(out.pop(NO_EXISTE).values()) == {404}  # lo que no se monta da 404: los otros codigos miden algo
+    return out
+
+
+def planta_suelta(t: Path, cuerpo: str | None, camino: str, marca: str) -> str:
+    """planta el cuerpo (o la escritura en app.router.routes) y da el fichero:linea de la primera linea con marca"""
+    if cuerpo is None:
+        f = t / "app/api.py"
+        with f.open("a") as fa:
+            fa.write(f"\n{APIROUTE}\n\ndef zzz_m():\n    return {{}}\n\n\n"
+                     f'app.router.routes.append(APIRoute("{camino}", zzz_m))\n')
+    else:
+        f = t / "app/x_k88.py"
+        f.write_text(CABECERA + APIROUTE + cuerpo)
+        with (t / "app/api.py").open("a") as fa:
+            fa.write("\nfrom app import x_k88  # noqa: E402\napp.include_router(x_k88.router)\n")
+    n = next(i for i, x in enumerate(f.read_text().splitlines(), 1) if marca in x)
+    return f"app/{f.name}:{n}"
+
+
+def no_medido_en(arbol: Path, sitio: str, motivo: str) -> None:
+    rc, out = k88(arbol)
+    assert rc == 2, out
+    primera = out.splitlines()[0]
+    assert primera.startswith(f"NO MEDIDO: {sitio}: ") and motivo in primera, out
+    r = generador(arbol, "--json")
+    assert r.returncode == 2 and f"NO MEDIDO: {sitio}: " in r.stderr, r.stdout[-500:] + r.stderr
+
+
+@pytest.mark.parametrize("forma", sorted(A_MANO))
+def test_r3_a_routes_escrita_a_mano_se_sirve_y_es_no_medido(tmp_path: Path, arbol: Path, forma: str) -> None:
+    """r3 (a): X.routes.append/extend/insert, +=, =, un alias y app.router.routes: se sirve (no 404) y es NO MEDIDO."""
+    cuerpo, camino, marca = A_MANO[forma]
+    sitio = planta_suelta(minima(tmp_path), cuerpo, camino, marca)
+    assert codigos(tmp_path, [camino])[camino]["GET"] not in (404, 405)
+    m = gen()
+    with pytest.raises(m.RutaNoMedida, match=rf"^{sitio}: \S+\.routes se escribe a mano y monta rutas que no se leen"):
+        m.rutas_del_codigo(tmp_path)
+    no_medido_en(arbol, planta_suelta(arbol, cuerpo, camino, marca), "routes se escribe a mano")
+
+
+def test_r3_a_leer_la_lista_de_rutas_no_es_tocarla(tmp_path: Path) -> None:
+    """r3 (a): recorrerla, contarla o indexarla no monta nada: la funcion sigue midiendo (y da lo que se sirve)."""
+    minima(tmp_path)
+    with (tmp_path / "app/api.py").open("a") as fa:
+        fa.write('\n\n@app.get("/api/zzz-o/vivo")\ndef zzz_o():\n    return {}\n\n\n'
+                 "N = len(app.routes)\nCAMINOS = [r.path for r in app.router.routes]\nPRIMERA = app.routes[0]\n")
+    ciertas = verdad(tmp_path)
+    assert ("GET", "/api/zzz-o/vivo") in ciertas
+    assert pares(gen().rutas_del_codigo(tmp_path)) == ciertas
+
+
+@pytest.mark.parametrize("forma", sorted(VACIOS))
+def test_r3_b_methods_vacio_se_sirve_con_todos_y_es_no_medido(tmp_path: Path, arbol: Path, forma: str) -> None:
+    """r3 (b): methods=[] (por nombre o posicional) no es "ninguno": Starlette la sirve con cualquier metodo."""
+    cuerpo, camino, marca = VACIOS[forma]
+    sitio = planta_suelta(minima(tmp_path), cuerpo, camino, marca)
+    assert all(c not in (404, 405) for c in codigos(tmp_path, [camino])[camino].values())
+    m = gen()
+    with pytest.raises(m.RutaNoMedida, match=rf"^{sitio}: methods vacio, que se sirve con cualquier metodo"):
+        m.rutas_del_codigo(tmp_path)
+    no_medido_en(arbol, planta_suelta(arbol, cuerpo, camino, marca), "methods vacio")
 
 
 # ---------------------------------------------------------------------------------------------- (d) sin montar
