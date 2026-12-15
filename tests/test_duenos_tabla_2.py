@@ -195,7 +195,10 @@ def test_e_arquitectura_controles():
     # lo que escribe escribe_minuto con su conn cuenta como k=0 de _write_minute, como antes del movimiento
     assert funciones["app.ws_collector._write_minute"]["tablas_k0"] == ["spot_trades_agg"]
     assert funciones["app.ws_collector._write_minute"]["por_tabla_k0"] == k0["por_tabla_k0"]
-    assert c["liquidations_realtime"] == cb["liquidations_realtime"]
+    # el mismo escritor y las mismas lectoras que en la base; desde R2 el control lo reconoce por contenido y cuadra
+    lr, lb = c["liquidations_realtime"], cb["liquidations_realtime"]
+    assert (lr["escritores"], lr["rutas_lectoras"]) == (lb["escritores"], lb["rutas_lectoras"])
+    assert lr["cuadra"] is True
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
