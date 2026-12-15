@@ -136,7 +136,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:81`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K02-cobertura-hueco.sh:56`, `harness/checks/K31-cubos.py:40`, `harness/checks/K88-control.bash:448`, `harness/checks/K88-control.bash:490` |
-| **tests** | `tests/test_duenos_tabla_2.py:198`, `tests/test_whale_delta_minutes_postgres.py:292` | `tests/test_whale_delta_minutes_postgres.py:200`, `tests/test_whale_delta_minutes_postgres.py:274` |
+| **tests** | `tests/test_duenos_tabla_2.py:199`, `tests/test_whale_delta_minutes_postgres.py:292` | `tests/test_whale_delta_minutes_postgres.py:200`, `tests/test_whale_delta_minutes_postgres.py:274` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
