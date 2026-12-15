@@ -1427,7 +1427,7 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
                            and e["verbo"] == "DELETE") == 1),
     }
 
-    # 3 · liquidations_realtime: UN escritor, el INSERT de LIQUIDATION_INSERT_SQL en app/scalp_collector.py, y 15 lectoras.
+    # 3 · liquidations_realtime: su modulo escritor, app/datos/liquidations_realtime.py (abajo, F2 PR 23), y 15 lectoras.
     #     Es el control que en F1 salio mal -cero escritores- y que hizo falta resolver
     #     constantes de modulo para arreglar. Con la tabla viva en 140 (3241 filas,
     #     ultima 22:00:40Z el 2026-09-04) el cero era imposible.
@@ -1453,12 +1453,14 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # 2026-12-15 (F2 PR 22 R2): el escritor se reconoce por CONTENIDO -el INSERT de la constante
         # LIQUIDATION_INSERT_SQL de app/scalp_collector.py-, no por su numero de linea: PR 21 anadio un import en
         # la cabecera, la sentencia bajo a :77 y el control daba False con el MISMO escritor. Mide lo mismo.
-        "esperado": ("1 escritor: INSERT de la constante LIQUIDATION_INSERT_SQL en app/scalp_collector.py; "
-                     "y 15 rutas lectoras"),
-        "cuadra": (len(esc) == 1
-                   and esc[0]["verbo"] == "INSERT"
-                   and esc[0]["origen"] == "constante LIQUIDATION_INSERT_SQL"
-                   and esc[0]["sitio"].split(":")[0] == "app/scalp_collector.py"
+        # 2026-12-15 (F2 PR 23, T15d): la tabla tiene UN modulo escritor, app/datos/liquidations_realtime.py. El
+        # escritor del colector es el MISMO texto (LIQUIDATION_INSERT_SQL -> INSERTA_SQL); a su lado entra el INSERT
+        # de tools/archivo/restaura_liq.py (RESTAURA_SQL), que antes vivia fuera de app/ y este generador no veia.
+        "esperado": ("2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el "
+                     "colector) y de RESTAURA_SQL (restaura_liq); y 15 rutas lectoras"),
+        "cuadra": (sorted((e["verbo"], e["origen"], e["sitio"].split(":")[0]) for e in esc)
+                   == [("INSERT", f"constante {c}", "app/datos/liquidations_realtime.py")
+                       for c in ("INSERTA_SQL", "RESTAURA_SQL")]
                    and len(lect) == 15),
     }
 

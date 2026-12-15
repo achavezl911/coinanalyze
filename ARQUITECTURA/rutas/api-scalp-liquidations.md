@@ -31,7 +31,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:77`
+  - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
+  - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 
 ## Funciones que la componen
 

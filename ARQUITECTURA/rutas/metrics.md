@@ -26,21 +26,22 @@ Tipo declarado en la firma: `Response`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:912`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:77`
+  - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
+  - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1040`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:984`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:437`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:491`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:561`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1567`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1544`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

@@ -31,7 +31,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
 | [`liquidations`](#liquidations) | 2 | 5 | 0 |
-| [`liquidations_realtime`](#liquidations-realtime) | 1 | 15 | 0 |
+| [`liquidations_realtime`](#liquidations-realtime) | 2 | 15 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
 | [`market_feed_health`](#market-feed-health) | 4 | 11 | 0 |
@@ -169,9 +169,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:965` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:754` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1513` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:945` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:734` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1490` |
 
 ## Detalle · quien escribe cada una
 
@@ -181,8 +181,8 @@ Y que bucle duerme con cual:
 
 La escriben:
 
-- `app.bot.servicio.Bot.latido` — **INSERT** en `app/bot/servicio.py:604`
-- `app.bot.vigia.pasada` — **INSERT** en `app/bot/vigia.py:788`
+- `app.datos.bot.latido` — **INSERT** en `app/datos/bot.py:23`
+- `app.datos.bot.estado_vigia` — **INSERT** en `app/datos/bot.py:36`
 
 **Si cambia el contenido o el esquema de `bot_estado`, estas 1 rutas lo notan:**
 
@@ -391,8 +391,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1743`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:941`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1720`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:921`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -410,7 +410,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:912`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:892`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -455,7 +455,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_liquidations` — **INSERT** en `app/scalp_collector.py:77`
+- `app.datos.liquidations_realtime.inserta` — **INSERT** en `app/datos/liquidations_realtime.py:17`
+- `app.datos.liquidations_realtime.restaura` — **INSERT** en `app/datos/liquidations_realtime.py:26`
 
 **Si cambia el contenido o el esquema de `liquidations_realtime`, estas 15 rutas lo notan:**
 
@@ -511,10 +512,10 @@ La escriben:
 
 La escriben:
 
-- `app.db.mark_feed_connected` — **INSERT** en `app/db.py:598`
-- `app.db._mark_feed_unhealthy` — **INSERT** en `app/db.py:627`
-- `app.db._mark_feed_shard_health` — **INSERT** en `app/db.py:724`
-- `app.scalp_collector._restore_liquidation_heartbeat` — **UPDATE** en `app/scalp_collector.py:725`
+- `app.datos.market_feed_health.latido_agregado` — **UPDATE** en `app/datos/market_feed_health.py:139`
+- `app.datos.market_feed_health.conectado` — **INSERT** en `app/datos/market_feed_health.py:17`
+- `app.datos.market_feed_health.no_sano` — **INSERT** en `app/datos/market_feed_health.py:33`
+- `app.datos.market_feed_health.agregado` — **INSERT** en `app/datos/market_feed_health.py:75`
 
 **Si cambia el contenido o el esquema de `market_feed_health`, estas 11 rutas lo notan:**
 
@@ -684,7 +685,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1016`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:996`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
 
@@ -696,8 +697,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1040`
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:984`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1020`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:964`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -734,9 +735,9 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 La escriben:
 
-- `app.db.heartbeat` — **INSERT** en `app/db.py:436`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:490`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:560`
+- `app.db.heartbeat` — **INSERT** en `app/db.py:437`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:491`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:561`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -778,7 +779,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1567`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1544`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -916,11 +917,11 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1031`, `app/bot/servicio.py:1039`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1168`, `app/bot/servicio.py:1212`, `app/bot/servicio.py:1263`
-- `bot_evento` — la escriben 2: `app/bot/servicio.py:472`, `app/bot/vigia.py:775`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:659`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1066`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1024`, `app/bot/servicio.py:1032`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1161`, `app/bot/servicio.py:1205`, `app/bot/servicio.py:1256`
+- `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:652`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1059`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:490`, `app/daily_agg.py:682`
@@ -928,26 +929,26 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
 - `libro_foto` — la escriben 1: `app/libro.py:802`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:189`
-- `market_assets` — la escriben 1: `app/db.py:265`
-- `market_feed_health_shard` — la escriben 2: `app/db.py:690`, `app/scalp_collector.py:716`
+- `market_assets` — la escriben 1: `app/db.py:266`
+- `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:613`, `app/daily_agg.py:613`
-- `orderflow_celda` — la escriben 2: `app/orderflow.py:814`, `app/orderflow.py:817`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:129`, `app/orderflow.py:1304`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1262`, `app/orderflow.py:824`, `app/orderflow.py:892`, `app/orderflow.py:988`
-- `orderflow_grande` — la escriben 1: `app/orderflow.py:1259`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1267`, `app/orderflow.py:136`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1327`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1271`, `app/orderflow.py:189`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1367`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1275`, `app/orderflow.py:258`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1481`, `app/orderflow.py:328`
+- `orderflow_celda` — la escriben 4: `app/orderflow.py:814`, `app/orderflow.py:817`, `app/orderflow.py:915`, `app/orderflow.py:916`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:129`, `app/orderflow.py:1330`
+- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1014`, `app/orderflow.py:1288`, `app/orderflow.py:824`, `app/orderflow.py:892`
+- `orderflow_grande` — la escriben 2: `app/orderflow.py:1285`, `app/orderflow.py:907`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1293`, `app/orderflow.py:136`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1353`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1297`, `app/orderflow.py:189`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1393`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1301`, `app/orderflow.py:258`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1507`, `app/orderflow.py:328`
 - `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:332`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1549`, `app/orderflow.py:1552`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1575`, `app/orderflow.py:1578`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
-- `service_ownership` — la escriben 1: `app/db.py:301`
+- `service_ownership` — la escriben 1: `app/db.py:302`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
-- `symbols` — la escriben 1: `app/db.py:270`
+- `symbols` — la escriben 1: `app/db.py:271`
 

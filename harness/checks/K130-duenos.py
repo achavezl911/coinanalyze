@@ -2,6 +2,7 @@
 
 La lista guarda claves sin lineas: (tabla, modulo) y (sin_resolver, fichero, funcion), cada una con su n.º de
 sitios. Las lineas salen solo en los mensajes. `--escribe` regenera la lista (a mano, por el operador).
+Cada tabla, UN modulo escritor (guiones incluidos): dos o mas son ROJO aunque la lista los recoja.
 """
 
 import ast
@@ -340,6 +341,12 @@ def comprueba(regenera=False):
             errores.append(f"actualiza la lista, solo encoge: {tabla} excusa")
     for tabla in sorted(sin_dueno):
         errores.append(f"{tabla} sin escritor ni excusa")
+    duenos = defaultdict(list)
+    for tabla, modulo in pares:
+        duenos[tabla].append(modulo)
+    for tabla, modulos in sorted(duenos.items()):
+        if len(modulos) > 1:
+            errores.append(f"dos duenos: {tabla} {', '.join(sorted(modulos))}")
     for error in errores:
         print("ROJO", error)
     print(

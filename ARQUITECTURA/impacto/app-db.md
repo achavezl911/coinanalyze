@@ -8,33 +8,33 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`assert_service_ownership`](#assert-service-ownership) | 319 | 0 | **0** | 64 ↑ | **0** |
-| [`fenced_transaction`](#fenced-transaction) | 351 | 0 | **0** | 64 ↑ | **0** |
-| [`heartbeat`](#heartbeat) | 427 | 1 | **14** | 53 ↑ | **14** |
-| [`heartbeat_component`](#heartbeat-component) | 461 | 0 | **14** | 50 ↑ | **14** |
-| [`heartbeat_owned`](#heartbeat-owned) | 449 | 0 | **0** | 50 ↑ | **0** |
-| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 810 | 0 | **0** | 36 ↑ | **0** |
-| [`acquire_service_lock`](#acquire-service-lock) | 280 | 0 | **0** | 28 ↑ | **0** |
-| [`create_pool`](#create-pool) | 180 | 0 | **0** | 28 ↑ | **0** |
-| [`heartbeat_shard`](#heartbeat-shard) | 540 | 0 | **14** | 28 ↑ | **14** |
-| [`monitor_service_lock`](#monitor-service-lock) | 361 | 0 | **0** | 28 ↑ | **0** |
-| [`read_db_identity`](#read-db-identity) | 87 | 0 | **0** | 28 ↑ | **0** |
-| [`sync_market_catalog`](#sync-market-catalog) | 253 | 0 | **0** | 28 ↑ | **0** |
-| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 667 | 0 | **11** | 27 ↑ | **11** |
-| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 786 | 0 | **0** | 27 ↑ | **0** |
-| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 392 | 0 | **0** | 21 ↑ | **0** |
-| [`db_identity`](#db-identity) | 82 | 1 | **0** | 14 ↑ | **1** |
-| [`heartbeat_max_age`](#heartbeat-max-age) | 113 | 1 | **0** | 14 ↑ | **1** |
-| [`required_heartbeat_failures`](#required-heartbeat-failures) | 128 | 5 | **0** | 14 ↑ | **5** |
-| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 617 | 0 | **11** | 11 | **11** |
-| [`mark_feed_connected`](#mark-feed-connected) | 589 | 0 | **11** | 11 | **11** |
-| [`mark_feed_degraded`](#mark-feed-degraded) | 647 | 0 | **0** | 11 ↑ | **0** |
-| [`mark_feed_error`](#mark-feed-error) | 657 | 0 | **0** | 11 ↑ | **0** |
-| [`mark_feed_shard_error`](#mark-feed-shard-error) | 835 | 0 | **0** | 11 ↑ | **0** |
+| [`assert_service_ownership`](#assert-service-ownership) | 320 | 0 | **0** | 64 ↑ | **0** |
+| [`fenced_transaction`](#fenced-transaction) | 352 | 0 | **0** | 64 ↑ | **0** |
+| [`heartbeat`](#heartbeat) | 428 | 1 | **14** | 53 ↑ | **14** |
+| [`heartbeat_component`](#heartbeat-component) | 462 | 0 | **14** | 50 ↑ | **14** |
+| [`heartbeat_owned`](#heartbeat-owned) | 450 | 0 | **0** | 50 ↑ | **0** |
+| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 680 | 0 | **0** | 36 ↑ | **0** |
+| [`acquire_service_lock`](#acquire-service-lock) | 281 | 0 | **0** | 28 ↑ | **0** |
+| [`create_pool`](#create-pool) | 181 | 0 | **0** | 28 ↑ | **0** |
+| [`heartbeat_shard`](#heartbeat-shard) | 541 | 0 | **14** | 28 ↑ | **14** |
+| [`monitor_service_lock`](#monitor-service-lock) | 362 | 0 | **0** | 28 ↑ | **0** |
+| [`read_db_identity`](#read-db-identity) | 88 | 0 | **0** | 28 ↑ | **0** |
+| [`sync_market_catalog`](#sync-market-catalog) | 254 | 0 | **0** | 28 ↑ | **0** |
+| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 631 | 0 | **11** | 27 ↑ | **11** |
+| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 656 | 0 | **0** | 27 ↑ | **0** |
+| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 393 | 0 | **0** | 21 ↑ | **0** |
+| [`db_identity`](#db-identity) | 83 | 1 | **0** | 14 ↑ | **1** |
+| [`heartbeat_max_age`](#heartbeat-max-age) | 114 | 1 | **0** | 14 ↑ | **1** |
+| [`required_heartbeat_failures`](#required-heartbeat-failures) | 129 | 5 | **0** | 14 ↑ | **5** |
+| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 600 | 0 | **11** | 11 | **11** |
+| [`mark_feed_connected`](#mark-feed-connected) | 590 | 0 | **11** | 11 | **11** |
+| [`mark_feed_degraded`](#mark-feed-degraded) | 611 | 0 | **0** | 11 ↑ | **0** |
+| [`mark_feed_error`](#mark-feed-error) | 621 | 0 | **0** | 11 ↑ | **0** |
+| [`mark_feed_shard_error`](#mark-feed-shard-error) | 705 | 0 | **0** | 11 ↑ | **0** |
 
 ## assert_service_ownership
 
-`app/db.py:319` · clave completa `app.db.assert_service_ownership`
+`app/db.py:320` · clave completa `app.db.assert_service_ownership`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 64** (mas ancha)
 
@@ -70,12 +70,12 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
-- `market_feed_health` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
-- `market_feed_health_shard` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
+- `market_feed_health` — la escribe `app.datos.market_feed_health.agregado`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
+- `market_feed_health_shard` — la escribe `app.datos.market_feed_health.shard`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.ingest.upsert_ohlc_metric`
 - `opciones_oi` — la escribe `app.opciones_oi.foto`
@@ -246,7 +246,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## fenced_transaction
 
-`app/db.py:351` · clave completa `app.db.fenced_transaction`
+`app/db.py:352` · clave completa `app.db.fenced_transaction`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 64** (mas ancha)
 
@@ -281,12 +281,12 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
-- `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
+- `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
-- `market_feed_health` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
-- `market_feed_health_shard` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
+- `market_feed_health` — la escribe `app.datos.market_feed_health.agregado`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
+- `market_feed_health_shard` — la escribe `app.datos.market_feed_health.shard`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.ingest.upsert_ohlc_metric`
 - `opciones_oi` — la escribe `app.opciones_oi.foto`
@@ -458,7 +458,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat
 
-`app/db.py:427` · clave completa `app.db.heartbeat`
+`app/db.py:428` · clave completa `app.db.heartbeat`
 
 **Radio exacto: 14 rutas** de 100 · **cota superior: 53** (mas ancha)
 
@@ -630,7 +630,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_component
 
-`app/db.py:461` · clave completa `app.db.heartbeat_component`
+`app/db.py:462` · clave completa `app.db.heartbeat_component`
 
 **Radio exacto: 14 rutas** de 100 · **cota superior: 50** (mas ancha)
 
@@ -792,7 +792,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_owned
 
-`app/db.py:449` · clave completa `app.db.heartbeat_owned`
+`app/db.py:450` · clave completa `app.db.heartbeat_owned`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 50** (mas ancha)
 
@@ -937,7 +937,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_degraded
 
-`app/db.py:810` · clave completa `app.db.mark_feed_shard_degraded`
+`app/db.py:680` · clave completa `app.db.mark_feed_shard_degraded`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 36** (mas ancha)
 
@@ -1051,7 +1051,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## acquire_service_lock
 
-`app/db.py:280` · clave completa `app.db.acquire_service_lock`
+`app/db.py:281` · clave completa `app.db.acquire_service_lock`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 28** (mas ancha)
 
@@ -1153,7 +1153,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## create_pool
 
-`app/db.py:180` · clave completa `app.db.create_pool`
+`app/db.py:181` · clave completa `app.db.create_pool`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 28** (mas ancha)
 
@@ -1254,7 +1254,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_shard
 
-`app/db.py:540` · clave completa `app.db.heartbeat_shard`
+`app/db.py:541` · clave completa `app.db.heartbeat_shard`
 
 **Radio exacto: 14 rutas** de 100 · **cota superior: 28** (mas ancha)
 
@@ -1367,7 +1367,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## monitor_service_lock
 
-`app/db.py:361` · clave completa `app.db.monitor_service_lock`
+`app/db.py:362` · clave completa `app.db.monitor_service_lock`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 28** (mas ancha)
 
@@ -1466,7 +1466,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## read_db_identity
 
-`app/db.py:87` · clave completa `app.db.read_db_identity`
+`app/db.py:88` · clave completa `app.db.read_db_identity`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 28** (mas ancha)
 
@@ -1567,7 +1567,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sync_market_catalog
 
-`app/db.py:253` · clave completa `app.db.sync_market_catalog`
+`app/db.py:254` · clave completa `app.db.sync_market_catalog`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 28** (mas ancha)
 
@@ -1671,7 +1671,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_shard_health
 
-`app/db.py:667` · clave completa `app.db._mark_feed_shard_health`
+`app/db.py:631` · clave completa `app.db._mark_feed_shard_health`
 
 **Radio exacto: 11 rutas** de 100 · **cota superior: 27** (mas ancha)
 
@@ -1708,8 +1708,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.scalp_collector.declare_liquidation_silence`
-- `market_feed_health` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
-- `market_feed_health_shard` — la escribe `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
+- `market_feed_health` — la escribe `app.datos.market_feed_health.agregado`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
+- `market_feed_health_shard` — la escribe `app.datos.market_feed_health.shard`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 
 Y esas tablas las leen:
 
@@ -1776,7 +1776,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_connected
 
-`app/db.py:786` · clave completa `app.db.mark_feed_shard_connected`
+`app/db.py:656` · clave completa `app.db.mark_feed_shard_connected`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 27** (mas ancha)
 
@@ -1868,7 +1868,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## wait_for_stop_or_lock_loss
 
-`app/db.py:392` · clave completa `app.db.wait_for_stop_or_lock_loss`
+`app/db.py:393` · clave completa `app.db.wait_for_stop_or_lock_loss`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
@@ -1950,7 +1950,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## db_identity
 
-`app/db.py:82` · clave completa `app.db.db_identity`
+`app/db.py:83` · clave completa `app.db.db_identity`
 
 **Radio exacto: 1 rutas** de 100 · **cota superior: 14** (mas ancha)
 
@@ -2013,7 +2013,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_max_age
 
-`app/db.py:113` · clave completa `app.db.heartbeat_max_age`
+`app/db.py:114` · clave completa `app.db.heartbeat_max_age`
 
 **Radio exacto: 1 rutas** de 100 · **cota superior: 14** (mas ancha)
 
@@ -2076,7 +2076,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## required_heartbeat_failures
 
-`app/db.py:128` · clave completa `app.db.required_heartbeat_failures`
+`app/db.py:129` · clave completa `app.db.required_heartbeat_failures`
 
 **Radio exacto: 5 rutas** de 100 · **cota superior: 14** (mas ancha)
 
@@ -2139,7 +2139,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_unhealthy
 
-`app/db.py:617` · clave completa `app.db._mark_feed_unhealthy`
+`app/db.py:600` · clave completa `app.db._mark_feed_unhealthy`
 
 **Radio exacto: 11 rutas** de 100 · **cota superior: 11** (igual al exacto)
 
@@ -2171,7 +2171,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `market_feed_health` — la escribe `app.db._mark_feed_unhealthy`
+- `market_feed_health` — la escribe `app.datos.market_feed_health.no_sano`, `app.db._mark_feed_unhealthy`
 
 Y esas tablas las leen:
 
@@ -2206,7 +2206,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_connected
 
-`app/db.py:589` · clave completa `app.db.mark_feed_connected`
+`app/db.py:590` · clave completa `app.db.mark_feed_connected`
 
 **Radio exacto: 11 rutas** de 100 · **cota superior: 11** (igual al exacto)
 
@@ -2238,7 +2238,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `market_feed_health` — la escribe `app.db.mark_feed_connected`
+- `market_feed_health` — la escribe `app.datos.market_feed_health.conectado`, `app.db.mark_feed_connected`
 
 Y esas tablas las leen:
 
@@ -2273,7 +2273,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_degraded
 
-`app/db.py:647` · clave completa `app.db.mark_feed_degraded`
+`app/db.py:611` · clave completa `app.db.mark_feed_degraded`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 11** (mas ancha)
 
@@ -2331,7 +2331,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_error
 
-`app/db.py:657` · clave completa `app.db.mark_feed_error`
+`app/db.py:621` · clave completa `app.db.mark_feed_error`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 11** (mas ancha)
 
@@ -2389,7 +2389,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_error
 
-`app/db.py:835` · clave completa `app.db.mark_feed_shard_error`
+`app/db.py:705` · clave completa `app.db.mark_feed_shard_error`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 11** (mas ancha)
 

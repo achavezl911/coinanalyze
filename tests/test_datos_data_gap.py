@@ -133,7 +133,10 @@ def test_d_cierre_de_imports(tmp_path):
         assert f"{modulo.replace('.', '/')}.py" in base and "app/datos/data_gap.py" not in base, modulo
         # T15c: scalp_collector importa app.metrics, que escribe metrics_snapshot por app/datos/metrics_snapshot.py
         t15c = {"app/datos/metrics_snapshot.py"} if modulo == "app.scalp_collector" else set()
-        assert _cierre(RAIZ, modulo) == base | {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c, modulo
+        # T15d: app.db escribe market_feed_health por app/datos/market_feed_health.py; el colector, sus liquidaciones
+        t15d = {"app/datos/market_feed_health.py"} | (
+            {"app/datos/liquidations_realtime.py"} if modulo == "app.scalp_collector" else set())
+        assert _cierre(RAIZ, modulo) == base | {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)

@@ -8,47 +8,47 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_disco`](#-disco) | 356 | 0 | **0** | 1 ↑ | **0** |
-| [`_entero`](#-entero) | 175 | 0 | **0** | 1 ↑ | **0** |
-| [`_hora`](#-hora) | 427 | 0 | **0** | 1 ↑ | **0** |
-| [`_muestras`](#-muestras) | 183 | 0 | **0** | 1 ↑ | **0** |
-| [`_nodo`](#-nodo) | 382 | 0 | **0** | 1 ↑ | **0** |
-| [`_ojos`](#-ojos) | 226 | 0 | **0** | 1 ↑ | **0** |
-| [`_recupera`](#-recupera) | 305 | 0 | **0** | 1 ↑ | **0** |
-| [`_systemctl_show`](#-systemctl-show) | 533 | 0 | **0** | 1 ↑ | **0** |
-| [`apunta_disco`](#apunta-disco) | 332 | 0 | **0** | 1 ↑ | **0** |
-| [`disco_raiz`](#disco-raiz) | 619 | 0 | **0** | 1 ↑ | **0** |
+| [`_disco`](#-disco) | 357 | 0 | **0** | 1 ↑ | **0** |
+| [`_entero`](#-entero) | 176 | 0 | **0** | 1 ↑ | **0** |
+| [`_hora`](#-hora) | 428 | 0 | **0** | 1 ↑ | **0** |
+| [`_muestras`](#-muestras) | 184 | 0 | **0** | 1 ↑ | **0** |
+| [`_nodo`](#-nodo) | 383 | 0 | **0** | 1 ↑ | **0** |
+| [`_ojos`](#-ojos) | 227 | 0 | **0** | 1 ↑ | **0** |
+| [`_recupera`](#-recupera) | 306 | 0 | **0** | 1 ↑ | **0** |
+| [`_systemctl_show`](#-systemctl-show) | 534 | 0 | **0** | 1 ↑ | **0** |
+| [`apunta_disco`](#apunta-disco) | 333 | 0 | **0** | 1 ↑ | **0** |
+| [`disco_raiz`](#disco-raiz) | 620 | 0 | **0** | 1 ↑ | **0** |
 | [`en_la_base`](#en-la-base) | 794 | 0 | **0** | 1 ↑ | **0** |
-| [`escribe_estado`](#escribe-estado) | 526 | 0 | **0** | 1 ↑ | **0** |
-| [`inciertos`](#inciertos) | 292 | 0 | **0** | 1 ↑ | **0** |
-| [`juicio_respaldo`](#juicio-respaldo) | 434 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_despliegue`](#lee-despliegue) | 665 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_estado`](#lee-estado) | 514 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_meminfo`](#lee-meminfo) | 654 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_nodo`](#lee-nodo) | 551 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_ojos`](#lee-ojos) | 678 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_recupera`](#lee-recupera) | 609 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_serie`](#lee-serie) | 575 | 0 | **0** | 1 ↑ | **0** |
-| [`linea_diario`](#linea-diario) | 816 | 0 | **0** | 1 ↑ | **0** |
-| [`mensajes`](#mensajes) | 502 | 0 | **0** | 1 ↑ | **0** |
-| [`mide_disco`](#mide-disco) | 593 | 0 | **0** | 1 ↑ | **0** |
-| [`pasada`](#pasada) | 688 | 0 | **1** | 1 | **1** |
-| [`pregunta_api`](#pregunta-api) | 628 | 0 | **0** | 1 ↑ | **0** |
-| [`principal`](#principal) | 804 | 0 | **0** | 1 ↑ | **0** |
-| [`problemas`](#problemas) | 112 | 0 | **0** | 1 ↑ | **0** |
-| [`recuerda`](#recuerda) | 189 | 0 | **0** | 1 ↑ | **0** |
-| [`recuerda_nodo`](#recuerda-nodo) | 373 | 0 | **0** | 1 ↑ | **0** |
-| [`repite`](#repite) | 297 | 0 | **0** | 1 ↑ | **0** |
-| [`sin_juzgar`](#sin-juzgar) | 473 | 0 | **0** | 1 ↑ | **0** |
-| [`sin_leer`](#sin-leer) | 452 | 0 | **0** | 1 ↑ | **0** |
-| [`sin_leer_ojos`](#sin-leer-ojos) | 269 | 0 | **0** | 1 ↑ | **0** |
-| [`transicion`](#transicion) | 487 | 0 | **0** | 1 ↑ | **0** |
-| [`unidad_bot`](#unidad-bot) | 542 | 0 | **0** | 1 ↑ | **0** |
-| [`unidad_respaldo`](#unidad-respaldo) | 546 | 0 | **0** | 1 ↑ | **0** |
+| [`escribe_estado`](#escribe-estado) | 527 | 0 | **0** | 1 ↑ | **0** |
+| [`inciertos`](#inciertos) | 293 | 0 | **0** | 1 ↑ | **0** |
+| [`juicio_respaldo`](#juicio-respaldo) | 435 | 0 | **0** | 1 ↑ | **0** |
+| [`lee_despliegue`](#lee-despliegue) | 666 | 0 | **0** | 1 ↑ | **0** |
+| [`lee_estado`](#lee-estado) | 515 | 0 | **0** | 1 ↑ | **0** |
+| [`lee_meminfo`](#lee-meminfo) | 655 | 0 | **0** | 1 ↑ | **0** |
+| [`lee_nodo`](#lee-nodo) | 552 | 0 | **0** | 1 ↑ | **0** |
+| [`lee_ojos`](#lee-ojos) | 679 | 0 | **0** | 1 ↑ | **0** |
+| [`lee_recupera`](#lee-recupera) | 610 | 0 | **0** | 1 ↑ | **0** |
+| [`lee_serie`](#lee-serie) | 576 | 0 | **0** | 1 ↑ | **0** |
+| [`linea_diario`](#linea-diario) | 818 | 0 | **0** | 1 ↑ | **0** |
+| [`mensajes`](#mensajes) | 503 | 0 | **0** | 1 ↑ | **0** |
+| [`mide_disco`](#mide-disco) | 594 | 0 | **0** | 1 ↑ | **0** |
+| [`pasada`](#pasada) | 689 | 0 | **1** | 1 | **1** |
+| [`pregunta_api`](#pregunta-api) | 629 | 0 | **0** | 1 ↑ | **0** |
+| [`principal`](#principal) | 806 | 0 | **0** | 1 ↑ | **0** |
+| [`problemas`](#problemas) | 113 | 0 | **0** | 1 ↑ | **0** |
+| [`recuerda`](#recuerda) | 190 | 0 | **0** | 1 ↑ | **0** |
+| [`recuerda_nodo`](#recuerda-nodo) | 374 | 0 | **0** | 1 ↑ | **0** |
+| [`repite`](#repite) | 298 | 0 | **0** | 1 ↑ | **0** |
+| [`sin_juzgar`](#sin-juzgar) | 474 | 0 | **0** | 1 ↑ | **0** |
+| [`sin_leer`](#sin-leer) | 453 | 0 | **0** | 1 ↑ | **0** |
+| [`sin_leer_ojos`](#sin-leer-ojos) | 270 | 0 | **0** | 1 ↑ | **0** |
+| [`transicion`](#transicion) | 488 | 0 | **0** | 1 ↑ | **0** |
+| [`unidad_bot`](#unidad-bot) | 543 | 0 | **0** | 1 ↑ | **0** |
+| [`unidad_respaldo`](#unidad-respaldo) | 547 | 0 | **0** | 1 ↑ | **0** |
 
 ## _disco
 
-`app/bot/vigia.py:356` · clave completa `app.bot.vigia._disco`
+`app/bot/vigia.py:357` · clave completa `app.bot.vigia._disco`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -71,8 +71,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -87,7 +87,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _entero
 
-`app/bot/vigia.py:175` · clave completa `app.bot.vigia._entero`
+`app/bot/vigia.py:176` · clave completa `app.bot.vigia._entero`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -110,8 +110,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -126,7 +126,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _hora
 
-`app/bot/vigia.py:427` · clave completa `app.bot.vigia._hora`
+`app/bot/vigia.py:428` · clave completa `app.bot.vigia._hora`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -149,8 +149,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -165,7 +165,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _muestras
 
-`app/bot/vigia.py:183` · clave completa `app.bot.vigia._muestras`
+`app/bot/vigia.py:184` · clave completa `app.bot.vigia._muestras`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -188,8 +188,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -204,7 +204,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _nodo
 
-`app/bot/vigia.py:382` · clave completa `app.bot.vigia._nodo`
+`app/bot/vigia.py:383` · clave completa `app.bot.vigia._nodo`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -227,8 +227,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -243,7 +243,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ojos
 
-`app/bot/vigia.py:226` · clave completa `app.bot.vigia._ojos`
+`app/bot/vigia.py:227` · clave completa `app.bot.vigia._ojos`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -266,8 +266,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -282,7 +282,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _recupera
 
-`app/bot/vigia.py:305` · clave completa `app.bot.vigia._recupera`
+`app/bot/vigia.py:306` · clave completa `app.bot.vigia._recupera`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -305,8 +305,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -321,7 +321,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _systemctl_show
 
-`app/bot/vigia.py:533` · clave completa `app.bot.vigia._systemctl_show`
+`app/bot/vigia.py:534` · clave completa `app.bot.vigia._systemctl_show`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -344,8 +344,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -360,7 +360,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## apunta_disco
 
-`app/bot/vigia.py:332` · clave completa `app.bot.vigia.apunta_disco`
+`app/bot/vigia.py:333` · clave completa `app.bot.vigia.apunta_disco`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -399,7 +399,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## disco_raiz
 
-`app/bot/vigia.py:619` · clave completa `app.bot.vigia.disco_raiz`
+`app/bot/vigia.py:620` · clave completa `app.bot.vigia.disco_raiz`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -461,8 +461,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -477,7 +477,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_estado
 
-`app/bot/vigia.py:526` · clave completa `app.bot.vigia.escribe_estado`
+`app/bot/vigia.py:527` · clave completa `app.bot.vigia.escribe_estado`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -500,8 +500,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -516,7 +516,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## inciertos
 
-`app/bot/vigia.py:292` · clave completa `app.bot.vigia.inciertos`
+`app/bot/vigia.py:293` · clave completa `app.bot.vigia.inciertos`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -539,8 +539,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -555,7 +555,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## juicio_respaldo
 
-`app/bot/vigia.py:434` · clave completa `app.bot.vigia.juicio_respaldo`
+`app/bot/vigia.py:435` · clave completa `app.bot.vigia.juicio_respaldo`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -578,8 +578,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -594,7 +594,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_despliegue
 
-`app/bot/vigia.py:665` · clave completa `app.bot.vigia.lee_despliegue`
+`app/bot/vigia.py:666` · clave completa `app.bot.vigia.lee_despliegue`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -617,8 +617,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -633,7 +633,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_estado
 
-`app/bot/vigia.py:514` · clave completa `app.bot.vigia.lee_estado`
+`app/bot/vigia.py:515` · clave completa `app.bot.vigia.lee_estado`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -656,8 +656,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -672,7 +672,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_meminfo
 
-`app/bot/vigia.py:654` · clave completa `app.bot.vigia.lee_meminfo`
+`app/bot/vigia.py:655` · clave completa `app.bot.vigia.lee_meminfo`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -695,8 +695,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -711,7 +711,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_nodo
 
-`app/bot/vigia.py:551` · clave completa `app.bot.vigia.lee_nodo`
+`app/bot/vigia.py:552` · clave completa `app.bot.vigia.lee_nodo`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -750,7 +750,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_ojos
 
-`app/bot/vigia.py:678` · clave completa `app.bot.vigia.lee_ojos`
+`app/bot/vigia.py:679` · clave completa `app.bot.vigia.lee_ojos`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -773,8 +773,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -789,7 +789,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_recupera
 
-`app/bot/vigia.py:609` · clave completa `app.bot.vigia.lee_recupera`
+`app/bot/vigia.py:610` · clave completa `app.bot.vigia.lee_recupera`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -828,7 +828,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_serie
 
-`app/bot/vigia.py:575` · clave completa `app.bot.vigia.lee_serie`
+`app/bot/vigia.py:576` · clave completa `app.bot.vigia.lee_serie`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -867,7 +867,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## linea_diario
 
-`app/bot/vigia.py:816` · clave completa `app.bot.vigia.linea_diario`
+`app/bot/vigia.py:818` · clave completa `app.bot.vigia.linea_diario`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -906,7 +906,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mensajes
 
-`app/bot/vigia.py:502` · clave completa `app.bot.vigia.mensajes`
+`app/bot/vigia.py:503` · clave completa `app.bot.vigia.mensajes`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -929,8 +929,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -945,7 +945,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mide_disco
 
-`app/bot/vigia.py:593` · clave completa `app.bot.vigia.mide_disco`
+`app/bot/vigia.py:594` · clave completa `app.bot.vigia.mide_disco`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -984,7 +984,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## pasada
 
-`app/bot/vigia.py:688` · clave completa `app.bot.vigia.pasada`
+`app/bot/vigia.py:689` · clave completa `app.bot.vigia.pasada`
 
 **Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
 
@@ -1006,8 +1006,8 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1022,7 +1022,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## pregunta_api
 
-`app/bot/vigia.py:628` · clave completa `app.bot.vigia.pregunta_api`
+`app/bot/vigia.py:629` · clave completa `app.bot.vigia.pregunta_api`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1045,8 +1045,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1061,7 +1061,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## principal
 
-`app/bot/vigia.py:804` · clave completa `app.bot.vigia.principal`
+`app/bot/vigia.py:806` · clave completa `app.bot.vigia.principal`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1100,7 +1100,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## problemas
 
-`app/bot/vigia.py:112` · clave completa `app.bot.vigia.problemas`
+`app/bot/vigia.py:113` · clave completa `app.bot.vigia.problemas`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1123,8 +1123,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1139,7 +1139,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recuerda
 
-`app/bot/vigia.py:189` · clave completa `app.bot.vigia.recuerda`
+`app/bot/vigia.py:190` · clave completa `app.bot.vigia.recuerda`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1162,8 +1162,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1178,7 +1178,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recuerda_nodo
 
-`app/bot/vigia.py:373` · clave completa `app.bot.vigia.recuerda_nodo`
+`app/bot/vigia.py:374` · clave completa `app.bot.vigia.recuerda_nodo`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1201,8 +1201,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1217,7 +1217,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repite
 
-`app/bot/vigia.py:297` · clave completa `app.bot.vigia.repite`
+`app/bot/vigia.py:298` · clave completa `app.bot.vigia.repite`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1240,8 +1240,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1256,7 +1256,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_juzgar
 
-`app/bot/vigia.py:473` · clave completa `app.bot.vigia.sin_juzgar`
+`app/bot/vigia.py:474` · clave completa `app.bot.vigia.sin_juzgar`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1279,8 +1279,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1295,7 +1295,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_leer
 
-`app/bot/vigia.py:452` · clave completa `app.bot.vigia.sin_leer`
+`app/bot/vigia.py:453` · clave completa `app.bot.vigia.sin_leer`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1318,8 +1318,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1334,7 +1334,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sin_leer_ojos
 
-`app/bot/vigia.py:269` · clave completa `app.bot.vigia.sin_leer_ojos`
+`app/bot/vigia.py:270` · clave completa `app.bot.vigia.sin_leer_ojos`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1357,8 +1357,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1373,7 +1373,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## transicion
 
-`app/bot/vigia.py:487` · clave completa `app.bot.vigia.transicion`
+`app/bot/vigia.py:488` · clave completa `app.bot.vigia.transicion`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1396,8 +1396,8 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `bot_estado` — la escribe `app.bot.vigia.pasada`
-- `bot_evento` — la escribe `app.bot.vigia.pasada`
+- `bot_estado` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.estado_vigia`
+- `bot_evento` — la escribe `app.bot.vigia.pasada`, `app.datos.bot.evento_vigia`
 
 Y esas tablas las leen:
 
@@ -1412,7 +1412,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## unidad_bot
 
-`app/bot/vigia.py:542` · clave completa `app.bot.vigia.unidad_bot`
+`app/bot/vigia.py:543` · clave completa `app.bot.vigia.unidad_bot`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
@@ -1451,7 +1451,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## unidad_respaldo
 
-`app/bot/vigia.py:546` · clave completa `app.bot.vigia.unidad_respaldo`
+`app/bot/vigia.py:547` · clave completa `app.bot.vigia.unidad_respaldo`
 
 **Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
 
