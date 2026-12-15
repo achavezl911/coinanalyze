@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `quality_feeds` · `app/api.py:1777` (cuerpo hasta la 1789) · decorador en la linea 1776.
+Handler `quality_feeds` · `app/api.py:1776` (cuerpo hasta la 1788) · decorador en la linea 1775.
 
 ## Parametros de entrada
 
@@ -38,7 +38,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `data_gap` — `sql/schema.sql:1501`, 22 columnas
+- `data_gap` — `sql/schema.sql:1496`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
   - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
@@ -51,19 +51,17 @@ LEE:
   - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
-  - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:762`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
+- `market_feed_health` — `sql/schema.sql:1402`, 7 columnas
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:598`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:627`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:724`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -77,10 +75,10 @@ LEE:
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
+- `pipeline_heartbeat` — `sql/schema.sql:1370`, 4 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:436`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:490`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:560`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
@@ -110,7 +108,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api.validate_symbol` — `app/api.py:260`
 - `app.scalp_logic.feed_quality_view` — `app/scalp_logic.py:5656`
 
 <details><summary>Alcanzables de forma indirecta (45)</summary>
@@ -175,7 +173,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

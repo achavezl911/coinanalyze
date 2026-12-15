@@ -220,7 +220,13 @@ class Settings(BaseSettings):
     REALTIME_RETENTION_HOURS: int = Field(default=2, ge=1, le=48)
     # OF-1 · app/orderflow.py. La cinta es la que manda en disco (cada operacion de nueve mercados).
     # La cobertura de los minutos completos se poda con las celdas; la de los incompletos no se poda.
-    ORDERFLOW_TAPE_RETENTION_HOURS: int = Field(default=48, ge=1, le=168)
+    # F2 PR 6 (T7a): la cinta ya no se retiene por horas (ORDERFLOW_TAPE_RETENTION_HOURS se quito; si sigue en el
+    # entorno se ignora y app/orderflow.py lo avisa al arrancar). Guarda hoy y ayer (UTC) enteros y tira anteayer
+    # entera cuando el MANIFIESTO del archivo (tools/archivo/archiva.sh) lista sus 24 horas, o a las 72 h.
+    ORDERFLOW_TAPE_MANIFEST_PATH: str = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv"
+    # F2 PR 6b: vencida (72 h) sin archivar, la hija solo se tira si el disco de la base tiene menos de estos GB libres.
+    ORDERFLOW_CINTA_DISCO_MIN_GB: int = Field(default=20, ge=0, le=100000)
+    ORDERFLOW_CINTA_DISCO_RUTA: str = "/var/lib/postgresql"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
     # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
     ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)

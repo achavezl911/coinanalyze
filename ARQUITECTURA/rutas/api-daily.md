@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/api.py:2510` (cuerpo hasta la 2591) · decorador en la linea 2509.
+Handler `daily` · `app/api.py:2509` (cuerpo hasta la 2590) · decorador en la linea 2508.
 
 ## Parametros de entrada
 
@@ -21,18 +21,18 @@ Handler `daily` · `app/api.py:2510` (cuerpo hasta la 2591) · decorador en la l
 
 | campo | de donde sale |
 |---|---|
-| `coverage_note` | literal en app/api.py:849 |
-| `data_gaps` | asignado en app/api.py:2574 |
-| `knowledge_time_replay` | literal en app/api.py:846 |
-| `projection_latest_session_date` | literal en app/api.py:842 |
-| `quick_read` | literal en app/api.py:847 |
-| `rows` | literal en app/api.py:838 |
-| `sources` | literal en app/api.py:848 |
-| `streak` | literal en app/api.py:836 |
-| `streak_source` | literal en app/api.py:837 |
-| `symbol` | literal en app/api.py:835 |
-| `temporal_semantics` | literal en app/api.py:845 |
-| `through_session_date` | literal en app/api.py:839 |
+| `coverage_note` | literal en app/api.py:848 |
+| `data_gaps` | asignado en app/api.py:2573 |
+| `knowledge_time_replay` | literal en app/api.py:845 |
+| `projection_latest_session_date` | literal en app/api.py:841 |
+| `quick_read` | literal en app/api.py:846 |
+| `rows` | literal en app/api.py:837 |
+| `sources` | literal en app/api.py:847 |
+| `streak` | literal en app/api.py:835 |
+| `streak_source` | literal en app/api.py:836 |
+| `symbol` | literal en app/api.py:834 |
+| `temporal_semantics` | literal en app/api.py:844 |
+| `through_session_date` | literal en app/api.py:838 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -45,7 +45,7 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
-- `data_gap` — `sql/schema.sql:1501`, 22 columnas
+- `data_gap` — `sql/schema.sql:1496`, 22 columnas
   - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
   - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
   - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
@@ -58,10 +58,8 @@ LEE:
   - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
   - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
-  - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:762`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
@@ -76,15 +74,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._session_window` — `app/api.py:697`
-- `app.api.daily_data` — `app/api.py:743`
-- `app.api.mask_gapped_series_rows` — `app/api.py:297`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._session_window` — `app/api.py:696`
+- `app.api.daily_data` — `app/api.py:742`
+- `app.api.mask_gapped_series_rows` — `app/api.py:296`
+- `app.api.validate_symbol` — `app/api.py:260`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.api.records` — `app/api.py:274`
+- `app.api.records` — `app/api.py:273`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:78`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
@@ -115,8 +113,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:2517` | el propio handler |
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:2516` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -165,7 +163,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.metrics.session_bounds` | 2 | **0** | 53 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.session_bounds` | 2 | **0** | 52 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |

@@ -5,7 +5,7 @@ para BTC, ETH y SOL, guardada de cuatro formas:
 
   orderflow_celda      por minuto (hora de la OPERACION), venue, activo y nivel de precio: volumen del agresor
                        comprador y del vendedor, en base y en USD, y sus conteos. El dato base del footprint.
-  orderflow_cinta      cada operacion, 48 h.
+  orderflow_cinta      cada operacion: hoy y ayer (UTC) enteros; anteayer hasta que el archivo la tenga.
   orderflow_grande     las operaciones de al menos un umbral en USD por activo (config/orderflow.json), 365 dias.
   orderflow_cobertura  por minuto, venue y activo: segundos que la conexion ESTUVO entregando, operaciones,
                        tardias, fuera de plazo y reconexiones. Un minuto con menos de 60 s se declara en data_gap;
@@ -36,6 +36,8 @@ import logging
 import math
 import os
 import random
+import re
+import shutil
 import signal
 import time
 from collections import defaultdict
@@ -62,7 +64,7 @@ from app.db import (
 )
 from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
 from app.logging_setup import configure_logging
-from app.partitioning import apply_temporal_retention
+from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija
 
 LOGGER = logging.getLogger(__name__)
 SERVICIO = "orderflow"
@@ -1115,14 +1117,17 @@ def _salir(codigo: int) -> None:
 def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
     abajo = [v for v, c in alm.coberturas.items() if not c.abierta()]
     viejo = ahora - salud.get("escrito", 0.0) > 30
-    status = "ok" if not abajo and not viejo else "degraded"
+    vencida = salud.get("cinta_vencida", 0)  # PR 6b: un dia pasado CINTA_VENCE sin archivar degrada el latido
+    status = "ok" if not abajo and not viejo and not vencida else "degraded"
     detail = (
         f"venues={len(MERCADOS) - len(abajo)}/{len(MERCADOS)}"
         f"{' abajo=' + ','.join(abajo) if abajo else ''} escritor={'parado' if viejo else 'ok'} "
+        f"{f'cinta_vencida={vencida} ' if vencida else ''}"
         f"minutos_abiertos={len(alm.minutos)} cinta_pendiente={len(alm.cinta)} duplicadas={alm.duplicadas} "
         f"descartadas={alm.descartadas} perdidas_cinta={alm.perdidas_cinta} perdidas_grandes={alm.perdidas_grandes} "
         f"perdidos_minutos={alm.perdidos_minutos} "
         f"caidas={sum(salud['caidas'].values())} mal_formados={sum(salud['mal_formados'].values())}"
+        f"{' cinta_sin_archivar=' + salud['sin_archivar'] if salud.get('sin_archivar') else ''}"
     )
     return status, detail[:500]
 
@@ -1140,10 +1145,11 @@ async def latido(pool: asyncpg.Pool, own: ServiceOwnership, alm: Almacen, salud:
             LOGGER.exception("orderflow_heartbeat_failed")
 
 
-async def poda(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
-    """La retencion, cada hora: las tres tablas particionadas por apply_temporal_retention (tira las particiones
-    enteras en su transaccion y recorta la del borde por tramos acotados: CINTA R1) y las planas con DELETE. Cada
-    paso en su transaccion y con su propio fallo: uno que cae no deshace ni para a los otros (V-02).
+async def poda(pool: asyncpg.Pool, own: ServiceOwnership, salud: dict[str, Any] | None = None) -> None:
+    """La retencion, cada hora: la cinta solo tirando hijas enteras (_poda_cinta), las demas particionadas por
+    apply_temporal_retention (tira las particiones enteras en su transaccion y recorta la del borde por tramos
+    acotados: CINTA R1) y las planas con DELETE. Cada paso en su transaccion y con su propio fallo: uno que cae no
+    deshace ni para a los otros (V-02).
     La cobertura INCOMPLETA no se poda: es la prueba que K04 re-deriva para los huecos declarados.
     La primera vuelta va a los 60 s del arranque; las demas, a la hora en punto + ORDERFLOW_VUELTA_MARGEN_S siguiente,
     con el reloj de pared en cada vuelta: lo que dure una no corre la fase de la siguiente."""
@@ -1151,7 +1157,7 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership) -> None:
     margen = get_settings().ORDERFLOW_VUELTA_MARGEN_S
     await asyncio.sleep(60)
     while True:
-        await vuelta_horaria(pool, own, avisados)
+        await vuelta_horaria(pool, own, avisados, salud)
         await asyncio.sleep(espera_vuelta(time.time(), margen))
 
 
@@ -1164,14 +1170,15 @@ def espera_vuelta(ahora: float, margen: float) -> float:
     return siguiente - ahora
 
 
-async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisados: set[tuple[Any, ...]]) -> None:
+async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisados: set[tuple[Any, ...]],
+                         salud: dict[str, Any] | None = None) -> None:
     """Una vuelta de poda(). T41-R1 C1: tamanos y umbral van ANTES que las ordenes, para que el lunes las horas de la
     semana nueva se sumen ya con el suelo del U nuevo (y recalcula_umbrales quita las marcas que se sumaron con el
     viejo)."""
     s = get_settings()
     try:
         async with pool.acquire() as conn:
-            await _poda_vuelta(conn, own, s)
+            await _poda_vuelta(conn, own, s, salud=salud)
     except ServiceOwnershipLost:
         raise
     except Exception:
@@ -1266,7 +1273,118 @@ SELECT min(h.ts)
  WHERE NOT EXISTS (SELECT 1 FROM orderflow_minuto_hecha d WHERE d.symbol = s.symbol AND d.ts = h.ts)"""
 
 
-async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s: Any) -> None:
+# F2 PR 6 (T7a) · LA CINTA SE PODA SOLO TIRANDO HIJAS ENTERAS (decision D5 del dueno, 12-09). Hoy y ayer (UTC) se
+# guardan enteros; una hija anterior se tira (DROP) si el MANIFIESTO del archivo lista sus 24 horas de orderflow_cinta
+# con lineas enteras y ninguna hora de la base tiene mas filas que su linea (PR 6b: una fila tardia no se tira sin
+# copia); si no, se conserva y se declara sin_archivar (journal y latido). Pasado CINTA_VENCE desde el final de su dia
+# es vencida: se conserva igual (LOGGER.error, latido degraded, K108 ROJO) y solo se tira sin copia con el disco de la
+# base por debajo de ORDERFLOW_CINTA_DISCO_MIN_GB libres. Nunca el recorte del borde (podar_temporal_tramo): borraba
+# cada dia fila a fila (39 M filas en p20261207) para tirarlo igual al dia siguiente, y el DELETE no devuelve el disco.
+# K108 y K115 leen el numero de ESTA linea del release (con esta forma) y los textos de app/orderflow_lectura.py lo
+# importan.
+CINTA_VENCE = timedelta(hours=72)
+_SHA256 = re.compile(r"[0-9a-fA-F]{64}")
+_ENTERO = re.compile(r"[0-9]+")
+# las filas de cada hora UTC de una hija (C2): un recorrido de la hija, solo para la que se va a tirar. date_bin y la
+# hora sobre las 24 filas: con extract por fila tardaba el doble (2,27 M filas: 1,9 s frente a 0,95 s)
+FILAS_HORA_SQL = """SELECT extract(hour FROM b AT TIME ZONE 'UTC')::int AS h, n
+  FROM (SELECT date_bin(interval '1 hour', ts, timestamptz '2000-01-01 00:00:00+00') AS b, count(*) AS n
+          FROM {hija} GROUP BY 1) x"""
+
+
+def _ahora() -> datetime:
+    """El reloj de la poda de la cinta (las pruebas lo plantan)."""
+    return datetime.now(UTC)
+
+
+def horas_archivadas(ruta: str, tabla: str = "orderflow_cinta") -> dict[str, int]:
+    """hora (AAAA-MM-DDTHH:00:00Z) -> filas de `tabla` en el MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito; con
+    cabecera). Solo cuenta una linea con sus 6 columnas, filas y bytes enteros >= 0 y sha256 de 64 hex; una mala no
+    cuenta y se dice con su numero. Un fichero que falta o no se lee sale como OSError."""
+    horas: dict[str, int] = {}
+    with open(ruta, encoding="utf-8", errors="replace") as fh:
+        for n, linea in enumerate(fh, 1):
+            c = linea.rstrip("\r\n").split("\t")
+            if c[0] != tabla:
+                continue
+            if len(c) == 6 and _ENTERO.fullmatch(c[2]) and _ENTERO.fullmatch(c[3]) and _SHA256.fullmatch(c[4]):
+                horas[c[1]] = int(c[2])
+            else:
+                LOGGER.warning("orderflow_cinta_manifiesto_linea_mala ruta=%s linea=%d columnas=%d", ruta, n, len(c))
+    return horas
+
+
+def _disco_libre_gb(ruta: str) -> float | None:
+    try:
+        return shutil.disk_usage(ruta).free / 1e9
+    except OSError as exc:
+        LOGGER.error("orderflow_cinta_disco_ilegible ruta=%s error=%s", ruta, exc)
+        return None
+
+
+async def _poda_cinta(conn: asyncpg.Connection, tx: Any, s: Any,
+                      ahora: datetime) -> list[tuple[date, int, bool]]:
+    """Tira entera cada hija de antes de ayer archivada, o vencida con el disco en apuros; devuelve las que conserva:
+    (dia, horas sin copia, vencida)."""
+    ayer = ahora.astimezone(UTC).date() - timedelta(days=1)
+    viejas = [d for d in await hijas_diarias(conn, "orderflow_cinta") if d < ayer]
+    archivadas: dict[str, int] = {}
+    if viejas:
+        try:
+            archivadas = horas_archivadas(s.ORDERFLOW_TAPE_MANIFEST_PATH)
+        except OSError as exc:
+            LOGGER.warning("orderflow_cinta_manifiesto_ilegible ruta=%s error=%s", s.ORDERFLOW_TAPE_MANIFEST_PATH, exc)
+    tiradas, conserva = 0, []
+    for dia in viejas:
+        horas = {h: f"{dia.isoformat()}T{h:02d}:00:00Z" for h in range(24)}
+        faltan = [h for h in range(24) if horas[h] not in archivadas]
+        vencida = ahora - datetime(dia.year, dia.month, dia.day, tzinfo=UTC) - timedelta(days=1) > CINTA_VENCE
+        if not faltan:
+            # contar y tirar en la misma transaccion, con la hija en SHARE: nada entra entre la cuenta y el DROP. Una fila
+            # tardia que llegue justo entonces espera (o choca en deadlock con el DROP): su lote sigue en la cola del
+            # escritor (_lotes) o esta pasada falla y la siguiente vuelve a contar.
+            async with tx():
+                await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':retention:' "
+                                   "|| 'orderflow_cinta', 0))")
+                hija = await conn.fetchval("SELECT format('%I.%I', current_schema(), $1::text)",
+                                           f"orderflow_cinta_p{dia:%Y%m%d}")
+                await conn.execute(f"LOCK TABLE {hija} IN SHARE MODE")
+                t = time.perf_counter()
+                base = {f["h"]: f["n"] for f in await conn.fetch(FILAS_HORA_SQL.format(hija=hija))}
+                LOGGER.info("orderflow_cinta_filas_por_hora dia=%s filas=%d s=%.2f", dia.isoformat(),
+                            sum(base.values()), time.perf_counter() - t)
+                for h, n in sorted(base.items()):
+                    if n > archivadas[horas[h]]:
+                        LOGGER.warning("orderflow_cinta_filas_tardias dia=%s hora=%02d base=%d manifiesto=%d",
+                                       dia.isoformat(), h, n, archivadas[horas[h]])
+                        faltan.append(h)
+                if not faltan:
+                    await tira_hija(conn, "orderflow_cinta", dia, transaccion=conn.transaction)
+                    tiradas += 1
+                    continue
+        if not vencida:
+            LOGGER.warning("orderflow_cinta_sin_archivar dia=%s horas_sin_archivar=%d", dia.isoformat(), len(faltan))
+            conserva.append((dia, len(faltan), False))
+            continue
+        libres, minimo = _disco_libre_gb(s.ORDERFLOW_CINTA_DISCO_RUTA), s.ORDERFLOW_CINTA_DISCO_MIN_GB
+        sin_copia = ",".join(f"{h:02d}" for h in faltan)
+        if libres is None or libres >= minimo:
+            LOGGER.error("orderflow_cinta_vencida dia=%s horas_sin_archivar=%d horas=%s disco_libre_gb=%s min_gb=%d: "
+                         "pasadas %d h sin copia, se conserva", dia.isoformat(), len(faltan), sin_copia,
+                         "?" if libres is None else f"{libres:.1f}", minimo, CINTA_VENCE // timedelta(hours=1))
+            conserva.append((dia, len(faltan), True))
+            continue
+        LOGGER.error("orderflow_cinta_vencida_tirada dia=%s horas_sin_copia=%d horas=%s disco_libre_gb=%.1f min_gb=%d: "
+                     "se tira SIN COPIA por el disco", dia.isoformat(), len(faltan), sin_copia, libres, minimo)
+        await tira_hija(conn, "orderflow_cinta", dia, transaccion=tx)
+        tiradas += 1
+    LOGGER.info("orderflow_retention table=orderflow_cinta tiradas=%d borradas=0 sin_archivar=%d", tiradas,
+                len(conserva))
+    return conserva
+
+
+async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s: Any, *,
+                       salud: dict[str, Any] | None = None) -> None:
     def tx() -> Any:
         return fenced_transaction(conn, own)
 
@@ -1287,8 +1405,14 @@ async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s
         tope = min((t for t in topes if t is not None), default=None)
         await particionada("orderflow_celda", s.ORDERFLOW_CELL_RETENTION_DAYS * 24, tope)
 
+    async def cinta() -> None:
+        conserva = await _poda_cinta(conn, tx, s, _ahora())
+        if salud is not None:
+            salud["sin_archivar"] = ",".join(f"{d:%Y%m%d}:{n}h" for d, n, _ in conserva)
+            salud["cinta_vencida"] = sum(v for _, _, v in conserva)
+
     pasos = (
-        ("orderflow_cinta", lambda: particionada("orderflow_cinta", s.ORDERFLOW_TAPE_RETENTION_HOURS)),
+        ("orderflow_cinta", cinta),
         ("orderflow_celda", celda),
         ("orderflow_grande", lambda: plana("DELETE FROM orderflow_grande WHERE ts < now() - make_interval(days => $1)",
                                            s.ORDERFLOW_LARGE_RETENTION_DAYS)),
@@ -1593,6 +1717,9 @@ async def run() -> None:
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
     LOGGER.info("orderflow_cell_hour_retention_days=%d", settings.ORDERFLOW_CELL_HOUR_RETENTION_DAYS)
+    if "ORDERFLOW_TAPE_RETENTION_HOURS" in os.environ:
+        LOGGER.warning("orderflow_config_ignorada ORDERFLOW_TAPE_RETENTION_HOURS: la cinta guarda hoy y ayer (UTC) "
+                       "enteros y tira anteayer cuando el manifiesto la tiene o a las 72 h (F2 PR 6)")
     # T4 B: el guardian comun, ANTES del cerrojo y del pool (un arranque colgado tambien se ve). El 2026-12-04 la unidad
     # siguio «running» 16 h 30 min sin escribir una fila; el guardian propio que nacio de eso es hoy app/guardian.py.
     guardia = Guardian(SERVICIO, vivos={SERVICIO: VIVO_S}, cada=VIGILA_CADA_S, salir=_salir).arranca()
@@ -1633,7 +1760,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
     tareas = [
         asyncio.create_task(escritor(pool, own, alm, inicio, salud, guardia), name="escritor"),
         asyncio.create_task(latido(pool, own, alm, salud), name="latido"),
-        asyncio.create_task(poda(pool, own), name="poda"),
+        asyncio.create_task(poda(pool, own, salud), name="poda"),
         *(asyncio.create_task(escucha(v, alm, salud), name=v) for v in MERCADOS),
     ]
     try:

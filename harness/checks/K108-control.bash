@@ -241,9 +241,11 @@ rm -f "$T"/s-sin5/*indicadores* "$T"/s-sin5/*ordenes*
 touch "$T/s-sin5/sin-of5a"
 rc=$(k108 "$B0" "$T/s-sin5")
 comprueba sujeto_anterior_a_of5a "$([ "$rc" = 0 ] && grep -q '^VERDE  K108' "$T/sal" && grep -q '(d) OF-5a: SIN JUZGAR' "$T/sal" && echo 0 || echo 1)" "rc=$rc · $(grep -m1 'OF-5a' "$T/sal" | cut -c1-100)"
-b=$(copia vieja limpia); en "$b" "SELECT ensure_temporal_partitions('2026-10-14 12:00+00', 0, 0)"
-en "$b" "INSERT INTO orderflow_cinta(ts,venue,symbol,precio,base,usd,compra,id) VALUES ('2026-10-14 12:00+00','binance_spot','BTC',80000,1,80000,true,'vieja')"
-planta retencion_cinta 1 '\(e\) 1 filas de cinta mas viejas que su retencion' "$b" "$T/s0" "$H_BUENA"
+# F2 PR 6 R1: la cinta guarda una hija sin archivar hasta CINTA_VENCE (72 h) tras su dia; la del 10-13 acabo hace 76 h
+# (PR 6b: la poda ya no la tira sin copia; vencida sin archivar es ROJO)
+b=$(copia vieja limpia); en "$b" "SELECT ensure_temporal_partitions('2026-10-13 12:00+00', 0, 0)"
+en "$b" "INSERT INTO orderflow_cinta(ts,venue,symbol,precio,base,usd,compra,id) VALUES ('2026-10-13 12:00+00','binance_spot','BTC',80000,1,80000,true,'vieja')"
+planta retencion_cinta 1 '\(e\) orderflow_cinta_p20261013 vencida sin archivar: su dia acabo hace 76 h \(> 72 h\) y el manifiesto no tiene 24 de sus 24 horas' "$b" "$T/s0" "$H_BUENA"
 b=$(copia particion limpia); en "$b" "DROP TABLE orderflow_cinta_p20261018"
 planta particion_de_manana 1 '\(e\) faltan particiones de hoy o de manana' "$b" "$T/s0" "$H_BUENA"
 b=$(copia funcion limpia)
