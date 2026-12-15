@@ -90,15 +90,15 @@ class Base:
             for s, t, v in zip(*a, strict=True):
                 self.hecha.discard((s, t.replace(minute=0, second=0), v))
             return
-        if sql is R.BORRA_SQL:
+        if sql is OF.REPONE_BORRA_SQL:
             activo, ts, venue = a
             self.celdas.pop((venue, activo, ts), None)
             return
-        if sql is R.CELDAS_SQL:
+        if sql is OF.REPONE_CELDAS_SQL:
             for ts, v, s, nivel, *c in zip(*a, strict=True):
                 self.celdas.setdefault((v, s, ts), {})[nivel] = list(c)
             return
-        if sql is R.COBERTURA_SQL:
+        if sql is OF.REPONE_COBERTURA_SQL:
             ts, v, s, n = a
             self.cob[(v, s, ts)] = [60, n, True]
             return

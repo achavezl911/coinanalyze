@@ -9,7 +9,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 
-from app.scalp_collector import LIQUIDATION_INSERT_SQL
+from app.datos.liquidations_realtime import INSERTA_SQL as LIQUIDATION_INSERT_SQL
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_SQL = (
