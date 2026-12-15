@@ -177,6 +177,16 @@ def test_a_barrido_entero_de_la_rama(tmp_path: Path, dato: str) -> None:
     assert exigen == {c: [(quince, 200)] for c in EXIGEN_DESDE - {"/api/orderflow/grandes-zona"}} | {
         "/api/orderflow/grandes-zona": [(quince, 422), (hora, 200)]}, exigen
     assert r.returncode == 0 and " rutas de las " in r.stdout, r.stdout + r.stderr
+    # R4: la lista del lector y la aplicacion importada de la rama, sin diferencias; y lo que K20 no mide
+    from test_k20_rutas_release import pares
+
+    from app.api import app
+
+    lineas = r.stdout.splitlines()
+    assert lineas[1] == (f"  verdad de campo: {len(pares(app))} pares (metodo, camino) iguales en la lista del lector y "
+                         "en la aplicacion importada; 1 websocket, 1 mount(s) de estaticos y 0 pagina(s) de "
+                         "documentacion de FastAPI sin comparar"), r.stdout
+    assert lineas[2].startswith("  NO MIDE: rutas anadidas al arrancar (lifespan, eventos), "), r.stdout
 
 
 PLANTADA_API = """from fastapi import FastAPI, HTTPException

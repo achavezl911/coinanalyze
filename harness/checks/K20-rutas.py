@@ -11,14 +11,28 @@ del APIRouter. Un release viejo sin include_router da solo app/api.py. Lo que no
 resolver, un camino que no es literal) es NO MEDIDO: nunca menos rutas en silencio. Tambien (R2) cualquier forma de
 montar rutas que no se sigue (no_seguidas): en app/api.py, todo lo que no sea @app.get/@app.post, app.include_router
 de un modulo o app.mount de StaticFiles; en un modulo montado, todo lo que no sea @<router>.get/@<router>.post.
+
+    python K20-rutas.py --compara <python> <arbol>   ->  una linea con la cuenta, rc 0; «NO MEDIDO: ...», rc 2
+
+R4 · VERDAD DE CAMPO. Cerrar el lector forma a forma no acaba (R2 y R3 cerraron unas; la auditoria de R3 encontro
+`r2 = router; r2.get(...)(f)` y getattr(router, M) con M no literal). --compara pasa este mismo lector por los
+ficheros de <arbol> y lo compara con lo que sirve la aplicacion de <arbol> importada de verdad (app.api, sin
+arrancarla, con <python>: el del arbol medido) en un proceso aparte: pares (metodo, camino) GET/POST de app.router.routes
+entero (routers incluidos, Mount con hijas, Host, baja prioridad). Una diferencia, en cualquier sentido, es NO MEDIDO
+con la ruta y su fichero:linea. Websocket y estaticos se cuentan y no se comparan. El proceso va en su propio grupo,
+con la salida a temporales; si el grupo entero no acaba en VERDAD_S (el import real tarda 1,2-1,7 s con carga 89 en
+16 nucleos, 2026-12-15) muere con SIGKILL y es NO MEDIDO, como el brazo 2b de K88.
 """
 
 from __future__ import annotations
 
 import ast
 import os
+import signal
 import subprocess
 import sys
+import tempfile
+import time
 
 METODOS = {"get": "GET", "post": "POST"}
 MONTA = {"include_router", "add_api_route", "add_route", "api_route", "route", "mount"}
@@ -32,8 +46,14 @@ class NoMedido(Exception):
     pass
 
 
-def leer(prod: str, raiz: str, relativo: str) -> ast.Module:
+def leer(prod: str | None, raiz: str, relativo: str) -> ast.Module:
     camino = f"{raiz}/{relativo}"
+    if prod is None:  # --compara: el arbol medido, en local
+        try:
+            with open(camino, encoding="utf-8") as f:
+                return ast.parse(f.read(), filename=camino)
+        except (OSError, UnicodeDecodeError, SyntaxError) as exc:
+            raise NoMedido(f"no se pudo leer {camino}: {exc}") from exc
     try:
         p = subprocess.run([prod, "cat", camino], capture_output=True, text=True, timeout=60,
                            env={**os.environ, "TODO": "1"})
@@ -60,8 +80,9 @@ def kwarg(llamada: ast.Call, nombre: str) -> ast.AST | None:
     return next((k.value for k in llamada.keywords if k.arg == nombre), None)
 
 
-def decoradas(arbol: ast.Module, objeto: str, prefijo: str, donde: str) -> set[tuple[str, str]]:
-    rutas = set()
+def decoradas(arbol: ast.Module, objeto: str, prefijo: str, donde: str) -> dict[tuple[str, str], str]:
+    """(metodo, camino) -> fichero:linea del decorador."""
+    rutas = {}
     for nodo in ast.walk(arbol):
         if not isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
@@ -69,7 +90,7 @@ def decoradas(arbol: ast.Module, objeto: str, prefijo: str, donde: str) -> set[t
             if (isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in METODOS
                     and isinstance(d.func.value, ast.Name) and d.func.value.id == objeto):
                 arg = d.args[0] if d.args else kwarg(d, "path")
-                rutas.add((METODOS[d.func.attr], prefijo + literal(arg, f"{donde}:{d.lineno}")))
+                rutas[(METODOS[d.func.attr], prefijo + literal(arg, f"{donde}:{d.lineno}"))] = f"{donde}:{d.lineno}"
     return rutas
 
 
@@ -130,7 +151,7 @@ def _estaticos(nodo: ast.Call) -> bool:
     return isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name) and sub.func.id == "StaticFiles"
 
 
-def enumera(prod: str, raiz: str) -> set[tuple[str, str]]:
+def enumera(prod: str | None, raiz: str) -> dict[tuple[str, str], str]:
     api = leer(prod, raiz, "app/api.py")
     rutas = decoradas(api, "app", "", "app/api.py")
     if not rutas:
@@ -173,9 +194,155 @@ def enumera(prod: str, raiz: str) -> set[tuple[str, str]]:
     return rutas
 
 
+VERDAD_S = 60
+# Lo que corre el interprete del arbol medido: importa app.api (sin arrancarla) y da «R\tMETODO\tcamino\tfichero:linea»
+# por par servido y una ultima «F\t<websocket>\t<estaticos>\t<documentacion>». Recorrido = el del brazo 2b de K88.
+HIJO = r'''
+import importlib, os, sys
+raiz = os.path.realpath(sys.argv[1])
+sys.path.insert(0, raiz)
+
+
+def nomed(msg):
+    print("NOMED\t" + ((str(msg).strip().splitlines() or ["?"])[0])[:200])
+    sys.exit(3)
+
+
+try:
+    mod = importlib.import_module("app.api")
+    app = mod.app
+    from fastapi.routing import APIRoute, iter_route_contexts
+    from starlette.routing import Host, Mount, Route, WebSocketRoute
+    from starlette.staticfiles import StaticFiles
+except BaseException as e:  # tambien SystemExit: una importacion que sale no ha servido nada
+    nomed(f"{type(e).__name__}: {e}")
+if not os.path.realpath(mod.__file__).startswith(raiz + os.sep):
+    nomed(f"app.api se importo de {mod.__file__}, fuera del arbol medido")
+
+pares, fuera = {}, {"websocket": 0, "estaticos": 0, "documentacion": 0}
+# las paginas de documentacion que FastAPI anade por su cuenta (docs_url, redoc_url, openapi_url): la app de 140 las
+# apaga; si una app las sirve, se cuentan aparte (su manejador es de FastAPI, no del arbol)
+DOC = {getattr(app, a, None) for a in ("docs_url", "redoc_url", "openapi_url", "swagger_ui_oauth2_redirect_url")}
+
+
+def origen(r):
+    f = getattr(r, "endpoint", None)
+    while hasattr(f, "__wrapped__"):
+        f = f.__wrapped__
+    c = getattr(f, "__code__", None)
+    if c is None:
+        return "?"
+    fichero = os.path.realpath(c.co_filename)
+    return f"{os.path.relpath(fichero, raiz) if fichero.startswith(raiz + os.sep) else fichero}:{c.co_firstlineno}"
+
+
+def una(r, camino, pre, quien):
+    if isinstance(r, WebSocketRoute):
+        fuera["websocket"] += 1
+    elif isinstance(r, Route) and pre + camino in DOC and origen(quien).startswith(os.sep):
+        fuera["documentacion"] += 1
+    elif isinstance(r, Route):
+        for m in (r.methods or {"CUALQUIERA"}) - {"HEAD"}:  # methods vacio: Starlette sirve todos
+            pares[(m, pre + camino)] = origen(quien)
+    elif isinstance(r, Mount):
+        if isinstance(r.app, StaticFiles):
+            fuera["estaticos"] += 1
+        elif r.routes:
+            anda(r.routes, pre + camino, getattr(r.app, "router", r.app))
+        else:
+            pares[("CUALQUIERA", pre + camino + "/{path}")] = "?"  # una aplicacion montada sin rutas que enumerar
+    elif isinstance(r, Host):
+        anda(r.routes, pre, getattr(r.app, "router", r.app))
+    else:
+        pares[(type(r).__name__, pre + str(camino))] = "?"
+
+
+def anda(rutas, pre, router):
+    for rc in iter_route_contexts(list(rutas)):
+        r, ctx = rc.route, rc._route_context
+        efectiva = (getattr(ctx, "starlette_route", None) if ctx is not None else None) or r
+        una(r, rc.path if isinstance(r, APIRoute) else getattr(efectiva, "path", None), pre, rc)
+    for c in getattr(router, "_iter_low_priority_routes", lambda: [])():
+        r = getattr(c, "starlette_route", None) or getattr(c, "original_route", None) or c
+        una(r, getattr(r, "path", None), pre, c)
+
+
+try:
+    anda(app.router.routes, "", app.router)
+except Exception as e:
+    nomed(f"recorriendo app.router.routes: {type(e).__name__}: {e}")
+for (m, c), o in sorted(pares.items()):
+    print(f"R\t{m}\t{c}\t{o}")
+print(f"F\t{fuera['websocket']}\t{fuera['estaticos']}\t{fuera['documentacion']}")
+'''
+
+
+def servidas(py: str, raiz: str, limite: float = VERDAD_S) -> tuple[dict[tuple[str, str], str], list[int]]:
+    """Los pares que la aplicacion importada sirve, en su propio grupo de procesos, con la salida a temporales y
+    SIGKILL al grupo entero al vencer `limite`: un import que ignora SIGTERM o un hijo con la salida heredada no
+    cuelgan K20."""
+    if not os.access(py, os.X_OK):
+        raise NoMedido(f"no hay interprete para importar la aplicacion del arbol medido: {py} (VENV_PY o .venv)")
+    fin = time.monotonic() + limite
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        p = subprocess.Popen([py, "-I", "-B", "-c", HIJO, raiz], cwd=raiz, stdin=subprocess.DEVNULL, stdout=out,
+                             stderr=err, start_new_session=True)
+        rc = None
+        while time.monotonic() < fin:
+            rc = p.poll() if rc is None else rc
+            if rc is not None:
+                try:
+                    os.killpg(p.pid, 0)  # el grupo sigue vivo: un hijo que dejo el import
+                except ProcessLookupError:
+                    break
+            time.sleep(0.05)
+        else:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.wait()
+            raise NoMedido(f"el brazo de verdad de campo no acabo en {limite:g} s")
+        out.seek(0)
+        err.seek(0)
+        lineas = out.read().decode("utf-8", "replace").splitlines()
+        error = [x for x in err.read().decode("utf-8", "replace").splitlines() if x.strip()][-1:]
+    nomed = [x.split("\t", 1)[1] for x in lineas if x.startswith("NOMED\t")]
+    if nomed or rc != 0:
+        motivo = nomed[0] if nomed else f"rc={rc}: {error[0][:160] if error else 'sin mensaje'}"
+        raise NoMedido(f"no se puede importar la aplicacion del arbol medido (app.api): {motivo}")
+    final = [x.split("\t") for x in lineas if x.startswith("F\t")]
+    if not final:
+        raise NoMedido("la enumeracion de la aplicacion importada no acabo (sin linea final)")
+    pares = {(m, c): o for _, m, c, o in (x.split("\t") for x in lineas if x.startswith("R\t"))}
+    return pares, [int(x) for x in final[0][1:]]
+
+
+def compara(py: str, raiz: str, limite: float = VERDAD_S) -> str:
+    """El lector de arriba sobre los ficheros de `raiz` contra la aplicacion de `raiz` importada. Se comparan los
+    pares GET/POST (la poblacion de K20) y cualquiera sin metodo conocido; los de otros metodos no."""
+    leidas = enumera(None, raiz)
+    pares, (ws, est, doc) = servidas(py, raiz, limite)
+    sirve = {k: o for k, o in pares.items() if k[0] not in ("PUT", "DELETE", "PATCH", "OPTIONS")}
+    difs = [f"servida y no leida {m} {c} ({o})" for (m, c), o in sorted(sirve.items()) if (m, c) not in leidas]
+    difs += [f"leida y no servida {m} {c} ({o})" for (m, c), o in sorted(leidas.items()) if (m, c) not in sirve]
+    if difs:
+        raise NoMedido(f"la lista de rutas del lector no es la de la aplicacion importada ({len(difs)}): "
+                       + "; ".join(difs[:6]))
+    return (f"{len(leidas)} pares (metodo, camino) iguales en la lista del lector y en la aplicacion importada; "
+            f"{ws} websocket, {est} mount(s) de estaticos y {doc} pagina(s) de documentacion de FastAPI sin comparar")
+
+
 def main() -> int:
+    if len(sys.argv) == 4 and sys.argv[1] == "--compara":
+        try:
+            print(compara(sys.argv[2], sys.argv[3].rstrip("/")))
+        except NoMedido as exc:
+            print(f"NO MEDIDO: {exc}")
+            return 2
+        return 0
     if len(sys.argv) != 3:
-        print("NO MEDIDO: uso K20-rutas.py <prod> <raiz del release>")
+        print("NO MEDIDO: uso K20-rutas.py <prod> <raiz del release> | --compara <python> <arbol>")
         return 2
     try:
         rutas = enumera(sys.argv[1], sys.argv[2].rstrip("/"))

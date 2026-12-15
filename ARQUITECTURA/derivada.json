@@ -38673,7 +38673,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:132",
+            "harness/checks/K20-cincoxx.sh:143",
             "harness/checks/K31-eslabon5.sh:65"
           ],
           "menciones": []
@@ -38681,7 +38681,7 @@
         "tests": {
           "llamadas": [
             "tests/test_bot_estructura.py:51",
-            "tests/test_k20_barrido.py:280"
+            "tests/test_k20_barrido.py:290"
           ],
           "menciones": [
             "tests/genera_dorado_estructura.py:7",
@@ -38689,8 +38689,8 @@
             "tests/test_contrato_rutas.py:30",
             "tests/test_contrato_rutas.py:31",
             "tests/test_k20_barrido.py:16",
-            "tests/test_k20_barrido.py:256",
-            "tests/test_k20_barrido.py:270"
+            "tests/test_k20_barrido.py:266",
+            "tests/test_k20_barrido.py:280"
           ]
         }
       },
@@ -41054,7 +41054,7 @@
         "checks": {
           "llamadas": [],
           "menciones": [
-            "harness/checks/K20-cincoxx.sh:54",
+            "harness/checks/K20-cincoxx.sh:65",
             "harness/checks/K20-rellena.py:99"
           ]
         },
@@ -42727,6 +42727,7 @@
             "tests/test_deploy_wrapper.py:67",
             "tests/test_guardian.py:410",
             "tests/test_ingest_health.py:236",
+            "tests/test_k20_verdad.py:94",
             "tests/test_smoke_arranque.py:1"
           ]
         }
@@ -42734,7 +42735,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 22,
-        "n_menciones": 18,
+        "n_menciones": 19,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -43644,7 +43645,7 @@
             "harness/checks/K111-control.bash:13",
             "harness/checks/K111-el-libro-pintado-es-el-servido.sh:15",
             "harness/checks/K111-libro.py:31",
-            "harness/checks/K20-cincoxx.sh:118"
+            "harness/checks/K20-cincoxx.sh:129"
           ]
         },
         "herramientas": {
@@ -45654,8 +45655,8 @@
           "llamadas": [
             "harness/checks/K02-cobertura-hueco.sh:83",
             "harness/checks/K03-hueco-declarado.sh:46",
-            "harness/checks/K20-cincoxx.sh:89",
-            "harness/checks/K20-cincoxx.sh:104",
+            "harness/checks/K20-cincoxx.sh:100",
+            "harness/checks/K20-cincoxx.sh:115",
             "harness/checks/K20-control.bash:103",
             "harness/checks/K31-eslabon5.sh:69",
             "harness/checks/K43-control.bash:186",
@@ -45693,8 +45694,9 @@
             "tests/test_contrato_rutas.py:25",
             "tests/test_huecos_r1_apagon_postgres.py:38",
             "tests/test_huecos_r1_apagon_postgres.py:152",
-            "tests/test_k20_barrido.py:190",
-            "tests/test_k20_barrido.py:251",
+            "tests/test_k20_barrido.py:200",
+            "tests/test_k20_barrido.py:261",
+            "tests/test_k20_verdad.py:39",
             "tests/test_ohlcv_sin_precio.py:1",
             "tests/test_p1_timeframes_and_spot.py:53",
             "tests/test_recupera_r1_postgres.py:5",
@@ -45706,7 +45708,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 18,
-        "n_menciones": 17,
+        "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -47124,7 +47126,7 @@
         "checks": {
           "llamadas": [],
           "menciones": [
-            "harness/checks/K20-cincoxx.sh:117"
+            "harness/checks/K20-cincoxx.sh:128"
           ]
         },
         "herramientas": {
@@ -52738,7 +52740,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:131",
+            "harness/checks/K20-cincoxx.sh:142",
             "harness/checks/K31-eslabon5.sh:65",
             "harness/checks/K43-foto-unica.sh:170"
           ],

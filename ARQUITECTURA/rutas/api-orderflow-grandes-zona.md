@@ -67,7 +67,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K20-cincoxx.sh:117` |
+| **checks** | — | `harness/checks/K20-cincoxx.sh:128` |
 | **herramientas** | `tools/compara_rutas.py:98` | — |
 | **tests** | `tests/test_k20_barrido.py:166`, `tests/test_k20_barrido.py:177`, `tests/test_k20_barrido.py:178` | — |
 

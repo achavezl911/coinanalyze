@@ -86,7 +86,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K20-cincoxx.sh:54`, `harness/checks/K20-rellena.py:99` |
+| **checks** | — | `harness/checks/K20-cincoxx.sh:65`, `harness/checks/K20-rellena.py:99` |
 | **herramientas** | `tools/compara_rutas.py:111`, `tools/dato_sintetico.py:90` | — |
 | **tests** | `tests/test_compara_rutas.py:58`, `tests/test_derivados_vivo.py:319`, `tests/test_derivados_vivo.py:327`, `tests/test_derivados_vivo.py:332` _(+1)_ | `tests/test_k20_barrido.py:8` |
 
