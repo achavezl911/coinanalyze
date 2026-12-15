@@ -32,6 +32,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from borra_base import borra_base
 
 from app import orderflow as of
 from app import orderflow_lectura as lec
@@ -77,7 +78,7 @@ async def _base_nueva(ddl: str) -> tuple[str, str]:
 async def _borra(nombre: str) -> None:
     adm = await asyncpg.connect(_dsn())
     try:
-        await adm.execute(f'DROP DATABASE IF EXISTS "{nombre}" WITH (FORCE)')
+        await borra_base(adm, nombre)
     finally:
         await adm.close()
 
