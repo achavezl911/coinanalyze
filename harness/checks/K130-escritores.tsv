@@ -68,6 +68,7 @@ orderflow_tamano_hecha	app/orderflow.py	2
 orderflow_umbral	app/orderflow.py	2
 pipeline_heartbeat	app/db.py	3
 predicted_funding_rate	app/datos/predicted_funding_rate.py	2
+r	guion tools/archivo/restaura.sh	1
 ratio_posiciones_grandes	app/ratio_posiciones.py	1
 scalp_signal_snapshot	app/scalp_collector.py	1
 service_ownership	app/db.py	1
@@ -78,8 +79,9 @@ signal_outcome_final_visibility	app/signal_visibility.py	1
 signal_replay_frame	app/signal_replay.py	1
 signal_research_bundle_visibility	app/signal_visibility.py	1
 signal_walk_forward_manifest	app/signal_walk_forward.py	1
+sin_resolver	app/partitioning.py	tira_hija	1
 sin_resolver	app/scalp_collector.py	_write_trade_rows	2
-sin_resolver	tools/archivo/restaura.sh	guion	1
+sin_resolver	tools/archivo/restaura.sh	guion	2
 spot_trades_agg	app/datos/spot_trades_agg.py	3
 spot_trades_realtime	app/ws_collector.py	2
 symbols	app/db.py	1

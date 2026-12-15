@@ -1,7 +1,8 @@
 """PR 22 R1: lo que escribe app/datos/<tabla>.py cuenta como escritura k=0 de su llamador directo.
 
 El generador corre en proceso sobre app/ y sql/ (sin el detector de consumidores, que no toca el impacto) y se compara
-con tests/fixtures/cota_por_tabla_58ccd65.json: lo que el generador de origin/main (antes de PR 21) mide en su arbol.
+con tests/fixtures/cota_por_tabla_lote3.json: lo que el generador del lote 3 SIN PR 21/22 mide en su arbol (el de
+origin/main 58ccd65, cota_por_tabla_58ccd65.json, ya no es la base: el lote 3 junta PR 22 con main y otras ramas).
 No usa el historial de git: corre igual con un clon de profundidad 1.
 (a) por funcion, tablas y rutas de k=0 y de la cota k<=2 iguales a las de main, salvo CAMBIAN (codigo de verdad).
 (b) una pura nueva cuyo valor guarda insert_snapshot: las mismas rutas que en main.
@@ -19,7 +20,7 @@ from pathlib import Path
 import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
-MAIN = json.loads((RAIZ / "tests/fixtures/cota_por_tabla_58ccd65.json").read_text())
+MAIN = json.loads((RAIZ / "tests/fixtures/cota_por_tabla_lote3.json").read_text())
 METRICAS = ["funding_rate", "oi_bybit", "open_interest", "predicted_funding_rate"]
 # Las unicas que cambian, y por codigo: en main el INSERT de upsert_ohlc_metric es un f-string ({table}) que el
 # generador no resuelve; PR 22 lo parte en 4 literales en app/datos/<metrica>.py y las 4 tablas aparecen en su k=0 y

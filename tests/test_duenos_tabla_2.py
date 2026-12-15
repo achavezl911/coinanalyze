@@ -33,6 +33,7 @@ sys.path.insert(0, str(RAIZ / "tests/fixtures"))
 import duenos_tabla_2_sql_7da53970 as F  # noqa: E402
 
 BASE = "7da53970"
+MAIN_LOTE_2 = "fdf4a79c"  # origin/main con los lotes 1 y 2, sobre el que se junta el lote 3
 K130 = RAIZ / "harness/checks/K130-el-dueno-de-cada-tabla.sh"
 LISTA = "harness/checks/K130-escritores.tsv"
 TABLAS = ("ohlcv", "open_interest", "oi_bybit", "funding_rate", "predicted_funding_rate", "liquidations",
@@ -69,12 +70,14 @@ def _k130(repo: Path) -> subprocess.CompletedProcess:
 def test_a_k130_un_solo_escritor(tmp_path):
     p = _k130(RAIZ)
     assert p.returncode == 0, p.stdout + p.stderr
-    assert " pares=80 " in p.stdout, p.stdout
+    # 83 en el lote 3: las 80 de la rama, derivados_vivo (lote 1), libro_minuto (lote 2) y r de restaura.sh (PR 29)
+    assert " pares=83 " in p.stdout, p.stdout
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines() if not linea.startswith("#")]
     assert {t: [f[1:] for f in filas if f[0] == t] for t in TABLAS} == {
         t: [[f"app/datos/{t}.py", "3" if t in ("ohlcv", "spot_trades_agg") else "2"]] for t in TABLAS}
     sin = [f for f in filas if f[0] == "sin_resolver"]
-    assert len(sin) == 2 and not [f for f in sin if f[1] == "app/ingest.py"], sin
+    # 3 en el lote 3: con tira_hija de app/partitioning.py (PR 6b)
+    assert len(sin) == 3 and not [f for f in sin if f[1] == "app/ingest.py"], sin
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp_path / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
@@ -157,20 +160,28 @@ def _cierre(arbol: Path, modulo: str) -> set[str]:
     return set(p.stdout.split())
 
 
-def test_d_cierre_de_imports(tmp_path):
-    p = subprocess.run(["git", "-C", str(RAIZ), "archive", "--format=tar", BASE, "app"], capture_output=True)
+def _arbol(commit: str, destino: Path) -> Path:
+    p = subprocess.run(["git", "-C", str(RAIZ), "archive", "--format=tar", commit, "app"], capture_output=True)
     if p.returncode != 0:
-        pytest.skip(f"{BASE} no esta en este clon (la CI clona con profundidad 1)")
+        pytest.skip(f"{commit} no esta en este clon (la CI clona con profundidad 1)")
     with tarfile.open(fileobj=io.BytesIO(p.stdout)) as tar:
-        tar.extractall(tmp_path, filter="data")
+        tar.extractall(destino, filter="data")
+    return destino
+
+
+def test_d_cierre_de_imports(tmp_path):
+    base_arbol = _arbol(BASE, tmp_path / "base")
+    # Lote 3: lo que esos cierres ya ganaban en main con los lotes 1 y 2 (sin PR 22) no es de esta rama.
+    main_arbol = _arbol(MAIN_LOTE_2, tmp_path / "main")
     nuevos = {f"app/datos/{t}.py" for t in TABLAS}
     for modulo in ("app.daily_agg", "app.ingest", "app.ws_collector", "app.metrics"):
-        base, rama = _cierre(tmp_path, modulo), _cierre(RAIZ, modulo)
-        assert f"{modulo.replace('.', '/')}.py" in base and not base & nuevos, modulo
-        ganados = rama - base
+        base, rama, main = _cierre(base_arbol, modulo), _cierre(RAIZ, modulo), _cierre(main_arbol, modulo)
+        assert f"{modulo.replace('.', '/')}.py" in base and not (base | main) & nuevos, modulo
+        ganados = rama - base - main
         assert ganados and ganados <= nuevos | {"app/datos/__init__.py"}, (modulo, ganados)
         assert base <= rama, modulo
-    assert _cierre(RAIZ, "app.daily_agg") - _cierre(tmp_path, "app.daily_agg") == nuevos
+    assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
