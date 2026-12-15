@@ -71,7 +71,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.alarga_silencio_liquidaciones`
+- `data_gap` — la escribe `app.datos.data_gap.alarga_silencio_liquidaciones`, `app.scalp_collector.declare_liquidation_silence`
 - `market_feed_health` — la escribe `app.scalp_collector._restore_liquidation_heartbeat`
 - `market_feed_health_shard` — la escribe `app.scalp_collector._restore_liquidation_heartbeat`
 
@@ -182,7 +182,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.apunta_fallo`, `app.datos.data_gap.marca_recuperado`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.apunta_fallo`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -279,7 +279,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia`
+- `data_gap` — la escribe `app.data_gaps.archive_source_response_absence`, `app.datos.data_gap.archiva_ausencia`
 
 Y esas tablas las leen:
 
@@ -376,7 +376,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -473,7 +473,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.archiva_horizonte`
+- `data_gap` — la escribe `app.data_gaps.archive_beyond_source_horizon`, `app.datos.data_gap.archiva_horizonte`
 
 Y esas tablas las leen:
 
@@ -570,7 +570,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.cierra_partido`
+- `data_gap` — la escribe `app.data_gaps.close_partitioned_gap`, `app.datos.data_gap.cierra_partido`
 
 Y esas tablas las leen:
 
@@ -667,7 +667,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.declara_hueco`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`
 - `libro_cobertura` — la escribe `app.libro.escribe_minuto`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
@@ -768,7 +768,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.marca_irrecuperable`, `app.datos.data_gap.marca_recuperado`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.marca_irrecuperable`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -865,7 +865,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.marca_recuperado`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -962,7 +962,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -1059,7 +1059,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -1156,7 +1156,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
 
 Y esas tablas las leen:
 

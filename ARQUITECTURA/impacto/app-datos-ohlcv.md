@@ -81,15 +81,15 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `daily_session_agg` — la escribe `app.daily_agg.apply_retention`
 - `daily_verdict` — la escribe `app.daily_agg.apply_retention`
-- `funding_rate` — la escribe `app.datos.funding_rate.retencion`
-- `liquidations` — la escribe `app.datos.liquidations.retencion`
-- `long_short_ratio` — la escribe `app.datos.long_short_ratio.retencion`
-- `metrics_snapshot` — la escribe `app.datos.metrics_snapshot.retencion`
-- `ohlcv` — la escribe `app.datos.ohlcv.retencion`
-- `oi_bybit` — la escribe `app.datos.oi_bybit.retencion`
-- `open_interest` — la escribe `app.datos.open_interest.retencion`
-- `predicted_funding_rate` — la escribe `app.datos.predicted_funding_rate.retencion`
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.retencion`
+- `funding_rate` — la escribe `app.daily_agg.apply_retention`, `app.datos.funding_rate.retencion`
+- `liquidations` — la escribe `app.daily_agg.apply_retention`, `app.datos.liquidations.retencion`
+- `long_short_ratio` — la escribe `app.daily_agg.apply_retention`, `app.datos.long_short_ratio.retencion`
+- `metrics_snapshot` — la escribe `app.daily_agg.apply_retention`, `app.datos.metrics_snapshot.retencion`
+- `ohlcv` — la escribe `app.daily_agg.apply_retention`, `app.datos.ohlcv.retencion`
+- `oi_bybit` — la escribe `app.daily_agg.apply_retention`, `app.datos.oi_bybit.retencion`
+- `open_interest` — la escribe `app.daily_agg.apply_retention`, `app.datos.open_interest.retencion`
+- `predicted_funding_rate` — la escribe `app.daily_agg.apply_retention`, `app.datos.predicted_funding_rate.retencion`
+- `spot_trades_agg` — la escribe `app.daily_agg.apply_retention`, `app.datos.spot_trades_agg.retencion`
 
 Y esas tablas las leen:
 
@@ -280,7 +280,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `ohlcv` — la escribe `app.datos.ohlcv.rollup_5m`
+- `ohlcv` — la escribe `app.datos.ohlcv.rollup_5m`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
 
@@ -459,7 +459,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `ohlcv` — la escribe `app.datos.ohlcv.upsert`
+- `ohlcv` — la escribe `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
 

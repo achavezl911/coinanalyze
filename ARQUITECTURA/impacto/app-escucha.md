@@ -35,7 +35,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
 
 Y esas tablas las leen:
 

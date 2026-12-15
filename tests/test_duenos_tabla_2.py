@@ -176,12 +176,9 @@ def test_d_cierre_de_imports(tmp_path):
 # ------------------------------------------------------------------------------------------------------------ (e)
 def test_e_arquitectura_controles():
     derivada = json.loads((RAIZ / "ARQUITECTURA/derivada.json").read_text())
-    p = subprocess.run(["git", "-C", str(RAIZ), "show", f"{BASE}:ARQUITECTURA/derivada.json"], capture_output=True,
-                       text=True)
-    if p.returncode != 0:
-        pytest.skip(f"{BASE} no esta en este clon (la CI clona con profundidad 1)")
-    base = json.loads(p.stdout)
-    c, cb = derivada["controles"], base["controles"]
+    # los controles de la base, fijos en el repo: la CI clona con profundidad 1 y no tiene 7da53970
+    cb = json.loads((RAIZ / "tests/fixtures/cota_por_tabla_58ccd65.json").read_text())["controles_7da53970"]
+    c = derivada["controles"]
     spot = c["spot_trades_agg"]
     assert spot["cuadra"] is True
     assert len(spot["escritores"]) == 3
@@ -195,7 +192,9 @@ def test_e_arquitectura_controles():
     impacto = funciones["app.datos.spot_trades_agg.escribe_minuto"]
     assert impacto["por_tabla_k0"] == k0["por_tabla_k0"] and impacto["tablas_k0"] == ["spot_trades_agg"]
     assert "app.ws_collector._write_minute" in impacto["llamadores_hasta_k"]
-    assert funciones["app.ws_collector._write_minute"]["tablas_k0"] == []  # ya no escribe ella misma
+    # lo que escribe escribe_minuto con su conn cuenta como k=0 de _write_minute, como antes del movimiento
+    assert funciones["app.ws_collector._write_minute"]["tablas_k0"] == ["spot_trades_agg"]
+    assert funciones["app.ws_collector._write_minute"]["por_tabla_k0"] == k0["por_tabla_k0"]
     assert c["liquidations_realtime"] == cb["liquidations_realtime"]
 
 

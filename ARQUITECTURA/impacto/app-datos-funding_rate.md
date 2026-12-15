@@ -9,7 +9,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`retencion`](#retencion) | 33 | 0 | **6** | 55 ↑ | **6** |
-| [`upsert`](#upsert) | 29 | 0 | **6** | 31 ↑ | **6** |
+| [`upsert`](#upsert) | 29 | 0 | **6** | 32 ↑ | **6** |
 
 ## retencion
 
@@ -46,15 +46,15 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `daily_session_agg` — la escribe `app.daily_agg.apply_retention`
 - `daily_verdict` — la escribe `app.daily_agg.apply_retention`
-- `funding_rate` — la escribe `app.datos.funding_rate.retencion`
-- `liquidations` — la escribe `app.datos.liquidations.retencion`
-- `long_short_ratio` — la escribe `app.datos.long_short_ratio.retencion`
-- `metrics_snapshot` — la escribe `app.datos.metrics_snapshot.retencion`
-- `ohlcv` — la escribe `app.datos.ohlcv.retencion`
-- `oi_bybit` — la escribe `app.datos.oi_bybit.retencion`
-- `open_interest` — la escribe `app.datos.open_interest.retencion`
-- `predicted_funding_rate` — la escribe `app.datos.predicted_funding_rate.retencion`
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.retencion`
+- `funding_rate` — la escribe `app.daily_agg.apply_retention`, `app.datos.funding_rate.retencion`
+- `liquidations` — la escribe `app.daily_agg.apply_retention`, `app.datos.liquidations.retencion`
+- `long_short_ratio` — la escribe `app.daily_agg.apply_retention`, `app.datos.long_short_ratio.retencion`
+- `metrics_snapshot` — la escribe `app.daily_agg.apply_retention`, `app.datos.metrics_snapshot.retencion`
+- `ohlcv` — la escribe `app.daily_agg.apply_retention`, `app.datos.ohlcv.retencion`
+- `oi_bybit` — la escribe `app.daily_agg.apply_retention`, `app.datos.oi_bybit.retencion`
+- `open_interest` — la escribe `app.daily_agg.apply_retention`, `app.datos.open_interest.retencion`
+- `predicted_funding_rate` — la escribe `app.daily_agg.apply_retention`, `app.datos.predicted_funding_rate.retencion`
+- `spot_trades_agg` — la escribe `app.daily_agg.apply_retention`, `app.datos.spot_trades_agg.retencion`
 
 Y esas tablas las leen:
 
@@ -179,7 +179,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/funding_rate.py:29` · clave completa `app.datos.funding_rate.upsert`
 
-**Radio exacto: 6 rutas** de 100 · **cota superior: 31** (mas ancha)
+**Radio exacto: 6 rutas** de 100 · **cota superior: 32** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -200,21 +200,23 @@ Y esas tablas las leen:
 - [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 
-### Por tabla · k<=2 — 31 rutas · **cota superior**
+### Por tabla · k<=2 — 32 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (31 contra 6). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (32 contra 6). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
-- `funding_rate` — la escribe `app.datos.funding_rate.upsert`
+- `funding_rate` — la escribe `app.datos.funding_rate.upsert`, `app.ingest.upsert_ohlc_metric`
+- `liquidations` — la escribe `app.ingest.upsert_liquidations`
+- `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
-- `oi_bybit` — la escribe `app.datos.oi_bybit.upsert`
-- `open_interest` — la escribe `app.datos.open_interest.upsert`
+- `oi_bybit` — la escribe `app.datos.oi_bybit.upsert`, `app.ingest.upsert_ohlc_metric`
+- `open_interest` — la escribe `app.datos.open_interest.upsert`, `app.ingest.upsert_ohlc_metric`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
-- `predicted_funding_rate` — la escribe `app.datos.predicted_funding_rate.upsert`
+- `predicted_funding_rate` — la escribe `app.datos.predicted_funding_rate.upsert`, `app.ingest.upsert_ohlc_metric`
 
 Y esas tablas las leen:
 
@@ -237,6 +239,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
@@ -250,7 +253,7 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**31 rutas se enteran SOLO por el dato**, sin
+**32 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -272,6 +275,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)

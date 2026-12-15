@@ -1,0 +1,124 @@
+"""PR 22 R1: lo que escribe app/datos/<tabla>.py cuenta como escritura k=0 de su llamador directo.
+
+El generador corre en proceso sobre app/ y sql/ (sin el detector de consumidores, que no toca el impacto) y se compara
+con tests/fixtures/cota_por_tabla_58ccd65.json: lo que el generador de origin/main (antes de PR 21) mide en su arbol.
+No usa el historial de git: corre igual con un clon de profundidad 1.
+(a) por funcion, tablas y rutas de k=0 y de la cota k<=2 iguales a las de main, salvo CAMBIAN (codigo de verdad).
+(b) una pura nueva cuyo valor guarda insert_snapshot: las mismas rutas que en main.
+(c) _write_minute con una escritura propia nueva a ohlcv: write_minute_k0 False; sin ella, True.
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
+MAIN = json.loads((RAIZ / "tests/fixtures/cota_por_tabla_58ccd65.json").read_text())
+METRICAS = ["funding_rate", "oi_bybit", "open_interest", "predicted_funding_rate"]
+# Las unicas que cambian, y por codigo: en main el INSERT de upsert_ohlc_metric es un f-string ({table}) que el
+# generador no resuelve; PR 22 lo parte en 4 literales en app/datos/<metrica>.py y las 4 tablas aparecen en su k=0 y
+# en la cota de quien llega a ella a k<=2. Ganan esas 4 tablas y sus rutas; no pierden nada.
+CAMBIAN = {
+    "app.ingest.upsert_ohlc_metric", "app.ingest.ingest_metrics_cycle", "app.ingest.upsert_liquidations",
+    "app.ingest.upsert_long_short", "app.ingest.source_response_buckets", "app.ingest._liquidation_history_observation",
+    "app.ingest._coverage_heartbeat_detail", "app.ingest._reconcile_response_cadence", "app.ingest.finite",
+    "app.ingest.publish_snapshot", "app.ingest.rows_for", "app.ingest.valid_ts", "app.cutoffs.ClosedCutoff.at",
+    "app.data_gaps.reconcile_cadence_coverage", "app.db.assert_service_ownership", "app.db.fenced_transaction",
+    "app.db.heartbeat", "app.db.heartbeat_component", "app.external_macro._get", "app.external_macro.parse_bls_calendar",
+    "app.external_macro.parse_coinglass_etf", "app.external_macro.parse_fomc_calendar", "app.external_macro.parse_fred_csv",
+    "app.external_macro.parse_stablecoin_history", "app.external_macro.refresh_external_macro",
+    "app.metrics.certified_metrics_cutoff", "app.metrics.compute_and_store_all",
+}
+
+
+def _generador():
+    loader = importlib.machinery.SourceFileLoader("arquitectura_r1", str(RAIZ / "harness/bin/arquitectura"))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    a = importlib.util.module_from_spec(spec)
+    loader.exec_module(a)
+    a.consumidores_de = lambda repo, camino: {}  # recorre el repo entero y no entra en el impacto
+    return a
+
+
+A = _generador()
+
+
+def _mide(arbol: Path) -> dict:
+    return A.construye(arbol, ["app"])
+
+
+def _copia(tmp: Path) -> Path:
+    for sub in ("app", "sql"):
+        shutil.copytree(RAIZ / sub, tmp / sub)
+    return tmp
+
+
+def _rutas(tablas: list[str]) -> list[str]:
+    return sorted({r for t in tablas for r in MAIN["lectoras"].get(t, [])})
+
+
+@pytest.fixture(scope="module")
+def rama() -> dict:
+    return _mide(RAIZ)
+
+
+def test_a_cota_igual_que_en_main(rama):
+    imp = rama["impacto"]["funciones"]
+    mods = A.carga_modulos(RAIZ, ["app"])
+    A.resuelve_imports(mods)
+    funcs = A.indexa_funciones(mods)
+    assert set(MAIN["funciones"]) <= set(funcs)  # ninguna funcion de main desaparece
+    distintas = {}
+    for clave, (k0, cota) in MAIN["funciones"].items():
+        i = imp.get(clave, {})
+        ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
+                 i.get("por_tabla", []))
+        if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
+            distintas[clave] = ahora
+    assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
+    for clave, (k0, cota, rk0, rcota) in distintas.items():
+        k0_main, cota_main = MAIN["funciones"][clave]
+        assert sorted(set(cota) - set(cota_main)) == METRICAS and set(cota_main) <= set(cota), clave
+        assert set(k0_main) <= set(k0) and set(k0) - set(k0_main) <= set(METRICAS), clave
+        assert set(_rutas(cota_main)) <= set(rcota) and set(rcota) <= set(_rutas(cota_main + METRICAS)), clave
+        assert set(_rutas(k0_main)) <= set(rk0) and set(rk0) <= set(_rutas(k0_main + METRICAS)), clave
+    assert imp["app.ingest.upsert_ohlc_metric"]["tablas_k0"] == METRICAS
+    c = rama["controles"]
+    assert c["compute_snapshot"]["cuadra"] and len(c["compute_snapshot"]["por_tabla"]) == 9
+    assert c["compute_snapshot"]["por_tabla"] == MAIN["lectoras"]["metrics_snapshot"]
+
+
+def test_b_pura_nueva_guardada_por_insert_snapshot(tmp_path):
+    arbol = _copia(tmp_path)
+    f = arbol / "app/metrics.py"
+    ancla = "        await insert_snapshot(conn, snap)\n"
+    texto = f.read_text()
+    assert texto.count(ancla) == 1
+    f.write_text(texto.replace(ancla, "        snap = _pura_r1(snap)\n" + ancla)
+                 + "\n\ndef _pura_r1(snap):\n    return snap\n")
+    i = _mide(arbol)["impacto"]["funciones"].get("app.metrics._pura_r1", {})
+    assert len(MAIN["mutante_insert_snapshot"]) == 9
+    assert i.get("por_tabla", []) == MAIN["mutante_insert_snapshot"]
+
+
+@pytest.mark.parametrize("planta", [False, True])
+def test_c_write_minute_k0_ve_su_escritura_propia(tmp_path, rama, planta):
+    if not planta:
+        assert rama["controles"]["write_minute_k0"]["cuadra"] is True
+        return
+    arbol = _copia(tmp_path)
+    f = arbol / "app/ws_collector.py"
+    ancla = "                    await spot_trades_agg.escribe_minuto(\n"
+    texto = f.read_text()
+    assert texto.count(ancla) == 1
+    f.write_text(texto.replace(ancla, "                    await conn.execute(\"DELETE FROM ohlcv WHERE false\")\n"
+                               + ancla))
+    d = _mide(arbol)
+    assert "ohlcv" in d["impacto"]["funciones"]["app.ws_collector._write_minute"]["tablas_k0"]
+    assert d["controles"]["write_minute_k0"]["cuadra"] is False
