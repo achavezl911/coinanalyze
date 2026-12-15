@@ -34,13 +34,17 @@ CUELGA = {
 }
 
 
-def arranque_del_brazo(p: subprocess.Popen, err: Path) -> float:
+def arranque_del_brazo(p: subprocess.Popen, err: Path, t0: float) -> float:
     fin = time.monotonic() + ANTES_S
     while time.monotonic() < fin:
         acabo = p.poll() is not None
         m = MARCA.search(err.read_text())
         if m:
-            return float(m.group(1))
+            marca, reloj = float(m.group(1)), time.time()
+            # la marca la escribe K88: tiene que caer entre el lanzamiento y esta lectura, segun el reloj de la prueba
+            if not t0 - 1 <= marca <= reloj + 1:
+                pytest.fail(f"marca del brazo {marca} fuera del reloj de la prueba [{t0} - 1, {reloj} + 1]")
+            return marca
         assert not acabo, f"K88 acabo sin arrancar el brazo: {err.read_text()}"
         time.sleep(0.2)
     pytest.fail(f"el brazo no arranco en {ANTES_S} s: {err.read_text()}")
@@ -59,10 +63,11 @@ def test_a_un_import_que_cuelga_es_no_medido_en_n_mas_15_s(tmp_path: Path, forma
     env = {**os.environ, "K88_REPO": str(t), "VENV_PY": sys.executable, "K88_MARCA_BRAZO": "1"}
     # a ficheros: un hijo con la salida heredada no retiene a la prueba
     salida, err = tmp_path / "salida.txt", tmp_path / "err.txt"
+    t0 = time.time()
     with salida.open("w") as fo, err.open("w") as fe:
         p = subprocess.Popen(["bash", str(CHECK)], stdout=fo, stderr=fe, env=env)
     try:
-        arranque = arranque_del_brazo(p, err)
+        arranque = arranque_del_brazo(p, err, t0)
         rc = p.wait(timeout=max(0.0, arranque + VERDAD_S + 15 - time.time()))
         out = salida.read_text()
         assert rc == 2, out
