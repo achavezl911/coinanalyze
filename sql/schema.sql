@@ -637,7 +637,7 @@ SELECT esquema_ddl($ddl$CREATE UNIQUE INDEX IF NOT EXISTS signal_observation_per
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_symbol_ts_idx
     ON signal_observation(symbol, observed_at DESC)$ddl$);
 -- PR 28: indice signal_observation_state_ts_idx, 0 usos medidos el 2026-12-14. En 140 lo quita el dueno.
--- PR 28: indice signal_observation_actionable_idx, 0 usos medidos el 2026-12-14. En 140 lo quita el dueno.
+-- PR 28: indice signal_observation_actionable_idx, 1 uso medido el 2026-12-14 (el de la sonda K58); sin el, la consulta va por signal_observation_ts_brin_idx. En 140 lo quita el dueno.
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_ts_brin_idx
     ON signal_observation USING brin(observed_at)$ddl$);
 
