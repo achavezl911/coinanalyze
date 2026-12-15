@@ -44,6 +44,25 @@ MAIN_SQL = re.sub(r"-- T41PR2 >>>\n.*?-- <<< T41PR2\n\n", "", MAIN_SQL, flags=re
 MAIN_SQL = re.sub(r"-- T14A >>>\n.*?-- <<< T14A\n", "", MAIN_SQL, flags=re.S)
 # Y sin los derivados en vivo (T30a): igual que N1.
 MAIN_SQL = re.sub(r"-- T30A >>>\n.*?-- <<< T30A\n\n", "", MAIN_SQL, flags=re.S).replace("        'derivados_vivo',\n", "")
+# PR 28: b460c4c aun creaba los tres indices de senales.
+INDICES_ANTERIORES = {
+    "signal_outcome_horizon_status_idx": """SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_horizon_status_idx
+    ON signal_outcome(horizon_minutes,status,finalized_at DESC)$ddl$);""",
+    "signal_observation_actionable_idx": """SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_actionable_idx
+    ON signal_observation(symbol, direction, observed_at DESC)
+    WHERE actionable$ddl$);""",
+    "signal_observation_state_ts_idx": """SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_observation_state_ts_idx
+    ON signal_observation(signal_family, state, observed_at DESC)$ddl$);""",
+}
+
+
+def repone_indices(sql):
+    for nombre, orden in INDICES_ANTERIORES.items():
+        sql = re.sub(rf"^-- PR 28: indice {nombre},.*$", orden, sql, flags=re.M)
+    return sql
+
+
+MAIN_SQL = repone_indices(MAIN_SQL)
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual

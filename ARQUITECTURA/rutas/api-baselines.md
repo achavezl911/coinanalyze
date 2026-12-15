@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/api.py:1793` (cuerpo hasta la 1807) · decorador en la linea 1792.
+Handler `metric_baselines` · `app/api.py:1792` (cuerpo hasta la 1806) · decorador en la linea 1791.
 
 ## Parametros de entrada
 
@@ -19,11 +19,11 @@ Handler `metric_baselines` · `app/api.py:1793` (cuerpo hasta la 1807) · decora
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/api.py:1801 |
-| `metric` | literal en app/api.py:1800 |
-| `note` | literal en app/api.py:1802 |
-| `symbol` | literal en app/api.py:1799 |
-| `windows` | literal en app/api.py:1806 |
+| `fallback_min_ratio` | literal en app/api.py:1800 |
+| `metric` | literal en app/api.py:1799 |
+| `note` | literal en app/api.py:1801 |
+| `symbol` | literal en app/api.py:1798 |
+| `windows` | literal en app/api.py:1805 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -33,8 +33,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:814`
+- `metric_baseline` — `sql/schema.sql:1347`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
 
 ## Funciones que la componen
 
@@ -43,7 +43,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api.validate_symbol` — `app/api.py:260`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -64,7 +64,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -109,8 +109,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
-| `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.api.metric_baselines` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 

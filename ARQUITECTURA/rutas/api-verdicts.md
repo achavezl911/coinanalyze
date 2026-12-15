@@ -22,12 +22,12 @@ Handler `verdicts` · `app/api.py:2412` (cuerpo hasta la 2498) · decorador en l
 |---|---|
 | `coverage` | literal en app/api.py:2491 |
 | `coverage.served_window` | literal en app/api.py:2491 |
-| `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
-| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
-| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
-| `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
-| `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
-| `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
+| `coverage.served_window.complete` | literal en app/data_gaps.py:294 |
+| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:292 |
+| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:293 |
+| `coverage.served_window.sources` | literal en app/data_gaps.py:295 |
+| `coverage.served_window.window_end` | literal en app/data_gaps.py:291 |
+| `coverage.served_window.window_start` | literal en app/data_gaps.py:290 |
 | `logic_version` | literal en app/api.py:2489 |
 | `note` | literal en app/api.py:2492 |
 | `rows` | literal en app/api.py:2490 |
@@ -41,10 +41,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_verdict_outcome` — `sql/schema.sql:2384`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:538`
-- `daily_verdict_snapshot` — `sql/schema.sql:1190`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:449`
+- `daily_verdict_outcome` — `sql/schema.sql:2380`, 10 columnas
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:527`
+- `daily_verdict_snapshot` — `sql/schema.sql:1186`, 26 columnas
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:438`
 
 ## Funciones que la componen
 
@@ -56,13 +56,13 @@ Llamadas directas del handler:
 - `app.api._session_window` — `app/api.py:696`
 - `app.api.records` — `app/api.py:273`
 - `app.api.validate_symbol` — `app/api.py:260`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.metrics.session_bounds` — `app/metrics.py:64`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
+- `app.metrics.session_bounds` — `app/metrics.py:63`
 
 </details>
 
@@ -133,8 +133,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
-| `app.metrics.session_bounds` | 2 | **0** | 53 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
+| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.metrics.session_bounds` | 2 | **0** | 52 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
