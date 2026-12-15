@@ -102,8 +102,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K25-visibilidad-de-lo-final.sh:110`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:164` | — |
+| **herramientas** | `tools/dato_sintetico.py:45`, `tools/dato_sintetico.py:55`, `tools/dato_sintetico.py:58` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:422` | — |
-| **tests** | — | `tests/test_signals_visibility.py:1` |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:111`, `tests/test_compara_rutas.py:151`, `tests/test_compara_rutas.py:157` _(+1)_ | `tests/test_signals_visibility.py:1` |
 
 **La llama el panel: es superficie de producto.**
 

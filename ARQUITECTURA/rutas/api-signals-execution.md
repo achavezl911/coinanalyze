@@ -99,8 +99,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K23-coste-de-ejecucion.sh:42`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K96-la-auditoria-no-inventa.sh:4` |
+| **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:56` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:421` | — |
-| **tests** | — | `tests/test_signals_execution.py:1` |
+| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:105`, `tests/test_compara_rutas.py:150`, `tests/test_compara_rutas.py:158` | `tests/test_signals_execution.py:1` |
 
 **La llama el panel: es superficie de producto.**
 

@@ -63,9 +63,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_posicion.py:242` | — |
+| **herramientas** | `tools/compara_rutas.py:116` | — |
+| **tests** | `tests/test_compara_rutas.py:692`, `tests/test_posicion.py:242` | — |
 
-**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

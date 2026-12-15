@@ -140,7 +140,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:81`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:79`, `harness/checks/K20-cincoxx.sh:94` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:78`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:244` | — |
-| **tests** | — | `tests/test_huecos_r1_apagon_postgres.py:36`, `tests/test_huecos_r1_apagon_postgres.py:150`, `tests/test_ohlcv_sin_precio.py:1`, `tests/test_p1_timeframes_and_spot.py:52` _(+3)_ |
+| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:335`, `tests/test_contrato_rutas.py:92` | `tests/test_contrato_rutas.py:23`, `tests/test_contrato_rutas.py:26`, `tests/test_huecos_r1_apagon_postgres.py:36`, `tests/test_huecos_r1_apagon_postgres.py:150` _(+5)_ |
 
 **La llama el panel: es superficie de producto.**
 
