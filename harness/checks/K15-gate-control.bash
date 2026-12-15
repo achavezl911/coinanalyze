@@ -34,7 +34,9 @@ fallos=0; pasan=0
 # --- el arbol de mentira, copia del real ------------------------------------------------
 SANO="$DIR/sano"
 mkdir -p "$SANO"
-for d in app sql harness ARQUITECTURA static tests; do
+# tools/ va porque el generador busca consumidores alli (CONSUMIDORES de harness/bin/arquitectura):
+# sin el, la regeneracion fresca de K88 en la copia pierde esas llamadas y G1 da n-1 en un arbol sano.
+for d in app sql harness ARQUITECTURA static tests tools; do
   [ -e "$ORIG/$d" ] && cp -r "$ORIG/$d" "$SANO/$d"
 done
 cp "$ORIG/README.md" "$SANO/" 2>/dev/null || true
@@ -83,16 +85,59 @@ v=$(contar "$ROTO1")
 caso "G2 una ficha derivada editada a mano baja la cuenta" "$((n_checks - 1))" "$v"
 
 # G3 · y se rompe lo que K02 vigila: una ruta de serie que deja de publicar data_gaps.
+# EL OBJETIVO SE BUSCA POR CONTENIDO, no por linea ni por fichero: la funcion de la serie diaria
+# (la decorada con su camino, en app/api.py o en app/rutas/*.py, adonde se mudan las rutas) y,
+# dentro, la UNICA clave "data_gaps" de su resultado. Si no esta, o hay mas de una, G3 no
+# sabe que romper: NO MEDIDO, nunca un caso que pasa o falla por accidente.
+# El camino se escribe EN DOS TROZOS a proposito: entero, el generador contaria este control
+# como consumidor de la ruta en su ficha (la autocontaminacion que K02 evita con K02_SERIE).
 ROTO2="$DIR/roto2"; cp -r "$SANO" "$ROTO2"
-python3 - "$ROTO2" <<'PY'
-import re, sys
+donde=$(python3 - "$ROTO2" <<'PY'
+import ast, sys
 from pathlib import Path
-p = Path(sys.argv[1]) / "app/api.py"
-t = p.read_text(encoding="utf-8")
-# se le quita el bloque data_gaps a UNA ruta de serie: la primera que lo monte a mano.
-t = t.replace('result["data_gaps"] = {', 'result["zzz_sin_gaps"] = {', 1)
-p.write_text(t, encoding="utf-8")
+raiz = Path(sys.argv[1])
+CAMINO = "/api/" + "daily"
+hallados = []
+for p in [raiz / "app/api.py", *sorted((raiz / "app/rutas").glob("*.py"))]:
+    if not p.is_file():
+        continue
+    t = p.read_text(encoding="utf-8")
+    try:
+        arbol = ast.parse(t)
+    except SyntaxError:
+        continue
+    for f in ast.walk(arbol):
+        if not isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if not any(isinstance(d, ast.Call) and d.args and isinstance(d.args[0], ast.Constant)
+                   and d.args[0].value == CAMINO for d in f.decorator_list):
+            continue
+        for n in ast.walk(f):  # result["data_gaps"] = ... o {"data_gaps": ...}
+            if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store):
+                claves = [n.slice]
+            elif isinstance(n, ast.Dict):
+                claves = [k for k in n.keys if k is not None]
+            else:
+                continue
+            hallados += [(p, k) for k in claves if isinstance(k, ast.Constant) and k.value == "data_gaps"]
+if len(hallados) != 1:
+    print(f"{len(hallados)} claves data_gaps en la funcion de {CAMINO} (app/api.py, app/rutas/*.py)")
+    raise SystemExit(3)
+p, k = hallados[0]
+lineas = p.read_text(encoding="utf-8").splitlines(keepends=True)
+l = lineas[k.lineno - 1]
+lineas[k.lineno - 1] = l[:k.col_offset] + '"zzz_sin_gaps"' + l[k.end_col_offset:]
+p.write_text("".join(lineas), encoding="utf-8")
+print(f"{p.relative_to(raiz)}:{k.lineno}")
 PY
+); rc=$?
+[ "$rc" = 0 ] || { echo "NO MEDIDO: G3 no encuentra su objetivo: $donde"; exit 2; }
+# SOLO K02 TIENE QUE BAJAR. La ficha derivada de la serie diaria lista sus claves, asi que el
+# codigo cambiado deja ARQUITECTURA/ vieja y K88 caia tambien: G3 daba n-2 y no media a K02. Se
+# regenera el mapa en la copia rota, como haria quien cambia el codigo de buenas.
+python3 "$ROTO2/harness/bin/arquitectura" --repo "$ROTO2" >/dev/null 2>&1 \
+  || { echo "NO MEDIDO: G3 no pudo regenerar ARQUITECTURA/ en la copia rota"; exit 2; }
+echo "    G3 rompe $donde y regenera ARQUITECTURA/ en la copia"
 v=$(contar "$ROTO2")
 caso "G3 una serie sin data_gaps baja la cuenta" "$((n_checks - 1))" "$v"
 
