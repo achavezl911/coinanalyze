@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `espacio` · `app/api.py:3121` (cuerpo hasta la 3125) · decorador en la linea 3120.
+Handler `espacio` · `app/api.py:1885` (cuerpo hasta la 1889) · decorador en la linea 1884.
 
 ## Parametros de entrada
 
@@ -52,9 +52,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K123-banco.py:33`, `harness/checks/K123-banco.py:89`, `harness/checks/K123-control.bash:119`, `harness/checks/K123-control.bash:128` _(+5)_ | `harness/checks/K123-banco.py:2`, `harness/checks/K123-banco.py:7`, `harness/checks/K123-banco.py:8`, `harness/checks/K123-banco.py:14` _(+8)_ |
 | **herramientas** | `tools/compara_rutas.py:115` | — |
-| **tests** | `tests/js/espacio.test.js:2`, `tests/test_espacio_cabeceras.py:66`, `tests/test_espacio_cabeceras.py:75`, `tests/test_espacio_cabeceras.py:77` | `tests/test_espacio_cabeceras.py:3` |
+| **tests** | `tests/js/espacio.test.js:2`, `tests/test_espacio_cabeceras.py:66`, `tests/test_espacio_cabeceras.py:75`, `tests/test_espacio_cabeceras.py:77` _(+1)_ | `tests/test_espacio_cabeceras.py:3` |
 
-**No la llama el panel**, pero si 14 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 15 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

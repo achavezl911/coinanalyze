@@ -19,14 +19,16 @@ import app.api as api_module
 from app.api import (
     level_breakout_endpoint,
     range_validate_endpoint,
-    scalp_signals,
+    zone_analysis_endpoint,
+)
+from app.config import SUPPORTED_SYMBOLS
+from app.rutas.scalp import scalp_signals
+from app.rutas.senales import (
     signals_execution,
     signals_ledger,
     signals_replay,
     signals_visibility,
-    zone_analysis_endpoint,
 )
-from app.config import SUPPORTED_SYMBOLS
 
 SIM = SUPPORTED_SYMBOLS[0]
 DESDE = "2026-08-12T12:00:00Z"
@@ -42,6 +44,7 @@ CLAVES_DEMANDA = ("as_of", "generated_at", "snapshot_ts")
 class _Peticion:
     def __init__(self, **params):
         self.query_params = params
+        self.app = api_module.app  # la ruta saca el pool de request.app.state (PR 26a)
 
 
 class _Pool:
@@ -104,7 +107,7 @@ async def test_las_cuatro_con_ventana_traen_as_of(fn, nombre) -> None:
 @pytest.mark.asyncio
 async def test_scalp_signals_tambien_trae_as_of() -> None:
     """No acepta ventana de tiempo, pero el llamante elige `limit`: tambien es DEMANDA."""
-    d = await _llamar(scalp_signals, symbol=SIM)
+    d = await _llamar(scalp_signals, request=_Peticion(symbol=SIM), symbol=SIM)
     assert any(k in d for k in CLAVES_DEMANDA)
     assert d["as_of"].endswith("Z")
 
@@ -128,7 +131,7 @@ async def test_outcomes_sigue_SIN_as_of() -> None:
     Si el `as_of` se hubiera anadido a lo bruto -a todas las rutas de la familia- este test
     fallaria, y con el fallaria la afirmacion de que se toco lo que se dijo y nada mas.
     """
-    from app.api import signals_outcomes
+    from app.rutas.senales import signals_outcomes
 
     peticion = _Peticion(symbol=SIM, since=DESDE, until=HASTA)
     d = await _llamar(

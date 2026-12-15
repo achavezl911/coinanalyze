@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `verdicts` · `app/api.py:1375` (cuerpo hasta la 1461) · decorador en la linea 1374.
+Handler `verdicts` · `app/api.py:918` (cuerpo hasta la 1004) · decorador en la linea 917.
 
 ## Parametros de entrada
 
@@ -20,18 +20,18 @@ Handler `verdicts` · `app/api.py:1375` (cuerpo hasta la 1461) · decorador en l
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/api.py:1454 |
-| `coverage.served_window` | literal en app/api.py:1454 |
+| `coverage` | literal en app/api.py:997 |
+| `coverage.served_window` | literal en app/api.py:997 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:294 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:292 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:293 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:295 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:291 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:290 |
-| `logic_version` | literal en app/api.py:1452 |
-| `note` | literal en app/api.py:1455 |
-| `rows` | literal en app/api.py:1453 |
-| `symbol` | literal en app/api.py:1451 |
+| `logic_version` | literal en app/api.py:995 |
+| `note` | literal en app/api.py:998 |
+| `rows` | literal en app/api.py:996 |
+| `symbol` | literal en app/api.py:994 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,10 +53,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._session_window` — `app/api.py:254`
+- `app.api._session_window` — `app/api.py:243`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
-- `app.rutas.comun.records` — `app/rutas/comun.py:26`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
@@ -86,7 +86,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

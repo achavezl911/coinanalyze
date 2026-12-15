@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `rango_estructura` · `app/api.py:1253` (cuerpo hasta la 1276) · decorador en la linea 1252.
+Handler `rango_estructura` · `app/api.py:796` (cuerpo hasta la 819) · decorador en la linea 795.
 
 ## Parametros de entrada
 
@@ -105,10 +105,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.ventana_pedida` — `app/api.py:867`
 - `app.rango.estructura_de_rango` — `app/rango.py:268`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:317`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
@@ -134,13 +134,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:884` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:887` | una funcion de su cierre |
-| 422 | — | `app/api.py:892` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:894` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:896` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:334` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:337` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:342` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:344` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:346` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -150,7 +150,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K20-control.bash:69`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
+| **checks** | `harness/checks/K20-control.bash:70`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
 | **panel** | `static/js/07-decision-y-ciclos.js:226`, `static/js/10-contexto-y-estructura.js:714` | — |
 | **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_ventana_elegible.py:71` |
 
@@ -191,7 +191,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.rango_estructura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.rango._hechos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._prueba` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |

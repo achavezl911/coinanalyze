@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa_decide` · `app/api.py:3034` (cuerpo hasta la 3069) · decorador en la linea 3033.
+Handler `mesa_decide` · `app/api.py:1798` (cuerpo hasta la 1833) · decorador en la linea 1797.
 
 ## Parametros de entrada
 
@@ -93,8 +93,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.build_mesa_decide` — `app/ai_context.py:1567`
-- `app.api.scalp_persistence` — `app/api.py:2319`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:420`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 
 <details><summary>Alcanzables de forma indirecta (56)</summary>
 
@@ -172,8 +172,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
-| 422 | — | `app/api.py:3045` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 422 | — | `app/api.py:1809` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

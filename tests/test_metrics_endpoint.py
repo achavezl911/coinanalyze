@@ -215,7 +215,9 @@ def test_absorption_has_a_single_definition() -> None:
     (`metric_baseline`). Lo que hay que fijar es que ninguna de las dos rutas se quede con un
     literal: ambas tienen que leer la baseline.
     """
-    api_source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
+    # la api son app/api.py y lo que monta de app/rutas/ (PR 25-27): desde PR 26a la ruta vive en app/rutas/scalp.py
+    api_source = "\n".join(p.read_text(encoding="utf-8")
+                           for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
     logic_source = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
     # Se fija el CONTRATO, no el formato exacto de la llamada: ambas rutas tienen que leer
     # el p75 de la baseline y ninguna puede clasificar sin delta y sin movimiento medidos.
@@ -229,7 +231,7 @@ def test_absorption_has_a_single_definition() -> None:
     assert '(baseline_3m or {}).get("p75"),' in logic_source
     assert "if price_move_3m is None:" in logic_source
     assert logic_source.count("Absorción fuerte de compras") == 1
-    cuerpo = api_source.split('@app.get("/api/scalp/absorption")')[1].split("@app.get")[0]
+    cuerpo = re.split(r"\n@\w+\.get\(", api_source.split('.get("/api/scalp/absorption")')[1])[0]
     assert "scalp_absorption_read(conn, selected)" in cuerpo
     assert "SELECT" not in cuerpo
     assert "classify_absorption(" not in cuerpo

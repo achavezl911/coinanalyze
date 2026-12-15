@@ -9,7 +9,8 @@
 #
 # LO QUE COMPARA, y de que arbol sale cada lado:
 #   izquierda  los nombres que static/app.js LEE de los sobres de las cinco rutas (repo)
-#   derecha    los nombres que app/api.py PUBLICA: columnas del SELECT + claves del return (repo)
+#   derecha    los nombres que la api PUBLICA: columnas del SELECT + claves del return (repo). La api son
+#              app/api.py y app/rutas/*.py: las cinco rutas viven en app/rutas/senales.py desde PR 26a
 # Los dos lados salen del MISMO arbol a proposito: esto no mide produccion, mide coherencia
 # interna, y por eso puede correr sin canal. Que 140 sirva lo mismo lo miden K21/K23/K24/K25.
 #
@@ -43,7 +44,10 @@ python3 - "$JS" "$PY" <<'PYEOF'
 import re, sys
 
 js = open(sys.argv[1], encoding="utf-8").read()
-py = open(sys.argv[2], encoding="utf-8").read()
+# app/api.py y lo que monta de app/rutas/ (PR 25-27): sin app/rutas/, solo app/api.py, como antes
+from pathlib import Path
+rutas = sorted((Path(sys.argv[2]).parent / "rutas").glob("*.py"))
+py = "\n".join(f.read_text(encoding="utf-8") for f in [Path(sys.argv[2]), *rutas])
 
 # --- IZQUIERDA · la capa de auditoria de app.js, delimitada por sus propias funciones.
 ini = js.find("async function pedir(")
@@ -73,7 +77,7 @@ for bloque in ("LEDGER_COLUMNS", "OUTCOME_COLUMNS", "EXECUTION_COLUMNS", "REPLAY
                "VISIBILITY_COLUMNS"):
     m = re.search(bloque + r' = """(.*?)"""', py, re.S)
     if not m:
-        print(f"NO MEDIDO: no encuentro {bloque} en app/api.py"); sys.exit(2)
+        print(f"NO MEDIDO: no encuentro {bloque} en app/api.py ni en app/rutas/"); sys.exit(2)
     for trozo in m.group(1).replace("\n", " ").split(","):
         trozo = trozo.strip()
         if trozo:
@@ -88,7 +92,7 @@ publicados.update(re.findall(r'^\s{8}"([a-z][a-z0-9_]+)":', py, re.M))
 
 huerfanos = sorted(leidos - publicados)
 if huerfanos:
-    print(f"la capa de auditoria del panel viejo (static/index.html) lee {len(huerfanos)} campo(s) que app/api.py NO publica: "
+    print(f"la capa de auditoria del panel viejo (static/index.html) lee {len(huerfanos)} campo(s) que la api (app/api.py y app/rutas/) NO publica: "
           + ", ".join(huerfanos))
     sys.exit(1)
 
@@ -97,6 +101,6 @@ if len(leidos) < 15:
     print(f"NO MEDIDO: solo he sabido extraer {len(leidos)} campos leidos; la extraccion esta rota")
     sys.exit(2)
 print(f"los {len(leidos)} campos que la capa de auditoria del panel viejo (static/index.html) lee estan los {len(leidos)} entre "
-      f"los {len(publicados)} que app/api.py publica: no pinta ninguno inventado")
+      f"los {len(publicados)} que la api (app/api.py y app/rutas/) publica: no pinta ninguno inventado")
 sys.exit(0)
 PYEOF

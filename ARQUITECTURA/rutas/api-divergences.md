@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `divergences_endpoint` · `app/api.py:1361` (cuerpo hasta la 1364) · decorador en la linea 1360.
+Handler `divergences_endpoint` · `app/api.py:904` (cuerpo hasta la 907) · decorador en la linea 903.
 
 ## Parametros de entrada
 
@@ -67,7 +67,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2205`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
@@ -92,7 +92,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

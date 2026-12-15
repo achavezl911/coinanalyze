@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/api.py:1557` (cuerpo hasta la 1568) · decorador en la linea 1556.
+Handler `setup` · `app/api.py:1100` (cuerpo hasta la 1111) · decorador en la linea 1099.
 
 ## Parametros de entrada
 
@@ -23,8 +23,8 @@ Handler `setup` · `app/api.py:1557` (cuerpo hasta la 1568) · decorador en la l
 | `daily_streak` | literal en app/interpretation.py:199 |
 | `primary` | literal en app/interpretation.py:202 |
 | `setups` | literal en app/interpretation.py:203 |
-| `snapshot_ts` | literal en app/api.py:1566 |
-| `symbol` | literal en app/api.py:1565 |
+| `snapshot_ts` | literal en app/api.py:1109 |
+| `symbol` | literal en app/api.py:1108 |
 | `warning` | literal en app/interpretation.py:204 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -49,16 +49,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.daily_data` — `app/api.py:300`
-- `app.api.latest_snapshot` — `app/api.py:273`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:202`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:175`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.rutas.comun.records` — `app/rutas/comun.py:26`
+- `app.rutas.comun.records` — `app/rutas/comun.py:31`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -76,8 +76,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | No data | `app/api.py:1562` | el propio handler |
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 404 | No data | `app/api.py:1105` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -128,9 +128,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.api.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
+| `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.api.setup` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

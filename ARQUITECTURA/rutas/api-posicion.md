@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/api.py:2853` (cuerpo hasta la 2856) · decorador en la linea 2852.
+Handler `posicion_abierta` · `app/api.py:1617` (cuerpo hasta la 1620) · decorador en la linea 1616.
 
 ## Parametros de entrada
 
@@ -55,7 +55,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.posicion.posicion` — `app/posicion.py:121`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_absorption` · `app/api.py:967` (cuerpo hasta la 972) · decorador en la linea 966.
+Handler `scalp_absorption` · `app/rutas/scalp.py:172` (cuerpo hasta la 177) · decorador en la linea 171.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -45,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5699`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
@@ -63,7 +64,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -71,7 +72,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -83,7 +84,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:225` | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:327` | — |
-| **tests** | — | `tests/test_metrics_endpoint.py:232` |
+| **tests** | `tests/test_metrics_endpoint.py:234` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -130,7 +131,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_absorption` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.scalp_absorption` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.scalp.scalp_absorption` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flujo_neto_ruta` · `app/api.py:3090` (cuerpo hasta la 3094) · decorador en la linea 3089.
+Handler `flujo_neto_ruta` · `app/api.py:1854` (cuerpo hasta la 1858) · decorador en la linea 1853.
 
 ## Parametros de entrada
 
@@ -21,7 +21,7 @@ Handler `flujo_neto_ruta` · `app/api.py:3090` (cuerpo hasta la 3094) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:167 |
+| `as_of` | literal en app/rutas/comun.py:172 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -42,12 +42,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:158`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:163`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:139`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
 
 </details>
 
@@ -55,8 +55,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:166` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:171` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

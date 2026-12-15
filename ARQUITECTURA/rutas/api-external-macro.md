@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/api.py:1351` (cuerpo hasta la 1357) · decorador en la linea 1350.
+Handler `external_macro_endpoint` · `app/api.py:894` (cuerpo hasta la 900) · decorador en la linea 893.
 
 ## Parametros de entrada
 
@@ -92,7 +92,7 @@ Llamadas directas del handler:
 
 - `app.external_macro.align_with_internal` — `app/external_macro.py:463`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:485`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6661`
 
 <details><summary>Alcanzables de forma indirecta (48)</summary>
@@ -161,7 +161,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

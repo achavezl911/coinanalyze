@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flujo` · `app/api.py:3114` (cuerpo hasta la 3117) · decorador en la linea 3113.
+Handler `flujo` · `app/api.py:1878` (cuerpo hasta la 1881) · decorador en la linea 1877.
 
 ## Parametros de entrada
 
@@ -54,7 +54,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **herramientas** | `tools/compara_rutas.py:115` | — |
 | **panel-html** | `static/index.html:91` | — |
 | **readme** | — | `README.md:65`, `README.md:70` |
-| **tests** | `tests/js/espacio.test.js:10`, `tests/js/espacio.test.js:36`, `tests/js/espacio.test.js:37`, `tests/js/flujo_trazos.test.js:2` _(+4)_ | `tests/js/flujo_ind_refresco.test.js:2`, `tests/js/flujo_trazos.test.js:4`, `tests/js/flujo_trazos.test.js:153`, `tests/js/libro_pantalla.test.js:8` _(+2)_ |
+| **tests** | `tests/js/espacio.test.js:10`, `tests/js/espacio.test.js:36`, `tests/js/espacio.test.js:37`, `tests/js/flujo_trazos.test.js:2` _(+5)_ | `tests/js/flujo_ind_refresco.test.js:2`, `tests/js/flujo_trazos.test.js:4`, `tests/js/flujo_trazos.test.js:153`, `tests/js/libro_pantalla.test.js:8` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**
 

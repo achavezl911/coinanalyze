@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_profiles` · `app/api.py:2728` (cuerpo hasta la 2748) · decorador en la linea 2727.
+Handler `ai_profiles` · `app/api.py:1492` (cuerpo hasta la 1512) · decorador en la linea 1491.
 
 ## Parametros de entrada
 
@@ -16,20 +16,20 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `endpoints` | literal en app/api.py:2744 |
-| `profiles` | literal en app/api.py:2730 |
-| `profiles.default` | literal en app/api.py:2732 |
-| `profiles.default.purpose` | literal en app/api.py:2732 |
-| `profiles.default.recommended_for` | literal en app/api.py:2732 |
-| `profiles.lite` | literal en app/api.py:2731 |
-| `profiles.lite.purpose` | literal en app/api.py:2731 |
-| `profiles.lite.recommended_for` | literal en app/api.py:2731 |
-| `profiles.max` | literal en app/api.py:2737 |
-| `profiles.max.purpose` | literal en app/api.py:2738 |
-| `profiles.max.recommended_for` | literal en app/api.py:2741 |
-| `profiles.pro` | literal en app/api.py:2733 |
-| `profiles.pro.purpose` | literal en app/api.py:2734 |
-| `profiles.pro.recommended_for` | literal en app/api.py:2735 |
+| `endpoints` | literal en app/api.py:1508 |
+| `profiles` | literal en app/api.py:1494 |
+| `profiles.default` | literal en app/api.py:1496 |
+| `profiles.default.purpose` | literal en app/api.py:1496 |
+| `profiles.default.recommended_for` | literal en app/api.py:1496 |
+| `profiles.lite` | literal en app/api.py:1495 |
+| `profiles.lite.purpose` | literal en app/api.py:1495 |
+| `profiles.lite.recommended_for` | literal en app/api.py:1495 |
+| `profiles.max` | literal en app/api.py:1501 |
+| `profiles.max.purpose` | literal en app/api.py:1502 |
+| `profiles.max.recommended_for` | literal en app/api.py:1505 |
+| `profiles.pro` | literal en app/api.py:1497 |
+| `profiles.pro.purpose` | literal en app/api.py:1498 |
+| `profiles.pro.recommended_for` | literal en app/api.py:1499 |
 
 Forma de la respuesta segun el AST: objeto.
 

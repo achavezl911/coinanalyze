@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_orderbook` · `app/api.py:951` (cuerpo hasta la 963) · decorador en la linea 950.
+Handler `scalp_orderbook` · `app/rutas/scalp.py:156` (cuerpo hasta la 168) · decorador en la linea 155.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -18,13 +19,13 @@ Handler `scalp_orderbook` · `app/api.py:951` (cuerpo hasta la 963) · decorador
 
 | campo | de donde sale |
 |---|---|
-| `freshness` | literal en app/api.py:962 |
+| `freshness` | literal en app/rutas/scalp.py:167 |
 | `freshness.age_seconds` | literal en app/ai_context.py:671 |
 | `freshness.as_of` | literal en app/ai_context.py:670 |
 | `freshness.max_age_seconds` | literal en app/ai_context.py:672 |
 | `freshness.status` | literal en app/ai_context.py:669 |
-| `rows` | literal en app/api.py:961 |
-| `symbol` | literal en app/api.py:960 |
+| `rows` | literal en app/rutas/scalp.py:166 |
+| `symbol` | literal en app/rutas/scalp.py:165 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,17 +47,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.orderbook_freshness` — `app/ai_context.py:664`
-- `app.rutas.comun.records` — `app/rutas/comun.py:26`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
 - `bool`
 - `conn.fetch`
 - `conn.fetchval`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -64,7 +65,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -76,7 +77,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K13-vacio-o-rancio.sh:32`, `harness/checks/K13-vacio-o-rancio.sh:33`, `harness/checks/K13-vacio-o-rancio.sh:92`, `harness/checks/K13-vacio-o-rancio.sh:94` _(+4)_ | `harness/checks/K13-vacio-o-rancio.sh:2`, `harness/checks/K43-foto-unica.sh:45`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:71` |
 | **panel-sobre** | `static/js/02-canal.js:76` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:138` | `tests/js/libro_vacio_o_rancio.test.js:4`, `tests/test_orderbook_frescura.py:1`, `tests/test_orderbook_frescura.py:119` |
+| **tests** | `tests/js/mesa_f12a.test.js:138` | `tests/js/libro_vacio_o_rancio.test.js:4`, `tests/test_orderbook_frescura.py:1`, `tests/test_orderbook_frescura.py:121` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -118,7 +119,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.ai_context.orderbook_freshness` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-ai_context.md) |
-| `app.api.scalp_orderbook` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.scalp.scalp_orderbook` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

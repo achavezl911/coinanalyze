@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_alerts` · `app/api.py:983` (cuerpo hasta la 1044) · decorador en la linea 982.
+Handler `scalp_alerts` · `app/rutas/scalp.py:188` (cuerpo hasta la 249) · decorador en la linea 187.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -18,8 +19,8 @@ Handler `scalp_alerts` · `app/api.py:983` (cuerpo hasta la 1044) · decorador e
 
 | campo | de donde sale |
 |---|---|
-| `alerts` | literal en app/api.py:1044 |
-| `symbol` | literal en app/api.py:1044 |
+| `alerts` | literal en app/rutas/scalp.py:249 |
+| `symbol` | literal en app/rutas/scalp.py:249 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -66,8 +67,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.statistical_alerts` — `app/api.py:1047`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:252`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.market_impact` — `app/scalp_logic.py:5893`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
@@ -105,7 +106,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `<llamada dinamica>`
 - `alerts.append`
 - `alerts.extend`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 - `str`
 - `summary.get`
 
@@ -115,7 +116,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

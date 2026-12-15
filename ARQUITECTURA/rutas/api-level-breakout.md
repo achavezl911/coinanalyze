@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `level_breakout_endpoint` · `app/api.py:1222` (cuerpo hasta la 1234) · decorador en la linea 1221.
+Handler `level_breakout_endpoint` · `app/api.py:765` (cuerpo hasta la 777) · decorador en la linea 764.
 
 ## Parametros de entrada
 
@@ -20,7 +20,7 @@ Handler `level_breakout_endpoint` · `app/api.py:1222` (cuerpo hasta la 1234) ·
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:1157 |
+| `as_of` | asignado en app/api.py:700 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -45,8 +45,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:1145`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.api.sella_respuesta` — `app/api.py:688`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1711`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
@@ -62,7 +62,7 @@ Llamadas directas del handler:
 - `app.breakout.find_attempts` — `app/breakout.py:90`
 - `app.breakout.wilson_ci` — `app/breakout.py:46`
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:139`
 
 </details>
 
@@ -80,8 +80,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
-| 422 | direction must be 'up' or 'down' | `app/api.py:1230` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 422 | direction must be 'up' or 'down' | `app/api.py:773` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

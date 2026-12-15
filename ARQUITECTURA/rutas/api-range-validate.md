@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `range_validate_endpoint` · `app/api.py:1188` (cuerpo hasta la 1218) · decorador en la linea 1187.
+Handler `range_validate_endpoint` · `app/api.py:731` (cuerpo hasta la 761) · decorador en la linea 730.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `range_validate_endpoint` · `app/api.py:1188` (cuerpo hasta la 1218) ·
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:1157 |
+| `as_of` | asignado en app/api.py:700 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -49,14 +49,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:1145`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.api.sella_respuesta` — `app/api.py:688`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.range_validate` — `app/scalp_logic.py:1586`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:139`
 - `app.zones._atr_abs` — `app/zones.py:545`
 - `app.zones._edge_episodes` — `app/zones.py:525`
 - `app.zones._ols_slope` — `app/zones.py:497`
@@ -79,13 +79,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:1203` | el propio handler |
-| 422 | range spans more than 3x; narrow it | `app/api.py:1205` | el propio handler |
-| 422 | start_date and end_date must come together | `app/api.py:1207` | el propio handler |
-| 422 | start_date must be before end_date | `app/api.py:1210` | el propio handler |
-| 422 | span exceeds the 730 days of history | `app/api.py:1212` | el propio handler |
-| 422 | days + end_days_ago exceeds daily history | `app/api.py:1214` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 422 | low must be below high | `app/api.py:746` | el propio handler |
+| 422 | range spans more than 3x; narrow it | `app/api.py:748` | el propio handler |
+| 422 | start_date and end_date must come together | `app/api.py:750` | el propio handler |
+| 422 | start_date must be before end_date | `app/api.py:753` | el propio handler |
+| 422 | span exceeds the 730 days of history | `app/api.py:755` | el propio handler |
+| 422 | days + end_days_ago exceeds daily history | `app/api.py:757` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -97,7 +97,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:457`, `harness/checks/K76-la-ventana-que-pides.sh:95` | `harness/checks/K43-foto-unica.sh:106` |
 | **panel** | `static/js/11-rango-wyckoff-y-sesion.js:125` | — |
-| **tests** | — | `tests/test_familia_demanda.py:165`, `tests/test_p0_data_integrity.py:130` |
+| **tests** | — | `tests/test_familia_demanda.py:168`, `tests/test_p0_data_integrity.py:130` |
 
 **La llama el panel: es superficie de producto.**
 

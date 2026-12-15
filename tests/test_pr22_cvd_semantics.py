@@ -16,6 +16,7 @@ from app.metrics import (
     normalized_cvd_imbalance,
     regime_cvd_component,
 )
+from app.rutas import scalp as rutas_scalp
 from app.signal_ledger import SIGNAL_EVIDENCE_VERSION
 
 
@@ -524,9 +525,9 @@ async def test_pr22_api_exposes_effective_matrix_as_of(
         return [{"window": windows[0][0], "as_of": as_of.isoformat()}]
 
     monkeypatch.setattr(api.app.state, "pool", Pool(), raising=False)
-    monkeypatch.setattr(api, "resolve_matrix_as_of", fixed_as_of)
-    monkeypatch.setattr(api, "delta_matrix", fake_delta)
-    result = await api.scalp_delta_matrix("BTCUSDT_PERP.A")
+    monkeypatch.setattr(rutas_scalp, "resolve_matrix_as_of", fixed_as_of)
+    monkeypatch.setattr(rutas_scalp, "delta_matrix", fake_delta)
+    result = await rutas_scalp.scalp_delta_matrix(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
     assert result[0]["as_of"] == cutoff.isoformat()
 
 
@@ -715,7 +716,7 @@ async def test_pr22_absorption_matrix_uses_one_as_of(monkeypatch) -> None:
     monkeypatch.setattr(api.app.state, "pool", Pool(), raising=False)
     monkeypatch.setattr(scalp_logic, "resolve_matrix_as_of", fixed_as_of)
     monkeypatch.setattr(scalp_logic, "load_baselines", no_baselines)
-    rows = await api.scalp_absorption("BTCUSDT_PERP.A")
+    rows = await rutas_scalp.scalp_absorption(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
     assert len(conn.seen) == 4
     assert set(conn.seen) == {cutoff}
     assert {row["as_of"] for row in rows} == {cutoff.isoformat()}

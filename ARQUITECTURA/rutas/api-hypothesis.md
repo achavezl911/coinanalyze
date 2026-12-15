@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/api.py:547` (cuerpo hasta la 624) · decorador en la linea 546.
+Handler `hypothesis` · `app/api.py:360` (cuerpo hasta la 437) · decorador en la linea 359.
 
 ## Parametros de entrada
 
@@ -31,7 +31,7 @@ Handler `hypothesis` · `app/api.py:547` (cuerpo hasta la 624) · decorador en l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:599 |
+| `as_of` | literal en app/api.py:412 |
 | `context` | literal en app/scalp_logic.py:5241 |
 | `counts` | literal en app/scalp_logic.py:5252 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5243 |
@@ -112,7 +112,7 @@ Handler `hypothesis` · `app/api.py:547` (cuerpo hasta la 624) · decorador en l
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5258 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5257 |
 | `spread_bps` | literal en app/scalp_logic.py:5250 |
-| `symbol` | literal en app/api.py:598 |
+| `symbol` | literal en app/api.py:411 |
 | `timing` | literal en app/scalp_logic.py:5242 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -200,7 +200,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
 - `app.scalp_logic.hypothesis_evidence` — `app/scalp_logic.py:5081`
@@ -304,11 +304,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
-| 422 | — | `app/api.py:570` | el propio handler |
-| 422 | — | `app/api.py:574` | el propio handler |
-| 422 | — | `app/api.py:578` | el propio handler |
-| 422 | — | `app/api.py:582` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 422 | — | `app/api.py:383` | el propio handler |
+| 422 | — | `app/api.py:387` | el propio handler |
+| 422 | — | `app/api.py:391` | el propio handler |
+| 422 | — | `app/api.py:395` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

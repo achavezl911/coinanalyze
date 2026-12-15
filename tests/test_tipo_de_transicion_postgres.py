@@ -20,7 +20,7 @@ LO QUE ESTAS PRUEBAS FIJAN, y la segunda es la que no podia cazar ningun control
   3 · una fila sin predecesora se DECLARA `no_predecessor` en vez de adivinarse.
   4 · una fila con is_transition=false no recibe tipo de transicion.
 
-No reimplementan el SELECT: llaman a `api.signals_ledger` con un pool de pega, asi que si el
+No reimplementan el SELECT: llaman a `rutas_senales.signals_ledger` con un pool de pega, asi que si el
 SELECT de la ruta deja de arrastrar la fila anterior, estas pruebas no pueden ponerse verdes.
 """
 
@@ -35,6 +35,7 @@ import asyncpg
 import pytest
 
 import app.api as api
+from app.rutas import senales as rutas_senales
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -123,7 +124,7 @@ async def _observacion(
 
 async def _pide(conn, since: datetime, until: datetime) -> dict:
     api.app.state.pool = _PoolDePega(conn)
-    return await api.signals_ledger(
+    return await rutas_senales.signals_ledger(
         request=_Peticion(), symbol=SIMBOLO,
         since=since.isoformat(), until=until.isoformat(), limit=1000,
     )
@@ -131,6 +132,7 @@ async def _pide(conn, since: datetime, until: datetime) -> dict:
 
 class _Peticion:
     query_params = {"symbol": SIMBOLO, "since": "x", "until": "y", "limit": "1000"}
+    app = api.app  # la ruta saca el pool de request.app.state (PR 26a)
 
 
 def _tipo(payload: dict, observation_id: int) -> str:

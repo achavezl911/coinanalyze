@@ -6,13 +6,15 @@ ingerian: el CVD spot dependia de los colectores WS propios, limitados por reten
 """
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from app.api import scalp_delta_matrix
 from app.config import SPOT_HISTORY_MAP, SUPPORTED_SYMBOLS
+from app.rutas.scalp import scalp_delta_matrix
 from app.rutas.series import HISTORICAL_INTERVALS
 from app.scalp_logic import flow_confirmation
 
@@ -51,8 +53,10 @@ def test_no_se_sustituye_por_una_temporalidad_vecina(otra: int) -> None:
 
 def test_la_matriz_distingue_ventana_movil_de_vela_cerrada() -> None:
     """18m en delta-matrix es una VENTANA MOVIL; la vela cerrada es /api/ohlcv?interval=18min."""
-    source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
-    matriz = source.split("async def scalp_delta_matrix")[1].split("@app.get")[0]
+    # la api son app/api.py y lo que monta de app/rutas/ (PR 25-27): desde PR 26a la ruta vive en app/rutas/scalp.py
+    source = "\n".join(p.read_text(encoding="utf-8")
+                       for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
+    matriz = re.split(r"\n@\w+\.get\(", source.split("async def scalp_delta_matrix")[1])[0]
     assert '("18m", 1080)' in matriz
     assert "VENTANA MOVIL" in matriz.upper()
     # 3d no puede entrar: futures_trades_agg retiene 168 h y aun asi 3d solo daria
@@ -84,15 +88,16 @@ async def test_la_matriz_no_pide_ventanas_que_la_retencion_no_cubre() -> None:
         return []
 
     import app.api as api_module
+    from app.rutas import scalp as rutas_scalp
 
     original_pool = getattr(api_module.app.state, "pool", None)
-    original_fn = api_module.delta_matrix
+    original_fn = rutas_scalp.delta_matrix
     api_module.app.state.pool = FakePool()
-    api_module.delta_matrix = fake_delta_matrix
+    rutas_scalp.delta_matrix = fake_delta_matrix
     try:
-        await scalp_delta_matrix(SUPPORTED_SYMBOLS[0])
+        await scalp_delta_matrix(SimpleNamespace(app=api_module.app), SUPPORTED_SYMBOLS[0])
     finally:
-        api_module.delta_matrix = original_fn
+        rutas_scalp.delta_matrix = original_fn
         if original_pool is not None:
             api_module.app.state.pool = original_pool
 

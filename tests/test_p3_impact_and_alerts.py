@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from app.api import statistical_alerts
 from app.daily_agg import BASELINE_METRICS
+from app.rutas.scalp import statistical_alerts
 from app.scalp_logic import IMPACT_WINDOWS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +88,9 @@ def test_la_alerta_lleva_la_evidencia_no_solo_el_veredicto() -> None:
 
 def test_el_basis_no_utilizable_se_avisa() -> None:
     """P0 dejo de publicar el numero; sin aviso el operador solo ve un hueco."""
-    source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
+    # la api son app/api.py y lo que monta de app/rutas/ (PR 25-27): desde PR 26a la ruta vive en app/rutas/scalp.py
+    source = "\n".join(p.read_text(encoding="utf-8")
+                       for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
     bloque = source.split("async def scalp_alerts")[1].split("def statistical_alerts")[0]
     assert 'summary.get("basis_status") in {"STALE", "UNAVAILABLE"}' in bloque
 

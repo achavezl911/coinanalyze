@@ -20,7 +20,7 @@ Handler `orderflow_grandes_spot` · `app/rutas/orderflow.py:219` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:167 |
+| `as_of` | literal en app/rutas/comun.py:172 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -41,12 +41,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:158`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:163`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:139`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
 
 </details>
 
@@ -54,8 +54,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:166` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:171` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

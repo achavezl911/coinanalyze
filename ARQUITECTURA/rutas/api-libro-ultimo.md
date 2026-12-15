@@ -49,8 +49,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.libro_lectura.ultimo` — `app/libro_lectura.py:600`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:139`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
 | 422 | — | `app/rutas/libro.py:104` | el propio handler |
 
 ## Superficie · quien la consume (medido)

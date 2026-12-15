@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_outcomes` · `app/api.py:1858` (cuerpo hasta la 1930) · decorador en la linea 1857.
+Handler `signals_outcomes` · `app/rutas/senales.py:263` (cuerpo hasta la 335) · decorador en la linea 262.
 
 ## Parametros de entrada
 
@@ -23,14 +23,14 @@ Handler `signals_outcomes` · `app/api.py:1858` (cuerpo hasta la 1930) · decora
 
 | campo | de donde sale |
 |---|---|
-| `count` | literal en app/api.py:1927 |
-| `horizon` | literal en app/api.py:1925 |
-| `limit` | literal en app/api.py:1926 |
-| `outcomes` | literal en app/api.py:1929 |
-| `since` | literal en app/api.py:1923 |
-| `symbol` | literal en app/api.py:1922 |
-| `truncated` | literal en app/api.py:1928 |
-| `until` | literal en app/api.py:1924 |
+| `count` | literal en app/rutas/senales.py:332 |
+| `horizon` | literal en app/rutas/senales.py:330 |
+| `limit` | literal en app/rutas/senales.py:331 |
+| `outcomes` | literal en app/rutas/senales.py:334 |
+| `since` | literal en app/rutas/senales.py:328 |
+| `symbol` | literal en app/rutas/senales.py:327 |
+| `truncated` | literal en app/rutas/senales.py:333 |
+| `until` | literal en app/rutas/senales.py:329 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,10 +55,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:134`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:141`
-- `app.rutas.comun.records` — `app/rutas/comun.py:26`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:20`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:139`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
+- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (11)</summary>
 
@@ -67,13 +67,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `HTTPException`
 - `LEDGER_MAX_WINDOW.total_seconds`
 - `Query`
-- `app.state.pool.acquire`
 - `conn.fetch`
 - `datetime.fromisoformat`
 - `datetime.now`
 - `int`
 - `len`
 - `list`
+- `request.app.state.pool.acquire`
 - `timedelta`
 
 </details>
@@ -82,13 +82,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:22` | una funcion de su cierre |
-| 422 | — | `app/api.py:1879` | el propio handler |
-| 422 | — | `app/api.py:1887` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:1889` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:1891` | el propio handler |
-| 422 | — | `app/api.py:1893` | el propio handler |
-| 422 | — | `app/rutas/comun.py:150` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
+| 422 | — | `app/rutas/senales.py:284` | el propio handler |
+| 422 | — | `app/rutas/senales.py:292` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/rutas/senales.py:294` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/rutas/senales.py:296` | el propio handler |
+| 422 | — | `app/rutas/senales.py:298` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K22-resultado-por-horizonte.sh:29` | `harness/checks/K31-cubos.py:150` |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:58` | — |
-| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:104`, `tests/test_compara_rutas.py:152`, `tests/test_compara_rutas.py:159` | `tests/test_dashboard_layout.py:241`, `tests/test_familia_demanda.py:126`, `tests/test_signals_outcomes.py:1` |
+| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:104`, `tests/test_compara_rutas.py:152`, `tests/test_compara_rutas.py:159` | `tests/test_dashboard_layout.py:241`, `tests/test_familia_demanda.py:129`, `tests/test_signals_outcomes.py:1` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -140,7 +140,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.signals_outcomes` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.senales.signals_outcomes` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-senales.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

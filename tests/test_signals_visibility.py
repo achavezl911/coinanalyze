@@ -11,8 +11,8 @@ import pytest
 from fastapi import HTTPException
 
 import app.api as api_module
-from app.api import signals_visibility
 from app.config import SUPPORTED_SYMBOLS
+from app.rutas.senales import signals_visibility
 
 DESDE = "2026-08-12T12:00:00Z"
 HASTA = "2026-08-12T13:00:00Z"
@@ -21,6 +21,7 @@ HASTA = "2026-08-12T13:00:00Z"
 class _Peticion:
     def __init__(self, **params):
         self.query_params = params
+        self.app = api_module.app  # la ruta saca el pool de request.app.state (PR 26a)
 
 
 def _fila(vid: int, *, estado: str = "evaluated") -> dict[str, object]:
