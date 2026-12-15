@@ -8,7 +8,9 @@ del ultimo intento. Al cerrar la vela la base tiene, como en produccion, hasta e
 LOS RELOJES son los del reglamento del arbol (v1 y v2 de verdad). El generador los lee de ahi, asi
 que el banco solo los mueve: cada segundo x pasa a desfase + x / ESCALA, lo que deja arrancar el
 test a mitad de una vela real y comprimir la espera conservando el orden y las proporciones
-(entradas_banco.doc_de_prueba). ENTRADAS_ESCALA_ESPERA=1 los corre A TIEMPO REAL (minutos).
+(entradas_banco.doc_de_prueba). ENTRADAS_ESCALA_ESPERA=1 los corre A TIEMPO REAL (minutos). a, b (el
+spot que no llega) y los plantados van con un reloj FALSO (_RelojFalso): la hora de la base solo avanza
+cuando el generador y el colector duermen, asi que la carga de la maquina no cambia lo que se juzga.
 
 Lo que se promete, cada cosa con su control y su plantado:
   a  la vela de v2 cuyo spot llega con su retraso se decide con el spot COMPLETO: DISPARADO si todo
@@ -27,13 +29,12 @@ Lo que se promete, cada cosa con su control y su plantado:
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import copy
+import heapq
 import json
 import os
 import random
 import time
-import uuid
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -41,7 +42,6 @@ import asyncpg
 import entradas_banco as B
 import pytest
 from test_entradas_registro_postgres import (  # noqa: F401 - `conn` es la base desechable
-    SCHEMA_SQL,
     SIMBOLOS,
     _ahora_T,
     _dsn,
@@ -66,8 +66,6 @@ RETRASO_S = {"min": 126.9, "mediana": 129.8, "max": 132.6}
 ESCALA = float(os.environ.get("ENTRADAS_ESCALA_ESPERA", "10"))
 RAPIDA = ESCALA * 4  # los brazos en que no se juzga un margen de tiempo, solo el orden
 DOS = ("v1", "v2")
-# Cuantas veces se monta el escenario del borde si la carga rompe su premisa (ver a/c/d).
-VECES_PREMISA = 3
 BTC, ETH, SOL = (s for s, _ in SIMBOLOS)
 VELA_S = 900
 
@@ -92,7 +90,94 @@ async def _escenario(conn, *, escala: float, mercados: dict) -> tuple[datetime, 
     return T, doc, desfase, {v: _espera(doc, v) for v in DOS}
 
 
-async def _colector(esquema: str, T: datetime, desfase: float, escala: float, entregas: list) -> dict:
+class _RelojFalso:
+    """EL RELOJ DEL BANCO, falso: la hora de la base (el clock_timestamp() del esquema, fixture
+    `reloj_falso`) solo avanza cuando TODOS los actores duermen, y salta al primer despertar. Lo que la CPU tarde en
+    evaluar o en escribir no mueve la hora: el orden y los segundos son los del guion, con o sin carga
+    (la CI del PR #349 cayo cinco veces por la carga, 12-14)."""
+
+    def __init__(self, motor: asyncpg.Connection, ahora: datetime):
+        self._conn, self.ahora = motor, ahora
+        self._cola: list = []
+        self._n = self._activos = self._dormidos = 0
+        self._listo = asyncio.Event()
+
+    async def dormir(self, segundos: float) -> None:
+        if segundos <= 0:
+            await asyncio.sleep(0)
+            return
+        fut = asyncio.get_running_loop().create_future()
+        self._n += 1
+        # despierta en el primer milisegundo entero desde su hora: la base guarda retraso_s en ms
+        cuando = self.ahora + timedelta(seconds=segundos)
+        cuando += timedelta(microseconds=-cuando.microsecond % 1000)
+        heapq.heappush(self._cola, (cuando, self._n, fut))
+        self._dormidos += 1
+        self._mira()
+        await fut
+
+    def _mira(self) -> None:
+        if self._cola and self._dormidos == self._activos:
+            self._listo.set()
+
+    async def _motor(self) -> None:
+        while True:
+            await self._listo.wait()
+            self._listo.clear()
+            self.ahora = self._cola[0][0]
+            await self._conn.execute("UPDATE reloj_falso SET t = $1", self.ahora)
+            while self._cola and self._cola[0][0] <= self.ahora:
+                self._dormidos -= 1
+                heapq.heappop(self._cola)[2].set_result(None)
+
+    async def corren(self, *actores) -> list:
+        """Los actores (corrutinas) a la vez, con este reloj; sus resultados, en orden."""
+        self._activos = len(actores)
+
+        async def actor(c):
+            try:
+                return await c
+            finally:
+                self._activos -= 1
+                self._mira()
+
+        motor = asyncio.create_task(self._motor())
+        tareas = [asyncio.create_task(actor(c)) for c in actores]
+        try:
+            return await asyncio.gather(*tareas)
+        finally:
+            for t in (*tareas, motor):
+                t.cancel()
+            await asyncio.gather(*tareas, motor, return_exceptions=True)
+
+
+@pytest.fixture
+async def reloj_falso(conn, monkeypatch):  # noqa: F811
+    """El reloj falso, plantado en el esquema de `conn`: un clock_timestamp() del esquema delante de
+    pg_catalog (lo leen el generador, el colector y el disparador del registro) que devuelve la hora
+    de reloj_falso, parada en la de ahora; y los sueños del servicio, del mismo reloj. Arranca a medio
+    milisegundo para que ninguna hora del guion (desfase + x / escala) caiga en un ms entero, en el
+    que la base redondearia retraso_s a su altura."""
+    esquema = await conn.fetchval("SELECT current_schema()")
+    await conn.execute("CREATE TABLE reloj_falso (t timestamptz NOT NULL)")
+    ahora = await conn.fetchval("INSERT INTO reloj_falso VALUES "
+                                "(date_trunc('milliseconds', clock_timestamp()) + interval '0.5 ms') RETURNING t")
+    await conn.execute(
+        f'CREATE FUNCTION "{esquema}".clock_timestamp() RETURNS timestamptz LANGUAGE sql VOLATILE AS '
+        f'$$ SELECT t FROM "{esquema}".reloj_falso $$')
+    await conn.execute(f'SET search_path TO "{esquema}", pg_catalog, public')
+    motor = await asyncpg.connect(_dsn())
+    await motor.execute(f'SET search_path TO "{esquema}", public')
+    falso = _RelojFalso(motor, ahora)
+    monkeypatch.setattr(S, "asyncio", SimpleNamespace(**{**vars(asyncio), "sleep": falso.dormir}))
+    try:
+        yield falso
+    finally:
+        await motor.close()
+
+
+async def _colector(esquema: str, T: datetime, desfase: float, escala: float, entregas: list,
+                    dormir=asyncio.sleep) -> dict:
     """EL ACTOR. Cada entrega: (segundos tras el cierre de la vela, simbolo, insumos, minuto,
     patas). Escribe por su propia conexion, como el colector de verdad. Devuelve CUANDO escribio
     de verdad cada (simbolo, minuto, patas): el reloj de la base al acabar de escribirlo."""
@@ -100,39 +185,17 @@ async def _colector(esquema: str, T: datetime, desfase: float, escala: float, en
     escritos = {}
     c = await asyncpg.connect(_dsn())
     try:
-        await c.execute(f'SET search_path TO "{esquema}", public')
+        await c.execute(f'SET search_path TO "{esquema}", pg_catalog, public')  # con el reloj falso, si lo hay
         for llegada, symbol, ins, minuto, patas in sorted(entregas, key=lambda e: e[0]):
             cuando = T + timedelta(seconds=desfase + llegada / escala)
             falta = (cuando - await c.fetchval("SELECT clock_timestamp()")).total_seconds()
             if falta > 0:
-                await asyncio.sleep(falta)
+                await dormir(falta)
             await B.sembrar_flujos(c, T, ins, symbol, bases[symbol], minutos=[minuto], patas=patas)
             escritos[(symbol, minuto, patas)] = await c.fetchval("SELECT clock_timestamp()")
     finally:
         await c.close()
     return escritos
-
-
-@contextlib.asynccontextmanager
-async def _base_nueva(conn):  # noqa: F811
-    """Otra base desechable EN LA MISMA conexion, hecha como la del fixture `conn` (esquema propio
-    con sql/schema.sql y los simbolos) y borrada al salir: para montar un escenario desde cero."""
-    previo = await conn.fetchval("SELECT current_schema()")
-    esquema = f"entradas_{uuid.uuid4().hex}"
-    await conn.execute(f'CREATE SCHEMA "{esquema}"')
-    try:
-        await conn.execute(f'SET search_path TO "{esquema}", public')
-        await conn.execute(SCHEMA_SQL)
-        for symbol, base in SIMBOLOS:
-            await conn.execute(
-                "INSERT INTO market_assets(base_asset) VALUES($1) ON CONFLICT DO NOTHING", base)
-            await conn.execute(
-                "INSERT INTO symbols(symbol, base_asset) VALUES($1, $2) ON CONFLICT DO NOTHING",
-                symbol, base)
-        yield
-    finally:
-        await conn.execute(f'SET search_path TO "{previo}", public')
-        await conn.execute(f'DROP SCHEMA IF EXISTS "{esquema}" CASCADE')
 
 
 def _entregas(T: datetime, symbol: str, ins, llegada: float | None,
@@ -235,27 +298,16 @@ def test_los_relojes_de_v2_salen_del_retraso_medido():
     assert v1["espera_datos_s"]["ultimo_intento"] < v1["tope_retraso_s"] < RETRASO_S["min"]
 
 
-async def test_a_c_d_la_vela_de_v2_se_decide_con_el_spot_completo_y_v1_no_cambia_de_reloj(conn):  # noqa: F811
-    """EL BORDE va a decimas de segundo reales (medio reintento de v2 entre ESCALA): con la CPU llena
-    el colector puede escribir el ultimo minuto de SOL DESPUES del ultimo intento de v2, y entonces
-    SOL sale «hueco» por la carga, no por el producto (la CI de main cayo asi el 11-05 y el 11-08).
-    La premisa se MIDE en cada corrida; si no se cumplio, el escenario se monta otra vez en una base
-    nueva, hasta VECES_PREMISA. Si se cumplio, se juzga entero y como siempre."""
-    rotas = []
-    for vez in range(VECES_PREMISA):
-        if vez == 0:
-            rota = await _a_c_d(conn)
-        else:
-            async with _base_nueva(conn):
-                rota = await _a_c_d(conn)
-        if rota is None:
-            return
-        rotas.append(rota)
-        print(f"a/c/d, corrida {vez + 1} de {VECES_PREMISA}: {rota}")
-    pytest.fail(f"PREMISA ROTA las {VECES_PREMISA} veces, no se juzgo el producto: " + " | ".join(rotas))
+async def test_a_c_d_la_vela_de_v2_se_decide_con_el_spot_completo_y_v1_no_cambia_de_reloj(conn, reloj_falso):  # noqa: F811
+    """EL BORDE va a medio reintento de v2: con el reloj de pared y la CPU llena el colector escribia
+    el ultimo minuto de SOL DESPUES del ultimo intento de v2 y SOL salia «hueco» por la carga (la CI
+    de main cayo asi el 11-05 y el 11-08). Con el reloj falso la premisa no depende de la carga; se
+    sigue midiendo, y si no se cumpliera el test cae diciendolo."""
+    rota = await _a_c_d(conn, reloj_falso)
+    assert rota is None, rota
 
 
-async def _a_c_d(conn) -> str | None:  # noqa: F811
+async def _a_c_d(conn, reloj_falso) -> str | None:  # noqa: F811
     """Una corrida del escenario: None si se juzgo (y todo cumplio), o por que la premisa no se cumplio."""
     mercados = {BTC: B.insumos, ETH: lambda T: B.insumos(T, spot_vela=-1e6), SOL: B.insumos}
     T, doc, desfase, reloj = await _escenario(conn, escala=ESCALA, mercados=mercados)
@@ -272,9 +324,9 @@ async def _a_c_d(conn) -> str | None:  # noqa: F811
         + _entregas(T, SOL, mercados[SOL], borde)
     )
     assert desfase + borde / ESCALA < reloj["v2"]["ultimo_intento"]  # en el reloj del banco, antes
-    actor = asyncio.create_task(_colector(esquema, T, desfase, ESCALA, entregas))
-    salida = await S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True)
-    escritos = await actor
+    salida, escritos = await reloj_falso.corren(
+        S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True),
+        _colector(esquema, T, desfase, ESCALA, entregas, reloj_falso.dormir))
     filas = await _filas(conn)
     print(f"a/c (escala {ESCALA:g}): {_cuenta(filas, desfase, ESCALA)}")
     # LA PREMISA, MEDIDA: el ultimo intento de v2 empieza en reloj["v2"]["ultimo_intento"] o despues
@@ -360,7 +412,7 @@ async def test_d_un_generador_que_apunta_su_espera_en_la_foto_cambia_la_huella(c
 # --------------------------------------------------------------------------- b
 
 
-async def test_b_el_spot_que_no_llega_es_sombra_de_datos_en_el_ultimo_intento(conn):  # noqa: F811
+async def test_b_el_spot_que_no_llega_es_sombra_de_datos_en_el_ultimo_intento(conn, reloj_falso):  # noqa: F811
     mercados = {BTC: B.insumos, ETH: B.insumos, SOL: B.insumos}
     T, doc, desfase, reloj = await _escenario(conn, escala=ESCALA, mercados=mercados)
     esquema = await conn.fetchval("SELECT current_schema()")
@@ -371,9 +423,8 @@ async def test_b_el_spot_que_no_llega_es_sombra_de_datos_en_el_ultimo_intento(co
         + _entregas(T, SOL, mercados[SOL], RETRASO_S["max"], patas=("spot",))
         + _entregas(T, SOL, mercados[SOL], None, patas=("futuros",))  # y a SOL no le llegan los futuros
     )
-    actor = asyncio.create_task(_colector(esquema, T, desfase, ESCALA, entregas))
-    await S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True)
-    await actor
+    await reloj_falso.corren(S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True),
+                             _colector(esquema, T, desfase, ESCALA, entregas, reloj_falso.dormir))
     filas = await _filas(conn)
     print(f"b (escala {ESCALA:g}): {_cuenta(filas, desfase, ESCALA)}")
     ultimo, tope = reloj["v2"]["ultimo_intento"], reloj["v2"]["tope"]
@@ -482,7 +533,7 @@ async def test_b_un_disparado_por_encima_del_tope_lo_rechaza_la_base_y_queda_tar
 # --------------------------------------------------------------------------- los plantados
 
 
-async def test_plantado_un_generador_que_decide_v2_sin_esperar_cae_contra_a(conn, monkeypatch):  # noqa: F811
+async def test_plantado_un_generador_que_decide_v2_sin_esperar_cae_contra_a(conn, reloj_falso, monkeypatch):  # noqa: F811
     """El generador de la campana 135: decide en cuanto tiene su vela de 1 min, sin mirar si el
     colector ya escribio. Con el mismo actor, v2 registra «hueco» y el control a lo condena."""
     T, doc, desfase, reloj = await _escenario(conn, escala=RAPIDA, mercados={BTC: B.insumos})
@@ -493,11 +544,10 @@ async def test_plantado_un_generador_que_decide_v2_sin_esperar_cae_contra_a(conn
 
     monkeypatch.setattr(S, "_hasta", sin_dormir)
     monkeypatch.setattr(I, "listos", lambda insumos, _comun: I.vela_de_T_completa(insumos))
-    actor = asyncio.create_task(_colector(esquema, T, desfase, RAPIDA,
-                                          _entregas(T, BTC, B.insumos, RETRASO_S["mediana"])))
-    await S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True)
+    await reloj_falso.corren(S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True),
+                             _colector(esquema, T, desfase, RAPIDA, _entregas(T, BTC, B.insumos, RETRASO_S["mediana"]),
+                                       reloj_falso.dormir))
     filas = await _filas(conn)
-    await actor
     print(f"plantado sin esperar (escala {RAPIDA:g}): {_cuenta(filas, desfase, RAPIDA)}")
     fallos = _fallos_a(filas, {BTC: "DISPARADO"})
     assert fallos[-1] == "BTC: salio SOMBRA datos (spot_vela,spot_hora) y tenia que salir DISPARADO", fallos
@@ -507,7 +557,7 @@ async def test_plantado_un_generador_que_decide_v2_sin_esperar_cae_contra_a(conn
     assert _fallos_c(filas, reloj) == []  # contra c no cae: v1 sigue en su sitio
 
 
-async def test_plantado_un_generador_que_hace_esperar_tambien_a_v1_cae_contra_c(conn, monkeypatch):  # noqa: F811
+async def test_plantado_un_generador_que_hace_esperar_tambien_a_v1_cae_contra_c(conn, reloj_falso, monkeypatch):  # noqa: F811
     """Un generador que arranca todos los grupos en el primer intento MAS TARDIO: v2 decide bien y
     v1 deja de registrar a sus ~20 s."""
     T, doc, desfase, reloj = await _escenario(conn, escala=RAPIDA, mercados={BTC: B.insumos})
@@ -519,10 +569,9 @@ async def test_plantado_un_generador_que_hace_esperar_tambien_a_v1_cae_contra_c(
         await original(conn_, tardio)
 
     monkeypatch.setattr(S, "_hasta", todos_a_la_vez)
-    actor = asyncio.create_task(_colector(esquema, T, desfase, RAPIDA,
-                                          _entregas(T, BTC, B.insumos, RETRASO_S["mediana"])))
-    await S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True)
-    await actor
+    await reloj_falso.corren(S.evaluar_vela(conn, T=T, doc=doc, huella_codigo="c" * 64, esperar=True),
+                             _colector(esquema, T, desfase, RAPIDA, _entregas(T, BTC, B.insumos, RETRASO_S["mediana"]),
+                                       reloj_falso.dormir))
     filas = await _filas(conn)
     print(f"plantado v1 espera (escala {RAPIDA:g}): {_cuenta(filas, desfase, RAPIDA)}")
     assert _fallos_a(filas, {BTC: "DISPARADO"}) == []  # contra a no cae: v2 espero
@@ -561,7 +610,7 @@ async def test_e_la_pasada_que_espera_no_mueve_la_cadencia_de_la_recoleccion(con
         primera = asyncio.create_task(S.pasada(ajustes, objetivo=en_su_hilo, tope_s=600))
         await asyncio.sleep(0.5)
         await S.pasada(ajustes, objetivo=en_su_hilo, tope_s=600)  # la primera sigue viva: se salta
-        marcas["segunda"] = time.monotonic() - marcas["t0"]
+        marcas["segunda_con_la_primera_viva"] = not primera.done()
         await primera
         marcas["primera"] = time.monotonic() - marcas["t0"]
 
@@ -569,7 +618,7 @@ async def test_e_la_pasada_que_espera_no_mueve_la_cadencia_de_la_recoleccion(con
     por_segundo = [c / d for c, d in zip(cuenta, duraciones, strict=True)]
     print(f"espera de v2: filas por fase {cuenta} en {duraciones} s -> {por_segundo}")
     assert marcas["dura"] >= 3, "la espera comprimida es demasiado corta para medir la cadencia"
-    assert marcas["primera"] >= marcas["dura"] - 1.0 and marcas["segunda"] < 2.0, marcas
+    assert marcas["primera"] >= marcas["dura"] - 1.0 and marcas["segunda_con_la_primera_viva"], marcas
     assert min(por_segundo) >= 0.6 * max(por_segundo), (cuenta, duraciones)
     filas = await _filas(conn, "v2")
     assert len([f for f in filas if f["estado"] == "SOMBRA"]) == 1  # una sola pasada evaluo la vela
