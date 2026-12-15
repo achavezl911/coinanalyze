@@ -3043,7 +3043,9 @@ def main() -> int:
         print(f"NO MEDIDO: {e}", file=sys.stderr)
         return 2
 
-    if a.json:
+    if a.json:  # lo que el brazo de verdad de campo de K88 no mide; no entra en derivada.json
+        datos = {**datos, "verdad_de_campo_no_mide": "sin arrancar la aplicacion: lo anadido en el arranque (lifespan, "
+                 "eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan"}
         json.dump(datos, sys.stdout, indent=2, ensure_ascii=False, sort_keys=True)
         print()
         return 0
