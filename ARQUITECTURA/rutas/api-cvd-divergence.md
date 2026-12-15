@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/api.py:1115` (cuerpo hasta la 1229) · decorador en la linea 1114.
+Handler `cvd_divergence` · `app/api.py:1116` (cuerpo hasta la 1230) · decorador en la linea 1115.
 
 ## Parametros de entrada
 
@@ -20,18 +20,18 @@ Handler `cvd_divergence` · `app/api.py:1115` (cuerpo hasta la 1229) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/api.py:1228 |
-| `coverage.served_window` | literal en app/api.py:1228 |
+| `coverage` | literal en app/api.py:1229 |
+| `coverage.served_window` | literal en app/api.py:1229 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:294 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:292 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:293 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:295 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:291 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:290 |
-| `coverage.status` | literal en app/api.py:1228 |
-| `interval` | literal en app/api.py:1226 |
-| `rows` | literal en app/api.py:1227 |
-| `symbol` | literal en app/api.py:1225 |
+| `coverage.status` | literal en app/api.py:1229 |
+| `interval` | literal en app/api.py:1227 |
+| `rows` | literal en app/api.py:1228 |
+| `symbol` | literal en app/api.py:1226 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,7 +57,7 @@ LEE:
   - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
   - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:764`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
@@ -81,10 +81,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.historical_interval_value` — `app/api.py:266`
-- `app.api.mask_gapped_series_rows` — `app/api.py:296`
-- `app.api.records` — `app/api.py:273`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.historical_interval_value` — `app/api.py:267`
+- `app.api.mask_gapped_series_rows` — `app/api.py:297`
+- `app.api.records` — `app/api.py:274`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
 
@@ -112,8 +112,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/api.py:269` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/api.py:270` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

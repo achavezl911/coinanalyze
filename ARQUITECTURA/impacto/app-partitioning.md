@@ -8,14 +8,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_temporal_retention`](#apply-temporal-retention) | 85 | 0 | **0** | 57 ↑ | **0** |
-| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 80 | 0 | **0** | 40 ↑ | **0** |
+| [`apply_temporal_retention`](#apply-temporal-retention) | 86 | 0 | **0** | 58 ↑ | **0** |
+| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 81 | 0 | **0** | 40 ↑ | **0** |
 
 ## apply_temporal_retention
 
-`app/partitioning.py:85` · clave completa `app.partitioning.apply_temporal_retention`
+`app/partitioning.py:86` · clave completa `app.partitioning.apply_temporal_retention`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 57** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -28,9 +28,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 57 rutas · **cota superior**
+### Por tabla · k<=2 — 58 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (57 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (58 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -97,6 +97,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -122,7 +123,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**57 rutas se enteran SOLO por el dato**, sin
+**58 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -158,6 +159,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -187,9 +189,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ensure_temporal_partitions
 
-`app/partitioning.py:80` · clave completa `app.partitioning.ensure_temporal_partitions`
+`app/partitioning.py:81` · clave completa `app.partitioning.ensure_temporal_partitions`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 

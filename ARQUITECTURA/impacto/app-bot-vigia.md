@@ -8,49 +8,49 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_disco`](#-disco) | 356 | 0 | **0** | 1 ↑ | **0** |
-| [`_entero`](#-entero) | 175 | 0 | **0** | 1 ↑ | **0** |
-| [`_hora`](#-hora) | 427 | 0 | **0** | 1 ↑ | **0** |
-| [`_muestras`](#-muestras) | 183 | 0 | **0** | 1 ↑ | **0** |
-| [`_nodo`](#-nodo) | 382 | 0 | **0** | 1 ↑ | **0** |
-| [`_ojos`](#-ojos) | 226 | 0 | **0** | 1 ↑ | **0** |
-| [`_recupera`](#-recupera) | 305 | 0 | **0** | 1 ↑ | **0** |
-| [`_systemctl_show`](#-systemctl-show) | 533 | 0 | **0** | 1 ↑ | **0** |
-| [`apunta_disco`](#apunta-disco) | 332 | 0 | **0** | 1 ↑ | **0** |
-| [`disco_raiz`](#disco-raiz) | 619 | 0 | **0** | 1 ↑ | **0** |
-| [`en_la_base`](#en-la-base) | 794 | 0 | **0** | 1 ↑ | **0** |
-| [`escribe_estado`](#escribe-estado) | 526 | 0 | **0** | 1 ↑ | **0** |
-| [`inciertos`](#inciertos) | 292 | 0 | **0** | 1 ↑ | **0** |
-| [`juicio_respaldo`](#juicio-respaldo) | 434 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_despliegue`](#lee-despliegue) | 665 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_estado`](#lee-estado) | 514 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_meminfo`](#lee-meminfo) | 654 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_nodo`](#lee-nodo) | 551 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_ojos`](#lee-ojos) | 678 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_recupera`](#lee-recupera) | 609 | 0 | **0** | 1 ↑ | **0** |
-| [`lee_serie`](#lee-serie) | 575 | 0 | **0** | 1 ↑ | **0** |
-| [`linea_diario`](#linea-diario) | 816 | 0 | **0** | 1 ↑ | **0** |
-| [`mensajes`](#mensajes) | 502 | 0 | **0** | 1 ↑ | **0** |
-| [`mide_disco`](#mide-disco) | 593 | 0 | **0** | 1 ↑ | **0** |
-| [`pasada`](#pasada) | 688 | 0 | **1** | 1 | **1** |
-| [`pregunta_api`](#pregunta-api) | 628 | 0 | **0** | 1 ↑ | **0** |
-| [`principal`](#principal) | 804 | 0 | **0** | 1 ↑ | **0** |
-| [`problemas`](#problemas) | 112 | 0 | **0** | 1 ↑ | **0** |
-| [`recuerda`](#recuerda) | 189 | 0 | **0** | 1 ↑ | **0** |
-| [`recuerda_nodo`](#recuerda-nodo) | 373 | 0 | **0** | 1 ↑ | **0** |
-| [`repite`](#repite) | 297 | 0 | **0** | 1 ↑ | **0** |
-| [`sin_juzgar`](#sin-juzgar) | 473 | 0 | **0** | 1 ↑ | **0** |
-| [`sin_leer`](#sin-leer) | 452 | 0 | **0** | 1 ↑ | **0** |
-| [`sin_leer_ojos`](#sin-leer-ojos) | 269 | 0 | **0** | 1 ↑ | **0** |
-| [`transicion`](#transicion) | 487 | 0 | **0** | 1 ↑ | **0** |
-| [`unidad_bot`](#unidad-bot) | 542 | 0 | **0** | 1 ↑ | **0** |
-| [`unidad_respaldo`](#unidad-respaldo) | 546 | 0 | **0** | 1 ↑ | **0** |
+| [`_disco`](#-disco) | 356 | 0 | **0** | 2 ↑ | **0** |
+| [`_entero`](#-entero) | 175 | 0 | **0** | 2 ↑ | **0** |
+| [`_hora`](#-hora) | 427 | 0 | **0** | 2 ↑ | **0** |
+| [`_muestras`](#-muestras) | 183 | 0 | **0** | 2 ↑ | **0** |
+| [`_nodo`](#-nodo) | 382 | 0 | **0** | 2 ↑ | **0** |
+| [`_ojos`](#-ojos) | 226 | 0 | **0** | 2 ↑ | **0** |
+| [`_recupera`](#-recupera) | 305 | 0 | **0** | 2 ↑ | **0** |
+| [`_systemctl_show`](#-systemctl-show) | 533 | 0 | **0** | 2 ↑ | **0** |
+| [`apunta_disco`](#apunta-disco) | 332 | 0 | **0** | 2 ↑ | **0** |
+| [`disco_raiz`](#disco-raiz) | 619 | 0 | **0** | 2 ↑ | **0** |
+| [`en_la_base`](#en-la-base) | 794 | 0 | **0** | 2 ↑ | **0** |
+| [`escribe_estado`](#escribe-estado) | 526 | 0 | **0** | 2 ↑ | **0** |
+| [`inciertos`](#inciertos) | 292 | 0 | **0** | 2 ↑ | **0** |
+| [`juicio_respaldo`](#juicio-respaldo) | 434 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_despliegue`](#lee-despliegue) | 665 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_estado`](#lee-estado) | 514 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_meminfo`](#lee-meminfo) | 654 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_nodo`](#lee-nodo) | 551 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_ojos`](#lee-ojos) | 678 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_recupera`](#lee-recupera) | 609 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_serie`](#lee-serie) | 575 | 0 | **0** | 2 ↑ | **0** |
+| [`linea_diario`](#linea-diario) | 816 | 0 | **0** | 2 ↑ | **0** |
+| [`mensajes`](#mensajes) | 502 | 0 | **0** | 2 ↑ | **0** |
+| [`mide_disco`](#mide-disco) | 593 | 0 | **0** | 2 ↑ | **0** |
+| [`pasada`](#pasada) | 688 | 0 | **2** | 2 | **2** |
+| [`pregunta_api`](#pregunta-api) | 628 | 0 | **0** | 2 ↑ | **0** |
+| [`principal`](#principal) | 804 | 0 | **0** | 2 ↑ | **0** |
+| [`problemas`](#problemas) | 112 | 0 | **0** | 2 ↑ | **0** |
+| [`recuerda`](#recuerda) | 189 | 0 | **0** | 2 ↑ | **0** |
+| [`recuerda_nodo`](#recuerda-nodo) | 373 | 0 | **0** | 2 ↑ | **0** |
+| [`repite`](#repite) | 297 | 0 | **0** | 2 ↑ | **0** |
+| [`sin_juzgar`](#sin-juzgar) | 473 | 0 | **0** | 2 ↑ | **0** |
+| [`sin_leer`](#sin-leer) | 452 | 0 | **0** | 2 ↑ | **0** |
+| [`sin_leer_ojos`](#sin-leer-ojos) | 269 | 0 | **0** | 2 ↑ | **0** |
+| [`transicion`](#transicion) | 487 | 0 | **0** | 2 ↑ | **0** |
+| [`unidad_bot`](#unidad-bot) | 542 | 0 | **0** | 2 ↑ | **0** |
+| [`unidad_respaldo`](#unidad-respaldo) | 546 | 0 | **0** | 2 ↑ | **0** |
 
 ## _disco
 
 `app/bot/vigia.py:356` · clave completa `app.bot.vigia._disco`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -63,9 +63,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -77,11 +77,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -89,7 +91,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:175` · clave completa `app.bot.vigia._entero`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -102,9 +104,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -116,11 +118,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 8 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -128,7 +132,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:427` · clave completa `app.bot.vigia._hora`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -141,9 +145,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -155,11 +159,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 19 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -167,7 +173,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:183` · clave completa `app.bot.vigia._muestras`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -180,9 +186,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -194,11 +200,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -206,7 +214,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:382` · clave completa `app.bot.vigia._nodo`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -219,9 +227,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -233,11 +241,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -245,7 +255,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:226` · clave completa `app.bot.vigia._ojos`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -258,9 +268,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -272,11 +282,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -284,7 +296,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:305` · clave completa `app.bot.vigia._recupera`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -297,9 +309,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -311,11 +323,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -323,7 +337,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:533` · clave completa `app.bot.vigia._systemctl_show`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -336,9 +350,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -350,11 +364,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -362,7 +378,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:332` · clave completa `app.bot.vigia.apunta_disco`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -375,9 +391,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -389,11 +405,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -401,7 +419,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:619` · clave completa `app.bot.vigia.disco_raiz`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -414,9 +432,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -428,11 +446,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -440,7 +460,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:794` · clave completa `app.bot.vigia.en_la_base`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -453,9 +473,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -467,11 +487,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -479,7 +501,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:526` · clave completa `app.bot.vigia.escribe_estado`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -492,9 +514,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -506,11 +528,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -518,7 +542,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:292` · clave completa `app.bot.vigia.inciertos`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -531,9 +555,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -545,11 +569,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -557,7 +583,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:434` · clave completa `app.bot.vigia.juicio_respaldo`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -570,9 +596,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -584,11 +610,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -596,7 +624,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:665` · clave completa `app.bot.vigia.lee_despliegue`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -609,9 +637,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -623,11 +651,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -635,7 +665,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:514` · clave completa `app.bot.vigia.lee_estado`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -648,9 +678,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -662,11 +692,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -674,7 +706,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:654` · clave completa `app.bot.vigia.lee_meminfo`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -687,9 +719,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -701,11 +733,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -713,7 +747,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:551` · clave completa `app.bot.vigia.lee_nodo`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -726,9 +760,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -740,11 +774,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -752,7 +788,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:678` · clave completa `app.bot.vigia.lee_ojos`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -765,9 +801,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -779,11 +815,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -791,7 +829,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:609` · clave completa `app.bot.vigia.lee_recupera`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -804,9 +842,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -818,11 +856,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -830,7 +870,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:575` · clave completa `app.bot.vigia.lee_serie`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -843,9 +883,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -857,11 +897,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -869,7 +911,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:816` · clave completa `app.bot.vigia.linea_diario`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -882,9 +924,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -896,11 +938,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -908,7 +952,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:502` · clave completa `app.bot.vigia.mensajes`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -921,9 +965,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -935,11 +979,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -947,7 +993,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:593` · clave completa `app.bot.vigia.mide_disco`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -960,9 +1006,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -974,11 +1020,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -986,7 +1034,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:688` · clave completa `app.bot.vigia.pasada`
 
-**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -994,15 +1042,16 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 1 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `bot_estado`, `bot_evento`
 
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -1012,11 +1061,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1024,7 +1075,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:628` · clave completa `app.bot.vigia.pregunta_api`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1037,9 +1088,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1051,11 +1102,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1063,7 +1116,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:804` · clave completa `app.bot.vigia.principal`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1076,9 +1129,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1090,11 +1143,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1102,7 +1157,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:112` · clave completa `app.bot.vigia.problemas`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1115,9 +1170,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1129,11 +1184,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1141,7 +1198,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:189` · clave completa `app.bot.vigia.recuerda`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1154,9 +1211,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1168,11 +1225,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1180,7 +1239,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:373` · clave completa `app.bot.vigia.recuerda_nodo`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1193,9 +1252,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1207,11 +1266,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1219,7 +1280,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:297` · clave completa `app.bot.vigia.repite`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1232,9 +1293,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1246,11 +1307,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1258,7 +1321,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:473` · clave completa `app.bot.vigia.sin_juzgar`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1271,9 +1334,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1285,11 +1348,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1297,7 +1362,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:452` · clave completa `app.bot.vigia.sin_leer`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1310,9 +1375,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1324,11 +1389,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1336,7 +1403,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:269` · clave completa `app.bot.vigia.sin_leer_ojos`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1349,9 +1416,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1363,11 +1430,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1375,7 +1444,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:487` · clave completa `app.bot.vigia.transicion`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1388,9 +1457,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1402,11 +1471,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1414,7 +1485,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:542` · clave completa `app.bot.vigia.unidad_bot`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1427,9 +1498,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1441,11 +1512,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -1453,7 +1526,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:546` · clave completa `app.bot.vigia.unidad_respaldo`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1466,9 +1539,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1480,11 +1553,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

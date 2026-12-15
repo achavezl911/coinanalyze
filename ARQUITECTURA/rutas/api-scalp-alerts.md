@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_alerts` · `app/api.py:2020` (cuerpo hasta la 2081) · decorador en la linea 2019.
+Handler `scalp_alerts` · `app/api.py:2021` (cuerpo hasta la 2082) · decorador en la linea 2020.
 
 ## Parametros de entrada
 
@@ -18,8 +18,8 @@ Handler `scalp_alerts` · `app/api.py:2020` (cuerpo hasta la 2081) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `alerts` | literal en app/api.py:2081 |
-| `symbol` | literal en app/api.py:2081 |
+| `alerts` | literal en app/api.py:2082 |
+| `symbol` | literal en app/api.py:2082 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,9 +34,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -66,8 +66,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.statistical_alerts` — `app/api.py:2084`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.statistical_alerts` — `app/api.py:2085`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.market_impact` — `app/scalp_logic.py:5893`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
@@ -115,7 +115,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -16,7 +16,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/derivados_lectura.py:26` · clave completa `app.derivados_lectura._texto`
 
-**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -39,7 +39,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/derivados_lectura.py:42` · clave completa `app.derivados_lectura.derivados_vivo`
 
-**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -62,7 +62,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/derivados_lectura.py:34` · clave completa `app.derivados_lectura.venue`
 
-**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

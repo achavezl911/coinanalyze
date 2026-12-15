@@ -1594,6 +1594,7 @@ BEGIN
         'orderflow_cinta',
         'derivados_vivo',
         'libro_foto',
+        'libro_minuto',
         'libro_honda'
     ] LOOP
         parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
@@ -1658,6 +1659,7 @@ DECLARE
         'orderflow_cinta',
         'derivados_vivo',
         'libro_foto',
+        'libro_minuto',
         'libro_honda'
     ];
     schema_name text := current_schema();
@@ -3362,6 +3364,7 @@ BEGIN
         'orderflow_cinta',
         'derivados_vivo',
         'libro_foto',
+        'libro_minuto',
         'libro_honda'
     ] LOOP
         parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
@@ -3426,6 +3429,7 @@ DECLARE
         'orderflow_cinta',
         'derivados_vivo',
         'libro_foto',
+        'libro_minuto',
         'libro_honda'
     ];
     schema_name text := current_schema();
@@ -3508,6 +3512,29 @@ CREATE TABLE IF NOT EXISTS libro_foto (
     CHECK (compra < venta),
     PRIMARY KEY (symbol, ts, venue)
 ) PARTITION BY RANGE (ts);
+
+-- T35 >>>
+-- N3 · La ultima foto del minuto cerrado, con sus dos tiempos originales y su minuto UTC.
+CREATE TABLE IF NOT EXISTS libro_minuto (
+    ts timestamptz NOT NULL,
+    venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
+                                         'okx_spot', 'okx_swap', 'coinbase_spot', 'bitget_usdt', 'deribit_perp')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    ts_libro timestamptz NOT NULL,
+    compra numeric NOT NULL CHECK (compra > 0),
+    venta numeric NOT NULL CHECK (venta > 0),
+    paso numeric NOT NULL CHECK (paso > 0),
+    compra_nivel numeric NOT NULL CHECK (compra_nivel >= 0),
+    compras numeric[] NOT NULL CHECK (cardinality(compras) >= 1 AND 0 <= ALL (compras)),
+    venta_nivel numeric NOT NULL CHECK (venta_nivel >= 0),
+    ventas numeric[] NOT NULL CHECK (cardinality(ventas) >= 1 AND 0 <= ALL (ventas)),
+    alcance_compra numeric NOT NULL CHECK (alcance_compra > 0),
+    alcance_venta numeric NOT NULL CHECK (alcance_venta > 0),
+    CHECK (compra < venta),
+    minuto timestamptz NOT NULL CHECK (minuto = date_trunc('minute', ts, 'UTC')),
+    PRIMARY KEY (minuto, venue, symbol)
+) PARTITION BY RANGE (minuto);
+-- <<< T35
 
 CREATE TABLE IF NOT EXISTS libro_cobertura (
     ts timestamptz NOT NULL,

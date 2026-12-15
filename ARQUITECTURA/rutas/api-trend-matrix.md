@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trend_matrix_endpoint` · `app/api.py:2352` (cuerpo hasta la 2355) · decorador en la linea 2351.
+Handler `trend_matrix_endpoint` · `app/api.py:2353` (cuerpo hasta la 2356) · decorador en la linea 2352.
 
 ## Parametros de entrada
 
@@ -54,7 +54,7 @@ LEE:
   - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
   - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:764`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
@@ -88,7 +88,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6336`
 
 <details><summary>Alcanzables de forma indirecta (21)</summary>
@@ -129,7 +129,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

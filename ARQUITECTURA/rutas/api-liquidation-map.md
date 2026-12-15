@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_map_endpoint` · `app/api.py:2133` (cuerpo hasta la 2136) · decorador en la linea 2132.
+Handler `liquidation_map_endpoint` · `app/api.py:2134` (cuerpo hasta la 2137) · decorador en la linea 2133.
 
 ## Parametros de entrada
 
@@ -49,9 +49,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
@@ -66,7 +66,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3787`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
@@ -92,7 +92,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

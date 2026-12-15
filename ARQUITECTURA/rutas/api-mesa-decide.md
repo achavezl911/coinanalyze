@@ -19,9 +19,9 @@ Handler `mesa_decide` · `app/api.py:4417` (cuerpo hasta la 4452) · decorador e
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1926 |
-| `build_started_at` | asignado en app/ai_context.py:1925 |
-| `lectura_scalp` | asignado en app/ai_context.py:1905 |
+| `build_finished_at` | asignado en app/ai_context.py:1918 |
+| `build_started_at` | asignado en app/ai_context.py:1917 |
+| `lectura_scalp` | asignado en app/ai_context.py:1897 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -44,9 +44,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -64,9 +64,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
 - `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:443`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:499`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:572`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1569`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
@@ -87,34 +87,36 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-57 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+59 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1575`
-- `app.api.scalp_persistence` — `app/api.py:3378`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1567`
+- `app.api.scalp_persistence` — `app/api.py:3379`
+- `app.api.validate_symbol` — `app/api.py:261`
 
-<details><summary>Alcanzables de forma indirecta (54)</summary>
+<details><summary>Alcanzables de forma indirecta (56)</summary>
 
-- `app.ai_context._corte_unico` — `app/ai_context.py:859`
-- `app.ai_context._dura` — `app/ai_context.py:1435`
-- `app.ai_context._hora` — `app/ai_context.py:1431`
+- `app.ai_context._corte_unico` — `app/ai_context.py:851`
+- `app.ai_context._dura` — `app/ai_context.py:1427`
+- `app.ai_context._hora` — `app/ai_context.py:1423`
 - `app.ai_context._round_number` — `app/ai_context.py:227`
-- `app.ai_context._sin_lado` — `app/ai_context.py:1329`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:751`
-- `app.ai_context.campo_mesa` — `app/ai_context.py:1289`
+- `app.ai_context._sin_lado` — `app/ai_context.py:1321`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:743`
+- `app.ai_context.campo_mesa` — `app/ai_context.py:1281`
 - `app.ai_context.compact_dict` — `app/ai_context.py:254`
 - `app.ai_context.compact_value` — `app/ai_context.py:238`
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1443`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1435`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
-- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1220`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1424`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1450`
-- `app.ai_context.quality_score` — `app/ai_context.py:623`
-- `app.db.required_heartbeat_failures` — `app/db.py:135`
+- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1212`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1416`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1442`
+- `app.ai_context.quality_score` — `app/ai_context.py:615`
+- `app.db._ingest_required_max_ages` — `app/db.py:47`
+- `app.db.ai_context_required_max_ages` — `app/db.py:63`
+- `app.db.required_heartbeat_failures` — `app/db.py:166`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`
@@ -170,7 +172,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 | 422 | — | `app/api.py:4428` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -244,10 +246,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.setups.oi_price_reading` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.scalp_logic._as_utc_datetime` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._contiguous_measured_suffix` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 33 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 35 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

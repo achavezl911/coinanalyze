@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `dashboard_state` · `app/api.py:3718` (cuerpo hasta la 3745) · decorador en la linea 3717.
+Handler `dashboard_state` · `app/api.py:3719` (cuerpo hasta la 3746) · decorador en la linea 3718.
 
 ## Parametros de entrada
 
@@ -18,7 +18,7 @@ Handler `dashboard_state` · `app/api.py:3718` (cuerpo hasta la 3745) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `barriers` | literal en app/api.py:3743 |
+| `barriers` | literal en app/api.py:3744 |
 | `barriers.active_zone` | literal en app/interpretation.py:1001 |
 | `barriers.available` | literal en app/interpretation.py:998 |
 | `barriers.current_price` | literal en app/interpretation.py:999 |
@@ -34,7 +34,7 @@ Handler `dashboard_state` · `app/api.py:3718` (cuerpo hasta la 3745) · decorad
 | `barriers.symbol` | literal en app/scalp_logic.py:1427 |
 | `barriers.warning` | literal en app/interpretation.py:1057 |
 | `barriers.warnings` | literal en app/interpretation.py:1048 |
-| `cvd_swing` | literal en app/api.py:3742 |
+| `cvd_swing` | literal en app/api.py:3743 |
 | `cvd_swing.as_of` | literal en app/interpretation.py:643 |
 | `cvd_swing.available` | literal en app/interpretation.py:642 |
 | `cvd_swing.backtest` | literal en app/interpretation.py:661 |
@@ -50,7 +50,7 @@ Handler `dashboard_state` · `app/api.py:3718` (cuerpo hasta la 3745) · decorad
 | `cvd_swing.strength` | literal en app/interpretation.py:646 |
 | `cvd_swing.thesis` | literal en app/interpretation.py:648 |
 | `cvd_swing.warning` | literal en app/interpretation.py:680 |
-| `market_memory` | literal en app/api.py:3744 |
+| `market_memory` | literal en app/api.py:3745 |
 | `market_memory.analog_summary` | literal en app/interpretation.py:508 |
 | `market_memory.analogs` | literal en app/interpretation.py:507 |
 | `market_memory.available` | literal en app/interpretation.py:491 |
@@ -64,7 +64,7 @@ Handler `dashboard_state` · `app/api.py:3718` (cuerpo hasta la 3745) · decorad
 | `market_memory.source` | literal en app/interpretation.py:516 |
 | `market_memory.symbol` | literal en app/scalp_logic.py:1755 |
 | `market_memory.warning` | literal en app/interpretation.py:517 |
-| `scalp` | literal en app/api.py:3736 |
+| `scalp` | literal en app/api.py:3737 |
 | `scalp.absorption` | literal en app/scalp_logic.py:919 |
 | `scalp.absorption_context` | literal en app/scalp_logic.py:921 |
 | `scalp.absorption_delta_ratio` | literal en app/scalp_logic.py:920 |
@@ -122,31 +122,31 @@ Handler `dashboard_state` · `app/api.py:3718` (cuerpo hasta la 3745) · decorad
 | `scalp.vwap_dist_pct` | literal en app/scalp_logic.py:918 |
 | `scalp.wall_down_pct` | literal en app/scalp_logic.py:882 |
 | `scalp.wall_up_pct` | literal en app/scalp_logic.py:881 |
-| `scalp_persistence` | literal en app/api.py:3738 |
-| `scalp_persistence.as_of` | literal en app/api.py:3413 |
-| `scalp_persistence.available` | literal en app/api.py:3404 |
-| `scalp_persistence.dias` | literal en app/api.py:3412 |
-| `scalp_persistence.episodios` | literal en app/api.py:3408 |
-| `scalp_persistence.etiqueta` | literal en app/api.py:3414 |
-| `scalp_persistence.maximo_min` | literal en app/api.py:3407 |
-| `scalp_persistence.mediana_min` | literal en app/api.py:3405 |
-| `scalp_persistence.minutos_muestra` | literal en app/api.py:3409 |
-| `scalp_persistence.p90_min` | literal en app/api.py:3406 |
-| `scalp_persistence.p90_no_accionable_min` | literal en app/api.py:3410 |
-| `setup` | literal en app/api.py:3741 |
+| `scalp_persistence` | literal en app/api.py:3739 |
+| `scalp_persistence.as_of` | literal en app/api.py:3414 |
+| `scalp_persistence.available` | literal en app/api.py:3405 |
+| `scalp_persistence.dias` | literal en app/api.py:3413 |
+| `scalp_persistence.episodios` | literal en app/api.py:3409 |
+| `scalp_persistence.etiqueta` | literal en app/api.py:3415 |
+| `scalp_persistence.maximo_min` | literal en app/api.py:3408 |
+| `scalp_persistence.mediana_min` | literal en app/api.py:3406 |
+| `scalp_persistence.minutos_muestra` | literal en app/api.py:3410 |
+| `scalp_persistence.p90_min` | literal en app/api.py:3407 |
+| `scalp_persistence.p90_no_accionable_min` | literal en app/api.py:3411 |
+| `setup` | literal en app/api.py:3742 |
 | `setup.daily_flow_source` | literal en app/interpretation.py:201 |
 | `setup.daily_slope` | literal en app/interpretation.py:200 |
 | `setup.daily_streak` | literal en app/interpretation.py:199 |
 | `setup.primary` | literal en app/interpretation.py:202 |
 | `setup.setups` | literal en app/interpretation.py:203 |
 | `setup.warning` | literal en app/interpretation.py:204 |
-| `signal_base_rate` | literal en app/api.py:3740 |
-| `signal_base_rate.as_of` | literal en app/api.py:3628 |
-| `signal_base_rate.dias_pedidos` | literal en app/api.py:3624 |
-| `signal_base_rate.horizonte_min` | literal en app/api.py:3625 |
-| `signal_base_rate.ventana_pedida_desde` | literal en app/api.py:3626 |
-| `signal_base_rate.ventana_pedida_hasta` | literal en app/api.py:3627 |
-| `snapshot` | literal en app/api.py:3735 |
+| `signal_base_rate` | literal en app/api.py:3741 |
+| `signal_base_rate.as_of` | literal en app/api.py:3629 |
+| `signal_base_rate.dias_pedidos` | literal en app/api.py:3625 |
+| `signal_base_rate.horizonte_min` | literal en app/api.py:3626 |
+| `signal_base_rate.ventana_pedida_desde` | literal en app/api.py:3627 |
+| `signal_base_rate.ventana_pedida_hasta` | literal en app/api.py:3628 |
+| `snapshot` | literal en app/api.py:3736 |
 | `snapshot.btr_15m` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_1h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_24h` | columna de metrics_snapshot (sql/schema.sql) |
@@ -182,7 +182,7 @@ Handler `dashboard_state` · `app/api.py:3718` (cuerpo hasta la 3745) · decorad
 | `snapshot.vol_24h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_intensity` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_label` | columna de metrics_snapshot (sql/schema.sql) |
-| `symbol` | literal en app/api.py:3734 |
+| `symbol` | literal en app/api.py:3735 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -203,9 +203,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -251,11 +251,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.daily_data` — `app/api.py:742`
-- `app.api.latest_snapshot` — `app/api.py:715`
-- `app.api.scalp_persistence` — `app/api.py:3378`
-- `app.api.signal_base_rate` — `app/api.py:3593`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.daily_data` — `app/api.py:743`
+- `app.api.latest_snapshot` — `app/api.py:716`
+- `app.api.scalp_persistence` — `app/api.py:3379`
+- `app.api.signal_base_rate` — `app/api.py:3594`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.interpretation.cvd_swing_read` — `app/interpretation.py:578`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
@@ -265,7 +265,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (33)</summary>
 
-- `app.api.records` — `app/api.py:273`
+- `app.api.records` — `app/api.py:274`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation._cvd_observation` — `app/interpretation.py:521`
@@ -313,7 +313,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -368,7 +368,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.interpretation.evaluate_setups` | 4 | **0** | 48 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.interpretation.evaluate_setups` | 4 | **0** | 49 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 24 | **0** | 12 ↑ | **24** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
