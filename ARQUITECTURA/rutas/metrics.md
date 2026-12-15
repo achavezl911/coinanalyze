@@ -4,11 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `prometheus_metrics` · `app/api.py:1533` (cuerpo hasta la 1607) · decorador en la linea 1532.
+Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 259) · decorador en la linea 184.
 
 ## Parametros de entrada
 
-_ninguno_
+| nombre | tipo | por defecto | obligatorio |
+|---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 
 ## Campos que publica
 
@@ -54,7 +56,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._parse_heartbeat_detail` — `app/api.py:1515`
+- `app.rutas.operacion._parse_heartbeat_detail` — `app/rutas/operacion.py:167`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (11)</summary>
 
@@ -63,7 +65,6 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `<llamada dinamica>`
 - `HTTPException`
 - `Response`
-- `app.state.pool.acquire`
 - `conn.fetch`
 - `float`
 - `int`
@@ -71,6 +72,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `lines.extend`
 - `metric_keys.items`
 - `next`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -78,7 +80,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Metrics disabled | `app/api.py:1535` | el propio handler |
+| 404 | Metrics disabled | `app/rutas/operacion.py:187` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -89,9 +91,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | — | `tools/compara_rutas.py:219` |
-| **tests** | `tests/test_contrato_rutas.py:94`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:255`, `tests/test_rutas_senales.py:54` | `tests/test_compara_rutas.py:315`, `tests/test_contrato_rutas.py:92`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` |
+| **tests** | `tests/test_contrato_rutas.py:95`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:257`, `tests/test_rutas_mercado.py:43` _(+1)_ | `tests/test_compara_rutas.py:315`, `tests/test_contrato_rutas.py:93`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` _(+1)_ |
 
-**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -124,8 +126,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api._parse_heartbeat_detail` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
-| `app.api.prometheus_metrics` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.operacion._parse_heartbeat_detail` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
+| `app.rutas.operacion.prometheus_metrics` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

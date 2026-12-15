@@ -1,0 +1,174 @@
+[
+ "/api/symbols",
+ "/api/healthz",
+ "/metrics",
+ "/api/ai/profiles",
+ "/mesa",
+ "/panel",
+ "/flujo",
+ "/espacio",
+ "/libro",
+ "/",
+ "/api/quality/feeds?symbol=BTCUSDT_PERP.A",
+ "/api/quality/feeds?symbol=ETHUSDT_PERP.A",
+ "/api/quality/feeds?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/quality/feeds?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/quality/feeds",
+  "estado": 422,
+  "motivo": "falta symbol"
+ },
+ "/api/ai/context?symbol=BTCUSDT_PERP.A",
+ "/api/ai/context?symbol=ETHUSDT_PERP.A",
+ "/api/ai/context?symbol=SOLUSDT_PERP.A",
+ "/api/ai/context?symbol=BTCUSDT_PERP.A&profile=lite",
+ "/api/ai/context?symbol=BTCUSDT_PERP.A&profile=default",
+ "/api/ai/context?symbol=BTCUSDT_PERP.A&profile=pro",
+ "/api/ai/context?symbol=BTCUSDT_PERP.A&profile=max",
+ "/api/ai/context?symbol=BTCUSDT_PERP.A&profile=MAX",
+ "/api/ai/context?symbol=BTCUSDT_PERP.A&bucket_bps=1",
+ "/api/ai/context?symbol=BTCUSDT_PERP.A&bucket_bps=100",
+ {
+  "url": "/api/ai/context?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/ai/context?symbol=BTCUSDT_PERP.A&profile=ultra",
+  "estado": 422,
+  "motivo": "perfil fuera de PROFILE_LIMITS"
+ },
+ {
+  "url": "/api/ai/context?symbol=BTCUSDT_PERP.A&bucket_bps=0",
+  "estado": 422,
+  "motivo": "bucket_bps fuera de 1..100"
+ },
+ {
+  "url": "/api/ai/context?symbol=BTCUSDT_PERP.A&bucket_bps=101",
+  "estado": 422,
+  "motivo": "bucket_bps fuera de 1..100"
+ },
+ "/api/ai/context/bundle",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A",
+ "/api/ai/context/bundle?symbols=ETHUSDT_PERP.A",
+ "/api/ai/context/bundle?symbols=SOLUSDT_PERP.A",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A%2CETHUSDT_PERP.A",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A+%2C+ETHUSDT_PERP.A+%2C+SOLUSDT_PERP.A",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&profile=lite",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&profile=default",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&profile=pro",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&profile=max",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&bucket_bps=1",
+ "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&bucket_bps=100",
+ {
+  "url": "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A%2CXXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "un simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&profile=ultra",
+  "estado": 422,
+  "motivo": "perfil fuera de PROFILE_LIMITS"
+ },
+ {
+  "url": "/api/ai/context/bundle?symbols=BTCUSDT_PERP.A&bucket_bps=101",
+  "estado": 422,
+  "motivo": "bucket_bps fuera de 1..100"
+ },
+ "/api/mesa/decide?symbol=BTCUSDT_PERP.A",
+ "/api/mesa/decide?symbol=ETHUSDT_PERP.A",
+ "/api/mesa/decide?symbol=SOLUSDT_PERP.A",
+ "/api/mesa/decide?symbol=BTCUSDT_PERP.A&frame=scalp",
+ "/api/mesa/decide?symbol=BTCUSDT_PERP.A&frame=swing",
+ "/api/mesa/decide?symbol=BTCUSDT_PERP.A&frame=largo",
+ {
+  "url": "/api/mesa/decide?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/mesa/decide?symbol=BTCUSDT_PERP.A&frame=intradia",
+  "estado": 422,
+  "motivo": "frame fuera de MESA_FRAME_HORIZON"
+ },
+ "/api/mesa/entradas?symbol=BTCUSDT_PERP.A",
+ "/api/mesa/entradas?symbol=ETHUSDT_PERP.A",
+ "/api/mesa/entradas?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/mesa/entradas?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/mesa/entradas?symbol=BTCUSDT_PERP.A&frame=scalp",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ },
+ "/api/entradas",
+ "/api/entradas?lado=ambos",
+ "/api/entradas?lado=largo",
+ "/api/entradas?lado=corto",
+ "/api/entradas?symbol=BTCUSDT_PERP.A",
+ "/api/entradas?symbol=ETHUSDT_PERP.A",
+ "/api/entradas?symbol=SOLUSDT_PERP.A",
+ "/api/entradas?version=v1",
+ "/api/entradas?version=v2",
+ "/api/entradas?limite=1",
+ "/api/entradas?limite=1000",
+ "/api/entradas?foto=true",
+ "/api/entradas?foto=false",
+ "/api/entradas?desde=2026-12-14T13%3A28%3A00Z&hasta=2026-12-14T14%3A28%3A00Z",
+ "/api/entradas?desde=2026-12-07T14%3A28%3A00Z&hasta=2026-12-14T14%3A28%3A00Z",
+ "/api/entradas?desde=2026-12-13T14%3A28%3A00Z",
+ "/api/entradas?lado=largo&desde=2026-12-07T14%3A28%3A00Z&hasta=2026-12-14T14%3A28%3A00Z&version=v2&symbol=BTCUSDT_PERP.A&limite=5&foto=true",
+ {
+  "url": "/api/entradas?lado=los_dos",
+  "estado": 422,
+  "motivo": "lado fuera de ambos/largo/corto"
+ },
+ {
+  "url": "/api/entradas?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/entradas?limite=0",
+  "estado": 422,
+  "motivo": "limite fuera de 1..1000"
+ },
+ {
+  "url": "/api/entradas?limite=1001",
+  "estado": 422,
+  "motivo": "limite fuera de 1..1000"
+ },
+ {
+  "url": "/api/entradas?version=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+  "estado": 422,
+  "motivo": "version de mas de 64"
+ },
+ {
+  "url": "/api/entradas?desde=ayer",
+  "estado": 422,
+  "motivo": "desde no ISO-8601"
+ },
+ {
+  "url": "/api/entradas?foto=quiza",
+  "estado": 422,
+  "motivo": "foto no booleana"
+ },
+ {
+  "url": "/api/entradas?frame=scalp",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ },
+ "/api/posicion",
+ {
+  "url": "/api/posicion?symbol=BTCUSDT_PERP.A",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ }
+]

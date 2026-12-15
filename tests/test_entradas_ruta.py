@@ -23,6 +23,7 @@ import entradas_banco as B
 import pytest
 
 from app import api
+from app.rutas import operacion as rutas_operacion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
@@ -76,7 +77,7 @@ def _por_defecto(**cambios):
 def test_la_ruta_es_get_y_todos_sus_parametros_tienen_valor_por_defecto():
     rutas = [r for c, r in rutas_montadas(api.app) if c == "/api/entradas"]
     assert len(rutas) == 1 and rutas[0].methods == {"GET"}
-    firma = inspect.signature(api.entradas)
+    firma = inspect.signature(rutas_operacion.entradas)
     for nombre, parametro in firma.parameters.items():
         if nombre == "request":
             continue

@@ -22,13 +22,14 @@ import contrato_rutas as cr  # noqa: E402
 ANTES = "    dias: Annotated[int, Query(ge=2, le=90)] = 15,\n"  # de GET /api/carry/matriz
 # Lo que haran PR 25-27: una GET sale de @app a un APIRouter con prefijo, incluido donde estaba (el orden de
 # registro no cambia). Con la FastAPI fijada, include_router NO copia la ruta a app.routes: la cuelga de un nodo.
-# PR 25 ya movio /api/ohlcv a app/rutas/series.py: el plantado mueve /api/ai/context, que sigue en app/api.py.
+# PR 25 ya movio /api/ohlcv a app/rutas/series.py y PR 27 /api/ai/context a app/rutas/operacion.py: el plantado la
+# cuelga alli de un APIRouter con prefijo, incluido donde estaba (en el router de operacion, que app/api.py monta).
 MUEVE_UNA = (
-    ('@app.get("/api/ai/context")\n',
+    ("rutas/operacion.py", '@router.get("/api/ai/context")\n',
      'import fastapi as _fastapi  # noqa: E402\n_rutas_velas = _fastapi.APIRouter(prefix="/api")\n\n\n'
      '@_rutas_velas.get("/ai/context")\n'),
-    ('@app.get("/api/ai/context/bundle")\n',
-     'app.include_router(_rutas_velas)\n\n\n@app.get("/api/ai/context/bundle")\n'),
+    ("rutas/operacion.py", '@router.get("/api/ai/context/bundle")\n',
+     'router.include_router(_rutas_velas)\n\n\n@router.get("/api/ai/context/bundle")\n'),
 )
 
 
@@ -80,7 +81,7 @@ def test_mover_una_ruta_a_un_apirouter_no_cambia_el_contrato(tmp_path):
     import compara_rutas
 
     arbol = _arbol_plantado(tmp_path, *MUEVE_UNA)
-    assert "app.include_router(_rutas_velas)" in (arbol / "app" / "api.py").read_text(encoding="utf-8")
+    assert "router.include_router(_rutas_velas)" in (arbol / "app" / "rutas" / "operacion.py").read_text(encoding="utf-8")
     r = _contrato_de(arbol)
     assert (r.returncode, r.stdout.strip()) == (0, "contrato igual: 105 rutas"), r.stdout + r.stderr[-2000:]
     regenerado = _contrato_de(arbol, "--json")

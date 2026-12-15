@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa_decide` · `app/api.py:1798` (cuerpo hasta la 1833) · decorador en la linea 1797.
+Handler `mesa_decide` · `app/rutas/operacion.py:422` (cuerpo hasta la 457) · decorador en la linea 421.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `frame` | `str` | `'scalp'` | no |
 
@@ -93,8 +94,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.build_mesa_decide` — `app/ai_context.py:1567`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:420`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:421`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (56)</summary>
 
@@ -163,8 +164,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `<llamada dinamica>`
 - `HTTPException`
-- `app.state.pool.acquire`
 - `persistencia.get`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -172,8 +173,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:1809` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | — | `app/rutas/operacion.py:433` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -183,11 +184,11 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K102-decide-lo-primero.sh:83`, `harness/checks/K102-decide-lo-primero.sh:107`, `harness/checks/K102-decide-lo-primero.sh:109`, `harness/checks/K102-decide-lo-primero.sh:114` _(+10)_ | `harness/checks/K102-decide-lo-primero.sh:38`, `harness/checks/K102-mesa.py:667`, `harness/checks/K102-mesa.py:677`, `harness/checks/K102-mesa.py:881` _(+2)_ |
+| **checks** | `harness/checks/K102-decide-lo-primero.sh:84`, `harness/checks/K102-decide-lo-primero.sh:108`, `harness/checks/K102-decide-lo-primero.sh:110`, `harness/checks/K102-decide-lo-primero.sh:115` _(+10)_ | `harness/checks/K102-decide-lo-primero.sh:38`, `harness/checks/K102-mesa.py:667`, `harness/checks/K102-mesa.py:677`, `harness/checks/K102-mesa.py:881` _(+2)_ |
 | **readme** | — | `README.md:76` |
-| **tests** | `tests/js/mesa_decide.test.js:275`, `tests/js/mesa_f12a.test.js:95`, `tests/js/mesa_f12a.test.js:232`, `tests/js/mesa_f12a.test.js:307` _(+3)_ | `tests/js/mesa_decide.test.js:30` |
+| **tests** | `tests/js/mesa_decide.test.js:275`, `tests/js/mesa_f12a.test.js:95`, `tests/js/mesa_f12a.test.js:232`, `tests/js/mesa_f12a.test.js:307` _(+5)_ | `tests/js/mesa_decide.test.js:30`, `tests/test_rutas_operacion.py:4`, `tests/test_rutas_operacion.py:90`, `tests/test_rutas_operacion.py:241` _(+1)_ |
 
-**No la llama el panel**, pero si 21 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 23 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

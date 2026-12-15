@@ -89,9 +89,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:35`
-- `app.rutas.comun.records` — `app/rutas/comun.py:31`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:230`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
 - `app.rutas.series.unpriced_candles_are_not_covered` — `app/rutas/series.py:55`
@@ -128,7 +128,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 | 422 | Invalid interval for historical endpoint | `app/rutas/series.py:48` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -141,7 +141,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:89`, `harness/checks/K20-cincoxx.sh:104` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:244` | — |
-| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:39`, `tests/test_rutas_mercado.py:224` _(+1)_ | `tests/test_compara_rutas.py:336`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+7)_ |
+| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:39`, `tests/test_rutas_mercado.py:235` _(+1)_ | `tests/test_compara_rutas.py:336`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+7)_ |
 
 **La llama el panel: es superficie de producto.**
 

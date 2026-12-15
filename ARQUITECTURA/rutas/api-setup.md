@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/api.py:1100` (cuerpo hasta la 1111) · decorador en la linea 1099.
+Handler `setup` · `app/api.py:1031` (cuerpo hasta la 1042) · decorador en la linea 1030.
 
 ## Parametros de entrada
 
@@ -23,8 +23,8 @@ Handler `setup` · `app/api.py:1100` (cuerpo hasta la 1111) · decorador en la l
 | `daily_streak` | literal en app/interpretation.py:199 |
 | `primary` | literal en app/interpretation.py:202 |
 | `setups` | literal en app/interpretation.py:203 |
-| `snapshot_ts` | literal en app/api.py:1109 |
-| `symbol` | literal en app/api.py:1108 |
+| `snapshot_ts` | literal en app/api.py:1040 |
+| `symbol` | literal en app/api.py:1039 |
 | `warning` | literal en app/interpretation.py:204 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -50,15 +50,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:202`
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:175`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:203`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:176`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -76,8 +76,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | No data | `app/api.py:1105` | el propio handler |
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 404 | No data | `app/api.py:1036` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

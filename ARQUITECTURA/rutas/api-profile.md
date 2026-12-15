@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trading_profile` · `app/api.py:586` (cuerpo hasta la 602) · decorador en la linea 585.
+Handler `trading_profile` · `app/api.py:517` (cuerpo hasta la 533) · decorador en la linea 516.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `trading_profile` · `app/api.py:586` (cuerpo hasta la 602) · decorador
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:600 |
+| `as_of` | literal en app/api.py:531 |
 | `bias` | literal en app/scalp_logic.py:5044 |
 | `confidence` | literal en app/scalp_logic.py:5046 |
 | `contradictions` | literal en app/scalp_logic.py:5050 |
@@ -31,7 +31,7 @@ Handler `trading_profile` · `app/api.py:586` (cuerpo hasta la 602) · decorador
 | `profile` | literal en app/scalp_logic.py:5042 |
 | `profile_label` | literal en app/scalp_logic.py:5043 |
 | `reference_only` | literal en app/scalp_logic.py:5049 |
-| `symbol` | literal en app/api.py:599 |
+| `symbol` | literal en app/api.py:530 |
 | `weights_note` | literal en app/scalp_logic.py:5052 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -97,7 +97,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
 - `app.scalp_logic.profile_view` — `app/scalp_logic.py:4889`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
@@ -150,8 +150,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:590` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | — | `app/api.py:521` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

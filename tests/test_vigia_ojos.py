@@ -12,6 +12,7 @@ import json
 import pathlib
 import subprocess
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import asyncpg
 import httpx
@@ -19,6 +20,7 @@ import pytest
 
 from app import api
 from app.bot import vigia
+from app.rutas import operacion as rutas_operacion
 
 AHORA = datetime(2026, 12, 7, 6, 2, tzinfo=UTC)
 DEGRADADO = json.loads((pathlib.Path(__file__).parent / "fixtures" / "healthz_degradado_20261204.json").read_text())["h"]
@@ -400,9 +402,9 @@ async def test_d_healthz_informa_del_vigia_sin_cambiar_su_status(monkeypatch, la
     async def nada(*_a, **_k):
         return None
 
-    monkeypatch.setattr(api, "heartbeat", nada)
+    monkeypatch.setattr(rutas_operacion, "heartbeat", nada)
     monkeypatch.setattr(api.app.state, "pool", _Pool(_Health(lag)), raising=False)
-    h = await api.health()
+    h = await rutas_operacion.health(SimpleNamespace(app=api.app))
     assert h["status"] == "ok" and "vigia" not in h["governed_services"]
     v = [i for i in h["informative_services"] if i["service"] == "vigia"]
     assert len(v) == 1 and v[0]["status"] == estado and v[0]["max_age_seconds"] == 900.0

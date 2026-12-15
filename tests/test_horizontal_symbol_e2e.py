@@ -31,7 +31,7 @@ def test_fourth_versioned_asset_flows_through_config_sharding_persistence_and_ap
     program = textwrap.dedent(
         """
         import asyncio
-        from app.api import symbols as api_symbols
+        from app.rutas.operacion import symbols as api_symbols
         from app.rutas.comun import validate_symbol
         from app.config import MARKET_SYMBOL_CATALOG, SUPPORTED_SYMBOLS, Settings
         from app.db import sync_market_catalog

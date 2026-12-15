@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_context` · `app/api.py:1454` (cuerpo hasta la 1467) · decorador en la linea 1453.
+Handler `ai_context` · `app/rutas/operacion.py:104` (cuerpo hasta la 118) · decorador en la linea 103.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `profile` | `str` | `'default'` | no |
 | `bucket_bps` | `Annotated[int, Query(ge=1, le=100)]` | `10` | no |
@@ -197,7 +198,7 @@ Llamadas directas del handler:
 
 - `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:887`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:220`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (173)</summary>
 
@@ -383,7 +384,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `HTTPException`
 - `Query`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 - `str`
 
 </details>
@@ -392,8 +393,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:1463` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | — | `app/rutas/operacion.py:114` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -406,7 +407,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K101-un-nombre-dos-cosas.sh:126`, `harness/checks/K101-un-nombre-dos-cosas.sh:207`, `harness/checks/K102-mesa.py:672`, `harness/checks/K102-mesa.py:710` _(+30)_ | `harness/checks/K101-un-nombre-dos-cosas.sh:26`, `harness/checks/K102-control.bash:914`, `harness/checks/K102-mesa.py:667`, `harness/checks/K31-eslabon5.sh:60` _(+10)_ |
 | **panel** | `static/js/02-canal.js:40`, `static/js/02-canal.js:55`, `static/js/02-canal.js:59`, `static/js/10-contexto-y-estructura.js:927` _(+8)_ | — |
 | **panel-html** | `static/index.html:85` | — |
-| **tests** | `tests/js/panel_sobre.test.js:96`, `tests/test_bot.py:342`, `tests/test_bot_estructura.py:135`, `tests/test_compara_rutas.py:62` _(+5)_ | `tests/test_compara_rutas.py:7`, `tests/test_compara_rutas.py:177`, `tests/test_compara_rutas.py:336`, `tests/test_compara_rutas.py:424` _(+6)_ |
+| **tests** | `tests/js/panel_sobre.test.js:96`, `tests/test_bot.py:342`, `tests/test_bot_estructura.py:135`, `tests/test_compara_rutas.py:62` _(+6)_ | `tests/test_compara_rutas.py:7`, `tests/test_compara_rutas.py:177`, `tests/test_compara_rutas.py:336`, `tests/test_compara_rutas.py:424` _(+7)_ |
 
 **La llama el panel: es superficie de producto.**
 

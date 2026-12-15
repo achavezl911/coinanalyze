@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/api.py:1015` (cuerpo hasta la 1096) · decorador en la linea 1014.
+Handler `daily` · `app/api.py:946` (cuerpo hasta la 1027) · decorador en la linea 945.
 
 ## Parametros de entrada
 
@@ -21,18 +21,18 @@ Handler `daily` · `app/api.py:1015` (cuerpo hasta la 1096) · decorador en la l
 
 | campo | de donde sale |
 |---|---|
-| `coverage_note` | literal en app/rutas/comun.py:308 |
-| `data_gaps` | asignado en app/api.py:1079 |
-| `knowledge_time_replay` | literal en app/rutas/comun.py:305 |
-| `projection_latest_session_date` | literal en app/rutas/comun.py:301 |
-| `quick_read` | literal en app/rutas/comun.py:306 |
-| `rows` | literal en app/rutas/comun.py:297 |
-| `sources` | literal en app/rutas/comun.py:307 |
-| `streak` | literal en app/rutas/comun.py:295 |
-| `streak_source` | literal en app/rutas/comun.py:296 |
-| `symbol` | literal en app/rutas/comun.py:294 |
-| `temporal_semantics` | literal en app/rutas/comun.py:304 |
-| `through_session_date` | literal en app/rutas/comun.py:298 |
+| `coverage_note` | literal en app/rutas/comun.py:309 |
+| `data_gaps` | asignado en app/api.py:1010 |
+| `knowledge_time_replay` | literal en app/rutas/comun.py:306 |
+| `projection_latest_session_date` | literal en app/rutas/comun.py:302 |
+| `quick_read` | literal en app/rutas/comun.py:307 |
+| `rows` | literal en app/rutas/comun.py:298 |
+| `sources` | literal en app/rutas/comun.py:308 |
+| `streak` | literal en app/rutas/comun.py:296 |
+| `streak_source` | literal en app/rutas/comun.py:297 |
+| `symbol` | literal en app/rutas/comun.py:295 |
+| `temporal_semantics` | literal en app/rutas/comun.py:305 |
+| `through_session_date` | literal en app/rutas/comun.py:299 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -76,11 +76,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._session_window` — `app/api.py:243`
+- `app.api._session_window` — `app/api.py:225`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:202`
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:35`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:203`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:36`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -90,7 +90,7 @@ Llamadas directas del handler:
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.metrics.session_bounds` — `app/metrics.py:63`
-- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -115,8 +115,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:1022` | el propio handler |
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:953` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

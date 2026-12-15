@@ -80,7 +80,8 @@ OBSERVA="${K102_OBSERVA:-18}"
 
 # --- A QUIEN MIRO ----------------------------------------------------------------------
 ARBOL_TIENE=0
-grep -q '"/api/mesa/decide"' "$REPO/app/api.py" 2>/dev/null && ARBOL_TIENE=1
+# app/api.py y lo que monta de app/rutas/ (fase 2, PR 27: la ruta y las paginas viven en app/rutas/)
+grep -q '"/api/mesa/decide"' "$REPO/app/api.py" "$REPO"/app/rutas/*.py 2>/dev/null && ARBOL_TIENE=1
 
 BASE="${MESA_BASE:-}"
 CAB=""
@@ -106,7 +107,7 @@ PY
   [ -s "$CAB" ] || { echo "NO MEDIDO: el netrc no dio credencial usable"; exit 2; }
   if ! "$B/bin/api" "/api/mesa/decide?symbol=BTCUSDT_PERP.A&frame=scalp" >/dev/null 2>&1; then
     if [ "$ARBOL_TIENE" = "1" ]; then
-      echo "NO MEDIDO: FALTA DESPLEGAR. El arbol declara /api/mesa/decide (app/api.py) y"
+      echo "NO MEDIDO: FALTA DESPLEGAR. El arbol declara /api/mesa/decide (app/api.py o app/rutas/) y"
       echo "  $SUJETO no la sirve todavia. El codigo no esta mal: no esta desplegado."
       echo "  para juzgar el arbol:  MESA_BASE=http://127.0.0.1:PUERTO $0"
       exit 2
@@ -122,7 +123,8 @@ fi
 # bytes. Se piden las dos ANTES de abrir Chromium y se comparan: si `/` no es la mesa, juzgar la de
 # `/mesa` y llamarlo «la mesa en `/`» seria un verde sobre un sujeto que no es el dicho. QUE sirve
 # `/` en el ARBOL se lee de su `index()`, no se supone. La mesa se reconoce por su guion propio.
-ARBOL_RAIZ=$(awk '/^@app\.get\("\/"\)/ {e = 1} e && /FileResponse\(/ {print; exit}' "$REPO/app/api.py" 2>/dev/null \
+ARBOL_RAIZ=$(awk '/^@(app|router)\.get\("\/"\)/ {e = 1} e && /FileResponse\(/ {print; exit}' "$REPO/app/api.py" \
+  "$REPO"/app/rutas/*.py 2>/dev/null \
   | grep -o '[a-z_]*\.html' | head -1)
 pagina() {  # pagina <ruta> <fichero>  -> 0 si hubo 200
   local c

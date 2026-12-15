@@ -24,6 +24,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
@@ -33,6 +34,7 @@ import app.api as api
 from app import orderflow as of
 from app import orderflow_lectura as lec
 from app.config import Settings
+from app.rutas import operacion as rutas_operacion
 from app.rutas import orderflow as rutas_orderflow
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -575,8 +577,8 @@ async def test_healthz_informa_de_orderflow_sin_degradar(monkeypatch, servicio, 
     async def nada(*_a, **_k):
         return None
 
-    monkeypatch.setattr(api, "heartbeat", nada)
-    health = await api.health()
+    monkeypatch.setattr(rutas_operacion, "heartbeat", nada)
+    health = await rutas_operacion.health(SimpleNamespace(app=api.app))
     assert (health["status"] == "degraded") is degrada
     assert servicio in health["governed_services"]  # sigue gobernado: K05 lo ve
     informados = [i["service"] for i in health["informative_services"] if i["service"] != "vigia"]

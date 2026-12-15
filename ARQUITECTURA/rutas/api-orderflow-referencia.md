@@ -18,7 +18,7 @@ Handler `orderflow_referencia` · `app/rutas/orderflow.py:18` (cuerpo hasta la 1
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:172 |
+| `as_of` | literal en app/rutas/comun.py:173 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -39,12 +39,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:163`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:164`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:139`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
 
 </details>
 
@@ -52,8 +52,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:171` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:172` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -64,7 +64,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/compara_rutas.py:118` | — |
-| **tests** | `tests/test_compara_rutas.py:695`, `tests/test_posicion.py:242` | — |
+| **tests** | `tests/test_compara_rutas.py:695`, `tests/test_posicion.py:246` | — |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
