@@ -340,6 +340,22 @@ async def test_restaura_mes(base, tmp_path):
     assert await foto(conn) == borrado and borrado["signal_observation"][0] == 1
 
 
+async def test_restaura_mes_sin_ficheros(base, tmp_path):
+    """--mes sin manifiesto y sin ningun fichero de ese mes en la carpeta: rc 1 y lo dice (antes salia rc 0 sin cargar)"""
+    conn, _ = base
+    schema = await conn.fetchval("SELECT current_schema()")
+    carpeta = tmp_path / "senales" / "2025-11-01"
+    carpeta.mkdir(parents=True)
+    (carpeta / "signal_outcome-20251101T00Z.tsv.gz").write_bytes(b"")  # de otra tabla: no cuenta
+    antes = await foto(conn)
+    env = {**os.environ, "PGOPTIONS": f"-c search_path={schema},public"}
+    p = subprocess.run(["bash", "tools/archivo/restaura.sh", "--mes", str(carpeta / "signal_observation-20251101T00Z.tsv.gz"),
+                        os.environ["TEST_DATABASE_URL"]], env=env, capture_output=True, text=True, timeout=60)
+    assert p.returncode == 1, p.stdout + p.stderr
+    assert f"ningun fichero de 2025-11 en {carpeta}" in p.stderr and p.stdout == ""
+    assert await foto(conn) == antes
+
+
 async def test_archiva_dos_veces_sin_cambios(base, tmp_path, caplog):
     """(c) re-archivar sin cambios escribe version nueva: un mes «cambiado» cuyo volcado ya traia el cambio se desatasca"""
     conn, _ = base

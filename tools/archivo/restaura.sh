@@ -31,6 +31,7 @@ cols=$(sql "SELECT count(*) FROM pg_attribute WHERE attrelid = '$tabla'::regclas
 versiones=$v
 if [ -n "$mes" ]; then  # v1..vN en la carpeta, sin huecos; con el manifiesto, N = sus lineas de esa tabla y mes
   versiones=$(ls "$(dirname "$1")" | grep -c -P "^$tabla-${s}(\.v[0-9]+)?\.tsv\.gz$") || true
+  [ -n "$m" ] || [ "$versiones" -gt 0 ] || { echo "ningun fichero de ${hora:0:7} en $(dirname "$1")" >&2; exit 1; }
   [ -z "$m" ] || [ "$(grep -c -P "^$tabla\t$hora\t" "$m")" = "$versiones" ] \
     || { echo "$tabla $hora: $versiones versiones en la carpeta y $(grep -c -P "^$tabla\t$hora\t" "$m") en $m" >&2; exit 1; }
 fi
