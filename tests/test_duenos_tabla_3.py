@@ -42,6 +42,7 @@ sys.path.insert(0, str(RAIZ / "tests/fixtures"))
 import duenos_tabla_3_sql_7da53970 as F  # noqa: E402
 
 BASE = "75fb5105"  # la rama de la que sale esta (PR 22 R2)
+MAIN_LOTE_3 = "a3e2f26b"  # main con el lote 3 (squash del PR #354), sobre el que se junta en el lote 4
 K130 = RAIZ / "harness/checks/K130-el-dueno-de-cada-tabla.sh"
 LISTA = "harness/checks/K130-escritores.tsv"
 TABLAS = ("market_feed_health", "market_feed_health_shard", "liquidations_realtime", "bot_estado", "bot_evento",
@@ -83,14 +84,15 @@ def test_a_k130_un_modulo_por_tabla():
     # CPU del check (no reloj: con la suite en -n 4 el reloj se estira); en reposo ~3 s, como en la base
     dura = despues.ru_utime + despues.ru_stime - antes.ru_utime - antes.ru_stime
     assert p.returncode == 0, p.stdout + p.stderr
-    assert " pares=70 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
+    # 70 en la rama; 73 en el lote 4: main (lote 3) trae +3 pares (derivados_vivo, libro_minuto y r de restaura.sh)
+    assert " pares=73 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 5, dura
     filas = _filas(RAIZ)
     modulos = defaultdict(list)
     for f in filas:
         if f[0] != "sin_resolver" and f[1] != "excusa":
             modulos[f[0]].append(f[1:])
-    assert len(modulos) == 70 and all(len(m) == 1 for m in modulos.values())
+    assert len(modulos) == 73 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
     assert {t: modulos[t] for t in TABLAS} == {
         "market_feed_health": [["app/datos/market_feed_health.py", "4"]],
         "market_feed_health_shard": [["app/datos/market_feed_health.py", "2"]],
@@ -103,7 +105,9 @@ def test_a_k130_un_modulo_por_tabla():
         "orderflow_hora_hecha": [["app/orderflow.py", "3"]],
         "orderflow_minuto_hecha": [["app/orderflow.py", "3"]],
     }
-    assert sorted(f[1] for f in filas if f[0] == "sin_resolver") == ["app/scalp_collector.py", "tools/archivo/restaura.sh"]
+    # lote 4: + app/partitioning.py (tira_hija de PR 6b, que ya trae main)
+    assert sorted(f[1] for f in filas if f[0] == "sin_resolver") == [
+        "app/partitioning.py", "app/scalp_collector.py", "tools/archivo/restaura.sh"]
 
 
 def _copia(tmp: Path) -> Path:
@@ -244,10 +248,13 @@ def test_d_cierre_de_imports(tmp_path):
     mfh = "app/datos/market_feed_health.py"  # quien importa app.db la arrastra
     ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py"}, "app.orderflow": {mfh},
              "app.bot": {mfh, "app/datos/bot.py"}, "app.bot.vigia": {mfh, "app/datos/bot.py"}}
+    # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
+    main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
+    assert not any((main / f).exists() for f in nuevos)
     for modulo, gana in ganan.items():
         antes, ahora = _cierre(base, modulo), _cierre(RAIZ, modulo)
         assert "app/datos/__init__.py" in antes and f"{modulo.replace('.', '/')}" in " ".join(antes), modulo
-        assert ahora - antes == gana and antes <= ahora, (modulo, ahora - antes, antes - ahora)
+        assert ahora - antes - _cierre(main, modulo) == gana and antes <= ahora, (modulo, ahora - antes, antes - ahora)
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
