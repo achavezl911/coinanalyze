@@ -27,6 +27,9 @@
 # NO TOCA PRODUCCION NI LA BASE. El sujeto es EL ARBOL. Corre sin red, sin ssh y sin
 # PostgreSQL: analisis estatico contra ficheros, y el brazo 2b importa la aplicacion del arbol
 # (importar app.api no abre la base: el pool se crea al arrancar) con su interprete (VENV_PY).
+#
+# LO QUE EL BRAZO 2b NO MIDE (residuo aceptado; sale tambien en el VERDE):
+# sin arrancar la aplicacion: lo anadido en el arranque (lifespan, eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan
 set -uo pipefail
 
 # EL ARBOL LO PUEDE FIJAR EL LLAMANTE, Y NO SOLO POR K88_REPO. El gate de K15 en
@@ -165,8 +168,34 @@ case "$API" in
   "$REPO"/*.py) modulo=${API#"$REPO"/}; modulo=${modulo%.py}; modulo=${modulo//\//.} ;;
   *) echo "NO MEDIDO: $API no esta dentro de $REPO: no se puede importar como modulo del arbol"; exit 2 ;;
 esac
-err_v=$(mktemp) || { echo "NO MEDIDO: no se pudo crear un temporal"; exit 2; }
-verdad=$(cd "$REPO" && timeout 300 "$PYA" -I -B - "$REPO" "$modulo" 2>"$err_v" <<'PY'
+# EL BRAZO NO PUEDE COLGAR K88. Con `timeout 300` y la salida por $(...), un import que ignora
+# SIGTERM, o que deja un hijo vivo con la salida heredada, colgaba K88 sin fin (medido en la
+# auditoria de R5: cortado a mano a los 420 s). Ahora el proceso va en su propio grupo, con la
+# salida a ficheros temporales, y se espera a que el GRUPO ENTERO acabe: al vencer VERDAD_S (el
+# import real tarda ~2 s) el grupo entero muere con SIGKILL y es NO MEDIDO.
+VERDAD_S=60
+out_v=$(mktemp) && err_v=$(mktemp) || { echo "NO MEDIDO: no se pudo crear un temporal"; exit 2; }
+python3 -c '
+import os, signal, subprocess, sys, time
+s, out, err, repo, pya, modulo = sys.argv[1:7]
+fin = time.monotonic() + float(s)
+with open(out, "wb") as o, open(err, "wb") as e:
+    p = subprocess.Popen([pya, "-I", "-B", "-", repo, modulo], cwd=repo, stdout=o, stderr=e, start_new_session=True)
+rc = None
+while time.monotonic() < fin:
+    rc = p.poll() if rc is None else rc
+    if rc is not None:
+        try:
+            os.killpg(p.pid, 0)  # el grupo sigue vivo: un hijo que dejo el import
+        except ProcessLookupError:
+            sys.exit(128 - rc if rc < 0 else rc)
+    time.sleep(0.05)
+try:
+    os.killpg(p.pid, signal.SIGKILL)
+except ProcessLookupError:
+    pass
+p.wait()
+sys.exit(124)' "$VERDAD_S" "$out_v" "$err_v" "$REPO" "$PYA" "$modulo" <<'PY'
 import importlib, os, sys
 repo, modulo = sys.argv[1:3]
 sys.path.insert(0, repo)
@@ -232,15 +261,16 @@ for c, ms in sorted(servidas.items()):
     print("R\t" + c + "\t" + ",".join(sorted(ms)))
 print(f"F\t{fuera['websocket']}\t{fuera['estaticos']}")
 PY
-); rc_v=$?
-error_v=$(grep -v '^\s*$' "$err_v" | tail -1 | cut -c1-160); rm -f "$err_v"
+rc_v=$?
+verdad=$(cat "$out_v")
+error_v=$(grep -v '^\s*$' "$err_v" | tail -1 | cut -c1-160); rm -f "$out_v" "$err_v"
+[ "$rc_v" = 124 ] && { echo "NO MEDIDO: el brazo de verdad de campo no acabo en $VERDAD_S s"; exit 2; }
 nomed_v=$(printf '%s\n' "$verdad" | sed -n 's/^NOMED\t//p' | head -1)
 if [ -n "$nomed_v" ]; then
   echo "NO MEDIDO: no se puede importar la aplicacion del arbol medido ($modulo): $nomed_v"; exit 2
 fi
 case "$rc_v" in
   0) ;;
-  124) echo "NO MEDIDO: importar la aplicacion del arbol medido no acabo en 300 s"; exit 2 ;;
   *) echo "NO MEDIDO: no se puede importar la aplicacion del arbol medido (rc=$rc_v): ${error_v:-sin mensaje}"; exit 2 ;;
 esac
 fuera_v=$(printf '%s\n' "$verdad" | awk -F'\t' '$1 == "F" { print $2 " websocket y " $3 " mount(s) de estaticos" }')
@@ -568,6 +598,7 @@ m_sin=$(printf '%s\n' "$marca" | awk '/^SINREVISAR/{print $2}')
 echo "ARQUITECTURA/ describe las $n_doc rutas del codigo, coincide con la regeneracion fresca"
 echo "  y los cuatro controles de impacto cuadran con su respuesta conocida"
 echo "  VERDAD DE CAMPO: la aplicacion importada sirve $n_cam_serv caminos ($n_serv pares metodo-camino), los mismos que lee el lector y describe el documento; fuera, como en el generador: $fuera_v"
+echo "  NO MIDE: sin arrancar la aplicacion: lo anadido en el arranque (lifespan, eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan"
 printf '  capa DECLARADA: %s completas · %s incompletas · %s sin declarar (de %s). No es ROJO: se cuenta.\n' \
   "$completas" "$incompletas" "$faltan" "$n_doc"
 printf '  MARCA DE AGUA: %s de %s ficha(s) SIN REVISAR -sus hechos cambiaron desde que se escribio su prosa-.\n' \
