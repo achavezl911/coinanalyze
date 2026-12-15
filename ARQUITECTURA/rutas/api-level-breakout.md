@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `level_breakout_endpoint` · `app/api.py:2260` (cuerpo hasta la 2272) · decorador en la linea 2259.
+Handler `level_breakout_endpoint` · `app/api.py:2259` (cuerpo hasta la 2271) · decorador en la linea 2258.
 
 ## Parametros de entrada
 
@@ -20,7 +20,7 @@ Handler `level_breakout_endpoint` · `app/api.py:2260` (cuerpo hasta la 2272) ·
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:2195 |
+| `as_of` | asignado en app/api.py:2194 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -33,10 +33,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
+  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
 
 ## Funciones que la componen
 
@@ -45,13 +45,13 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:2183`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api.sella_respuesta` — `app/api.py:2182`
+- `app.api.validate_symbol` — `app/api.py:260`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1711`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2651`
+- `app.api._utc_iso` — `app/api.py:2650`
 - `app.breakout._atr` — `app/breakout.py:58`
 - `app.breakout._confirmation_checks` — `app/breakout.py:330`
 - `app.breakout._delta_usd` — `app/breakout.py:77`
@@ -80,8 +80,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | direction must be 'up' or 'down' | `app/api.py:2268` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 422 | direction must be 'up' or 'down' | `app/api.py:2267` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -126,8 +126,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.api.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
 | `app.api.level_breakout_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

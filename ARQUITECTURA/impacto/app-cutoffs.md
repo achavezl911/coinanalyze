@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`at`](#at) | 22 | 0 | **0** | 52 ↑ | **0** |
+| [`at`](#at) | 22 | 0 | **0** | 51 ↑ | **0** |
 
 ## at
 
 `app/cutoffs.py:22` · clave completa `app.cutoffs.ClosedCutoff.at`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 51** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -27,25 +27,21 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 52 rutas · **cota superior**
+### Por tabla · k<=2 — 51 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
-- `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
 - `metrics_snapshot` — la escribe `app.metrics.insert_snapshot`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
-- `oi_bybit` — la escribe `app.ingest.upsert_ohlc_metric`
-- `open_interest` — la escribe `app.ingest.upsert_ohlc_metric`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
-- `predicted_funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
 Y esas tablas las leen:
@@ -62,9 +58,9 @@ Y esas tablas las leen:
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
-- [`/api/funding-context`](../rutas/api-funding-context.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
@@ -86,7 +82,6 @@ Y esas tablas las leen:
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 - [`/api/reference-levels`](../rutas/api-reference-levels.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
@@ -103,7 +98,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**52 rutas se enteran SOLO por el dato**, sin
+**51 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -118,9 +113,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
-- [`/api/funding-context`](../rutas/api-funding-context.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
@@ -142,7 +137,6 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 - [`/api/reference-levels`](../rutas/api-reference-levels.md)
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](../rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)

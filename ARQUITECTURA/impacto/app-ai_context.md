@@ -9,43 +9,43 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`data_confidence_row`](#data-confidence-row) | 532 | 4 | **0** | 0 | **4** |
-| [`quality_score`](#quality-score) | 615 | 4 | **0** | 0 | **4** |
-| [`_corte_unico`](#-corte-unico) | 851 | 3 | **0** | 0 | **3** |
+| [`quality_score`](#quality-score) | 623 | 4 | **0** | 0 | **4** |
+| [`_corte_unico`](#-corte-unico) | 859 | 3 | **0** | 0 | **3** |
 | [`_round_number`](#-round-number) | 227 | 3 | **0** | 0 | **3** |
-| [`build_operator_read`](#build-operator-read) | 743 | 3 | **0** | 0 | **3** |
+| [`build_operator_read`](#build-operator-read) | 751 | 3 | **0** | 0 | **3** |
 | [`compact_dict`](#compact-dict) | 254 | 3 | **0** | 0 | **3** |
 | [`compact_value`](#compact-value) | 238 | 3 | **0** | 0 | **3** |
 | [`latest_snapshot`](#latest-snapshot) | 299 | 3 | **0** | 0 | **3** |
-| [`orderbook_freshness`](#orderbook-freshness) | 664 | 3 | **0** | 0 | **3** |
-| [`_armar_sobre`](#-armar-sobre) | 905 | 2 | **0** | 0 | **2** |
-| [`build_ai_symbol_context`](#build-ai-symbol-context) | 887 | 2 | **0** | 0 | **2** |
+| [`orderbook_freshness`](#orderbook-freshness) | 672 | 3 | **0** | 0 | **3** |
+| [`_armar_sobre`](#-armar-sobre) | 913 | 2 | **0** | 0 | **2** |
+| [`build_ai_symbol_context`](#build-ai-symbol-context) | 895 | 2 | **0** | 0 | **2** |
 | [`daily_data`](#daily-data) | 306 | 2 | **0** | 0 | **2** |
 | [`daily_history`](#daily-history) | 395 | 2 | **0** | 0 | **2** |
 | [`field_disambiguation`](#field-disambiguation) | 75 | 2 | **0** | 0 | **2** |
-| [`latest_orderbook`](#latest-orderbook) | 676 | 2 | **0** | 0 | **2** |
-| [`liquidation_levels`](#liquidation-levels) | 704 | 2 | **0** | 0 | **2** |
-| [`local_alerts`](#local-alerts) | 793 | 2 | **0** | 0 | **2** |
+| [`latest_orderbook`](#latest-orderbook) | 684 | 2 | **0** | 0 | **2** |
+| [`liquidation_levels`](#liquidation-levels) | 712 | 2 | **0** | 0 | **2** |
+| [`local_alerts`](#local-alerts) | 801 | 2 | **0** | 0 | **2** |
 | [`normalize_profile`](#normalize-profile) | 220 | 2 | **0** | 0 | **2** |
-| [`recent_signals`](#recent-signals) | 688 | 2 | **0** | 0 | **2** |
+| [`recent_signals`](#recent-signals) | 696 | 2 | **0** | 0 | **2** |
 | [`rough_token_estimate`](#rough-token-estimate) | 284 | 2 | **0** | 0 | **2** |
 | [`sin_perder_los_nulos`](#sin-perder-los-nulos) | 265 | 2 | **0** | 0 | **2** |
 | [`verdict_history`](#verdict-history) | 487 | 2 | **0** | 0 | **2** |
-| [`_dura`](#-dura) | 1427 | 1 | **0** | 0 | **1** |
-| [`_hora`](#-hora) | 1423 | 1 | **0** | 0 | **1** |
-| [`_sin_lado`](#-sin-lado) | 1321 | 1 | **0** | 0 | **1** |
-| [`build_ai_context`](#build-ai-context) | 1075 | 1 | **0** | 0 | **1** |
-| [`build_mesa_decide`](#build-mesa-decide) | 1567 | 1 | **0** | 0 | **1** |
-| [`campo_mesa`](#campo-mesa) | 1281 | 1 | **0** | 0 | **1** |
-| [`frase_del_instante`](#frase-del-instante) | 1435 | 1 | **0** | 0 | **1** |
-| [`palabra_de_la_decision`](#palabra-de-la-decision) | 1212 | 1 | **0** | 0 | **1** |
-| [`palabra_registrada`](#palabra-registrada) | 1416 | 1 | **0** | 0 | **1** |
-| [`palabra_sostenida`](#palabra-sostenida) | 1442 | 1 | **0** | 0 | **1** |
+| [`_dura`](#-dura) | 1435 | 1 | **0** | 0 | **1** |
+| [`_hora`](#-hora) | 1431 | 1 | **0** | 0 | **1** |
+| [`_sin_lado`](#-sin-lado) | 1329 | 1 | **0** | 0 | **1** |
+| [`build_ai_context`](#build-ai-context) | 1083 | 1 | **0** | 0 | **1** |
+| [`build_mesa_decide`](#build-mesa-decide) | 1575 | 1 | **0** | 0 | **1** |
+| [`campo_mesa`](#campo-mesa) | 1289 | 1 | **0** | 0 | **1** |
+| [`frase_del_instante`](#frase-del-instante) | 1443 | 1 | **0** | 0 | **1** |
+| [`palabra_de_la_decision`](#palabra-de-la-decision) | 1220 | 1 | **0** | 0 | **1** |
+| [`palabra_registrada`](#palabra-registrada) | 1424 | 1 | **0** | 0 | **1** |
+| [`palabra_sostenida`](#palabra-sostenida) | 1450 | 1 | **0** | 0 | **1** |
 
 ## data_confidence_row
 
 `app/ai_context.py:532` · clave completa `app.ai_context.data_confidence_row`
 
-**Radio exacto: 4 rutas** de 103 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 101 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -69,9 +69,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## quality_score
 
-`app/ai_context.py:615` · clave completa `app.ai_context.quality_score`
+`app/ai_context.py:623` · clave completa `app.ai_context.quality_score`
 
-**Radio exacto: 4 rutas** de 103 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 101 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -95,9 +95,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _corte_unico
 
-`app/ai_context.py:851` · clave completa `app.ai_context._corte_unico`
+`app/ai_context.py:859` · clave completa `app.ai_context._corte_unico`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -122,7 +122,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:227` · clave completa `app.ai_context._round_number`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -145,9 +145,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## build_operator_read
 
-`app/ai_context.py:743` · clave completa `app.ai_context.build_operator_read`
+`app/ai_context.py:751` · clave completa `app.ai_context.build_operator_read`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -172,7 +172,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:254` · clave completa `app.ai_context.compact_dict`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -197,7 +197,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:238` · clave completa `app.ai_context.compact_value`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -222,7 +222,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:299` · clave completa `app.ai_context.latest_snapshot`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -245,9 +245,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## orderbook_freshness
 
-`app/ai_context.py:664` · clave completa `app.ai_context.orderbook_freshness`
+`app/ai_context.py:672` · clave completa `app.ai_context.orderbook_freshness`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -270,9 +270,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _armar_sobre
 
-`app/ai_context.py:905` · clave completa `app.ai_context._armar_sobre`
+`app/ai_context.py:913` · clave completa `app.ai_context._armar_sobre`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -294,9 +294,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## build_ai_symbol_context
 
-`app/ai_context.py:887` · clave completa `app.ai_context.build_ai_symbol_context`
+`app/ai_context.py:895` · clave completa `app.ai_context.build_ai_symbol_context`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -320,7 +320,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:306` · clave completa `app.ai_context.daily_data`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -344,7 +344,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:395` · clave completa `app.ai_context.daily_history`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -368,7 +368,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:75` · clave completa `app.ai_context.field_disambiguation`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -390,9 +390,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## latest_orderbook
 
-`app/ai_context.py:676` · clave completa `app.ai_context.latest_orderbook`
+`app/ai_context.py:684` · clave completa `app.ai_context.latest_orderbook`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -414,9 +414,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## liquidation_levels
 
-`app/ai_context.py:704` · clave completa `app.ai_context.liquidation_levels`
+`app/ai_context.py:712` · clave completa `app.ai_context.liquidation_levels`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -438,9 +438,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## local_alerts
 
-`app/ai_context.py:793` · clave completa `app.ai_context.local_alerts`
+`app/ai_context.py:801` · clave completa `app.ai_context.local_alerts`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -464,7 +464,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:220` · clave completa `app.ai_context.normalize_profile`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -486,9 +486,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## recent_signals
 
-`app/ai_context.py:688` · clave completa `app.ai_context.recent_signals`
+`app/ai_context.py:696` · clave completa `app.ai_context.recent_signals`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -512,7 +512,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:284` · clave completa `app.ai_context.rough_token_estimate`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -536,7 +536,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:265` · clave completa `app.ai_context.sin_perder_los_nulos`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -560,7 +560,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/ai_context.py:487` · clave completa `app.ai_context.verdict_history`
 
-**Radio exacto: 2 rutas** de 103 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 101 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -582,9 +582,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _dura
 
-`app/ai_context.py:1427` · clave completa `app.ai_context._dura`
+`app/ai_context.py:1435` · clave completa `app.ai_context._dura`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -605,9 +605,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _hora
 
-`app/ai_context.py:1423` · clave completa `app.ai_context._hora`
+`app/ai_context.py:1431` · clave completa `app.ai_context._hora`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -628,9 +628,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _sin_lado
 
-`app/ai_context.py:1321` · clave completa `app.ai_context._sin_lado`
+`app/ai_context.py:1329` · clave completa `app.ai_context._sin_lado`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -651,9 +651,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## build_ai_context
 
-`app/ai_context.py:1075` · clave completa `app.ai_context.build_ai_context`
+`app/ai_context.py:1083` · clave completa `app.ai_context.build_ai_context`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -674,9 +674,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## build_mesa_decide
 
-`app/ai_context.py:1567` · clave completa `app.ai_context.build_mesa_decide`
+`app/ai_context.py:1575` · clave completa `app.ai_context.build_mesa_decide`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -697,9 +697,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## campo_mesa
 
-`app/ai_context.py:1281` · clave completa `app.ai_context.campo_mesa`
+`app/ai_context.py:1289` · clave completa `app.ai_context.campo_mesa`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -720,9 +720,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## frase_del_instante
 
-`app/ai_context.py:1435` · clave completa `app.ai_context.frase_del_instante`
+`app/ai_context.py:1443` · clave completa `app.ai_context.frase_del_instante`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -743,9 +743,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## palabra_de_la_decision
 
-`app/ai_context.py:1212` · clave completa `app.ai_context.palabra_de_la_decision`
+`app/ai_context.py:1220` · clave completa `app.ai_context.palabra_de_la_decision`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -766,9 +766,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## palabra_registrada
 
-`app/ai_context.py:1416` · clave completa `app.ai_context.palabra_registrada`
+`app/ai_context.py:1424` · clave completa `app.ai_context.palabra_registrada`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -789,9 +789,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## palabra_sostenida
 
-`app/ai_context.py:1442` · clave completa `app.ai_context.palabra_sostenida`
+`app/ai_context.py:1450` · clave completa `app.ai_context.palabra_sostenida`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

@@ -8,26 +8,26 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`heartbeat_loop`](#heartbeat-loop) | 527 | 0 | **0** | 21 ↑ | **0** |
-| [`_base_contesta`](#-base-contesta) | 289 | 0 | **0** | 19 ↑ | **0** |
-| [`_write_minute`](#-write-minute) | 254 | 0 | **12** | 19 ↑ | **12** |
-| [`drain_closed_minutes`](#drain-closed-minutes) | 322 | 0 | **0** | 19 ↑ | **0** |
-| [`flush_minute`](#flush-minute) | 299 | 0 | **0** | 19 ↑ | **0** |
-| [`_corre`](#-corre) | 605 | 0 | **0** | 13 ↑ | **0** |
-| [`binance_consumer`](#binance-consumer) | 428 | 0 | **0** | 13 ↑ | **0** |
-| [`binance_url`](#binance-url) | 227 | 0 | **0** | 13 ↑ | **0** |
-| [`bybit_consumer`](#bybit-consumer) | 474 | 0 | **0** | 13 ↑ | **0** |
-| [`flush_realtime`](#flush-realtime) | 354 | 0 | **13** | 13 | **13** |
-| [`spot_pairs`](#spot-pairs) | 223 | 0 | **0** | 13 ↑ | **0** |
-| [`valid_trade`](#valid-trade) | 232 | 0 | **0** | 13 ↑ | **0** |
-| [`_cortes`](#-cortes) | 249 | 0 | **0** | 12 ↑ | **0** |
-| [`segundos_cubiertos`](#segundos-cubiertos) | 51 | 0 | **0** | 12 ↑ | **0** |
+| [`heartbeat_loop`](#heartbeat-loop) | 575 | 0 | **0** | 21 ↑ | **0** |
+| [`_base_contesta`](#-base-contesta) | 337 | 0 | **0** | 19 ↑ | **0** |
+| [`_write_minute`](#-write-minute) | 253 | 0 | **12** | 19 ↑ | **12** |
+| [`drain_closed_minutes`](#drain-closed-minutes) | 370 | 0 | **0** | 19 ↑ | **0** |
+| [`flush_minute`](#flush-minute) | 347 | 0 | **0** | 19 ↑ | **0** |
+| [`_corre`](#-corre) | 653 | 0 | **0** | 13 ↑ | **0** |
+| [`binance_consumer`](#binance-consumer) | 476 | 0 | **0** | 13 ↑ | **0** |
+| [`binance_url`](#binance-url) | 226 | 0 | **0** | 13 ↑ | **0** |
+| [`bybit_consumer`](#bybit-consumer) | 522 | 0 | **0** | 13 ↑ | **0** |
+| [`flush_realtime`](#flush-realtime) | 402 | 0 | **13** | 13 | **13** |
+| [`spot_pairs`](#spot-pairs) | 222 | 0 | **0** | 13 ↑ | **0** |
+| [`valid_trade`](#valid-trade) | 231 | 0 | **0** | 13 ↑ | **0** |
+| [`_cortes`](#-cortes) | 248 | 0 | **0** | 12 ↑ | **0** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 50 | 0 | **0** | 12 ↑ | **0** |
 
 ## heartbeat_loop
 
-`app/ws_collector.py:527` · clave completa `app.ws_collector.heartbeat_loop`
+`app/ws_collector.py:575` · clave completa `app.ws_collector.heartbeat_loop`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -105,9 +105,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _base_contesta
 
-`app/ws_collector.py:289` · clave completa `app.ws_collector._base_contesta`
+`app/ws_collector.py:337` · clave completa `app.ws_collector._base_contesta`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -181,9 +181,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _write_minute
 
-`app/ws_collector.py:254` · clave completa `app.ws_collector._write_minute`
+`app/ws_collector.py:253` · clave completa `app.ws_collector._write_minute`
 
-**Radio exacto: 12 rutas** de 103 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 101 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -219,7 +219,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 Ella o alguien que la llama hasta k=2 escribe:
 
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
+- `spot_trades_agg` — la escribe `app.ws_collector._write_minute`
 - `spot_trades_realtime` — la escribe `app.ws_collector.flush_realtime`
 
 Y esas tablas las leen:
@@ -271,9 +271,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## drain_closed_minutes
 
-`app/ws_collector.py:322` · clave completa `app.ws_collector.drain_closed_minutes`
+`app/ws_collector.py:370` · clave completa `app.ws_collector.drain_closed_minutes`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -347,9 +347,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## flush_minute
 
-`app/ws_collector.py:299` · clave completa `app.ws_collector.flush_minute`
+`app/ws_collector.py:347` · clave completa `app.ws_collector.flush_minute`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -423,9 +423,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _corre
 
-`app/ws_collector.py:605` · clave completa `app.ws_collector._corre`
+`app/ws_collector.py:653` · clave completa `app.ws_collector._corre`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -486,9 +486,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## binance_consumer
 
-`app/ws_collector.py:428` · clave completa `app.ws_collector.binance_consumer`
+`app/ws_collector.py:476` · clave completa `app.ws_collector.binance_consumer`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -549,9 +549,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## binance_url
 
-`app/ws_collector.py:227` · clave completa `app.ws_collector.binance_url`
+`app/ws_collector.py:226` · clave completa `app.ws_collector.binance_url`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -612,9 +612,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## bybit_consumer
 
-`app/ws_collector.py:474` · clave completa `app.ws_collector.bybit_consumer`
+`app/ws_collector.py:522` · clave completa `app.ws_collector.bybit_consumer`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -675,9 +675,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## flush_realtime
 
-`app/ws_collector.py:354` · clave completa `app.ws_collector.flush_realtime`
+`app/ws_collector.py:402` · clave completa `app.ws_collector.flush_realtime`
 
-**Radio exacto: 13 rutas** de 103 · **cota superior: 13** (igual al exacto)
+**Radio exacto: 13 rutas** de 101 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -749,9 +749,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## spot_pairs
 
-`app/ws_collector.py:223` · clave completa `app.ws_collector.spot_pairs`
+`app/ws_collector.py:222` · clave completa `app.ws_collector.spot_pairs`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -812,9 +812,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## valid_trade
 
-`app/ws_collector.py:232` · clave completa `app.ws_collector.valid_trade`
+`app/ws_collector.py:231` · clave completa `app.ws_collector.valid_trade`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 13** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 13** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -875,9 +875,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _cortes
 
-`app/ws_collector.py:249` · clave completa `app.ws_collector._cortes`
+`app/ws_collector.py:248` · clave completa `app.ws_collector._cortes`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -898,7 +898,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
+- `spot_trades_agg` — la escribe `app.ws_collector._write_minute`
 
 Y esas tablas las leen:
 
@@ -935,9 +935,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## segundos_cubiertos
 
-`app/ws_collector.py:51` · clave completa `app.ws_collector.segundos_cubiertos`
+`app/ws_collector.py:50` · clave completa `app.ws_collector.segundos_cubiertos`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -958,7 +958,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
+- `spot_trades_agg` — la escribe `app.ws_collector._write_minute`
 
 Y esas tablas las leen:
 

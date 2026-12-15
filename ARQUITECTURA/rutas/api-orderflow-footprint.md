@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `orderflow_footprint` · `app/api.py:3929` (cuerpo hasta la 3947) · decorador en la linea 3928.
+Handler `orderflow_footprint` · `app/api.py:3928` (cuerpo hasta la 3946) · decorador en la linea 3927.
 
 ## Parametros de entrada
 
@@ -25,7 +25,7 @@ Handler `orderflow_footprint` · `app/api.py:3929` (cuerpo hasta la 3947) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3917 |
+| `as_of` | literal en app/api.py:3916 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -46,12 +46,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._orderflow` — `app/api.py:3908`
+- `app.api._orderflow` — `app/api.py:3907`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
+- `app.api._utc_iso` — `app/api.py:2650`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
 
 </details>
 
@@ -67,9 +67,9 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | — | `app/api.py:3916` | una funcion de su cierre |
-| 503 | — | `app/api.py:3947` | el propio handler |
+| 422 | — | `app/api.py:2779` | una funcion de su cierre |
+| 422 | — | `app/api.py:3915` | una funcion de su cierre |
+| 503 | — | `app/api.py:3946` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -79,7 +79,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:886`, `harness/checks/K108-orderflow.py:888`, `harness/checks/K108-orderflow.py:924`, `harness/checks/K108-orderflow.py:926` _(+6)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
+| **checks** | `harness/checks/K108-orderflow.py:881`, `harness/checks/K108-orderflow.py:883`, `harness/checks/K108-orderflow.py:919`, `harness/checks/K108-orderflow.py:921` _(+6)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
 | **tests** | `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_espacio_cabeceras.py:62` | — |
 
 **No la llama el panel**, pero si 12 linea(s) de codigo fuera de el.
@@ -118,9 +118,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
+| `app.api._orderflow` | 21 | **0** | 0 | **21** | [impacto](../impacto/app-api.md) |
 | `app.api.orderflow_footprint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

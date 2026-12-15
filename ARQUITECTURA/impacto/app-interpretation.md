@@ -25,7 +25,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/interpretation.py:139` · clave completa `app.interpretation.evaluate_setups`
 
-**Radio exacto: 4 rutas** de 103 · **cota superior: 50** (mas ancha)
+**Radio exacto: 4 rutas** de 101 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 4 rutas
 
@@ -70,6 +70,7 @@ Y esas tablas las leen:
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -85,7 +86,6 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
@@ -120,6 +120,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -135,7 +136,6 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
@@ -164,7 +164,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/interpretation.py:10` · clave completa `app.interpretation.number`
 
-**Radio exacto: 14 rutas** de 103 · **cota superior: 15** (mas ancha)
+**Radio exacto: 14 rutas** de 101 · **cota superior: 15** (mas ancha)
 
 ### Por llamada — 14 rutas
 
@@ -218,7 +218,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/interpretation.py:684` · clave completa `app.interpretation._barrier_candidates`
 
-**Radio exacto: 7 rutas** de 103 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 101 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -247,7 +247,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:779` · clave completa `app.interpretation._barrier_zones`
 
-**Radio exacto: 7 rutas** de 103 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 101 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -276,7 +276,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:877` · clave completa `app.interpretation.price_barrier_read`
 
-**Radio exacto: 7 rutas** de 103 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 101 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -305,7 +305,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:372` · clave completa `app.interpretation._memory_features`
 
-**Radio exacto: 4 rutas** de 103 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 101 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -331,7 +331,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:400` · clave completa `app.interpretation.market_memory_read`
 
-**Radio exacto: 4 rutas** de 103 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 101 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -357,7 +357,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:521` · clave completa `app.interpretation._cvd_observation`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -382,7 +382,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:570` · clave completa `app.interpretation._cvd_side`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -407,7 +407,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:368` · clave completa `app.interpretation._percentile`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -432,7 +432,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:578` · clave completa `app.interpretation.cvd_swing_read`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -457,7 +457,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/interpretation.py:208` · clave completa `app.interpretation.daily_flow_read`
 
-**Radio exacto: 3 rutas** de 103 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
