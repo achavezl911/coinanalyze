@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_ledger` · `app/api.py:2787` (cuerpo hasta la 2894) · decorador en la linea 2786.
+Handler `signals_ledger` · `app/api.py:2794` (cuerpo hasta la 2901) · decorador en la linea 2793.
 
 ## Parametros de entrada
 
@@ -22,17 +22,17 @@ Handler `signals_ledger` · `app/api.py:2787` (cuerpo hasta la 2894) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:2885 |
-| `count` | literal en app/api.py:2891 |
-| `limit` | literal en app/api.py:2886 |
-| `observations` | literal en app/api.py:2893 |
-| `since` | literal en app/api.py:2882 |
-| `symbol` | literal en app/api.py:2881 |
-| `transition_types` | literal en app/api.py:2889 |
-| `transition_types_nota` | literal en app/api.py:2890 |
-| `truncated` | literal en app/api.py:2892 |
-| `until` | literal en app/api.py:2883 |
-| `ventana_maxima_h` | literal en app/api.py:2884 |
+| `as_of` | literal en app/api.py:2892 |
+| `count` | literal en app/api.py:2898 |
+| `limit` | literal en app/api.py:2893 |
+| `observations` | literal en app/api.py:2900 |
+| `since` | literal en app/api.py:2889 |
+| `symbol` | literal en app/api.py:2888 |
+| `transition_types` | literal en app/api.py:2896 |
+| `transition_types_nota` | literal en app/api.py:2897 |
+| `truncated` | literal en app/api.py:2899 |
+| `until` | literal en app/api.py:2890 |
+| `ventana_maxima_h` | literal en app/api.py:2891 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -52,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._utc_iso` — `app/api.py:2658`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
+- `app.api.records` — `app/api.py:281`
+- `app.api.validate_symbol` — `app/api.py:268`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (10)</summary>
 
@@ -78,12 +78,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | — | `app/api.py:2808` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:2810` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:2812` | el propio handler |
-| 422 | — | `app/api.py:2814` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | — | `app/api.py:2787` | una funcion de su cierre |
+| 422 | — | `app/api.py:2815` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/api.py:2817` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/api.py:2819` | el propio handler |
+| 422 | — | `app/api.py:2821` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -131,8 +131,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
 | `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.signals_ledger` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

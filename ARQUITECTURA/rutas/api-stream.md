@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/api.py:4408` (cuerpo hasta la 4413) · decorador en la linea 4407.
+Handler `stream` · `app/api.py:4415` (cuerpo hasta la 4420) · decorador en la linea 4414.
 
 ## Parametros de entrada
 
@@ -28,13 +28,13 @@ Tipo declarado en la firma: `StreamingResponse`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:912`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1040`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:984`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
 
 ## Funciones que la componen
 
@@ -43,11 +43,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.stream_generator` — `app/api.py:4360`
+- `app.api.stream_generator` — `app/api.py:4367`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.api.records` — `app/api.py:274`
+- `app.api.records` — `app/api.py:281`
 
 </details>
 

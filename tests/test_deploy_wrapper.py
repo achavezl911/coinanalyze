@@ -134,6 +134,11 @@ def _release(d: Path) -> None:
     shutil.copy(ROOT / "scripts" / "smoke_test.sh", d / "scripts" / "smoke_test.sh")
 
 
+# El plazo de humo de las pruebas que tienen que acabar en «ok» tras reintentar: una red, no un margen. Con la CPU llena
+# el primer intento ya pasaba de 3 s y el reintento que daba «ok» no llegaba a correr (CI del PR #349, 12-14).
+HUMO_RED = 60
+
+
 def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dict:
     sb = tmp_path
     bin_ = sb / "bin"
@@ -225,7 +230,7 @@ def _log(b: dict, nombre: str) -> str:
 
 
 def test_un_degraded_de_arranque_que_pasa_a_ok_no_revierte(tmp_path):
-    b = _banco(tmp_path, smoke_max=30)
+    b = _banco(tmp_path, smoke_max=HUMO_RED)
     r = _despliega(b, ESCENA="arranca:2")
     assert r.returncode == 0, r.stderr[-2000:]
     assert f"DEPLOY_OK {NUEVO}" in r.stdout
@@ -246,7 +251,7 @@ def test_un_colector_que_no_vuelve_da_degraded_y_revierte(tmp_path):
 
 def test_un_arranque_de_colector_tras_el_reinicio_que_pasa_a_ok_no_revierte(tmp_path):
     # Despliegue R1: el latido de ingest ya es POSTERIOR al reinicio y dice solo que el colector arranca.
-    b = _banco(tmp_path, smoke_max=30)
+    b = _banco(tmp_path, smoke_max=HUMO_RED)
     r = _despliega(b, ESCENA="marca:2")
     assert r.returncode == 0, r.stderr[-2000:]
     assert f"DEPLOY_OK {NUEVO}" in r.stdout and "definitive" not in r.stderr
@@ -263,23 +268,29 @@ def test_un_arranque_de_colector_que_no_pasa_a_ok_en_el_plazo_revierte(tmp_path)
     assert _current(b) == VIEJO
 
 
+def _un_intento_por_humo(b: dict) -> None:
+    """«Sin esperar», por el hecho y no por el reloj: el humo del candidato y el de la recuperacion fallan como
+    definitivos al primer intento, y ninguno agota su plazo."""
+    log = _log(b, "log/deploy.log")
+    assert log.count("smoke FAILED (definitive, rc=86)") == 2 and "smoke FAILED after" not in log, log[-1500:]
+
+
 def test_un_latido_en_error_tras_el_reinicio_revierte_sin_esperar(tmp_path):
-    b = _banco(tmp_path, smoke_max=60)
-    t0 = time.monotonic()
+    b = _banco(tmp_path, smoke_max=10)  # el plazo no decide: con el bug se agota y _un_intento_por_humo lo dice
     r = _despliega(b, ESCENA="error")
     assert r.returncode == 10, r.stderr[-2000:]
     assert "definitive" in r.stderr and "ingest reported 'error' after the restart" in r.stderr
-    assert time.monotonic() - t0 < 30  # no se agota la espera de 60 s
+    _un_intento_por_humo(b)  # no se agota la espera
+    assert int(_log(b, "healthz.n")) == 2  # el humo del candidato y el de la recuperacion, una vez cada uno
     assert _current(b) == VIEJO
 
 
 def test_una_unidad_failed_revierte_sin_esperar(tmp_path):
-    b = _banco(tmp_path, smoke_max=60)
-    t0 = time.monotonic()
+    b = _banco(tmp_path, smoke_max=10)
     r = _despliega(b, FAILED_UNIT="coinalyze-ingest")
     assert r.returncode == 10, r.stderr[-2000:]
     assert "coinalyze-ingest (failed)" in r.stderr
-    assert time.monotonic() - t0 < 30
+    _un_intento_por_humo(b)
     assert _current(b) == VIEJO
 
 
@@ -607,7 +618,7 @@ def test_captura_con_tiempo_agotado_sigue_sin_base(tmp_path):
 
 def test_un_smoke_sin_la_marca_de_captura_no_recibe_el_argumento(tmp_path):
     # Envoltorio nuevo con un humo de contrato 2 que no sabe capturar: ni --captura ni base; hoy, tal cual.
-    b = _banco(tmp_path)
+    b = _banco(tmp_path, smoke_max=HUMO_RED)
     smoke = b["sb"] / "fuente" / "scripts" / "smoke_test.sh"
     smoke.write_text(re.sub(r"^# smoke-captura: 1.*\n", "", smoke.read_text(encoding="utf-8"), flags=re.M),
                      encoding="utf-8")

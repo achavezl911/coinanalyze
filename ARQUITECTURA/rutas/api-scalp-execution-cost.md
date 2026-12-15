@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_execution_cost` · `app/api.py:1831` (cuerpo hasta la 1884) · decorador en la linea 1830.
+Handler `scalp_execution_cost` · `app/api.py:1838` (cuerpo hasta la 1891) · decorador en la linea 1837.
 
 ## Parametros de entrada
 
@@ -29,9 +29,9 @@ Handler `scalp_execution_cost` · `app/api.py:1831` (cuerpo hasta la 1884) · de
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/scalp_logic.py:5627 |
-| `assessment` | asignado en app/api.py:1870 |
+| `assessment` | asignado en app/api.py:1877 |
 | `note` | literal en app/scalp_logic.py:5629 |
-| `profiles` | asignado en app/api.py:1883 |
+| `profiles` | asignado en app/api.py:1890 |
 | `sizes_usd` | literal en app/scalp_logic.py:5626 |
 | `stale_after_seconds` | literal en app/scalp_logic.py:5628 |
 | `status` | literal en app/scalp_logic.py:5631 |
@@ -48,31 +48,32 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:912`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
+  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:77`
+- `market_feed_health` — `sql/schema.sql:1516`, 7 columnas
   - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
   - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
   - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
-  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
-- `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
+  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:725`
+- `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:894`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
+  - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_depth` — `sql/schema.sql:430`, 6 columnas
-  - la llena `app.scalp_collector._write_ladders` (INSERT) — `app/scalp_collector.py:1018`
+  - la llena `app.scalp_collector._write_ladders` (INSERT) — `app/scalp_collector.py:1016`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1040`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:984`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -86,8 +87,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._slippage_para` — `app/api.py:1887`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._slippage_para` — `app/api.py:1894`
+- `app.api.validate_symbol` — `app/api.py:268`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5430`
@@ -96,7 +97,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (24)</summary>
 
-- `app.metrics.current_nyse_start` — `app/metrics.py:52`
+- `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5421`
 - `app.scalp_logic._bps` — `app/scalp_logic.py:5347`
@@ -143,10 +144,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:1852` | el propio handler |
-| 422 | sizes debe ser una lista de numeros | `app/api.py:1858` | el propio handler |
-| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/api.py:1860` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | — | `app/api.py:1859` | el propio handler |
+| 422 | sizes debe ser una lista de numeros | `app/api.py:1865` | el propio handler |
+| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/api.py:1867` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -192,11 +193,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.resolve_matrix_as_of` | 24 | **0** | 12 ↑ | **24** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 16 | **0** | 15 ↑ | **16** | [impacto](../impacto/app-metrics.md) |
-| `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |

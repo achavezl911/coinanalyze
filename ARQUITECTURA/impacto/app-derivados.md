@@ -8,24 +8,24 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_corre`](#-corre) | 470 | 0 | **0** | 22 ↑ | **0** |
-| [`_hasta`](#-hasta) | 366 | 0 | **0** | 22 ↑ | **0** |
-| [`_ts`](#-ts) | 328 | 0 | **0** | 22 ↑ | **0** |
-| [`cortador`](#cortador) | 379 | 0 | **0** | 22 ↑ | **0** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 349 | 0 | **21** | 22 ↑ | **21** |
-| [`escribe`](#escribe) | 332 | 0 | **22** | 22 | **22** |
-| [`escritor`](#escritor) | 384 | 0 | **0** | 22 ↑ | **0** |
-| [`estado`](#estado) | 415 | 0 | **0** | 22 ↑ | **0** |
-| [`latido`](#latido) | 426 | 0 | **0** | 22 ↑ | **0** |
-| [`poda`](#poda) | 439 | 0 | **0** | 22 ↑ | **0** |
-| [`relevo`](#relevo) | 400 | 0 | **0** | 22 ↑ | **0** |
-| [`sondeo`](#sondeo) | 373 | 0 | **0** | 22 ↑ | **0** |
+| [`_corre`](#-corre) | 455 | 0 | **0** | 22 ↑ | **0** |
+| [`_hasta`](#-hasta) | 351 | 0 | **0** | 22 ↑ | **0** |
+| [`_ts`](#-ts) | 313 | 0 | **0** | 22 ↑ | **0** |
+| [`cortador`](#cortador) | 364 | 0 | **0** | 22 ↑ | **0** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 334 | 0 | **21** | 22 ↑ | **21** |
+| [`escribe`](#escribe) | 317 | 0 | **22** | 22 | **22** |
+| [`escritor`](#escritor) | 369 | 0 | **0** | 22 ↑ | **0** |
+| [`estado`](#estado) | 400 | 0 | **0** | 22 ↑ | **0** |
+| [`latido`](#latido) | 411 | 0 | **0** | 22 ↑ | **0** |
+| [`poda`](#poda) | 424 | 0 | **0** | 22 ↑ | **0** |
+| [`relevo`](#relevo) | 385 | 0 | **0** | 22 ↑ | **0** |
+| [`sondeo`](#sondeo) | 358 | 0 | **0** | 22 ↑ | **0** |
 
 ## _corre
 
-`app/derivados.py:470` · clave completa `app.derivados._corre`
+`app/derivados.py:455` · clave completa `app.derivados._corre`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -105,9 +105,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _hasta
 
-`app/derivados.py:366` · clave completa `app.derivados._hasta`
+`app/derivados.py:351` · clave completa `app.derivados._hasta`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -187,9 +187,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/derivados.py:328` · clave completa `app.derivados._ts`
+`app/derivados.py:313` · clave completa `app.derivados._ts`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -210,7 +210,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
@@ -269,9 +269,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cortador
 
-`app/derivados.py:379` · clave completa `app.derivados.cortador`
+`app/derivados.py:364` · clave completa `app.derivados.cortador`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -351,9 +351,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/derivados.py:349` · clave completa `app.derivados.declara_parada_anterior`
+`app/derivados.py:334` · clave completa `app.derivados.declara_parada_anterior`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 21 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -397,7 +397,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
@@ -456,9 +456,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe
 
-`app/derivados.py:332` · clave completa `app.derivados.escribe`
+`app/derivados.py:317` · clave completa `app.derivados.escribe`
 
-**Radio exacto: 22 rutas** de 103 · **cota superior: 22** (igual al exacto)
+**Radio exacto: 22 rutas** de 104 · **cota superior: 22** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -499,7 +499,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
@@ -558,9 +558,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escritor
 
-`app/derivados.py:384` · clave completa `app.derivados.escritor`
+`app/derivados.py:369` · clave completa `app.derivados.escritor`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -640,9 +640,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## estado
 
-`app/derivados.py:415` · clave completa `app.derivados.estado`
+`app/derivados.py:400` · clave completa `app.derivados.estado`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -722,9 +722,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## latido
 
-`app/derivados.py:426` · clave completa `app.derivados.latido`
+`app/derivados.py:411` · clave completa `app.derivados.latido`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -804,9 +804,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## poda
 
-`app/derivados.py:439` · clave completa `app.derivados.poda`
+`app/derivados.py:424` · clave completa `app.derivados.poda`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -886,9 +886,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## relevo
 
-`app/derivados.py:400` · clave completa `app.derivados.relevo`
+`app/derivados.py:385` · clave completa `app.derivados.relevo`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -968,9 +968,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sondeo
 
-`app/derivados.py:373` · clave completa `app.derivados.sondeo`
+`app/derivados.py:358` · clave completa `app.derivados.sondeo`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 

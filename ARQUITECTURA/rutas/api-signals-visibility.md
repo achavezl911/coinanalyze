@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_visibility` · `app/api.py:3176` (cuerpo hasta la 3255) · decorador en la linea 3175.
+Handler `signals_visibility` · `app/api.py:3183` (cuerpo hasta la 3262) · decorador en la linea 3182.
 
 ## Parametros de entrada
 
@@ -23,16 +23,16 @@ Handler `signals_visibility` · `app/api.py:3176` (cuerpo hasta la 3255) · deco
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3249 |
-| `certificates` | literal en app/api.py:3254 |
-| `count` | literal en app/api.py:3252 |
-| `limit` | literal en app/api.py:3251 |
-| `since` | literal en app/api.py:3246 |
-| `status` | literal en app/api.py:3250 |
-| `symbol` | literal en app/api.py:3245 |
-| `truncated` | literal en app/api.py:3253 |
-| `until` | literal en app/api.py:3247 |
-| `ventana_maxima_h` | literal en app/api.py:3248 |
+| `as_of` | literal en app/api.py:3256 |
+| `certificates` | literal en app/api.py:3261 |
+| `count` | literal en app/api.py:3259 |
+| `limit` | literal en app/api.py:3258 |
+| `since` | literal en app/api.py:3253 |
+| `status` | literal en app/api.py:3257 |
+| `symbol` | literal en app/api.py:3252 |
+| `truncated` | literal en app/api.py:3260 |
+| `until` | literal en app/api.py:3254 |
+| `ventana_maxima_h` | literal en app/api.py:3255 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -44,12 +44,12 @@ LEE:
 
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
-- `signal_outcome` — `sql/schema.sql:668`, 27 columnas
+- `signal_outcome` — `sql/schema.sql:750`, 27 columnas
   - la llena `app.signal_outcomes.schedule_signal_outcomes` (INSERT) — `app/signal_outcomes.py:169`
   - la llena `app.signal_outcomes._finalize_not_evaluable` (UPDATE) — `app/signal_outcomes.py:199`
   - la llena `app.signal_outcomes._defer_missing_path` (UPDATE) — `app/signal_outcomes.py:226`
   - la llena `app.signal_outcomes._finalize_evaluated` (UPDATE) — `app/signal_outcomes.py:252`
-- `signal_outcome_final_visibility` — `sql/schema.sql:2568`, 8 columnas
+- `signal_outcome_final_visibility` — `sql/schema.sql:2684`, 8 columnas
   - la llena `app.signal_visibility._certify_final_outcomes_once` (INSERT) — `app/signal_visibility.py:318`
 
 ## Funciones que la componen
@@ -59,10 +59,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._utc_iso` — `app/api.py:2658`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
+- `app.api.records` — `app/api.py:281`
+- `app.api.validate_symbol` — `app/api.py:268`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (10)</summary>
 
@@ -85,13 +85,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | status tiene que ser evaluated o not_evaluable | `app/api.py:3201` | el propio handler |
-| 422 | — | `app/api.py:3209` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:3211` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:3213` | el propio handler |
-| 422 | — | `app/api.py:3215` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | — | `app/api.py:2787` | una funcion de su cierre |
+| 422 | status tiene que ser evaluated o not_evaluable | `app/api.py:3208` | el propio handler |
+| 422 | — | `app/api.py:3216` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/api.py:3218` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/api.py:3220` | el propio handler |
+| 422 | — | `app/api.py:3222` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -139,8 +139,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
 | `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.signals_visibility` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

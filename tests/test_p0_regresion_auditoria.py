@@ -162,7 +162,7 @@ def test_execution_cost_unknown_age_is_not_valid() -> None:
 def test_rollup_requires_all_constituent_minutes() -> None:
     from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[1] / "app" / "ingest.py").read_text(
+    source = (Path(__file__).resolve().parents[1] / "app/datos/ohlcv.py").read_text(
         encoding="utf-8"
     )
     assert "HAVING COUNT(*) = 5" in source

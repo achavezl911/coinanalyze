@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_outcomes` · `app/api.py:2918` (cuerpo hasta la 2990) · decorador en la linea 2917.
+Handler `signals_outcomes` · `app/api.py:2925` (cuerpo hasta la 2997) · decorador en la linea 2924.
 
 ## Parametros de entrada
 
@@ -23,14 +23,14 @@ Handler `signals_outcomes` · `app/api.py:2918` (cuerpo hasta la 2990) · decora
 
 | campo | de donde sale |
 |---|---|
-| `count` | literal en app/api.py:2987 |
-| `horizon` | literal en app/api.py:2985 |
-| `limit` | literal en app/api.py:2986 |
-| `outcomes` | literal en app/api.py:2989 |
-| `since` | literal en app/api.py:2983 |
-| `symbol` | literal en app/api.py:2982 |
-| `truncated` | literal en app/api.py:2988 |
-| `until` | literal en app/api.py:2984 |
+| `count` | literal en app/api.py:2994 |
+| `horizon` | literal en app/api.py:2992 |
+| `limit` | literal en app/api.py:2993 |
+| `outcomes` | literal en app/api.py:2996 |
+| `since` | literal en app/api.py:2990 |
+| `symbol` | literal en app/api.py:2989 |
+| `truncated` | literal en app/api.py:2995 |
+| `until` | literal en app/api.py:2991 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -42,7 +42,7 @@ LEE:
 
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
-- `signal_outcome` — `sql/schema.sql:668`, 27 columnas
+- `signal_outcome` — `sql/schema.sql:750`, 27 columnas
   - la llena `app.signal_outcomes.schedule_signal_outcomes` (INSERT) — `app/signal_outcomes.py:169`
   - la llena `app.signal_outcomes._finalize_not_evaluable` (UPDATE) — `app/signal_outcomes.py:199`
   - la llena `app.signal_outcomes._defer_missing_path` (UPDATE) — `app/signal_outcomes.py:226`
@@ -55,10 +55,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._utc_iso` — `app/api.py:2658`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
+- `app.api.records` — `app/api.py:281`
+- `app.api.validate_symbol` — `app/api.py:268`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (11)</summary>
 
@@ -82,13 +82,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | — | `app/api.py:2939` | el propio handler |
-| 422 | — | `app/api.py:2947` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:2949` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:2951` | el propio handler |
-| 422 | — | `app/api.py:2953` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | — | `app/api.py:2787` | una funcion de su cierre |
+| 422 | — | `app/api.py:2946` | el propio handler |
+| 422 | — | `app/api.py:2954` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/api.py:2956` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/api.py:2958` | el propio handler |
+| 422 | — | `app/api.py:2960` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -135,8 +135,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
 | `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.signals_outcomes` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

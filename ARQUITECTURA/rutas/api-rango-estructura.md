@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `rango_estructura` · `app/api.py:2291` (cuerpo hasta la 2314) · decorador en la linea 2290.
+Handler `rango_estructura` · `app/api.py:2298` (cuerpo hasta la 2321) · decorador en la linea 2297.
 
 ## Parametros de entrada
 
@@ -82,21 +82,23 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
+  - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
+  - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:677`
-  - la llena `app.ingest.upsert_liquidations` (INSERT) — `app/ingest.py:320`
+  - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
+  - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
+  - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
 
 ## Funciones que la componen
 
@@ -105,9 +107,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
-- `app.api.validate_symbol` — `app/api.py:261`
-- `app.api.ventana_pedida` — `app/api.py:1905`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
+- `app.api.validate_symbol` — `app/api.py:268`
+- `app.api.ventana_pedida` — `app/api.py:1912`
 - `app.rango.estructura_de_rango` — `app/rango.py:268`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
@@ -134,13 +136,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1922` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1925` | una funcion de su cierre |
-| 422 | — | `app/api.py:1930` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1932` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1934` | una funcion de su cierre |
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/api.py:1929` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1932` | una funcion de su cierre |
+| 422 | — | `app/api.py:1937` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1939` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/api.py:1941` | una funcion de su cierre |
+| 422 | — | `app/api.py:2787` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -189,8 +191,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
 | `app.api.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-api.md) |
 | `app.api.rango_estructura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.rango._hechos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |

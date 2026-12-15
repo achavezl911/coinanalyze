@@ -1,0 +1,5 @@
+`sql/schema.sql:663` borra de hijas a padres por mes UTC de observación (manifiestos por creación). `app/daily_agg.py:677,1036` a las 02 UTC, 5000 filas/lote y 300 s. `app/config.py:204` fija 365 días (180–3650).
+Nodo, cada mes cerrado antes de purgarlo, ejecutar `tools/archivo/archiva.sh senales AAAA-MM` (línea 58). Ensayo local de dos pasadas, 7 ficheros en senales y 7 entradas únicas. Sin intervención en 140 ni 143.
+Puerta 1, el operador pedirá al dueño los CREATE OR REPLACE FUNCTION de 2 funciones nuevas, 6 reject_signal_*_mutation y guard_signal_outcome_mutation con `sed -n '650,714p;717,733p;859,896p;952,968p;1054,1070p;1110,1126p;2638,2655p;2704,2721p' sql/schema.sql | psql -X -1 -v ON_ERROR_STOP=1 -U coinalyze -d coinalyze`.
+(a) 7 filas de 400 días borradas, 7 de 100 intactas, 0 fallos FK. (b) 42 rechazos, incluso con marca manual sin la función en la pila. (c) Con 6/7 entradas, 0 borradas y 2025-11 en el journal.
+(d) 4 llamadas de 2+2+2+1 filas, 0 al agotar el plazo. (e) P16 4 fallos en ced235d → 4 aciertos, 65 regresiones verdes incluidas 4 de esquema con b460c4c presente. Ruff, regeneración de ARQUITECTURA y --comprueba rc 0.

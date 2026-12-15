@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/api.py:2200` (cuerpo hasta la 2222) · decorador en la linea 2199.
+Handler `zone_analysis_endpoint` · `app/api.py:2207` (cuerpo hasta la 2229) · decorador en la linea 2206.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `zone_analysis_endpoint` · `app/api.py:2200` (cuerpo hasta la 2222) · 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:2195 |
+| `as_of` | asignado en app/api.py:2202 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -35,14 +35,14 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
+- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 
 ## Funciones que la componen
 
@@ -51,15 +51,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declara_ventana` — `app/api.py:1938`
-- `app.api.sella_respuesta` — `app/api.py:2183`
-- `app.api.validate_symbol` — `app/api.py:261`
-- `app.api.ventana_pedida` — `app/api.py:1905`
+- `app.api.declara_ventana` — `app/api.py:1945`
+- `app.api.sella_respuesta` — `app/api.py:2190`
+- `app.api.validate_symbol` — `app/api.py:268`
+- `app.api.ventana_pedida` — `app/api.py:1912`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1438`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2651`
+- `app.api._utc_iso` — `app/api.py:2658`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.zones._atr_pct` — `app/zones.py:104`
@@ -87,14 +87,14 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1922` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1925` | una funcion de su cierre |
-| 422 | — | `app/api.py:1930` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1932` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1934` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:2215` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/api.py:2217` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/api.py:1929` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1932` | una funcion de su cierre |
+| 422 | — | `app/api.py:1937` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1939` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/api.py:1941` | una funcion de su cierre |
+| 422 | low must be below high | `app/api.py:2222` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/api.py:2224` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -140,7 +140,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |

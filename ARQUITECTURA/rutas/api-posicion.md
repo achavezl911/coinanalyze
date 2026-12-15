@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/api.py:4105` (cuerpo hasta la 4108) · decorador en la linea 4104.
+Handler `posicion_abierta` · `app/api.py:4112` (cuerpo hasta la 4115) · decorador en la linea 4111.
 
 ## Parametros de entrada
 
@@ -36,16 +36,17 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3706`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3829`, 3 columnas
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
+  - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
+  - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 
 ## Funciones que la componen
 
@@ -54,7 +55,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
 - `app.posicion.posicion` — `app/posicion.py:121`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
@@ -81,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
+| 422 | — | `app/api.py:2787` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -129,7 +130,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
 | `app.api.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.posicion._fecha` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |

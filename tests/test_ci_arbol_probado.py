@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import http.server
 import importlib.util
+import json
 import re
 import threading
 import time
@@ -121,28 +122,57 @@ def test_decidir(arbol, pedir, omite):
     assert (rid == RID) if omite else (rid is None)
 
 
-def test_la_api_que_tarda_de_verdad(monkeypatch):
-    """Sin doble: un servidor local que no contesta a tiempo. El guion corta y corre todo."""
+@pytest.mark.parametrize("cuelga", [1, 2])
+def test_la_api_que_tarda_de_verdad(monkeypatch, cuelga):
+    """Sin doble: un servidor local que no contesta a tiempo. El guion corta y corre todo. El servidor no contesta
+    hasta que el guion ha decidido (o la red de 30 s): si el guion esperara la respuesta, decidiria despues de ella.
+    Una peticion por llamada a pedir, con una llamada a urlopen cada una: un reintento o un segundo camino de red
+    caen. Con cuelga=2 la lista de artefactos contesta y la que no contesta es la segunda (la de la corrida).
+    Cuenta y cuelga CONEXIONES, antes de leer la linea: tras el corte, un HEAD, un POST o una linea rota esperan
+    igual que un GET y suman al recuento."""
+    suelta, contesto, llega, peticiones = threading.Event(), threading.Event(), threading.Event(), []
 
     class Lento(http.server.BaseHTTPRequestHandler):
+        def handle(self):
+            peticiones.append(self.client_address)
+            self.cuelga = len(peticiones) >= cuelga
+            if self.cuelga:
+                llega.set()
+                suelta.wait(30)
+                contesto.set()
+            super().handle()
+
         def do_GET(self):  # noqa: N802
-            time.sleep(1.5)
             self.send_response(200)
             self.end_headers()
+            if not self.cuelga:
+                cuerpo = json.dumps({"artifacts": [{"name": f"arbol-{ARBOL}", "workflow_run": {"id": RID}}]})
+                self.wfile.write(cuerpo.encode())
 
         def log_message(self, *a):
             pass
 
-    srv = http.server.HTTPServer(("127.0.0.1", 0), Lento)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lento)  # un hilo por conexion: se cuentan todas
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         monkeypatch.setattr(cap, "TIEMPO", 0.3)
+        urlopen, plazos = cap.urllib.request.urlopen, []
+
+        def espia(req, timeout):  # el plazo que urlopen recibe de verdad
+            plazos.append(timeout)
+            return urlopen(req, timeout=timeout)
+
+        monkeypatch.setattr(cap.urllib.request, "urlopen", espia)
         pedir = cap.pedir_github(f"http://127.0.0.1:{srv.server_address[1]}", "x")
         t0 = time.monotonic()
         omitir, motivo, _ = cap.decidir(REPO, ARBOL, pedir)
         assert omitir is False and "consulta fallida" in motivo
-        assert time.monotonic() - t0 < 1.4
+        assert time.monotonic() - t0 < 1.4, "el guion tarda mas que en main: una espera tras el corte"
+        assert not contesto.is_set(), "el guion espero la respuesta en vez de cortar a los TIEMPO s"
+        assert plazos == [0.3] * cuelga, f"urlopen no corta a los TIEMPO s UNA vez por llamada: {plazos}"
+        assert llega.wait(30) and len(peticiones) == cuelga, f"el guion no pide UNA vez por llamada: {peticiones}"
     finally:
+        suelta.set()
         srv.shutdown()
 
 

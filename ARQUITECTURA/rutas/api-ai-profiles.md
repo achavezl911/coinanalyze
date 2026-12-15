@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_profiles` · `app/api.py:3788` (cuerpo hasta la 3808) · decorador en la linea 3787.
+Handler `ai_profiles` · `app/api.py:3795` (cuerpo hasta la 3815) · decorador en la linea 3794.
 
 ## Parametros de entrada
 
@@ -16,20 +16,20 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `endpoints` | literal en app/api.py:3804 |
-| `profiles` | literal en app/api.py:3790 |
-| `profiles.default` | literal en app/api.py:3792 |
-| `profiles.default.purpose` | literal en app/api.py:3792 |
-| `profiles.default.recommended_for` | literal en app/api.py:3792 |
-| `profiles.lite` | literal en app/api.py:3791 |
-| `profiles.lite.purpose` | literal en app/api.py:3791 |
-| `profiles.lite.recommended_for` | literal en app/api.py:3791 |
-| `profiles.max` | literal en app/api.py:3797 |
-| `profiles.max.purpose` | literal en app/api.py:3798 |
-| `profiles.max.recommended_for` | literal en app/api.py:3801 |
-| `profiles.pro` | literal en app/api.py:3793 |
-| `profiles.pro.purpose` | literal en app/api.py:3794 |
-| `profiles.pro.recommended_for` | literal en app/api.py:3795 |
+| `endpoints` | literal en app/api.py:3811 |
+| `profiles` | literal en app/api.py:3797 |
+| `profiles.default` | literal en app/api.py:3799 |
+| `profiles.default.purpose` | literal en app/api.py:3799 |
+| `profiles.default.recommended_for` | literal en app/api.py:3799 |
+| `profiles.lite` | literal en app/api.py:3798 |
+| `profiles.lite.purpose` | literal en app/api.py:3798 |
+| `profiles.lite.recommended_for` | literal en app/api.py:3798 |
+| `profiles.max` | literal en app/api.py:3804 |
+| `profiles.max.purpose` | literal en app/api.py:3805 |
+| `profiles.max.recommended_for` | literal en app/api.py:3808 |
+| `profiles.pro` | literal en app/api.py:3800 |
+| `profiles.pro.purpose` | literal en app/api.py:3801 |
+| `profiles.pro.recommended_for` | literal en app/api.py:3802 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,7 +57,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:65` | — |
-| **tests** | `tests/test_deploy_wrapper.py:299` | — |
+| **tests** | `tests/test_deploy_wrapper.py:310` | — |
 
 **No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

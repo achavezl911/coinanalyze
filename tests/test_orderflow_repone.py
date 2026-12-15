@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 import orderflow_repone as R  # noqa: E402
 
 from app import orderflow as OF  # noqa: E402
+from app.datos import data_gap as DG  # noqa: E402
 
 TS = datetime(2026, 12, 4, 23, 10, tzinfo=UTC)   # primer minuto del hueco
 AHORA = TS + timedelta(days=1)
@@ -105,7 +106,7 @@ class Base:
             for fila in zip(*a, strict=True):
                 self.grandes.setdefault((fila[1], fila[2], fila[7]), fila)
             return
-        if sql is R.GAP_REPUESTO_SQL:
+        if sql is DG.GAP_REPUESTO_SQL:
             gid, meta, completo, quien, razon = a
             for g in self.gaps:
                 if g["id"] == gid and g["status"] == "unrecoverable":
@@ -113,7 +114,7 @@ class Base:
                     if completo:
                         g.update(status="recovered", recovered_by=quien, resolution_reason=razon)
             return
-        if sql is R.GAP_SUELTO_SQL:
+        if sql is DG.GAP_SUELTO_SQL:
             venue, mercado, activo, ts, motivo, quien, meta = a
             self.gaps.append({"id": 1000 + len(self.gaps), "venue": venue, "symbol": activo, "start_ts": ts,
                               "end_ts": ts + timedelta(minutes=1), "status": "recovered", "recovered_by": quien,

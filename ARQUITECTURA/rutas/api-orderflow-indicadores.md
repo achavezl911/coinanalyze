@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `orderflow_indicadores` · `app/api.py:4065` (cuerpo hasta la 4075) · decorador en la linea 4064.
+Handler `orderflow_indicadores` · `app/api.py:4072` (cuerpo hasta la 4082) · decorador en la linea 4071.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `orderflow_indicadores` · `app/api.py:4065` (cuerpo hasta la 4075) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3917 |
+| `as_of` | literal en app/api.py:3924 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,12 +43,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._orderflow` — `app/api.py:3908`
+- `app.api._orderflow` — `app/api.py:3915`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
+- `app.api._utc_iso` — `app/api.py:2658`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
 
 </details>
 
@@ -56,8 +56,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | — | `app/api.py:3916` | una funcion de su cierre |
+| 422 | — | `app/api.py:2787` | una funcion de su cierre |
+| 422 | — | `app/api.py:3923` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -67,7 +67,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:984`, `harness/checks/K112-banco.py:152`, `harness/checks/K112-control.bash:176`, `harness/checks/K112-control.bash:249` _(+5)_ | `harness/checks/K120-banco.py:20`, `harness/checks/K120-las-liquidaciones-en-el-precio.sh:7`, `harness/checks/K120-liq.py:4` |
+| **checks** | `harness/checks/K108-orderflow.py:989`, `harness/checks/K112-banco.py:152`, `harness/checks/K112-control.bash:176`, `harness/checks/K112-control.bash:249` _(+5)_ | `harness/checks/K120-banco.py:20`, `harness/checks/K120-las-liquidaciones-en-el-precio.sh:7`, `harness/checks/K120-liq.py:4` |
 | **tests** | `tests/js/flujo_ind_refresco.test.js:16` | — |
 
 **No la llama el panel**, pero si 10 linea(s) de codigo fuera de el.
@@ -106,7 +106,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
 | `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.orderflow_indicadores` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

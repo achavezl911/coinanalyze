@@ -36,9 +36,11 @@ from collections import Counter
 from pathlib import Path
 
 MANIFIESTO_140 = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv"
-# tabla: (variable de retencion, horas por unidad, contar por (symbol, ts) en vez de por ts)
+# tabla: (variable de retencion, horas por unidad, contar por (symbol, ts) en vez de por ts). La cinta, desde F2 PR 6:
+# hoy y ayer, y una hija anterior hasta CINTA_VENCE h tras el fin de su dia (app/orderflow.py del sujeto), asi que la
+# base puede tener desde CINTA_VENCE + 24 h atras; un release sin CINTA_VENCE, su ORDERFLOW_TAPE_RETENTION_HOURS.
 TABLAS = {
-    "orderflow_cinta": ("ORDERFLOW_TAPE_RETENTION_HOURS", 1, True),
+    "orderflow_cinta": ("CINTA_VENCE", 1, True),
     "libro_foto": ("LIBRO_RETENTION_DAYS", 24, False),
     "orderflow_celda": ("ORDERFLOW_CELL_RETENTION_DAYS", 24, False),
     "scalp_signal_snapshot": ("SCALP_SIGNAL_RETENTION_HOURS", 1, False),
@@ -67,6 +69,10 @@ LOTE = 40_000  # bytes de SQL por llamada: bin/prodsql la pasa por la linea de s
 
 class Canal(Exception):
     pass
+
+
+class NoMedido(Exception):
+    """El sujeto se leyo pero no se sabe juzgarlo (una forma que el check no lee): NO MEDIDO con el motivo, sin regla."""
 
 
 def iso(t: dt.datetime) -> str:
@@ -116,14 +122,29 @@ class Sujeto:
         return cuerpo, f"140:{MANIFIESTO_140} (mtime {iso(mtime)})"
 
     def retencion(self) -> dict[str, int]:
-        """Horas de retencion por tabla: el config.py del sujeto, pisado por su entorno (en produccion)."""
-        nombres = "|".join(sorted({v for v, _, _ in TABLAS.values()}))
+        """Horas de retencion por tabla: el config.py del sujeto, pisado por su entorno (en produccion); la cinta, de
+        CINTA_VENCE en su orderflow.py (el entorno no lo pisa); con CINTA_VENCE en otra forma, NoMedido."""
+        nombres = "|".join(sorted({v for v, _, _ in TABLAS.values()} - {"CINTA_VENCE"}
+                                  | {"ORDERFLOW_TAPE_RETENTION_HOURS"}))
         if self.prod:
             texto = self._corre(["sh", f"{self.b}/bin/prod", f"grep -hoE '({nombres})(: int = Field\\(default=|=)[0-9]+' "
-                                 "/opt/coinalyze/current/app/config.py /etc/coinalyze/coinalyze.env"])
+                                 "/opt/coinalyze/current/app/config.py /opt/coinalyze/current/app/orderflow.py "
+                                 "/etc/coinalyze/coinalyze.env; "
+                                 "grep -n '^CINTA_VENCE\\b' /opt/coinalyze/current/app/orderflow.py || [ $? -eq 1 ]"])
         else:
-            texto = (self.repo / "app/config.py").read_text()
+            texto = "\n".join((self.repo / f).read_text() for f in ("app/config.py", "app/orderflow.py"))
+            texto += "\n" + "\n".join(f"{i}:{x}" for i, x in enumerate(  # como el grep -n de 140
+                (self.repo / "app/orderflow.py").read_text().splitlines(), 1) if re.match(r"CINTA_VENCE\b", x))
         val = {n: int(x) for n, x in re.findall(rf"\b({nombres})(?:: int = Field\(default=|=)(\d+)", texto)}
+        lineas = re.findall(r"^(\d+):(CINTA_VENCE\b.*)$", texto, re.M)
+        vence = re.fullmatch(r"CINTA_VENCE = timedelta\(hours=(\d+)\)\s*(#.*)?", lineas[0][1].strip()) if lineas else None
+        if lineas and (len(lineas) > 1 or not vence):
+            raise NoMedido(f"CINTA_VENCE con forma no leible en app/orderflow.py:{','.join(n for n, _ in lineas)}: "
+                           "la cinta no se juzga, tampoco con la retencion por horas")
+        if vence:
+            val["CINTA_VENCE"] = int(vence[1]) + 24
+        elif "ORDERFLOW_TAPE_RETENTION_HOURS" in val:  # un release anterior a F2 PR 6
+            val["CINTA_VENCE"] = val["ORDERFLOW_TAPE_RETENTION_HOURS"]
         falta = [v for v, _, _ in TABLAS.values() if v not in val]
         if falta:
             raise Canal(f"no se pudo leer la retencion {falta[0]}")
@@ -154,7 +175,8 @@ def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], 
             vistas[(c[0], c[1])] += 1
         except (AssertionError, ValueError):
             malas.append(f"linea {i}: {li[:80]!r}")
-    malas += [f"{t} {h} esta {n} veces" for (t, h), n in sorted(vistas.items()) if n > 1]
+    # Un mes de signal_* puede tener varias versiones (archiva.sh senales); las horas, una sola linea.
+    malas += [f"{t} {h} esta {n} veces" for (t, h), n in sorted(vistas.items()) if n > 1 and not t.startswith("signal_")]
     return m, malas
 
 
@@ -203,6 +225,9 @@ def juzga() -> int:
             raise Canal(f"la base devolvio {len(cuenta)} cuentas de {len(sentencias)} horas")
     except (Canal, ValueError, IndexError) as exc:
         print(f"NO MEDIDO (CANAL): K115 {exc}")
+        return 2
+    except NoMedido as exc:
+        print(f"NO MEDIDO: K115 {exc}")
         return 2
 
     rojos, info, sin_juzgar = [f"manifiesto ilegible: {x}" for x in malas], [], []

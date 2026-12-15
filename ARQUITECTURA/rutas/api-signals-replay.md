@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_replay` · `app/api.py:3092` (cuerpo hasta la 3164) · decorador en la linea 3091.
+Handler `signals_replay` · `app/api.py:3099` (cuerpo hasta la 3171) · decorador en la linea 3098.
 
 ## Parametros de entrada
 
@@ -22,15 +22,15 @@ Handler `signals_replay` · `app/api.py:3092` (cuerpo hasta la 3164) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3159 |
-| `count` | literal en app/api.py:3161 |
-| `frames` | literal en app/api.py:3163 |
-| `limit` | literal en app/api.py:3160 |
-| `since` | literal en app/api.py:3156 |
-| `symbol` | literal en app/api.py:3155 |
-| `truncated` | literal en app/api.py:3162 |
-| `until` | literal en app/api.py:3157 |
-| `ventana_maxima_h` | literal en app/api.py:3158 |
+| `as_of` | literal en app/api.py:3166 |
+| `count` | literal en app/api.py:3168 |
+| `frames` | literal en app/api.py:3170 |
+| `limit` | literal en app/api.py:3167 |
+| `since` | literal en app/api.py:3163 |
+| `symbol` | literal en app/api.py:3162 |
+| `truncated` | literal en app/api.py:3169 |
+| `until` | literal en app/api.py:3164 |
+| `ventana_maxima_h` | literal en app/api.py:3165 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -42,7 +42,7 @@ LEE:
 
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
-- `signal_replay_frame` — `sql/schema.sql:852`, 7 columnas
+- `signal_replay_frame` — `sql/schema.sql:940`, 7 columnas
   - la llena `app.signal_replay.persist_signal_replay_frame` (INSERT) — `app/signal_replay.py:111`
 
 ## Funciones que la componen
@@ -52,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2651`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api._utc_iso` — `app/api.py:2658`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
+- `app.api.records` — `app/api.py:281`
+- `app.api.validate_symbol` — `app/api.py:268`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (12)</summary>
 
@@ -80,12 +80,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | — | `app/api.py:2780` | una funcion de su cierre |
-| 422 | — | `app/api.py:3116` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:3118` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:3120` | el propio handler |
-| 422 | — | `app/api.py:3122` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | — | `app/api.py:2787` | una funcion de su cierre |
+| 422 | — | `app/api.py:3123` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/api.py:3125` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/api.py:3127` | el propio handler |
+| 422 | — | `app/api.py:3129` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -133,8 +133,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
 | `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.signals_replay` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |

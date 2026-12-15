@@ -68,6 +68,7 @@ fi
 # es la prueba que la compara con las rutas de la aplicacion importada de verdad
 # (tests/test_k88_routers.py); aqui se compara con lo COMMITEADO, que es lo que caza un
 # documento sin regenerar. Lo que la funcion no sabe leer es NO MEDIDO con fichero:linea.
+# Compara el camino Y SUS METODOS: un camino servido con POST que el documento da por GET es ROJO.
 rutas_codigo=$(python3 -B - "$LECTOR" "$REPO" "$API" 2>&1 <<'PY'
 import importlib.machinery, importlib.util, sys
 from pathlib import Path
@@ -79,7 +80,10 @@ try:
     rutas = m.rutas_del_codigo(Path(repo), Path(api))
 except m.RutaNoMedida as e:
     print(e); sys.exit(3)
-print("\n".join(sorted({r["camino"] for r in rutas})))
+por = {}
+for r in rutas:
+    por.setdefault(r["camino"], set()).update(r["metodos"])
+print("\n".join(f"{c}\t{','.join(sorted(ms))}" for c, ms in sorted(por.items())))
 PY
 ); rc_r=$?
 case "$rc_r" in
@@ -87,7 +91,9 @@ case "$rc_r" in
   3) echo "NO MEDIDO: $rutas_codigo"; echo "  no se pueden contar las rutas del codigo, y no se adivinan"; exit 2 ;;
   *) echo "NO MEDIDO: el lector de rutas fallo (rc=$rc_r): $(printf '%s' "$rutas_codigo" | tail -1 | cut -c1-120)"; exit 2 ;;
 esac
-rutas_codigo=$(printf '%s\n' "$rutas_codigo" | grep . | sort -u)  # el orden de comm, no el de python
+# camino<TAB>metodos: el camino solo no basta, un POST descrito como GET es el documento mintiendo igual
+metodos_codigo=$(printf '%s\n' "$rutas_codigo" | grep . | sort -u)  # el orden de comm, no el de python
+rutas_codigo=$(printf '%s\n' "$metodos_codigo" | cut -f1 | sort -u)
 n_codigo=$(printf '%s\n' "$rutas_codigo" | grep -c . || true)
 
 if [ "$n_codigo" -eq 0 ]; then
@@ -109,8 +115,13 @@ try:
     d=json.load(open(sys.argv[1]))
 except Exception as e:
     sys.stderr.write(str(e)); sys.exit(3)
-print("\n".join(sorted({r["camino"] for r in d.get("rutas",[])})))' "$DOC/derivada.json") || {
+por = {}
+for r in d.get("rutas", []):
+    por.setdefault(r["camino"], set()).update(r.get("metodos") or [])
+print("\n".join(c + "\t" + ",".join(sorted(ms)) for c, ms in sorted(por.items())))' "$DOC/derivada.json") || {
   echo "NO MEDIDO: $DOC/derivada.json no es JSON legible"; exit 2; }
+metodos_doc=$(printf '%s\n' "$rutas_doc" | grep . | sort -u)
+rutas_doc=$(printf '%s\n' "$metodos_doc" | cut -f1)
 
 faltan=$(comm -23 <(printf '%s\n' "$rutas_codigo") <(printf '%s\n' "$rutas_doc" | sort -u))
 sobran=$(comm -13 <(printf '%s\n' "$rutas_codigo") <(printf '%s\n' "$rutas_doc" | sort -u))
@@ -124,6 +135,14 @@ fi
 if [ -n "$sobran" ]; then
   cuantas=$(printf '%s\n' "$sobran" | grep -c .)
   echo "$cuantas rutas descritas en ARQUITECTURA/ YA NO existen en el codigo: $(printf '%s' "$sobran" | tr '\n' ' ' | cut -c1-140)"
+  exit 1
+fi
+# los mismos caminos a los dos lados: ahora los metodos de cada uno
+distintos=$(awk -F'\t' 'NR == FNR { c[$1] = $2; next } ($1 in c) && c[$1] != $2 { print $1 "\t" c[$1] "\t" $2 }' \
+  <(printf '%s\n' "$metodos_codigo") <(printf '%s\n' "$metodos_doc"))
+if [ -n "$distintos" ]; then
+  cuantas=$(printf '%s\n' "$distintos" | grep -c .)
+  echo "$cuantas rutas se sirven con otros metodos de los que dice ARQUITECTURA/: $(printf '%s\n' "$distintos" | awk -F'\t' '{printf "%s%s codigo=%s doc=%s", (NR > 1 ? "; " : ""), $1, $2, $3}' | cut -c1-200)"
   exit 1
 fi
 
@@ -161,7 +180,7 @@ esac
 # Por eso el generador mide en cada corrida tres preguntas de respuesta conocida:
 #   compute_snapshot      -> 0 rutas por llamada, 8 por tabla (las de metrics_snapshot)
 #   spot_trades_agg       -> 2 INSERT de ws_collector + 1 DELETE de daily_agg
-#   liquidations_realtime -> 1 escritor en scalp_collector.py:75 y 15 rutas lectoras
+#   liquidations_realtime -> 1 escritor (LIQUIDATION_INSERT_SQL de scalp_collector.py) y 15 rutas lectoras
 # Las tres tienen respuesta verificada FUERA de este programa -dos contra el codigo por el
 # operador, una contra la base de 140, 3241 filas el 2026-09-04-. La tercera es la que
 # nacio de un fallo real: en F1 daba CERO escritores porque el generador no resolvia SQL

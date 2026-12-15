@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4291` (cuerpo hasta la 4357) · decorador en la linea 4290.
+Handler `health` · `app/api.py:4298` (cuerpo hasta la 4364) · decorador en la linea 4297.
 
 ## Parametros de entrada
 
@@ -16,15 +16,15 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:4339 |
-| `governed_services` | literal en app/api.py:4342 |
-| `informative_services` | literal en app/api.py:4343 |
-| `missing_services` | literal en app/api.py:4340 |
-| `missing_symbols` | literal en app/api.py:4341 |
-| `releases` | literal en app/api.py:4355 |
-| `services` | literal en app/api.py:4354 |
-| `status` | literal en app/api.py:4334 |
-| `symbols` | literal en app/api.py:4356 |
+| `database` | literal en app/api.py:4346 |
+| `governed_services` | literal en app/api.py:4349 |
+| `informative_services` | literal en app/api.py:4350 |
+| `missing_services` | literal en app/api.py:4347 |
+| `missing_symbols` | literal en app/api.py:4348 |
+| `releases` | literal en app/api.py:4362 |
+| `services` | literal en app/api.py:4361 |
+| `status` | literal en app/api.py:4341 |
+| `symbols` | literal en app/api.py:4363 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,20 +34,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3706`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3829`, 3 columnas
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
-- `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
-  - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+- `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
+  - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
+  - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -62,8 +62,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.latido_vigia` — `app/api.py:4276`
-- `app.api.records` — `app/api.py:274`
+- `app.api.latido_vigia` — `app/api.py:4283`
+- `app.api.records` — `app/api.py:281`
 - `app.db.db_identity` — `app/db.py:120`
 - `app.db.healthz_required_max_ages` — `app/db.py:54`
 - `app.db.heartbeat` — `app/db.py:465`
@@ -113,7 +113,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
 | **panel** | `static/js/07-decision-y-ciclos.js:245`, `static/js/07-decision-y-ciclos.js:406` | — |
-| **tests** | `tests/test_bot_r3.py:337`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:291`, `tests/test_deploy_wrapper.py:486` _(+2)_ | `tests/test_bot_r3.py:336`, `tests/test_bot_r3.py:338`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+6)_ |
+| **tests** | `tests/test_bot_r3.py:343`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:302`, `tests/test_deploy_wrapper.py:497` _(+2)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+6)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -147,7 +147,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **14** | 52 ↑ | **14** | [impacto](../impacto/app-db.md) |
+| `app.db.heartbeat` | 1 | **14** | 55 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
 | `app.api.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |

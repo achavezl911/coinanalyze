@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `whale_delta` · `app/api.py:1388` (cuerpo hasta la 1479) · decorador en la linea 1387.
+Handler `whale_delta` · `app/api.py:1395` (cuerpo hasta la 1486) · decorador en la linea 1394.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `whale_delta` · `app/api.py:1388` (cuerpo hasta la 1479) · decorador e
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/api.py:679 |
-| `data_gaps` | literal en app/api.py:680 |
-| `interval` | literal en app/api.py:677 |
-| `rows` | literal en app/api.py:678 |
-| `symbol` | literal en app/api.py:676 |
+| `coverage` | literal en app/api.py:686 |
+| `data_gaps` | literal en app/api.py:687 |
+| `interval` | literal en app/api.py:684 |
+| `rows` | literal en app/api.py:685 |
+| `symbol` | literal en app/api.py:683 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,14 +34,14 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
 
 ## Funciones que la componen
 
@@ -50,24 +50,24 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declarar_tramo_no_medible` — `app/api.py:1335`
-- `app.api.declared_series_response` — `app/api.py:558`
-- `app.api.historical_interval_value` — `app/api.py:267`
-- `app.api.records` — `app/api.py:274`
-- `app.api.validate_symbol` — `app/api.py:261`
+- `app.api.declarar_tramo_no_medible` — `app/api.py:1342`
+- `app.api.declared_series_response` — `app/api.py:565`
+- `app.api.historical_interval_value` — `app/api.py:274`
+- `app.api.records` — `app/api.py:281`
+- `app.api.validate_symbol` — `app/api.py:268`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.api.cubos_tolerados` — `app/api.py:429`
-- `app.api.lo_pedido` — `app/api.py:477`
-- `app.api.minutos_de_las_filas` — `app/api.py:437`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.align_down` — `app/data_gaps.py:247`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1015`
+- `app.api.cubos_tolerados` — `app/api.py:436`
+- `app.api.lo_pedido` — `app/api.py:484`
+- `app.api.minutos_de_las_filas` — `app/api.py:444`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.align_down` — `app/data_gaps.py:236`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
 
 </details>
 
@@ -85,8 +85,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/api.py:270` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/api.py:277` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -132,7 +132,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
+| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |

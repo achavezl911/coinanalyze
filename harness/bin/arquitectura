@@ -737,7 +737,9 @@ def campos_de_funcion(fn: Funcion, funcs, mods, catalogo, prof=0, vistos=None) -
 # sus rutas de API, NO a las de Starlette (route/add_route), que ademas ganan HEAD con GET.
 # Un router que nadie monta no existe. El websocket y el mount de StaticFiles quedan fuera,
 # como estaban. Lo que no se
-# sabe resolver es RutaNoMedida con fichero:linea: nunca se omite en silencio.
+# sabe resolver es RutaNoMedida con fichero:linea: nunca se omite en silencio. Tambien un routes= en
+# FastAPI(...)/APIRouter(...) (salvo routes=[]) y un posicional de mas que no sea el methods literal de
+# route/add_route: los dos se sirven, y leerlos como "nada" o como GET seria un VERDE en falso.
 VERBOS_RUTA = {"get", "post", "put", "delete", "patch", "head", "options", "trace"}
 RUTA_STARLETTE = {"route", "add_route"}
 FUERA_DE_RUTAS = {"websocket", "websocket_route", "add_api_websocket_route", "add_websocket_route",
@@ -749,6 +751,26 @@ LLAMADA_DE_RUTA_DESCONOCIDA = VERBOS_RUTA | {"api_route", "route", "mount", "hos
 
 class RutaNoMedida(Exception):
     pass
+
+
+# Las formas de leer X.routes que no la cambian. Cualquier otra (append/extend/insert, +=, =, [i] = ..., del, o
+# guardarla o pasarla a otro sitio, desde donde se escribe despues) monta o quita rutas que se sirven y no se leen.
+LEEN_SIN_TOCAR = {"len", "list", "tuple", "sorted", "enumerate", "iter", "any", "all", "set"}
+
+
+def _lee_sin_tocar(n: ast.Attribute, padre: dict) -> bool:
+    p = padre.get(id(n))
+    if not isinstance(n.ctx, ast.Load):
+        return False
+    if isinstance(p, ast.Attribute):
+        return p.attr in ("count", "index", "copy")
+    if isinstance(p, ast.Subscript):
+        return p.value is n and isinstance(p.ctx, ast.Load)
+    if isinstance(p, (ast.For, ast.AsyncFor, ast.comprehension)):
+        return p.iter is n
+    if isinstance(p, ast.Call):
+        return any(a is n for a in p.args) and getattr(p.func, "id", None) in LEEN_SIN_TOCAR
+    return isinstance(p, ast.Compare)
 
 
 def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> list[dict]:
@@ -819,6 +841,13 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
         return None
 
     usos = {}  # objeto -> [(mod, attr, decorador o llamada, funcion decorada o None)]
+    a_mano = {}  # objeto -> [sitio]: su lista de rutas (X.routes, app.router.routes) tocada fuera de una lectura
+    for m, (rel, arbol) in mods.items():
+        padre = {id(h): n for n in ast.walk(arbol) for h in ast.iter_child_nodes(n)}
+        for n in ast.walk(arbol):
+            if isinstance(n, ast.Attribute) and n.attr == "routes" and (o := resuelve(n.value, m)) and o[0] == "obj" \
+                    and not _lee_sin_tocar(n, padre):
+                a_mano.setdefault(o[1], []).append((rel, n.lineno, ast.unparse(n)))
     for m, (_rel, arbol) in mods.items():
         decoradores = set()
         for n in ast.walk(arbol):
@@ -849,6 +878,14 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
         tipo, ctor = objetos[obj]
         if obj in pila:
             raise RutaNoMedida(f"{mods[obj[0]][0]}:{ctor.lineno}: {obj[1]} se monta dentro de si mismo")
+        # routes= en el constructor monta rutas ya hechas (APIRoute/Route) que no se leen: no medido, no cero
+        rs = arg(ctor, None, "routes", f"{mods[obj[0]][0]}:{ctor.lineno}")
+        if rs is not None and not (isinstance(rs, ast.List) and not rs.elts):
+            raise RutaNoMedida(f"{mods[obj[0]][0]}:{ctor.lineno}: {tipo}(routes=...) monta rutas que no se leen")
+        # X.routes.append/extend/insert, +=, X.routes = ..., o la lista pasada a otro sitio: se sirve y no se lee
+        if obj in a_mano:
+            rel, ln, expr = min(a_mano[obj])
+            raise RutaNoMedida(f"{rel}:{ln}: {expr} se escribe a mano y monta rutas que no se leen")
         propio = ""
         if tipo == "APIRouter":
             s = f"{mods[obj[0]][0]}:{ctor.lineno}"
@@ -884,12 +921,23 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
                 handler = f"{h[1][0]}.{h[1][1]}"
             else:
                 handler = f"{m}.{quals[id(fn)]}"
+            # los posicionales que se leen: el camino, la funcion (add_*) y methods (solo route/add_route, como
+            # Starlette); cualquier otro posicional de mas es NO MEDIDO, no se ignora
+            n_pos = (1 if fn is not None else 2) + (attr in RUTA_STARLETTE)
+            if any(isinstance(a, ast.Starred) for a in c.args) or len(c.args) > n_pos:
+                raise RutaNoMedida(f"{sitio}: {obj[1]}.{attr}(...) lleva un argumento posicional que no se sabe leer")
+            mp = c.args[n_pos - 1] if attr in RUTA_STARLETTE and len(c.args) == n_pos else None
+            if mp is not None and not isinstance(mp, (ast.List, ast.Tuple, ast.Set)):
+                raise RutaNoMedida(f"{sitio}: methods posicional que no es una lista literal")
             if attr in VERBOS_RUTA:
                 metodos = {attr.upper()}
             else:
-                mk = arg(c, None, "methods", sitio)
+                mk = mp if mp is not None else arg(c, None, "methods", sitio)
                 if mk is None or (isinstance(mk, ast.Constant) and mk.value is None):
                     metodos = {"GET"}
+                elif isinstance(mk, (ast.List, ast.Tuple, ast.Set)) and not mk.elts:
+                    # Starlette sirve una ruta sin metodos en TODOS (if self.methods and ...): no es "ninguno"
+                    raise RutaNoMedida(f"{sitio}: methods vacio, que se sirve con cualquier metodo")
                 elif isinstance(mk, (ast.List, ast.Tuple, ast.Set)):
                     metodos = {literal(e, sitio, "un metodo").upper() for e in mk.elts}
                 else:
@@ -1066,10 +1114,17 @@ def sube_llamadores(clave: str, funcs: dict[str, Funcion], k: int) -> dict[str, 
 def calcula_impacto(funcs: dict[str, Funcion], rutas: list[dict], catalogo: dict,
                     tablas: dict, ey: dict) -> dict:
     # quien escribe cada tabla, indexado al reves: funcion -> tablas que escribe
+    # Una funcion de app/datos/<tabla>.py escribe con el conn que le pasa su llamador DIRECTO: esa escritura
+    # cuenta tambien como k=0 del llamador. Sin esto, mover un INSERT a app/datos/ (F2 PR 21 y 22) borraba la
+    # tabla de la cota de toda pura cuyo valor guarda ese llamador (compute_snapshot: 9 rutas -> 0).
     escribe_directo: dict[str, set] = {}
     for tabla, v in ey.items():
         for e in v["escritores"]:
             escribe_directo.setdefault(e["funcion"], set()).add(tabla)
+            fn = funcs.get(e["funcion"])
+            if fn is not None and fn.fichero.startswith("app/datos/"):
+                for p in fn.llamada_por:
+                    escribe_directo.setdefault(p, set()).add(tabla)
 
     # ruta -> cierre, ya calculado. Se invierte una vez en vez de por funcion.
     por_llamada: dict[str, list[str]] = {}
@@ -1558,19 +1613,23 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
 
     # 2 · spot_trades_agg: dos INSERT de ws_collector y un DELETE de retencion en
     #     daily_agg. El operador lo verifico a mano el 2026-09-04.
+    #     ws_collector.py y daily_agg.py -> app/datos/spot_trades_agg.py el 2026-12-14 (F2 PR 22, T15c): las TRES
+    #     sentencias son las mismas -mismo texto, mismo queryid- y ahora viven en el modulo escritor de la tabla;
+    #     _write_minute y apply_retention las lanzan llamando a sus funciones. Se sigue exigiendo 2 INSERT y 1 DELETE,
+    #     y ninguno fuera de ese modulo.
     esc = ey.get("spot_trades_agg", {}).get("escritores", [])
     salida["spot_trades_agg"] = {
         "pregunta": "quien escribe spot_trades_agg",
         "escritores": [f"{e['verbo']} {e['sitio']}" for e in esc],
-        "esperado": "2 INSERT en app/ws_collector.py y 1 DELETE en app/daily_agg.py",
+        "esperado": "2 INSERT y 1 DELETE, los tres en app/datos/spot_trades_agg.py",
         "cuadra": (sorted(e["verbo"] for e in esc) == ["DELETE", "INSERT", "INSERT"]
-                   and sum(1 for e in esc if e["sitio"].startswith("app/ws_collector.py")
+                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
                            and e["verbo"] == "INSERT") == 2
-                   and sum(1 for e in esc if e["sitio"].startswith("app/daily_agg.py")
+                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
                            and e["verbo"] == "DELETE") == 1),
     }
 
-    # 3 · liquidations_realtime: UN escritor, en app/scalp_collector.py:76 (:74 hasta A2, :75 hasta F1 PR 9), y 15 lectoras.
+    # 3 · liquidations_realtime: UN escritor, el INSERT de LIQUIDATION_INSERT_SQL en app/scalp_collector.py, y 15 lectoras.
     #     Es el control que en F1 salio mal -cero escritores- y que hizo falta resolver
     #     constantes de modulo para arreglar. Con la tabla viva en 140 (3241 filas,
     #     ultima 22:00:40Z el 2026-09-04) el cero era imposible.
@@ -1593,9 +1652,15 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # main (426e502); ni A1 ni A4 meten ni sacan ninguna ruta.
         # :75 -> :76 el 2026-12-07 (F1 PR 9, guardian T4 B): el MISMO escritor, una linea mas
         # abajo por `from app.guardian import Guardian` en la cabecera; las lectoras siguen 15.
-        "esperado": "1 escritor en app/scalp_collector.py:76 y 15 rutas lectoras",
+        # 2026-12-15 (F2 PR 22 R2): el escritor se reconoce por CONTENIDO -el INSERT de la constante
+        # LIQUIDATION_INSERT_SQL de app/scalp_collector.py-, no por su numero de linea: PR 21 anadio un import en
+        # la cabecera, la sentencia bajo a :77 y el control daba False con el MISMO escritor. Mide lo mismo.
+        "esperado": ("1 escritor: INSERT de la constante LIQUIDATION_INSERT_SQL en app/scalp_collector.py; "
+                     "y 15 rutas lectoras"),
         "cuadra": (len(esc) == 1
-                   and esc[0]["sitio"] == "app/scalp_collector.py:76"
+                   and esc[0]["verbo"] == "INSERT"
+                   and esc[0]["origen"] == "constante LIQUIDATION_INSERT_SQL"
+                   and esc[0]["sitio"].split(":")[0] == "app/scalp_collector.py"
                    and len(lect) == 15),
     }
 
@@ -1605,10 +1670,14 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
     #     lo desmiente -a k<=2 da 17 porque entra ws_collector.run- y obliga a publicar el
     #     k=0 exacto al lado de la cota. Un control con UN caso no es un control: es una
     #     coincidencia con la que se puede vivir mucho tiempo.
+    # 2026-12-14 (F2 PR 22, T15c): los dos INSERT de _write_minute viven en app/datos/spot_trades_agg.py
+    # (escribe_minuto, con el conn de _write_minute). Se sigue midiendo _write_minute, igual que antes: su k=0 es lo que
+    # escribe ella misma MAS lo que escribe app/datos/ con su conn (calcula_impacto). Una escritura propia nueva de
+    # _write_minute sigue rompiendo la igualdad de conjuntos.
     i = impacto.get("app.ws_collector._write_minute", {})
     lect_spot = sorted(tablas.get("spot_trades_agg", {}).get("leida_por", []))
     salida["write_minute_k0"] = {
-        "pregunta": "a que rutas llega lo que _write_minute escribe ella misma",
+        "pregunta": "a que rutas llega lo que _write_minute escribe ella misma (o con su conn en app/datos/)",
         "por_tabla_k0": i.get("por_tabla_k0", []),
         "por_tabla_k2_cota": len(i.get("por_tabla", [])),
         "rutas_que_leen_spot_trades_agg": lect_spot,

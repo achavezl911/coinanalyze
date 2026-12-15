@@ -202,7 +202,7 @@ async def test_sumar_dos_veces_da_lo_mismo_y_la_cinta_reescrita_vuelve_a_cuadrar
 async def test_el_relleno_cubre_las_horas_enteras_de_la_cinta_y_lo_caducado_se_dice(conn, caplog):
     pool = _Pool(conn)
     await conn.execute("SELECT ensure_temporal_partitions(now(), 4, 2)")
-    horas_cinta = of.get_settings().ORDERFLOW_TAPE_RETENTION_HOURS
+    horas_cinta = 48  # el corte de la poda por horas de antes de F2 PR 6: una hora a medias
     borde = AHORA - timedelta(hours=horas_cinta)  # la poda corto aqui: su hora esta a medias
     primera = _hora(borde) + HORA_1
     horas = [primera + k * HORA_1 for k in range(int((H3 - primera) / HORA_1))]
