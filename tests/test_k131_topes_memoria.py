@@ -62,7 +62,8 @@ def test_a_verde_en_el_arbol_de_la_rama():
     rc, salida = _k131()
     assert rc == 0 and salida.startswith("VERDE"), salida
     assert "coinalyze-orderflow.service: MemoryMax 303M, MemorySwapMax 169M" in salida, salida
-    assert "1839 <= 5120" in salida, salida
+    # lote 3: 1839 de la rama + 128 de coinalyze-derivados.service (lote 1)
+    assert "1967 <= 5120" in salida, salida
     assert "coinalyze-api.service: sin tope" in salida, salida
 
 
@@ -92,7 +93,7 @@ def test_b_si_140_supera_al_banco_gana_140(arbol):
 def test_b_banco_300_exacto_390(arbol):
     _cambia(arbol, TABLA, "\t233.0\t", "\t300.0\t")
     _cambia(arbol, OF, "MemoryMax=303M", "MemoryMax=390M")
-    _verde(arbol, "MemoryMax 390M", "1926 <= 5120")
+    _verde(arbol, "MemoryMax 390M", "2054 <= 5120")
 
 
 # (c) la unidad de medida
@@ -123,7 +124,7 @@ def test_d_dropin_del_manifiesto_gana(arbol):
 def test_d_fuera_del_manifiesto_no_cuenta(arbol):
     _cambia(arbol, "deploy/systemd/coinalyze-scalp@.service", "MemoryMax=512M", "MemoryMax=300M")
     _escribe(arbol, "deploy/systemd/coinalyze-scalp@.service.d/50-x.conf", "[Service]\nMemoryMax=300M\n")
-    _verde(arbol, "1839 <= 5120")
+    _verde(arbol, "1967 <= 5120")
 
 
 @pytest.mark.parametrize("fila", ["coinalyze-nadie.service\tsin_banco\t64M\t-\t-\t-\t-\ta ojo\n",
@@ -137,18 +138,18 @@ def test_d_fila_sin_unidad_o_sin_cita_es_rojo(arbol, fila):
 # (e) la suma frente a la RAM de 140
 def test_e_shared_buffers_6gb_es_rojo(arbol):
     _escribe(arbol, "deploy/140/postgresql/30-x.conf", "shared_buffers = 6GB\n")
-    _rojo(arbol, "1839 > 1024")
+    _rojo(arbol, "1967 > 1024")
 
 
 @pytest.mark.parametrize("linea", ["shared_buffers = 4GB", "shared_buffers = 524288"])
 def test_e_shared_buffers_4gib_es_verde(arbol, linea):
     _escribe(arbol, "deploy/140/postgresql/30-x.conf", f"{linea}\n")
-    _verde(arbol, "1839 <= 3072", "30-x.conf:1")
+    _verde(arbol, "1967 <= 3072", "30-x.conf:1")
 
 
 def test_e_comentado_no_cuenta(arbol):
     _escribe(arbol, "deploy/140/postgresql/30-x.conf", "#shared_buffers = 7GB\n")
-    _verde(arbol, "1839 <= 5120", "20-coinalyze-reinicio.conf:6")
+    _verde(arbol, "1967 <= 5120", "20-coinalyze-reinicio.conf:6")
 
 
 # R1 · otras directivas de memoria: el repo solo usa MemoryMax y MemorySwapMax
@@ -175,10 +176,10 @@ def test_r1_otra_directiva_en_dropin_del_manifiesto_es_rojo(arbol):
 @pytest.mark.parametrize("linea", ["MemoryHigh=infinity", "MemoryHigh="])
 def test_r1_sin_valor_o_infinity_es_verde(arbol, linea):
     _cambia(arbol, API, "[Service]\n", f"[Service]\n{linea}\n")
-    _verde(arbol, "coinalyze-api.service: sin tope", "1839 <= 5120")
+    _verde(arbol, "coinalyze-api.service: sin tope", "1967 <= 5120")
 
 
 def test_r1_fuera_del_manifiesto_no_cuenta(arbol):
     _escribe(arbol, "deploy/systemd/coinalyze-scalp@.service.d/50-x.conf", "[Service]\nMemoryHigh=300M\n")
     _cambia(arbol, "deploy/systemd/coinalyze-scalp@.service", "[Service]\n", "[Service]\nMemoryLimit=300M\n")
-    _verde(arbol, "1839 <= 5120")
+    _verde(arbol, "1967 <= 5120")
