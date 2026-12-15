@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flujo_neto_ruta` · `app/api.py:1854` (cuerpo hasta la 1858) · decorador en la linea 1853.
+Handler `flujo_neto_ruta` · `app/rutas/contexto.py:691` (cuerpo hasta la 695) · decorador en la linea 690.
 
 ## Parametros de entrada
 
@@ -67,9 +67,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/compara_rutas.py:111` | — |
-| **tests** | `tests/test_flujo_neto.py:18` | — |
+| **tests** | `tests/test_flujo_neto.py:18`, `tests/test_rutas_contexto.py:77` | — |
 
-**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -108,7 +108,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.flujo_neto_ruta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.contexto.flujo_neto_ruta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

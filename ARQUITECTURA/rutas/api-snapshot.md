@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `snapshot` · `app/api.py:268` (cuerpo hasta la 284) · decorador en la linea 267.
+Handler `snapshot` · `app/rutas/contexto.py:69` (cuerpo hasta la 85) · decorador en la linea 68.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str | None` | `None` | no |
 
 ## Campos que publica
@@ -89,9 +90,9 @@ Llamadas directas del handler:
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `HTTPException`
-- `app.state.pool.acquire`
 - `conn.fetch`
 - `list`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -99,8 +100,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | No data | `app/api.py:274` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 404 | No data | `app/rutas/contexto.py:75` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -151,7 +152,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.snapshot` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.contexto.snapshot` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

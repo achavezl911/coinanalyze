@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `desk_state` · `app/api.py:441` (cuerpo hasta la 548) · decorador en la linea 440.
+Handler `desk_state` · `app/rutas/contexto.py:124` (cuerpo hasta la 232) · decorador en la linea 123.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `profile` | `str` | `'intradia'` | no |
 | `direction` | `str | None` | `None` | no |
@@ -21,32 +22,32 @@ Handler `desk_state` · `app/api.py:441` (cuerpo hasta la 548) · decorador en l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:522 |
-| `components` | literal en app/api.py:526 |
-| `components.data_quality` | literal en app/api.py:507 |
-| `components.delta_matrix` | literal en app/api.py:503 |
-| `components.hypothesis` | literal en app/api.py:505 |
-| `components.profile` | literal en app/api.py:504 |
-| `components.reference_levels` | literal en app/api.py:512 |
-| `components.scalp` | literal en app/api.py:506 |
-| `components.trend_matrix` | literal en app/api.py:502 |
-| `direction` | literal en app/api.py:524 |
-| `note` | literal en app/api.py:543 |
-| `partial` | literal en app/api.py:537 |
-| `partial.profile_coverage_pct` | literal en app/api.py:541 |
-| `partial.profile_missing_data` | literal en app/api.py:539 |
-| `partial.scalp_coverage_pct` | literal en app/api.py:540 |
-| `partial.scalp_missing_components` | literal en app/api.py:538 |
-| `profile` | literal en app/api.py:523 |
-| `setup` | literal en app/api.py:525 |
-| `source_timestamps` | literal en app/api.py:527 |
-| `source_timestamps.basis_status` | literal en app/api.py:530 |
-| `source_timestamps.book_lag_seconds` | literal en app/api.py:528 |
-| `source_timestamps.book_status` | literal en app/api.py:529 |
-| `source_timestamps.collectors` | literal en app/api.py:532 |
-| `source_timestamps.liquidations_last_event_age_s` | literal en app/api.py:533 |
-| `source_timestamps.liquidations_measured` | literal en app/api.py:531 |
-| `symbol` | literal en app/api.py:521 |
+| `as_of` | literal en app/rutas/contexto.py:206 |
+| `components` | literal en app/rutas/contexto.py:210 |
+| `components.data_quality` | literal en app/rutas/contexto.py:191 |
+| `components.delta_matrix` | literal en app/rutas/contexto.py:187 |
+| `components.hypothesis` | literal en app/rutas/contexto.py:189 |
+| `components.profile` | literal en app/rutas/contexto.py:188 |
+| `components.reference_levels` | literal en app/rutas/contexto.py:196 |
+| `components.scalp` | literal en app/rutas/contexto.py:190 |
+| `components.trend_matrix` | literal en app/rutas/contexto.py:186 |
+| `direction` | literal en app/rutas/contexto.py:208 |
+| `note` | literal en app/rutas/contexto.py:227 |
+| `partial` | literal en app/rutas/contexto.py:221 |
+| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:225 |
+| `partial.profile_missing_data` | literal en app/rutas/contexto.py:223 |
+| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:224 |
+| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:222 |
+| `profile` | literal en app/rutas/contexto.py:207 |
+| `setup` | literal en app/rutas/contexto.py:209 |
+| `source_timestamps` | literal en app/rutas/contexto.py:211 |
+| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:214 |
+| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:212 |
+| `source_timestamps.book_status` | literal en app/rutas/contexto.py:213 |
+| `source_timestamps.collectors` | literal en app/rutas/contexto.py:216 |
+| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:217 |
+| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:215 |
+| `symbol` | literal en app/rutas/contexto.py:205 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -235,11 +236,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `<llamada dinamica>`
 - `HTTPException`
-- `app.state.pool.acquire`
 - `as_of.isoformat`
 - `componentes.values`
 - `isinstance`
 - `quality.get`
+- `request.app.state.pool.acquire`
 - `scalp.get`
 - `view.get`
 
@@ -250,9 +251,9 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:461` | el propio handler |
-| 422 | — | `app/api.py:465` | el propio handler |
-| 422 | — | `app/api.py:469` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:145` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:149` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:153` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -264,7 +265,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:231` | — |
-| **tests** | `tests/test_rutas_mercado.py:272`, `tests/test_v150_desk_snapshot.py:137` | `tests/test_pr22_cvd_semantics.py:178` |
+| **tests** | `tests/test_rutas_mercado.py:281`, `tests/test_v150_desk_snapshot.py:141` | `tests/test_pr22_cvd_semantics.py:179`, `tests/test_pr22_cvd_semantics.py:742`, `tests/test_v150_desk_snapshot.py:21` |
 
 **La llama el panel: es superficie de producto.**
 

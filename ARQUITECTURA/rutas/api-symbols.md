@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `symbols` · `app/api.py:263` (cuerpo hasta la 264) · decorador en la linea 262.
+Handler `symbols` · `app/api.py:243` (cuerpo hasta la 244) · decorador en la linea 242.
 
 ## Parametros de entrada
 
@@ -16,8 +16,8 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `asset` | literal en app/api.py:264 |
-| `symbol` | literal en app/api.py:264 |
+| `asset` | literal en app/api.py:244 |
+| `symbol` | literal en app/api.py:244 |
 
 Forma de la respuesta segun el AST: lista, lista de objetos.
 

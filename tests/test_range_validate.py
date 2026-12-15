@@ -164,7 +164,9 @@ def test_endpoint_accepts_dates_or_a_rolling_window_but_not_half_a_pair() -> Non
     """Una sola fecha deja el tramo a medio definir; el endpoint lo rechaza en vez de
     completarla por su cuenta."""
     source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
-    body = source[source.index("async def range_validate_endpoint") : source.index("@app.get(\"/api/context-metadata\")")]
+    inicio = source.index("async def range_validate_endpoint")
+    # hasta el decorador siguiente: /api/context-metadata, que lo cerraba, vive en app/rutas/contexto.py (PR 26b2)
+    body = source[inicio : source.index("\n@", inicio)]
     assert "start_date and end_date must come together" in body
     assert "start_date must be before end_date" in body
 

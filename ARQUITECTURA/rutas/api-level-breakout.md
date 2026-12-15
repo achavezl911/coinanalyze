@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `level_breakout_endpoint` · `app/api.py:765` (cuerpo hasta la 777) · decorador en la linea 764.
+Handler `level_breakout_endpoint` · `app/api.py:521` (cuerpo hasta la 533) · decorador en la linea 520.
 
 ## Parametros de entrada
 
@@ -20,7 +20,7 @@ Handler `level_breakout_endpoint` · `app/api.py:765` (cuerpo hasta la 777) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:700 |
+| `as_of` | asignado en app/api.py:456 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -45,7 +45,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:688`
+- `app.api.sella_respuesta` — `app/api.py:444`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1711`
 
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | direction must be 'up' or 'down' | `app/api.py:773` | el propio handler |
+| 422 | direction must be 'up' or 'down' | `app/api.py:529` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

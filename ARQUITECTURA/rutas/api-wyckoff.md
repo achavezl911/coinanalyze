@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `wyckoff_endpoint` · `app/api.py:781` (cuerpo hasta la 785) · decorador en la linea 780.
+Handler `wyckoff_endpoint` · `app/api.py:537` (cuerpo hasta la 541) · decorador en la linea 536.
 
 ## Parametros de entrada
 

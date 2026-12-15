@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `range_validate_endpoint` · `app/api.py:731` (cuerpo hasta la 761) · decorador en la linea 730.
+Handler `range_validate_endpoint` · `app/api.py:487` (cuerpo hasta la 517) · decorador en la linea 486.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `range_validate_endpoint` · `app/api.py:731` (cuerpo hasta la 761) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:700 |
+| `as_of` | asignado en app/api.py:456 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -49,7 +49,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:688`
+- `app.api.sella_respuesta` — `app/api.py:444`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.scalp_logic.range_validate` — `app/scalp_logic.py:1586`
 
@@ -80,12 +80,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:746` | el propio handler |
-| 422 | range spans more than 3x; narrow it | `app/api.py:748` | el propio handler |
-| 422 | start_date and end_date must come together | `app/api.py:750` | el propio handler |
-| 422 | start_date must be before end_date | `app/api.py:753` | el propio handler |
-| 422 | span exceeds the 730 days of history | `app/api.py:755` | el propio handler |
-| 422 | days + end_days_ago exceeds daily history | `app/api.py:757` | el propio handler |
+| 422 | low must be below high | `app/api.py:502` | el propio handler |
+| 422 | range spans more than 3x; narrow it | `app/api.py:504` | el propio handler |
+| 422 | start_date and end_date must come together | `app/api.py:506` | el propio handler |
+| 422 | start_date must be before end_date | `app/api.py:509` | el propio handler |
+| 422 | span exceeds the 730 days of history | `app/api.py:511` | el propio handler |
+| 422 | days + end_days_ago exceeds daily history | `app/api.py:513` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

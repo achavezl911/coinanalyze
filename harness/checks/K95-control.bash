@@ -39,6 +39,7 @@ caso() {  # <nombre> <rc esperado> <patron> <arbol>
 arbol() {  # <destino>  copia minima con lo que K95 lee
   mkdir -p "$1/app" "$1/harness/checks"
   cp "$ORIG/app/api.py" "$1/app/api.py"
+  [ -d "$ORIG/app/rutas" ] && cp -r "$ORIG/app/rutas" "$1/app/"  # la ruta vive alli desde PR 26b2
   cp "$CHK" "$1/harness/checks/"
 }
 
@@ -54,9 +55,12 @@ echo "POSITIVO · si la ruta mide otra cosa, tiene que verse"
 # P1 · se cambia el signo del lado corto DENTRO de BASE_RATE_SQL. Es un error plausible -es
 # justo el que convierte una tasa base en su contraria- y no toca ninguna otra cosa.
 ROTO="$DIR/roto"; arbol "$ROTO"
-python3 - "$ROTO/app/api.py" <<'PY'
+python3 - "$ROTO" <<'PY'
 import sys, pathlib
-p = pathlib.Path(sys.argv[1]); t = p.read_text(encoding="utf-8")
+# BASE_RATE_SQL, donde viva: app/api.py o app/rutas/ (PR 26b2)
+p = next(f for f in sorted(pathlib.Path(sys.argv[1], "app").rglob("*.py"))
+         if 'BASE_RATE_SQL = """' in f.read_text(encoding="utf-8"))
+t = p.read_text(encoding="utf-8")
 cab, resto = t.split('BASE_RATE_SQL = """', 1)
 sql, cola = resto.split('"""', 1)
 viejo = "(CASE WHEN p.direction='long' THEN 1 ELSE -1 END)\n             * 100.0*(p.reference_price - m.pm)/m.pm"
@@ -76,9 +80,12 @@ echo "LA n EFECTIVA SON BLOQUES · el caso que el operador tuvo que encontrar po
 # Aqui se le quita a la ruta el colapso por bloque -se le hace contar pares otra vez- y K95
 # tiene que enrojecer nombrando la n.
 PARES="$DIR/pares"; arbol "$PARES"
-python3 - "$PARES/app/api.py" <<'PY'
+python3 - "$PARES" <<'PY'
 import sys, pathlib
-p = pathlib.Path(sys.argv[1]); t = p.read_text(encoding="utf-8")
+# BASE_RATE_SQL, donde viva: app/api.py o app/rutas/ (PR 26b2)
+p = next(f for f in sorted(pathlib.Path(sys.argv[1], "app").rglob("*.py"))
+         if 'BASE_RATE_SQL = """' in f.read_text(encoding="utf-8"))
+t = p.read_text(encoding="utf-8")
 cab, resto = t.split('BASE_RATE_SQL = """', 1)
 sql, cola = resto.split('"""', 1)
 assert "FROM porbloque" in sql, "no encuentro el colapso por bloque"

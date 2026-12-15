@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_memory_endpoint` · `app/api.py:911` (cuerpo hasta la 914) · decorador en la linea 910.
+Handler `market_memory_endpoint` · `app/api.py:607` (cuerpo hasta la 610) · decorador en la linea 606.
 
 ## Parametros de entrada
 

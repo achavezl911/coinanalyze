@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/api.py:360` (cuerpo hasta la 437) · decorador en la linea 359.
+Handler `hypothesis` · `app/api.py:285` (cuerpo hasta la 362) · decorador en la linea 284.
 
 ## Parametros de entrada
 
@@ -31,7 +31,7 @@ Handler `hypothesis` · `app/api.py:360` (cuerpo hasta la 437) · decorador en l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:412 |
+| `as_of` | literal en app/api.py:337 |
 | `context` | literal en app/scalp_logic.py:5241 |
 | `counts` | literal en app/scalp_logic.py:5252 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5243 |
@@ -112,7 +112,7 @@ Handler `hypothesis` · `app/api.py:360` (cuerpo hasta la 437) · decorador en l
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5258 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5257 |
 | `spread_bps` | literal en app/scalp_logic.py:5250 |
-| `symbol` | literal en app/api.py:411 |
+| `symbol` | literal en app/api.py:336 |
 | `timing` | literal en app/scalp_logic.py:5242 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -305,10 +305,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:383` | el propio handler |
-| 422 | — | `app/api.py:387` | el propio handler |
-| 422 | — | `app/api.py:391` | el propio handler |
-| 422 | — | `app/api.py:395` | el propio handler |
+| 422 | — | `app/api.py:308` | el propio handler |
+| 422 | — | `app/api.py:312` | el propio handler |
+| 422 | — | `app/api.py:316` | el propio handler |
+| 422 | — | `app/api.py:320` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -319,7 +319,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:113`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:124`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:144` | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:5` |
-| **tests** | `tests/test_v150_desk_snapshot.py:135` | — |
+| **tests** | `tests/test_v150_desk_snapshot.py:139` | — |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

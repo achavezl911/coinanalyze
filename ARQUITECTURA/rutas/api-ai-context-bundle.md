@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_context_bundle` · `app/api.py:1471` (cuerpo hasta la 1488) · decorador en la linea 1470.
+Handler `ai_context_bundle` · `app/api.py:832` (cuerpo hasta la 849) · decorador en la linea 831.
 
 ## Parametros de entrada
 
@@ -354,7 +354,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:1484` | el propio handler |
+| 422 | — | `app/api.py:845` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

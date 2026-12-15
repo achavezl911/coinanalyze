@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/api.py:1118` (cuerpo hasta la 1122) · decorador en la linea 1117.
+Handler `data_confidence` · `app/rutas/contexto.py:355` (cuerpo hasta la 359) · decorador en la linea 354.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str | None` | `None` | no |
 
 ## Campos que publica
@@ -18,7 +19,7 @@ Handler `data_confidence` · `app/api.py:1118` (cuerpo hasta la 1122) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/api.py:1122 |
+| `rows` | literal en app/rutas/contexto.py:359 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:595 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:572 |
 | `rows.quality_score` | asignado en app/ai_context.py:607 |
@@ -78,8 +79,8 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
 - `list`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -99,6 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:207` | — |
 | **panel-sobre** | `static/js/02-canal.js:72` | — |
+| **tests** | — | `tests/test_ai_context.py:51`, `tests/test_rutas_contexto.py:184` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -144,7 +146,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.ai_context.data_confidence_row` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.ai_context.quality_score` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.db.ai_context_required_max_ages` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-db.md) |
-| `app.api.data_confidence` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.contexto.data_confidence` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

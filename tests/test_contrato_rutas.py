@@ -19,7 +19,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tools"))
 import contrato_rutas as cr  # noqa: E402
 
-ANTES = "    dias: Annotated[int, Query(ge=2, le=90)] = 15,\n"  # de GET /api/carry/matriz
+ANTES = "    dias: Annotated[int, Query(ge=2, le=90)] = 15,\n"  # de GET /api/carry/matriz (app/rutas/contexto.py, PR 26b2)
 # Lo que haran PR 25-27: una GET sale de @app a un APIRouter con prefijo, incluido donde estaba (el orden de
 # registro no cambia). Con la FastAPI fijada, include_router NO copia la ruta a app.routes: la cuelga de un nodo.
 # PR 25 ya movio /api/ohlcv a app/rutas/series.py: el plantado mueve /api/ai/context, que sigue en app/api.py.
@@ -65,7 +65,7 @@ def test_la_app_cumple_el_contrato():
 
 
 def test_cambiar_el_nombre_de_un_parametro_rompe_el_contrato(tmp_path):
-    arbol = _arbol_plantado(tmp_path, (ANTES, ANTES.replace("dias:", "dias_plantado:")))
+    arbol = _arbol_plantado(tmp_path, ("rutas/contexto.py", ANTES, ANTES.replace("dias:", "dias_plantado:")))
     r = _contrato_de(arbol, "--json")
     assert r.returncode == 0, r.stderr[-2000:]
     lineas = cr.diferencias(json.loads(cr.FICHERO.read_text(encoding="utf-8")), json.loads(r.stdout))

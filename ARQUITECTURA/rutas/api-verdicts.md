@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `verdicts` · `app/api.py:918` (cuerpo hasta la 1004) · decorador en la linea 917.
+Handler `verdicts` · `app/api.py:614` (cuerpo hasta la 700) · decorador en la linea 613.
 
 ## Parametros de entrada
 
@@ -20,18 +20,18 @@ Handler `verdicts` · `app/api.py:918` (cuerpo hasta la 1004) · decorador en la
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/api.py:997 |
-| `coverage.served_window` | literal en app/api.py:997 |
+| `coverage` | literal en app/api.py:693 |
+| `coverage.served_window` | literal en app/api.py:693 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:294 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:292 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:293 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:295 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:291 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:290 |
-| `logic_version` | literal en app/api.py:995 |
-| `note` | literal en app/api.py:998 |
-| `rows` | literal en app/api.py:996 |
-| `symbol` | literal en app/api.py:994 |
+| `logic_version` | literal en app/api.py:691 |
+| `note` | literal en app/api.py:694 |
+| `rows` | literal en app/api.py:692 |
+| `symbol` | literal en app/api.py:690 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,7 +53,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._session_window` — `app/api.py:243`
+- `app.api._session_window` — `app/api.py:223`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
 - `app.rutas.comun.records` — `app/rutas/comun.py:31`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`

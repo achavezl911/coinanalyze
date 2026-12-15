@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/api.py:894` (cuerpo hasta la 900) · decorador en la linea 893.
+Handler `external_macro_endpoint` · `app/rutas/contexto.py:345` (cuerpo hasta la 351) · decorador en la linea 344.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -152,8 +153,8 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
 - `bool`
+- `request.app.state.pool.acquire`
 
 </details>
 

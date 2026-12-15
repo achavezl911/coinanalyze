@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `carry_matriz` · `app/api.py:292` (cuerpo hasta la 307) · decorador en la linea 291.
+Handler `carry_matriz` · `app/rutas/contexto.py:89` (cuerpo hasta la 104) · decorador en la linea 88.
 
 ## Parametros de entrada
 
@@ -78,8 +78,8 @@ Llamadas directas del handler:
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `Query`
-- `app.state.pool.acquire`
 - `list`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -101,7 +101,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **herramientas** | `tools/compara_rutas.py:110`, `tools/dato_sintetico.py:64` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:225` | `static/js/10-contexto-y-estructura.js:373` |
 | **panel-html** | — | `static/index.html:243` |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:135`, `tests/test_compara_rutas.py:162`, `tests/test_contrato_rutas.py:73` _(+1)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:135`, `tests/test_compara_rutas.py:162`, `tests/test_contrato_rutas.py:73` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -143,13 +143,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
-| `app.api.carry_matriz` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.carry._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry._pct` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry.celda_completa` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry.coste_de_carry` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry.matriz_de_carry` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry.quien_paga` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
+| `app.rutas.contexto.carry_matriz` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

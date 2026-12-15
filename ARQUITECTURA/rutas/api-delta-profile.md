@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `delta_profile_endpoint` · `app/api.py:653` (cuerpo hasta la 678) · decorador en la linea 652.
+Handler `delta_profile_endpoint` · `app/api.py:409` (cuerpo hasta la 434) · decorador en la linea 408.
 
 ## Parametros de entrada
 
@@ -87,7 +87,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:670` | el propio handler |
+| 422 | — | `app/api.py:426` | el propio handler |
 | 422 | hace falta «desde» | `app/rutas/comun.py:334` | una funcion de su cierre |
 | 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:337` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:342` | una funcion de su cierre |

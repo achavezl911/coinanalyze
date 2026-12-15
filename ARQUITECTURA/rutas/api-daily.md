@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/api.py:1015` (cuerpo hasta la 1096) · decorador en la linea 1014.
+Handler `daily` · `app/api.py:711` (cuerpo hasta la 792) · decorador en la linea 710.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `daily` · `app/api.py:1015` (cuerpo hasta la 1096) · decorador en la l
 | campo | de donde sale |
 |---|---|
 | `coverage_note` | literal en app/rutas/comun.py:308 |
-| `data_gaps` | asignado en app/api.py:1079 |
+| `data_gaps` | asignado en app/api.py:775 |
 | `knowledge_time_replay` | literal en app/rutas/comun.py:305 |
 | `projection_latest_session_date` | literal en app/rutas/comun.py:301 |
 | `quick_read` | literal en app/rutas/comun.py:306 |
@@ -76,7 +76,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._session_window` — `app/api.py:243`
+- `app.api._session_window` — `app/api.py:223`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:202`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:35`
@@ -115,7 +115,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:1022` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/api.py:718` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

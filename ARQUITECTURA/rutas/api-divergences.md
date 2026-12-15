@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `divergences_endpoint` · `app/api.py:904` (cuerpo hasta la 907) · decorador en la linea 903.
+Handler `divergences_endpoint` · `app/api.py:600` (cuerpo hasta la 603) · decorador en la linea 599.
 
 ## Parametros de entrada
 

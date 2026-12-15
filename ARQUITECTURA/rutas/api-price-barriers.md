@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `price_barriers_endpoint` · `app/api.py:682` (cuerpo hasta la 685) · decorador en la linea 681.
+Handler `price_barriers_endpoint` · `app/api.py:438` (cuerpo hasta la 441) · decorador en la linea 437.
 
 ## Parametros de entrada
 

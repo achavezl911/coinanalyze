@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `swing_score_endpoint` · `app/api.py:851` (cuerpo hasta la 854) · decorador en la linea 850.
+Handler `swing_score_endpoint` · `app/api.py:579` (cuerpo hasta la 582) · decorador en la linea 578.
 
 ## Parametros de entrada
 

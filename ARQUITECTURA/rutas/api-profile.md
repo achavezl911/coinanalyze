@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trading_profile` · `app/api.py:586` (cuerpo hasta la 602) · decorador en la linea 585.
+Handler `trading_profile` · `app/api.py:382` (cuerpo hasta la 398) · decorador en la linea 381.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `trading_profile` · `app/api.py:586` (cuerpo hasta la 602) · decorador
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:600 |
+| `as_of` | literal en app/api.py:396 |
 | `bias` | literal en app/scalp_logic.py:5044 |
 | `confidence` | literal en app/scalp_logic.py:5046 |
 | `contradictions` | literal en app/scalp_logic.py:5050 |
@@ -31,7 +31,7 @@ Handler `trading_profile` · `app/api.py:586` (cuerpo hasta la 602) · decorador
 | `profile` | literal en app/scalp_logic.py:5042 |
 | `profile_label` | literal en app/scalp_logic.py:5043 |
 | `reference_only` | literal en app/scalp_logic.py:5049 |
-| `symbol` | literal en app/api.py:599 |
+| `symbol` | literal en app/api.py:395 |
 | `weights_note` | literal en app/scalp_logic.py:5052 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -151,7 +151,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | — | `app/api.py:590` | el propio handler |
+| 422 | — | `app/api.py:386` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -163,7 +163,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | — | `harness/checks/K31-cubos.py:65`, `harness/checks/K43-foto-unica.sh:44`, `harness/checks/K43-foto-unica.sh:118`, `harness/checks/K43-foto-unica.sh:251` _(+2)_ |
 | **panel** | — | `static/js/04-flujo-y-libro.js:111` |
-| **tests** | `tests/test_v150_desk_snapshot.py:135` | — |
+| **tests** | `tests/test_v150_desk_snapshot.py:139` | — |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

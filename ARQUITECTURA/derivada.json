@@ -896,323 +896,218 @@
     },
     "app.api._parse_heartbeat_detail": {
       "fichero": "app/api.py",
-      "linea": 1515,
-      "sitio": "`app/api.py:1515`"
+      "linea": 876,
+      "sitio": "`app/api.py:876`"
     },
     "app.api._session_window": {
       "fichero": "app/api.py",
-      "linea": 243,
-      "sitio": "`app/api.py:243`"
+      "linea": 223,
+      "sitio": "`app/api.py:223`"
     },
     "app.api.ai_context": {
       "fichero": "app/api.py",
-      "linea": 1454,
-      "sitio": "`app/api.py:1454`"
+      "linea": 815,
+      "sitio": "`app/api.py:815`"
     },
     "app.api.ai_context_bundle": {
       "fichero": "app/api.py",
-      "linea": 1471,
-      "sitio": "`app/api.py:1471`"
+      "linea": 832,
+      "sitio": "`app/api.py:832`"
     },
     "app.api.ai_profiles": {
       "fichero": "app/api.py",
-      "linea": 1492,
-      "sitio": "`app/api.py:1492`"
-    },
-    "app.api.carry_matriz": {
-      "fichero": "app/api.py",
-      "linea": 292,
-      "sitio": "`app/api.py:292`"
-    },
-    "app.api.context_metadata_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 789,
-      "sitio": "`app/api.py:789`"
-    },
-    "app.api.cross_asset_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 830,
-      "sitio": "`app/api.py:830`"
-    },
-    "app.api.cvd_matrix_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 872,
-      "sitio": "`app/api.py:872`"
+      "linea": 853,
+      "sitio": "`app/api.py:853`"
     },
     "app.api.daily": {
       "fichero": "app/api.py",
-      "linea": 1015,
-      "sitio": "`app/api.py:1015`"
-    },
-    "app.api.dashboard_state": {
-      "fichero": "app/api.py",
-      "linea": 1423,
-      "sitio": "`app/api.py:1423`"
-    },
-    "app.api.data_confidence": {
-      "fichero": "app/api.py",
-      "linea": 1118,
-      "sitio": "`app/api.py:1118`"
+      "linea": 711,
+      "sitio": "`app/api.py:711`"
     },
     "app.api.delta_profile_endpoint": {
       "fichero": "app/api.py",
-      "linea": 653,
-      "sitio": "`app/api.py:653`"
-    },
-    "app.api.desk_state": {
-      "fichero": "app/api.py",
-      "linea": 441,
-      "sitio": "`app/api.py:441`"
+      "linea": 409,
+      "sitio": "`app/api.py:409`"
     },
     "app.api.divergences_endpoint": {
       "fichero": "app/api.py",
-      "linea": 904,
-      "sitio": "`app/api.py:904`"
+      "linea": 600,
+      "sitio": "`app/api.py:600`"
     },
     "app.api.entradas": {
       "fichero": "app/api.py",
-      "linea": 311,
-      "sitio": "`app/api.py:311`"
+      "linea": 252,
+      "sitio": "`app/api.py:252`"
     },
     "app.api.espacio": {
       "fichero": "app/api.py",
-      "linea": 1885,
-      "sitio": "`app/api.py:1885`"
+      "linea": 1238,
+      "sitio": "`app/api.py:1238`"
     },
-    "app.api.external_macro_endpoint": {
+    "app.api.flujo": {
+      "fichero": "app/api.py",
+      "linea": 1231,
+      "sitio": "`app/api.py:1231`"
+    },
+    "app.api.health": {
+      "fichero": "app/api.py",
+      "linea": 1033,
+      "sitio": "`app/api.py:1033`"
+    },
+    "app.api.hypothesis": {
+      "fichero": "app/api.py",
+      "linea": 285,
+      "sitio": "`app/api.py:285`"
+    },
+    "app.api.index": {
+      "fichero": "app/api.py",
+      "linea": 1254,
+      "sitio": "`app/api.py:1254`"
+    },
+    "app.api.latido_vigia": {
+      "fichero": "app/api.py",
+      "linea": 1018,
+      "sitio": "`app/api.py:1018`"
+    },
+    "app.api.level_breakout_endpoint": {
+      "fichero": "app/api.py",
+      "linea": 521,
+      "sitio": "`app/api.py:521`"
+    },
+    "app.api.libro": {
+      "fichero": "app/api.py",
+      "linea": 1246,
+      "sitio": "`app/api.py:1246`"
+    },
+    "app.api.market_memory_endpoint": {
+      "fichero": "app/api.py",
+      "linea": 607,
+      "sitio": "`app/api.py:607`"
+    },
+    "app.api.mesa": {
+      "fichero": "app/api.py",
+      "linea": 1215,
+      "sitio": "`app/api.py:1215`"
+    },
+    "app.api.mesa_decide": {
+      "fichero": "app/api.py",
+      "linea": 1159,
+      "sitio": "`app/api.py:1159`"
+    },
+    "app.api.mesa_entradas": {
+      "fichero": "app/api.py",
+      "linea": 1198,
+      "sitio": "`app/api.py:1198`"
+    },
+    "app.api.panel": {
+      "fichero": "app/api.py",
+      "linea": 1225,
+      "sitio": "`app/api.py:1225`"
+    },
+    "app.api.posicion_abierta": {
+      "fichero": "app/api.py",
+      "linea": 978,
+      "sitio": "`app/api.py:978`"
+    },
+    "app.api.price_barriers_endpoint": {
+      "fichero": "app/api.py",
+      "linea": 438,
+      "sitio": "`app/api.py:438`"
+    },
+    "app.api.prometheus_metrics": {
       "fichero": "app/api.py",
       "linea": 894,
       "sitio": "`app/api.py:894`"
     },
-    "app.api.flow_spot_vs_perp": {
-      "fichero": "app/api.py",
-      "linea": 606,
-      "sitio": "`app/api.py:606`"
-    },
-    "app.api.flujo": {
-      "fichero": "app/api.py",
-      "linea": 1878,
-      "sitio": "`app/api.py:1878`"
-    },
-    "app.api.flujo_neto_ruta": {
-      "fichero": "app/api.py",
-      "linea": 1854,
-      "sitio": "`app/api.py:1854`"
-    },
-    "app.api.funding_context_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 632,
-      "sitio": "`app/api.py:632`"
-    },
-    "app.api.health": {
-      "fichero": "app/api.py",
-      "linea": 1672,
-      "sitio": "`app/api.py:1672`"
-    },
-    "app.api.hypothesis": {
-      "fichero": "app/api.py",
-      "linea": 360,
-      "sitio": "`app/api.py:360`"
-    },
-    "app.api.index": {
-      "fichero": "app/api.py",
-      "linea": 1901,
-      "sitio": "`app/api.py:1901`"
-    },
-    "app.api.latido_vigia": {
-      "fichero": "app/api.py",
-      "linea": 1657,
-      "sitio": "`app/api.py:1657`"
-    },
-    "app.api.level_breakout_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 765,
-      "sitio": "`app/api.py:765`"
-    },
-    "app.api.libro": {
-      "fichero": "app/api.py",
-      "linea": 1893,
-      "sitio": "`app/api.py:1893`"
-    },
-    "app.api.liquidation_map_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 639,
-      "sitio": "`app/api.py:639`"
-    },
-    "app.api.macro_context_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 887,
-      "sitio": "`app/api.py:887`"
-    },
-    "app.api.market_impact_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 344,
-      "sitio": "`app/api.py:344`"
-    },
-    "app.api.market_memory_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 911,
-      "sitio": "`app/api.py:911`"
-    },
-    "app.api.mesa": {
-      "fichero": "app/api.py",
-      "linea": 1862,
-      "sitio": "`app/api.py:1862`"
-    },
-    "app.api.mesa_decide": {
-      "fichero": "app/api.py",
-      "linea": 1798,
-      "sitio": "`app/api.py:1798`"
-    },
-    "app.api.mesa_entradas": {
-      "fichero": "app/api.py",
-      "linea": 1837,
-      "sitio": "`app/api.py:1837`"
-    },
-    "app.api.metric_baselines": {
-      "fichero": "app/api.py",
-      "linea": 568,
-      "sitio": "`app/api.py:568`"
-    },
-    "app.api.oi_context_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 837,
-      "sitio": "`app/api.py:837`"
-    },
-    "app.api.panel": {
-      "fichero": "app/api.py",
-      "linea": 1872,
-      "sitio": "`app/api.py:1872`"
-    },
-    "app.api.passive_flow_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 865,
-      "sitio": "`app/api.py:865`"
-    },
-    "app.api.posicion_abierta": {
-      "fichero": "app/api.py",
-      "linea": 1617,
-      "sitio": "`app/api.py:1617`"
-    },
-    "app.api.positioning": {
-      "fichero": "app/api.py",
-      "linea": 352,
-      "sitio": "`app/api.py:352`"
-    },
-    "app.api.price_barriers_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 682,
-      "sitio": "`app/api.py:682`"
-    },
-    "app.api.prometheus_metrics": {
-      "fichero": "app/api.py",
-      "linea": 1533,
-      "sitio": "`app/api.py:1533`"
-    },
     "app.api.quality_feeds": {
       "fichero": "app/api.py",
-      "linea": 552,
-      "sitio": "`app/api.py:552`"
+      "linea": 366,
+      "sitio": "`app/api.py:366`"
     },
     "app.api.range_validate_endpoint": {
       "fichero": "app/api.py",
-      "linea": 731,
-      "sitio": "`app/api.py:731`"
+      "linea": 487,
+      "sitio": "`app/api.py:487`"
     },
     "app.api.rango_estructura": {
+      "fichero": "app/api.py",
+      "linea": 545,
+      "sitio": "`app/api.py:545`"
+    },
+    "app.api.reference_levels_endpoint": {
+      "fichero": "app/api.py",
+      "linea": 572,
+      "sitio": "`app/api.py:572`"
+    },
+    "app.api.sella_respuesta": {
+      "fichero": "app/api.py",
+      "linea": 444,
+      "sitio": "`app/api.py:444`"
+    },
+    "app.api.setup": {
       "fichero": "app/api.py",
       "linea": 796,
       "sitio": "`app/api.py:796`"
     },
-    "app.api.reference_levels_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 823,
-      "sitio": "`app/api.py:823`"
-    },
-    "app.api.sella_respuesta": {
-      "fichero": "app/api.py",
-      "linea": 688,
-      "sitio": "`app/api.py:688`"
-    },
-    "app.api.setup": {
-      "fichero": "app/api.py",
-      "linea": 1100,
-      "sitio": "`app/api.py:1100`"
-    },
-    "app.api.signal_base_rate": {
-      "fichero": "app/api.py",
-      "linea": 1298,
-      "sitio": "`app/api.py:1298`"
-    },
-    "app.api.snapshot": {
-      "fichero": "app/api.py",
-      "linea": 268,
-      "sitio": "`app/api.py:268`"
-    },
     "app.api.stream": {
       "fichero": "app/api.py",
-      "linea": 1789,
-      "sitio": "`app/api.py:1789`"
+      "linea": 1150,
+      "sitio": "`app/api.py:1150`"
     },
     "app.api.stream_generator": {
       "fichero": "app/api.py",
-      "linea": 1741,
-      "sitio": "`app/api.py:1741`"
+      "linea": 1102,
+      "sitio": "`app/api.py:1102`"
     },
     "app.api.structure": {
       "fichero": "app/api.py",
-      "linea": 1008,
-      "sitio": "`app/api.py:1008`"
+      "linea": 704,
+      "sitio": "`app/api.py:704`"
     },
     "app.api.structure_detail_endpoint": {
       "fichero": "app/api.py",
-      "linea": 880,
-      "sitio": "`app/api.py:880`"
+      "linea": 593,
+      "sitio": "`app/api.py:593`"
     },
     "app.api.swing_score_endpoint": {
       "fichero": "app/api.py",
-      "linea": 851,
-      "sitio": "`app/api.py:851`"
+      "linea": 579,
+      "sitio": "`app/api.py:579`"
     },
     "app.api.symbols": {
       "fichero": "app/api.py",
-      "linea": 263,
-      "sitio": "`app/api.py:263`"
+      "linea": 243,
+      "sitio": "`app/api.py:243`"
     },
     "app.api.trading_profile": {
+      "fichero": "app/api.py",
+      "linea": 382,
+      "sitio": "`app/api.py:382`"
+    },
+    "app.api.trend_matrix_endpoint": {
       "fichero": "app/api.py",
       "linea": 586,
       "sitio": "`app/api.py:586`"
     },
-    "app.api.trend_matrix_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 858,
-      "sitio": "`app/api.py:858`"
-    },
     "app.api.verdicts": {
       "fichero": "app/api.py",
-      "linea": 918,
-      "sitio": "`app/api.py:918`"
-    },
-    "app.api.volatility_endpoint": {
-      "fichero": "app/api.py",
-      "linea": 844,
-      "sitio": "`app/api.py:844`"
+      "linea": 614,
+      "sitio": "`app/api.py:614`"
     },
     "app.api.volume_profile_endpoint": {
       "fichero": "app/api.py",
-      "linea": 646,
-      "sitio": "`app/api.py:646`"
+      "linea": 402,
+      "sitio": "`app/api.py:402`"
     },
     "app.api.wyckoff_endpoint": {
       "fichero": "app/api.py",
-      "linea": 781,
-      "sitio": "`app/api.py:781`"
+      "linea": 537,
+      "sitio": "`app/api.py:537`"
     },
     "app.api.zone_analysis_endpoint": {
       "fichero": "app/api.py",
-      "linea": 705,
-      "sitio": "`app/api.py:705`"
+      "linea": 461,
+      "sitio": "`app/api.py:461`"
     },
     "app.breakout._atr": {
       "fichero": "app/breakout.py",
@@ -2103,6 +1998,111 @@
       "fichero": "app/rutas/comun.py",
       "linea": 317,
       "sitio": "`app/rutas/comun.py:317`"
+    },
+    "app.rutas.contexto.carry_matriz": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 89,
+      "sitio": "`app/rutas/contexto.py:89`"
+    },
+    "app.rutas.contexto.context_metadata_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 295,
+      "sitio": "`app/rutas/contexto.py:295`"
+    },
+    "app.rutas.contexto.cross_asset_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 302,
+      "sitio": "`app/rutas/contexto.py:302`"
+    },
+    "app.rutas.contexto.cvd_matrix_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 330,
+      "sitio": "`app/rutas/contexto.py:330`"
+    },
+    "app.rutas.contexto.dashboard_state": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 660,
+      "sitio": "`app/rutas/contexto.py:660`"
+    },
+    "app.rutas.contexto.data_confidence": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 355,
+      "sitio": "`app/rutas/contexto.py:355`"
+    },
+    "app.rutas.contexto.desk_state": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 124,
+      "sitio": "`app/rutas/contexto.py:124`"
+    },
+    "app.rutas.contexto.external_macro_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 345,
+      "sitio": "`app/rutas/contexto.py:345`"
+    },
+    "app.rutas.contexto.flow_spot_vs_perp": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 254,
+      "sitio": "`app/rutas/contexto.py:254`"
+    },
+    "app.rutas.contexto.flujo_neto_ruta": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 691,
+      "sitio": "`app/rutas/contexto.py:691`"
+    },
+    "app.rutas.contexto.funding_context_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 281,
+      "sitio": "`app/rutas/contexto.py:281`"
+    },
+    "app.rutas.contexto.liquidation_map_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 288,
+      "sitio": "`app/rutas/contexto.py:288`"
+    },
+    "app.rutas.contexto.macro_context_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 338,
+      "sitio": "`app/rutas/contexto.py:338`"
+    },
+    "app.rutas.contexto.market_impact_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 108,
+      "sitio": "`app/rutas/contexto.py:108`"
+    },
+    "app.rutas.contexto.metric_baselines": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 236,
+      "sitio": "`app/rutas/contexto.py:236`"
+    },
+    "app.rutas.contexto.oi_context_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 309,
+      "sitio": "`app/rutas/contexto.py:309`"
+    },
+    "app.rutas.contexto.passive_flow_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 323,
+      "sitio": "`app/rutas/contexto.py:323`"
+    },
+    "app.rutas.contexto.positioning": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 116,
+      "sitio": "`app/rutas/contexto.py:116`"
+    },
+    "app.rutas.contexto.signal_base_rate": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 535,
+      "sitio": "`app/rutas/contexto.py:535`"
+    },
+    "app.rutas.contexto.snapshot": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 69,
+      "sitio": "`app/rutas/contexto.py:69`"
+    },
+    "app.rutas.contexto.volatility_endpoint": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 316,
+      "sitio": "`app/rutas/contexto.py:316`"
     },
     "app.rutas.libro.libro_cobertura": {
       "fichero": "app/rutas/libro.py",
@@ -3503,8 +3503,8 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
           "app.ai_context.build_mesa_decide",
-          "app.api.data_confidence",
-          "app.api.mesa_decide"
+          "app.api.mesa_decide",
+          "app.rutas.contexto.data_confidence"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -3740,7 +3740,7 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
           "app.ai_context.data_confidence_row",
-          "app.api.data_confidence"
+          "app.rutas.contexto.data_confidence"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -3858,7 +3858,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:141",
+        "sitio": "app/api.py:121",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -3894,7 +3894,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1515",
+        "sitio": "app/api.py:876",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -3913,7 +3913,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:243",
+        "sitio": "app/api.py:223",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -3928,7 +3928,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1454",
+        "sitio": "app/api.py:815",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -3943,7 +3943,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1471",
+        "sitio": "app/api.py:832",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -3958,67 +3958,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1492",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.carry_matriz": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/carry/matriz"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:292",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.context_metadata_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/context-metadata"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:789",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.cross_asset_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/cross-asset"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:830",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.cvd_matrix_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/cvd-matrix"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:872",
+        "sitio": "app/api.py:853",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4033,37 +3973,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1015",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.dashboard_state": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/dashboard/state"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:1423",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.data_confidence": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/data-confidence"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:1118",
+        "sitio": "app/api.py:711",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4078,22 +3988,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:653",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.desk_state": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/desk/state"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:441",
+        "sitio": "app/api.py:409",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4108,7 +4003,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:904",
+        "sitio": "app/api.py:600",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4123,7 +4018,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:311",
+        "sitio": "app/api.py:252",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4138,37 +4033,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1885",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.external_macro_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/external-macro"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:894",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.flow_spot_vs_perp": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/flow/spot-vs-perp"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:606",
+        "sitio": "app/api.py:1238",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4183,37 +4048,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1878",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.flujo_neto_ruta": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/flujo/neto"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:1854",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.funding_context_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/funding-context"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:632",
+        "sitio": "app/api.py:1231",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4243,7 +4078,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1672",
+        "sitio": "app/api.py:1033",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4276,7 +4111,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:360",
+        "sitio": "app/api.py:285",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4291,7 +4126,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1901",
+        "sitio": "app/api.py:1254",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4323,7 +4158,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1657",
+        "sitio": "app/api.py:1018",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4356,7 +4191,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:765",
+        "sitio": "app/api.py:521",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4371,7 +4206,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1893",
+        "sitio": "app/api.py:1246",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4399,7 +4234,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:157",
+        "sitio": "app/api.py:137",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4425,51 +4260,6 @@
         "total": 14,
         "total_exacto": 0
       },
-      "app.api.liquidation_map_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/liquidation-map"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:639",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.macro_context_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/macro-context"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:887",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.market_impact_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/market-impact"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:344",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
       "app.api.market_memory_endpoint": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -4478,7 +4268,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:911",
+        "sitio": "app/api.py:607",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4493,7 +4283,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1862",
+        "sitio": "app/api.py:1215",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4508,7 +4298,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1798",
+        "sitio": "app/api.py:1159",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4523,37 +4313,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1837",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.metric_baselines": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/baselines"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:568",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.oi_context_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/oi-context"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:837",
+        "sitio": "app/api.py:1198",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4568,22 +4328,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1872",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.passive_flow_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/passive-flow"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:865",
+        "sitio": "app/api.py:1225",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4598,22 +4343,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1617",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.positioning": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/positioning"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:352",
+        "sitio": "app/api.py:978",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4628,7 +4358,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:682",
+        "sitio": "app/api.py:438",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4643,7 +4373,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1533",
+        "sitio": "app/api.py:894",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4658,7 +4388,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:552",
+        "sitio": "app/api.py:366",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4673,7 +4403,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:731",
+        "sitio": "app/api.py:487",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4688,7 +4418,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:796",
+        "sitio": "app/api.py:545",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4703,7 +4433,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:823",
+        "sitio": "app/api.py:572",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4724,7 +4454,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:688",
+        "sitio": "app/api.py:444",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4739,39 +4469,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1100",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.signal_base_rate": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.api.dashboard_state"
-        ],
-        "por_llamada": [
-          "/api/dashboard/state"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:1298",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.snapshot": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/snapshot"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:268",
+        "sitio": "app/api.py:796",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4786,7 +4484,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1789",
+        "sitio": "app/api.py:1150",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4803,7 +4501,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1741",
+        "sitio": "app/api.py:1102",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4818,7 +4516,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:1008",
+        "sitio": "app/api.py:704",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4833,7 +4531,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:880",
+        "sitio": "app/api.py:593",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4848,7 +4546,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:851",
+        "sitio": "app/api.py:579",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4863,7 +4561,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:263",
+        "sitio": "app/api.py:243",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4878,7 +4576,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:586",
+        "sitio": "app/api.py:382",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4893,7 +4591,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:858",
+        "sitio": "app/api.py:586",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4908,22 +4606,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:918",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.api.volatility_endpoint": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [
-          "/api/volatility"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/api.py:844",
+        "sitio": "app/api.py:614",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4938,7 +4621,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:646",
+        "sitio": "app/api.py:402",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4953,7 +4636,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:781",
+        "sitio": "app/api.py:537",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -4968,7 +4651,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:705",
+        "sitio": "app/api.py:461",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6574,8 +6257,8 @@
       "app.carry._iso": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.carry_matriz",
-          "app.carry.matriz_de_carry"
+          "app.carry.matriz_de_carry",
+          "app.rutas.contexto.carry_matriz"
         ],
         "por_llamada": [
           "/api/carry/matriz"
@@ -6592,8 +6275,8 @@
       "app.carry._pct": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.carry_matriz",
-          "app.carry.matriz_de_carry"
+          "app.carry.matriz_de_carry",
+          "app.rutas.contexto.carry_matriz"
         ],
         "por_llamada": [
           "/api/carry/matriz"
@@ -6610,8 +6293,8 @@
       "app.carry.celda_completa": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.carry_matriz",
-          "app.carry.matriz_de_carry"
+          "app.carry.matriz_de_carry",
+          "app.rutas.contexto.carry_matriz"
         ],
         "por_llamada": [
           "/api/carry/matriz"
@@ -6628,8 +6311,8 @@
       "app.carry.coste_de_carry": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.carry_matriz",
-          "app.carry.matriz_de_carry"
+          "app.carry.matriz_de_carry",
+          "app.rutas.contexto.carry_matriz"
         ],
         "por_llamada": [
           "/api/carry/matriz"
@@ -6646,7 +6329,7 @@
       "app.carry.matriz_de_carry": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.carry_matriz"
+          "app.rutas.contexto.carry_matriz"
         ],
         "por_llamada": [
           "/api/carry/matriz"
@@ -6663,8 +6346,8 @@
       "app.carry.quien_paga": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.carry_matriz",
-          "app.carry.matriz_de_carry"
+          "app.carry.matriz_de_carry",
+          "app.rutas.contexto.carry_matriz"
         ],
         "por_llamada": [
           "/api/carry/matriz"
@@ -6738,7 +6421,6 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.cvd_matrix_endpoint",
           "app.daily_agg._corre",
           "app.daily_agg.cycle",
           "app.daily_agg.run",
@@ -6764,6 +6446,7 @@
           "app.orderflow_lectura.indicadores",
           "app.orderflow_lectura.ordenes",
           "app.orderflow_lectura.referencia",
+          "app.rutas.contexto.cvd_matrix_endpoint",
           "app.scalp_logic.cvd_matrix",
           "app.ws_collector.run"
         ],
@@ -9741,8 +9424,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.funding_context_endpoint",
-          "app.api.oi_context_endpoint",
+          "app.rutas.contexto.funding_context_endpoint",
+          "app.rutas.contexto.oi_context_endpoint",
           "app.rutas.series.cvd",
           "app.rutas.series.cvd_spot",
           "app.rutas.series.declared_series_response",
@@ -9951,11 +9634,11 @@
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
           "app.api.daily",
           "app.metrics.compute_and_store_all",
           "app.metrics.compute_snapshot",
           "app.rutas.comun.mask_gapped_series_rows",
+          "app.rutas.contexto.cvd_matrix_endpoint",
           "app.rutas.series.cvd",
           "app.rutas.series.cvd_divergence",
           "app.rutas.series.cvd_spot",
@@ -10134,12 +9817,12 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.carry_matriz",
           "app.api.delta_profile_endpoint",
-          "app.api.funding_context_endpoint",
           "app.api.verdicts",
           "app.carry.matriz_de_carry",
           "app.delta_profile.delta_profile",
+          "app.rutas.contexto.carry_matriz",
+          "app.rutas.contexto.funding_context_endpoint",
           "app.rutas.series.cvd",
           "app.rutas.series.cvd_divergence",
           "app.rutas.series.cvd_spot",
@@ -10213,9 +9896,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.api.delta_profile_endpoint",
-          "app.api.funding_context_endpoint",
           "app.data_gaps.partition_gap_by_source_coverage",
           "app.delta_profile.delta_profile",
+          "app.rutas.contexto.funding_context_endpoint",
           "app.rutas.series.cvd",
           "app.rutas.series.cvd_divergence",
           "app.rutas.series.cvd_spot",
@@ -11420,7 +11103,7 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
           "app.ai_context.data_confidence_row",
-          "app.api.data_confidence"
+          "app.rutas.contexto.data_confidence"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -13799,8 +13482,8 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
           "app.ai_context.data_confidence_row",
-          "app.api.data_confidence",
-          "app.api.health"
+          "app.api.health",
+          "app.rutas.contexto.data_confidence"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -18981,7 +18664,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.external_macro_endpoint"
+          "app.rutas.contexto.external_macro_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -19001,8 +18684,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.external_macro_endpoint",
-          "app.external_macro.external_macro_context"
+          "app.external_macro.external_macro_context",
+          "app.rutas.contexto.external_macro_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -19023,7 +18706,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.external_macro_endpoint"
+          "app.rutas.contexto.external_macro_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -22190,8 +21873,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.dashboard_state",
-          "app.interpretation.cvd_swing_read"
+          "app.interpretation.cvd_swing_read",
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -22211,8 +21894,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.dashboard_state",
-          "app.interpretation.cvd_swing_read"
+          "app.interpretation.cvd_swing_read",
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -22274,7 +21957,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.dashboard_state"
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -22294,9 +21977,9 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.api.daily",
-          "app.api.dashboard_state",
           "app.api.setup",
-          "app.rutas.comun.daily_data"
+          "app.rutas.comun.daily_data",
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/daily",
@@ -22317,10 +22000,10 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.dashboard_state",
           "app.api.setup",
           "app.daily_agg.cycle",
-          "app.daily_agg.persist_verdicts"
+          "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -22458,8 +22141,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.dashboard_state",
           "app.api.market_memory_endpoint",
+          "app.rutas.contexto.dashboard_state",
           "app.scalp_logic.market_memory"
         ],
         "por_llamada": [
@@ -22481,7 +22164,6 @@
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.dashboard_state",
           "app.api.setup",
           "app.breakout._atr",
           "app.breakout._confirmation_checks",
@@ -22502,6 +22184,7 @@
           "app.interpretation.market_memory_read",
           "app.interpretation.price_barrier_read",
           "app.rutas.comun.daily_data",
+          "app.rutas.contexto.dashboard_state",
           "app.scalp_logic.market_memory",
           "app.scalp_logic.price_barriers",
           "app.scalp_logic.range_validate",
@@ -22566,10 +22249,10 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.price_barriers_endpoint",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.price_barriers"
         ],
         "por_llamada": [
@@ -23789,15 +23472,15 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.macro_context_endpoint",
           "app.api.structure_detail_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
           "app.metrics.compute_and_store_all",
           "app.metrics.compute_snapshot",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.macro_context_endpoint",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -25662,7 +25345,7 @@
       "app.rutas.comun._orderflow": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.flujo_neto_ruta",
+          "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -25721,12 +25404,12 @@
       "app.rutas.comun._utc_iso": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.flujo_neto_ruta",
           "app.api.level_breakout_endpoint",
           "app.api.range_validate_endpoint",
           "app.api.sella_respuesta",
           "app.api.zone_analysis_endpoint",
           "app.rutas.comun._orderflow",
+          "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -25803,8 +25486,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.api.daily",
-          "app.api.dashboard_state",
-          "app.api.setup"
+          "app.api.setup",
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/daily",
@@ -25824,8 +25507,8 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.api.delta_profile_endpoint",
-          "app.api.flow_spot_vs_perp",
-          "app.api.zone_analysis_endpoint"
+          "app.api.zone_analysis_endpoint",
+          "app.rutas.contexto.flow_spot_vs_perp"
         ],
         "por_llamada": [
           "/api/delta-profile",
@@ -25844,9 +25527,9 @@
       "app.rutas.comun.latest_snapshot": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.dashboard_state",
           "app.api.setup",
-          "app.api.snapshot"
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.snapshot"
         ],
         "por_llamada": [
           "/api/dashboard/state",
@@ -25894,13 +25577,13 @@
       "app.rutas.comun.rechaza_parametros_desconocidos": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.carry_matriz",
           "app.api.entradas",
-          "app.api.flujo_neto_ruta",
           "app.api.mesa_entradas",
           "app.api.posicion_abierta",
           "app.api.rango_estructura",
           "app.rutas.comun._orderflow",
+          "app.rutas.contexto.carry_matriz",
+          "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -25977,14 +25660,14 @@
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.api.daily",
-          "app.api.dashboard_state",
           "app.api.health",
           "app.api.setup",
-          "app.api.snapshot",
           "app.api.stream",
           "app.api.stream_generator",
           "app.api.verdicts",
           "app.rutas.comun.daily_data",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.snapshot",
           "app.rutas.scalp.liquidation_levels",
           "app.rutas.scalp.scalp_orderbook",
           "app.rutas.scalp.scalp_signals",
@@ -26064,8 +25747,8 @@
       "app.rutas.comun.scalp_persistence": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.dashboard_state",
-          "app.api.mesa_decide"
+          "app.api.mesa_decide",
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/dashboard/state",
@@ -26085,48 +25768,48 @@
         "llamadores_hasta_k": [
           "app.api.ai_context",
           "app.api.ai_context_bundle",
-          "app.api.context_metadata_endpoint",
-          "app.api.cross_asset_endpoint",
-          "app.api.cvd_matrix_endpoint",
           "app.api.daily",
-          "app.api.dashboard_state",
-          "app.api.data_confidence",
           "app.api.delta_profile_endpoint",
-          "app.api.desk_state",
           "app.api.divergences_endpoint",
           "app.api.entradas",
-          "app.api.external_macro_endpoint",
-          "app.api.flow_spot_vs_perp",
-          "app.api.funding_context_endpoint",
           "app.api.hypothesis",
           "app.api.level_breakout_endpoint",
-          "app.api.liquidation_map_endpoint",
-          "app.api.macro_context_endpoint",
-          "app.api.market_impact_endpoint",
           "app.api.market_memory_endpoint",
           "app.api.mesa_decide",
           "app.api.mesa_entradas",
-          "app.api.metric_baselines",
-          "app.api.oi_context_endpoint",
-          "app.api.passive_flow_endpoint",
-          "app.api.positioning",
           "app.api.price_barriers_endpoint",
           "app.api.quality_feeds",
           "app.api.range_validate_endpoint",
           "app.api.rango_estructura",
           "app.api.reference_levels_endpoint",
           "app.api.setup",
-          "app.api.snapshot",
           "app.api.structure",
           "app.api.structure_detail_endpoint",
           "app.api.swing_score_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
           "app.api.verdicts",
-          "app.api.volatility_endpoint",
           "app.api.volume_profile_endpoint",
           "app.api.wyckoff_endpoint",
           "app.api.zone_analysis_endpoint",
+          "app.rutas.contexto.context_metadata_endpoint",
+          "app.rutas.contexto.cross_asset_endpoint",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.data_confidence",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.external_macro_endpoint",
+          "app.rutas.contexto.flow_spot_vs_perp",
+          "app.rutas.contexto.funding_context_endpoint",
+          "app.rutas.contexto.liquidation_map_endpoint",
+          "app.rutas.contexto.macro_context_endpoint",
+          "app.rutas.contexto.market_impact_endpoint",
+          "app.rutas.contexto.metric_baselines",
+          "app.rutas.contexto.oi_context_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
+          "app.rutas.contexto.positioning",
+          "app.rutas.contexto.snapshot",
+          "app.rutas.contexto.volatility_endpoint",
           "app.rutas.scalp.liquidation_levels",
           "app.rutas.scalp.scalp_absorption",
           "app.rutas.scalp.scalp_alerts",
@@ -26231,9 +25914,9 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.api.delta_profile_endpoint",
-          "app.api.flow_spot_vs_perp",
           "app.api.rango_estructura",
-          "app.api.zone_analysis_endpoint"
+          "app.api.zone_analysis_endpoint",
+          "app.rutas.contexto.flow_spot_vs_perp"
         ],
         "por_llamada": [
           "/api/delta-profile",
@@ -26249,6 +25932,323 @@
         "tablas_k0": [],
         "total": 4,
         "total_exacto": 4
+      },
+      "app.rutas.contexto.carry_matriz": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/carry/matriz"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:89",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.context_metadata_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/context-metadata"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:295",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.cross_asset_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/cross-asset"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:302",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.cvd_matrix_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/cvd-matrix"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:330",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.dashboard_state": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/dashboard/state"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:660",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.data_confidence": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/data-confidence"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:355",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.desk_state": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/desk/state"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:124",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.external_macro_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/external-macro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:345",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.flow_spot_vs_perp": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/flow/spot-vs-perp"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:254",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.flujo_neto_ruta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/flujo/neto"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:691",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.funding_context_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/funding-context"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:281",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.liquidation_map_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/liquidation-map"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:288",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.macro_context_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/macro-context"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:338",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.market_impact_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/market-impact"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:108",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.metric_baselines": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/baselines"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:236",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.oi_context_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/oi-context"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:309",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.passive_flow_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/passive-flow"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:323",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.positioning": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/positioning"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:116",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.signal_base_rate": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.contexto.dashboard_state"
+        ],
+        "por_llamada": [
+          "/api/dashboard/state"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:535",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.snapshot": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/snapshot"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:69",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.volatility_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/volatility"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:316",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
       },
       "app.rutas.libro.libro_cobertura": {
         "cota_mas_ancha_que_k0": false,
@@ -29801,7 +29801,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.liquidation_map_endpoint",
+          "app.rutas.contexto.liquidation_map_endpoint",
           "app.scalp_logic._liquidation_feed_quality_status",
           "app.scalp_logic._liquidation_window_measured",
           "app.scalp_logic.compute_scalp_summary",
@@ -29834,11 +29834,11 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.liquidation_map_endpoint",
-          "app.api.passive_flow_endpoint",
-          "app.api.volatility_endpoint",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.liquidation_map_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
+          "app.rutas.contexto.volatility_endpoint",
           "app.scalp_logic.liquidation_map",
           "app.scalp_logic.passive_flow",
           "app.scalp_logic.setup_confirmation_bundle",
@@ -29890,7 +29890,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cross_asset_endpoint",
+          "app.rutas.contexto.cross_asset_endpoint",
           "app.scalp_logic.cross_asset",
           "app.scalp_logic.swing_score"
         ],
@@ -29914,7 +29914,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cross_asset_endpoint",
+          "app.rutas.contexto.cross_asset_endpoint",
           "app.scalp_logic.cross_asset",
           "app.scalp_logic.swing_score"
         ],
@@ -29979,7 +29979,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.passive_flow_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.scalp_logic.passive_flow",
           "app.scalp_logic.swing_score"
         ],
@@ -30004,9 +30004,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -30067,9 +30067,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -30130,7 +30130,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.volatility_endpoint",
+          "app.rutas.contexto.volatility_endpoint",
           "app.scalp_logic.volatility_context"
         ],
         "por_llamada": [
@@ -30151,12 +30151,12 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.desk_state",
           "app.api.divergences_endpoint",
           "app.api.hypothesis",
           "app.api.structure",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.divergence_scan",
           "app.scalp_logic.market_structure",
           "app.scalp_logic.swing_score",
@@ -30187,7 +30187,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.macro_context_endpoint",
+          "app.rutas.contexto.macro_context_endpoint",
           "app.scalp_logic.macro_context",
           "app.scalp_logic.swing_score"
         ],
@@ -30212,12 +30212,12 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.structure",
           "app.api.structure_detail_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.horizon_structure",
           "app.scalp_logic.market_structure",
           "app.scalp_logic.structure_detail",
@@ -30298,7 +30298,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
+          "app.rutas.contexto.cvd_matrix_endpoint",
           "app.scalp_logic.cvd_matrix"
         ],
         "por_llamada": [
@@ -30320,9 +30320,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.structure_detail_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.horizon_structure",
           "app.scalp_logic.structure_detail",
           "app.scalp_logic.swing_score"
@@ -30351,11 +30351,11 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.cvd_matrix_endpoint",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.metric_baselines",
           "app.api.trading_profile",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.metric_baselines",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic._cvd_fut_window",
@@ -30444,9 +30444,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -30506,9 +30506,9 @@
       "app.scalp_logic._flow_bias": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.trading_profile",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.profile_view"
         ],
         "por_llamada": [
@@ -30559,10 +30559,10 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.trading_profile",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
@@ -30591,10 +30591,10 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.trading_profile",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
@@ -30679,7 +30679,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
+          "app.rutas.contexto.cvd_matrix_endpoint",
           "app.scalp_logic._realtime_flow",
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
@@ -30714,7 +30714,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
+          "app.rutas.contexto.cvd_matrix_endpoint",
           "app.scalp_logic._gap_too_large",
           "app.scalp_logic._realtime_flow",
           "app.scalp_logic.cvd_matrix",
@@ -30751,7 +30751,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
+          "app.rutas.contexto.cvd_matrix_endpoint",
           "app.scalp_logic._realtime_flow",
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.cvd_matrix.pick_fut",
@@ -30808,7 +30808,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.liquidation_map_endpoint",
+          "app.rutas.contexto.liquidation_map_endpoint",
           "app.scalp_logic.feed_quality",
           "app.scalp_logic.feed_quality_view",
           "app.scalp_logic.liquidation_map"
@@ -30833,9 +30833,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -30897,9 +30897,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -30960,11 +30960,11 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.passive_flow_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.delta_matrix",
           "app.scalp_logic.feed_quality_view",
@@ -30998,7 +30998,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.oi_context_endpoint",
+          "app.rutas.contexto.oi_context_endpoint",
           "app.scalp_logic.oi_context"
         ],
         "por_llamada": [
@@ -31019,7 +31019,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.oi_context_endpoint",
+          "app.rutas.contexto.oi_context_endpoint",
           "app.scalp_logic.oi_context"
         ],
         "por_llamada": [
@@ -31040,9 +31040,9 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.macro_context_endpoint",
-          "app.api.oi_context_endpoint",
-          "app.api.volatility_endpoint",
+          "app.rutas.contexto.macro_context_endpoint",
+          "app.rutas.contexto.oi_context_endpoint",
+          "app.rutas.contexto.volatility_endpoint",
           "app.scalp_logic._conditional_outcome",
           "app.scalp_logic.macro_context",
           "app.scalp_logic.oi_context",
@@ -31071,7 +31071,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cross_asset_endpoint",
+          "app.rutas.contexto.cross_asset_endpoint",
           "app.scalp_logic.cross_asset",
           "app.scalp_logic.swing_score"
         ],
@@ -31141,7 +31141,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.volatility_endpoint",
+          "app.rutas.contexto.volatility_endpoint",
           "app.scalp_logic.volatility_context"
         ],
         "por_llamada": [
@@ -31162,11 +31162,11 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.passive_flow_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.delta_matrix",
           "app.scalp_logic.feed_quality_view",
@@ -31200,7 +31200,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.macro_context_endpoint",
+          "app.rutas.contexto.macro_context_endpoint",
           "app.scalp_logic.macro_context",
           "app.scalp_logic.swing_score"
         ],
@@ -31225,16 +31225,16 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.liquidation_map_endpoint",
-          "app.api.passive_flow_endpoint",
           "app.api.price_barriers_endpoint",
           "app.api.structure_detail_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
-          "app.api.volatility_endpoint",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.liquidation_map_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
+          "app.rutas.contexto.volatility_endpoint",
           "app.scalp_logic.horizon_structure",
           "app.scalp_logic.liquidation_map",
           "app.scalp_logic.passive_flow",
@@ -31295,7 +31295,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cross_asset_endpoint",
+          "app.rutas.contexto.cross_asset_endpoint",
           "app.scalp_logic.cross_asset",
           "app.scalp_logic.swing_score"
         ],
@@ -31363,11 +31363,11 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.structure_detail_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.horizon_structure",
           "app.scalp_logic.structure_detail",
           "app.scalp_logic.swing_score",
@@ -31418,8 +31418,8 @@
       "app.scalp_logic._swings": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic._structure_from_swings",
           "app.scalp_logic.setup_confirmation_bundle",
           "app.scalp_logic.structure_detail",
@@ -31450,7 +31450,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.volatility_endpoint",
+          "app.rutas.contexto.volatility_endpoint",
           "app.scalp_logic._atr",
           "app.scalp_logic.liquidation_map",
           "app.scalp_logic.passive_flow",
@@ -31518,21 +31518,9 @@
           "app.ai_context.palabra_de_la_decision",
           "app.ai_context.palabra_registrada",
           "app.ai_context.quality_score",
-          "app.api.cvd_matrix_endpoint",
           "app.api.daily",
-          "app.api.dashboard_state",
-          "app.api.data_confidence",
-          "app.api.desk_state",
-          "app.api.flow_spot_vs_perp",
-          "app.api.funding_context_endpoint",
           "app.api.hypothesis",
-          "app.api.liquidation_map_endpoint",
-          "app.api.macro_context_endpoint",
-          "app.api.market_impact_endpoint",
           "app.api.mesa_decide",
-          "app.api.oi_context_endpoint",
-          "app.api.passive_flow_endpoint",
-          "app.api.positioning",
           "app.api.price_barriers_endpoint",
           "app.api.reference_levels_endpoint",
           "app.api.setup",
@@ -31540,10 +31528,22 @@
           "app.api.structure_detail_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
-          "app.api.volatility_endpoint",
           "app.api.volume_profile_endpoint",
           "app.api.zone_analysis_endpoint",
           "app.rutas.comun.daily_data",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.data_confidence",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.flow_spot_vs_perp",
+          "app.rutas.contexto.funding_context_endpoint",
+          "app.rutas.contexto.liquidation_map_endpoint",
+          "app.rutas.contexto.macro_context_endpoint",
+          "app.rutas.contexto.market_impact_endpoint",
+          "app.rutas.contexto.oi_context_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
+          "app.rutas.contexto.positioning",
+          "app.rutas.contexto.volatility_endpoint",
           "app.rutas.scalp.scalp_absorption",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_basis",
@@ -31700,9 +31700,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.structure_detail_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.horizon_structure",
           "app.scalp_logic.structure_detail",
           "app.scalp_logic.swing_score"
@@ -31731,11 +31731,11 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.market_impact_endpoint",
           "app.api.trading_profile",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.market_impact_endpoint",
           "app.rutas.scalp.scalp_absorption",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_delta_matrix",
@@ -31806,9 +31806,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_basis",
           "app.rutas.scalp.scalp_execution_cost",
@@ -31873,9 +31873,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_absorption",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
@@ -31962,11 +31962,11 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.mesa_decide",
           "app.api.quality_feeds",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -32060,9 +32060,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.external_macro_endpoint",
           "app.api.swing_score_endpoint",
           "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.external_macro_endpoint",
           "app.scalp_logic.swing_score"
         ],
         "por_llamada": [
@@ -32098,7 +32098,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.context_metadata_endpoint"
+          "app.rutas.contexto.context_metadata_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32119,10 +32119,10 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.cross_asset_endpoint",
-          "app.api.external_macro_endpoint",
           "app.api.swing_score_endpoint",
           "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.cross_asset_endpoint",
+          "app.rutas.contexto.external_macro_endpoint",
           "app.scalp_logic.swing_score"
         ],
         "por_llamada": [
@@ -32159,7 +32159,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.cvd_matrix_endpoint"
+          "app.rutas.contexto.cvd_matrix_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32180,8 +32180,8 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.desk_state",
           "app.api.quality_feeds",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.feed_quality_view"
         ],
         "por_llamada": [
@@ -32204,10 +32204,10 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.quality_feeds",
           "app.api.trading_profile",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.feed_quality_view"
         ],
@@ -32253,8 +32253,8 @@
       "app.scalp_logic.execution_assessment": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_execution_cost",
           "app.scalp_logic.hypothesis_evidence"
         ],
@@ -32335,12 +32335,12 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.desk_state",
-          "app.api.flow_spot_vs_perp",
           "app.api.hypothesis",
-          "app.api.passive_flow_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.flow_spot_vs_perp",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.scalp_logic._flow_bias",
           "app.scalp_logic.passive_flow",
           "app.scalp_logic.profile_view",
@@ -32374,7 +32374,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.funding_context_endpoint"
+          "app.rutas.contexto.funding_context_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32394,10 +32394,10 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.trading_profile",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
@@ -32444,8 +32444,8 @@
       "app.scalp_logic.hypothesis_evidence": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
-          "app.api.hypothesis"
+          "app.api.hypothesis",
+          "app.rutas.contexto.desk_state"
         ],
         "por_llamada": [
           "/api/desk/state",
@@ -32501,7 +32501,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.liquidation_map_endpoint"
+          "app.rutas.contexto.liquidation_map_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32522,12 +32522,12 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.market_impact_endpoint",
-          "app.api.metric_baselines",
           "app.api.trading_profile",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.market_impact_endpoint",
+          "app.rutas.contexto.metric_baselines",
           "app.rutas.scalp.scalp_absorption",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_delta_matrix",
@@ -32598,10 +32598,10 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.external_macro_endpoint",
-          "app.api.macro_context_endpoint",
           "app.api.swing_score_endpoint",
           "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.external_macro_endpoint",
+          "app.rutas.contexto.macro_context_endpoint",
           "app.scalp_logic.swing_score"
         ],
         "por_llamada": [
@@ -32638,7 +32638,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.market_impact_endpoint",
+          "app.rutas.contexto.market_impact_endpoint",
           "app.rutas.scalp.scalp_alerts"
         ],
         "por_llamada": [
@@ -32661,8 +32661,8 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.dashboard_state",
-          "app.api.market_memory_endpoint"
+          "app.api.market_memory_endpoint",
+          "app.rutas.contexto.dashboard_state"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32746,7 +32746,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.oi_context_endpoint"
+          "app.rutas.contexto.oi_context_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32767,10 +32767,10 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.external_macro_endpoint",
-          "app.api.passive_flow_endpoint",
           "app.api.swing_score_endpoint",
           "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.external_macro_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.scalp_logic.swing_score"
         ],
         "por_llamada": [
@@ -32807,7 +32807,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.positioning"
+          "app.rutas.contexto.positioning"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32829,11 +32829,11 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.mesa_decide",
-          "app.api.price_barriers_endpoint"
+          "app.api.price_barriers_endpoint",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32856,9 +32856,9 @@
       "app.scalp_logic.profile_view": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.trading_profile"
+          "app.api.trading_profile",
+          "app.rutas.contexto.desk_state"
         ],
         "por_llamada": [
           "/api/desk/state",
@@ -32896,8 +32896,8 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.desk_state",
-          "app.api.reference_levels_endpoint"
+          "app.api.reference_levels_endpoint",
+          "app.rutas.contexto.desk_state"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -32920,16 +32920,8 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
           "app.ai_context.build_mesa_decide",
-          "app.api.cross_asset_endpoint",
-          "app.api.cvd_matrix_endpoint",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
-          "app.api.external_macro_endpoint",
           "app.api.hypothesis",
-          "app.api.macro_context_endpoint",
-          "app.api.market_impact_endpoint",
           "app.api.mesa_decide",
-          "app.api.passive_flow_endpoint",
           "app.api.quality_feeds",
           "app.api.structure",
           "app.api.structure_detail_endpoint",
@@ -32938,6 +32930,14 @@
           "app.api.trend_matrix_endpoint",
           "app.api.volume_profile_endpoint",
           "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.cross_asset_endpoint",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.external_macro_endpoint",
+          "app.rutas.contexto.macro_context_endpoint",
+          "app.rutas.contexto.market_impact_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.rutas.scalp.scalp_absorption",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_delta_matrix",
@@ -33088,9 +33088,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -33153,11 +33153,11 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.mesa_decide",
           "app.api.quality_feeds",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -33270,9 +33270,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -33332,8 +33332,8 @@
       "app.scalp_logic.setup_confirmation_bundle": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
-          "app.api.hypothesis"
+          "app.api.hypothesis",
+          "app.rutas.contexto.desk_state"
         ],
         "por_llamada": [
           "/api/desk/state",
@@ -33352,10 +33352,10 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.cvd_matrix_endpoint",
-          "app.api.desk_state",
           "app.api.hypothesis",
           "app.api.trading_profile",
+          "app.rutas.contexto.cvd_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_delta_matrix",
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
@@ -33384,11 +33384,11 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
-          "app.api.desk_state",
           "app.api.hypothesis",
-          "app.api.passive_flow_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.scalp_logic.cvd_matrix",
           "app.scalp_logic.delta_matrix",
           "app.scalp_logic.passive_flow",
@@ -33422,7 +33422,7 @@
       "app.scalp_logic.spot_perp_flow": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.flow_spot_vs_perp"
+          "app.rutas.contexto.flow_spot_vs_perp"
         ],
         "por_llamada": [
           "/api/flow/spot-vs-perp"
@@ -33442,13 +33442,13 @@
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
           "app.ai_context.build_mesa_decide",
-          "app.api.desk_state",
-          "app.api.external_macro_endpoint",
           "app.api.hypothesis",
           "app.api.mesa_decide",
           "app.api.structure_detail_endpoint",
           "app.api.swing_score_endpoint",
           "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.external_macro_endpoint",
           "app.scalp_logic.horizon_structure",
           "app.scalp_logic.swing_score"
         ],
@@ -33487,10 +33487,10 @@
       "app.scalp_logic.swing_score": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.api.external_macro_endpoint",
           "app.api.swing_score_endpoint",
           "app.daily_agg.cycle",
-          "app.daily_agg.persist_verdicts"
+          "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.external_macro_endpoint"
         ],
         "por_llamada": [
           "/api/external-macro",
@@ -33628,13 +33628,13 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.desk_state",
-          "app.api.external_macro_endpoint",
           "app.api.hypothesis",
           "app.api.swing_score_endpoint",
           "app.api.trading_profile",
           "app.api.trend_matrix_endpoint",
           "app.daily_agg.persist_verdicts",
+          "app.rutas.contexto.desk_state",
+          "app.rutas.contexto.external_macro_endpoint",
           "app.scalp_logic.swing_score"
         ],
         "por_llamada": [
@@ -33674,7 +33674,7 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.volatility_endpoint"
+          "app.rutas.contexto.volatility_endpoint"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -33695,8 +33695,8 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_ai_symbol_context",
-          "app.api.passive_flow_endpoint",
           "app.api.volume_profile_endpoint",
+          "app.rutas.contexto.passive_flow_endpoint",
           "app.scalp_logic.passive_flow",
           "app.scalp_logic.swing_score"
         ],
@@ -33817,8 +33817,8 @@
       "app.setups._breakout_frontier": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.setups._apertura",
           "app.setups.build_setup_context",
           "app.setups.episodio",
@@ -33898,8 +33898,8 @@
       "app.setups._norm_bars": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.setups.build_setup_context",
           "app.setups.setup_observables"
         ],
@@ -34032,8 +34032,8 @@
       "app.setups._structure_event": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.setups.build_setup_context"
         ],
         "por_llamada": [
@@ -34072,8 +34072,8 @@
       "app.setups.build_setup_context": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
-          "app.api.hypothesis"
+          "app.api.hypothesis",
+          "app.rutas.contexto.desk_state"
         ],
         "por_llamada": [
           "/api/desk/state",
@@ -34093,9 +34093,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -34158,8 +34158,8 @@
       "app.setups.episodio": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.setups.build_setup_context"
         ],
         "por_llamada": [
@@ -34178,8 +34178,8 @@
       "app.setups.evaluate_setup": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.hypothesis_evidence"
         ],
         "por_llamada": [
@@ -34200,9 +34200,9 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
-          "app.api.dashboard_state",
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.desk_state",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -34265,8 +34265,8 @@
       "app.setups.setup_observables": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.setups.build_setup_context"
         ],
         "por_llamada": [
@@ -34285,8 +34285,8 @@
       "app.setups.split_hypothesis": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.desk_state",
           "app.api.hypothesis",
+          "app.rutas.contexto.desk_state",
           "app.scalp_logic.hypothesis_evidence"
         ],
         "por_llamada": [
@@ -37606,17 +37606,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1900,
+      "decorador_linea": 1253,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1907,
+      "fin": 1260,
       "forma": [],
       "handler": "app.api.index",
       "impacto_del_handler": 1,
-      "linea": 1901,
+      "linea": 1254,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -38057,7 +38057,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:1463",
+          "donde": "app/api.py:824",
           "propio": true
         }
       ],
@@ -38161,7 +38161,7 @@
             "tests/test_metrics_endpoint.py:225",
             "tests/test_orderbook_frescura.py:118",
             "tests/test_p0_data_integrity.py:115",
-            "tests/test_pr22_cvd_semantics.py:1199"
+            "tests/test_pr22_cvd_semantics.py:1201"
           ]
         }
       },
@@ -38184,19 +38184,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1453,
+      "decorador_linea": 814,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['bucket_bps', 'profile', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 1467,
+      "fin": 828,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.ai_context",
       "impacto_del_handler": 1,
-      "linea": 1454,
+      "linea": 815,
       "llama_directo": [
         "app.ai_context.build_ai_symbol_context",
         "app.ai_context.normalize_profile",
@@ -38666,7 +38666,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:1484",
+          "donde": "app/api.py:845",
           "propio": true
         }
       ],
@@ -38713,19 +38713,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1470,
+      "decorador_linea": 831,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['bucket_bps', 'profile', 'symbols']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 1488,
+      "fin": 849,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.ai_context_bundle",
       "impacto_del_handler": 1,
-      "linea": 1471,
+      "linea": 832,
       "llama_directo": [
         "app.ai_context.build_ai_context",
         "app.ai_context.normalize_profile",
@@ -38815,20 +38815,20 @@
     {
       "camino": "/api/ai/profiles",
       "campos": {
-        "endpoints": "literal en app/api.py:1508",
-        "profiles": "literal en app/api.py:1494",
-        "profiles.default": "literal en app/api.py:1496",
-        "profiles.default.purpose": "literal en app/api.py:1496",
-        "profiles.default.recommended_for": "literal en app/api.py:1496",
-        "profiles.lite": "literal en app/api.py:1495",
-        "profiles.lite.purpose": "literal en app/api.py:1495",
-        "profiles.lite.recommended_for": "literal en app/api.py:1495",
-        "profiles.max": "literal en app/api.py:1501",
-        "profiles.max.purpose": "literal en app/api.py:1502",
-        "profiles.max.recommended_for": "literal en app/api.py:1505",
-        "profiles.pro": "literal en app/api.py:1497",
-        "profiles.pro.purpose": "literal en app/api.py:1498",
-        "profiles.pro.recommended_for": "literal en app/api.py:1499"
+        "endpoints": "literal en app/api.py:869",
+        "profiles": "literal en app/api.py:855",
+        "profiles.default": "literal en app/api.py:857",
+        "profiles.default.purpose": "literal en app/api.py:857",
+        "profiles.default.recommended_for": "literal en app/api.py:857",
+        "profiles.lite": "literal en app/api.py:856",
+        "profiles.lite.purpose": "literal en app/api.py:856",
+        "profiles.lite.recommended_for": "literal en app/api.py:856",
+        "profiles.max": "literal en app/api.py:862",
+        "profiles.max.purpose": "literal en app/api.py:863",
+        "profiles.max.recommended_for": "literal en app/api.py:866",
+        "profiles.pro": "literal en app/api.py:858",
+        "profiles.pro.purpose": "literal en app/api.py:859",
+        "profiles.pro.recommended_for": "literal en app/api.py:860"
       },
       "campos_pendientes": [],
       "cierre": [],
@@ -38874,19 +38874,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1491,
+      "decorador_linea": 852,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1512,
+      "fin": 873,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.ai_profiles",
       "impacto_del_handler": 1,
-      "linea": 1492,
+      "linea": 853,
       "llama_directo": [],
       "llama_fuera": [],
       "metodos": [
@@ -38901,11 +38901,11 @@
     {
       "camino": "/api/baselines",
       "campos": {
-        "fallback_min_ratio": "literal en app/api.py:576",
-        "metric": "literal en app/api.py:575",
-        "note": "literal en app/api.py:577",
-        "symbol": "literal en app/api.py:574",
-        "windows": "literal en app/api.py:581"
+        "fallback_min_ratio": "literal en app/rutas/contexto.py:244",
+        "metric": "literal en app/rutas/contexto.py:243",
+        "note": "literal en app/rutas/contexto.py:245",
+        "symbol": "literal en app/rutas/contexto.py:242",
+        "windows": "literal en app/rutas/contexto.py:249"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -38938,17 +38938,19 @@
             "tests/test_compara_rutas.py:133",
             "tests/test_compara_rutas.py:164",
             "tests/test_compara_rutas.py:389",
-            "tests/test_compara_rutas.py:391"
+            "tests/test_compara_rutas.py:391",
+            "tests/test_rutas_contexto.py:125"
           ],
           "menciones": [
-            "tests/test_compara_rutas.py:379"
+            "tests/test_compara_rutas.py:379",
+            "tests/test_rutas_contexto.py:101"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 6,
-        "n_menciones": 1,
+        "n_llamadas": 7,
+        "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -38964,30 +38966,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 567,
+      "decorador_linea": 235,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['metric', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
-      "fichero": "app/api.py",
-      "fin": 582,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 250,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.metric_baselines",
+      "handler": "app.rutas.contexto.metric_baselines",
       "impacto_del_handler": 1,
-      "linea": 568,
+      "linea": 236,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.load_baselines"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -39107,7 +39116,8 @@
             "tests/test_compara_rutas.py:135",
             "tests/test_compara_rutas.py:162",
             "tests/test_contrato_rutas.py:73",
-            "tests/test_contrato_rutas.py:74"
+            "tests/test_contrato_rutas.py:74",
+            "tests/test_rutas_contexto.py:77"
           ],
           "menciones": [
             "tests/js/heatmap_celda.test.js:25",
@@ -39117,7 +39127,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 11,
+        "n_llamadas": 12,
         "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -39134,27 +39144,27 @@
         "fichero": "declarada/api-carry-matriz.md",
         "secciones": []
       },
-      "decorador_linea": 291,
+      "decorador_linea": 88,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['dias']: no encaja en 1/2/3 sin leerla"
       },
-      "fichero": "app/api.py",
-      "fin": 307,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 104,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.carry_matriz",
+      "handler": "app.rutas.contexto.carry_matriz",
       "impacto_del_handler": 1,
-      "linea": 292,
+      "linea": 89,
       "llama_directo": [
         "app.carry.matriz_de_carry",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "llama_fuera": [
         "Query",
-        "app.state.pool.acquire",
-        "list"
+        "list",
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
@@ -39213,7 +39223,7 @@
         "tests": {
           "llamadas": [],
           "menciones": [
-            "tests/test_range_validate.py:167"
+            "tests/test_range_validate.py:168"
           ]
         }
       },
@@ -39236,30 +39246,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 788,
+      "decorador_linea": 294,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 792,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 298,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.context_metadata_endpoint",
+      "handler": "app.rutas.contexto.context_metadata_endpoint",
       "impacto_del_handler": 1,
-      "linea": 789,
+      "linea": 295,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.context_metadata"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -39337,30 +39354,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 829,
+      "decorador_linea": 301,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 833,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 305,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.cross_asset_endpoint",
+      "handler": "app.rutas.contexto.cross_asset_endpoint",
       "impacto_del_handler": 1,
-      "linea": 830,
+      "linea": 302,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.cross_asset"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -39680,31 +39704,38 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 871,
+      "decorador_linea": 329,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 876,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 334,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.cvd_matrix_endpoint",
+      "handler": "app.rutas.contexto.cvd_matrix_endpoint",
       "impacto_del_handler": 1,
-      "linea": 872,
+      "linea": 330,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.cvd_matrix",
         "app.scalp_logic.resolve_matrix_as_of"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -40087,7 +40118,7 @@
       "camino": "/api/daily",
       "campos": {
         "coverage_note": "literal en app/rutas/comun.py:308",
-        "data_gaps": "asignado en app/api.py:1079",
+        "data_gaps": "asignado en app/api.py:775",
         "knowledge_time_replay": "literal en app/rutas/comun.py:305",
         "projection_latest_session_date": "literal en app/rutas/comun.py:301",
         "quick_read": "literal en app/rutas/comun.py:306",
@@ -40134,7 +40165,7 @@
         {
           "codigo": 400,
           "detalle": "PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection",
-          "donde": "app/api.py:1022",
+          "donde": "app/api.py:718",
           "propio": true
         },
         {
@@ -40207,19 +40238,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1014,
+      "decorador_linea": 710,
       "familia_ventana": {
         "candidata": 3,
         "por": "pide ['as_of']: el operador elige el momento"
       },
       "fichero": "app/api.py",
-      "fin": 1096,
+      "fin": 792,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.daily",
       "impacto_del_handler": 1,
-      "linea": 1015,
+      "linea": 711,
       "llama_directo": [
         "app.api._session_window",
         "app.data_gaps.declared_gap_windows",
@@ -40284,7 +40315,7 @@
     {
       "camino": "/api/dashboard/state",
       "campos": {
-        "barriers": "literal en app/api.py:1448",
+        "barriers": "literal en app/rutas/contexto.py:685",
         "barriers.active_zone": "literal en app/interpretation.py:1001",
         "barriers.available": "literal en app/interpretation.py:998",
         "barriers.current_price": "literal en app/interpretation.py:999",
@@ -40300,7 +40331,7 @@
         "barriers.symbol": "literal en app/scalp_logic.py:1427",
         "barriers.warning": "literal en app/interpretation.py:1057",
         "barriers.warnings": "literal en app/interpretation.py:1048",
-        "cvd_swing": "literal en app/api.py:1447",
+        "cvd_swing": "literal en app/rutas/contexto.py:684",
         "cvd_swing.as_of": "literal en app/interpretation.py:643",
         "cvd_swing.available": "literal en app/interpretation.py:642",
         "cvd_swing.backtest": "literal en app/interpretation.py:661",
@@ -40316,7 +40347,7 @@
         "cvd_swing.strength": "literal en app/interpretation.py:646",
         "cvd_swing.thesis": "literal en app/interpretation.py:648",
         "cvd_swing.warning": "literal en app/interpretation.py:680",
-        "market_memory": "literal en app/api.py:1449",
+        "market_memory": "literal en app/rutas/contexto.py:686",
         "market_memory.analog_summary": "literal en app/interpretation.py:508",
         "market_memory.analogs": "literal en app/interpretation.py:507",
         "market_memory.available": "literal en app/interpretation.py:491",
@@ -40330,7 +40361,7 @@
         "market_memory.source": "literal en app/interpretation.py:516",
         "market_memory.symbol": "literal en app/scalp_logic.py:1755",
         "market_memory.warning": "literal en app/interpretation.py:517",
-        "scalp": "literal en app/api.py:1441",
+        "scalp": "literal en app/rutas/contexto.py:678",
         "scalp.absorption": "literal en app/scalp_logic.py:919",
         "scalp.absorption_context": "literal en app/scalp_logic.py:921",
         "scalp.absorption_delta_ratio": "literal en app/scalp_logic.py:920",
@@ -40388,7 +40419,7 @@
         "scalp.vwap_dist_pct": "literal en app/scalp_logic.py:918",
         "scalp.wall_down_pct": "literal en app/scalp_logic.py:882",
         "scalp.wall_up_pct": "literal en app/scalp_logic.py:881",
-        "scalp_persistence": "literal en app/api.py:1443",
+        "scalp_persistence": "literal en app/rutas/contexto.py:680",
         "scalp_persistence.as_of": "literal en app/rutas/comun.py:455",
         "scalp_persistence.available": "literal en app/rutas/comun.py:446",
         "scalp_persistence.dias": "literal en app/rutas/comun.py:454",
@@ -40399,20 +40430,20 @@
         "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:451",
         "scalp_persistence.p90_min": "literal en app/rutas/comun.py:448",
         "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:452",
-        "setup": "literal en app/api.py:1446",
+        "setup": "literal en app/rutas/contexto.py:683",
         "setup.daily_flow_source": "literal en app/interpretation.py:201",
         "setup.daily_slope": "literal en app/interpretation.py:200",
         "setup.daily_streak": "literal en app/interpretation.py:199",
         "setup.primary": "literal en app/interpretation.py:202",
         "setup.setups": "literal en app/interpretation.py:203",
         "setup.warning": "literal en app/interpretation.py:204",
-        "signal_base_rate": "literal en app/api.py:1445",
-        "signal_base_rate.as_of": "literal en app/api.py:1333",
-        "signal_base_rate.dias_pedidos": "literal en app/api.py:1329",
-        "signal_base_rate.horizonte_min": "literal en app/api.py:1330",
-        "signal_base_rate.ventana_pedida_desde": "literal en app/api.py:1331",
-        "signal_base_rate.ventana_pedida_hasta": "literal en app/api.py:1332",
-        "snapshot": "literal en app/api.py:1440",
+        "signal_base_rate": "literal en app/rutas/contexto.py:682",
+        "signal_base_rate.as_of": "literal en app/rutas/contexto.py:570",
+        "signal_base_rate.dias_pedidos": "literal en app/rutas/contexto.py:566",
+        "signal_base_rate.horizonte_min": "literal en app/rutas/contexto.py:567",
+        "signal_base_rate.ventana_pedida_desde": "literal en app/rutas/contexto.py:568",
+        "signal_base_rate.ventana_pedida_hasta": "literal en app/rutas/contexto.py:569",
+        "snapshot": "literal en app/rutas/contexto.py:677",
         "snapshot.btr_15m": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_1h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_24h": "columna de metrics_snapshot (sql/schema.sql)",
@@ -40448,11 +40479,10 @@
         "snapshot.vol_24h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_intensity": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_label": "columna de metrics_snapshot (sql/schema.sql)",
-        "symbol": "literal en app/api.py:1439"
+        "symbol": "literal en app/rutas/contexto.py:676"
       },
       "campos_pendientes": [],
       "cierre": [
-        "app.api.signal_base_rate",
         "app.interpretation._barrier_candidates",
         "app.interpretation._barrier_zones",
         "app.interpretation._cvd_observation",
@@ -40471,6 +40501,7 @@
         "app.rutas.comun.records",
         "app.rutas.comun.scalp_persistence",
         "app.rutas.comun.validate_symbol",
+        "app.rutas.contexto.signal_base_rate",
         "app.scalp_logic._as_utc_datetime",
         "app.scalp_logic._closed_5m_oi_bounds",
         "app.scalp_logic._closed_window_move_pct",
@@ -40575,9 +40606,9 @@
             "harness/checks/K90-control.bash:146",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:97",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:116",
-            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:66",
-            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:79",
-            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:271"
+            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:68",
+            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:81",
+            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:273"
           ],
           "menciones": [
             "harness/checks/K43-foto-unica.sh:236",
@@ -40589,8 +40620,8 @@
             "harness/checks/K72-el-campo-que-no-llega.sh:10",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:13",
             "harness/checks/K95-la-tasa-base-que-se-pinta.sh:25",
-            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:62",
-            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:63"
+            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:64",
+            "harness/checks/K95-la-tasa-base-que-se-pinta.sh:65"
           ]
         },
         "panel": {
@@ -40607,9 +40638,9 @@
           "llamadas": [
             "tests/test_deploy_wrapper.py:299",
             "tests/test_metrics_endpoint.py:256",
-            "tests/test_rutas_mercado.py:272",
+            "tests/test_rutas_mercado.py:281",
             "tests/test_v121_hardening.py:35",
-            "tests/test_v150_desk_snapshot.py:135"
+            "tests/test_v150_desk_snapshot.py:139"
           ],
           "menciones": []
         }
@@ -40633,39 +40664,46 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1422,
+      "decorador_linea": 659,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 1450,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 687,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.dashboard_state",
+      "handler": "app.rutas.contexto.dashboard_state",
       "impacto_del_handler": 1,
-      "linea": 1423,
+      "linea": 660,
       "llama_directo": [
-        "app.api.signal_base_rate",
         "app.interpretation.cvd_swing_read",
         "app.interpretation.evaluate_setups",
         "app.rutas.comun.daily_data",
         "app.rutas.comun.latest_snapshot",
         "app.rutas.comun.scalp_persistence",
         "app.rutas.comun.validate_symbol",
+        "app.rutas.contexto.signal_base_rate",
         "app.scalp_logic.compute_scalp_summary",
         "app.scalp_logic.market_memory",
         "app.scalp_logic.price_barriers",
         "app.scalp_logic.scalp_context"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -40701,7 +40739,7 @@
     {
       "camino": "/api/data-confidence",
       "campos": {
-        "rows": "literal en app/api.py:1122",
+        "rows": "literal en app/rutas/contexto.py:359",
         "rows.collectors_stale": "asignado en app/ai_context.py:595",
         "rows.flow_8h_complete": "asignado en app/ai_context.py:572",
         "rows.quality_score": "asignado en app/ai_context.py:607",
@@ -40749,13 +40787,20 @@
             "static/js/02-canal.js:72"
           ],
           "menciones": []
+        },
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_ai_context.py:51",
+            "tests/test_rutas_contexto.py:184"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "llega_dentro_del_sobre": true,
         "n_llamadas": 3,
-        "n_menciones": 0,
+        "n_menciones": 2,
         "peticion_propia_del_panel": false,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -40772,31 +40817,38 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1117,
+      "decorador_linea": 354,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 1122,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 359,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.data_confidence",
+      "handler": "app.rutas.contexto.data_confidence",
       "impacto_del_handler": 1,
-      "linea": 1118,
+      "linea": 355,
       "llama_directo": [
         "app.ai_context.data_confidence_row",
         "app.rutas.comun.validate_symbol"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire",
-        "list"
+        "list",
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": "None",
           "lo_inyecta_el_framework": false,
@@ -40865,7 +40917,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:670",
+          "donde": "app/api.py:426",
           "propio": true
         },
         {
@@ -40938,19 +40990,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 652,
+      "decorador_linea": 408,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days', 'interval']: coverage de su propia serie"
       },
       "fichero": "app/api.py",
-      "fin": 678,
+      "fin": 434,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.delta_profile_endpoint",
       "impacto_del_handler": 1,
-      "linea": 653,
+      "linea": 409,
       "llama_directo": [
         "app.delta_profile.delta_profile",
         "app.rutas.comun.declara_ventana",
@@ -41153,32 +41205,32 @@
     {
       "camino": "/api/desk/state",
       "campos": {
-        "as_of": "literal en app/api.py:522",
-        "components": "literal en app/api.py:526",
-        "components.data_quality": "literal en app/api.py:507",
-        "components.delta_matrix": "literal en app/api.py:503",
-        "components.hypothesis": "literal en app/api.py:505",
-        "components.profile": "literal en app/api.py:504",
-        "components.reference_levels": "literal en app/api.py:512",
-        "components.scalp": "literal en app/api.py:506",
-        "components.trend_matrix": "literal en app/api.py:502",
-        "direction": "literal en app/api.py:524",
-        "note": "literal en app/api.py:543",
-        "partial": "literal en app/api.py:537",
-        "partial.profile_coverage_pct": "literal en app/api.py:541",
-        "partial.profile_missing_data": "literal en app/api.py:539",
-        "partial.scalp_coverage_pct": "literal en app/api.py:540",
-        "partial.scalp_missing_components": "literal en app/api.py:538",
-        "profile": "literal en app/api.py:523",
-        "setup": "literal en app/api.py:525",
-        "source_timestamps": "literal en app/api.py:527",
-        "source_timestamps.basis_status": "literal en app/api.py:530",
-        "source_timestamps.book_lag_seconds": "literal en app/api.py:528",
-        "source_timestamps.book_status": "literal en app/api.py:529",
-        "source_timestamps.collectors": "literal en app/api.py:532",
-        "source_timestamps.liquidations_last_event_age_s": "literal en app/api.py:533",
-        "source_timestamps.liquidations_measured": "literal en app/api.py:531",
-        "symbol": "literal en app/api.py:521"
+        "as_of": "literal en app/rutas/contexto.py:206",
+        "components": "literal en app/rutas/contexto.py:210",
+        "components.data_quality": "literal en app/rutas/contexto.py:191",
+        "components.delta_matrix": "literal en app/rutas/contexto.py:187",
+        "components.hypothesis": "literal en app/rutas/contexto.py:189",
+        "components.profile": "literal en app/rutas/contexto.py:188",
+        "components.reference_levels": "literal en app/rutas/contexto.py:196",
+        "components.scalp": "literal en app/rutas/contexto.py:190",
+        "components.trend_matrix": "literal en app/rutas/contexto.py:186",
+        "direction": "literal en app/rutas/contexto.py:208",
+        "note": "literal en app/rutas/contexto.py:227",
+        "partial": "literal en app/rutas/contexto.py:221",
+        "partial.profile_coverage_pct": "literal en app/rutas/contexto.py:225",
+        "partial.profile_missing_data": "literal en app/rutas/contexto.py:223",
+        "partial.scalp_coverage_pct": "literal en app/rutas/contexto.py:224",
+        "partial.scalp_missing_components": "literal en app/rutas/contexto.py:222",
+        "profile": "literal en app/rutas/contexto.py:207",
+        "setup": "literal en app/rutas/contexto.py:209",
+        "source_timestamps": "literal en app/rutas/contexto.py:211",
+        "source_timestamps.basis_status": "literal en app/rutas/contexto.py:214",
+        "source_timestamps.book_lag_seconds": "literal en app/rutas/contexto.py:212",
+        "source_timestamps.book_status": "literal en app/rutas/contexto.py:213",
+        "source_timestamps.collectors": "literal en app/rutas/contexto.py:216",
+        "source_timestamps.liquidations_last_event_age_s": "literal en app/rutas/contexto.py:217",
+        "source_timestamps.liquidations_measured": "literal en app/rutas/contexto.py:215",
+        "symbol": "literal en app/rutas/contexto.py:205"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -41356,19 +41408,19 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:461",
+          "donde": "app/rutas/contexto.py:145",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:465",
+          "donde": "app/rutas/contexto.py:149",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:469",
+          "donde": "app/rutas/contexto.py:153",
           "propio": true
         }
       ],
@@ -41387,18 +41439,20 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:272",
-            "tests/test_v150_desk_snapshot.py:137"
+            "tests/test_rutas_mercado.py:281",
+            "tests/test_v150_desk_snapshot.py:141"
           ],
           "menciones": [
-            "tests/test_pr22_cvd_semantics.py:178"
+            "tests/test_pr22_cvd_semantics.py:179",
+            "tests/test_pr22_cvd_semantics.py:742",
+            "tests/test_v150_desk_snapshot.py:21"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 4,
-        "n_menciones": 1,
+        "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -41414,19 +41468,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 440,
+      "decorador_linea": 123,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['direction', 'profile', 'setup', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
-      "fichero": "app/api.py",
-      "fin": 548,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 232,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.desk_state",
+      "handler": "app.rutas.contexto.desk_state",
       "impacto_del_handler": 1,
-      "linea": 441,
+      "linea": 124,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.compute_scalp_summary",
@@ -41446,11 +41500,11 @@
       "llama_fuera": [
         "<llamada dinamica>",
         "HTTPException",
-        "app.state.pool.acquire",
         "as_of.isoformat",
         "componentes.values",
         "isinstance",
         "quality.get",
+        "request.app.state.pool.acquire",
         "scalp.get",
         "view.get"
       ],
@@ -41458,6 +41512,13 @@
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -41605,19 +41666,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 903,
+      "decorador_linea": 599,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 907,
+      "fin": 603,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.divergences_endpoint",
       "impacto_del_handler": 1,
-      "linea": 904,
+      "linea": 600,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.divergence_scan"
@@ -41869,19 +41930,19 @@
         "fichero": "declarada/api-entradas.md",
         "secciones": []
       },
-      "decorador_linea": 310,
+      "decorador_linea": 251,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'foto', 'hasta', 'lado', 'limite', 'symbol', 'version']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 337,
+      "fin": 278,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.entradas",
       "impacto_del_handler": 1,
-      "linea": 311,
+      "linea": 252,
       "llama_directo": [
         "app.entradas.ruta.construir",
         "app.rutas.comun.rechaza_parametros_desconocidos",
@@ -42153,17 +42214,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 893,
+      "decorador_linea": 344,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 900,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 351,
       "forma": [],
-      "handler": "app.api.external_macro_endpoint",
+      "handler": "app.rutas.contexto.external_macro_endpoint",
       "impacto_del_handler": 1,
-      "linea": 894,
+      "linea": 345,
       "llama_directo": [
         "app.external_macro.align_with_internal",
         "app.external_macro.external_macro_context",
@@ -42171,13 +42232,20 @@
         "app.scalp_logic.swing_score"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire",
-        "bool"
+        "bool",
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -42251,12 +42319,6 @@
         },
         {
           "codigo": 422,
-          "detalle": "interval debe ser 4hour o daily: son los que Coinalyze sirve con historia",
-          "donde": "app/api.py:620",
-          "propio": true
-        },
-        {
-          "codigo": 422,
           "detalle": "hace falta «desde»",
           "donde": "app/rutas/comun.py:334",
           "propio": false
@@ -42284,6 +42346,12 @@
           "detalle": "hasta tiene que ser posterior a desde",
           "donde": "app/rutas/comun.py:346",
           "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": "interval debe ser 4hour o daily: son los que Coinalyze sirve con historia",
+          "donde": "app/rutas/contexto.py:269",
+          "propio": true
         }
       ],
       "consumidores": {
@@ -42313,19 +42381,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 605,
+      "decorador_linea": 253,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days', 'interval']: coverage de su propia serie"
       },
-      "fichero": "app/api.py",
-      "fin": 628,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 277,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.flow_spot_vs_perp",
+      "handler": "app.rutas.contexto.flow_spot_vs_perp",
       "impacto_del_handler": 1,
-      "linea": 606,
+      "linea": 254,
       "llama_directo": [
         "app.rutas.comun.declara_ventana",
         "app.rutas.comun.validate_symbol",
@@ -42335,12 +42403,19 @@
       "llama_fuera": [
         "HTTPException",
         "Query",
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -42427,14 +42502,15 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_flujo_neto.py:18"
+            "tests/test_flujo_neto.py:18",
+            "tests/test_rutas_contexto.py:77"
           ],
           "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
+        "n_llamadas": 3,
         "n_menciones": 0,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -42451,19 +42527,19 @@
         "fichero": "declarada/api-flujo-neto.md",
         "secciones": []
       },
-      "decorador_linea": 1853,
+      "decorador_linea": 690,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'rango', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
-      "fichero": "app/api.py",
-      "fin": 1858,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 695,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.flujo_neto_ruta",
+      "handler": "app.rutas.contexto.flujo_neto_ruta",
       "impacto_del_handler": 1,
-      "linea": 1854,
+      "linea": 691,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -42597,30 +42673,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 631,
+      "decorador_linea": 280,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 635,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 284,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.funding_context_endpoint",
+      "handler": "app.rutas.contexto.funding_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 632,
+      "linea": 281,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.funding_context"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -42640,15 +42723,15 @@
     {
       "camino": "/api/healthz",
       "campos": {
-        "database": "literal en app/api.py:1720",
-        "governed_services": "literal en app/api.py:1723",
-        "informative_services": "literal en app/api.py:1724",
-        "missing_services": "literal en app/api.py:1721",
-        "missing_symbols": "literal en app/api.py:1722",
-        "releases": "literal en app/api.py:1736",
-        "services": "literal en app/api.py:1735",
-        "status": "literal en app/api.py:1715",
-        "symbols": "literal en app/api.py:1737"
+        "database": "literal en app/api.py:1081",
+        "governed_services": "literal en app/api.py:1084",
+        "informative_services": "literal en app/api.py:1085",
+        "missing_services": "literal en app/api.py:1082",
+        "missing_symbols": "literal en app/api.py:1083",
+        "releases": "literal en app/api.py:1097",
+        "services": "literal en app/api.py:1096",
+        "status": "literal en app/api.py:1076",
+        "symbols": "literal en app/api.py:1098"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -42750,19 +42833,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1671,
+      "decorador_linea": 1032,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1738,
+      "fin": 1099,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.health",
       "impacto_del_handler": 14,
-      "linea": 1672,
+      "linea": 1033,
       "llama_directo": [
         "app.api.latido_vigia",
         "app.db.db_identity",
@@ -42810,7 +42893,7 @@
     {
       "camino": "/api/hypothesis",
       "campos": {
-        "as_of": "literal en app/api.py:412",
+        "as_of": "literal en app/api.py:337",
         "context": "literal en app/scalp_logic.py:5241",
         "counts": "literal en app/scalp_logic.py:5252",
         "data_coverage_pct": "literal en app/scalp_logic.py:5243",
@@ -42891,7 +42974,7 @@
         "setup_zone.zone_high": "literal en app/scalp_logic.py:5258",
         "setup_zone.zone_low": "literal en app/scalp_logic.py:5257",
         "spread_bps": "literal en app/scalp_logic.py:5250",
-        "symbol": "literal en app/api.py:411",
+        "symbol": "literal en app/api.py:336",
         "timing": "literal en app/scalp_logic.py:5242"
       },
       "campos_pendientes": [],
@@ -43069,25 +43152,25 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:383",
+          "donde": "app/api.py:308",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:387",
+          "donde": "app/api.py:312",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:391",
+          "donde": "app/api.py:316",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:395",
+          "donde": "app/api.py:320",
           "propio": true
         }
       ],
@@ -43105,7 +43188,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_v150_desk_snapshot.py:135"
+            "tests/test_v150_desk_snapshot.py:139"
           ],
           "menciones": []
         }
@@ -43129,19 +43212,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 359,
+      "decorador_linea": 284,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['direction', 'entry', 'exchange', 'fee_bps_per_side', 'funding_bps', 'hypothesis', 'order_type', 'profile', 'setup', 'size_usd', 'slippage_bps', 'stop', 'symbol', 'target']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 437,
+      "fin": 362,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.hypothesis",
       "impacto_del_handler": 1,
-      "linea": 360,
+      "linea": 285,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.compute_scalp_summary",
@@ -43301,7 +43384,7 @@
     {
       "camino": "/api/level/breakout",
       "campos": {
-        "as_of": "asignado en app/api.py:700"
+        "as_of": "asignado en app/api.py:456"
       },
       "campos_pendientes": [
         "devuelve la variable 'payload', cuyo contenido no se resuelve estaticamente"
@@ -43350,7 +43433,7 @@
         {
           "codigo": 422,
           "detalle": "direction must be 'up' or 'down'",
-          "donde": "app/api.py:773",
+          "donde": "app/api.py:529",
           "propio": true
         }
       ],
@@ -43408,17 +43491,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 764,
+      "decorador_linea": 520,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['direction', 'level', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 777,
+      "fin": 533,
       "forma": [],
       "handler": "app.api.level_breakout_endpoint",
       "impacto_del_handler": 1,
-      "linea": 765,
+      "linea": 521,
       "llama_directo": [
         "app.api.sella_respuesta",
         "app.rutas.comun.validate_symbol",
@@ -43938,8 +44021,8 @@
             "tests/test_compara_rutas.py:705",
             "tests/test_k20_barrido.py:60",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:100",
-            "tests/test_rutas_mercado.py:272"
+            "tests/test_rutas_mercado.py:109",
+            "tests/test_rutas_mercado.py:281"
           ],
           "menciones": []
         }
@@ -44436,30 +44519,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 638,
+      "decorador_linea": 287,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 642,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 291,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.liquidation_map_endpoint",
+      "handler": "app.rutas.contexto.liquidation_map_endpoint",
       "impacto_del_handler": 1,
-      "linea": 639,
+      "linea": 288,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.liquidation_map"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -44756,30 +44846,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 886,
+      "decorador_linea": 337,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 890,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 341,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.macro_context_endpoint",
+      "handler": "app.rutas.contexto.macro_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 887,
+      "linea": 338,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.macro_context"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -44869,30 +44966,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 343,
+      "decorador_linea": 107,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 348,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 112,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.market_impact_endpoint",
+      "handler": "app.rutas.contexto.market_impact_endpoint",
       "impacto_del_handler": 1,
-      "linea": 344,
+      "linea": 108,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.market_impact"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -44977,19 +45081,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 910,
+      "decorador_linea": 606,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 914,
+      "fin": 610,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.market_memory_endpoint",
       "impacto_del_handler": 1,
-      "linea": 911,
+      "linea": 607,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.market_memory"
@@ -45159,7 +45263,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:1809",
+          "donde": "app/api.py:1170",
           "propio": true
         }
       ],
@@ -45230,17 +45334,17 @@
         "fichero": "declarada/api-mesa-decide.md",
         "secciones": []
       },
-      "decorador_linea": 1797,
+      "decorador_linea": 1158,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['frame', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 1833,
+      "fin": 1194,
       "forma": [],
       "handler": "app.api.mesa_decide",
       "impacto_del_handler": 1,
-      "linea": 1798,
+      "linea": 1159,
       "llama_directo": [
         "app.ai_context.build_mesa_decide",
         "app.rutas.comun.scalp_persistence",
@@ -45518,19 +45622,19 @@
         "fichero": "declarada/api-mesa-entradas.md",
         "secciones": []
       },
-      "decorador_linea": 1836,
+      "decorador_linea": 1197,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1850,
+      "fin": 1211,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.mesa_entradas",
       "impacto_del_handler": 1,
-      "linea": 1837,
+      "linea": 1198,
       "llama_directo": [
         "app.entradas.vista.construir",
         "app.rutas.comun.rechaza_parametros_desconocidos",
@@ -45685,8 +45789,8 @@
             "tests/test_compara_rutas.py:61",
             "tests/test_compara_rutas.py:63",
             "tests/test_rutas_mercado.py:39",
-            "tests/test_rutas_mercado.py:224",
-            "tests/test_rutas_mercado.py:272"
+            "tests/test_rutas_mercado.py:233",
+            "tests/test_rutas_mercado.py:281"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:336",
@@ -46096,30 +46200,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 836,
+      "decorador_linea": 308,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 840,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 312,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.oi_context_endpoint",
+      "handler": "app.rutas.contexto.oi_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 837,
+      "linea": 309,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.oi_context"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -46483,8 +46594,8 @@
             "tests/test_compara_rutas.py:357",
             "tests/test_compara_rutas.py:358",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:94",
-            "tests/test_rutas_mercado.py:272"
+            "tests/test_rutas_mercado.py:103",
+            "tests/test_rutas_mercado.py:281"
           ],
           "menciones": []
         }
@@ -47829,7 +47940,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:98"
+            "tests/test_rutas_mercado.py:107"
           ],
           "menciones": []
         }
@@ -48457,30 +48568,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 864,
+      "decorador_linea": 322,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 868,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 326,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.passive_flow_endpoint",
+      "handler": "app.rutas.contexto.passive_flow_endpoint",
       "impacto_del_handler": 1,
-      "linea": 865,
+      "linea": 323,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.passive_flow"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -48593,19 +48711,19 @@
         "fichero": "declarada/api-posicion.md",
         "secciones": []
       },
-      "decorador_linea": 1616,
+      "decorador_linea": 977,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1620,
+      "fin": 981,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.posicion_abierta",
       "impacto_del_handler": 1,
-      "linea": 1617,
+      "linea": 978,
       "llama_directo": [
         "app.posicion.posicion",
         "app.rutas.comun.rechaza_parametros_desconocidos"
@@ -48712,30 +48830,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 351,
+      "decorador_linea": 115,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 356,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 120,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.positioning",
+      "handler": "app.rutas.contexto.positioning",
       "impacto_del_handler": 1,
-      "linea": 352,
+      "linea": 116,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.positioning_context"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -48821,19 +48946,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 681,
+      "decorador_linea": 437,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 685,
+      "fin": 441,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.price_barriers_endpoint",
       "impacto_del_handler": 1,
-      "linea": 682,
+      "linea": 438,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.price_barriers"
@@ -48867,7 +48992,7 @@
     {
       "camino": "/api/profile",
       "campos": {
-        "as_of": "literal en app/api.py:600",
+        "as_of": "literal en app/api.py:396",
         "bias": "literal en app/scalp_logic.py:5044",
         "confidence": "literal en app/scalp_logic.py:5046",
         "contradictions": "literal en app/scalp_logic.py:5050",
@@ -48879,7 +49004,7 @@
         "profile": "literal en app/scalp_logic.py:5042",
         "profile_label": "literal en app/scalp_logic.py:5043",
         "reference_only": "literal en app/scalp_logic.py:5049",
-        "symbol": "literal en app/api.py:599",
+        "symbol": "literal en app/api.py:395",
         "weights_note": "literal en app/scalp_logic.py:5052"
       },
       "campos_pendientes": [],
@@ -48959,7 +49084,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/api.py:590",
+          "donde": "app/api.py:386",
           "propio": true
         }
       ],
@@ -48983,7 +49108,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_v150_desk_snapshot.py:135"
+            "tests/test_v150_desk_snapshot.py:139"
           ],
           "menciones": []
         }
@@ -49007,19 +49132,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 585,
+      "decorador_linea": 381,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['profile', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 602,
+      "fin": 398,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.trading_profile",
       "impacto_del_handler": 1,
-      "linea": 586,
+      "linea": 382,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.delta_matrix",
@@ -49246,19 +49371,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 551,
+      "decorador_linea": 365,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 564,
+      "fin": 378,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.quality_feeds",
       "impacto_del_handler": 1,
-      "linea": 552,
+      "linea": 366,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.feed_quality_view"
@@ -49312,7 +49437,7 @@
     {
       "camino": "/api/range/validate",
       "campos": {
-        "as_of": "asignado en app/api.py:700"
+        "as_of": "asignado en app/api.py:456"
       },
       "campos_pendientes": [
         "devuelve la variable 'payload', cuyo contenido no se resuelve estaticamente"
@@ -49351,37 +49476,37 @@
         {
           "codigo": 422,
           "detalle": "low must be below high",
-          "donde": "app/api.py:746",
+          "donde": "app/api.py:502",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "range spans more than 3x; narrow it",
-          "donde": "app/api.py:748",
+          "donde": "app/api.py:504",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "start_date and end_date must come together",
-          "donde": "app/api.py:750",
+          "donde": "app/api.py:506",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "start_date must be before end_date",
-          "donde": "app/api.py:753",
+          "donde": "app/api.py:509",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "span exceeds the 730 days of history",
-          "donde": "app/api.py:755",
+          "donde": "app/api.py:511",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "days + end_days_ago exceeds daily history",
-          "donde": "app/api.py:757",
+          "donde": "app/api.py:513",
           "propio": true
         }
       ],
@@ -49430,17 +49555,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 730,
+      "decorador_linea": 486,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days']: coverage de su propia serie"
       },
       "fichero": "app/api.py",
-      "fin": 761,
+      "fin": 517,
       "forma": [],
       "handler": "app.api.range_validate_endpoint",
       "impacto_del_handler": 1,
-      "linea": 731,
+      "linea": 487,
       "llama_directo": [
         "app.api.sella_respuesta",
         "app.rutas.comun.validate_symbol",
@@ -49682,19 +49807,19 @@
         "fichero": "declarada/api-rango-estructura.md",
         "secciones": []
       },
-      "decorador_linea": 795,
+      "decorador_linea": 544,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/api.py",
-      "fin": 819,
+      "fin": 568,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.rango_estructura",
       "impacto_del_handler": 1,
-      "linea": 796,
+      "linea": 545,
       "llama_directo": [
         "app.rango.estructura_de_rango",
         "app.rutas.comun.rechaza_parametros_desconocidos",
@@ -49824,19 +49949,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 822,
+      "decorador_linea": 571,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 826,
+      "fin": 575,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.reference_levels_endpoint",
       "impacto_del_handler": 1,
-      "linea": 823,
+      "linea": 572,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.reference_levels"
@@ -51492,8 +51617,8 @@
         "daily_streak": "literal en app/interpretation.py:199",
         "primary": "literal en app/interpretation.py:202",
         "setups": "literal en app/interpretation.py:203",
-        "snapshot_ts": "literal en app/api.py:1109",
-        "symbol": "literal en app/api.py:1108",
+        "snapshot_ts": "literal en app/api.py:805",
+        "symbol": "literal en app/api.py:804",
         "warning": "literal en app/interpretation.py:204"
       },
       "campos_pendientes": [],
@@ -51520,7 +51645,7 @@
         {
           "codigo": 404,
           "detalle": "No data",
-          "donde": "app/api.py:1105",
+          "donde": "app/api.py:801",
           "propio": true
         },
         {
@@ -51568,19 +51693,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1099,
+      "decorador_linea": 795,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1111,
+      "fin": 807,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.setup",
       "impacto_del_handler": 1,
-      "linea": 1100,
+      "linea": 796,
       "llama_directo": [
         "app.interpretation.evaluate_setups",
         "app.rutas.comun.daily_data",
@@ -52701,15 +52826,15 @@
       "codigos": [
         {
           "codigo": 404,
-          "detalle": "No data",
-          "donde": "app/api.py:274",
-          "propio": true
-        },
-        {
-          "codigo": 404,
           "detalle": "Unknown symbol",
           "donde": "app/rutas/comun.py:27",
           "propio": false
+        },
+        {
+          "codigo": 404,
+          "detalle": "No data",
+          "donde": "app/rutas/contexto.py:75",
+          "propio": true
         }
       ],
       "consumidores": {
@@ -52739,21 +52864,21 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 267,
+      "decorador_linea": 68,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 284,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 85,
       "forma": [
         "lista",
         "lista de objetos",
         "valor escalar"
       ],
-      "handler": "app.api.snapshot",
+      "handler": "app.rutas.contexto.snapshot",
       "impacto_del_handler": 1,
-      "linea": 268,
+      "linea": 69,
       "llama_directo": [
         "app.rutas.comun.latest_snapshot",
         "app.rutas.comun.records",
@@ -52761,14 +52886,21 @@
       ],
       "llama_fuera": [
         "HTTPException",
-        "app.state.pool.acquire",
         "conn.fetch",
-        "list"
+        "list",
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": "None",
           "lo_inyecta_el_framework": false,
@@ -52849,17 +52981,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1788,
+      "decorador_linea": 1149,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1794,
+      "fin": 1155,
       "forma": [],
       "handler": "app.api.stream",
       "impacto_del_handler": 1,
-      "linea": 1789,
+      "linea": 1150,
       "llama_directo": [
         "app.api.stream_generator"
       ],
@@ -52970,19 +53102,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1007,
+      "decorador_linea": 703,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1011,
+      "fin": 707,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.structure",
       "impacto_del_handler": 1,
-      "linea": 1008,
+      "linea": 704,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.market_structure"
@@ -53109,19 +53241,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 879,
+      "decorador_linea": 592,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 883,
+      "fin": 596,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.structure_detail_endpoint",
       "impacto_del_handler": 1,
-      "linea": 880,
+      "linea": 593,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.structure_detail"
@@ -53323,19 +53455,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 850,
+      "decorador_linea": 578,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 854,
+      "fin": 582,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.swing_score_endpoint",
       "impacto_del_handler": 1,
-      "linea": 851,
+      "linea": 579,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.swing_score"
@@ -53382,8 +53514,8 @@
     {
       "camino": "/api/symbols",
       "campos": {
-        "asset": "literal en app/api.py:264",
-        "symbol": "literal en app/api.py:264"
+        "asset": "literal en app/api.py:244",
+        "symbol": "literal en app/api.py:244"
       },
       "campos_pendientes": [],
       "cierre": [],
@@ -53446,20 +53578,20 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 262,
+      "decorador_linea": 242,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 264,
+      "fin": 244,
       "forma": [
         "lista",
         "lista de objetos"
       ],
       "handler": "app.api.symbols",
       "impacto_del_handler": 1,
-      "linea": 263,
+      "linea": 243,
       "llama_directo": [],
       "llama_fuera": [],
       "metodos": [
@@ -53561,7 +53693,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_v150_desk_snapshot.py:135"
+            "tests/test_v150_desk_snapshot.py:139"
           ],
           "menciones": []
         }
@@ -53587,19 +53719,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 857,
+      "decorador_linea": 585,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 861,
+      "fin": 589,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.trend_matrix_endpoint",
       "impacto_del_handler": 1,
-      "linea": 858,
+      "linea": 586,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.trend_matrix"
@@ -53646,18 +53778,18 @@
     {
       "camino": "/api/verdicts",
       "campos": {
-        "coverage": "literal en app/api.py:997",
-        "coverage.served_window": "literal en app/api.py:997",
+        "coverage": "literal en app/api.py:693",
+        "coverage.served_window": "literal en app/api.py:693",
         "coverage.served_window.complete": "literal en app/data_gaps.py:294",
         "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:292",
         "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:293",
         "coverage.served_window.sources": "literal en app/data_gaps.py:295",
         "coverage.served_window.window_end": "literal en app/data_gaps.py:291",
         "coverage.served_window.window_start": "literal en app/data_gaps.py:290",
-        "logic_version": "literal en app/api.py:995",
-        "note": "literal en app/api.py:998",
-        "rows": "literal en app/api.py:996",
-        "symbol": "literal en app/api.py:994"
+        "logic_version": "literal en app/api.py:691",
+        "note": "literal en app/api.py:694",
+        "rows": "literal en app/api.py:692",
+        "symbol": "literal en app/api.py:690"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -53736,19 +53868,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 917,
+      "decorador_linea": 613,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['limit']: coverage de su propia serie"
       },
       "fichero": "app/api.py",
-      "fin": 1004,
+      "fin": 700,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.verdicts",
       "impacto_del_handler": 1,
-      "linea": 918,
+      "linea": 614,
       "llama_directo": [
         "app.api._session_window",
         "app.data_gaps.coverage_entry",
@@ -53870,30 +54002,37 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 843,
+      "decorador_linea": 315,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
-      "fichero": "app/api.py",
-      "fin": 847,
+      "fichero": "app/rutas/contexto.py",
+      "fin": 319,
       "forma": [
         "objeto"
       ],
-      "handler": "app.api.volatility_endpoint",
+      "handler": "app.rutas.contexto.volatility_endpoint",
       "impacto_del_handler": 1,
-      "linea": 844,
+      "linea": 316,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.volatility_context"
       ],
       "llama_fuera": [
-        "app.state.pool.acquire"
+        "request.app.state.pool.acquire"
       ],
       "metodos": [
         "GET"
       ],
       "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
         {
           "defecto": null,
           "lo_inyecta_el_framework": false,
@@ -53986,19 +54125,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 645,
+      "decorador_linea": 401,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 649,
+      "fin": 405,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.volume_profile_endpoint",
       "impacto_del_handler": 1,
-      "linea": 646,
+      "linea": 402,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.volume_profile"
@@ -54324,19 +54463,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 780,
+      "decorador_linea": 536,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 785,
+      "fin": 541,
       "forma": [
         "objeto"
       ],
       "handler": "app.api.wyckoff_endpoint",
       "impacto_del_handler": 1,
-      "linea": 781,
+      "linea": 537,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.wyckoff_context"
@@ -54367,7 +54506,7 @@
     {
       "camino": "/api/zone/analysis",
       "campos": {
-        "as_of": "asignado en app/api.py:700"
+        "as_of": "asignado en app/api.py:456"
       },
       "campos_pendientes": [
         "devuelve la variable 'payload', cuyo contenido no se resuelve estaticamente"
@@ -54416,13 +54555,13 @@
         {
           "codigo": 422,
           "detalle": "low must be below high",
-          "donde": "app/api.py:720",
+          "donde": "app/api.py:476",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "zone spans more than 3x; narrow it",
-          "donde": "app/api.py:722",
+          "donde": "app/api.py:478",
           "propio": true
         },
         {
@@ -54500,17 +54639,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 704,
+      "decorador_linea": 460,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days']: coverage de su propia serie"
       },
       "fichero": "app/api.py",
-      "fin": 727,
+      "fin": 483,
       "forma": [],
       "handler": "app.api.zone_analysis_endpoint",
       "impacto_del_handler": 1,
-      "linea": 705,
+      "linea": 461,
       "llama_directo": [
         "app.api.sella_respuesta",
         "app.rutas.comun.declara_ventana",
@@ -54655,17 +54794,17 @@
         "fichero": "declarada/espacio.md",
         "secciones": []
       },
-      "decorador_linea": 1884,
+      "decorador_linea": 1237,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1889,
+      "fin": 1242,
       "forma": [],
       "handler": "app.api.espacio",
       "impacto_del_handler": 1,
-      "linea": 1885,
+      "linea": 1238,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -54842,17 +54981,17 @@
         "fichero": "declarada/flujo.md",
         "secciones": []
       },
-      "decorador_linea": 1877,
+      "decorador_linea": 1230,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1881,
+      "fin": 1234,
       "forma": [],
       "handler": "app.api.flujo",
       "impacto_del_handler": 1,
-      "linea": 1878,
+      "linea": 1231,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -54973,17 +55112,17 @@
         "fichero": "declarada/libro.md",
         "secciones": []
       },
-      "decorador_linea": 1892,
+      "decorador_linea": 1245,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1897,
+      "fin": 1250,
       "forma": [],
       "handler": "app.api.libro",
       "impacto_del_handler": 1,
-      "linea": 1893,
+      "linea": 1246,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -55120,17 +55259,17 @@
         "fichero": "declarada/mesa.md",
         "secciones": []
       },
-      "decorador_linea": 1861,
+      "decorador_linea": 1214,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1868,
+      "fin": 1221,
       "forma": [],
       "handler": "app.api.mesa",
       "impacto_del_handler": 1,
-      "linea": 1862,
+      "linea": 1215,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -55160,7 +55299,7 @@
         {
           "codigo": 404,
           "detalle": "Metrics disabled",
-          "donde": "app/api.py:1535",
+          "donde": "app/api.py:896",
           "propio": true
         }
       ],
@@ -55205,17 +55344,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1532,
+      "decorador_linea": 893,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1607,
+      "fin": 968,
       "forma": [],
       "handler": "app.api.prometheus_metrics",
       "impacto_del_handler": 1,
-      "linea": 1533,
+      "linea": 894,
       "llama_directo": [
         "app.api._parse_heartbeat_detail"
       ],
@@ -55341,17 +55480,17 @@
         "fichero": "declarada/panel.md",
         "secciones": []
       },
-      "decorador_linea": 1871,
+      "decorador_linea": 1224,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/api.py",
-      "fin": 1874,
+      "fin": 1227,
       "forma": [],
       "handler": "app.api.panel",
       "impacto_del_handler": 1,
-      "linea": 1872,
+      "linea": 1225,
       "llama_directo": [],
       "llama_fuera": [
         "FileResponse"
@@ -55387,7 +55526,7 @@
         {
           "funcion": "app.api.latido_vigia",
           "origen": "literal",
-          "sitio": "app/api.py:1660"
+          "sitio": "app/api.py:1021"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
@@ -55592,7 +55731,7 @@
         {
           "funcion": "app.api.verdicts",
           "origen": "literal",
-          "sitio": "app/api.py:934"
+          "sitio": "app/api.py:630"
         }
       ],
       "leida_por": [
@@ -55620,7 +55759,7 @@
         {
           "funcion": "app.api.verdicts",
           "origen": "literal",
-          "sitio": "app/api.py:934"
+          "sitio": "app/api.py:630"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
@@ -56204,14 +56343,14 @@
           "sitio": "app/ai_context.py:709"
         },
         {
-          "funcion": "app.api.prometheus_metrics",
-          "origen": "literal",
-          "sitio": "app/api.py:1552"
-        },
-        {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:1758"
+          "sitio": "app/api.py:1119"
+        },
+        {
+          "funcion": "app.api.prometheus_metrics",
+          "origen": "literal",
+          "sitio": "app/api.py:913"
         },
         {
           "funcion": "app.rutas.scalp.liquidation_levels",
@@ -56349,7 +56488,7 @@
         {
           "funcion": "app.api.prometheus_metrics",
           "origen": "literal",
-          "sitio": "app/api.py:1552"
+          "sitio": "app/api.py:913"
         },
         {
           "funcion": "app.liq_canal_mudo.horas_mudas",
@@ -56620,19 +56759,14 @@
           "sitio": "app/ai_context.py:535"
         },
         {
-          "funcion": "app.api.prometheus_metrics",
-          "origen": "literal",
-          "sitio": "app/api.py:1546"
-        },
-        {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:1687"
+          "sitio": "app/api.py:1048"
         },
         {
-          "funcion": "app.api.snapshot",
+          "funcion": "app.api.prometheus_metrics",
           "origen": "literal",
-          "sitio": "app/api.py:278"
+          "sitio": "app/api.py:907"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
@@ -56648,6 +56782,11 @@
           "funcion": "app.rutas.comun.latest_snapshot",
           "origen": "literal",
           "sitio": "app/rutas/comun.py:177"
+        },
+        {
+          "funcion": "app.rutas.contexto.snapshot",
+          "origen": "literal",
+          "sitio": "app/rutas/contexto.py:79"
         },
         {
           "funcion": "app.signal_ledger.persist_signal_observations",
@@ -56700,11 +56839,6 @@
           "funcion": "app.ai_context.liquidation_levels",
           "origen": "literal",
           "sitio": "app/ai_context.py:709"
-        },
-        {
-          "funcion": "app.api.signal_base_rate",
-          "origen": "constante BASE_RATE_ALCANCE_SQL",
-          "sitio": "app/api.py:1252"
         },
         {
           "funcion": "app.bot.seguimiento.lee",
@@ -56805,6 +56939,11 @@
           "funcion": "app.rango._ventana",
           "origen": "literal",
           "sitio": "app/rango.py:56"
+        },
+        {
+          "funcion": "app.rutas.contexto.signal_base_rate",
+          "origen": "constante BASE_RATE_ALCANCE_SQL",
+          "sitio": "app/rutas/contexto.py:489"
         },
         {
           "funcion": "app.rutas.scalp.liquidation_levels",
@@ -57228,14 +57367,14 @@
           "sitio": "app/ai_context.py:658"
         },
         {
-          "funcion": "app.api.prometheus_metrics",
-          "origen": "literal",
-          "sitio": "app/api.py:1552"
-        },
-        {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:1769"
+          "sitio": "app/api.py:1130"
+        },
+        {
+          "funcion": "app.api.prometheus_metrics",
+          "origen": "literal",
+          "sitio": "app/api.py:913"
         },
         {
           "funcion": "app.entradas.insumos.libro",
@@ -57331,14 +57470,14 @@
           "sitio": "app/ai_context.py:590"
         },
         {
-          "funcion": "app.api.prometheus_metrics",
-          "origen": "literal",
-          "sitio": "app/api.py:1539"
-        },
-        {
           "funcion": "app.api.health",
           "origen": "literal",
-          "sitio": "app/api.py:1681"
+          "sitio": "app/api.py:1042"
+        },
+        {
+          "funcion": "app.api.prometheus_metrics",
+          "origen": "literal",
+          "sitio": "app/api.py:900"
         },
         {
           "funcion": "app.db.heartbeat_component",
@@ -57455,7 +57594,7 @@
         {
           "funcion": "app.api.prometheus_metrics",
           "origen": "literal",
-          "sitio": "app/api.py:1552"
+          "sitio": "app/api.py:913"
         },
         {
           "funcion": "app.rutas.scalp.scalp_signals",
@@ -57554,19 +57693,19 @@
       ],
       "lectores_del_arbol": [
         {
-          "funcion": "app.api.signal_base_rate",
-          "origen": "constante BASE_RATE_SQL",
-          "sitio": "app/api.py:1160"
-        },
-        {
-          "funcion": "app.api.signal_base_rate",
-          "origen": "constante SUPERVIVENCIA_SQL",
-          "sitio": "app/api.py:1284"
-        },
-        {
           "funcion": "app.rutas.comun.scalp_persistence",
           "origen": "constante PERSISTENCIA_SQL",
           "sitio": "app/rutas/comun.py:396"
+        },
+        {
+          "funcion": "app.rutas.contexto.signal_base_rate",
+          "origen": "constante BASE_RATE_SQL",
+          "sitio": "app/rutas/contexto.py:397"
+        },
+        {
+          "funcion": "app.rutas.contexto.signal_base_rate",
+          "origen": "constante SUPERVIVENCIA_SQL",
+          "sitio": "app/rutas/contexto.py:521"
         },
         {
           "funcion": "app.rutas.senales.signals_ledger",
@@ -57764,9 +57903,9 @@
       ],
       "lectores_del_arbol": [
         {
-          "funcion": "app.api.signal_base_rate",
+          "funcion": "app.rutas.contexto.signal_base_rate",
           "origen": "constante BASE_RATE_SQL",
-          "sitio": "app/api.py:1160"
+          "sitio": "app/rutas/contexto.py:397"
         },
         {
           "funcion": "app.rutas.senales.signals_outcomes",
@@ -58156,7 +58295,7 @@
         {
           "funcion": "app.api.stream_generator",
           "origen": "literal",
-          "sitio": "app/api.py:1747"
+          "sitio": "app/api.py:1108"
         },
         {
           "funcion": "app.scalp_logic.scalp_context",

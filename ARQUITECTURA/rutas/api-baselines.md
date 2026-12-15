@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/api.py:568` (cuerpo hasta la 582) · decorador en la linea 567.
+Handler `metric_baselines` · `app/rutas/contexto.py:236` (cuerpo hasta la 250) · decorador en la linea 235.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `metric` | `str` | `'delta_ratio'` | no |
 
@@ -19,11 +20,11 @@ Handler `metric_baselines` · `app/api.py:568` (cuerpo hasta la 582) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/api.py:576 |
-| `metric` | literal en app/api.py:575 |
-| `note` | literal en app/api.py:577 |
-| `symbol` | literal en app/api.py:574 |
-| `windows` | literal en app/api.py:581 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:244 |
+| `metric` | literal en app/rutas/contexto.py:243 |
+| `note` | literal en app/rutas/contexto.py:245 |
+| `symbol` | literal en app/rutas/contexto.py:242 |
+| `windows` | literal en app/rutas/contexto.py:249 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -56,7 +57,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -75,9 +76,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:67` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:133`, `tests/test_compara_rutas.py:164`, `tests/test_compara_rutas.py:389` _(+1)_ | `tests/test_compara_rutas.py:379` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:133`, `tests/test_compara_rutas.py:164`, `tests/test_compara_rutas.py:389` _(+2)_ | `tests/test_compara_rutas.py:379`, `tests/test_rutas_contexto.py:101` |
 
-**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -113,7 +114,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.metric_baselines` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.contexto.metric_baselines` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

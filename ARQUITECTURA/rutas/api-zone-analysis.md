@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/api.py:705` (cuerpo hasta la 727) · decorador en la linea 704.
+Handler `zone_analysis_endpoint` · `app/api.py:461` (cuerpo hasta la 483) · decorador en la linea 460.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `zone_analysis_endpoint` · `app/api.py:705` (cuerpo hasta la 727) · de
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:700 |
+| `as_of` | asignado en app/api.py:456 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -51,7 +51,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.sella_respuesta` — `app/api.py:688`
+- `app.api.sella_respuesta` — `app/api.py:444`
 - `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:350`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:317`
@@ -88,8 +88,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:720` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/api.py:722` | el propio handler |
+| 422 | low must be below high | `app/api.py:476` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/api.py:478` | el propio handler |
 | 422 | hace falta «desde» | `app/rutas/comun.py:334` | una funcion de su cierre |
 | 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:337` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:342` | una funcion de su cierre |

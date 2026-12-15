@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_profiles` · `app/api.py:1492` (cuerpo hasta la 1512) · decorador en la linea 1491.
+Handler `ai_profiles` · `app/api.py:853` (cuerpo hasta la 873) · decorador en la linea 852.
 
 ## Parametros de entrada
 
@@ -16,20 +16,20 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `endpoints` | literal en app/api.py:1508 |
-| `profiles` | literal en app/api.py:1494 |
-| `profiles.default` | literal en app/api.py:1496 |
-| `profiles.default.purpose` | literal en app/api.py:1496 |
-| `profiles.default.recommended_for` | literal en app/api.py:1496 |
-| `profiles.lite` | literal en app/api.py:1495 |
-| `profiles.lite.purpose` | literal en app/api.py:1495 |
-| `profiles.lite.recommended_for` | literal en app/api.py:1495 |
-| `profiles.max` | literal en app/api.py:1501 |
-| `profiles.max.purpose` | literal en app/api.py:1502 |
-| `profiles.max.recommended_for` | literal en app/api.py:1505 |
-| `profiles.pro` | literal en app/api.py:1497 |
-| `profiles.pro.purpose` | literal en app/api.py:1498 |
-| `profiles.pro.recommended_for` | literal en app/api.py:1499 |
+| `endpoints` | literal en app/api.py:869 |
+| `profiles` | literal en app/api.py:855 |
+| `profiles.default` | literal en app/api.py:857 |
+| `profiles.default.purpose` | literal en app/api.py:857 |
+| `profiles.default.recommended_for` | literal en app/api.py:857 |
+| `profiles.lite` | literal en app/api.py:856 |
+| `profiles.lite.purpose` | literal en app/api.py:856 |
+| `profiles.lite.recommended_for` | literal en app/api.py:856 |
+| `profiles.max` | literal en app/api.py:862 |
+| `profiles.max.purpose` | literal en app/api.py:863 |
+| `profiles.max.recommended_for` | literal en app/api.py:866 |
+| `profiles.pro` | literal en app/api.py:858 |
+| `profiles.pro.purpose` | literal en app/api.py:859 |
+| `profiles.pro.recommended_for` | literal en app/api.py:860 |
 
 Forma de la respuesta segun el AST: objeto.
 
