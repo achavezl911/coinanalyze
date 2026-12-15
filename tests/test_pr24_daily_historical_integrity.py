@@ -18,6 +18,7 @@ from app.daily_agg import (
     materialize_daily_verdict_outcomes,
 )
 from app.metrics import REGIME_LOGIC_VERSION
+from app.rutas import comun
 from app.signal_execution import EXECUTION_SNAPSHOT_VERSION
 from app.signal_ledger import (
     SIGNAL_EVIDENCE_VERSION,
@@ -65,7 +66,7 @@ class PoolContext:
 async def test_daily_is_current_mutable_projection_with_optional_date_limit() -> None:
     conn = CaptureConnection()
     cutoff = date(2026, 8, 11)
-    result = await api.daily_data(conn, SYMBOL, 60, cutoff)
+    result = await comun.daily_data(conn, SYMBOL, 60, cutoff)
     assert conn.query.count("FROM daily_session_agg") == 3
     assert "daily_session_snapshot" not in conn.query
     assert conn.args == (SYMBOL, 60, cutoff)
@@ -84,9 +85,9 @@ async def test_daily_as_of_fails_explicitly_instead_of_claiming_pit() -> None:
 
 
 def test_daily_zero_classification_precedes_price_missing_and_direction() -> None:
-    text = Path(api.__file__).read_text(encoding="utf-8")
+    text = Path(comun.__file__).read_text(encoding="utf-8")  # PR 26a: daily_data vive en app/rutas/comun.py
     start = text.index("async def daily_data")
-    body = text[start : text.index('@app.get("/api/snapshot")', start)]
+    body = text[start : text.index("\ndef ventana_pedida(", start)]
     null_guard = "WHEN s.cvd_spot_usd IS NULL OR s.cvd_fut_usd IS NULL THEN 'sin_dato'"
     zero_guard = "WHEN s.cvd_spot_usd = 0 OR s.cvd_fut_usd = 0 THEN 'neutral'"
     assert body.index(null_guard) < body.index(zero_guard) < body.index("'ambos_compran'")

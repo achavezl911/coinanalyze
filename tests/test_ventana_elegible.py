@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi import HTTPException
 
-from app.api import declara_ventana, ventana_pedida
+from app.rutas.comun import declara_ventana, ventana_pedida
 
 # El caso de prueba: viernes 09:30Z -> domingo 17:00Z.
 VIERNES = "2026-09-04T09:30:00+00:00"

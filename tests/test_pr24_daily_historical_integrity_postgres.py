@@ -13,6 +13,7 @@ import app.api as api
 from app.ai_context import verdict_history
 from app.daily_agg import compute_session, materialize_daily_verdict_outcomes
 from app.metrics import session_bounds
+from app.rutas import comun
 from app.scalp_logic import scalp_context
 from app.signal_ledger import select_reference_price
 
@@ -411,7 +412,7 @@ async def test_daily_api_date_limit_and_measured_zero_semantics() -> None:
                 (date(2026, 8, 3), SYMBOL, 10.0, 10.0, 100.0, 102.0),
             ],
         )
-        limited = await api.daily_data(conn, SYMBOL, 60, date(2026, 8, 2))
+        limited = await comun.daily_data(conn, SYMBOL, 60, date(2026, 8, 2))
         assert [row["session_date"] for row in limited["rows"]] == [
             date(2026, 8, 1),
             date(2026, 8, 2),

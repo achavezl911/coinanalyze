@@ -62,7 +62,8 @@ import importlib.util, os, sys
 from datetime import datetime
 s = importlib.util.spec_from_file_location("r", os.environ["K20_RELLENA"])
 r = importlib.util.module_from_spec(s); s.loader.exec_module(r)
-from app.api import app as real, ventana_pedida
+from app.api import app as real
+from app.rutas.comun import ventana_pedida
 sys.path.insert(0, os.environ["PLANT"])
 from k20_plantas import app as pl
 V = {"symbol": "BTCUSDT_PERP.A"}
