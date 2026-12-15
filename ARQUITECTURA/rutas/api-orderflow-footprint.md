@@ -80,8 +80,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K108-orderflow.py:881`, `harness/checks/K108-orderflow.py:883`, `harness/checks/K108-orderflow.py:919`, `harness/checks/K108-orderflow.py:921` _(+6)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
-| **herramientas** | `tools/compara_rutas.py:83` | — |
-| **tests** | `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:247` _(+4)_ | — |
+| **herramientas** | `tools/compara_rutas.py:89` | — |
+| **tests** | `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:59`, `tests/test_compara_rutas.py:62`, `tests/test_compara_rutas.py:301` _(+4)_ | — |
 
 **No la llama el panel**, pero si 19 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

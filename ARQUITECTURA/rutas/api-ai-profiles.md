@@ -57,7 +57,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:65` | — |
-| **herramientas** | `tools/compara_rutas.py:108` | — |
+| **herramientas** | `tools/compara_rutas.py:114` | — |
 | **tests** | `tests/test_deploy_wrapper.py:299` | — |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.

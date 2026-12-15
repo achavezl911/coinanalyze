@@ -13,6 +13,11 @@ rc 3 «sin juicio» con su nombre (nunca 0); y dos bases con el mismo dato de pa
 El dato plantado es de AYER (12-14 h UTC): carry/matriz y external-macro filtran con current_date, la fecha de la
 maquina, que el reloj plantado no alcanza.
 
+R3: «sin juicio» POR TABLA. Cada tabla de dato_sintetico.MAPA, una a una, sin plantar o vaciada tras plantar: rc 3 con
+sus rutas y su nombre; un mutante en la parte que lee external_macro_observation, entrada_registro o
+daily_verdict_outcome: rc 1 con todo el sintetico y rc 3 sin esa tabla; y /api/entradas, con una sonda por consulta,
+devuelve filas en cada una (la rama de resultado, resolutor y barrido incluida).
+
 MUESTRA_MERCADO=<directorio de la muestra> anade la prueba con los 7 dias reales (se salta si no esta).
 """
 
@@ -28,6 +33,7 @@ import re
 import sys
 import urllib.parse
 import uuid
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -37,7 +43,7 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tools"))
 import compara_rutas as cr  # noqa: E402
-from conftest import _borra, _con_base  # noqa: E402
+from conftest import _borra, _con_base, _copia  # noqa: E402
 from test_contrato_rutas import MUEVE_OHLCV, _arbol_plantado  # noqa: E402
 
 # dos horas de velas (ayer, 12-14 h UTC); la ultima, tambien de celdas
@@ -134,6 +140,38 @@ MUTANTES_15 = {
                              '"atr": round(atr, 8) if atr else None,'),
                             r"cuerpo\.setup\.atr: forma: sobra en B"),
 }
+# R3 · las tablas que el sintetico planta, una a una (dato_sintetico.PLANTAS); las de mercado las trae la muestra.
+TABLAS_DE_DATO = ("ohlcv", "funding_rate", "open_interest", "futures_trades_realtime", "spot_trades_agg",
+                  "spot_trades_realtime", "signal_observation", "signal_outcome", "signal_execution_snapshot",
+                  "signal_replay_frame", "signal_outcome_final_visibility", "scalp_signal_snapshot", "daily_session_agg",
+                  "daily_verdict_snapshot", "daily_verdict_outcome", "metric_baseline", "external_macro_observation",
+                  "macro_event", "entrada_reglamento", "entrada_registro", "entrada_resultado", "entrada_latido")
+# Las rutas que leen cada una, segun una sonda por consulta de las 15 (independiente de dato_sintetico.MAPA).
+_SENALES = {"/api/signals/ledger", "/api/signals/outcomes", "/api/signals/execution", "/api/signals/replay",
+            "/api/signals/visibility"}
+_SWING = {"/api/swing-score", "/api/external-macro"}
+RUTAS_DE_TABLA = {
+    "ohlcv": {"/api/level/breakout", "/api/entradas", *_SWING}, "funding_rate": {"/api/entradas"},
+    "open_interest": _SWING, "futures_trades_realtime": _SWING, "spot_trades_agg": _SWING,
+    "spot_trades_realtime": _SWING, "signal_observation": _SENALES,
+    "signal_outcome": {"/api/signals/outcomes", "/api/signals/visibility"},
+    "signal_execution_snapshot": {"/api/signals/execution"}, "signal_replay_frame": {"/api/signals/replay"},
+    "signal_outcome_final_visibility": {"/api/signals/visibility"}, "scalp_signal_snapshot": {"/api/scalp/signals"},
+    "daily_session_agg": {"/api/daily", "/api/macro-context", "/api/carry/matriz", *_SWING},
+    "daily_verdict_snapshot": {"/api/verdicts"}, "daily_verdict_outcome": {"/api/verdicts"},
+    "metric_baseline": {"/api/baselines"}, "external_macro_observation": {"/api/external-macro"},
+    "macro_event": {"/api/external-macro"}, **dict.fromkeys(
+        ("entrada_reglamento", "entrada_registro", "entrada_resultado", "entrada_latido"), {"/api/entradas"}),
+}
+MERCADO = {"ohlcv", "funding_rate", "open_interest", "futures_trades_realtime", "spot_trades_agg", "spot_trades_realtime"}
+# R3 (c) · un mutante en la parte que lee UNA tabla: (ruta, cambio en app/). Sin esa tabla no mueve nada.
+MUTANTES_TABLA = {
+    "external_macro_observation": ("/api/external-macro", (
+        "external_macro.py", '(observed, float(row["value"]), str(row["source"]), row.get("fetched_at"))',
+        '(observed, float(row["value"]) * 1.01, str(row["source"]), row.get("fetched_at"))')),
+    "entrada_registro": ("/api/entradas", MUTANTES_15["/api/entradas"][0]),
+    "daily_verdict_outcome": ("/api/verdicts", MUTANTES_15["/api/verdicts"][0]),
+}
 # /api/ai/context con un reloj sin plantar, una edad y un id que cambian en cada corrida (lo que el reloj plantado no
 # alcanza), y con un campo real cambiado.
 AI = "        return await build_ai_symbol_context(\n            conn, selected, profile=selected_profile, bucket_bps=bucket_bps\n        )\n"
@@ -226,6 +264,22 @@ def _sinteticas(salida: str) -> dict[str, int]:
     return {m[1]: int(m[2]) for m in re.finditer(r"^SINTETICO (\w+): (\d+) filas sinteticas$", salida, re.M)}
 
 
+def _tablas(salida: str) -> dict[str, dict[str, int]]:
+    """Por ruta, las filas de cada tabla de «TABLAS <ruta>: tabla N, ...» (sin la marca de hueco)."""
+    return {m[1]: {t.split()[0]: int(t.split()[1]) for t in m[2].split(", ")}
+            for m in re.finditer(r"^TABLAS (\S+): (.*)$", salida, re.M)}
+
+
+def _todas_con_filas(salida: str) -> dict[str, dict[str, int]]:
+    """R3 (a): las 15 con su mapa y cada tabla suya (salvo las de hueco) con filas > 0."""
+    tablas = _tablas(salida)
+    assert set(tablas) == QUINCE, sorted(set(tablas) ^ QUINCE)
+    for ruta, filas in tablas.items():
+        assert set(filas) == {t for t, rutas in cr.dato_sintetico.MAPA.items() if ruta in rutas}, (ruta, filas)
+        assert all(n > 0 for t, n in filas.items() if t not in cr.dato_sintetico.HUECO), (ruta, filas)
+    return tablas
+
+
 def _bloques(salida: str, arbol: Path) -> dict[str, list[str]]:
     """Por URL, las lineas de campo de «DIFERENCIA [arbol] <url>»."""
     por_url = {}
@@ -250,6 +304,7 @@ def test_el_arbol_contra_si_mismo_con_dato(dsn, capsys, solo_cubiertas):
     filas = _sinteticas(salida)
     assert set(filas) == set(cr.dato_sintetico.TABLAS) - {"ohlcv"} and min(filas.values()) > 0, filas
     assert "SINTETICO ohlcv: 720 velas 4hour sinteticas cerradas" in salida, salida  # sin velas de 4 h en el plantado
+    _todas_con_filas(salida)
     assert "RC 0: todas comparadas con dato (salvo SIN_DATO) y sin diferencias\n" in salida, salida
     resumen = _resumen(salida)
     assert re.search(rf"^{n} URL pedidas, {n} comparadas, \d+ con dato, \d+ sin dato \(0 sin juicio\), 0 no"
@@ -330,7 +385,8 @@ def test_sin_el_sintetico_de_una_tabla_no_hay_verde(tmp_path, capsys):
     assert "SINTETICO metric_baseline: no se planta (--sin-sintetico)" in salida, salida
     assert re.search(r"^SIN DATO /api/baselines\?symbol=BTCUSDT_PERP\.A: igual que con la base vacia; SIN JUICIO",
                      salida, re.M), salida
-    assert "RC 3: sin juicio en 1 rutas: /api/baselines?symbol=BTCUSDT_PERP.A\n" in salida, salida
+    assert ("RC 3: sin juicio en 1 rutas: /api/baselines?symbol=BTCUSDT_PERP.A (tabla vacia: metric_baseline)\n"
+            in salida), salida
     assert "15 URL pedidas, 15 comparadas, 14 con dato, 1 sin dato (1 sin juicio)," in _resumen(salida), salida
 
 
@@ -408,6 +464,182 @@ def test_las_diferencias_nombran_ruta_y_campo_y_la_mascara_es_por_campo():
     assert cr.enmascara(cr.diferencias(a, b), campos) == {"/x": cr.diferencias(a, b)["/x"][:3]}
 
 
+# ----------------------------------------------------------------- R3 · sin juicio por tabla
+
+@pytest.fixture(scope="module")
+def plantilla():
+    """Una base con el dato plantado de la prueba y sin sintetico: cada prueba de R3 corre en una copia suya."""
+    origen, nombre = _base("compara_tpl", _planta)
+    try:
+        yield origen, nombre
+    finally:
+        asyncio.run(_borra(origen, nombre))
+
+
+@contextmanager
+def _copia_de(plantilla):
+    origen, tpl = plantilla
+    nombre = f"compara_r3_{uuid.uuid4().hex[:10]}"
+    asyncio.run(_copia(origen, tpl, nombre))
+    try:
+        yield _con_base(origen, nombre)
+    finally:
+        asyncio.run(_borra(origen, nombre))
+
+
+def _solo(caminos) -> str:
+    return "^(" + "|".join(re.escape(c) for c in sorted(caminos)) + r")(\?|$)"
+
+
+def _marcadas(salida: str) -> dict[str, set[str]]:
+    """Por ruta, las tablas de «SIN JUICIO <url>: tabla vacia: t1, t2 (...)»."""
+    return {m[1].split("?")[0]: set(m[2].split(", "))
+            for m in re.finditer(r"^SIN JUICIO (\S+): tabla vacia: ([\w, ]+) \(", salida, re.M)}
+
+
+async def _vacia(dsn: str, tabla: str) -> None:
+    """TRUNCATE de la tabla (y de sus hijas): las solo-anadir lo rechazan con un disparador, que se apaga mientras en
+    toda tabla con disparadores propios (la cascada llega a hijas de fuera del mapa)."""
+    c = await asyncpg.connect(dsn)
+    try:
+        async with c.transaction():
+            con_disparador = [r[0] for r in await c.fetch(
+                "SELECT DISTINCT t.tgrelid::regclass::text FROM pg_trigger t JOIN pg_class k ON k.oid = t.tgrelid"
+                " WHERE NOT t.tgisinternal AND NOT k.relispartition ORDER BY 1")]
+            for t in con_disparador:
+                await c.execute(f"ALTER TABLE {t} DISABLE TRIGGER USER")
+            await c.execute(f"TRUNCATE {tabla} CASCADE")
+            for t in con_disparador:
+                await c.execute(f"ALTER TABLE {t} ENABLE TRIGGER USER")
+    finally:
+        await c.close()
+
+
+@pytest.mark.parametrize("modo", ["sin_sintetico", "vaciada_tras_plantar"])
+@pytest.mark.parametrize("tabla", TABLAS_DE_DATO)
+def test_cada_tabla_del_mapa_a_cero_da_sin_juicio(tabla, modo, plantilla, monkeypatch, capsys):
+    """R3 (b): con UNA tabla del mapa a 0 (sin plantarla, o vaciada entre plantar y servir), sus rutas son SIN
+    JUICIO con su nombre y rc 3, aunque su URL difiera de la base vacia por las otras tablas."""
+    rutas = RUTAS_DE_TABLA[tabla]
+    args = ["--solo", _solo(rutas)]
+    if modo == "sin_sintetico":
+        args += ["--sin-sintetico", tabla]
+    else:
+        real = cr.sintetico
+
+        def planta_y_vacia(dsn, reloj, fuera):
+            lineas = real(dsn, reloj, fuera)
+            asyncio.run(_vacia(dsn, tabla))
+            return lineas
+
+        monkeypatch.setattr(cr, "sintetico", planta_y_vacia)
+    with _copia_de(plantilla) as d:
+        rc = cr.main([str(RAIZ), str(RAIZ), "--dsn", d, *args])
+    salida = capsys.readouterr().out
+    assert rc == 3, salida
+    if tabla == "ohlcv" and modo == "sin_sintetico":  # la plantilla trae velas de 1 min: solo faltan las de 4 h
+        rutas = {"/api/level/breakout"}
+    marcadas = {r for r, ts in _marcadas(salida).items() if tabla in ts}
+    assert marcadas == rutas, (sorted(marcadas), sorted(rutas), salida)
+    rc3 = next(x for x in salida.splitlines() if x.startswith("RC 3: sin juicio en "))
+    for r in rutas:
+        assert re.search(rf"{re.escape(r)}\S* \(tabla vacia: [\w, ]*\b{tabla}\b", rc3), (r, rc3)
+    assert set(cr.dato_sintetico.MAPA[tabla]) == RUTAS_DE_TABLA[tabla] and tabla in cr.dato_sintetico.PLANTAS
+    sys.stderr.write(f"R3 (b) {tabla} {modo}: rc {rc}; {rc3}\n")
+
+
+@pytest.mark.parametrize("tabla", sorted(MUTANTES_TABLA))
+def test_un_mutante_en_la_parte_que_lee_una_tabla(tabla, plantilla, tmp_path, capsys):
+    """R3 (c): el mutante se caza con todo el sintetico (rc 1); sin su tabla no mueve nada y la red no da verde (rc 3,
+    no 0)."""
+    ruta, cambio = MUTANTES_TABLA[tabla]
+    mutante = _arbol_plantado(tmp_path / "m", cambio)
+    salidas = []
+    for fuera in ([], ["--sin-sintetico", tabla]):
+        with _copia_de(plantilla) as d:
+            rc = cr.main([str(RAIZ), str(mutante), "--dsn", d, "--solo", _solo({ruta}), *fuera])
+            salidas.append((rc, capsys.readouterr().out))
+    (rc, con), (rc_sin, sin) = salidas
+    assert rc == 1 and f"ARBOL {mutante}: 1 URL con diferencias" in con, con
+    assert re.search(rf"^DIFERENCIA {re.escape(ruta)}\S*$", con, re.M), con
+    assert rc_sin == 3 and f"ARBOL {mutante}: 0 URL con diferencias" in sin, sin
+    assert re.search(rf"^RC 3: sin juicio en 1 rutas: {re.escape(ruta)}\S* \(tabla vacia: [\w, ]*\b{tabla}\b", sin,
+                     re.M), sin
+    sys.stderr.write(f"R3 (c) {tabla}: con el sintetico rc {rc}; sin {tabla} rc {rc_sin}\n")
+
+
+class _Sonda:
+    """La conexion que la ruta recibe, con una sonda: cada consulta y las filas que devuelve."""
+
+    def __init__(self, c: asyncpg.Connection):
+        self.c, self.consultas = c, []
+
+    async def _mide(self, metodo: str, sql: str, *args):
+        r = await getattr(self.c, metodo)(sql, *args)
+        filas = len(r) if metodo == "fetch" else r if metodo == "execute" else int(r is not None)
+        self.consultas.append((" ".join(sql.split()), filas))
+        return r
+
+    async def fetch(self, sql, *args):
+        return await self._mide("fetch", sql, *args)
+
+    async def fetchrow(self, sql, *args):
+        return await self._mide("fetchrow", sql, *args)
+
+    async def fetchval(self, sql, *args):
+        return await self._mide("fetchval", sql, *args)
+
+    async def execute(self, sql, *args):
+        return await self._mide("execute", sql, *args)
+
+
+async def _sonda_entradas(dsn: str) -> tuple[list[tuple[str, int]], dict]:
+    from app.entradas import ruta
+
+    c = await asyncpg.connect(dsn)
+    try:
+        sonda = _Sonda(c)
+        respuesta = await ruta.construir(sonda, lado="ambos", desde=None, hasta=None, version=None, symbol=None,
+                                         limite=200, foto=False)
+        return sonda.consultas, respuesta
+    finally:
+        await c.close()
+
+
+def _entradas_con_filas(dsn: str) -> list[tuple[str, int]]:
+    """R3 (d): /api/entradas (app/entradas/ruta.construir, lo que la ruta sirve) con el sintetico y el reloj de la
+    corrida: CADA consulta devuelve filas, salvo la de huecos de data_gap (declarada: 0 es que no hay hueco), y no
+    escribe nada (los FINALES ya estan guardados). Y lo que sirve recorre la rama de resultado, resolutor y barrido."""
+    reloj = cr.ventanas_del_dato(dsn, None)[0]
+    with cr.reloj_plantado(dsn, reloj):
+        cr.sintetico(dsn, reloj, set())
+        consultas, r = asyncio.run(_sonda_entradas(dsn))
+    huecos = [q for q, _ in consultas if "FROM data_gap" in q]
+    assert len(huecos) == 1, consultas
+    assert [(q, n) for q, n in consultas if not n and q not in huecos] == [], consultas
+    assert all(q.startswith(("SELECT", "WITH")) for q, _ in consultas), consultas
+    for tabla in ("entrada_reglamento", "entrada_registro", "entrada_resultado", "entrada_latido", "ohlcv",
+                  "funding_rate"):
+        assert any(re.search(rf"\bFROM {tabla}\b", q) for q, _ in consultas), tabla
+    largo = r["por_lado"]["largo"]
+    assert [d["resultado"]["estado"] for d in largo["vivos"]["disparados"]] == ["abierto"], largo["vivos"]
+    acabados = [d["resultado"] for d in largo["ventana"]["disparados"] if d["resultado"]["estado"] == "acabado"]
+    assert [(x["salida"], x["firmeza"]) for x in acabados] == [("stop", "final")], acabados
+    planes = r["resultados"]["barrido_emparejado"]["planes"]
+    assert len(planes) == 1 and planes[0]["pareja"]["firmeza"] == "final", planes
+    assert sum(c["resueltos"] for c in r["cuentas"]) == 1, r["cuentas"]
+    assert {x["estado"] for x in r["reglamento"]["registro_en_base"]} == {"registrado", "OTRA HUELLA", "sin registrar"}
+    assert r["papel"]["v2"]["operaciones"], r["papel"]
+    sys.stderr.write("".join(f"R3 (d) {n} filas: {q[:110]}\n" for q, n in consultas))
+    return consultas
+
+
+def test_entradas_cada_consulta_devuelve_filas(plantilla):
+    """R3 (d) con el dato de la prueba; con la muestra, en test_con_la_muestra_de_mercado."""
+    with _copia_de(plantilla) as d:
+        assert len(_entradas_con_filas(d)) == 16
+
+
 # ----------------------------------------------------------------- (d) con la muestra de 140, si esta
 
 def _reloj_de(muestra: Path) -> datetime:
@@ -462,9 +694,12 @@ def test_con_la_muestra_de_mercado(capsys):
         # R2 (a): las 15 que leen tablas que la muestra no trae, CON dato (el sintetico) y con sus filas
         assert not QUINCE & sin, sorted(QUINCE & sin)
         filas = _sinteticas(salida)
-        assert set(filas) == set(cr.dato_sintetico.TABLAS) - {"ohlcv"} and min(filas.values()) > 0, filas
+        assert set(filas) == set(cr.dato_sintetico.TABLAS) - MERCADO and min(filas.values()) > 0, filas
         assert re.search(r"^SINTETICO ohlcv: [1-9]\d* velas 4hour sinteticas cerradas", salida, re.M), salida
+        tablas = _todas_con_filas(salida)  # R3 (a): las 15 con cada tabla de su mapa con filas
+        sys.stderr.write("".join(f"R3 (a) {r}: {f}\n" for r, f in sorted(tablas.items())))
         assert "RC 0: todas comparadas con dato (salvo SIN_DATO) y sin diferencias\n" in salida, salida
         assert re.search(r"^VENTANA libro_foto BTC .*: [1-9]\d* filas; /api/libro/fotos, /api/libro/mapa$", salida, re.M)
+        assert len(_entradas_con_filas(_con_base(origen, nombre))) == 16  # R3 (d) con la muestra
     finally:
         asyncio.run(_borra(origen, nombre))

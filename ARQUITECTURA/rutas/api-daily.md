@@ -125,9 +125,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:81`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
-| **herramientas** | — | `tools/dato_sintetico.py:16` |
+| **herramientas** | `tools/dato_sintetico.py:60`, `tools/dato_sintetico.py:84` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:219`, `static/js/07-decision-y-ciclos.js:321`, `static/js/07-decision-y-ciclos.js:431` | — |
-| **tests** | `tests/test_compara_rutas.py:48`, `tests/test_compara_rutas.py:114`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:128` |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:120`, `tests/test_compara_rutas.py:160`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:128` |
 
 **La llama el panel: es superficie de producto.**
 

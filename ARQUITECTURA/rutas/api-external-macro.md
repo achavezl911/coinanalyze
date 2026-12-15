@@ -170,9 +170,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:209` | `harness/checks/K20-cincoxx.sh:2` |
-| **herramientas** | — | `tools/dato_sintetico.py:19` |
+| **herramientas** | `tools/dato_sintetico.py:66`, `tools/dato_sintetico.py:67` | `tools/dato_sintetico.py:46` |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:220`, `static/js/07-decision-y-ciclos.js:433` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:49`, `tests/test_compara_rutas.py:118`, `tests/test_dashboard_layout.py:134` _(+1)_ | `tests/test_dashboard_layout.py:130` |
+| **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124`, `tests/test_compara_rutas.py:152` _(+5)_ | `tests/test_dashboard_layout.py:130` |
 
 **La llama el panel: es superficie de producto.**
 

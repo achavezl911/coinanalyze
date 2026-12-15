@@ -98,10 +98,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:147`, `harness/checks/K43-foto-unica.sh:167`, `harness/checks/K43-foto-unica.sh:470` | `harness/checks/K43-control.bash:142`, `harness/checks/K43-foto-unica.sh:88`, `harness/checks/K43-foto-unica.sh:467` |
-| **herramientas** | `tools/compara_rutas.py:103` | `tools/dato_sintetico.py:16` |
+| **herramientas** | `tools/compara_rutas.py:109`, `tools/dato_sintetico.py:61` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:225` | `static/js/10-contexto-y-estructura.js:373` |
 | **panel-html** | — | `static/index.html:243` |
-| **tests** | `tests/test_compara_rutas.py:49`, `tests/test_compara_rutas.py:127`, `tests/test_contrato_rutas.py:71`, `tests/test_contrato_rutas.py:72` | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:133`, `tests/test_compara_rutas.py:160`, `tests/test_contrato_rutas.py:71` _(+1)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
 
 **La llama el panel: es superficie de producto.**
 

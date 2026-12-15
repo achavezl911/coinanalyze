@@ -1,4 +1,4 @@
-"""DATO SINTETICO para las rutas que leen tablas que la muestra de mercado no trae (fase 2, PR 24 R2).
+"""DATO SINTETICO para las rutas que leen tablas que la muestra de mercado no trae (fase 2, PR 24 R2 y R3).
 
 Sin estas filas, 15 rutas comparan vacio contra vacio y un cambio en ellas no se ve. compara_rutas.py las planta en
 la base de la corrida DESPUES de la muestra y ANTES de servir, con su reloj ya plantado (los disparadores que fijan
@@ -6,19 +6,15 @@ registered_at con clock_timestamp() dan ese reloj), y nunca en la base vacia de 
 
 DETERMINISTA: todo sale del reloj de la corrida y de formulas fijas (ni azar ni la hora de la maquina); en una base
 nueva los ids de identidad empiezan en 1, asi que dos bases con el mismo dato de partida acaban con las mismas filas.
-NADA REAL: precios y cifras inventados; donde la tabla tiene un texto libre lleva MARCA. Una tabla (o la cabeza de un
-grupo con claves ajenas) que YA tiene filas no se toca: la copia del espejo usa las suyas, y una segunda corrida
-sobre la misma base no planta otra vez (las append-only tampoco dejarian borrar).
+NADA REAL: precios y cifras inventados; donde la tabla tiene un texto libre lleva MARCA.
 
-    tabla(s)                              rutas
-    signal_observation + 4 hijas          /api/signals/{ledger,outcomes,execution,replay,visibility}
-    scalp_signal_snapshot                 /api/scalp/signals
-    daily_session_agg                     /api/daily, /api/macro-context, /api/swing-score, /api/carry/matriz
-    daily_verdict_snapshot + outcome      /api/verdicts
-    metric_baseline                       /api/baselines
-    external_macro_observation, macro_event  /api/external-macro
-    entrada_registro, entrada_latido      /api/entradas
-    ohlcv 4hour (las que falten, cerradas)   /api/level/breakout
+R3 · POR TABLA. MAPA (abajo, en codigo) dice que tablas de dato lee cada una de las 15 y en que ventana; el
+comparador cuenta sus filas en cada corrida y una ruta con una de sus tablas a 0 es SIN JUICIO, aunque su URL
+difiera de la base vacia. Cada tabla de PLANTAS que esta VACIA se planta, tenga o no filas otra de su ruta; las
+hijas cuelgan de las filas que haya en su madre (claves ajenas respetadas). Una tabla con filas no se toca (la copia
+del espejo usa las suyas; una segunda corrida no planta otra vez). La que no se puede plantar queda vacia y su
+linea dice por que: el comparador la marca. Las de mercado (ohlcv, funding_rate, open_interest, trades) solo se
+plantan si estan vacias: con la muestra traen las suyas.
 """
 
 from __future__ import annotations
@@ -26,31 +22,69 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import sys
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
+RAIZ = Path(__file__).resolve().parents[1]
 MARCA = "sintetico-compara"
 SIMBOLOS = ("BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A")  # los perpetuos de app/config.py
 SIMBOLO = SIMBOLOS[0]  # el de MUESTRA en compara_rutas.py
+ACTIVO = "BTC"  # su activo base: las tablas de spot se guardan por activo
 PRECIO = {"BTCUSDT_PERP.A": 47000.0, "ETHUSDT_PERP.A": 3100.0, "SOLUSDT_PERP.A": 140.0}
 VELAS_4H = 240  # 40 dias cerrados por simbolo: /api/level/breakout pide 42 y 10 intentos resueltos en el corpus
+VELAS_1M = 360  # 6 h de velas de 1 min, solo si el simbolo no tiene ninguna en el ultimo dia
 SESIONES = 90
 NUEVA_YORK = ZoneInfo("America/New_York")
-# Por tabla (o grupo): la que decide si se planta (si ya tiene filas, no) y las que planta con ella.
-GRUPOS = {
-    "signal_observation": ("signal_observation", "signal_outcome", "signal_execution_snapshot",
-                           "signal_replay_frame", "signal_outcome_final_visibility"),
-    "scalp_signal_snapshot": ("scalp_signal_snapshot",),
-    "daily_session_agg": ("daily_session_agg",),
-    "daily_verdict_snapshot": ("daily_verdict_snapshot", "daily_verdict_outcome"),
-    "metric_baseline": ("metric_baseline",),
-    "external_macro_observation": ("external_macro_observation",),
-    "macro_event": ("macro_event",),
-    "entrada_registro": ("entrada_registro",),
-    "entrada_latido": ("entrada_latido",),
-    "ohlcv": ("ohlcv",),
+RELOJ_PASADO = "reloj_sintetico"  # esquema de un instante: un DISPARADO resuelto se registro ANTES del reloj
+
+# EL MAPA: tabla de dato -> {ruta: ventana que lee}. La ventana es SQL sobre la tabla ($1 = el reloj de la corrida);
+# None: la tabla entera. Salido de una sonda por consulta de las 15 sobre la muestra + este sintetico (R3).
+SENALES = ("/api/signals/ledger", "/api/signals/outcomes", "/api/signals/execution", "/api/signals/replay",
+           "/api/signals/visibility")
+SWING = ("/api/swing-score", "/api/external-macro")  # external-macro alinea con swing_score: lee lo mismo y mas
+_S = f"symbol = '{SIMBOLO}'"
+_DIA = "ts <= $1 AND ts > $1 - interval '1 day'"
+# Los DISPARADOS: las velas de 1 min y los cobros de funding de su vida son lo que /api/entradas resuelve.
+_VIDAS = ("(SELECT symbol, vela_cierre, date_trunc('minute', registered_at) + interval '1 minute' AS entrada,"
+          " least($1, (foto->'plan'->'caducidad'->>'caduca_en')::timestamptz) AS fin"
+          " FROM entrada_registro WHERE estado = 'DISPARADO')")
+MAPA: dict[str, dict[str, str | None]] = {
+    "signal_observation": dict.fromkeys(SENALES, f"{_S} AND observed_at <= $1"),
+    "signal_outcome": dict.fromkeys(("/api/signals/outcomes", "/api/signals/visibility")),
+    "signal_execution_snapshot": {"/api/signals/execution": None},
+    "signal_replay_frame": {"/api/signals/replay": None},
+    "signal_outcome_final_visibility": {"/api/signals/visibility": None},
+    "scalp_signal_snapshot": {"/api/scalp/signals": f"{_S} AND ts <= $1"},
+    "daily_session_agg": {**dict.fromkeys(("/api/daily", "/api/macro-context", *SWING), _S),
+                          "/api/carry/matriz": None},
+    "daily_verdict_snapshot": {"/api/verdicts": _S},
+    "daily_verdict_outcome": {"/api/verdicts": None},
+    "metric_baseline": {"/api/baselines": f"{_S} AND metric = 'delta_ratio'"},
+    # app/external_macro.py: observed_on >= current_date - 800 (la fecha de la maquina) y 180 dias de eventos
+    "external_macro_observation": {"/api/external-macro": "observed_on >= current_date - 800"},
+    "macro_event": {"/api/external-macro": "event_at >= $1 AND event_at < $1 + interval '180 days'"},
+    "entrada_registro": {"/api/entradas": None},
+    "entrada_reglamento": {"/api/entradas": None},
+    "entrada_resultado": {"/api/entradas": None},
+    "entrada_latido": {"/api/entradas": None},
+    "ohlcv": {"/api/level/breakout": f"{_S} AND interval = '4hour' AND ts + interval '4 hours' <= $1",
+              **dict.fromkeys(SWING, f"{_S} AND interval = '1min' AND {_DIA}"),
+              "/api/entradas": f"interval = '1min' AND EXISTS (SELECT 1 FROM {_VIDAS} d WHERE d.symbol = ohlcv.symbol"
+                               " AND ohlcv.ts >= d.vela_cierre AND ohlcv.ts <= d.fin)"},
+    "funding_rate": {"/api/entradas": "interval = '5min' AND extract(minute FROM ts) = 55 AND extract(hour FROM ts"
+                                      " + interval '5 minutes') IN (0, 8, 16) AND EXISTS (SELECT 1 FROM"
+                                      f" {_VIDAS} d WHERE d.symbol = funding_rate.symbol AND funding_rate.ts"
+                                      " + interval '5 minutes' BETWEEN d.entrada AND d.fin)"},
+    "open_interest": dict.fromkeys(SWING, f"{_S} AND {_DIA}"),
+    "futures_trades_realtime": dict.fromkeys(SWING, f"{_S} AND {_DIA}"),
+    "spot_trades_agg": dict.fromkeys(SWING, f"symbol = '{ACTIVO}' AND {_DIA}"),
+    "spot_trades_realtime": dict.fromkeys(SWING, f"symbol = '{ACTIVO}' AND {_DIA}"),
+    "data_gap": dict.fromkeys(("/api/daily", *SWING, "/api/entradas")),
 }
-TABLAS = tuple(t for ts in GRUPOS.values() for t in ts)
+# Las que se leen y con 0 filas estan BIEN: no deciden el juicio (se listan igual, con sus filas).
+HUECO = {"data_gap": "huecos declarados: 0 filas es que no hay hueco que tape el dato"}
 
 
 def _h(*partes: object) -> str:
@@ -91,9 +125,18 @@ async def _senales(c, reloj: datetime) -> None:
         " collector_shard_index, collector_shard_count, decision_fingerprint, evidence, created_at) VALUES"
         " ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,"
         " $29::jsonb,$30)", obs)
-    filas = await c.fetch("SELECT observation_id, observed_at, observed_minute, direction, reference_price"
-                          " FROM signal_observation WHERE logic_version = $1 ORDER BY observation_id", MARCA)
-    salidas, ejecuciones, marcos = [], [], []
+
+
+# Las hijas cuelgan de las ultimas 60 observaciones que haya, sinteticas o no.
+_MADRES = ("SELECT * FROM (SELECT observation_id, observed_at, observed_minute, direction,"
+           " coalesce(reference_price, $1) AS reference_price FROM signal_observation ORDER BY observation_id DESC"
+           " LIMIT 60) o ORDER BY observation_id")
+
+
+async def _salidas(c, reloj: datetime) -> str | None:
+    """signal_outcome: 1, 5 y 15 min de cada una de las ultimas 60 observaciones que haya (sinteticas o no)."""
+    filas = await c.fetch(_MADRES, PRECIO[SIMBOLO])
+    salidas = []
     for n, o in enumerate(filas):
         precio, d = o["reference_price"], o["direction"]
         for h in (1, 5, 15):
@@ -115,42 +158,63 @@ async def _senales(c, reloj: datetime) -> None:
             salidas.append((o["observation_id"], h, ini, fin, fin + timedelta(minutes=42), fin + timedelta(minutes=42),
                             55.0, h, h if estado == "evaluated" else 0, estado, 0 if estado == "pending" else 1,
                             None if estado == "pending" else final, *valores, o["observed_at"] + timedelta(seconds=2)))
-        if d in ("long", "short"):
-            for k, bolsa in enumerate(("binance", "bybit")):
-                bid = round(precio - 0.5 - k, 2)
-                ask = round(precio + 0.5 + k, 2)
-                mid = round((bid + ask) / 2, 3)
-                curva = {"marca": MARCA, "1000": {"bps": round(0.4 + k / 10, 3)}, "10000": {"bps": round(1.1 + k / 10, 3)}}
-                ejecuciones.append((o["observation_id"], 1, bolsa, o["observed_at"] + timedelta(seconds=1),
-                                    o["observed_at"] - timedelta(seconds=1), 2.0, "valid", None, 20, 20, 20, bid, ask,
-                                    mid, round((ask - bid) / mid * 10000, 4), 250000.0 + n * 100, 240000.0 + n * 90,
-                                    _h("libro", n, bolsa), json.dumps(curva), o["observed_at"] + timedelta(seconds=2)))
-        contexto = {"marca": MARCA, "precio": precio, "n": n}
-        marcos.append((o["observation_id"], 1, o["observed_at"],
-                       hashlib.sha256(json.dumps(contexto, sort_keys=True).encode()).hexdigest(), json.dumps(contexto),
-                       o["observed_at"] + timedelta(seconds=3)))
     await c.executemany(
         "INSERT INTO signal_outcome (observation_id, horizon_minutes, window_start, window_end, due_at, next_attempt_at,"
         " path_start_delay_seconds, bars_expected, bars_found, status, attempts, last_attempt_at, finalized_at,"
         " final_reason, entry_reference_price, end_price, max_high, min_low, market_return_pct, up_excursion_pct,"
         " down_excursion_pct, directional_return_pct, mfe_pct, mae_pct, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,"
         " $10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)", salidas)
+    return None if filas else "sin filas madre en signal_observation"
+
+
+async def _ejecuciones(c, reloj: datetime) -> str | None:
+    filas = await c.fetch(_MADRES, PRECIO[SIMBOLO])
+    ejecuciones = []
+    for n, o in enumerate(filas):
+        precio = o["reference_price"]
+        if o["direction"] not in ("long", "short"):
+            continue
+        for k, bolsa in enumerate(("binance", "bybit")):
+            bid = round(precio - 0.5 - k, 2)
+            ask = round(precio + 0.5 + k, 2)
+            mid = round((bid + ask) / 2, 3)
+            curva = {"marca": MARCA, "1000": {"bps": round(0.4 + k / 10, 3)}, "10000": {"bps": round(1.1 + k / 10, 3)}}
+            ejecuciones.append((o["observation_id"], 1, bolsa, o["observed_at"] + timedelta(seconds=1),
+                                o["observed_at"] - timedelta(seconds=1), 2.0, "valid", None, 20, 20, 20, bid, ask,
+                                mid, round((ask - bid) / mid * 10000, 4), 250000.0 + n * 100, 240000.0 + n * 90,
+                                _h("libro", n, bolsa), json.dumps(curva), o["observed_at"] + timedelta(seconds=2)))
     await c.executemany(
         "INSERT INTO signal_execution_snapshot (observation_id, snapshot_version, exchange, captured_at, book_ts,"
         " book_age_seconds, status, reason, levels_reported, bid_levels_valid, ask_levels_valid, best_bid_px,"
         " best_ask_px, mid_px, spread_bps, bid_depth_usd, ask_depth_usd, source_book_hash, cost_curve, created_at)"
         " VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb,$20)", ejecuciones)
+    return None if ejecuciones else "sin observaciones long/short en signal_observation"
+
+
+async def _marcos(c, reloj: datetime) -> str | None:
+    filas = await c.fetch(_MADRES, PRECIO[SIMBOLO])
+    marcos = []
+    for n, o in enumerate(filas):
+        contexto = {"marca": MARCA, "precio": o["reference_price"], "n": n}
+        marcos.append((o["observation_id"], 1, o["observed_at"],
+                       hashlib.sha256(json.dumps(contexto, sort_keys=True).encode()).hexdigest(), json.dumps(contexto),
+                       o["observed_at"] + timedelta(seconds=3)))
     await c.executemany(
         "INSERT INTO signal_replay_frame (observation_id, context_version, context_as_of, context_hash, context,"
         " created_at) VALUES ($1,$2,$3,$4,$5::jsonb,$6)", marcos)
+    return None if filas else "sin filas madre en signal_observation"
+
+
+async def _visibilidad(c, reloj: datetime) -> str | None:
     await c.execute(
         """INSERT INTO signal_outcome_final_visibility (outcome_id, visibility_version, outcome_version, source_status,
              source_finalized_at, verified_visible_at, created_at)
-           SELECT so.outcome_id, 1, so.outcome_version, so.status, so.finalized_at,
-                  so.finalized_at + interval '5 seconds', so.finalized_at + interval '5 seconds'
-           FROM signal_outcome so JOIN signal_observation o USING (observation_id)
-           WHERE o.logic_version = $1 AND so.status <> 'pending' AND so.finalized_at + interval '5 seconds' <= $2
-           ORDER BY so.outcome_id""", MARCA, reloj)
+           SELECT outcome_id, 1, outcome_version, status, finalized_at,
+                  finalized_at + interval '5 seconds', finalized_at + interval '5 seconds'
+           FROM (SELECT * FROM signal_outcome WHERE status <> 'pending' AND finalized_at + interval '5 seconds' <= $1
+                 ORDER BY outcome_id DESC LIMIT 500) so
+           ORDER BY outcome_id""", reloj)
+    return "sin salidas finales en signal_outcome"
 
 
 async def _scalp(c, reloj: datetime) -> None:
@@ -222,7 +286,11 @@ async def _veredictos(c, reloj: datetime) -> None:
         " setup_name, setup_state, setup_confidence, daily_streak, session_price_close, reference_price,"
         " reference_price_at, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15,$16,$17,"
         " $18,$19,$20,$21,$22,$23,$24,$25)", filas)
-    # Los retornos a +7 y +14 sesiones de calendario, contra el cierre de daily_session_agg de esa sesion si lo hay.
+
+
+async def _retornos(c, reloj: datetime) -> str | None:
+    """Los retornos a +7 y +14 sesiones de calendario de cada veredicto que haya, contra el cierre de
+    daily_session_agg de esa sesion si lo hay."""
     await c.execute(
         """INSERT INTO daily_verdict_outcome (snapshot_id, outcome_version, horizon_sessions, target_session_date,
              target_price_close, target_session_coverage_version, source_projection_updated_at, return_pct, recorded_at)
@@ -232,8 +300,9 @@ async def _veredictos(c, reloj: datetime) -> None:
            FROM daily_verdict_snapshot v
            CROSS JOIN (VALUES (7), (14)) AS h(h)
            JOIN daily_session_agg t ON t.symbol = v.symbol AND t.session_date = v.session_date + h.h
-           WHERE v.setup_name LIKE $1 || '%' AND t.updated_at + interval '1 minute' <= $2
-           ORDER BY v.snapshot_id, h.h""", MARCA, reloj)
+           WHERE t.updated_at + interval '1 minute' <= $1
+           ORDER BY v.snapshot_id, h.h""", reloj)
+    return "sin veredicto en daily_verdict_snapshot con su sesion +7/+14 en daily_session_agg"
 
 
 async def _baselines(c, reloj: datetime) -> None:
@@ -274,7 +343,102 @@ async def _eventos(c, reloj: datetime) -> None:
 
 # ----------------------------------------------------------------- registro de entradas
 
-async def _entradas(c, reloj: datetime) -> None:
+_REGISTRO = ("INSERT INTO entrada_registro (version, familia, perfil, lado, symbol, clave, episodio, estado, motivo,"
+             " vela_cierre, inicio_episodio, caduca_en, tope_retraso_s, huella_familia, huella_comun, huella_calendario,"
+             " huella_lectura, huella_papel, codigo_version, huella_codigo, huella_foto, foto) VALUES ($1,$2,$3,$4,$5,"
+             " $6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22::json)")
+
+
+def _app():
+    """Los modulos de app/entradas de ESTE arbol (el del comparador): el resolutor da el resultado que se guarda."""
+    if str(RAIZ) not in sys.path:
+        sys.path.insert(0, str(RAIZ))
+    from app.entradas import reglamento, resolutor, resultados
+
+    return reglamento, resolutor, resultados
+
+
+async def _con_reloj(c, instante: datetime, sql: str, filas: list) -> None:
+    """Inserta con now() y clock_timestamp() = `instante`: el disparador de entrada_registro pone registered_at con
+    el reloj de la BASE, y un DISPARADO que ya acabo se registro antes del reloj de la corrida. Esquema propio solo
+    dentro de esta transaccion; el search_path de antes se repone (SET LOCAL dura hasta el final de la de fuera)."""
+    previo = await c.fetchval("SELECT current_setting('search_path')")
+    literal = "'" + instante.isoformat() + "'"
+    await c.execute(f"CREATE SCHEMA IF NOT EXISTS {RELOJ_PASADO}")
+    for funcion in ("now", "clock_timestamp", "statement_timestamp", "transaction_timestamp"):
+        await c.execute(f"CREATE OR REPLACE FUNCTION {RELOJ_PASADO}.{funcion}() RETURNS timestamptz"
+                        f" LANGUAGE sql STABLE AS $$ SELECT timestamptz {literal} $$")
+    await c.execute(f"SET LOCAL search_path = {RELOJ_PASADO}, pg_catalog, public")
+    await c.executemany(sql, filas)
+    await c.execute("SELECT set_config('search_path', $1, true)", previo)
+    await c.execute(f"DROP SCHEMA {RELOJ_PASADO} CASCADE")
+
+
+def _foto(stop: float, t1: float, nivel: float, entrada: float, vela: datetime, caduca: datetime,
+          estado: str) -> dict:
+    """La foto de un plan en largo con lo que el resolutor lee: entrada a mercado, stop, T1-T3, invalidacion,
+    caducidad, costes por pata (con P&L) y la vela del perfil."""
+    return {"marca": MARCA, "plan": {
+        "entrada": {"tipo": "mercado", "precio": None, "banda_pesimista_bps": 1.0},
+        "stop": {"precio": stop}, "objetivos": [t1, round(t1 * 1.01, 4), round(t1 * 1.02, 4)],
+        "invalidacion": {"nivel": nivel, "reloj": vela.isoformat()}, "caducidad": {"caduca_en": caduca.isoformat()},
+        "costes": {"entrada": {"componentes_bps": {"taker": 5.5, "spread": 1.0}, "total_bps": 6.5},
+                   "objetivo": {"componentes_bps": {"maker": 2.0}, "total_bps": 2.0},
+                   "stop": {"componentes_bps": {"taker": 5.5, "deslizamiento": 1.5}, "total_bps": 7.0}},
+        "distancias_bps": {"stop": round((entrada - stop) / entrada * 10_000, 4)}},
+        "parametros": {"comun": {"perfiles": {"intradia": {"vela_min": 60}}}},
+        "filtros": {"tendencia": {"estado": "pasa", "valor": 1, "umbral": 1, "motivo": MARCA}},
+        "decision": {"tipo_sombra": MARCA if estado == "SOMBRA" else None, "estado": estado.lower()}}
+
+
+def _fila(version: str, clave: str, estado: str, vela: datetime, caduca: datetime, foto: dict) -> tuple:
+    return (version, "sintetica", "intradia", "largo", SIMBOLO, clave, _h("episodio", version, clave), estado, MARCA,
+            vela, vela - timedelta(hours=1), caduca if estado == "DISPARADO" else None, 60, _h("familia"),
+            _h("comun"), _h("calendario"), _h("lectura"), _h("papel"), MARCA, _h("codigo"), _h("foto", clave),
+            json.dumps(foto))
+
+
+async def _episodio(c, reloj: datetime) -> str | None:
+    """El DISPARADO de v2 que acaba en STOP, FINAL, y su SOMBRA de v1 (mismo episodio y vela: el barrido emparejado),
+    sobre las velas de 1 min de SIMBOLO que haya: la primera pareja (a, b), de la mas reciente hacia atras, en que
+    el resolutor da STOP FINAL con el stop en el minimo de b. Se registran a vela+30 s (entrada en b)."""
+    _, RES, RS = _app()
+    velas = await c.fetch("SELECT ts, open, high, low FROM ohlcv WHERE symbol = $1 AND interval = '1min'"
+                          " AND ts > $2::timestamptz - interval '1 day' AND ts <= $2::timestamptz - interval '46 minutes'"
+                          " ORDER BY ts DESC",
+                          SIMBOLO, reloj)
+    for b, a in zip(velas, velas[1:], strict=False):
+        if b["ts"] - a["ts"] != timedelta(minutes=1) or not a["low"] > b["low"] < b["open"]:
+            continue
+        vela, stop = a["ts"], float(b["low"])
+        t1, caduca = round(max(float(a["high"]), float(b["high"])) * 1.02, 4), vela + timedelta(hours=4)
+        foto = _foto(stop, t1, round(stop * 0.98, 4), float(b["open"]), vela, caduca, "DISPARADO")
+        r = await RS.resolver_fila(c, {"registro_id": None, "version": "v2", "estado": "DISPARADO", "lado": "largo",
+                                       "perfil": "intradia", "symbol": SIMBOLO, "vela_cierre": vela,
+                                       "registered_at": vela + timedelta(seconds=30), "foto": foto}, reloj)
+        if r["salida"] == RES.STOP and r["firmeza"] == RES.FINAL:
+            sombra = {**foto, "decision": {"tipo_sombra": MARCA, "estado": "sombra"}}
+            await _con_reloj(c, vela + timedelta(seconds=30), _REGISTRO, [
+                _fila("v1", f"{MARCA}-barrido", "SOMBRA", vela, caduca, sombra),
+                _fila("v2", f"{MARCA}-barrido", "DISPARADO", vela, caduca, foto)])
+            return None
+    return f"sin DISPARADO resuelto: ninguna pareja de velas de 1 min de {SIMBOLO} acaba en STOP FINAL"
+
+
+async def _abierto(c, reloj: datetime) -> None:
+    """Un DISPARADO de v2 ABIERTO (stop, T1 y nivel fuera de todo precio) registrado una hora antes del ultimo
+    cobro de funding (00, 08 o 16 UTC) anterior al reloj: sin resultado guardado, la ruta lee su foto, sus velas,
+    sus huecos y ese cobro de funding_rate."""
+    cobro = (reloj - timedelta(minutes=10)).replace(minute=0, second=0, microsecond=0)
+    while cobro.hour % 8:
+        cobro -= timedelta(hours=1)
+    vela, caduca = cobro - timedelta(hours=1), reloj.replace(second=0, microsecond=0) + timedelta(days=2)
+    foto = _foto(1.0, 1e9, 0.5, PRECIO[SIMBOLO], vela, caduca, "DISPARADO")
+    await _con_reloj(c, vela + timedelta(seconds=30), _REGISTRO, [_fila("v2", f"{MARCA}-abierto", "DISPARADO", vela,
+                                                                         caduca, foto)])
+
+
+async def _entradas(c, reloj: datetime) -> str | None:
     filas = []
     for k, (lado, estado) in enumerate((("largo", "VIGILANDO"), ("largo", "SOMBRA"), ("largo", "SOMBRA"),
                                         ("corto", "VIGILANDO"), ("corto", "SOMBRA"), ("corto", "SOMBRA"))):
@@ -283,13 +447,32 @@ async def _entradas(c, reloj: datetime) -> None:
                                                            "umbral": 3, "motivo": MARCA}},
                 "decision": {"tipo_sombra": MARCA if estado == "SOMBRA" else None, "estado": estado.lower()}}
         filas.append((MARCA, "sintetica", "intradia", lado, SIMBOLO, f"{MARCA}-{lado}-{k}", _h("episodio", k), estado,
-                      MARCA, vela, vela - timedelta(hours=1), 60, _h("familia"), _h("comun"), _h("calendario"),
+                      MARCA, vela, vela - timedelta(hours=1), None, 60, _h("familia"), _h("comun"), _h("calendario"),
                       _h("lectura"), _h("papel"), MARCA, _h("codigo"), _h("foto", k), json.dumps(foto)))
-    await c.executemany(
-        "INSERT INTO entrada_registro (version, familia, perfil, lado, symbol, clave, episodio, estado, motivo,"
-        " vela_cierre, inicio_episodio, tope_retraso_s, huella_familia, huella_comun, huella_calendario,"
-        " huella_lectura, huella_papel, codigo_version, huella_codigo, huella_foto, foto) VALUES ($1,$2,$3,$4,$5,$6,"
-        " $7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21::json)", filas)
+    await c.executemany(_REGISTRO, filas)
+    # R3: la rama de resultado, resolutor y barrido de /api/entradas (un DISPARADO que acabo y uno abierto)
+    nota = await _episodio(c, reloj)
+    await _abierto(c, reloj)
+    return nota
+
+
+async def _resultados(c, reloj: datetime) -> str | None:
+    """entrada_resultado: lo que la API guarda en segundo plano (app/entradas/resultados.asentar_pendientes) con el
+    reloj de la corrida: el FINAL de cada DISPARADO y el hipotetico de su SOMBRA emparejada."""
+    _, _, RS = _app()
+    await RS.asentar_pendientes(c)
+    return "ningun DISPARADO de entrada_registro tiene resultado FINAL"
+
+
+async def _reglamento(c, reloj: datetime) -> None:
+    """entrada_reglamento: las filas que el reglamento del arbol espera, salvo la penultima con OTRA huella y la
+    ultima sin registrar (las tres ramas de registro_en_base)."""
+    R, _, _ = _app()
+    esperados = R.registros_esperados(R.cargar_valido())
+    filas = [(f["etiqueta"], f["bloque"], f["huella"], json.dumps(f["contenido"])) for f in esperados[:-2]]
+    filas.append((esperados[-2]["etiqueta"], esperados[-2]["bloque"], _h("reglamento"), json.dumps({"marca": MARCA})))
+    await c.executemany("INSERT INTO entrada_reglamento (etiqueta, bloque, huella, contenido) VALUES ($1,$2,$3,$4::json)",
+                        filas)
 
 
 async def _latidos(c, reloj: datetime) -> None:
@@ -334,35 +517,143 @@ async def _velas_4h(c, reloj: datetime) -> int:
     return total
 
 
+async def _velas_1m(c, reloj: datetime) -> int:
+    """VELAS_1M de 1 min de SIMBOLO hasta el minuto anterior al reloj, solo si no tiene ninguna en el ultimo dia."""
+    if await c.fetchval("SELECT count(*) FROM ohlcv WHERE symbol = $1 AND interval = '1min' AND ts <= $2"
+                        " AND ts > $2 - interval '1 day'", SIMBOLO, reloj):
+        return 0
+    fin = reloj.replace(second=0, microsecond=0)
+    filas = []
+    for j in range(VELAS_1M, 0, -1):
+        abre, cierre = (PRECIO[SIMBOLO] * (1 + _onda(k, 0.1)) for k in (j + 1, j))
+        vol = 10.0 + j % 7
+        filas.append((fin - timedelta(minutes=j), SIMBOLO, "1min", round(abre, 2), round(max(abre, cierre) + 3, 2),
+                      round(min(abre, cierre) - 3, 2), round(cierre, 2), vol, round(vol * 0.55, 4), 300 + j, 160 + j))
+    await c.executemany("INSERT INTO ohlcv (ts, symbol, interval, open, high, low, close, volume, buy_volume, tx,"
+                        " btx) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)", filas)
+    return len(filas)
+
+
+# ----------------------------------------------------------------- mercado: solo si la tabla esta vacia
+
+def _cada(reloj: datetime, minutos: int, n: int) -> list[datetime]:
+    """Los n instantes de `minutos` en `minutos` anteriores al reloj, del mas viejo al mas reciente."""
+    fin = reloj.replace(second=0, microsecond=0)
+    fin -= timedelta(minutes=fin.minute % minutos)
+    return [fin - timedelta(minutes=minutos * k) for k in range(n, 0, -1)]
+
+
+async def _funding(c, reloj: datetime) -> None:
+    filas = []
+    for s in SIMBOLOS:
+        for k, ts in enumerate(_cada(reloj, 5, 288)):
+            v = [round(0.01 + _onda(k + j, 0.05), 6) for j in range(3)]
+            filas.append((ts, s, "5min", v[0], max(v) + 0.0005, min(v) - 0.0005, v[2]))
+    await c.executemany("INSERT INTO funding_rate (ts, symbol, interval, fr_open, fr_high, fr_low, fr_close)"
+                        " VALUES ($1,$2,$3,$4,$5,$6,$7)", filas)
+
+
+async def _interes(c, reloj: datetime) -> None:
+    filas = []
+    for s in SIMBOLOS:
+        for k, ts in enumerate(_cada(reloj, 5, 288)):
+            v = [round(PRECIO[s] * 1000 * (1 + _onda(k + j, 0.1)), 2) for j in range(2)]
+            filas.append((ts, s, "5min", v[0], max(v) * 1.001, min(v) * 0.999, v[1]))
+    await c.executemany("INSERT INTO open_interest (ts, symbol, interval, oi_open, oi_high, oi_low, oi_close)"
+                        " VALUES ($1,$2,$3,$4,$5,$6,$7)", filas)
+
+
+def _flujo(k: int, bolsa: str) -> tuple[float, float]:
+    peso = {"binance": 0.6, "bybit": 0.4}[bolsa]
+    return round(peso * (50000 + _onda(k, 30000)), 2), round(peso * (50000 + _onda(k + 3, 30000)), 2)
+
+
+def _bolsas(k: int) -> dict[str, tuple[float, float]]:
+    """(compra, venta) en USD por bolsa y la suma de las dos ('combined', venue_count 2)."""
+    partes = {b: _flujo(k, b) for b in ("binance", "bybit")}
+    partes["combined"] = tuple(round(sum(p[i] for p in partes.values()), 2) for i in (0, 1))
+    return partes
+
+
+async def _trades(c, reloj: datetime, tabla: str, simbolo: str) -> None:
+    """Tiempo real de futuros o de spot: un cubo por minuto en 6 h, por bolsa y combinado."""
+    grandes = "large_buy_usd, large_sell_usd" if tabla.startswith("futures") else "inst_buy_usd, inst_sell_usd"
+    filas = []
+    for k, ts in enumerate(_cada(reloj, 1, 360)):
+        for bolsa, (compra, venta) in _bolsas(k).items():
+            filas.append((ts, simbolo, bolsa, compra, venta, round(compra * 0.3, 2), round(venta * 0.3, 2),
+                          40 + k % 13, round(PRECIO[SIMBOLO] * (1 + _onda(k, 0.1)), 2),
+                          int(ts.timestamp() * 1000) + 59_000, 2 if bolsa == "combined" else 1))
+    await c.executemany(f"INSERT INTO {tabla} (ts, symbol, exchange, buy_vol_usd, sell_vol_usd, {grandes},"
+                        " trade_count, last_px, last_event_ms, venue_count) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+                        filas)
+
+
+async def _spot_agg(c, reloj: datetime) -> None:
+    filas = []
+    for k, ts in enumerate(_cada(reloj, 1, 360)):
+        for bolsa, (compra, venta) in _bolsas(k + 1).items():
+            tercio_c, tercio_v = round(compra * 0.3, 2), round(venta * 0.3, 2)
+            filas.append((ts, ACTIVO, bolsa, "1min", compra, venta, tercio_c, tercio_v, tercio_c, tercio_v,
+                          tercio_c, tercio_v, 40 + k % 13, 60, 2 if bolsa == "combined" else 1))
+    await c.executemany(
+        "INSERT INTO spot_trades_agg (ts, symbol, exchange, interval, buy_vol_usd, sell_vol_usd, inst_buy_usd,"
+        " inst_sell_usd, mid_buy_usd, mid_sell_usd, retail_buy_usd, retail_sell_usd, trade_count, covered_seconds,"
+        " venue_count) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)", filas)
+
+
+async def _futuros_rt(c, reloj: datetime) -> None:
+    await _trades(c, reloj, "futures_trades_realtime", SIMBOLO)
+
+
+async def _spot_rt(c, reloj: datetime) -> None:
+    await _trades(c, reloj, "spot_trades_realtime", ACTIVO)
+
+
+# Por TABLA, en orden de claves ajenas (madre antes que hija): cada una se planta si esta VACIA. ohlcv aparte.
 PLANTAS = {
-    "signal_observation": _senales, "scalp_signal_snapshot": _scalp, "daily_session_agg": _diario,
-    "daily_verdict_snapshot": _veredictos, "metric_baseline": _baselines, "external_macro_observation": _macro,
-    "macro_event": _eventos, "entrada_registro": _entradas, "entrada_latido": _latidos,
+    "ohlcv": None, "funding_rate": _funding, "open_interest": _interes, "futures_trades_realtime": _futuros_rt,
+    "spot_trades_agg": _spot_agg, "spot_trades_realtime": _spot_rt,
+    "signal_observation": _senales, "signal_outcome": _salidas, "signal_execution_snapshot": _ejecuciones,
+    "signal_replay_frame": _marcos, "signal_outcome_final_visibility": _visibilidad,
+    "scalp_signal_snapshot": _scalp, "daily_session_agg": _diario, "daily_verdict_snapshot": _veredictos,
+    "daily_verdict_outcome": _retornos, "metric_baseline": _baselines, "external_macro_observation": _macro,
+    "macro_event": _eventos, "entrada_reglamento": _reglamento, "entrada_registro": _entradas,
+    "entrada_resultado": _resultados, "entrada_latido": _latidos,
 }
+TABLAS = tuple(PLANTAS)
+assert set(MAPA) == set(PLANTAS) | set(HUECO), set(MAPA) ^ (set(PLANTAS) | set(HUECO))
 
 
 async def planta(c, reloj: datetime, fuera: set[str] = frozenset()) -> list[str]:
-    """Planta lo que falte y devuelve una linea por tabla: «<tabla>: N filas sinteticas» o por que no."""
+    """Planta cada tabla VACIA y devuelve una linea por tabla: «<tabla>: N filas sinteticas», por que no se planta,
+    o por que se quedo en 0 (y el comparador marcara SIN JUICIO sus rutas)."""
     lineas = []
-    # La particion del dia de scalp_signal_snapshot. La funcion crea en current_schema(), que con el reloj plantado
-    # seria el esquema del reloj: aqui, solo para ella, el search_path sin el.
+    # Las particiones del dia del reloj y del anterior. La funcion crea en current_schema(), que con el reloj
+    # plantado seria el esquema del reloj: aqui, solo para ella, el search_path sin el.
     async with c.transaction():
         await c.execute("SET LOCAL search_path = public, pg_catalog")
         await c.execute("SELECT ensure_temporal_partitions($1::timestamptz, 1, 0)", reloj)
-    for cabeza, tablas in GRUPOS.items():
-        if cabeza in fuera:
-            lineas += [f"{t}: no se planta (--sin-sintetico)" for t in tablas]
+    for tabla, funcion in PLANTAS.items():
+        if tabla in fuera:
+            lineas.append(f"{tabla}: no se planta (--sin-sintetico)")
             continue
-        if cabeza == "ohlcv":
-            n = await _velas_4h(c, reloj)
-            lineas.append(f"ohlcv: {n} velas 4hour sinteticas cerradas (hasta {VELAS_4H} por perpetuo)")
+        if funcion is None:
+            n4, n1 = await _velas_4h(c, reloj), await _velas_1m(c, reloj)
+            lineas.append(f"ohlcv: {n4} velas 4hour sinteticas cerradas (hasta {VELAS_4H} por perpetuo) y {n1} de"
+                          f" 1min (solo si {SIMBOLO} no tiene ninguna en el ultimo dia)")
             continue
-        antes = await c.fetchval(f"SELECT count(*) FROM {cabeza}")
+        antes = await c.fetchval(f"SELECT count(*) FROM {tabla}")
         if antes:
-            lineas += [f"{t}: ya tiene filas ({cabeza}: {antes}); no se planta" for t in tablas]
+            lineas.append(f"{tabla}: ya tiene filas ({tabla}: {antes}); no se planta")
             continue
-        async with c.transaction():
-            await PLANTAS[cabeza](c, reloj)
-        for t in tablas:
-            lineas.append(f"{t}: {await c.fetchval(f'SELECT count(*) FROM {t}')} filas sinteticas")
+        try:
+            async with c.transaction():
+                nota = await funcion(c, reloj)
+        except Exception as e:  # noqa: BLE001 - nunca en silencio: la tabla queda vacia y la linea dice por que
+            lineas.append(f"{tabla}: 0 filas sinteticas: no se pudo plantar ({type(e).__name__}: {e})"[:400])
+            continue
+        n = await c.fetchval(f"SELECT count(*) FROM {tabla}")
+        con_nota = nota and (n == 0 or tabla == "entrada_registro")  # entrada_registro: si falta el DISPARADO resuelto
+        lineas.append(f"{tabla}: {n} filas sinteticas" + (f"; {nota}" if con_nota else ""))
     return lineas

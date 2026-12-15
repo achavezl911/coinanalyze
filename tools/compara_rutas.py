@@ -14,11 +14,16 @@ imprimen. Una URL que responde lo mismo que con la base VACIA (el esquema de A, 
 aqui) compara vacio contra vacio: sale como SIN DATO. SIN_DATO declara, con su motivo, SOLO las que no leen tablas
 de dato; cualquier otra que salga sin dato es SIN JUICIO: la red no la ha comparado y no da verde (rc 3).
 
+SIN JUICIO TAMBIEN POR TABLA (R3). dato_sintetico.MAPA dice que tablas de dato lee cada ruta y en que ventana; en
+cada corrida se cuentan sus filas (TABLAS <ruta>: tabla filas, ...) y una ruta con UNA de sus tablas a 0 es SIN
+JUICIO aunque su URL difiera de la base vacia: un cambio en la parte que lee esa tabla no se veria. Las de HUECO
+(data_gap) se listan y no deciden: 0 huecos es lo sano.
+
 DATO SINTETICO (tools/dato_sintetico.py). Las tablas que la muestra de mercado no trae (senales, sesiones diarias,
 veredictos, baselines, macro externo, registro de entradas) y las velas de 4 h cerradas que falten se plantan en la
 base de la corrida, con el reloj ya plantado y antes de servir: las mismas filas para A y para B, deterministas, con
-MARCA donde la tabla tiene un texto libre. Una tabla que ya tiene filas no se toca. --sin-sintetico TABLA no planta
-esa tabla (y su grupo): para ver que la red lo dice.
+MARCA donde la tabla tiene un texto libre. Se planta por TABLA: cada una vacia, aunque otra de su ruta tenga filas;
+una que ya tiene filas no se toca. --sin-sintetico TABLA no planta esa tabla: para ver que la red lo dice.
 
 INESTABLE, POR CAMPO. Orden A, B..., A: un campo que cambia entre las dos corridas de A (un reloj no plantado,
 una edad, un id) se enmascara con su ruta de campo en esa URL, y el resto de la URL se compara. Lo que no se
@@ -26,7 +31,8 @@ puede enmascarar (el estado, la forma, un cuerpo binario) es NO ESTABLE: rc 1. N
 salvo las EXCLUIDAS, con su motivo.
 
 rc 0: todas comparadas con dato (salvo SIN_DATO) y ninguna diferencia; rc 1: alguna diferencia o un NO ESTABLE;
-rc 3: sin diferencias pero SIN JUICIO en alguna ruta que lee la base y comparo vacio contra vacio (nunca 0);
+rc 3: sin diferencias pero SIN JUICIO en alguna ruta que lee la base y comparo vacio contra vacio, o con una de
+sus tablas de dato vacia (nunca 0);
 rc 2: no se pudo comparar.
 
 EL RELOJ (sin tocar app/): en el proceso de cada arbol, `time.time` y el `datetime` de cada modulo de
@@ -361,6 +367,27 @@ def sintetico(dsn: str, reloj: str, fuera: set[str]) -> list[str]:
     return asyncio.run(planta())
 
 
+def tablas_de_rutas(dsn: str, reloj: str, caminos: set[str]) -> dict[str, list[tuple[str, int]]]:
+    """Por camino de dato_sintetico.MAPA pedido, (tabla, filas en la ventana que la ruta lee) de cada tabla suya."""
+    import asyncpg
+
+    async def cuenta() -> dict[str, list[tuple[str, int]]]:
+        c = await asyncpg.connect(dsn)
+        try:
+            salida: dict[str, list[tuple[str, int]]] = {}
+            for tabla, rutas in dato_sintetico.MAPA.items():
+                for camino, ventana in rutas.items():
+                    if camino in caminos:
+                        sql = f"SELECT count(*) FROM {tabla}" + (f" WHERE {ventana}" if ventana else "")
+                        n = await c.fetchval(sql, *([datetime.fromisoformat(reloj)] if "$1" in sql else []))
+                        salida.setdefault(camino, []).append((tabla, n))
+            return salida
+        finally:
+            await c.close()
+
+    return asyncio.run(cuenta())
+
+
 # ----------------------------------------------------------------- la base vacia (la referencia de «sin dato»)
 
 async def _vacia(dsn: str, arbol: Path, crea: bool) -> str:
@@ -371,7 +398,10 @@ async def _vacia(dsn: str, arbol: Path, crea: bool) -> str:
         base = await c.fetchval("SELECT current_database()")
         nombre = f"{base[:40]}_vacia_compara"
         ident = '"' + nombre.replace('"', '""') + '"'
-        await c.execute(f"DROP DATABASE IF EXISTS {ident} WITH (FORCE)")
+        try:
+            await c.execute(f"DROP DATABASE IF EXISTS {ident} WITH (FORCE)")
+        except asyncpg.InsufficientPrivilegeError:  # FORCE no echa a un autovacuum sin rol; el DROP a secas lo cancela
+            await c.execute(f"DROP DATABASE IF EXISTS {ident}")
         if crea:
             await c.execute(f"CREATE DATABASE {ident} TEMPLATE template0")
     finally:
@@ -483,8 +513,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reloj", help="por defecto, el minuto siguiente a la ultima fila de la base")
     p.add_argument("--urls", type=Path, help="JSON con una lista de URL de mas (p. ej. las de K31)")
     p.add_argument("--solo", help="expresion regular: solo las URL que casan (para mirar unas rutas)")
-    p.add_argument("--sin-sintetico", action="append", default=[], metavar="TABLA", choices=dato_sintetico.GRUPOS,
-                   help="no plantar el dato sintetico de TABLA (y de su grupo); se puede repetir")
+    p.add_argument("--sin-sintetico", action="append", default=[], metavar="TABLA", choices=dato_sintetico.PLANTAS,
+                   help="no plantar el dato sintetico de TABLA; se puede repetir")
     p.add_argument("--sirve", type=Path, help=argparse.SUPPRESS)
     p.add_argument("--salida", type=Path, help=argparse.SUPPRESS)
     a = p.parse_args(argv)
@@ -505,6 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     with base_vacia(a.dsn, arbol_a.resolve()) as dsn_vacia, reloj_plantado(a.dsn, reloj), \
             reloj_plantado(dsn_vacia, reloj):
         lineas_sintetico = sintetico(a.dsn, reloj, set(a.sin_sintetico))
+        tablas = tablas_de_rutas(a.dsn, reloj, {u.split("?", 1)[0] for u in urls})  # lo que leeran, antes de servir
         ra = corre(arbol_a, a.dsn, reloj, urls)
         rbs = [corre(b, a.dsn, reloj, urls) for b in arboles_b]
         ra2 = corre(arbol_a, a.dsn, reloj, urls)
@@ -513,7 +544,11 @@ def main(argv: list[str] | None = None) -> int:
     con_vacia = enmascara(diferencias(ra, rv), campos)
     sin_dato = {u: ("igual que con la base vacia" if u not in con_vacia else f"estado {ra[u]['estado']}")
                 for u in urls if u not in con_vacia or ra[u]["estado"] >= 400}
-    sin_juicio = [u for u in sin_dato if sin_dato_declarada(u) is None]
+    vacias = {u: [t for t, n in tablas.get(u.split("?", 1)[0], []) if n == 0 and t not in dato_sintetico.HUECO]
+              for u in urls}
+    vacias = {u: ts for u, ts in vacias.items() if ts}
+    sin_juicio = [u for u in urls if (u in sin_dato and sin_dato_declarada(u) is None) or u in vacias]
+    lista = ", ".join(u + (f" (tabla vacia: {', '.join(vacias[u])})" if u in vacias else "") for u in sin_juicio)
     if a.solo:
         print(f"SOLO {a.solo}")
     for linea in lineas_ventana:
@@ -525,6 +560,11 @@ def main(argv: list[str] | None = None) -> int:
     for url, como in sin_dato.items():
         motivo = sin_dato_declarada(url)
         print(f"SIN DATO {url}: {como}; " + (f"declarada: {motivo}" if motivo else "SIN JUICIO: lee la base"))
+    for camino, filas in sorted(tablas.items()):
+        print(f"TABLAS {camino}: " + ", ".join(f"{t} {n}" + (" (hueco: no decide)" if t in dato_sintetico.HUECO else "")
+                                               for t, n in filas))
+    for url, ts in vacias.items():
+        print(f"SIN JUICIO {url}: tabla vacia: {', '.join(ts)} (0 filas en lo que la ruta lee)")
     for url, cs in sorted(campos.items()):
         print(f"ENMASCARADO {url}: {', '.join(sorted(cs))}")
     _imprime("NO ESTABLE (cambia entre dos corridas de A y no es una hoja: rc 1)", no_estables)
@@ -537,9 +577,9 @@ def main(argv: list[str] | None = None) -> int:
     estados = Counter(v["estado"] for v in ra.values())
     rc = 1 if n_difs or no_estables else 3 if sin_juicio else 0
     print({1: f"RC 1: {n_difs} URL con diferencias, {len(no_estables)} no estables",
-           3: f"RC 3: sin juicio en {len(sin_juicio)} rutas: {', '.join(sin_juicio)}",
+           3: f"RC 3: sin juicio en {len(sin_juicio)} rutas: {lista}",
            0: "RC 0: todas comparadas con dato (salvo SIN_DATO) y sin diferencias"}[rc]
-          + (f"; y sin juicio en {len(sin_juicio)} rutas: {', '.join(sin_juicio)}" if rc == 1 and sin_juicio else ""))
+          + (f"; y sin juicio en {len(sin_juicio)} rutas: {lista}" if rc == 1 and sin_juicio else ""))
     print(f"{len(urls)} URL pedidas, {len(urls)} comparadas, {len(urls) - len(sin_dato)} con dato,"
           f" {len(sin_dato)} sin dato ({len(sin_juicio)} sin juicio), {len(no_estables)} no estables,"
           f" {sum(map(len, campos.values()))} campos enmascarados en {len(campos)} URL, {len(excluidas)} rutas"
