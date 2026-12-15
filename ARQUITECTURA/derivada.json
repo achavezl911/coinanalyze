@@ -45486,7 +45486,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:198",
+            "tests/test_duenos_tabla_2.py:199",
             "tests/test_whale_delta_minutes_postgres.py:292"
           ],
           "menciones": [

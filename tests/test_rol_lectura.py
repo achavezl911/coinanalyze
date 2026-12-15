@@ -18,6 +18,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from borra_base import borra_base
 
 RAIZ = Path(__file__).resolve().parents[1]
 ESQUEMA = (RAIZ / "sql" / "schema.sql").read_text(encoding="utf-8")
@@ -83,9 +84,8 @@ def banco():
             return
         adm = await asyncpg.connect(dsn)
         try:
-            for b in bases:
-                await adm.execute(f"DROP DATABASE IF EXISTS {b} WITH (FORCE)")
-            for r in reversed(roles):
+            quedan = [b for b in bases if not await borra_base(adm, b)]
+            for r in reversed(roles if not quedan else []):  # los roles son duenos de la base que sobra
                 await adm.execute(f"DROP ROLE IF EXISTS {r}")
         finally:
             await adm.close()

@@ -25,6 +25,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from borra_base import borra_base
 
 _CLONADA: dict[str, str] = {}
 
@@ -37,7 +38,7 @@ def _con_base(dsn: str, base: str) -> str:
 async def _copia(dsn: str, origen: str, destino: str) -> None:
     adm = await asyncpg.connect(_con_base(dsn, "postgres"))
     try:
-        await adm.execute(f'DROP DATABASE IF EXISTS "{destino}" WITH (FORCE)')
+        await borra_base(adm, destino)
         for intento in range(30):  # otro proceso copiando a la vez tiene la plantilla un instante
             try:
                 await adm.execute(f'CREATE DATABASE "{destino}" TEMPLATE "{origen}"')

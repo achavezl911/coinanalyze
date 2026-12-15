@@ -27,6 +27,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from borra_base import borra_base
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tests/fixtures"))
@@ -248,7 +249,7 @@ def bases():
         adm = await asyncpg.connect(os.environ["TEST_DATABASE_URL"])
         try:
             for b in (viejo, nuevo):
-                await adm.execute(f"DROP DATABASE IF EXISTS {b} WITH (FORCE)")
+                await borra_base(adm, b)
         finally:
             await adm.close()
 
