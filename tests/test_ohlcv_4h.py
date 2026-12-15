@@ -44,7 +44,7 @@ def test_bucket_tolerance_scales_with_the_interval() -> None:
 
 def test_retention_covers_4hour_bars() -> None:
     """Sin regla propia las velas 4h crecerian sin limite."""
-    source = (ROOT / "app" / "daily_agg.py").read_text(encoding="utf-8")
+    source = (ROOT / "app/datos/ohlcv.py").read_text(encoding="utf-8")
     assert "(interval='4hour' AND ts < now() - make_interval(days => $2))" in source
 
 

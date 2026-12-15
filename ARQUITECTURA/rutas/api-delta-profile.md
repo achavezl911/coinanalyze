@@ -40,10 +40,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 
 ## Funciones que la componen
 
@@ -59,10 +59,10 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.delta_profile._floor_log10` — `app/delta_profile.py:79`
 - `app.delta_profile.bucket_index` — `app/delta_profile.py:69`
 - `app.delta_profile.bucket_size` — `app/delta_profile.py:56`

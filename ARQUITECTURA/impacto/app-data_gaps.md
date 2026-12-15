@@ -2,42 +2,43 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-24 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+25 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 489 | 0 | **21** | 52 ↑ | **21** |
-| [`blocking_requirement_keys`](#blocking-requirement-keys) | 123 | 19 | **0** | 15 ↑ | **19** |
-| [`_aware_utc`](#-aware-utc) | 72 | 15 | **0** | 21 ↑ | **15** |
-| [`_validated_window`](#-validated-window) | 78 | 15 | **0** | 21 ↑ | **15** |
-| [`record_event_stream_loss`](#record-event-stream-loss) | 363 | 0 | **0** | 27 ↑ | **0** |
-| [`expected_buckets`](#expected-buckets) | 260 | 12 | **0** | 21 ↑ | **12** |
-| [`from_record`](#from-record) | 1157 | 0 | **0** | 21 ↑ | **0** |
-| [`_cubierto_por_otro_detector`](#-cubierto-por-otro-detector) | 454 | 0 | **0** | 21 ↑ | **0** |
-| [`_load_gap`](#-load-gap) | 1237 | 0 | **0** | 21 ↑ | **0** |
-| [`_mark_unrecoverable`](#-mark-unrecoverable) | 1247 | 0 | **21** | 21 | **21** |
-| [`_record_recovery_failure`](#-record-recovery-failure) | 1272 | 0 | **21** | 21 | **21** |
-| [`archive_beyond_source_horizon`](#archive-beyond-source-horizon) | 737 | 0 | **21** | 21 | **21** |
-| [`archive_source_response_absence`](#archive-source-response-absence) | 807 | 0 | **21** | 21 | **21** |
-| [`close_partitioned_gap`](#close-partitioned-gap) | 1060 | 0 | **21** | 21 | **21** |
-| [`missing_cadence_windows`](#missing-cadence-windows) | 393 | 0 | **0** | 21 ↑ | **0** |
-| [`partition_gap_by_source_coverage`](#partition-gap-by-source-coverage) | 982 | 0 | **0** | 21 ↑ | **0** |
-| [`partition_runs`](#partition-runs) | 937 | 0 | **0** | 21 ↑ | **0** |
-| [`record_data_gap`](#record-data-gap) | 302 | 0 | **21** | 21 | **21** |
-| [`recover_gap`](#recover-gap) | 1289 | 0 | **21** | 21 | **21** |
-| [`recover_unresolved_gaps`](#recover-unresolved-gaps) | 1356 | 0 | **0** | 21 ↑ | **0** |
-| [`validate_recovery`](#validate-recovery) | 1193 | 0 | **0** | 21 ↑ | **0** |
-| [`coverage_entry`](#coverage-entry) | 268 | 14 | **0** | 0 | **14** |
-| [`align_down`](#align-down) | 247 | 10 | **0** | 0 | **10** |
-| [`declared_gap_windows`](#declared-gap-windows) | 212 | 7 | **0** | 0 | **7** |
+| [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 468 | 0 | **21** | 52 ↑ | **21** |
+| [`blocking_requirement_keys`](#blocking-requirement-keys) | 112 | 19 | **0** | 15 ↑ | **19** |
+| [`_aware_utc`](#-aware-utc) | 61 | 15 | **0** | 21 ↑ | **15** |
+| [`_validated_window`](#-validated-window) | 67 | 15 | **0** | 21 ↑ | **15** |
+| [`record_event_stream_loss`](#record-event-stream-loss) | 342 | 0 | **0** | 27 ↑ | **0** |
+| [`expected_buckets`](#expected-buckets) | 249 | 12 | **0** | 21 ↑ | **12** |
+| [`from_record`](#from-record) | 1038 | 0 | **0** | 21 ↑ | **0** |
+| [`_cubierto_por_otro_detector`](#-cubierto-por-otro-detector) | 433 | 0 | **0** | 21 ↑ | **0** |
+| [`_filas`](#-filas) | 673 | 0 | **0** | 21 ↑ | **0** |
+| [`_load_gap`](#-load-gap) | 1118 | 0 | **0** | 21 ↑ | **0** |
+| [`_mark_unrecoverable`](#-mark-unrecoverable) | 1128 | 0 | **21** | 21 | **21** |
+| [`_record_recovery_failure`](#-record-recovery-failure) | 1143 | 0 | **21** | 21 | **21** |
+| [`archive_beyond_source_horizon`](#archive-beyond-source-horizon) | 679 | 0 | **21** | 21 | **21** |
+| [`archive_source_response_absence`](#archive-source-response-absence) | 727 | 0 | **21** | 21 | **21** |
+| [`close_partitioned_gap`](#close-partitioned-gap) | 957 | 0 | **21** | 21 | **21** |
+| [`missing_cadence_windows`](#missing-cadence-windows) | 372 | 0 | **0** | 21 ↑ | **0** |
+| [`partition_gap_by_source_coverage`](#partition-gap-by-source-coverage) | 879 | 0 | **0** | 21 ↑ | **0** |
+| [`partition_runs`](#partition-runs) | 834 | 0 | **0** | 21 ↑ | **0** |
+| [`record_data_gap`](#record-data-gap) | 291 | 0 | **21** | 21 | **21** |
+| [`recover_gap`](#recover-gap) | 1151 | 0 | **21** | 21 | **21** |
+| [`recover_unresolved_gaps`](#recover-unresolved-gaps) | 1211 | 0 | **0** | 21 ↑ | **0** |
+| [`validate_recovery`](#validate-recovery) | 1074 | 0 | **0** | 21 ↑ | **0** |
+| [`coverage_entry`](#coverage-entry) | 257 | 14 | **0** | 0 | **14** |
+| [`align_down`](#align-down) | 236 | 10 | **0** | 0 | **10** |
+| [`declared_gap_windows`](#declared-gap-windows) | 201 | 7 | **0** | 0 | **7** |
 
 ## reconcile_cadence_coverage
 
-`app/data_gaps.py:489` · clave completa `app.data_gaps.reconcile_cadence_coverage`
+`app/data_gaps.py:468` · clave completa `app.data_gaps.reconcile_cadence_coverage`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 52** (mas ancha)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -81,13 +82,17 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
+- `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `oi_bybit` — la escribe `app.ingest.upsert_ohlc_metric`
+- `open_interest` — la escribe `app.ingest.upsert_ohlc_metric`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
+- `predicted_funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 
 Y esas tablas las leen:
 
@@ -107,6 +112,7 @@ Y esas tablas las leen:
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
+- [`/api/funding-context`](../rutas/api-funding-context.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
@@ -120,7 +126,6 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -163,6 +168,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
+- [`/api/funding-context`](../rutas/api-funding-context.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
@@ -176,7 +182,6 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -204,9 +209,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## blocking_requirement_keys
 
-`app/data_gaps.py:123` · clave completa `app.data_gaps.blocking_requirement_keys`
+`app/data_gaps.py:112` · clave completa `app.data_gaps.blocking_requirement_keys`
 
-**Radio exacto: 19 rutas** de 103 · **cota superior: 32** (mas ancha)
+**Radio exacto: 19 rutas** de 100 · **cota superior: 32** (mas ancha)
 
 ### Por llamada — 19 rutas
 
@@ -289,9 +294,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _aware_utc
 
-`app/data_gaps.py:72` · clave completa `app.data_gaps._aware_utc`
+`app/data_gaps.py:61` · clave completa `app.data_gaps._aware_utc`
 
-**Radio exacto: 15 rutas** de 103 · **cota superior: 27** (mas ancha)
+**Radio exacto: 15 rutas** de 100 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 15 rutas
 
@@ -326,7 +331,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.archive_beyond_source_horizon`, `app.data_gaps.archive_source_response_absence`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.archive_beyond_source_horizon`, `app.data_gaps.archive_source_response_absence`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`, `app.datos.data_gap.archiva_ausencia`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.archiva_horizonte`, `app.datos.data_gap.marca_recuperado`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
 
 Y esas tablas las leen:
 
@@ -372,9 +377,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _validated_window
 
-`app/data_gaps.py:78` · clave completa `app.data_gaps._validated_window`
+`app/data_gaps.py:67` · clave completa `app.data_gaps._validated_window`
 
-**Radio exacto: 15 rutas** de 103 · **cota superior: 27** (mas ancha)
+**Radio exacto: 15 rutas** de 100 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 15 rutas
 
@@ -409,7 +414,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.archive_beyond_source_horizon`, `app.data_gaps.archive_source_response_absence`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`
+- `data_gap` — la escribe `app.data_gaps.archive_beyond_source_horizon`, `app.data_gaps.archive_source_response_absence`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.archiva_horizonte`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
 
 Y esas tablas las leen:
 
@@ -455,9 +460,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## record_event_stream_loss
 
-`app/data_gaps.py:363` · clave completa `app.data_gaps.record_event_stream_loss`
+`app/data_gaps.py:342` · clave completa `app.data_gaps.record_event_stream_loss`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 27** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -478,7 +483,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.record_data_gap`, `app.scalp_collector.declare_liquidation_silence`
+- `data_gap` — la escribe `app.data_gaps.record_data_gap`, `app.datos.data_gap.alarga_silencio_liquidaciones`, `app.scalp_collector.declare_liquidation_silence`
 - `market_feed_health` — la escribe `app.scalp_collector._restore_liquidation_heartbeat`
 - `market_feed_health_shard` — la escribe `app.scalp_collector._restore_liquidation_heartbeat`
 
@@ -547,9 +552,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## expected_buckets
 
-`app/data_gaps.py:260` · clave completa `app.data_gaps.expected_buckets`
+`app/data_gaps.py:249` · clave completa `app.data_gaps.expected_buckets`
 
-**Radio exacto: 12 rutas** de 103 · **cota superior: 25** (mas ancha)
+**Radio exacto: 12 rutas** de 100 · **cota superior: 25** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -628,9 +633,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## from_record
 
-`app/data_gaps.py:1157` · clave completa `app.data_gaps.DataGap.from_record`
+`app/data_gaps.py:1038` · clave completa `app.data_gaps.DataGap.from_record`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -651,7 +656,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.close_partitioned_gap`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.close_partitioned_gap`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`, `app.datos.data_gap.cierra_partido`, `app.datos.data_gap.marca_irrecuperable`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -706,9 +711,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _cubierto_por_otro_detector
 
-`app/data_gaps.py:454` · clave completa `app.data_gaps._cubierto_por_otro_detector`
+`app/data_gaps.py:433` · clave completa `app.data_gaps._cubierto_por_otro_detector`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -729,7 +734,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -782,11 +787,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## _load_gap
+## _filas
 
-`app/data_gaps.py:1237` · clave completa `app.data_gaps._load_gap`
+`app/data_gaps.py:673` · clave completa `app.data_gaps._filas`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -807,7 +812,85 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.close_partitioned_gap`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`
+- `data_gap` — la escribe `app.data_gaps.archive_beyond_source_horizon`, `app.data_gaps.archive_source_response_absence`, `app.datos.data_gap.archiva_ausencia`, `app.datos.data_gap.archiva_horizonte`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+**21 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _load_gap
+
+`app/data_gaps.py:1118` · clave completa `app.data_gaps._load_gap`
+
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 21 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.close_partitioned_gap`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`, `app.datos.data_gap.cierra_partido`, `app.datos.data_gap.marca_irrecuperable`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -862,9 +945,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_unrecoverable
 
-`app/data_gaps.py:1247` · clave completa `app.data_gaps._mark_unrecoverable`
+`app/data_gaps.py:1128` · clave completa `app.data_gaps._mark_unrecoverable`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -904,7 +987,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.marca_irrecuperable`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -959,9 +1042,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _record_recovery_failure
 
-`app/data_gaps.py:1272` · clave completa `app.data_gaps._record_recovery_failure`
+`app/data_gaps.py:1143` · clave completa `app.data_gaps._record_recovery_failure`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1001,7 +1084,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.apunta_fallo`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -1056,9 +1139,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## archive_beyond_source_horizon
 
-`app/data_gaps.py:737` · clave completa `app.data_gaps.archive_beyond_source_horizon`
+`app/data_gaps.py:679` · clave completa `app.data_gaps.archive_beyond_source_horizon`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1098,7 +1181,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.archive_beyond_source_horizon`
+- `data_gap` — la escribe `app.data_gaps.archive_beyond_source_horizon`, `app.datos.data_gap.archiva_horizonte`
 
 Y esas tablas las leen:
 
@@ -1153,9 +1236,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## archive_source_response_absence
 
-`app/data_gaps.py:807` · clave completa `app.data_gaps.archive_source_response_absence`
+`app/data_gaps.py:727` · clave completa `app.data_gaps.archive_source_response_absence`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1195,7 +1278,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.archive_source_response_absence`
+- `data_gap` — la escribe `app.data_gaps.archive_source_response_absence`, `app.datos.data_gap.archiva_ausencia`
 
 Y esas tablas las leen:
 
@@ -1250,9 +1333,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## close_partitioned_gap
 
-`app/data_gaps.py:1060` · clave completa `app.data_gaps.close_partitioned_gap`
+`app/data_gaps.py:957` · clave completa `app.data_gaps.close_partitioned_gap`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1292,7 +1375,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.close_partitioned_gap`
+- `data_gap` — la escribe `app.data_gaps.close_partitioned_gap`, `app.datos.data_gap.cierra_partido`
 
 Y esas tablas las leen:
 
@@ -1347,9 +1430,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## missing_cadence_windows
 
-`app/data_gaps.py:393` · clave completa `app.data_gaps.missing_cadence_windows`
+`app/data_gaps.py:372` · clave completa `app.data_gaps.missing_cadence_windows`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1370,7 +1453,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -1425,9 +1508,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## partition_gap_by_source_coverage
 
-`app/data_gaps.py:982` · clave completa `app.data_gaps.partition_gap_by_source_coverage`
+`app/data_gaps.py:879` · clave completa `app.data_gaps.partition_gap_by_source_coverage`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1503,9 +1586,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## partition_runs
 
-`app/data_gaps.py:937` · clave completa `app.data_gaps.partition_runs`
+`app/data_gaps.py:834` · clave completa `app.data_gaps.partition_runs`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1581,9 +1664,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## record_data_gap
 
-`app/data_gaps.py:302` · clave completa `app.data_gaps.record_data_gap`
+`app/data_gaps.py:291` · clave completa `app.data_gaps.record_data_gap`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1623,7 +1706,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.scalp_collector.declare_liquidation_silence`
+- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.alarga_silencio_liquidaciones`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`, `app.scalp_collector.declare_liquidation_silence`
 
 Y esas tablas las leen:
 
@@ -1678,9 +1761,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recover_gap
 
-`app/data_gaps.py:1289` · clave completa `app.data_gaps.recover_gap`
+`app/data_gaps.py:1151` · clave completa `app.data_gaps.recover_gap`
 
-**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1720,7 +1803,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -1775,9 +1858,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recover_unresolved_gaps
 
-`app/data_gaps.py:1356` · clave completa `app.data_gaps.recover_unresolved_gaps`
+`app/data_gaps.py:1211` · clave completa `app.data_gaps.recover_unresolved_gaps`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1853,9 +1936,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## validate_recovery
 
-`app/data_gaps.py:1193` · clave completa `app.data_gaps.validate_recovery`
+`app/data_gaps.py:1074` · clave completa `app.data_gaps.validate_recovery`
 
-**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1876,7 +1959,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -1931,9 +2014,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## coverage_entry
 
-`app/data_gaps.py:268` · clave completa `app.data_gaps.coverage_entry`
+`app/data_gaps.py:257` · clave completa `app.data_gaps.coverage_entry`
 
-**Radio exacto: 14 rutas** de 103 · **cota superior: 14** (igual al exacto)
+**Radio exacto: 14 rutas** de 100 · **cota superior: 14** (igual al exacto)
 
 ### Por llamada — 14 rutas
 
@@ -1967,9 +2050,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## align_down
 
-`app/data_gaps.py:247` · clave completa `app.data_gaps.align_down`
+`app/data_gaps.py:236` · clave completa `app.data_gaps.align_down`
 
-**Radio exacto: 10 rutas** de 103 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 100 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1999,9 +2082,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## declared_gap_windows
 
-`app/data_gaps.py:212` · clave completa `app.data_gaps.declared_gap_windows`
+`app/data_gaps.py:201` · clave completa `app.data_gaps.declared_gap_windows`
 
-**Radio exacto: 7 rutas** de 103 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 100 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 

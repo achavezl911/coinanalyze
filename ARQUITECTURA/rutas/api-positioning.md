@@ -45,8 +45,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `long_short_ratio` — `sql/schema.sql:288`, 6 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:680`
-  - la llena `app.ingest.upsert_long_short` (INSERT) — `app/ingest.py:361`
+  - la llena `app.datos.long_short_ratio.upsert` (INSERT) — `app/datos/long_short_ratio.py:16`
+  - la llena `app.datos.long_short_ratio.retencion` (DELETE) — `app/datos/long_short_ratio.py:23`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

@@ -17,6 +17,7 @@ from websockets.exceptions import ConnectionClosed
 
 from app.config import FUTURES_PAIR_MAP, LARGE_TRADE_THRESHOLD_MAP, PAIR_SYMBOL_MAP, get_settings
 from app.data_gaps import record_event_stream_loss
+from app.datos import data_gap as DG
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -512,11 +513,8 @@ async def declare_liquidation_silence(
     if row is None:
         return 0
     if row["status"] != "ok":
-        extended = await conn.fetchval(
-            "WITH ext AS (UPDATE data_gap SET end_ts=$3 "
-            " WHERE feed='liquidations' AND exchange=$1 AND market='perpetual' AND symbol=ANY($4::text[]) "
-            "   AND granularity='event' AND evidence_type='collector_outage' AND end_ts=$2 RETURNING 1) "
-            "SELECT count(*) FROM ext",
+        extended = await DG.alarga_silencio_liquidaciones(
+            conn,
             exchange,
             row["updated_at"],
             row["now"],

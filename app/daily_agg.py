@@ -11,6 +11,17 @@ import asyncpg
 
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
+from app.datos import (
+    funding_rate,
+    liquidations,
+    long_short_ratio,
+    metrics_snapshot,
+    ohlcv,
+    oi_bybit,
+    open_interest,
+    predicted_funding_rate,
+    spot_trades_agg,
+)
 from app.db import (
     CADENCIAS_S,
     ServiceOwnership,
@@ -653,38 +664,15 @@ async def apply_retention(
     daily_days: int,
 ) -> None:
     # 'daily' no se purga a proposito: son 3 filas por dia y sostienen market_memory_2y.
-    await conn.execute(
-        "DELETE FROM ohlcv WHERE "
-        "(interval='1min' AND ts < now() - make_interval(days => $1)) OR "
-        "(interval='5min' AND ts < now() - make_interval(days => $2)) OR "
-        "(interval='4hour' AND ts < now() - make_interval(days => $2))",
-        hard_days,
-        htf_days,
-    )
-    await conn.execute(
-        "DELETE FROM open_interest WHERE ts < now() - make_interval(days => $1)", hard_days
-    )
-    await conn.execute(
-        "DELETE FROM oi_bybit WHERE ts < now() - make_interval(days => $1)", hard_days
-    )
-    await conn.execute(
-        "DELETE FROM funding_rate WHERE ts < now() - make_interval(days => $1)", hard_days
-    )
-    await conn.execute(
-        "DELETE FROM predicted_funding_rate WHERE ts < now() - make_interval(days => $1)", hard_days
-    )
-    await conn.execute(
-        "DELETE FROM liquidations WHERE ts < now() - make_interval(days => $1)", hard_days
-    )
-    await conn.execute(
-        "DELETE FROM long_short_ratio WHERE ts < now() - make_interval(days => $1)", hard_days
-    )
-    await conn.execute(
-        "DELETE FROM spot_trades_agg WHERE ts < now() - make_interval(days => $1)", hard_days
-    )
-    await conn.execute(
-        "DELETE FROM metrics_snapshot WHERE ts < now() - make_interval(days => $1)", snapshot_days
-    )
+    await ohlcv.retencion(conn, hard_days, htf_days)
+    await open_interest.retencion(conn, hard_days)
+    await oi_bybit.retencion(conn, hard_days)
+    await funding_rate.retencion(conn, hard_days)
+    await predicted_funding_rate.retencion(conn, hard_days)
+    await liquidations.retencion(conn, hard_days)
+    await long_short_ratio.retencion(conn, hard_days)
+    await spot_trades_agg.retencion(conn, hard_days)
+    await metrics_snapshot.retencion(conn, snapshot_days)
     if daily_days > 0:
         await conn.execute(
             "DELETE FROM daily_session_agg WHERE session_date < (current_date - $1::int)",

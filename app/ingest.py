@@ -21,6 +21,13 @@ from app.coinalyze import (
 from app.config import BYBIT_SYMBOL_MAP, Settings, get_settings
 from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
 from app.data_gaps import CadenceCoverage, reconcile_cadence_coverage
+from app.datos import funding_rate as datos_funding_rate
+from app.datos import liquidations as datos_liquidations
+from app.datos import long_short_ratio as datos_long_short_ratio
+from app.datos import ohlcv as datos_ohlcv
+from app.datos import oi_bybit as datos_oi_bybit
+from app.datos import open_interest as datos_open_interest
+from app.datos import predicted_funding_rate as datos_predicted_funding_rate
 from app.db import (
     CADENCIAS_S,
     INGEST_COMPONENT_MAX_AGES,
@@ -153,36 +160,8 @@ async def upsert_ohlcv(
             continue
     if not records:
         return 0
-    await conn.executemany(
-        """
-        INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-        ON CONFLICT(symbol,interval,ts) DO UPDATE SET
-          open=EXCLUDED.open, high=EXCLUDED.high, low=EXCLUDED.low, close=EXCLUDED.close,
-          volume=EXCLUDED.volume, buy_volume=EXCLUDED.buy_volume,
-          tx=EXCLUDED.tx, btx=EXCLUDED.btx
-        """,
-        records,
-    )
+    await datos_ohlcv.upsert(conn, records)
     return len(records)
-
-
-# El unico eje que cambia entre la pasada viva y el barrido de recuperacion. Se elige de
-# este diccionario y NUNCA se compone con texto de fuera: la consulta es una sola y por
-# tanto la guarda de los cinco minutos es la MISMA para los dos caminos. Ese es el punto
-# del diseno y no un detalle de estilo -- dos consultas serian dos guardas, y la segunda
-# es la que algun dia se olvida.
-_CONFLICTO_5M = {
-    # Pasada viva: el bucket en curso cambia segun llegan minutos, asi que se reescribe.
-    False: """ON CONFLICT(symbol,interval,ts) DO UPDATE SET
-            open=EXCLUDED.open, high=EXCLUDED.high, low=EXCLUDED.low,
-            close=EXCLUDED.close, volume=EXCLUDED.volume,
-            buy_volume=EXCLUDED.buy_volume, tx=EXCLUDED.tx, btx=EXCLUDED.btx""",
-    # Barrido historico: lo cerrado ya no cambia. Reescribir 31473 filas cada hora con
-    # los mismos valores solo produce tuplas muertas y WAL, y el thin pool del nodo no
-    # tiene margen para eso (VFree 4.00 MiB el 2026-08-30).
-    True: "ON CONFLICT(symbol,interval,ts) DO NOTHING",
-}
 
 
 async def rollup_ohlcv_5m(
@@ -197,47 +176,9 @@ async def rollup_ohlcv_5m(
 
     ``only_missing`` no relaja NADA de la validacion: solo cambia si un bucket que ya
     existe se reescribe o se deja en paz. La exigencia de los cinco minutos vive en el
-    HAVING de mas abajo y la comparten los dos caminos.
+    HAVING de app/datos/ohlcv.py rollup_5m y la comparten los dos caminos.
     """
-    count = await conn.fetchval(
-        f"""
-        WITH bars AS (
-          SELECT
-            date_bin('5 minutes'::interval, ts, TIMESTAMPTZ '1970-01-01') AS bucket,
-            symbol,
-            (array_agg(open ORDER BY ts))[1] AS open,
-            max(high) AS high,
-            min(low) AS low,
-            (array_agg(close ORDER BY ts DESC))[1] AS close,
-            sum(volume) AS volume,
-            sum(buy_volume) AS buy_volume,
-            sum(tx)::bigint AS tx,
-            sum(btx)::bigint AS btx
-          FROM ohlcv
-          WHERE interval = '1min'
-            AND symbol = ANY($1::text[])
-            AND ts >= to_timestamp($2)
-            AND ts <= to_timestamp($3)
-          GROUP BY bucket, symbol
-          -- Una vela de 5 min exige sus 5 minutos. Sin esto se persistian velas de 2 o 3
-          -- minutos (incluida la del bucket en curso) indistinguibles de una vela cerrada:
-          -- menos volumen, menos rango y un delta que alimentaba ATR, estructura y perfiles.
-          HAVING COUNT(*) = 5
-        ), upserted AS (
-          INSERT INTO ohlcv(
-            ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx
-          )
-          SELECT bucket,symbol,'5min',open,high,low,close,volume,buy_volume,tx,btx
-          FROM bars
-          {_CONFLICTO_5M[only_missing]}
-          RETURNING 1
-        )
-        SELECT count(*) FROM upserted
-        """,
-        list(symbols),
-        start_ts,
-        end_ts,
-    )
+    count = await datos_ohlcv.rollup_5m(conn, list(symbols), start_ts, end_ts, only_missing)
     return int(count or 0)
 
 
@@ -278,19 +219,14 @@ async def upsert_ohlc_metric(
             continue
     if not records:
         return 0
-    columns = f"{prefix}_open,{prefix}_high,{prefix}_low,{prefix}_close"
-    await conn.executemany(
-        f"""
-        INSERT INTO {table}(ts,symbol,interval,{columns})
-        VALUES($1,$2,$3,$4,$5,$6,$7)
-        ON CONFLICT(symbol,interval,ts) DO UPDATE SET
-          {prefix}_open=EXCLUDED.{prefix}_open,
-          {prefix}_high=EXCLUDED.{prefix}_high,
-          {prefix}_low=EXCLUDED.{prefix}_low,
-          {prefix}_close=EXCLUDED.{prefix}_close
-        """,
-        records,
-    )
+    if table == "open_interest":
+        await datos_open_interest.upsert(conn, records)
+    elif table == "oi_bybit":
+        await datos_oi_bybit.upsert(conn, records)
+    elif table == "funding_rate":
+        await datos_funding_rate.upsert(conn, records)
+    elif table == "predicted_funding_rate":
+        await datos_predicted_funding_rate.upsert(conn, records)
     return len(records)
 
 
@@ -315,15 +251,7 @@ async def upsert_liquidations(
             continue
     if not records:
         return 0
-    await conn.executemany(
-        """
-        INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq)
-        VALUES($1,$2,$3,$4,$5)
-        ON CONFLICT(symbol,interval,ts) DO UPDATE SET
-          long_liq=EXCLUDED.long_liq, short_liq=EXCLUDED.short_liq
-        """,
-        records,
-    )
+    await datos_liquidations.upsert(conn, records)
     return len(records)
 
 
@@ -356,15 +284,7 @@ async def upsert_long_short(
             continue
     if not records:
         return 0
-    await conn.executemany(
-        """
-        INSERT INTO long_short_ratio(ts,symbol,interval,long_pct,short_pct,ratio)
-        VALUES($1,$2,$3,$4,$5,$6)
-        ON CONFLICT(symbol,interval,ts) DO UPDATE SET
-          long_pct=EXCLUDED.long_pct, short_pct=EXCLUDED.short_pct, ratio=EXCLUDED.ratio
-        """,
-        records,
-    )
+    await datos_long_short_ratio.upsert(conn, records)
     return len(records)
 
 

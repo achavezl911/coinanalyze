@@ -35,8 +35,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:219`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:678`
 
 ## Funciones que la componen
 
@@ -50,7 +50,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.metrics.current_nyse_start` — `app/metrics.py:52`
+- `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1899`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
 - `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1889`

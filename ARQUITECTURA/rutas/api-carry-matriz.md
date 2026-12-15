@@ -47,8 +47,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:219`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:678`
 
 ## Funciones que la componen
 
@@ -67,9 +67,9 @@ Llamadas directas del handler:
 - `app.carry.celda_completa` — `app/carry.py:53`
 - `app.carry.coste_de_carry` — `app/carry.py:71`
 - `app.carry.quien_paga` — `app/carry.py:88`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 
 </details>
 

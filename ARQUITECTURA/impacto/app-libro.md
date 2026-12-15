@@ -8,17 +8,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_evidencia`](#-evidencia) | 844 | 0 | **0** | 21 ↑ | **0** |
-| [`_olvida`](#-olvida) | 874 | 0 | **0** | 21 ↑ | **0** |
-| [`_ts`](#-ts) | 833 | 0 | **0** | 21 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 837 | 0 | **21** | 21 | **21** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 919 | 0 | **0** | 21 ↑ | **0** |
-| [`escribe_minuto`](#escribe-minuto) | 853 | 0 | **0** | 21 ↑ | **0** |
-| [`vuelca`](#vuelca) | 885 | 0 | **0** | 21 ↑ | **0** |
+| [`_evidencia`](#-evidencia) | 831 | 0 | **0** | 21 ↑ | **0** |
+| [`_olvida`](#-olvida) | 861 | 0 | **0** | 21 ↑ | **0** |
+| [`_ts`](#-ts) | 819 | 0 | **0** | 21 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 823 | 0 | **21** | 21 | **21** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 906 | 0 | **0** | 21 ↑ | **0** |
+| [`escribe_minuto`](#escribe-minuto) | 840 | 0 | **0** | 21 ↑ | **0** |
+| [`vuelca`](#vuelca) | 872 | 0 | **0** | 21 ↑ | **0** |
 
 ## _evidencia
 
-`app/libro.py:844` · clave completa `app.libro._evidencia`
+`app/libro.py:831` · clave completa `app.libro._evidencia`
 
 **Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
@@ -98,7 +98,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _olvida
 
-`app/libro.py:874` · clave completa `app.libro._olvida`
+`app/libro.py:861` · clave completa `app.libro._olvida`
 
 **Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
@@ -179,7 +179,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/libro.py:833` · clave completa `app.libro._ts`
+`app/libro.py:819` · clave completa `app.libro._ts`
 
 **Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
@@ -202,7 +202,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.libro.declara_hueco`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco`, `app.libro.declara_hueco`
 - `libro_cobertura` — la escribe `app.libro.escribe_minuto`, `app.libro.poda`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -260,7 +260,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_hueco
 
-`app/libro.py:837` · clave completa `app.libro.declara_hueco`
+`app/libro.py:823` · clave completa `app.libro.declara_hueco`
 
 **Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
@@ -302,7 +302,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.libro.declara_hueco`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco`, `app.libro.declara_hueco`
 - `libro_cobertura` — la escribe `app.libro.escribe_minuto`, `app.libro.poda`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -360,7 +360,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/libro.py:919` · clave completa `app.libro.declara_parada_anterior`
+`app/libro.py:906` · clave completa `app.libro.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
@@ -440,7 +440,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minuto
 
-`app/libro.py:853` · clave completa `app.libro.escribe_minuto`
+`app/libro.py:840` · clave completa `app.libro.escribe_minuto`
 
 **Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
@@ -524,7 +524,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vuelca
 
-`app/libro.py:885` · clave completa `app.libro.vuelca`
+`app/libro.py:872` · clave completa `app.libro.vuelca`
 
 **Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 

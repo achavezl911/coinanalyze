@@ -1,0 +1,315 @@
+"""Las escrituras de data_gap, y solo ellas.
+
+Cada funcion recibe el conn del llamador (no abre conexion ni transaccion) y lanza UNA sentencia con el mismo metodo
+y los mismos parametros, en el mismo orden, que tenia su llamador. Los textos son los de antes: conservan su queryid.
+La logica, las validaciones, los recortes y las lecturas siguen en los llamadores.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any
+
+import asyncpg
+
+# LA UNICA FILA QUE SE PUEDE REESCRIBIR es la que no tiene NINGUN metodo escrito. La
+# noche del 2026-08-29 un --limit de recover_gaps.py archivo 10 filas con
+# recovery_metadata='{}' -- sin prueba --, y K04 las cuenta como archivado en falso. Para
+# repararlas hace falta poder escribir sobre una fila que ya esta 'unrecoverable', y esa
+# es una capacidad peligrosa: mal acotada, permite tapar una prueba buena con otra. Se
+# acota por AUSENCIA de method, no por "la prueba no se sostiene": una fila con un method
+# desconocido o con una prueba mala NO se toca, se mira. Reescribir en silencio lo que no
+# entiendes es como se fabrica una prueba con buena letra.
+_REESCRIBIBLE = (
+    "(status='unresolved' OR "
+    " (status='unrecoverable' AND recovery_metadata->>'method' IS NULL))"
+)
+
+# ------------------------------------------------------------------------------------------- app/data_gaps.py
+REGISTRA_SQL = """
+        INSERT INTO data_gap(
+          feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,
+          expected_cadence,evidence_type,detection_reason,detection_source
+        ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        ON CONFLICT(
+          feed,exchange,market,symbol,granularity,
+          start_ts,end_ts,evidence_type,detection_source
+        ) DO UPDATE SET detection_reason=EXCLUDED.detection_reason
+        RETURNING id
+        """
+
+REABRE_SQL = """
+            UPDATE data_gap
+            SET status='unresolved', resolved_at=NULL, recovered_at=NULL,
+                recovered_by=NULL, resolution_reason=NULL
+            WHERE id=$1 AND status='recovered'
+            """
+
+AUSENCIA_POR_ID_SQL = """
+                    UPDATE data_gap
+                    SET status='unrecoverable',
+                        resolved_at=clock_timestamp(), recovered_at=NULL,
+                        recovery_attempts=recovery_attempts+1,
+                        last_recovery_attempt_at=clock_timestamp(),
+                        resolution_reason=$2,
+                        recovery_metadata=jsonb_build_object(
+                            'method','source_response_absence',
+                            'proof_source',$3::text,
+                            'response_first_bucket',$4::timestamptz,
+                            'response_last_bucket',$5::timestamptz,
+                            'window_returned_rows',$6::int,
+                            'response_returned_rows',$7::int
+                        )
+                    WHERE id=$1 AND status='unresolved'
+                    """
+
+CADENCIA_SQL = """
+            UPDATE data_gap
+            SET status='recovered',
+                resolved_at=clock_timestamp(), recovered_at=clock_timestamp(),
+                recovered_by='cadence_reconciliation',
+                recovery_attempts=recovery_attempts+1,
+                last_recovery_attempt_at=clock_timestamp(),
+                resolution_reason='all expected buckets are present in explicit cadence proof',
+                recovery_metadata=jsonb_build_object(
+                    'method','cadence_reconciliation',
+                    'proof_source',$4::text,
+                    'verified_start',$2::timestamptz,
+                    'verified_end',$3::timestamptz
+                )
+            WHERE id=$1 AND status='unresolved'
+            """
+
+PARTIDO_SQL = """
+        UPDATE data_gap
+        SET status='unrecoverable',
+            resolved_at=clock_timestamp(), recovered_at=NULL,
+            recovery_attempts=recovery_attempts+1,
+            last_recovery_attempt_at=clock_timestamp(),
+            resolution_reason=$2,
+            recovery_metadata=jsonb_build_object(
+                'method','partitioned_by_source_coverage',
+                'proof_source',$3::text,
+                'partition_detection_source',$4::text,
+                'partition_children',$5::int,
+                'checked_at',clock_timestamp()
+            )
+        WHERE id=$1 AND status='unresolved'
+        """
+
+# Sin guarda de estado: la pone el FOR UPDATE del llamador.
+IRRECUPERABLE_SQL = """
+            UPDATE data_gap SET
+              status='unrecoverable',resolved_at=now(),recovered_at=NULL,
+              recovery_attempts=recovery_attempts+1,last_recovery_attempt_at=now(),
+              resolution_reason=$2,recovery_metadata='{}'::jsonb
+            WHERE id=$1
+            """
+
+FALLO_SQL = """
+        UPDATE data_gap SET
+          recovery_attempts=recovery_attempts+1,last_recovery_attempt_at=now(),
+          resolution_reason=$2
+        WHERE id=$1 AND status='unresolved'
+        """
+
+RECUPERADO_SQL = """
+                UPDATE data_gap SET
+                  status='recovered',resolved_at=now(),recovered_at=now(),recovered_by=$2,
+                  recovery_attempts=recovery_attempts+1,last_recovery_attempt_at=now(),
+                  resolution_reason='validated exact-source recovery',
+                  recovery_metadata=$3::jsonb
+                WHERE id=$1
+                """
+
+# ------------------------------------------------------------------------------ app/libro.py y app/orderflow.py
+HUECO_LIBRO_SQL = """
+WITH ext AS (
+  UPDATE data_gap SET end_ts=$6
+   WHERE feed='libro' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
+     AND evidence_type=$4 AND detection_source='app.libro' AND status='unrecoverable' AND end_ts=$5
+  RETURNING id
+)
+INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                     detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
+SELECT 'libro','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.libro','unrecoverable',now(),
+       'decision OF-4a: un libro que no se escucho no se rellena; el minuto queda declarado incompleto',
+       '{"method": "libro_sin_cobertura", "tabla": "libro_cobertura"}'::jsonb
+ WHERE NOT EXISTS (SELECT 1 FROM ext)
+ON CONFLICT DO NOTHING
+"""
+HUECO_ORDERFLOW_SQL = """
+WITH ext AS (
+  UPDATE data_gap SET end_ts=$6
+   WHERE feed='orderflow' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
+     AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable' AND end_ts=$5
+  RETURNING id
+)
+INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                     detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
+SELECT 'orderflow','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.orderflow','unrecoverable',now(),
+       'decision OF-1: un flujo de operaciones no se rellena; el minuto queda declarado incompleto',
+       '{"method": "orderflow_sin_cobertura", "tabla": "orderflow_cobertura"}'::jsonb
+ WHERE NOT EXISTS (SELECT 1 FROM ext)
+ON CONFLICT DO NOTHING
+"""
+
+# ---------------------------------------------------------------------------------------- app/scalp_collector.py
+# Sin guarda de fuente ni de estado, a proposito: alarga cualquier collector_outage de liquidaciones que acabe en el
+# latido. Por eso no se funde con los HUECO_*_SQL.
+SILENCIO_LIQ_SQL = (
+    "WITH ext AS (UPDATE data_gap SET end_ts=$3 "
+    " WHERE feed='liquidations' AND exchange=$1 AND market='perpetual' AND symbol=ANY($4::text[]) "
+    "   AND granularity='event' AND evidence_type='collector_outage' AND end_ts=$2 RETURNING 1) "
+    "SELECT count(*) FROM ext"
+)
+
+# ---------------------------------------------------------------------------------- scripts/orderflow_repone.py
+GAP_REPUESTO_SQL = """
+UPDATE data_gap SET
+  recovery_metadata = recovery_metadata || jsonb_build_object('repone', $2::jsonb),
+  recovery_attempts = recovery_attempts + 1, last_recovery_attempt_at = now(),
+  status = CASE WHEN $3 THEN 'recovered' ELSE status END,
+  recovered_at = CASE WHEN $3 THEN now() ELSE recovered_at END,
+  recovered_by = CASE WHEN $3 THEN $4 ELSE recovered_by END,
+  resolution_reason = CASE WHEN $3 THEN $5 ELSE resolution_reason END
+ WHERE id = $1 AND status = 'unrecoverable'"""
+GAP_SUELTO_SQL = """
+INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                     detection_reason,detection_source,status,resolved_at,recovered_at,recovered_by,
+                     resolution_reason,recovery_metadata)
+VALUES ('orderflow','event_stream',$1,$2,$3,'event',$4::timestamptz,$4::timestamptz + interval '1 minute','disconnect',
+        $5,$6,'recovered',now(),now(),$6,'repuesto desde el historico publico del venue, con contraste previo',
+        jsonb_build_object('repone', $7::jsonb))
+ON CONFLICT DO NOTHING"""
+
+
+async def registra(conn: asyncpg.Connection, feed: str, feed_class: str, exchange: str, market: str, symbol: str,
+                   granularity: str, start: datetime, end: datetime, expected_cadence: timedelta | None,
+                   evidence_type: str, detection_reason: str, detection_source: str) -> Any:
+    """La fila del hueco o, si ya estaba, su motivo nuevo. Devuelve el id."""
+    return await conn.fetchval(REGISTRA_SQL, feed, feed_class, exchange, market, symbol, granularity, start, end,
+                               expected_cadence, evidence_type, detection_reason, detection_source)
+
+
+async def reabre(conn: asyncpg.Connection, gap_id: int) -> str:
+    """recovered -> unresolved."""
+    return await conn.execute(REABRE_SQL, gap_id)
+
+
+async def archiva_ausencia_por_id(conn: asyncpg.Connection, gap_id: int, reason: str, proof_source: str,
+                                  first: datetime | None, last: datetime | None, dentro: int, devueltas: int) -> str:
+    """source_response_absence de 6 claves, sobre una fila unresolved."""
+    return await conn.execute(AUSENCIA_POR_ID_SQL, gap_id, reason, proof_source, first, last, dentro, devueltas)
+
+
+async def recupera_por_cadencia(conn: asyncpg.Connection, gap_id: int, start: datetime, end: datetime,
+                                proof_source: str) -> str:
+    return await conn.execute(CADENCIA_SQL, gap_id, start, end, proof_source)
+
+
+async def archiva_horizonte(conn: asyncpg.Connection, feed: str, exchange: str, market: str, symbol: str,
+                            granularity: str, window_start: datetime, window_end: datetime, reason: str,
+                            control_start: datetime, control_end: datetime, control_rows: int) -> str:
+    return await conn.execute(
+        f"""
+            UPDATE data_gap
+            SET status='unrecoverable',
+                resolved_at=clock_timestamp(), recovered_at=NULL,
+                recovery_attempts=recovery_attempts+1,
+                last_recovery_attempt_at=clock_timestamp(),
+                resolution_reason=$8,
+                recovery_metadata=jsonb_build_object(
+                    'method','provider_horizon_exhausted',
+                    'window_start',$6::timestamptz,
+                    'window_end',$7::timestamptz,
+                    'window_returned_rows',0,
+                    'control_start',$9::timestamptz,
+                    'control_end',$10::timestamptz,
+                    'control_returned_rows',$11::int,
+                    'checked_at',clock_timestamp()
+                )
+            WHERE feed=$1 AND feed_class='cadence'
+              AND exchange=$2 AND market=$3 AND symbol=$4 AND granularity=$5
+              AND {_REESCRIBIBLE}
+              AND start_ts >= $6 AND end_ts <= $7
+        """,  # noqa: S608 -- _REESCRIBIBLE es una constante del modulo, no entrada
+        feed, exchange, market, symbol, granularity, window_start, window_end, reason, control_start, control_end,
+        control_rows,
+    )
+
+
+async def archiva_ausencia(conn: asyncpg.Connection, feed: str, exchange: str, market: str, symbol: str,
+                           granularity: str, window_start: datetime, window_end: datetime, reason: str,
+                           proof_source: str, first: datetime, last: datetime, window_rows: int,
+                           response_rows: int) -> str:
+    """source_response_absence de 9 claves (con checked_at), por ventana."""
+    return await conn.execute(
+        f"""
+            UPDATE data_gap
+            SET status='unrecoverable',
+                resolved_at=clock_timestamp(), recovered_at=NULL,
+                recovery_attempts=recovery_attempts+1,
+                last_recovery_attempt_at=clock_timestamp(),
+                resolution_reason=$8,
+                recovery_metadata=jsonb_build_object(
+                    'method','source_response_absence',
+                    'proof_source',$9::text,
+                    'response_first_bucket',$10::timestamptz,
+                    'response_last_bucket',$11::timestamptz,
+                    'window_start',$6::timestamptz,
+                    'window_end',$7::timestamptz,
+                    'window_returned_rows',$12::int,
+                    'response_returned_rows',$13::int,
+                    'checked_at',clock_timestamp()
+                )
+            WHERE feed=$1 AND feed_class='cadence'
+              AND exchange=$2 AND market=$3 AND symbol=$4 AND granularity=$5
+              AND {_REESCRIBIBLE}
+              AND start_ts >= $6 AND end_ts <= $7
+        """,  # noqa: S608 -- _REESCRIBIBLE es una constante del modulo, no entrada
+        feed, exchange, market, symbol, granularity, window_start, window_end, reason, proof_source, first, last,
+        window_rows, response_rows,
+    )
+
+
+async def cierra_partido(conn: asyncpg.Connection, gap_id: int, reason: str, proof_source: str,
+                         partition_source: str, hijos: int) -> str:
+    return await conn.execute(PARTIDO_SQL, gap_id, reason, proof_source, partition_source, hijos)
+
+
+async def marca_irrecuperable(conn: asyncpg.Connection, gap_id: int, reason: str) -> str:
+    return await conn.execute(IRRECUPERABLE_SQL, gap_id, reason)
+
+
+async def apunta_fallo(conn: asyncpg.Connection, gap_id: int, reason: str) -> str:
+    return await conn.execute(FALLO_SQL, gap_id, reason)
+
+
+async def marca_recuperado(conn: asyncpg.Connection, gap_id: int, recovered_by: str, metadata: str) -> str:
+    return await conn.execute(RECUPERADO_SQL, gap_id, recovered_by, metadata)
+
+
+async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado: str, activo: str, evidencia: str,
+                        desde: datetime, hasta: datetime, motivo: str) -> str:
+    """libro u orderflow: alarga la fila contigua de la misma evidencia o abre otra."""
+    if feed == "libro":
+        return await conn.execute(HUECO_LIBRO_SQL, venue, mercado, activo, evidencia, desde, hasta, motivo)
+    if feed == "orderflow":
+        return await conn.execute(HUECO_ORDERFLOW_SQL, venue, mercado, activo, evidencia, desde, hasta, motivo)
+    raise ValueError(f"declara_hueco solo es de libro y orderflow, no de {feed!r}")
+
+
+async def alarga_silencio_liquidaciones(conn: asyncpg.Connection, exchange: str, desde: datetime, hasta: datetime,
+                                        simbolos: list[str]) -> Any:
+    """Cuantas filas acababan en `desde` y ahora acaban en `hasta`."""
+    return await conn.fetchval(SILENCIO_LIQ_SQL, exchange, desde, hasta, simbolos)
+
+
+async def repone(conn: Any, gap_id: int, meta: str, completo: bool, fuente: str, razon: str) -> Any:
+    return await conn.execute(GAP_REPUESTO_SQL, gap_id, meta, completo, fuente, razon)
+
+
+async def repone_suelto(conn: Any, venue: str, mercado: str, activo: str, ts: datetime, motivo: str, fuente: str,
+                        meta: str) -> Any:
+    return await conn.execute(GAP_SUELTO_SQL, venue, mercado, activo, ts, motivo, fuente, meta)
