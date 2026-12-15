@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize("nombre", ["orderflow", "libro", "bot"])
+@pytest.mark.parametrize("nombre", ["orderflow", "libro", "bot", "derivados"])
 def test_la_unidad_arranca_sin_depender_de_la_api(nombre):
     lineas = Path(f"deploy/140/coinalyze-{nombre}.service").read_text(encoding="utf-8").splitlines()
     assert not any(x.startswith("PartOf=") for x in lineas)
@@ -94,7 +94,8 @@ def test_el_manifiesto_cubre_todas_las_unidades_de_140_y_sus_fuentes_existen() -
     assert len(destinos) == len(m), "un destino repetido"
     for src, _ in m:
         assert Path(src).is_file(), src
-    unidades = {f"coinalyze-{u}.service" for u in ("api", "ingest", "ws", "scalp", "daily", "orderflow", "libro", "bot")}
+    unidades = {f"coinalyze-{u}.service" for u in ("api", "ingest", "ws", "scalp", "daily", "orderflow", "libro", "bot",
+                                                                  "derivados")}
     unidades |= {f"coinalyze-{u}.{t}" for u in ("bot-vigia", "recupera", "backup") for t in ("service", "timer")}
     unidades |= {"coinalyze-backup.service.d/10-current.conf", "postgresql@17-main.service.d/10-restart.conf",
                  "nginx.service.d/10-restart.conf"}
@@ -133,7 +134,7 @@ def test_los_seis_colectores_llevan_el_watchdog_y_la_api_y_el_bot_no() -> None:
     # basta: el hilo comparte el PID principal. La API y el bot quedan FUERA del PR 9.
     fuentes = dict((d, s) for s, d in _manifiesto())
     watchdog = ("WatchdogSec=90", "NotifyAccess=main", "WatchdogSignal=SIGKILL", "RestartSec=10")
-    for u in ("ingest", "ws", "scalp", "daily", "orderflow", "libro"):
+    for u in ("ingest", "ws", "scalp", "daily", "orderflow", "libro", "derivados"):
         lineas = Path(fuentes[f"coinalyze-{u}.service"]).read_text(encoding="utf-8").splitlines()
         for directiva in watchdog:
             assert lineas.count(directiva) == 1, (u, directiva)

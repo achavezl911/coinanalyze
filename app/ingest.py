@@ -556,12 +556,10 @@ def ventana_barrido_cadencia(
 
     PUNTO CIEGO DECLARADO, porque descubrirlo dentro de tres meses seria peor: hard_days
     es el tope CORRECTO para las cinco series de metricas y para ohlcv 1min, pero NO para
-    ohlcv 5min ni 4hour, que apply_retention borra a HTF_DATA_RETENTION_DAYS (400 en 140,
-    contra 90 de HARD). O sea que entre los 90 y los 400 dias hay serie 5min retenida que
-    este barrido no mira. HOY NO MUERDE -- ohlcv 5min empieza el 2026-07-23, 38 dias --
-    y K68 trae el mismo tope por el mismo motivo, asi que check y barrido coinciden y
-    ninguno miente sobre el otro. Cuando la serie pase de 90 dias hay que subir los dos
-    a la vez o el check pedira declaraciones que el barrido no puede hacer.
+    ohlcv 5min ni 4hour, que apply_retention borra a HTF_DATA_RETENTION_DAYS. Si ese
+    plazo supera HARD_DATA_RETENTION_DAYS, este barrido no mira la parte mas antigua
+    de la serie retenida. K68 usa el mismo tope. Hay que subir los dos a la vez o el
+    check pedira declaraciones que el barrido no puede hacer.
     """
     if primera is None:
         return None

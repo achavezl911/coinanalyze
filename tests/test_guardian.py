@@ -261,7 +261,7 @@ async def test_borde_un_bucle_bloqueado_sale_con_71_desde_el_hilo(monkeypatch):
         gu.cierra()
 
 
-COLECTORES = ("ingest", "ws_collector", "scalp_collector", "daily_agg", "orderflow", "libro")
+COLECTORES = ("ingest", "ws_collector", "scalp_collector", "daily_agg", "orderflow", "libro", "derivados")
 
 
 @pytest.mark.parametrize("modulo", COLECTORES)

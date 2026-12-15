@@ -8,18 +8,18 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_trozos`](#-trozos) | 854 | 0 | **0** | 21 ↑ | **0** |
-| [`_ts`](#-ts) | 776 | 0 | **0** | 21 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 780 | 0 | **21** | 21 | **21** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 991 | 0 | **0** | 21 ↑ | **0** |
-| [`escribe_minutos`](#escribe-minutos) | 788 | 0 | **0** | 21 ↑ | **0** |
-| [`nivel_de`](#nivel-de) | 541 | 1 | **0** | 0 | **1** |
+| [`_trozos`](#-trozos) | 858 | 0 | **0** | 21 ↑ | **0** |
+| [`_ts`](#-ts) | 780 | 0 | **0** | 21 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 784 | 0 | **21** | 21 | **21** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 995 | 0 | **0** | 21 ↑ | **0** |
+| [`escribe_minutos`](#escribe-minutos) | 792 | 0 | **0** | 21 ↑ | **0** |
+| [`nivel_de`](#nivel-de) | 545 | 1 | **0** | 0 | **1** |
 
 ## _trozos
 
-`app/orderflow.py:854` · clave completa `app.orderflow._trozos`
+`app/orderflow.py:858` · clave completa `app.orderflow._trozos`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -97,9 +97,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/orderflow.py:776` · clave completa `app.orderflow._ts`
+`app/orderflow.py:780` · clave completa `app.orderflow._ts`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -178,9 +178,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_hueco
 
-`app/orderflow.py:780` · clave completa `app.orderflow.declara_hueco`
+`app/orderflow.py:784` · clave completa `app.orderflow.declara_hueco`
 
-**Radio exacto: 21 rutas** de 100 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -278,9 +278,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/orderflow.py:991` · clave completa `app.orderflow.declara_parada_anterior`
+`app/orderflow.py:995` · clave completa `app.orderflow.declara_parada_anterior`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -361,9 +361,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minutos
 
-`app/orderflow.py:788` · clave completa `app.orderflow.escribe_minutos`
+`app/orderflow.py:792` · clave completa `app.orderflow.escribe_minutos`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -445,9 +445,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## nivel_de
 
-`app/orderflow.py:541` · clave completa `app.orderflow.nivel_de`
+`app/orderflow.py:545` · clave completa `app.orderflow.nivel_de`
 
-**Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 101 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

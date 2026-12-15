@@ -164,13 +164,17 @@ async def test_el_tramo_solo_toca_hijas_diarias_de_tablas_gestionadas(base) -> N
 
 async def test_la_guarda_de_celda_para_en_la_primera_hora_sin_sumar(base) -> None:
     """Requisito 3 de V-02: las horas de orderflow_celda (lo que lee suma_horas) que caducan sin las marcas de los
-    nueve venues no se tiran. Con la config de hoy (celda 30 d, horas 23 d) la ventana esta vacia; aqui, 48 h / 3 d."""
+    nueve venues no se tiran. Aqui se prueban 48 h de celdas y 3 dias de horas."""
     from app.orderflow import ACTIVOS, SIN_SUMAR_SQL, VENUES_CELDA
 
     conn = base
     args = (48, 3, list(ACTIVOS), len(VENUES_CELDA))
     primera = await conn.fetchval(
         "SELECT date_bin(interval '1 hour', now() - interval '3 days', timestamptz '2000-01-01') + interval '1 hour'")
+    await conn.execute("SELECT ensure_temporal_partitions($1, 0, 0)", primera)
+    await conn.execute(
+        "INSERT INTO orderflow_celda(ts,venue,symbol,nivel,compra_base,venta_base,compra_usd,venta_usd,compras,ventas)"
+        " VALUES ($1,'okx_swap','SOL',1,1,1,1,1,1,1)", primera)
     assert await conn.fetchval(SIN_SUMAR_SQL, *args) == primera
     await conn.execute(
         "INSERT INTO orderflow_hora_hecha(ts, venue, symbol)"

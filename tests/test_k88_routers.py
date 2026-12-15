@@ -1,0 +1,231 @@
+"""K88 y el generador sacan las rutas con la misma funcion (rutas_del_codigo, harness/bin/arquitectura) y ven toda forma de
+montar una ruta (fase 2, lote 1, r1).
+(a) VERDAD DE CAMPO: la lista de la funcion es la de la aplicacion importada de verdad; en este arbol y forma a forma.
+(b) cada forma montada y sin describir es HUECO con su camino; regenerado, VERDE. (c) lo que no se sabe leer es NO MEDIDO
+con fichero:linea en la primera linea. (d) un router sin montar no cuenta. Ninguna cifra fija: lo esperado sale del arbol.
+Los caminos plantados son inventados (/api/zzz-*): uno real escrito aqui haria de este fichero un consumidor suyo.
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECK = ROOT / "harness/checks/K88-la-arquitectura-que-miente.sh"
+GEN = ROOT / "harness/bin/arquitectura"
+CABECERA = "from fastapi import APIRouter\n\n\ndef f():\n    return {}\n\n\n"
+
+# Lo que la aplicacion sirve y el generador no describe hoy, por nombre: el websocket del libro vivo y los ficheros
+# estaticos (los dos fuera del generador y de K88 a la vez), y la documentacion automatica si un dia se enciende.
+NO_DESCRITAS = {"libro_vivo", "static", "openapi", "swagger_ui_html", "swagger_ui_redirect", "redoc_html"}
+
+# Una ruta real por cada forma de montarla. (modulo plantado, linea que lo monta en app/api.py, caminos que sirve)
+FORMAS = {
+    "api_route": ('router = APIRouter()\n\n\n@router.api_route("/api/zzz-a/api-route", methods=["GET"])\n'
+                  "def g():\n    return {}\n", "app.include_router({m}.router)", ["/api/zzz-a/api-route"]),
+    "route": ('router = APIRouter()\n\n\n@router.route("/api/zzz-a/route", methods=["GET"])\ndef g(request):\n'
+              "    return None\n", "app.include_router({m}.router)", ["/api/zzz-a/route"]),
+    "head": ('router = APIRouter()\n\n\n@router.head("/api/zzz-a/head")\ndef g():\n    return {}\n',
+             "app.include_router({m}.router)", ["/api/zzz-a/head"]),
+    "options": ('router = APIRouter()\n\n\n@router.options("/api/zzz-a/options")\ndef g():\n    return {}\n',
+                "app.include_router({m}.router)", ["/api/zzz-a/options"]),
+    "add_api_route": ('router = APIRouter()\nrouter.add_api_route("/api/zzz-a/add-api-route", f)\n',
+                      "app.include_router({m}.router)", ["/api/zzz-a/add-api-route"]),
+    "add_route": ('router = APIRouter()\nrouter.add_route("/api/zzz-a/add-route", f, methods=["POST"])\n',
+                  "app.include_router({m}.router)", ["/api/zzz-a/add-route"]),
+    "prefix_router": ('router = APIRouter(prefix="/api/zzz-b")\n\n\n@router.get("/vivo")\ndef g():\n    return {}\n',
+                      "app.include_router({m}.router)", ["/api/zzz-b/vivo"]),
+    "prefix_include": ('router = APIRouter()\n\n\n@router.get("/vivo")\ndef g():\n    return {}\n',
+                       'app.include_router({m}.router, prefix="/api/zzz-c")', ["/api/zzz-c/vivo"]),
+    "prefix_los_dos": ('router = APIRouter(prefix="/r")\n\n\n@router.get("/vivo")\ndef g():\n    return {}\n',
+                       'app.include_router({m}.router, prefix="/api/zzz-d")', ["/api/zzz-d/r/vivo"]),
+    "montado_dos_veces": ('router = APIRouter()\n\n\n@router.get("/api/zzz-e/vivo")\ndef g():\n    return {}\n',
+                          'app.include_router({m}.router)\napp.include_router({m}.router, prefix="/api/zzz-f")',
+                          ["/api/zzz-e/vivo", "/api/zzz-f/api/zzz-e/vivo"]),
+    "app_api_route": (None, '\n\n@app.api_route("/api/zzz-g/app-api-route", methods=["GET", "POST"])\n'
+                            "def zzz_g():\n    return {}\n", ["/api/zzz-g/app-api-route"]),
+}
+
+
+def k88(repo: Path, timeout: int = 1800) -> tuple[int, str]:
+    env = {**os.environ, "K88_REPO": str(repo)}
+    r = subprocess.run(["bash", str(CHECK)], capture_output=True, text=True, env=env, timeout=timeout)
+    return r.returncode, r.stdout + r.stderr
+
+
+def generador(repo: Path, *extra: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-B", str(repo / "harness/bin/arquitectura"), "--repo", str(repo), *extra],
+                          capture_output=True, text=True, timeout=1800)
+
+
+def gen():
+    ld = importlib.machinery.SourceFileLoader("arquitectura_k88", str(GEN))
+    m = importlib.util.module_from_spec(importlib.util.spec_from_file_location("arquitectura_k88", GEN, loader=ld))
+    ld.exec_module(m)
+    return m
+
+
+def pares(rutas: list[dict]) -> list[tuple[str, str]]:
+    return sorted((m, r["camino"]) for r in rutas for m in r["metodos"])
+
+
+VERDAD = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from fastapi.routing import APIRoute, iter_route_contexts
+from starlette.routing import Route
+from app.api import app
+out = []
+for rc in iter_route_contexts(app.routes):
+    r = rc.route
+    if r.name in set(json.loads(sys.argv[2])):
+        continue
+    assert isinstance(r, (APIRoute, Route)), (type(r).__name__, r.name)
+    # una Route de Starlette dentro de un router incluido lleva su camino efectivo en el contexto
+    camino = rc.path if isinstance(r, APIRoute) else (rc._route_context.starlette_route.path
+                                                      if rc._route_context else r.path)
+    out += [(m, camino) for m in r.methods]
+print(json.dumps(sorted(out)))
+"""
+
+
+def verdad(repo: Path) -> list[tuple[str, str]]:
+    r = subprocess.run([sys.executable, "-B", "-c", VERDAD, str(repo), json.dumps(sorted(NO_DESCRITAS))],
+                       capture_output=True, text=True, timeout=600, cwd=repo)
+    assert r.returncode == 0, r.stderr[-2000:]
+    return [tuple(x) for x in json.loads(r.stdout)]
+
+
+def planta(t: Path, forma: str, modulo: str = "x_k88") -> list[str]:
+    cuerpo, monta, caminos = FORMAS[forma]
+    with (t / "app/api.py").open("a") as f:
+        if cuerpo is None:
+            f.write(monta)
+        else:
+            (t / "app" / f"{modulo}.py").write_text(CABECERA + cuerpo)
+            f.write(f"\nfrom app import {modulo}  # noqa: E402\n" + monta.format(m=modulo) + "\n")
+    return caminos
+
+
+@pytest.fixture
+def arbol(tmp_path: Path) -> Path:
+    t = tmp_path / "repo"
+    shutil.copytree(ROOT / "app", t / "app", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ROOT / "ARQUITECTURA", t / "ARQUITECTURA")
+    (t / "harness/bin").mkdir(parents=True)
+    (t / "sql").mkdir()
+    for f in ("harness/bin/arquitectura", "harness/bin/panel-fuentes", "sql/schema.sql"):
+        shutil.copy(ROOT / f, t / f)
+    return t
+
+
+# ---------------------------------------------------------------------------------------------------- (a) verdad
+def test_a_la_funcion_da_las_rutas_que_sirve_la_aplicacion() -> None:
+    ciertas = verdad(ROOT)
+    assert ciertas, "la aplicacion importada no sirve ninguna ruta: la prueba no mediria nada"
+    assert pares(gen().rutas_del_codigo(ROOT)) == ciertas
+
+
+@pytest.mark.parametrize("forma", sorted(FORMAS))
+def test_a_cada_forma_coincide_con_fastapi(tmp_path: Path, forma: str) -> None:
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app/__init__.py").write_text("")
+    (tmp_path / "app/api.py").write_text("from fastapi import FastAPI\n\napp = FastAPI(docs_url=None, redoc_url=None,"
+                                         " openapi_url=None)\n")
+    planta(tmp_path, forma)
+    ciertas = verdad(tmp_path)
+    assert {c for _, c in ciertas} == set(FORMAS[forma][2])
+    assert pares(gen().rutas_del_codigo(tmp_path)) == ciertas
+
+
+def test_a_el_arbol_de_la_rama_es_verde() -> None:
+    caminos = {r["camino"] for r in gen().rutas_del_codigo(ROOT)}
+    doc = {r["camino"] for r in json.loads((ROOT / "ARQUITECTURA/derivada.json").read_text())["rutas"]}
+    assert caminos == doc
+    rc, out = k88(ROOT)
+    assert rc == 0, out
+    assert f"describe las {len(doc)} rutas del codigo" in out
+
+
+# --------------------------------------------------------------------------------------------- (b) cada forma
+@pytest.mark.parametrize("forma", sorted(FORMAS))
+def test_b_forma_montada_sin_describir_es_hueco(arbol: Path, forma: str) -> None:
+    caminos = planta(arbol, forma)
+    rc, out = k88(arbol)
+    assert rc == 1, out
+    primera = out.splitlines()[0]
+    assert f"{len(caminos)} rutas existen en el codigo y ARQUITECTURA/ no las describe" in primera, out
+    for c in caminos:
+        assert c in primera, out
+
+
+def test_b_todas_las_formas_regeneradas_son_verdes(arbol: Path) -> None:
+    caminos = [c for i, forma in enumerate(sorted(FORMAS)) for c in planta(arbol, forma, f"x_k88_{i}")]
+    (arbol / "app/x_k88_suelto.py").write_text(CABECERA + 'router = APIRouter()\n\n\n@router.get("/api/zzz-h/suelto")\n'
+                                               "def g():\n    return {}\n")
+    # como K88-control: ARQUITECTURA/ regenerada entera desde este arbol (la capa declarada de la rama habla de los
+    # consumidores del repo entero, que aqui no esta) y la marca de agua sembrada al dia.
+    shutil.rmtree(arbol / "ARQUITECTURA")
+    r = generador(arbol)
+    assert r.returncode == 0, r.stdout + r.stderr
+    rev = json.loads((arbol / "ARQUITECTURA/revision.json").read_text())["rutas"]
+    (arbol / "ARQUITECTURA/declarada").mkdir(exist_ok=True)
+    (arbol / "ARQUITECTURA/declarada/revisado.tsv").write_text(
+        "".join(f"{c}\t{s}\tdeadbeef\t2026-01-01\n" for c, s in sorted(rev.items())))
+    doc = {x["camino"] for x in json.loads((arbol / "ARQUITECTURA/derivada.json").read_text())["rutas"]}
+    assert set(caminos) <= doc
+    assert "/api/zzz-h/suelto" not in doc  # (d) el generador no describe un router sin montar
+    rc, out = k88(arbol)
+    assert rc == 0, out
+    r = generador(arbol, "--comprueba")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+# ----------------------------------------------------------------------------------------------- (c) NO MEDIDO
+@pytest.mark.parametrize("cuerpo,monta,linea,motivo", [
+    ('P = "/x"\nrouter = APIRouter(prefix=P)\n', "app.include_router(x_k88.router)", 9, "un prefix que no es un literal"),
+    ('router = APIRouter()\n\n\n@router.get("/api/zzz-i/vivo")\ndef g():\n    return {}\n',
+     'app.include_router(x_k88.router, prefix="/api" + "/x")', None, "un prefix que no es un literal"),
+    ('M = ["GET"]\nrouter = APIRouter()\n\n\n@router.api_route("/api/zzz-i/vivo", methods=M)\ndef g():\n    return {}\n',
+     "app.include_router(x_k88.router)", 12, "methods= que no es un literal"),
+    ('router = APIRouter()\n\n\n@router.desconocido("/api/zzz-i/vivo")\ndef g():\n    return {}\n',
+     "app.include_router(x_k88.router)", 11, "decorador @router.desconocido que no se sabe leer"),
+    ('router = APIRouter()\nC = "/api/zzz-i/vivo"\nrouter.add_api_route(C, f)\n', "app.include_router(x_k88.router)", 10,
+     "un camino que no es un literal"),
+    ('router = APIRouter()\n', "app.include_router(x_k88.otro)", None, "no se resuelve que router monta"),
+])
+def test_c_lo_que_no_se_sabe_leer_es_no_medido(arbol: Path, cuerpo: str, monta: str, linea: int | None,
+                                               motivo: str) -> None:
+    (arbol / "app/x_k88.py").write_text(CABECERA + cuerpo)
+    with (arbol / "app/api.py").open("a") as f:
+        f.write(f"\nfrom app import x_k88  # noqa: E402\n{monta}\n")
+    n_api = len((arbol / "app/api.py").read_text().splitlines())
+    sitio = f"app/x_k88.py:{linea}" if linea else f"app/api.py:{n_api}"
+    rc, out = k88(arbol)
+    assert rc == 2, out
+    assert out.splitlines()[0].startswith(f"NO MEDIDO: {sitio}: {motivo}"), out
+    r = generador(arbol, "--json")  # el generador tampoco describe un mapa sin esa ruta
+    assert r.returncode == 2 and f"NO MEDIDO: {sitio}" in r.stderr, r.stdout[-500:] + r.stderr
+
+
+# ---------------------------------------------------------------------------------------------- (d) sin montar
+def test_d_router_sin_montar_no_cuenta(arbol: Path) -> None:
+    (arbol / "app/x_k88.py").write_text(CABECERA + 'router = APIRouter()\n\n\n@router.get("/api/zzz-h/suelto")\n'
+                                        "def g():\n    return {}\n")
+    p = arbol / "ARQUITECTURA/derivada.json"
+    d = json.loads(p.read_text())
+    d["rutas"].append({"camino": "/api/zzz-h/suelto"})
+    p.write_text(json.dumps(d))
+    assert "/api/zzz-h/suelto" not in {r["camino"] for r in gen().rutas_del_codigo(arbol)}
+    rc, out = k88(arbol)
+    assert rc == 1, out
+    assert "1 rutas descritas en ARQUITECTURA/ YA NO existen en el codigo: /api/zzz-h/suelto" in out

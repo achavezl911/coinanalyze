@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:4277` (cuerpo hasta la 4353) · decorador en la linea 4276.
+Handler `health` · `app/api.py:4281` (cuerpo hasta la 4357) · decorador en la linea 4280.
 
 ## Parametros de entrada
 
@@ -16,15 +16,15 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:4335 |
-| `governed_services` | literal en app/api.py:4338 |
-| `informative_services` | literal en app/api.py:4339 |
-| `missing_services` | literal en app/api.py:4336 |
-| `missing_symbols` | literal en app/api.py:4337 |
-| `releases` | literal en app/api.py:4351 |
-| `services` | literal en app/api.py:4350 |
-| `status` | literal en app/api.py:4330 |
-| `symbols` | literal en app/api.py:4352 |
+| `database` | literal en app/api.py:4339 |
+| `governed_services` | literal en app/api.py:4342 |
+| `informative_services` | literal en app/api.py:4343 |
+| `missing_services` | literal en app/api.py:4340 |
+| `missing_symbols` | literal en app/api.py:4341 |
+| `releases` | literal en app/api.py:4355 |
+| `services` | literal en app/api.py:4354 |
+| `status` | literal en app/api.py:4334 |
+| `symbols` | literal en app/api.py:4356 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,7 +34,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3653`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3679`, 3 columnas
   - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:604`
   - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
 - `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
@@ -62,7 +62,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.latido_vigia` — `app/api.py:4262`
+- `app.api.latido_vigia` — `app/api.py:4266`
 - `app.api.records` — `app/api.py:273`
 - `app.db.db_identity` — `app/db.py:89`
 - `app.db.heartbeat` — `app/db.py:434`

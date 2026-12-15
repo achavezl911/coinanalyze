@@ -37,7 +37,7 @@ OPTIONAL_STOP=(coinalyze-recupera.timer coinalyze-recupera.service)
 OPTIONAL_START=(coinalyze-recupera.timer)
 # PARTOF_API conserva el nombre historico. El camino completo para las instaladas y solo arranca las habilitadas.
 # El parcial mantiene --job-mode=ignore-requirements para las unidades antiguas.
-PARTOF_API=(coinalyze-orderflow coinalyze-libro coinalyze-bot)
+PARTOF_API=(coinalyze-orderflow coinalyze-libro coinalyze-bot coinalyze-derivados)
 # REINICIO R1. El punto de entrada de cada unidad, el de su ExecStart (tests/test_deploy_reinicio.py lo comprueba).
 # Si sql/schema.sql no cambia, solo se reinicia la API y la unidad cuyo cierre de imports (scripts/cierre_imports.py)
 # cambia respecto del release del que corre; las demas siguen con su codigo en memoria y la poda no les borra el release.
@@ -45,6 +45,7 @@ declare -A ENTRY=(
   [coinalyze-api]=app.api [coinalyze-ingest]=app.ingest [coinalyze-ws]=app.ws_collector
   [coinalyze-scalp]=app.scalp_collector [coinalyze-daily]=app.daily_agg
   [coinalyze-orderflow]=app.orderflow [coinalyze-libro]=app.libro [coinalyze-bot]=app.bot
+  [coinalyze-derivados]=app.derivados
 )
 CIERRE=scripts/cierre_imports.py
 PROC=/proc

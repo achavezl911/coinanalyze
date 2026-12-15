@@ -30,7 +30,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/external_macro.py:520` · clave completa `app.external_macro._get`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -106,7 +106,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:127` · clave completa `app.external_macro.parse_bls_calendar`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -182,7 +182,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:102` · clave completa `app.external_macro.parse_coinglass_etf`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -258,7 +258,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:164` · clave completa `app.external_macro.parse_fomc_calendar`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -334,7 +334,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:72` · clave completa `app.external_macro.parse_fred_csv`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -410,7 +410,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:88` · clave completa `app.external_macro.parse_stablecoin_history`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -486,7 +486,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:526` · clave completa `app.external_macro.refresh_external_macro`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 18** (mas ancha)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -568,7 +568,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:204` · clave completa `app.external_macro._direction`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -593,7 +593,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/external_macro.py:219` · clave completa `app.external_macro._metric`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -618,7 +618,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/external_macro.py:198` · clave completa `app.external_macro._pct_change`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -643,7 +643,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/external_macro.py:266` · clave completa `app.external_macro._pillar`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -668,7 +668,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/external_macro.py:160` · clave completa `app.external_macro._plain_html`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 3** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 3** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -711,7 +711,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:211` · clave completa `app.external_macro._state`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -736,7 +736,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/external_macro.py:117` · clave completa `app.external_macro._unfold_ics`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 3** (mas ancha)
+**Radio exacto: 0 rutas** de 101 · **cota superior: 3** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -779,7 +779,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/external_macro.py:463` · clave completa `app.external_macro.align_with_internal`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -804,7 +804,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/external_macro.py:271` · clave completa `app.external_macro.build_external_macro_context`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -829,7 +829,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/external_macro.py:485` · clave completa `app.external_macro.external_macro_context`
 
-**Radio exacto: 3 rutas** de 100 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 101 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 

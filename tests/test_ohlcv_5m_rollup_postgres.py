@@ -7,9 +7,9 @@ produce nunca su vela de 5. La noche del 2026-08-29 se recuperaron 4464 buckets 
 del apagon y el 5min se quedo con 1440 huecos, 894 de ellos con sus CINCO minutos ya
 guardados esperando a que alguien los resumiera.
 
-Y EL AGUJERO NO ESPERA: el 1min se borra a los HARD_DATA_RETENTION_DAYS (90 en 140) y el
-5min aguanta HTF_DATA_RETENTION_DAYS (400). Pasados los 90 dias ya no hay con que
-construir la vela, asi que el hueco queda fijado en la serie de 5min durante 400 dias.
+Y EL AGUJERO NO ESPERA. El 1min se borra a los HARD_DATA_RETENTION_DAYS y el 5min
+aguanta HTF_DATA_RETENTION_DAYS. Una vez borrados los minutos ya no hay con que
+construir la vela y el hueco queda fijado en la serie de 5min hasta que caduque.
 
 LA PREGUNTA QUE ESTAS PRUEBAS CONTESTAN, y que no se contesta citando el codigo. De los
 1440 buckets ausentes, 894 tienen los cinco minutos, 528 no tienen ninguno y 18 son
@@ -31,6 +31,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 
+from app.config import Settings
 from app.daily_agg import apply_retention, ventana_barrido_5m
 from app.ingest import rollup_ohlcv_5m
 
@@ -210,13 +211,29 @@ async def test_only_missing_sigue_exigiendo_los_cinco_minutos(conn):
     assert await _velas_5min(conn, BUCKET) == []
 
 
+async def test_n2_retencion_de_4hour_y_1min(conn, monkeypatch):
+    monkeypatch.delenv("HTF_DATA_RETENTION_DAYS", raising=False)
+    s = Settings(_env_file=None)
+    hard = s.HARD_DATA_RETENTION_DAYS
+    hoy = await conn.fetchval("SELECT date_trunc('day', now())")
+    velas = [(hoy - timedelta(days=d), marco) for marco, d in
+             (("4hour", 1000), ("4hour", 1501), ("1min", hard - 1), ("1min", hard + 1))]
+    await conn.executemany(
+        "INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
+        " VALUES($1,$2,$3,100,101,99,100,10,5,7,3)", [(ts, SYMBOL, marco) for ts, marco in velas])
+    await apply_retention(conn, hard, s.HTF_DATA_RETENTION_DAYS, s.SNAPSHOT_RETENTION_DAYS,
+                          s.REALTIME_RETENTION_HOURS, s.DAILY_SESSION_RETENTION_DAYS)
+    quedan = await conn.fetch("SELECT ts, interval FROM ohlcv WHERE symbol=$1", SYMBOL)
+    assert {tuple(f) for f in quedan} == {velas[0], velas[2]}
+
+
 async def test_el_resumen_va_antes_de_la_purga_o_la_vela_no_nace_jamas(conn):
     """EL ORDEN DENTRO DEL CICLO, fijado igual que en K67.
 
-    Los cinco minutos tienen 90.5 dias: apply_retention con hard=90 los borra, pero el
-    5min aguanta htf=400. Resumiendo ANTES la vela nace y sobrevive a la purga de sus
-    propios ingredientes. Al reves no habria nada que resumir, y el hueco quedaria en la
-    serie de 5min 400 dias -- sin que ninguna consulta fallara.
+    Los cinco minutos tienen 90.5 dias. apply_retention con hard=90 los borra, pero el
+    5min aguanta HTF_DATA_RETENTION_DAYS. Resumiendo ANTES la vela nace y sobrevive a la
+    purga de sus propios ingredientes. Al reves no habria nada que resumir y el hueco
+    quedaria en la serie de 5min sin que ninguna consulta fallara.
     """
     viejo = (datetime.now(UTC) - timedelta(days=90, hours=12)).replace(
         minute=0, second=0, microsecond=0

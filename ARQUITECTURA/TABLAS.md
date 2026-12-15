@@ -21,7 +21,8 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_session_agg`](#daily-session-agg) | 2 | 22 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 15 | 21 | 0 |
+| [`data_gap`](#data-gap) | 17 | 21 | 0 |
+| [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
 | [`entrada_reglamento`](#entrada-reglamento) | 1 | 2 | 0 |
@@ -68,17 +69,17 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 72 tablas del esquema |
+| | de 73 tablas del esquema |
 |---|---|
-| de SERIE | **45** |
+| de SERIE | **46** |
 | de serie que DECLARAN cobertura cuantitativa | **1** |
-| de serie que NO declaran ninguna | **44** |
+| de serie que NO declaran ninguna | **45** |
 
 | tabla | columnas de cobertura |
 |---|---|
 | `signal_observation` | `evidence_coverage_pct` |
 
-**Las 44 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 45 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -92,6 +93,7 @@ distinguir un periodo vacio de uno no medido:
 - `daily_session_agg`
 - `daily_verdict`
 - `daily_verdict_snapshot`
+- `derivados_vivo`
 - `external_api_rate_event`
 - `funding_rate`
 - `futures_trades_agg`
@@ -187,7 +189,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3653`, 3 columnas.
+`sql/schema.sql:3679`, 3 columnas.
 
 La escriben:
 
@@ -234,7 +236,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2389`, 10 columnas.
+`sql/schema.sql:2391`, 10 columnas.
 
 La escriben:
 
@@ -278,8 +280,10 @@ La escriben:
 - `app.data_gaps.archive_beyond_source_horizon` — **UPDATE** en `app/data_gaps.py:779`
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
 - `app.data_gaps.archive_source_response_absence` — **UPDATE** en `app/data_gaps.py:877`
+- `app.derivados.declara_parada_anterior` — **UPDATE** en `app/derivados.py:312`
+- `app.derivados.escribe` — **UPDATE** en `app/derivados.py:312`
 - `app.libro.declara_hueco` — **UPDATE** en `app/libro.py:802`
-- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:760`
+- `app.orderflow.declara_hueco` — **UPDATE** en `app/orderflow.py:764`
 - `app.scalp_collector.declare_liquidation_silence` — **UPDATE** en `app/scalp_collector.py:516`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
@@ -306,9 +310,21 @@ La escriben:
 - [`/api/swing-score`](rutas/api-swing-score.md)
 - [`/api/trend-matrix`](rutas/api-trend-matrix.md)
 
+### derivados_vivo
+
+`sql/schema.sql:3312`, 10 columnas.
+
+La escriben:
+
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:307`
+
+**Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
+
+- [`/api/derivados/vivo`](rutas/api-derivados-vivo.md)
+
 ### entrada_latido
 
-`sql/schema.sql:2783`, 8 columnas.
+`sql/schema.sql:2785`, 8 columnas.
 
 La escriben:
 
@@ -321,7 +337,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2746`, 26 columnas.
+`sql/schema.sql:2748`, 26 columnas.
 
 La escriben:
 
@@ -334,7 +350,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2736`, 6 columnas.
+`sql/schema.sql:2738`, 6 columnas.
 
 La escriben:
 
@@ -347,7 +363,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:2915`, 12 columnas.
+`sql/schema.sql:2917`, 12 columnas.
 
 La escriben:
 
@@ -724,7 +740,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:2997`, 2 columnas.
+`sql/schema.sql:2999`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -841,7 +857,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2564`, 8 columnas.
+`sql/schema.sql:2566`, 8 columnas.
 
 La escriben:
 
@@ -937,18 +953,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:602`, `app/daily_agg.py:602`
-- `orderflow_celda` — la escriben 2: `app/orderflow.py:828`, `app/orderflow.py:831`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:128`, `app/orderflow.py:1318`
-- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1002`, `app/orderflow.py:1276`, `app/orderflow.py:838`, `app/orderflow.py:906`
-- `orderflow_grande` — la escriben 1: `app/orderflow.py:1273`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1281`, `app/orderflow.py:135`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1341`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1285`, `app/orderflow.py:188`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1381`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1289`, `app/orderflow.py:257`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1495`, `app/orderflow.py:327`
-- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:331`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1563`, `app/orderflow.py:1566`
+- `orderflow_celda` — la escriben 2: `app/orderflow.py:832`, `app/orderflow.py:835`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1324`, `app/orderflow.py:133`
+- `orderflow_cobertura` — la escriben 4: `app/orderflow.py:1006`, `app/orderflow.py:1282`, `app/orderflow.py:842`, `app/orderflow.py:910`
+- `orderflow_grande` — la escriben 1: `app/orderflow.py:1279`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1287`, `app/orderflow.py:140`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1347`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1291`, `app/orderflow.py:192`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1387`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1295`, `app/orderflow.py:261`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1501`, `app/orderflow.py:331`
+- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:335`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1569`, `app/orderflow.py:1572`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `service_ownership` — la escriben 1: `app/db.py:308`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`

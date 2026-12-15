@@ -18,10 +18,11 @@
 # documento que no describe nada. El 2 es el que impide ese verde. Y el 2 solo tampoco
 # basta: cubre la existencia de la ruta, no que su contenido siga siendo cierto.
 #
-# POR QUE EL CRITERIO 2 CUENTA CON UN INSTRUMENTO DISTINTO DEL GENERADOR.
-# Preguntarle al generador cuantas rutas hay y comparar con lo que el generador escribio
-# es una tautologia: coincide siempre, incluso si el generador esta ciego. El elegible se
-# deriva de un instrumento EXTERNO -grep sobre los decoradores- exactamente por eso.
+# EL CRITERIO 2 COMPARA LAS RUTAS DEL CODIGO CON LO COMMITEADO, NO CON LO QUE EL GENERADOR
+# ESCRIBIRIA. Las rutas salen de rutas_del_codigo(), la misma funcion del generador: un grep
+# aparte fue el instrumento "externo" hasta el lote 1 y estaba ciego a otras formas que el
+# generador, asi que daba VERDE y ROJO en falso. Que esa funcion no se quede ciega lo prueba
+# tests/test_k88_routers.py contra las rutas de la aplicacion importada de verdad.
 #
 # NO TOCA PRODUCCION NI LA BASE. El sujeto es EL ARBOL. Corre sin red, sin ssh y sin
 # PostgreSQL: es analisis estatico contra ficheros.
@@ -37,33 +38,63 @@ set -uo pipefail
 # arbol aunque el entorno traiga otro.
 REPO=${K88_REPO:-${REPO:-/srv/coinanalyze/repo}}
 GEN="$REPO/harness/bin/arquitectura"
+# EL LECTOR DE RUTAS ES EL DEL PROPIO CHECK (el generador junto a este script), NO EL DE $REPO.
+# El gate de K15 corre el check del PR sobre el arbol de main: con el lector de $REPO, todo PR
+# que cambie rutas_del_codigo dejaba a K88 en NO MEDIDO sobre main (el de main aun no la tiene)
+# y el gate caia (CI 49425822622). La regeneracion y --comprueba siguen siendo las de $REPO.
+LECTOR="$(dirname "${BASH_SOURCE[0]}")/../bin/arquitectura"
 DOC="$REPO/ARQUITECTURA"
 API=${K88_API:-$REPO/app/api.py}
 
 # --- canal: si no se puede medir, NOMED. NOMED no es ROJO. -----------------------------
 command -v python3 >/dev/null 2>&1 || { echo "NO MEDIDO: no hay python3"; exit 2; }
 [ -r "$GEN" ] || { echo "NO MEDIDO: no encuentro el generador en $GEN"; exit 2; }
+[ -r "$LECTOR" ] || { echo "NO MEDIDO: no encuentro el lector de rutas del check en $LECTOR"; exit 2; }
 [ -r "$API" ] || { echo "NO MEDIDO: no encuentro $API, de donde sale el recuento externo"; exit 2; }
-python3 -c 'import ast,json,re,filecmp,tempfile' 2>/dev/null || {
-  echo "NO MEDIDO: a python3 le falta alguno de ast/json/re/filecmp/tempfile"; exit 2; }
+python3 -c 'import ast,json,re,filecmp,tempfile,importlib.util' 2>/dev/null || {
+  echo "NO MEDIDO: a python3 le falta alguno de ast/json/re/filecmp/tempfile/importlib"; exit 2; }
 
 if [ ! -d "$DOC" ]; then
   echo "ARQUITECTURA/ no existe en $REPO: el mapa no esta versionado, asi que no viaja con el codigo"
   exit 1
 fi
 
-# --- BRAZO 2 · HUECO ·  el recuento viene de un instrumento EXTERNO al generador --------
-# grep sobre los decoradores de FastAPI. Si el generador se quedara ciego, esta cuenta
-# seguiria viendo las rutas y el check enrojeceria, que es justo lo que se quiere.
-rutas_codigo=$(grep -oE '^@app\.(get|post|put|delete|patch)\("[^"]+"\)' "$API" \
-               | sed 's/.*("//; s/")$//' | sort -u)
+# --- BRAZO 2 · HUECO ·  las rutas del codigo contra las que el documento describe -------
+# LAS RUTAS SALEN DE LA MISMA FUNCION QUE USA EL GENERADOR, rutas_del_codigo(). Hasta el lote
+# 1 este brazo tenia su propio grep (`@app.<verbo>` y los routers montados) y el generador
+# otro lector: los dos ciegos a api_route/add_api_route -VERDE sobre una ruta sin describir- y
+# en desacuerdo en route/head/prefix -ROJO sobre una descrita-. Dos lectores a medias no son
+# un instrumento externo. Lo que impide que esta funcion se quede ciega sin que nadie lo vea
+# es la prueba que la compara con las rutas de la aplicacion importada de verdad
+# (tests/test_k88_routers.py); aqui se compara con lo COMMITEADO, que es lo que caza un
+# documento sin regenerar. Lo que la funcion no sabe leer es NO MEDIDO con fichero:linea.
+rutas_codigo=$(python3 -B - "$LECTOR" "$REPO" "$API" 2>&1 <<'PY'
+import importlib.machinery, importlib.util, sys
+from pathlib import Path
+gen, repo, api = sys.argv[1:4]
+ld = importlib.machinery.SourceFileLoader("arquitectura", gen)
+m = importlib.util.module_from_spec(importlib.util.spec_from_file_location("arquitectura", gen, loader=ld))
+ld.exec_module(m)
+try:
+    rutas = m.rutas_del_codigo(Path(repo), Path(api))
+except m.RutaNoMedida as e:
+    print(e); sys.exit(3)
+print("\n".join(sorted({r["camino"] for r in rutas})))
+PY
+); rc_r=$?
+case "$rc_r" in
+  0) ;;
+  3) echo "NO MEDIDO: $rutas_codigo"; echo "  no se pueden contar las rutas del codigo, y no se adivinan"; exit 2 ;;
+  *) echo "NO MEDIDO: el lector de rutas fallo (rc=$rc_r): $(printf '%s' "$rutas_codigo" | tail -1 | cut -c1-120)"; exit 2 ;;
+esac
+rutas_codigo=$(printf '%s\n' "$rutas_codigo" | grep . | sort -u)  # el orden de comm, no el de python
 n_codigo=$(printf '%s\n' "$rutas_codigo" | grep -c . || true)
 
 if [ "$n_codigo" -eq 0 ]; then
-  # Cero rutas por grep sobre un api.py legible es un cero SIN MEDICION, no un cero medido:
+  # Cero rutas sobre un api.py legible es un cero SIN MEDICION, no un cero medido:
   # significa que cambio la forma de declarar rutas y este brazo dejo de ver. Un check que
   # se apaga solo y pasa en verde es la averia que K60 describe.
-  echo "NO MEDIDO: el grep de decoradores no encuentra NINGUNA ruta en $API (¿cambio la forma de declararlas?)"
+  echo "NO MEDIDO: el lector de rutas no encuentra NINGUNA en $API (¿cambio la forma de declararlas?)"
   exit 2
 fi
 
