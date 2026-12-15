@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 489 | 0 | **21** | 51 ↑ | **21** |
+| [`reconcile_cadence_coverage`](#reconcile-cadence-coverage) | 489 | 0 | **21** | 52 ↑ | **21** |
 | [`blocking_requirement_keys`](#blocking-requirement-keys) | 123 | 19 | **0** | 15 ↑ | **19** |
 | [`_aware_utc`](#-aware-utc) | 72 | 15 | **0** | 21 ↑ | **15** |
 | [`_validated_window`](#-validated-window) | 78 | 15 | **0** | 21 ↑ | **15** |
@@ -37,7 +37,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/data_gaps.py:489` · clave completa `app.data_gaps.reconcile_cadence_coverage`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 51** (mas ancha)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -73,9 +73,9 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 21). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 21). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -120,6 +120,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -143,7 +144,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -175,6 +176,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -204,7 +206,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:123` · clave completa `app.data_gaps.blocking_requirement_keys`
 
-**Radio exacto: 19 rutas** de 101 · **cota superior: 32** (mas ancha)
+**Radio exacto: 19 rutas** de 103 · **cota superior: 32** (mas ancha)
 
 ### Por llamada — 19 rutas
 
@@ -289,7 +291,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:72` · clave completa `app.data_gaps._aware_utc`
 
-**Radio exacto: 15 rutas** de 101 · **cota superior: 27** (mas ancha)
+**Radio exacto: 15 rutas** de 103 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 15 rutas
 
@@ -372,7 +374,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:78` · clave completa `app.data_gaps._validated_window`
 
-**Radio exacto: 15 rutas** de 101 · **cota superior: 27** (mas ancha)
+**Radio exacto: 15 rutas** de 103 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 15 rutas
 
@@ -455,7 +457,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:363` · clave completa `app.data_gaps.record_event_stream_loss`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 27** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -547,7 +549,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:260` · clave completa `app.data_gaps.expected_buckets`
 
-**Radio exacto: 12 rutas** de 101 · **cota superior: 25** (mas ancha)
+**Radio exacto: 12 rutas** de 103 · **cota superior: 25** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -628,7 +630,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1157` · clave completa `app.data_gaps.DataGap.from_record`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -706,7 +708,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:454` · clave completa `app.data_gaps._cubierto_por_otro_detector`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -784,7 +786,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1237` · clave completa `app.data_gaps._load_gap`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -862,7 +864,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1247` · clave completa `app.data_gaps._mark_unrecoverable`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -959,7 +961,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1272` · clave completa `app.data_gaps._record_recovery_failure`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1056,7 +1058,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:737` · clave completa `app.data_gaps.archive_beyond_source_horizon`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1153,7 +1155,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:807` · clave completa `app.data_gaps.archive_source_response_absence`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1250,7 +1252,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1060` · clave completa `app.data_gaps.close_partitioned_gap`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1347,7 +1349,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:393` · clave completa `app.data_gaps.missing_cadence_windows`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1425,7 +1427,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:982` · clave completa `app.data_gaps.partition_gap_by_source_coverage`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1503,7 +1505,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:937` · clave completa `app.data_gaps.partition_runs`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1581,7 +1583,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:302` · clave completa `app.data_gaps.record_data_gap`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1678,7 +1680,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1289` · clave completa `app.data_gaps.recover_gap`
 
-**Radio exacto: 21 rutas** de 101 · **cota superior: 21** (igual al exacto)
+**Radio exacto: 21 rutas** de 103 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1775,7 +1777,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1356` · clave completa `app.data_gaps.recover_unresolved_gaps`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1853,7 +1855,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:1193` · clave completa `app.data_gaps.validate_recovery`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1931,7 +1933,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:268` · clave completa `app.data_gaps.coverage_entry`
 
-**Radio exacto: 14 rutas** de 101 · **cota superior: 14** (igual al exacto)
+**Radio exacto: 14 rutas** de 103 · **cota superior: 14** (igual al exacto)
 
 ### Por llamada — 14 rutas
 
@@ -1967,7 +1969,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:247` · clave completa `app.data_gaps.align_down`
 
-**Radio exacto: 10 rutas** de 101 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 103 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1999,7 +2001,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/data_gaps.py:212` · clave completa `app.data_gaps.declared_gap_windows`
 
-**Radio exacto: 7 rutas** de 101 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 103 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 

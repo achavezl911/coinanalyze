@@ -21,7 +21,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import derivados_lectura, libro_lectura, orderflow_lectura
+from app import derivados_lectura, flujo_neto, libro_lectura, orderflow_lectura, posicion
 from app.ai_context import (
     MESA_FRAME_HORIZON,
     ORDERBOOK_EDAD_SQL,
@@ -54,9 +54,10 @@ from app.data_gaps import (
     expected_buckets,
 )
 from app.db import (
-    INGEST_COMPONENT_MAX_AGES,
+    EDADES_MAX_S,
     create_pool,
     db_identity,
+    healthz_required_max_ages,
     heartbeat,
     heartbeat_max_age,
     required_heartbeat_failures,
@@ -4098,6 +4099,15 @@ async def orderflow_grandes_ahora(request: Request, symbol: str) -> dict[str, An
     return await _orderflow(request, ("symbol",), orderflow_lectura.grandes_ahora, symbol=symbol)
 
 
+# F2 PR 10 (T30b) · la posicion abierta que publica el bot; la logica y la lista blanca, en app/posicion.py. Pasa por el
+# mismo middleware que todo /api/* (token interno y lista de origenes) y sale con Cache-Control: no-store.
+@app.get("/api/posicion")
+async def posicion_abierta(request: Request) -> dict[str, Any]:
+    rechaza_parametros_desconocidos(request, ())
+    async with app.state.pool.acquire() as conn:
+        return await posicion.posicion(conn)
+
+
 @app.get("/api/orderflow/grandes-zona")
 async def orderflow_grandes_zona(
     request: Request,
@@ -4282,17 +4292,7 @@ async def health() -> dict[str, Any]:
     # 'required' dice que servicios tienen que EXISTIR. No dice cuales se vigilan:
     # eso se deriva de pipeline_heartbeat mas abajo, porque un latido que no esta
     # en esta lista es exactamente un colector que puede morir en silencio.
-    required = {
-        "ingest": max(INGEST_COMPONENT_MAX_AGES.values()),
-        **{
-            f"ingest:{component}": max_age
-            for component, max_age in INGEST_COMPONENT_MAX_AGES.items()
-        },
-        "ws": 90.0,
-        "scalp": 90.0,
-        "daily": 3900.0,
-        "api": 180.0,
-    }
+    required = healthz_required_max_ages()
     async with app.state.pool.acquire() as conn:
         await conn.fetchval("SELECT 1")
         await heartbeat(conn, "api")
@@ -4328,7 +4328,7 @@ async def health() -> dict[str, Any]:
     )
     latest_by_symbol = {str(row["symbol"]): row for row in latest}
     missing_symbols = sorted(set(SETTINGS.SYMBOLS) - set(latest_by_symbol))
-    if missing_symbols or any(float(row["lag_seconds"]) > 180.0 for row in latest):
+    if missing_symbols or any(float(row["lag_seconds"]) > EDADES_MAX_S["metrics_snapshot"] for row in latest):
         degraded = True
     return {
         "status": "degraded" if degraded else "ok",
@@ -4467,6 +4467,14 @@ async def mesa_entradas(request: Request, symbol: str) -> dict[str, Any]:
             conn, symbol=selected, activo=WS_SYMBOL_MAP[selected],
             palabra_de_decide=build_mesa_decide,
         )
+
+
+@app.get("/api/flujo/neto")
+async def flujo_neto_ruta(
+    request: Request, symbol: str, rango: str | None = None, desde: str | None = None,
+) -> dict[str, Any]:
+    return await _orderflow(request, ("symbol", "rango", "desde"), flujo_neto.neto,
+                            symbol=symbol, rango=rango, desde=desde)
 
 
 @app.get("/mesa")

@@ -47,7 +47,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.api.records` — `app/api.py:273`
+- `app.api.records` — `app/api.py:274`
 
 </details>
 
@@ -73,6 +73,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K20-cincoxx.sh:140`, `harness/checks/K31-eslabon5.sh:65`, `harness/checks/K43-foto-unica.sh:170` | `harness/checks/K20-cincoxx.sh:138`, `harness/checks/K31-eslabon5.sh:57` |
 | **panel** | `static/js/08-arranque.js:8` | — |
+| **tests** | `tests/test_posicion.py:259` | — |
 
 **La llama el panel: es superficie de producto.**
 

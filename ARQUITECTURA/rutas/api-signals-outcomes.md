@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_outcomes` · `app/api.py:2917` (cuerpo hasta la 2989) · decorador en la linea 2916.
+Handler `signals_outcomes` · `app/api.py:2918` (cuerpo hasta la 2990) · decorador en la linea 2917.
 
 ## Parametros de entrada
 
@@ -23,14 +23,14 @@ Handler `signals_outcomes` · `app/api.py:2917` (cuerpo hasta la 2989) · decora
 
 | campo | de donde sale |
 |---|---|
-| `count` | literal en app/api.py:2986 |
-| `horizon` | literal en app/api.py:2984 |
-| `limit` | literal en app/api.py:2985 |
-| `outcomes` | literal en app/api.py:2988 |
-| `since` | literal en app/api.py:2982 |
-| `symbol` | literal en app/api.py:2981 |
-| `truncated` | literal en app/api.py:2987 |
-| `until` | literal en app/api.py:2983 |
+| `count` | literal en app/api.py:2987 |
+| `horizon` | literal en app/api.py:2985 |
+| `limit` | literal en app/api.py:2986 |
+| `outcomes` | literal en app/api.py:2989 |
+| `since` | literal en app/api.py:2983 |
+| `symbol` | literal en app/api.py:2982 |
+| `truncated` | literal en app/api.py:2988 |
+| `until` | literal en app/api.py:2984 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,10 +55,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2650`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2770`
-- `app.api.records` — `app/api.py:273`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api._utc_iso` — `app/api.py:2651`
+- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2771`
+- `app.api.records` — `app/api.py:274`
+- `app.api.validate_symbol` — `app/api.py:261`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (11)</summary>
 
@@ -82,13 +82,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:2779` | una funcion de su cierre |
-| 422 | — | `app/api.py:2938` | el propio handler |
-| 422 | — | `app/api.py:2946` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:2948` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:2950` | el propio handler |
-| 422 | — | `app/api.py:2952` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | — | `app/api.py:2780` | una funcion de su cierre |
+| 422 | — | `app/api.py:2939` | el propio handler |
+| 422 | — | `app/api.py:2947` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/api.py:2949` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/api.py:2951` | el propio handler |
+| 422 | — | `app/api.py:2953` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -136,8 +136,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
+| `app.api.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.signals_outcomes` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 

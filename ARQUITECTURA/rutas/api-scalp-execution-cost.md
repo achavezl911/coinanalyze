@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_execution_cost` · `app/api.py:1830` (cuerpo hasta la 1883) · decorador en la linea 1829.
+Handler `scalp_execution_cost` · `app/api.py:1831` (cuerpo hasta la 1884) · decorador en la linea 1830.
 
 ## Parametros de entrada
 
@@ -29,9 +29,9 @@ Handler `scalp_execution_cost` · `app/api.py:1830` (cuerpo hasta la 1883) · de
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/scalp_logic.py:5627 |
-| `assessment` | asignado en app/api.py:1869 |
+| `assessment` | asignado en app/api.py:1870 |
 | `note` | literal en app/scalp_logic.py:5629 |
-| `profiles` | asignado en app/api.py:1882 |
+| `profiles` | asignado en app/api.py:1883 |
 | `sizes_usd` | literal en app/scalp_logic.py:5626 |
 | `stale_after_seconds` | literal en app/scalp_logic.py:5628 |
 | `status` | literal en app/scalp_logic.py:5631 |
@@ -52,9 +52,9 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
 - `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:613`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:642`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:739`
+  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
+  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
+  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
   - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -86,8 +86,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._slippage_para` — `app/api.py:1886`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api._slippage_para` — `app/api.py:1887`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5430`
@@ -143,10 +143,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:1851` | el propio handler |
-| 422 | sizes debe ser una lista de numeros | `app/api.py:1857` | el propio handler |
-| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/api.py:1859` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | — | `app/api.py:1852` | el propio handler |
+| 422 | sizes debe ser una lista de numeros | `app/api.py:1858` | el propio handler |
+| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/api.py:1860` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_signals` · `app/api.py:2609` (cuerpo hasta la 2647) · decorador en la linea 2608.
+Handler `scalp_signals` · `app/api.py:2610` (cuerpo hasta la 2648) · decorador en la linea 2609.
 
 ## Parametros de entrada
 
@@ -19,15 +19,15 @@ Handler `scalp_signals` · `app/api.py:2609` (cuerpo hasta la 2647) · decorador
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:2645 |
-| `count` | literal en app/api.py:2640 |
-| `limit` | literal en app/api.py:2639 |
-| `rows` | literal en app/api.py:2646 |
-| `servida_desde` | literal en app/api.py:2642 |
-| `servida_hasta` | literal en app/api.py:2643 |
-| `symbol` | literal en app/api.py:2638 |
-| `truncated` | literal en app/api.py:2641 |
-| `ventana_maxima_h` | literal en app/api.py:2644 |
+| `as_of` | literal en app/api.py:2646 |
+| `count` | literal en app/api.py:2641 |
+| `limit` | literal en app/api.py:2640 |
+| `rows` | literal en app/api.py:2647 |
+| `servida_desde` | literal en app/api.py:2643 |
+| `servida_hasta` | literal en app/api.py:2644 |
+| `symbol` | literal en app/api.py:2639 |
+| `truncated` | literal en app/api.py:2642 |
+| `ventana_maxima_h` | literal en app/api.py:2645 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,9 +47,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2650`
-- `app.api.records` — `app/api.py:273`
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api._utc_iso` — `app/api.py:2651`
+- `app.api.records` — `app/api.py:274`
+- `app.api.validate_symbol` — `app/api.py:261`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (5)</summary>
 
@@ -67,7 +67,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -114,7 +114,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.api.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 31 | **0** | 0 | **31** | [impacto](../impacto/app-api.md) |
+| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
 | `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
 | `app.api.scalp_signals` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 

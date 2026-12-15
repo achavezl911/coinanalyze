@@ -2,41 +2,44 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-23 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+26 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`assert_service_ownership`](#assert-service-ownership) | 326 | 0 | **0** | 64 ↑ | **0** |
-| [`fenced_transaction`](#fenced-transaction) | 358 | 0 | **0** | 64 ↑ | **0** |
-| [`heartbeat_owned`](#heartbeat-owned) | 458 | 0 | **0** | 54 ↑ | **0** |
-| [`heartbeat`](#heartbeat) | 434 | 1 | **14** | 51 ↑ | **14** |
-| [`heartbeat_component`](#heartbeat-component) | 470 | 0 | **14** | 48 ↑ | **14** |
-| [`acquire_service_lock`](#acquire-service-lock) | 287 | 0 | **0** | 40 ↑ | **0** |
-| [`create_pool`](#create-pool) | 187 | 0 | **0** | 40 ↑ | **0** |
-| [`monitor_service_lock`](#monitor-service-lock) | 368 | 0 | **0** | 40 ↑ | **0** |
-| [`read_db_identity`](#read-db-identity) | 94 | 0 | **0** | 40 ↑ | **0** |
-| [`sync_market_catalog`](#sync-market-catalog) | 260 | 0 | **0** | 40 ↑ | **0** |
-| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 825 | 0 | **0** | 36 ↑ | **0** |
-| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 399 | 0 | **0** | 33 ↑ | **0** |
-| [`heartbeat_shard`](#heartbeat-shard) | 552 | 0 | **14** | 28 ↑ | **14** |
-| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 682 | 0 | **11** | 27 ↑ | **11** |
-| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 801 | 0 | **0** | 27 ↑ | **0** |
-| [`db_identity`](#db-identity) | 89 | 1 | **0** | 14 ↑ | **1** |
-| [`heartbeat_max_age`](#heartbeat-max-age) | 120 | 1 | **0** | 14 ↑ | **1** |
-| [`required_heartbeat_failures`](#required-heartbeat-failures) | 135 | 5 | **0** | 14 ↑ | **5** |
-| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 632 | 0 | **11** | 11 | **11** |
-| [`mark_feed_connected`](#mark-feed-connected) | 604 | 0 | **11** | 11 | **11** |
-| [`mark_feed_degraded`](#mark-feed-degraded) | 662 | 0 | **0** | 11 ↑ | **0** |
-| [`mark_feed_error`](#mark-feed-error) | 672 | 0 | **0** | 11 ↑ | **0** |
-| [`mark_feed_shard_error`](#mark-feed-shard-error) | 850 | 0 | **0** | 11 ↑ | **0** |
+| [`assert_service_ownership`](#assert-service-ownership) | 357 | 0 | **0** | 65 ↑ | **0** |
+| [`fenced_transaction`](#fenced-transaction) | 389 | 0 | **0** | 65 ↑ | **0** |
+| [`heartbeat_owned`](#heartbeat-owned) | 489 | 0 | **0** | 55 ↑ | **0** |
+| [`heartbeat`](#heartbeat) | 465 | 1 | **14** | 52 ↑ | **14** |
+| [`heartbeat_component`](#heartbeat-component) | 501 | 0 | **14** | 49 ↑ | **14** |
+| [`acquire_service_lock`](#acquire-service-lock) | 318 | 0 | **0** | 40 ↑ | **0** |
+| [`create_pool`](#create-pool) | 218 | 0 | **0** | 40 ↑ | **0** |
+| [`monitor_service_lock`](#monitor-service-lock) | 399 | 0 | **0** | 40 ↑ | **0** |
+| [`read_db_identity`](#read-db-identity) | 125 | 0 | **0** | 40 ↑ | **0** |
+| [`sync_market_catalog`](#sync-market-catalog) | 291 | 0 | **0** | 40 ↑ | **0** |
+| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 856 | 0 | **0** | 36 ↑ | **0** |
+| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 430 | 0 | **0** | 33 ↑ | **0** |
+| [`heartbeat_shard`](#heartbeat-shard) | 583 | 0 | **14** | 28 ↑ | **14** |
+| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 713 | 0 | **11** | 27 ↑ | **11** |
+| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 832 | 0 | **0** | 27 ↑ | **0** |
+| [`_ingest_required_max_ages`](#-ingest-required-max-ages) | 47 | 5 | **0** | 14 ↑ | **5** |
+| [`db_identity`](#db-identity) | 120 | 1 | **0** | 14 ↑ | **1** |
+| [`healthz_required_max_ages`](#healthz-required-max-ages) | 54 | 1 | **0** | 14 ↑ | **1** |
+| [`heartbeat_max_age`](#heartbeat-max-age) | 151 | 1 | **0** | 14 ↑ | **1** |
+| [`required_heartbeat_failures`](#required-heartbeat-failures) | 166 | 5 | **0** | 14 ↑ | **5** |
+| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 663 | 0 | **11** | 11 | **11** |
+| [`mark_feed_connected`](#mark-feed-connected) | 635 | 0 | **11** | 11 | **11** |
+| [`mark_feed_degraded`](#mark-feed-degraded) | 693 | 0 | **0** | 11 ↑ | **0** |
+| [`mark_feed_error`](#mark-feed-error) | 703 | 0 | **0** | 11 ↑ | **0** |
+| [`mark_feed_shard_error`](#mark-feed-shard-error) | 881 | 0 | **0** | 11 ↑ | **0** |
+| [`ai_context_required_max_ages`](#ai-context-required-max-ages) | 63 | 4 | **0** | 0 | **4** |
 
 ## assert_service_ownership
 
-`app/db.py:326` · clave completa `app.db.assert_service_ownership`
+`app/db.py:357` · clave completa `app.db.assert_service_ownership`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 64** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 65** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -49,9 +52,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 64 rutas · **cota superior**
+### Por tabla · k<=2 — 65 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (64 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (65 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -69,6 +72,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_cobertura` — la escribe `app.libro.escribe_minuto`, `app.libro.poda`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
+- `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
@@ -136,6 +140,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -171,7 +176,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**64 rutas se enteran SOLO por el dato**, sin
+**65 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -204,6 +209,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -239,13 +245,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 48 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 49 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## fenced_transaction
 
-`app/db.py:358` · clave completa `app.db.fenced_transaction`
+`app/db.py:389` · clave completa `app.db.fenced_transaction`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 64** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 65** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -258,9 +264,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 64 rutas · **cota superior**
+### Por tabla · k<=2 — 65 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (64 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (65 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -277,6 +283,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_cobertura` — la escribe `app.libro.escribe_minuto`, `app.libro.poda`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
+- `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
@@ -345,6 +352,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -380,7 +388,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**64 rutas se enteran SOLO por el dato**, sin
+**65 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -413,6 +421,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -448,13 +457,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 75 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 76 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat_owned
 
-`app/db.py:458` · clave completa `app.db.heartbeat_owned`
+`app/db.py:489` · clave completa `app.db.heartbeat_owned`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -467,9 +476,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 54 rutas · **cota superior**
+### Por tabla · k<=2 — 55 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (54 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -520,6 +529,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
@@ -545,7 +555,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**54 rutas se enteran SOLO por el dato**, sin
+**55 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -578,6 +588,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
 - [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
@@ -607,9 +618,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat
 
-`app/db.py:434` · clave completa `app.db.heartbeat`
+`app/db.py:465` · clave completa `app.db.heartbeat`
 
-**Radio exacto: 14 rutas** de 101 · **cota superior: 51** (mas ancha)
+**Radio exacto: 14 rutas** de 103 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -638,9 +649,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -688,6 +699,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -713,7 +725,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**50 rutas se enteran SOLO por el dato**, sin
+**51 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -742,6 +754,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -771,9 +784,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_component
 
-`app/db.py:470` · clave completa `app.db.heartbeat_component`
+`app/db.py:501` · clave completa `app.db.heartbeat_component`
 
-**Radio exacto: 14 rutas** de 101 · **cota superior: 48** (mas ancha)
+**Radio exacto: 14 rutas** de 103 · **cota superior: 49** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -802,9 +815,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 48 rutas · **cota superior**
+### Por tabla · k<=2 — 49 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (48 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (49 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -847,6 +860,7 @@ Y esas tablas las leen:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -869,7 +883,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**48 rutas se enteran SOLO por el dato**, sin
+**49 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -899,6 +913,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 - [`/api/positioning`](../rutas/api-positioning.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
 - [`/api/profile`](../rutas/api-profile.md)
@@ -925,9 +940,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## acquire_service_lock
 
-`app/db.py:287` · clave completa `app.db.acquire_service_lock`
+`app/db.py:318` · clave completa `app.db.acquire_service_lock`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1053,9 +1068,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## create_pool
 
-`app/db.py:187` · clave completa `app.db.create_pool`
+`app/db.py:218` · clave completa `app.db.create_pool`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1180,9 +1195,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## monitor_service_lock
 
-`app/db.py:368` · clave completa `app.db.monitor_service_lock`
+`app/db.py:399` · clave completa `app.db.monitor_service_lock`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1305,9 +1320,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## read_db_identity
 
-`app/db.py:94` · clave completa `app.db.read_db_identity`
+`app/db.py:125` · clave completa `app.db.read_db_identity`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1432,9 +1447,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sync_market_catalog
 
-`app/db.py:260` · clave completa `app.db.sync_market_catalog`
+`app/db.py:291` · clave completa `app.db.sync_market_catalog`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1562,9 +1577,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_degraded
 
-`app/db.py:825` · clave completa `app.db.mark_feed_shard_degraded`
+`app/db.py:856` · clave completa `app.db.mark_feed_shard_degraded`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 36** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 36** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1676,9 +1691,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## wait_for_stop_or_lock_loss
 
-`app/db.py:399` · clave completa `app.db.wait_for_stop_or_lock_loss`
+`app/db.py:430` · clave completa `app.db.wait_for_stop_or_lock_loss`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1784,9 +1799,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_shard
 
-`app/db.py:552` · clave completa `app.db.heartbeat_shard`
+`app/db.py:583` · clave completa `app.db.heartbeat_shard`
 
-**Radio exacto: 14 rutas** de 101 · **cota superior: 28** (mas ancha)
+**Radio exacto: 14 rutas** de 103 · **cota superior: 28** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1897,9 +1912,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_shard_health
 
-`app/db.py:682` · clave completa `app.db._mark_feed_shard_health`
+`app/db.py:713` · clave completa `app.db._mark_feed_shard_health`
 
-**Radio exacto: 11 rutas** de 101 · **cota superior: 27** (mas ancha)
+**Radio exacto: 11 rutas** de 103 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2002,9 +2017,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_connected
 
-`app/db.py:801` · clave completa `app.db.mark_feed_shard_connected`
+`app/db.py:832` · clave completa `app.db.mark_feed_shard_connected`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 27** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2092,11 +2107,137 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _ingest_required_max_ages
+
+`app/db.py:47` · clave completa `app.db._ingest_required_max_ages`
+
+**Radio exacto: 5 rutas** de 103 · **cota superior: 14** (mas ancha)
+
+### Por llamada — 5 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 14 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `pipeline_heartbeat` — la escribe `app.db.heartbeat`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+**9 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## db_identity
 
-`app/db.py:89` · clave completa `app.db.db_identity`
+`app/db.py:120` · clave completa `app.db.db_identity`
 
-**Radio exacto: 1 rutas** de 101 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 103 · **cota superior: 14** (mas ancha)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/healthz`](../rutas/api-healthz.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 14 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `pipeline_heartbeat` — la escribe `app.db.heartbeat`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+**13 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## healthz_required_max_ages
+
+`app/db.py:54` · clave completa `app.db.healthz_required_max_ages`
+
+**Radio exacto: 1 rutas** de 103 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -2157,9 +2298,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_max_age
 
-`app/db.py:120` · clave completa `app.db.heartbeat_max_age`
+`app/db.py:151` · clave completa `app.db.heartbeat_max_age`
 
-**Radio exacto: 1 rutas** de 101 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 103 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -2220,9 +2361,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## required_heartbeat_failures
 
-`app/db.py:135` · clave completa `app.db.required_heartbeat_failures`
+`app/db.py:166` · clave completa `app.db.required_heartbeat_failures`
 
-**Radio exacto: 5 rutas** de 101 · **cota superior: 14** (mas ancha)
+**Radio exacto: 5 rutas** de 103 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 5 rutas
 
@@ -2283,9 +2424,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_unhealthy
 
-`app/db.py:632` · clave completa `app.db._mark_feed_unhealthy`
+`app/db.py:663` · clave completa `app.db._mark_feed_unhealthy`
 
-**Radio exacto: 11 rutas** de 101 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 103 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -2350,9 +2491,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_connected
 
-`app/db.py:604` · clave completa `app.db.mark_feed_connected`
+`app/db.py:635` · clave completa `app.db.mark_feed_connected`
 
-**Radio exacto: 11 rutas** de 101 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 103 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -2417,9 +2558,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_degraded
 
-`app/db.py:662` · clave completa `app.db.mark_feed_degraded`
+`app/db.py:693` · clave completa `app.db.mark_feed_degraded`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2475,9 +2616,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_error
 
-`app/db.py:672` · clave completa `app.db.mark_feed_error`
+`app/db.py:703` · clave completa `app.db.mark_feed_error`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2533,9 +2674,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_error
 
-`app/db.py:850` · clave completa `app.db.mark_feed_shard_error`
+`app/db.py:881` · clave completa `app.db.mark_feed_shard_error`
 
-**Radio exacto: 0 rutas** de 101 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 103 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2589,4 +2730,30 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## ai_context_required_max_ages
+
+`app/db.py:63` · clave completa `app.db.ai_context_required_max_ages`
+
+**Radio exacto: 4 rutas** de 103 · **cota superior: 4** (igual al exacto)
+
+### Por llamada — 4 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

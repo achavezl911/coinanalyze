@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trading_profile` · `app/api.py:1810` (cuerpo hasta la 1826) · decorador en la linea 1809.
+Handler `trading_profile` · `app/api.py:1811` (cuerpo hasta la 1827) · decorador en la linea 1810.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `trading_profile` · `app/api.py:1810` (cuerpo hasta la 1826) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:1824 |
+| `as_of` | literal en app/api.py:1825 |
 | `bias` | literal en app/scalp_logic.py:5044 |
 | `confidence` | literal en app/scalp_logic.py:5046 |
 | `contradictions` | literal en app/scalp_logic.py:5050 |
@@ -31,7 +31,7 @@ Handler `trading_profile` · `app/api.py:1810` (cuerpo hasta la 1826) · decorad
 | `profile` | literal en app/scalp_logic.py:5042 |
 | `profile_label` | literal en app/scalp_logic.py:5043 |
 | `reference_only` | literal en app/scalp_logic.py:5049 |
-| `symbol` | literal en app/api.py:1823 |
+| `symbol` | literal en app/api.py:1824 |
 | `weights_note` | literal en app/scalp_logic.py:5052 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -61,7 +61,7 @@ LEE:
   - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
   - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
   - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:764`
+  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
   - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
 - `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
@@ -97,7 +97,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:260`
+- `app.api.validate_symbol` — `app/api.py:261`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
 - `app.scalp_logic.profile_view` — `app/scalp_logic.py:4889`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
@@ -150,8 +150,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:262` | una funcion de su cierre |
-| 422 | — | `app/api.py:1814` | el propio handler |
+| 404 | Unknown symbol | `app/api.py:263` | una funcion de su cierre |
+| 422 | — | `app/api.py:1815` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

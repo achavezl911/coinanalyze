@@ -32,7 +32,7 @@ monta() {
     < <(grep -E '^deploy/' "$REPO_SRC/deploy/140/unidades.txt")
   : > "$F/show.txt"
   for u in coinalyze-api coinalyze-orderflow postgresql@17-main nginx; do bloque "$u.service" on-failure ""; done
-  bloque coinalyze-backup.service no "/etc/systemd/system/coinalyze-backup.service.d/10-current.conf"
+  bloque coinalyze-backup.service no "/etc/systemd/system/coinalyze-backup.service.d/10-current.conf /etc/systemd/system/coinalyze-backup.service.d/20-tope.conf"
 }
 bloque() { printf 'Restart=%s\nMemoryMax=infinity\nId=%s\nDropInPaths=%s\n\n' "$2" "$1" "$3" >> "$F/show.txt"; }
 quita() { awk -v u="$1" 'BEGIN{RS="";ORS="\n\n"} $0 !~ ("Id=" u "\n") {print}' "$F/show.txt" > "$F/s"; mv "$F/s" "$F/show.txt"; }
@@ -51,7 +51,7 @@ comprueba() { # nombre rc_esperado patron_esperado
 
 # 1 · todo igual: VERDE
 monta igual
-comprueba "todo igual" 0 '^las unidades de 140 son las del release .*17 ficheros'
+comprueba "todo igual" 0 '^las unidades de 140 son las del release .*19 ficheros'
 # 2 · la tabla del operador: orderflow distinto, 50-MemoryMax en system.control, pg/nginx Restart=no y sin drop-in
 monta operador
 echo "MemoryMax=256M" >> "$F/etc/coinalyze-orderflow.service"
