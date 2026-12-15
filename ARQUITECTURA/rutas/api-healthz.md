@@ -35,15 +35,15 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `bot_estado` — `sql/schema.sql:3829`, 3 columnas
-  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
-  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
+  - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
+  - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -64,15 +64,15 @@ Llamadas directas del handler:
 
 - `app.api.latido_vigia` — `app/api.py:4283`
 - `app.api.records` — `app/api.py:281`
-- `app.db.db_identity` — `app/db.py:120`
-- `app.db.healthz_required_max_ages` — `app/db.py:54`
-- `app.db.heartbeat` — `app/db.py:465`
-- `app.db.heartbeat_max_age` — `app/db.py:151`
-- `app.db.required_heartbeat_failures` — `app/db.py:166`
+- `app.db.db_identity` — `app/db.py:121`
+- `app.db.healthz_required_max_ages` — `app/db.py:55`
+- `app.db.heartbeat` — `app/db.py:466`
+- `app.db.heartbeat_max_age` — `app/db.py:152`
+- `app.db.required_heartbeat_failures` — `app/db.py:167`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.db._ingest_required_max_ages` — `app/db.py:47`
+- `app.db._ingest_required_max_ages` — `app/db.py:48`
 
 </details>
 

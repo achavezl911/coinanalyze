@@ -8,15 +8,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`estado_vigia`](#estado-vigia) | 62 | 0 | **1** | 1 | **1** |
-| [`evento_vigia`](#evento-vigia) | 58 | 0 | **0** | 1 ↑ | **0** |
-| [`latido`](#latido) | 54 | 0 | **1** | 1 | **1** |
+| [`estado_vigia`](#estado-vigia) | 62 | 0 | **2** | 2 | **2** |
+| [`evento_vigia`](#evento-vigia) | 58 | 0 | **0** | 2 ↑ | **0** |
+| [`latido`](#latido) | 54 | 0 | **2** | 2 | **2** |
 
 ## estado_vigia
 
 `app/datos/bot.py:62` · clave completa `app.datos.bot.estado_vigia`
 
-**Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -24,15 +24,16 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 1 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `bot_estado`
 
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -42,11 +43,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -54,7 +57,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/bot.py:58` · clave completa `app.datos.bot.evento_vigia`
 
-**Radio exacto: 0 rutas** de 100 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -70,9 +73,9 @@ Y esas tablas las leen:
 
 
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -84,11 +87,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
@@ -96,7 +101,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/bot.py:54` · clave completa `app.datos.bot.latido`
 
-**Radio exacto: 1 rutas** de 100 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -104,15 +109,16 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 1 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `bot_estado`
 
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -121,11 +127,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 Y esas tablas las leen:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/posicion`](../rutas/api-posicion.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
