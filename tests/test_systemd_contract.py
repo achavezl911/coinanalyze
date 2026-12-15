@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import pytest
@@ -17,11 +18,33 @@ def test_api_shutdown_timeout_is_shorter_than_systemd_timeout() -> None:
     assert "TimeoutStopSec=20s" in source
 
 
-def test_api_does_not_use_deprecated_orjson_response_class() -> None:
-    source = Path("app/api.py").read_text(encoding="utf-8")
+def _sin_orjson(raiz: Path) -> None:
+    """La API son app/api.py y lo que monta de app/rutas/ (PR 25): el escaneo cubre los dos, y app/rutas/ no vacia."""
+    rutas = sorted((raiz / "app/rutas").glob("*.py"))
+    assert rutas, f"{raiz / 'app/rutas'} sin ningun .py: el escaneo pasaria sin mirar nada"
+    con = [str(p.relative_to(raiz)) for p in [raiz / "app/api.py", *rutas]
+           if "ORJSONResponse" in p.read_text(encoding="utf-8")]
+    assert not con, f"ORJSONResponse en {con}"
+    assert "default_response_class=JSONResponse" in (raiz / "app/api.py").read_text(encoding="utf-8")
 
-    assert "ORJSONResponse" not in source
-    assert "default_response_class=JSONResponse" in source
+
+def test_api_does_not_use_deprecated_orjson_response_class() -> None:
+    _sin_orjson(Path("."))
+
+
+@pytest.mark.parametrize("planta", ["nada", "orjson_en_rutas", "rutas_vacia"])
+def test_el_escaneo_de_orjson_ve_app_rutas(tmp_path: Path, planta: str) -> None:
+    shutil.copytree("app", tmp_path / "app", ignore=shutil.ignore_patterns("__pycache__"))
+    if planta == "orjson_en_rutas":
+        (tmp_path / "app/rutas/x.py").write_text("from fastapi.responses import ORJSONResponse\n", encoding="utf-8")
+    elif planta == "rutas_vacia":
+        shutil.rmtree(tmp_path / "app/rutas")
+        (tmp_path / "app/rutas").mkdir()
+    if planta == "nada":
+        _sin_orjson(tmp_path)
+    else:
+        with pytest.raises(AssertionError):
+            _sin_orjson(tmp_path)
 
 
 def test_backup_service_is_hardened_and_resource_limited() -> None:

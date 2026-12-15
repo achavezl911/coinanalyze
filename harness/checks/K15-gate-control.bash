@@ -31,7 +31,7 @@ fallos=0; pasan=0
 # --- el arbol de mentira, copia del real ------------------------------------------------
 SANO="$DIR/sano"
 mkdir -p "$SANO"
-for d in app sql harness ARQUITECTURA static tests; do
+for d in app sql harness ARQUITECTURA static tests tools; do
   [ -e "$ORIG/$d" ] && cp -r "$ORIG/$d" "$SANO/$d"
 done
 cp "$ORIG/README.md" "$SANO/" 2>/dev/null || true

@@ -37,13 +37,20 @@ PY="${VENV_PY:-$REPO/.venv/bin/python}"
 # contaba ROJO, convirtiendo "tenemos trabajo sin mergear" en "produccion esta rota".
 # No se puede preguntar por openapi: 140 no lo publica -404 en /openapi.json,
 # /api/openapi.json y /docs/openapi.json-, asi que se lee del release que corre.
-RUTAS_PROD=$("$B/bin/prod" "grep -oE '^@app\.(get|post)\(\"[^\"]+\"' /opt/coinalyze/current/app/api.py | sed -E 's/.*\"(.*)\"/\1/' | sort -u" 2>/dev/null | grep -E '^/' | sort -u | tr '\n' ' ')
+# TODAS las que sirve: app/api.py y lo que monta con include_router (app/rutas/*.py desde PR 25). El grep
+# de «^@app.(get|post)» sobre app/api.py dejaba las movidas como «sin desplegar», fuera del barrido y en
+# silencio. A 140 solo se le pide `cat <fichero>`; el analisis va aqui, en K20-rutas.py. Si no puede
+# leer un modulo montado, NO MEDIDO: nunca menos rutas. Prueba: tests/test_k20_rutas_release.py.
+K20_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+RUTAS_PROD=$("$PY" "$K20_DIR/K20-rutas.py" "$B/bin/prod" /opt/coinalyze/current 2>&1) \
+  || { echo "NO MEDIDO: no se pudo enumerar las rutas del release de 140: ${RUTAS_PROD#NO MEDIDO: }" | head -3; exit 2; }
+RUTAS_PROD=$(printf '%s\n' "$RUTAS_PROD" | awk '$2 ~ /^\// {print $2}' | sort -u | tr '\n' ' ')
 [ -n "${RUTAS_PROD// /}" ] || { echo "NO MEDIDO: no se pudo enumerar las rutas del release de 140"; exit 2; }
 
 # Un parametro obligatorio que VALORES no conoce se rellena desde la declaracion de la ruta
 # (K20-rellena.py: el validador que su manejador ya llama decide que forma vale). Si no se
 # puede, PARAM y ROJO, como antes. Control: K20-control.bash.
-RELLENA="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/K20-rellena.py"
+RELLENA="$K20_DIR/K20-rellena.py"
 [ -r "$RELLENA" ] || { echo "NO MEDIDO: falta $RELLENA"; exit 2; }
 
 salida=$(cd "$REPO" && RUTAS_PROD="$RUTAS_PROD" K20_RELLENA="$RELLENA" "$PY" - "$API_PROD" "$NETRC" <<'PY' 2>&1

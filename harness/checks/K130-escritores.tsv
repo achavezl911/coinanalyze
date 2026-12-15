@@ -11,9 +11,12 @@ bot_operacion	app/bot/servicio.py	1
 bot_sombra	app/bot/sombra.py	2
 bot_sombra_candidata	app/bot/sombra.py	2
 daily_session_agg	app/daily_agg.py	2
+daily_session_agg	tools/dato_sintetico.py	1
 daily_verdict	app/daily_agg.py	2
 daily_verdict_outcome	app/daily_agg.py	1
+daily_verdict_outcome	tools/dato_sintetico.py	1
 daily_verdict_snapshot	app/daily_agg.py	1
+daily_verdict_snapshot	tools/dato_sintetico.py	1
 data_gap	app/data_gaps.py	10
 data_gap	app/derivados.py	2
 data_gap	app/libro.py	2
@@ -23,12 +26,17 @@ data_gap	scripts/orderflow_repone.py	2
 derivados_vivo	app/derivados.py	1
 derivados_vivo	tools/dato_sintetico.py	1
 entrada_latido	app/entradas/registro.py	1
+entrada_latido	tools/dato_sintetico.py	1
 entrada_registro	app/entradas/registro.py	1
+entrada_registro	tools/dato_sintetico.py	1
 entrada_reglamento	app/entradas/registro.py	1
+entrada_reglamento	tools/dato_sintetico.py	1
 entrada_resultado	app/entradas/resultados.py	1
 external_api_rate_event	app/coinalyze.py	2
 external_macro_observation	app/external_macro.py	2
+external_macro_observation	tools/dato_sintetico.py	1
 funding_rate	app/daily_agg.py	1
+funding_rate	tools/dato_sintetico.py	1
 futures_trades_agg	app/scalp_collector.py	2
 futures_trades_realtime	app/scalp_collector.py	1
 libro_cobertura	app/libro.py	2
@@ -42,20 +50,24 @@ liquidations_realtime	tools/archivo/restaura_liq.py	1
 long_short_ratio	app/daily_agg.py	1
 long_short_ratio	app/ingest.py	1
 macro_event	app/external_macro.py	2
+macro_event	tools/dato_sintetico.py	1
 market_assets	app/db.py	1
 market_feed_health	app/db.py	3
 market_feed_health	app/scalp_collector.py	1
 market_feed_health_shard	app/db.py	1
 market_feed_health_shard	app/scalp_collector.py	1
 metric_baseline	app/daily_agg.py	1
+metric_baseline	tools/dato_sintetico.py	1
 metrics_snapshot	app/daily_agg.py	1
 metrics_snapshot	app/metrics.py	1
 ohlcv	app/daily_agg.py	1
 ohlcv	app/ingest.py	2
+ohlcv	tools/dato_sintetico.py	2
 oi_bybit	app/daily_agg.py	1
 opciones_oi	app/opciones_oi.py	2
 opciones_oi_foto	app/opciones_oi.py	2
 open_interest	app/daily_agg.py	1
+open_interest	tools/dato_sintetico.py	1
 open_interest_daily	app/daily_agg.py	1
 orderbook_depth	app/scalp_collector.py	1
 orderbook_snapshot	app/scalp_collector.py	2
@@ -82,12 +94,18 @@ pipeline_heartbeat	app/db.py	3
 predicted_funding_rate	app/daily_agg.py	1
 ratio_posiciones_grandes	app/ratio_posiciones.py	1
 scalp_signal_snapshot	app/scalp_collector.py	1
+scalp_signal_snapshot	tools/dato_sintetico.py	1
 service_ownership	app/db.py	1
 signal_execution_snapshot	app/signal_execution.py	1
+signal_execution_snapshot	tools/dato_sintetico.py	1
 signal_observation	app/signal_ledger.py	1
+signal_observation	tools/dato_sintetico.py	1
 signal_outcome	app/signal_outcomes.py	4
+signal_outcome	tools/dato_sintetico.py	1
 signal_outcome_final_visibility	app/signal_visibility.py	1
+signal_outcome_final_visibility	tools/dato_sintetico.py	1
 signal_replay_frame	app/signal_replay.py	1
+signal_replay_frame	tools/dato_sintetico.py	1
 signal_research_bundle_visibility	app/signal_visibility.py	1
 signal_walk_forward_manifest	app/signal_walk_forward.py	1
 sin_resolver	app/data_gaps.py	archive_beyond_source_horizon	1
@@ -95,8 +113,10 @@ sin_resolver	app/data_gaps.py	archive_source_response_absence	1
 sin_resolver	app/ingest.py	upsert_ohlc_metric	1
 sin_resolver	app/scalp_collector.py	_write_trade_rows	2
 sin_resolver	tools/archivo/restaura.sh	guion	1
+sin_resolver	tools/dato_sintetico.py	_trades	1
 spot_trades_agg	app/daily_agg.py	1
 spot_trades_agg	app/ws_collector.py	2
+spot_trades_agg	tools/dato_sintetico.py	1
 spot_trades_realtime	app/ws_collector.py	2
 symbols	app/db.py	1
 orderflow_paso	excusa	Valores iniciales en sql/schema.sql, solo lectura en app

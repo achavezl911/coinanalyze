@@ -45628,8 +45628,8 @@
           "llamadas": [
             "harness/checks/K02-cobertura-hueco.sh:83",
             "harness/checks/K03-hueco-declarado.sh:46",
-            "harness/checks/K20-cincoxx.sh:79",
-            "harness/checks/K20-cincoxx.sh:94",
+            "harness/checks/K20-cincoxx.sh:86",
+            "harness/checks/K20-cincoxx.sh:101",
             "harness/checks/K20-control.bash:103",
             "harness/checks/K31-eslabon5.sh:69",
             "harness/checks/K43-control.bash:186",
@@ -52694,12 +52694,12 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:140",
+            "harness/checks/K20-cincoxx.sh:147",
             "harness/checks/K31-eslabon5.sh:65",
             "harness/checks/K43-foto-unica.sh:170"
           ],
           "menciones": [
-            "harness/checks/K20-cincoxx.sh:138",
+            "harness/checks/K20-cincoxx.sh:145",
             "harness/checks/K31-eslabon5.sh:57"
           ]
         },
