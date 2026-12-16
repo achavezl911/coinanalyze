@@ -391,7 +391,7 @@ async def ohlcv(
                 (array_agg(open ORDER BY ts))[1] AS open,
                 MAX(high) AS high, MIN(low) AS low,
                 (array_agg(close ORDER BY ts DESC))[1] AS close,
-                SUM(volume * close ORDER BY ctid) AS volume_usd,  -- en el orden de antes (ver /api/cvd)
+                SUM(volume * close) AS volume_usd,
                 -- La cobertura cuenta muestras CON precio: una fila de 1 min sin OHLC no es un minuto.
                 COUNT(*) FILTER (WHERE open IS NOT NULL AND high IS NOT NULL
                                    AND low IS NOT NULL AND close IS NOT NULL)::int AS sample_count,
