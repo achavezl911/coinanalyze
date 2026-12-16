@@ -1,0 +1,47 @@
+[
+ "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A",
+ "/api/estructura/cerrada?symbol=ETHUSDT_PERP.A",
+ "/api/estructura/cerrada?symbol=SOLUSDT_PERP.A",
+ "/api/estructura/cerrada?symbol=BTC",
+ "/api/estructura/cerrada?symbol=ETH",
+ "/api/estructura/cerrada?symbol=SOL",
+ "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&tf=15m",
+ "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&tf=4h",
+ "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&tf=15m,4h&n=1",
+ "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&n=20",
+ {
+  "url": "/api/estructura/cerrada?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/estructura/cerrada?symbol=XXX",
+  "estado": 404,
+  "motivo": "activo fuera del catalogo"
+ },
+ {
+  "url": "/api/estructura/cerrada",
+  "estado": 422,
+  "motivo": "falta symbol"
+ },
+ {
+  "url": "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&n=0",
+  "estado": 422,
+  "motivo": "n por debajo de 1"
+ },
+ {
+  "url": "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&n=21",
+  "estado": 422,
+  "motivo": "n por encima de 20"
+ },
+ {
+  "url": "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&tf=1h",
+  "estado": 422,
+  "motivo": "marco no admitido"
+ },
+ {
+  "url": "/api/estructura/cerrada?symbol=BTCUSDT_PERP.A&hour=15",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ }
+]

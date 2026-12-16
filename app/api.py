@@ -39,8 +39,6 @@ LOGGER = logging.getLogger(__name__)
 configure_logging(SETTINGS.LOG_LEVEL)
 
 
-# Ventanas que alimentan la jerarquia de perfiles y la hipotesis. Una sola definicion: si
-# /api/profile y /api/hypothesis usaran listas distintas podrian contradecirse.
 async def _asienta_resultados(pool: asyncpg.Pool) -> None:
     """EL RESULTADO DE CADA DISPARADO SE GUARDA AUNQUE NADIE MIRE (campana 139, E3): cada RESULTADOS_CADA_S,
     lo FINAL que aun no esta en entrada_resultado (app/entradas/resultados.py). Un fallo se apunta y se
