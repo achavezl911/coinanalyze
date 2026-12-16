@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:496` (cuerpo hasta la 499) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1201 |
-| `as_of` | literal en app/scalp_logic.py:1199 |
-| `bias_method` | literal en app/scalp_logic.py:1206 |
-| `distinct_from` | literal en app/scalp_logic.py:1210 |
-| `layers` | literal en app/scalp_logic.py:1200 |
-| `symbol` | literal en app/scalp_logic.py:1198 |
+| `alignment` | literal en app/scalp_logic.py:1202 |
+| `as_of` | literal en app/scalp_logic.py:1200 |
+| `bias_method` | literal en app/scalp_logic.py:1207 |
+| `distinct_from` | literal en app/scalp_logic.py:1211 |
+| `layers` | literal en app/scalp_logic.py:1201 |
+| `symbol` | literal en app/scalp_logic.py:1199 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,13 +46,18 @@ LEE:
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
+
+Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
+tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
+
+- `r`
 
 ## Funciones que la componen
 
@@ -69,12 +74,12 @@ Llamadas directas del handler:
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
 - `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1026`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:941`
 - `app.scalp_logic._sign_vote` — `app/scalp_logic.py:959`
 - `app.scalp_logic._structure_layer` — `app/scalp_logic.py:994`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 
 </details>
 

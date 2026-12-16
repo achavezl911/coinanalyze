@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `passive_flow_endpoint` · `app/rutas/contexto.py:323` (cuerpo hasta la 326) · decorador en la linea 322.
+Handler `passive_flow_endpoint` · `app/rutas/contexto.py:324` (cuerpo hasta la 327) · decorador en la linea 323.
 
 ## Parametros de entrada
 
@@ -19,22 +19,22 @@ Handler `passive_flow_endpoint` · `app/rutas/contexto.py:323` (cuerpo hasta la 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6302 |
-| `counts` | literal en app/scalp_logic.py:6308 |
-| `counts.neutral` | literal en app/scalp_logic.py:6231 |
-| `counts.reacumulacion_silenciosa` | literal en app/scalp_logic.py:6231 |
-| `counts.redistribucion_silenciosa` | literal en app/scalp_logic.py:6231 |
-| `horizons` | literal en app/scalp_logic.py:6306 |
-| `location` | literal en app/scalp_logic.py:6304 |
-| `note` | literal en app/scalp_logic.py:6309 |
-| `price` | literal en app/scalp_logic.py:6303 |
-| `reading_method` | literal en app/scalp_logic.py:6315 |
-| `summary` | literal en app/scalp_logic.py:6307 |
-| `symbol` | literal en app/scalp_logic.py:6301 |
-| `value_area` | literal en app/scalp_logic.py:6305 |
-| `value_area.poc` | literal en app/scalp_logic.py:6305 |
-| `value_area.vah` | literal en app/scalp_logic.py:6305 |
-| `value_area.val` | literal en app/scalp_logic.py:6305 |
+| `as_of` | literal en app/scalp_logic.py:6301 |
+| `counts` | literal en app/scalp_logic.py:6307 |
+| `counts.neutral` | literal en app/scalp_logic.py:6230 |
+| `counts.reacumulacion_silenciosa` | literal en app/scalp_logic.py:6230 |
+| `counts.redistribucion_silenciosa` | literal en app/scalp_logic.py:6230 |
+| `horizons` | literal en app/scalp_logic.py:6305 |
+| `location` | literal en app/scalp_logic.py:6303 |
+| `note` | literal en app/scalp_logic.py:6308 |
+| `price` | literal en app/scalp_logic.py:6302 |
+| `reading_method` | literal en app/scalp_logic.py:6314 |
+| `summary` | literal en app/scalp_logic.py:6306 |
+| `symbol` | literal en app/scalp_logic.py:6300 |
+| `value_area` | literal en app/scalp_logic.py:6304 |
+| `value_area.poc` | literal en app/scalp_logic.py:6304 |
+| `value_area.vah` | literal en app/scalp_logic.py:6304 |
+| `value_area.val` | literal en app/scalp_logic.py:6304 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -64,10 +64,10 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:84`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -83,6 +83,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 - `edges`
 - `exchanges`
 - `parts`
+- `r`
 - `requested`
 - `required`
 - `rt_span`
@@ -97,31 +98,31 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6208`
+- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6207`
 
 <details><summary>Alcanzables de forma indirecta (21)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3256`
-- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6175`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2624`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2654`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4461`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4431`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4443`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4642`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3892`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4558`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1232`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3245`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
+- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6174`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4460`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4430`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4442`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4641`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3891`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4557`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4810`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2861`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3929`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3928`
 
 </details>
 

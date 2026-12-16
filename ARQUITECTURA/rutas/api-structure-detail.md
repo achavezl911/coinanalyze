@@ -19,13 +19,13 @@ Handler `structure_detail_endpoint` · `app/rutas/estructura.py:384` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:2484 |
-| `canonical_for` | literal en app/scalp_logic.py:2510 |
-| `closed_bar_rule` | literal en app/scalp_logic.py:2493 |
-| `distinct_from` | literal en app/scalp_logic.py:2501 |
-| `horizons` | literal en app/scalp_logic.py:2485 |
-| `state_method` | literal en app/scalp_logic.py:2489 |
-| `symbol` | literal en app/scalp_logic.py:2483 |
+| `as_of` | literal en app/scalp_logic.py:2483 |
+| `canonical_for` | literal en app/scalp_logic.py:2509 |
+| `closed_bar_rule` | literal en app/scalp_logic.py:2492 |
+| `distinct_from` | literal en app/scalp_logic.py:2500 |
+| `horizons` | literal en app/scalp_logic.py:2484 |
+| `state_method` | literal en app/scalp_logic.py:2488 |
+| `symbol` | literal en app/scalp_logic.py:2482 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -39,10 +39,15 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
+
+Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
+tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
+
+- `r`
 
 ## Funciones que la componen
 
@@ -52,20 +57,20 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2434`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2433`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2426`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1232`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2377`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2363`
+- `app.scalp_logic._dsr` — `app/scalp_logic.py:2425`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1303`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 
 </details>
 

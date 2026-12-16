@@ -195,8 +195,12 @@ async def prometheus_metrics(request: Request) -> Response:
         )
         latest = await conn.fetch(
             """
-            SELECT symbol,EXTRACT(EPOCH FROM now()-MAX(ts))::float8 AS lag_seconds
-            FROM metrics_snapshot GROUP BY symbol ORDER BY symbol
+            WITH RECURSIVE m AS (  -- la ultima por simbolo, de simbolo en simbolo (ver /api/healthz)
+              (SELECT symbol, ts FROM metrics_snapshot ORDER BY symbol, ts DESC LIMIT 1)
+              UNION ALL SELECT n.symbol, n.ts FROM m CROSS JOIN LATERAL (
+                SELECT symbol, ts FROM metrics_snapshot WHERE symbol > m.symbol ORDER BY symbol, ts DESC LIMIT 1) n
+            )
+            SELECT symbol,EXTRACT(EPOCH FROM now()-ts)::float8 AS lag_seconds FROM m ORDER BY symbol
             """
         )
         counts = await conn.fetch(
@@ -308,9 +312,16 @@ async def health(request: Request) -> dict[str, Any]:
         )
         latest = await conn.fetch(
             """
-            SELECT symbol,MAX(ts) AS latest_snapshot,
-                   EXTRACT(EPOCH FROM now()-MAX(ts))::float8 AS lag_seconds
-            FROM metrics_snapshot GROUP BY symbol ORDER BY symbol
+            -- la ultima por simbolo sin agrupar la tabla: un salto por simbolo en el indice (symbol, ts DESC), la
+            -- primera fila del siguiente simbolo es su ultima foto. ORDER BY symbol, ts DESC solo lo sirve ese indice
+            -- (con symbol = x el plan puede bajar por el de ts y recorrerlo entero si x no tiene filas)
+            WITH RECURSIVE m AS (
+              (SELECT symbol, ts FROM metrics_snapshot ORDER BY symbol, ts DESC LIMIT 1)
+              UNION ALL SELECT n.symbol, n.ts FROM m CROSS JOIN LATERAL (
+                SELECT symbol, ts FROM metrics_snapshot WHERE symbol > m.symbol ORDER BY symbol, ts DESC LIMIT 1) n
+            )
+            SELECT symbol,ts AS latest_snapshot,EXTRACT(EPOCH FROM now()-ts)::float8 AS lag_seconds
+            FROM m ORDER BY symbol
             """
         )
         vigia = await latido_vigia(conn)

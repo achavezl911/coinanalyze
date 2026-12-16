@@ -612,10 +612,10 @@ La escriben:
 
 La escriben:
 
-- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:16`
-- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:44`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:114`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:115`
+- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:17`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:98`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_series` · `app/rutas/series.py:775` (cuerpo hasta la 824) · decorador en la linea 774.
+Handler `liquidation_series` · `app/rutas/series.py:793` (cuerpo hasta la 842) · decorador en la linea 792.
 
 ## Parametros de entrada
 

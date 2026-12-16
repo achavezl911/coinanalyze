@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `context_metadata_endpoint` · `app/rutas/contexto.py:295` (cuerpo hasta la 298) · decorador en la linea 294.
+Handler `context_metadata_endpoint` · `app/rutas/contexto.py:296` (cuerpo hasta la 299) · decorador en la linea 295.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `context_metadata_endpoint` · `app/rutas/contexto.py:295` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `calc_version` | literal en app/scalp_logic.py:4014 |
-| `feeds` | literal en app/scalp_logic.py:4016 |
-| `generated_at` | literal en app/scalp_logic.py:4015 |
-| `note` | literal en app/scalp_logic.py:4018 |
-| `symbol` | literal en app/scalp_logic.py:4013 |
-| `venues_note` | literal en app/scalp_logic.py:4017 |
+| `calc_version` | literal en app/scalp_logic.py:4013 |
+| `feeds` | literal en app/scalp_logic.py:4015 |
+| `generated_at` | literal en app/scalp_logic.py:4014 |
+| `note` | literal en app/scalp_logic.py:4017 |
+| `symbol` | literal en app/scalp_logic.py:4012 |
+| `venues_note` | literal en app/scalp_logic.py:4016 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -42,7 +42,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:3989`
+- `app.scalp_logic.context_metadata` — `app/scalp_logic.py:3988`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
 

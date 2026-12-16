@@ -23,7 +23,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:226` (cuerpo hasta
 | `available` | literal en app/interpretation.py:998 |
 | `current_price` | literal en app/interpretation.py:999 |
 | `decision` | literal en app/interpretation.py:1000 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1428 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1427 |
 | `live_pressure` | literal en app/interpretation.py:1004 |
 | `long_case` | literal en app/interpretation.py:1021 |
 | `method` | literal en app/interpretation.py:1035 |
@@ -31,7 +31,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:226` (cuerpo hasta
 | `nearest_support` | literal en app/interpretation.py:1002 |
 | `reason` | literal en app/interpretation.py:886 |
 | `short_case` | literal en app/interpretation.py:1028 |
-| `symbol` | literal en app/scalp_logic.py:1427 |
+| `symbol` | literal en app/scalp_logic.py:1426 |
 | `warning` | literal en app/interpretation.py:1057 |
 | `warnings` | literal en app/interpretation.py:1048 |
 
@@ -50,10 +50,10 @@ LEE:
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1723`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:921`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
@@ -61,6 +61,11 @@ LEE:
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
+
+Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
+tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
+
+- `r`
 
 ## Funciones que la componen
 
@@ -70,7 +75,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1309`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
@@ -78,7 +83,7 @@ Llamadas directas del handler:
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1232`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>

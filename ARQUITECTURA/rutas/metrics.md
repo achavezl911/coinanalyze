@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 259) · decorador en la linea 184.
+Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 263) · decorador en la linea 184.
 
 ## Parametros de entrada
 

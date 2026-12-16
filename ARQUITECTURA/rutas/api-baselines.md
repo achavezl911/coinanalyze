@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:236` (cuerpo hasta la 250) · decorador en la linea 235.
+Handler `metric_baselines` · `app/rutas/contexto.py:237` (cuerpo hasta la 251) · decorador en la linea 236.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:236` (cuerpo hasta la 250) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:244 |
-| `metric` | literal en app/rutas/contexto.py:243 |
-| `note` | literal en app/rutas/contexto.py:245 |
-| `symbol` | literal en app/rutas/contexto.py:242 |
-| `windows` | literal en app/rutas/contexto.py:249 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:245 |
+| `metric` | literal en app/rutas/contexto.py:244 |
+| `note` | literal en app/rutas/contexto.py:246 |
+| `symbol` | literal en app/rutas/contexto.py:243 |
+| `windows` | literal en app/rutas/contexto.py:250 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -49,7 +49,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 
 </details>
 
