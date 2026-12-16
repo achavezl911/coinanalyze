@@ -16,6 +16,7 @@ import asyncio
 import json
 import os
 import random
+import runpy
 import shutil
 import subprocess
 from datetime import UTC, datetime, timedelta
@@ -124,6 +125,23 @@ def test_r1_a_genericas_e_inexistente_sin_localizar(tmp_path):
         "1|1|SELECT count(*) FROM tabla_inventada_r1 WHERE symbol = $1",
     ]))
     assert [f[-1] for f in tabla] == ["sin localizar (generica)"] * 5 + ["sin localizar"], tabla
+
+
+def test_lote6_podar_temporal_tramo_localizada(tmp_path):
+    """Lote 6 C3: la 6.a de 140 por bloques leidos, tal como la da pg_stat_statements; su texto propio mas largo
+    («SELECT podar_temporal_tramo(») mide 28 y con MINIMO 30 salia «sin localizar (generica)»."""
+    tabla = _caras(RAIZ, tmp_path, "1|1|SELECT podar_temporal_tramo($1, $2, $3, $4, $5)")
+    assert [f[-1] for f in tabla] == [_linea("app/partitioning.py", '"SELECT podar_temporal_tramo($1, $2, $3')], tabla
+
+
+@pytest.mark.parametrize(("esqueleto", "largo"), [
+    ("SELECT count(*) FROM $1 WHERE ts >= $2", 21), ("SELECT count(ts) FROM $1 WHERE ts >= $2", 22),
+    ("SELECT count(*) FROM x.$1 WHERE ts >= $2", 23)])
+def test_lote6_esqueleto_generico_de_21_a_23_sin_localizar(tmp_path, esqueleto, largo):
+    """Lote 6 C3: lo generico que casa por casualidad llega a 21; hasta 23 sigue sin localizar con MINIMO 24."""
+    espacio = runpy.run_path(str(LOCALIZA))
+    assert espacio["tramo_propio"](espacio["patron"](esqueleto)[1], lambda _: True) == largo
+    assert _caras(RAIZ, tmp_path, f"1|1|{esqueleto}")[0][-1] == "sin localizar (generica)"
 
 
 def test_r1_a_mas_de_cinco_sitios_ambigua(tmp_path):

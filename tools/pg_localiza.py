@@ -19,11 +19,12 @@ INF = float("inf")
 HUECO =r"\{[A-Za-z_][A-Za-z_0-9]*\}"  # el hueco de un f-string donde va un nombre o una constante
 # Una coincidencia cuenta solo si casa TAL CUAL un tramo seguido de texto PROPIO de la sentencia (ni $n ni palabra
 # cubierta por un hueco) de al menos MINIMO caracteres. Un hueco casa con cualquier palabra: sin esta regla «COMMIT»
-# casaba con los 1.968 huecos del arbol. 30 queda por encima del esqueleto generico mas largo medido en el arbol
-# («SELECT count(*) FROM » de una tabla inventada contra un f-string de tools/, 21) y por debajo del tramo mas corto de
-# las 9 localizadas de las 10 de 140 (50). Una sentencia cuyo texto propio no llega a MINIMO ni sin huecos (COMMIT,
-# BEGIN, «SELECT $1», «SELECT 1») es generica: no se localiza. Mas de AMBIGUA sitios: se da la cuenta, no la lista.
-MINIMO = 30
+# casaba con los 1.968 huecos del arbol. 24 queda por encima de lo generico que casa por casualidad (21 como mucho en
+# 1.035 sentencias plantadas, p. ej. «SELECT count(*) FROM » contra un f-string de tools/) y por debajo de lo real
+# localizado de 140 mas corto (39) y de «SELECT podar_temporal_tramo(» (28, app/partitioning.py; con 30 salia generica).
+# Una sentencia cuyo texto propio no llega a MINIMO ni sin huecos (COMMIT, BEGIN, «SELECT $1», «SELECT 1») es
+# generica: no se localiza. Mas de AMBIGUA sitios: se da la cuenta, no la lista.
+MINIMO = 24
 AMBIGUA = 5
 
 
