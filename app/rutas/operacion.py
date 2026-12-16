@@ -195,8 +195,10 @@ async def prometheus_metrics(request: Request) -> Response:
         )
         latest = await conn.fetch(
             """
-            SELECT symbol,EXTRACT(EPOCH FROM now()-MAX(ts))::float8 AS lag_seconds
-            FROM metrics_snapshot GROUP BY symbol ORDER BY symbol
+            SELECT s.symbol,EXTRACT(EPOCH FROM now()-m.ts)::float8 AS lag_seconds
+            FROM symbols s CROSS JOIN LATERAL (  -- la ultima por simbolo, por el indice (symbol, ts DESC)
+              SELECT ts FROM metrics_snapshot WHERE symbol = s.symbol ORDER BY ts DESC LIMIT 1) m
+            ORDER BY s.symbol
             """
         )
         counts = await conn.fetch(
@@ -308,9 +310,12 @@ async def health(request: Request) -> dict[str, Any]:
         )
         latest = await conn.fetch(
             """
-            SELECT symbol,MAX(ts) AS latest_snapshot,
-                   EXTRACT(EPOCH FROM now()-MAX(ts))::float8 AS lag_seconds
-            FROM metrics_snapshot GROUP BY symbol ORDER BY symbol
+            SELECT s.symbol,m.ts AS latest_snapshot,
+                   EXTRACT(EPOCH FROM now()-m.ts)::float8 AS lag_seconds
+            -- la ultima por simbolo, por el indice (symbol, ts DESC); symbols es el destino de la FK: estan todos
+            FROM symbols s CROSS JOIN LATERAL (
+              SELECT ts FROM metrics_snapshot WHERE symbol = s.symbol ORDER BY ts DESC LIMIT 1) m
+            ORDER BY s.symbol
             """
         )
         vigia = await latido_vigia(conn)

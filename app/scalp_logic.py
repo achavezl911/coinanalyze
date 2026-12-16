@@ -1064,11 +1064,12 @@ async def market_structure(
     m1 = [dict(r) for r in reversed(m1_rows)]
     m15_rows = await conn.fetch(
         """
-        WITH b AS (
-          SELECT date_bin('15 minutes'::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                 MAX(high) AS high, MIN(low) AS low,
-                 (array_agg(close ORDER BY ts DESC))[1] AS close
-          FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2
+        WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por el indice
+          SELECT 1, date_bin('15 minutes'::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2), '1970-01-01'::timestamptz)
+          UNION ALL SELECT n + 1, date_bin('15 minutes'::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts < r.lo), '1970-01-01'::timestamptz) FROM r WHERE n < 192 AND lo IS NOT NULL
+        ), b AS (  -- cota de tiempo: el inicio de la barra 192
+          SELECT date_bin('15 minutes'::interval, ts, '1970-01-01'::timestamptz) AS bucket, MAX(high) AS high, MIN(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close
+          FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2 AND ts >= (SELECT min(lo) FROM r)
           GROUP BY 1 ORDER BY 1 DESC LIMIT 192
         ) SELECT * FROM b ORDER BY bucket
         """,
@@ -1269,22 +1270,20 @@ async def _resample_highs_lows(
     src_secs = _OHLCV_INTERVAL_SECONDS[source_interval]
     rows = await conn.fetch(
         """
-        WITH b AS (
-          SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS bucket,
-                 MAX(high) AS high, MIN(low) AS low,
-                 (array_agg(close ORDER BY ts DESC))[1] AS close,
-                 SUM(volume * close) AS volume_usd,
-                 MAX(ts) AS src_last_ts, COUNT(*)::bigint AS src_rows
-          FROM ohlcv WHERE symbol=$1 AND interval=$4
-            AND ts <= $6
+        WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra CERRADA con filas, de la ultima hacia atras: un salto por el indice
+          SELECT 0, date_bin(make_interval(secs => $2::int), $6::timestamptz - make_interval(secs => $2::int), '1970-01-01'::timestamptz) + make_interval(secs => $2::int)
+          UNION ALL SELECT n + 1, date_bin(make_interval(secs => $2::int), (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval=$4 AND ts < r.lo), '1970-01-01'::timestamptz)
+          FROM r WHERE n < $3 AND lo IS NOT NULL AND $2::int > $5::int  -- barra = vela de origen (daily, 4hour): sin cota, como antes
+        ), b AS (  -- cota de tiempo: el inicio de la ultima barra pedida (-infinity si barra = vela de origen)
+          SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS bucket, MAX(high) AS high, MIN(low) AS low,
+                 (array_agg(close ORDER BY ts DESC))[1] AS close, SUM(volume * close) AS volume_usd, MAX(ts) AS src_last_ts, COUNT(*)::bigint AS src_rows
+          FROM ohlcv WHERE symbol=$1 AND interval=$4 AND ts <= $6
+            AND ts >= (SELECT coalesce(min(lo), '-infinity') FROM r WHERE n > 0)
           GROUP BY 1
         ), closed AS (
-          SELECT *,
-                 -- la barra tiene su ULTIMA vela de origen, que es la unica que fija el close
-                 (src_last_ts >= bucket + make_interval(secs => $2::int)
-                                        - make_interval(secs => $5::int)) AS src_complete
-          FROM b
-          WHERE bucket + make_interval(secs => $2::int) <= $6
+          SELECT *, -- la barra tiene su ULTIMA vela de origen, que es la unica que fija el close
+                 (src_last_ts >= bucket + make_interval(secs => $2::int) - make_interval(secs => $5::int)) AS src_complete
+          FROM b WHERE bucket + make_interval(secs => $2::int) <= $6
           ORDER BY bucket DESC LIMIT $3
         )
         SELECT * FROM closed ORDER BY bucket

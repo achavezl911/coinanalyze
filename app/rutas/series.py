@@ -378,7 +378,11 @@ async def ohlcv(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por el indice
+              SELECT 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min'), '1970-01-01'::timestamptz)
+              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts < r.lo),
+                                               '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
                 (array_agg(open ORDER BY ts))[1] AS open,
                 MAX(high) AS high, MIN(low) AS low,
@@ -389,7 +393,7 @@ async def ohlcv(
                                    AND low IS NOT NULL AND close IS NOT NULL)::int AS sample_count,
                 $4::int AS expected_count,
                 MAX(ts) AS last_sample
-              FROM ohlcv WHERE symbol=$1 AND interval='1min'
+              FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= (SELECT min(lo) FROM r)  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             )
             SELECT *,
@@ -447,10 +451,15 @@ async def cvd(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por el indice
+              SELECT 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min'), '1970-01-01'::timestamptz)
+              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts < r.lo),
+                                               '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(delta * close) AS delta_usd
-              FROM ohlcv WHERE symbol=$1 AND interval='1min'
+                     -- en el orden de las velas: una suma de flotantes depende del orden y el indice no es el de la tabla
+                     SUM(delta * close ORDER BY ts) AS delta_usd
+              FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= (SELECT min(lo) FROM r)  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             )
             SELECT bucket,delta_usd,SUM(delta_usd) OVER (ORDER BY bucket) AS cvd

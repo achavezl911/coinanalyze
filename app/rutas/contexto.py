@@ -76,9 +76,10 @@ async def snapshot(request: Request, symbol: str | None = None) -> Any:
             return result
         rows = await conn.fetch(
             """
-            SELECT DISTINCT ON (symbol) * FROM metrics_snapshot
-            WHERE symbol = ANY($1::text[])
-            ORDER BY symbol, ts DESC
+            SELECT m.* FROM (SELECT DISTINCT unnest($1::text[]) AS symbol) s
+            CROSS JOIN LATERAL (  -- la ultima por simbolo, por el indice (symbol, ts DESC)
+              SELECT * FROM metrics_snapshot WHERE symbol = s.symbol ORDER BY ts DESC LIMIT 1) m
+            ORDER BY m.symbol
             """,
             list(SETTINGS.SYMBOLS),
         )

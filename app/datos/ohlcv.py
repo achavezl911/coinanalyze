@@ -1,7 +1,8 @@
 """Las escrituras de ohlcv, y solo ellas.
 
 Cada funcion recibe el conn del llamador (no abre conexion ni transaccion) y lanza UNA sentencia con el mismo metodo
-y los mismos parametros, en el mismo orden, que tenia su llamador. Los textos son los de antes: conservan su queryid.
+y los mismos parametros, en el mismo orden, que tenia su llamador. Los textos son los de antes: conservan su queryid
+(salvo el barrido historico de rollup_5m, que lee por indice: _VELAS_5M).
 La logica, las validaciones y los registros siguen en los llamadores.
 """
 
@@ -38,26 +39,14 @@ _CONFLICTO_5M = {
     True: "ON CONFLICT(symbol,interval,ts) DO NOTHING",
 }
 
-# --------------------------------------------------------------------------------------------- app/daily_agg.py
-# 'daily' no se purga a proposito: son 3 filas por dia y sostienen market_memory_2y.
-RETENCION_SQL = (
-    "DELETE FROM ohlcv WHERE "
-    "(interval='1min' AND ts < now() - make_interval(days => $1)) OR "
-    "(interval='5min' AND ts < now() - make_interval(days => $2)) OR "
-    "(interval='4hour' AND ts < now() - make_interval(days => $2))"
-)
-
-
-async def upsert(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> Any:
-    return await conn.executemany(UPSERT_SQL, records)
-
-
-async def rollup_5m(conn: asyncpg.Connection, symbols: list[str], start_ts: int, end_ts: int,
-                    only_missing: bool) -> Any:
-    """Velas de 5min a partir de las de 1min guardadas. Devuelve cuantas se insertaron o reescribieron."""
-    return await conn.fetchval(
-        f"""
-        WITH bars AS (
+# Y LO QUE SE AGREGA, por el mismo eje. La pasada viva agrega sus 40 min de minutos. El barrido historico cubre
+# HARD_DATA_RETENTION_DAYS + 1 dias, o sea TODO el 1min: agregarlo entero para que DO NOTHING tire lo que ya existia
+# leia ~390 k filas cada hora y las ordenaba en disco (140, 12-14..12-16: 59 llamadas, 3,0 GB temporales). Recorre
+# las ranuras de 5 min de la ventana que aun no tienen vela de 5min y agrega cada una por la clave primaria: entran
+# las mismas filas (una ranura con su vela de 5min daba conflicto y no contaba) y la guarda es la misma, 5 de 5,
+# escrita en las dos (test_duenos_tabla_2 las compara con el texto de antes, la de 4 de 5 incluida).
+_VELAS_5M = {
+    False: """
           SELECT
             date_bin('5 minutes'::interval, ts, TIMESTAMPTZ '1970-01-01') AS bucket,
             symbol,
@@ -79,7 +68,49 @@ async def rollup_5m(conn: asyncpg.Connection, symbols: list[str], start_ts: int,
           -- minutos (incluida la del bucket en curso) indistinguibles de una vela cerrada:
           -- menos volumen, menos rango y un delta que alimentaba ATR, estructura y perfiles.
           HAVING COUNT(*) = 5
-        ), upserted AS (
+        """,
+    True: """
+          SELECT k.bucket, k.symbol, v.open, v.high, v.low, v.close, v.volume, v.buy_volume, v.tx, v.btx
+          FROM (SELECT s.symbol, c.bucket
+                FROM (SELECT DISTINCT unnest($1::text[]) AS symbol) s
+                CROSS JOIN LATERAL generate_series(date_bin('5 minutes'::interval, to_timestamp($2), TIMESTAMPTZ '1970-01-01'),
+                                                   to_timestamp($3), '5 minutes'::interval) AS c(bucket)
+                LEFT JOIN LATERAL (SELECT true AS hay FROM ohlcv f  -- la ranura ya tiene su vela de 5min: una sonda
+                                   WHERE f.symbol = s.symbol AND f.interval = '5min' AND f.ts = c.bucket LIMIT 1) e ON true
+                WHERE e.hay IS NULL OFFSET 0) k  -- OFFSET 0: se descartan ANTES de agregar
+          CROSS JOIN LATERAL (
+            SELECT (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high, min(low) AS low,
+                   (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume) AS volume,
+                   sum(buy_volume) AS buy_volume, sum(tx)::bigint AS tx, sum(btx)::bigint AS btx, count(*) AS n
+            FROM ohlcv
+            WHERE symbol = k.symbol AND interval = '1min'
+              AND ts >= greatest(k.bucket, to_timestamp($2)) AND ts < k.bucket + '5 minutes'::interval
+              AND ts <= to_timestamp($3)
+          ) v
+          WHERE v.n = 5  -- la vela de 5 min exige sus 5 minutos, como la pasada viva
+        """,
+}
+
+# --------------------------------------------------------------------------------------------- app/daily_agg.py
+# 'daily' no se purga a proposito: son 3 filas por dia y sostienen market_memory_2y.
+RETENCION_SQL = (
+    "DELETE FROM ohlcv WHERE "
+    "(interval='1min' AND ts < now() - make_interval(days => $1)) OR "
+    "(interval='5min' AND ts < now() - make_interval(days => $2)) OR "
+    "(interval='4hour' AND ts < now() - make_interval(days => $2))"
+)
+
+
+async def upsert(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> Any:
+    return await conn.executemany(UPSERT_SQL, records)
+
+
+async def rollup_5m(conn: asyncpg.Connection, symbols: list[str], start_ts: int, end_ts: int,
+                    only_missing: bool) -> Any:
+    """Velas de 5min a partir de las de 1min guardadas. Devuelve cuantas se insertaron o reescribieron."""
+    return await conn.fetchval(
+        f"""
+        WITH bars AS ({_VELAS_5M[only_missing]}), upserted AS (
           INSERT INTO ohlcv(
             ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx
           )
