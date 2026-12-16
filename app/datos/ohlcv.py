@@ -80,8 +80,9 @@ _VELAS_5M = {
                 WHERE e.hay IS NULL OFFSET 0) k  -- OFFSET 0: se descartan ANTES de agregar
           CROSS JOIN LATERAL (
             SELECT (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high, min(low) AS low,
-                   (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume) AS volume,
-                   sum(buy_volume) AS buy_volume, sum(tx)::bigint AS tx, sum(btx)::bigint AS btx, count(*) AS n
+                   (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume ORDER BY ctid) AS volume,
+                   sum(buy_volume ORDER BY ctid) AS buy_volume,  -- flotantes: en el orden de antes, el de la tabla
+                   sum(tx)::bigint AS tx, sum(btx)::bigint AS btx, count(*) AS n
             FROM ohlcv
             WHERE symbol = k.symbol AND interval = '1min'
               AND ts >= greatest(k.bucket, to_timestamp($2)) AND ts < k.bucket + '5 minutes'::interval

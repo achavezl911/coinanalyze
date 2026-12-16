@@ -391,7 +391,7 @@ async def ohlcv(
                 (array_agg(open ORDER BY ts))[1] AS open,
                 MAX(high) AS high, MIN(low) AS low,
                 (array_agg(close ORDER BY ts DESC))[1] AS close,
-                SUM(volume * close) AS volume_usd,
+                SUM(volume * close ORDER BY ctid) AS volume_usd,  -- en el orden de antes (ver /api/cvd)
                 -- La cobertura cuenta muestras CON precio: una fila de 1 min sin OHLC no es un minuto.
                 COUNT(*) FILTER (WHERE open IS NOT NULL AND high IS NOT NULL
                                    AND low IS NOT NULL AND close IS NOT NULL)::int AS sample_count,
@@ -465,8 +465,9 @@ async def cvd(
                                                '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
             ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     -- en el orden de las velas: una suma de flotantes depende del orden y el indice no es el de la tabla
-                     SUM(delta * close ORDER BY ts) AS delta_usd
+                     -- ORDER BY ctid: una suma de flotantes depende del orden, y asi suma en el del barrido de antes
+                     -- (el de la tabla), no en el del indice: el mismo ultimo bit
+                     SUM(delta * close ORDER BY ctid) AS delta_usd
               FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= (SELECT min(lo) FROM r)  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             )
