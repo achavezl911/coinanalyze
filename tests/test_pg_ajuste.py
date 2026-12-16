@@ -99,10 +99,11 @@ def _linea(fichero: str, texto: str, siguiente: str = "") -> str:
 
 def test_b_las_diez_de_140_sobre_el_arbol_de_la_rama(tmp_path):
     tabla = _caras(RAIZ, tmp_path, DIEZ)
+    # lote 6: la 1 y la 3 las reescribio PR 17 (T10b) y la 2 PR 16 (T10a, S1): su texto de 140 ya no esta en el arbol
     esperado = [
-        _linea("app/signal_visibility.py", "SELECT out.outcome_id, out.status, out.finalized_at"),
-        _linea("app/scalp_logic.py", "WITH b AS (", "SELECT date_bin(make_interval(secs => $2::int), ts,"),
-        _linea("app/signal_visibility.py", "WITH pendientes AS MATERIALIZED ("),
+        "sin localizar",
+        "sin localizar",
+        "sin localizar",
         "sin localizar",  # harness/checks/K115-archivo.py, fuera de app/, tools/ y scripts/
         _linea("app/orderflow.py", 'CINTA_SQL = """INSERT INTO orderflow_cinta('),
         _linea("app/scalp_logic.py", "WITH source AS ("),
