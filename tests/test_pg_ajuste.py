@@ -2,6 +2,9 @@
 
 (a) tools/pg_caras.sh localiza cada sentencia por su texto en un arbol plantado: varias lineas, dos ficheros, ninguno.
 (b) con el texto de las 10 mas caras de 140 (12-16, operador) como salida falsa de prodsql, sobre el arbol de la rama.
+R1: una coincidencia solo cuenta con texto propio de la sentencia casado tal cual (tools/pg_localiza.py, MINIMO):
+    (a) COMMIT, BEGIN, ROLLBACK, «SELECT $1», «SELECT 1» y una inexistente, sin localizar; mas de 5 sitios, ambigua;
+    (c) una sentencia real partida por dos huecos de f-string sigue localizada.
 (c) K127 con el fichero nuevo: random_page_cost 4 servido es ROJO; 1.1, VERDE.
 (d) SUMA_ORDEN_SQL (app/orderflow.py) minuto a minuto: mismas filas que la hora de golpe y menos bloques temporales;
     plantado con work_mem 1MB (la hora no cabe, el minuto si) y, con MUESTRA_MERCADO, sobre la muestra de 140 con el work_mem de 140 (32MB).
@@ -110,6 +113,44 @@ def test_b_las_diez_de_140_sobre_el_arbol_de_la_rama(tmp_path):
     ]
     assert [f[-1] for f in tabla] == esperado, tabla
     assert [f[0] for f in tabla] == [x.split("|")[0] for x in DIEZ.splitlines()]
+
+
+def test_r1_a_genericas_e_inexistente_sin_localizar(tmp_path):
+    """R1 (a): una palabra casaba con cualquier hueco {x}: COMMIT salia en 1.973 sitios y «SELECT $1» en 2.917."""
+    tabla = _caras(RAIZ, tmp_path, "\n".join([
+        "1|1|COMMIT", "1|1|BEGIN", "1|1|ROLLBACK", "1|1|SELECT $1", "1|1|SELECT 1",
+        # no existe; en 8b7db77 casaba con tools/compara_rutas.py («SELECT count(*) FROM {tabla} WHERE ...»)
+        "1|1|SELECT count(*) FROM tabla_inventada_r1 WHERE symbol = $1",
+    ]))
+    assert [f[-1] for f in tabla] == ["sin localizar (generica)"] * 5 + ["sin localizar"], tabla
+
+
+def test_r1_a_mas_de_cinco_sitios_ambigua(tmp_path):
+    arbol = tmp_path / "arbol"
+    (arbol / "tools").mkdir(parents=True)
+    shutil.copy(CARAS, arbol / "tools")
+    shutil.copy(LOCALIZA, arbol / "tools")
+    for n in range(6):
+        (arbol / f"tools/copia{n}.py").write_text('BORRA = "DELETE FROM marca_plantada WHERE ts < $1"\n')
+    tabla = _caras(arbol, tmp_path, "1|1|DELETE FROM marca_plantada WHERE ts < $1")
+    assert [f[-1] for f in tabla] == ["ambigua (6 sitios)"], tabla
+    (arbol / "tools/copia5.py").unlink()
+    tabla = _caras(arbol, tmp_path, "1|1|DELETE FROM marca_plantada WHERE ts < $1")
+    assert tabla[0][-1] == ", ".join(f"tools/copia{n}.py:1" for n in range(5)), tabla
+
+
+def test_r1_c_texto_propio_partido_por_dos_huecos(tmp_path):
+    """R1 (c): un trozo de la sentencia real de app/scalp_logic.py (la 9 y la 10 de 140) que pasa por {realtime_table}
+    y {agg_table}, con las tablas puestas y las constantes como $n, como lo guarda pg_stat_statements."""
+    trozo = ("1|1|), rt_span AS ( SELECT e.exchange,s.lo,s.hi FROM exchanges e CROSS JOIN LATERAL ( SELECT MIN(ts) AS "
+             "lo,MAX(ts) AS hi FROM futures_trades_realtime WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> $5 "
+             "OR venue_count=$6) AND ts <= $4::timestamptz ) s WHERE s.lo IS NOT NULL ), agg_span AS ( SELECT "
+             "e.exchange,s.lo,s.hi FROM exchanges e CROSS JOIN LATERAL ( SELECT MIN(ts) AS lo,MAX(ts) AS hi FROM "
+             "futures_trades_agg WHERE symbol=$1 AND exchange=e.exchange AND interval=$7")
+    fuente = (RAIZ / "app/scalp_logic.py").read_text(encoding="utf-8")
+    assert "FROM {realtime_table}\n" in fuente and "FROM {agg_table}\n" in fuente
+    tabla = _caras(RAIZ, tmp_path, trozo)
+    assert [f[-1] for f in tabla] == [_linea("app/scalp_logic.py", "), rt_span AS (")], tabla
 
 
 def test_c_k127_conoce_random_page_cost(tmp_path):
