@@ -10,6 +10,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,8 @@ COPIADOS = (
     "deploy/143/coinalyze-vigia143.service", "deploy/143/coinalyze-vigia143.timer", "tools/vigia143.py",
     "deploy/143/coinalyze-k01b.service", "deploy/143/coinalyze-k01b.timer",
     "deploy/143/coinalyze-copia-fuera.service", "deploy/143/coinalyze-copia-fuera.timer", "tools/copia_fuera.py",
+    "deploy/143/coinalyze-verify-noche.service", "deploy/143/coinalyze-verify-noche.timer", "tools/verify_noche.py",
+    "harness/bin/verify", "requirements.lock", "pyproject.toml", ".gitignore",
 )
 DIARIO = ("coinalyze-diario-cuarto.service", "coinalyze-diario-cuarto.timer",
           "coinalyze-diario-dia.service", "coinalyze-diario-dia.timer")
@@ -32,6 +35,16 @@ CORTA_SUYO = '"$(dirname "$(readlink -f "$0")")/_corta"'
 CRONTAB = """#!/usr/bin/env bash
 # crontab -l -u root | crontab -u root FICHERO, sobre $SB/crontab
 if [ "$1" = -l ]; then cat "$SB/crontab"; else cp "$3" "$SB/crontab"; fi
+"""
+
+# PY de instala.sh (T18b): `-m venv DIR` hace un venv DE VERDAD (sin pip, con copias: corre dentro del banco de montaje) y
+# le pone un pip que solo apunta; todo en $SB/orden.log, con chown, para ver el orden. Sin red.
+PY_DOBLE = f"""#!/usr/bin/env bash
+[ "$1" = -m ] && [ "$2" = venv ] || exit 64
+echo "venv $3" >> "$SB/orden.log"
+{sys.executable} -c 'import sys, venv; venv.create(sys.argv[1], symlinks=False, with_pip=False)' "$3" || exit 1
+printf '#!/bin/sh\\necho "pip $*" >> "$SB/orden.log"\\n' > "$3/bin/pip"
+chmod 755 "$3/bin/pip"
 """
 
 
@@ -45,12 +58,16 @@ def _x(path: Path, text: str) -> None:
     path.chmod(0o755)
 
 
-def _banco(tmp_path: Path) -> dict:
+def _banco(tmp_path: Path, extra: dict | None = None) -> dict:
+    """repo = el ORIGEN (main y una rama campana); instala.sh lo trae a SU clon (ROOT_GIT). extra: rel -> texto (755)."""
     sb = tmp_path
     repo = sb / "repo"
     for rel in COPIADOS:
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, repo / rel)
+    for rel, texto in (extra or {}).items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        _x(repo / rel, texto)
     _git(repo, "init", "-q", "-b", "main")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "main")
@@ -64,7 +81,8 @@ def _banco(tmp_path: Path) -> dict:
     bin_ = sb / "bin"
     bin_.mkdir()
     _x(bin_ / "systemctl", '#!/bin/sh\necho "$*" >> "$SB/systemctl.log"\n')
-    _x(bin_ / "chown", "#!/bin/sh\nexit 0\n")
+    _x(bin_ / "chown", '#!/bin/sh\necho "chown $*" >> "$SB/orden.log"\n')
+    _x(bin_ / "python3-venv", PY_DOBLE)
     _x(bin_ / "crontab", CRONTAB)
     # T1: el TABLESPACE de K01b NUNCA contra el Postgres de 143 ni sobre /mnt/k01b (son del operador): psql es un doble
     # que anota y, si existe $SB/ts-creado, contesta que ya hay uno.
@@ -74,7 +92,8 @@ def _banco(tmp_path: Path) -> dict:
                                 "0 3 * * * /usr/local/bin/otra-cosa\n", encoding="utf-8")
     units = sb / "units"
     units.mkdir()
-    rutas = {"REPO": repo, "BASE": sb / "opt143", "UNIT_DIR": units, "CRON_FILE": sb / "cron.d-capta",
+    rutas = {"ORIGEN": repo, "ROOT_GIT": sb / "var-lib-143/main.git", "PY": bin_ / "python3-venv",
+             "BASE": sb / "opt143", "UNIT_DIR": units, "CRON_FILE": sb / "cron.d-capta",
              "AVISO_ENV": sb / "etc143/aviso.env", "K01B_TS": sb / "k01b-ts",
              "COPIA_CONF": sb / "etc-copia"}
     texto = (ROOT / "deploy/143/instala.sh").read_text(encoding="utf-8")
@@ -101,8 +120,8 @@ def test_instala_desde_la_copia_congelada_de_main(tmp_path):
     assert os.readlink(b["BASE"] / "current") == b["main"]
     # lo commiteado en main: ni la rama sacada ni lo que hay sin commitear en el arbol
     assert (copia / "harness/bin/capta-healthz").read_bytes() == (ROOT / "harness/bin/capta-healthz").read_bytes()
-    for p in [copia, *copia.rglob("*")]:
-        assert not p.lstat().st_mode & (stat.S_IWGRP | stat.S_IWOTH), p
+    for p in [copia, *copia.rglob("*")]:  # los enlaces del .venv (lib64 -> lib) no tienen modo propio
+        assert p.is_symlink() or not p.lstat().st_mode & (stat.S_IWGRP | stat.S_IWOTH), p
     for u in ("coinalyze-bot-semanal.service", "coinalyze-bot-semanal.timer",
               "coinalyze-libretas.service", "coinalyze-libretas.timer", *DIARIO):
         texto = "\n".join(x for x in (b["units"] / u).read_text(encoding="utf-8").splitlines() if not x.startswith("#"))
@@ -201,9 +220,19 @@ def test_un_sha_que_no_esta_en_main_no_se_instala(tmp_path):
 
 
 def test_lo_de_143_no_ejecuta_el_arbol_de_trabajo():
-    for u in ("coinalyze-bot-semanal.service", "coinalyze-libretas.service"):
+    for u in ("coinalyze-bot-semanal.service", "coinalyze-libretas.service", "coinalyze-verify-noche.service"):
         execs = [x for x in (ROOT / "deploy/143" / u).read_text().splitlines() if x.startswith("ExecStart=")]
         assert execs and not any(a in x for x in execs for a in DEL_ARBOL), u
+    # T18b: verify corre los checks por /srv/coinanalyze/{harness,repo}; en su espacio, ese repo ES la copia de /opt (solo
+    # lectura) sobre un /srv/coinanalyze de root. Fuera de ese montaje, ninguna linea viva nombra el arbol.
+    vivas = [x for x in (ROOT / "deploy/143/coinalyze-verify-noche.service").read_text().splitlines()
+             if x and not x.startswith("#")]
+    montaje = "BindReadOnlyPaths=/opt/coinalyze-143/current:/srv/coinanalyze/repo"
+    assert montaje in vivas and "TemporaryFileSystem=/srv/coinanalyze:mode=0755" in vivas
+    assert not any(a in x for x in vivas if x != montaje for a in DEL_ARBOL)
+    # instala.sh no lee NADA del arbol de devops: ni el sha, ni origin/main, ni el contenido
+    vivas = [x for x in (ROOT / "deploy/143/instala.sh").read_text().splitlines() if not x.lstrip().startswith("#")]
+    assert not any("/srv/coinanalyze" in x for x in vivas)
     # semanal.py llama a prod/prodsql de SU arbol: desde la copia congelada, a los congelados
     semanal = (ROOT / "tools/bot/semanal.py").read_text(encoding="utf-8")
     assert 'H = os.path.join(RAIZ, "harness", "bin")' in semanal and '"/srv/coinanalyze/harness/bin"' not in semanal
@@ -254,3 +283,61 @@ def test_e01b_velas_de_la_copia_llama_al_api_de_la_copia(tmp_path, monkeypatch):
     spec.loader.exec_module(mod)
     assert str(tmp_path / "copia/harness/bin") == mod.H
     assert mod.pide("BTC", "5min") == {} and (tmp_path / "copia/harness/bin/testigo").exists()
+
+
+# ---- FASE 2 · PR 32 (T18b): la copia de root, de SU clon, con SU .venv; y verify cada noche desde ella ----
+def _orden(b: dict) -> list[str]:
+    return (b["sb"] / "orden.log").read_text(encoding="utf-8").splitlines()
+
+
+def test_h_la_copia_es_de_un_clon_de_root_con_su_venv_y_el_verify_noche_queda_instalado(tmp_path):
+    b = _banco(tmp_path)
+    viejo = b["BASE"] / b["main"]  # una copia de antes (git archive, sin .git ni .venv): se rehace
+    (viejo / "tools").mkdir(parents=True)
+    (viejo / "tools/verify_noche.py").write_text("print('vieja')\n", encoding="utf-8")
+    r = _corre(b)
+    assert r.returncode == 0, r.stdout + r.stderr[-2000:]
+    copia = b["BASE"] / b["main"]
+    assert _git(copia, "rev-parse", "HEAD") == b["main"] and _git(copia, "status", "--porcelain") == ""
+    assert _git(copia, "rev-parse", "HEAD^{tree}") == _git(b["ORIGEN"], "rev-parse", "main^{tree}")
+    assert (copia / "tools/verify_noche.py").read_bytes() == (ROOT / "tools/verify_noche.py").read_bytes()
+    assert [p.name.split(".")[1] for p in b["BASE"].glob(".vieja.*")] == ["vieja"]
+    # el clon es de root y lo trajo instala.sh de ORIGEN; la copia sale de el (su origin), no del arbol de devops
+    assert _git(b["ROOT_GIT"], "rev-parse", "main") == b["main"] and _git(copia, "remote", "get-url", "origin") == str(b["ROOT_GIT"])
+    # el .venv: lo construye instala.sh desde los requirements de ESA copia, ANTES del chown -R root:root y el chmod
+    o = _orden(b)
+    assert o[0] == f"chown -R root:root {b['ROOT_GIT']}"  # su clon, antes de nada
+    o = o[next(i for i, x in enumerate(o) if x.startswith("venv ")):]
+    tmp = o[0].split()[1].removesuffix("/.venv")
+    assert o[0] == f"venv {tmp}/.venv" and Path(tmp).parent == b["BASE"] and Path(tmp).name.startswith(".nueva.")
+    assert f"-r {tmp}/requirements.lock" in o[1] and o[1].startswith("pip install")
+    assert o[2].startswith("pip install") and o[2].endswith(f"{tmp}[dev]")
+    assert f"chown -R root:root {tmp}" in o[3:]
+    assert (copia / ".venv/bin/python").is_file() and not (copia / ".venv/bin/python").is_symlink()
+    # unidad y timer, desde la copia; el timer habilitado; 06:20:00 UTC y SIN Persistent
+    for u in ("coinalyze-verify-noche.service", "coinalyze-verify-noche.timer"):
+        assert (b["units"] / u).read_bytes() == (ROOT / "deploy/143" / u).read_bytes(), u
+    tim = [x for x in (b["units"] / "coinalyze-verify-noche.timer").read_text().splitlines() if not x.startswith("#")]
+    assert "OnCalendar=*-*-* 06:20:00 UTC" in tim and not any("Persistent" in x for x in tim)
+    assert "coinalyze-verify-noche.timer" in (b["sb"] / "systemctl.log").read_text(encoding="utf-8").split()
+    srv = (b["units"] / "coinalyze-verify-noche.service").read_text(encoding="utf-8").splitlines()
+    for linea in ("Type=oneshot", "WorkingDirectory=/srv/coinanalyze", "Environment=HOME=/root",
+                  "ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/verify_noche.py",
+                  "TimeoutStartSec=2h45min", "BindPaths=/srv/coinanalyze/harness"):
+        assert linea in srv, linea
+    assert not any(x.startswith(("Nice=", "User=", "DynamicUser=")) for x in srv)
+    # otra vez con el mismo sha: la copia buena se queda (ni venv ni pip nuevos)
+    antes = len(_orden(b))
+    assert _corre(b).returncode == 0
+    assert not [x for x in _orden(b)[antes:] if x.startswith(("venv ", "pip ")) or ".nueva." in x]
+
+
+def test_h_un_sha_de_una_rama_o_un_origin_main_falso_de_devops_no_se_instala(tmp_path):
+    b = _banco(tmp_path)
+    # el arbol de devops puede tener un origin/main que apunte a su rama: instala.sh ni lo mira
+    _git(b["ORIGEN"], "update-ref", "refs/remotes/origin/main", b["rama"])
+    r = _corre(b, b["rama"])
+    assert r.returncode == 1 and "no esta en origin/main" in r.stderr, r.stderr
+    assert not b["BASE"].exists() and not any(b["units"].iterdir())
+    r = _corre(b)
+    assert r.returncode == 0 and os.readlink(b["BASE"] / "current") == b["main"], r.stderr[-2000:]

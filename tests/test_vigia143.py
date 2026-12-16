@@ -243,3 +243,62 @@ def test_g_sin_fichero_sin_juzgar(tmp_path, capsys):
     (tmp_path / "copia-fuera.tsv").write_text("\n".join(_reg((timedelta(days=5), "OK"))) + "\n")
     assert v.main([*base, "--copia-fuera", str(tmp_path / "copia-fuera.tsv")], AHORA, {}) == 0
     assert "MAL fuera_nodo: la ultima copia verificada fuera del nodo" in capsys.readouterr().out
+
+
+# ---- FASE 2 · PR 32 (T18b): la clave verify_noche, sobre harness/estado/noche con el formato de tools/verify_noche.py ----
+_vn_spec = importlib.util.spec_from_file_location("verify_noche", ROOT / "tools/verify_noche.py")
+vn = importlib.util.module_from_spec(_vn_spec)
+_vn_spec.loader.exec_module(vn)
+
+
+def _noche(d: Path, *tablas: tuple[str, timedelta, object]) -> Path:
+    d.mkdir(exist_ok=True)
+    for nombre, hace, rc in tablas:
+        fin = AHORA - hace
+        cab = {"fecha": f"{fin:%Y-%m-%d}", "fin": f"{fin:%Y-%m-%dT%H:%M:%SZ}", "rc": rc}
+        (d / nombre).write_text(vn.tabla(cab, "FALTA", b"", b""), encoding="utf-8")
+    return d
+
+
+def _juzga(d: Path) -> tuple[dict, dict]:
+    return v.verify_noche(AHORA, *v.lee_noche(d))
+
+
+def test_f_verify_noche_27_h_rc_y_sin_tablas(tmp_path):
+    casi = timedelta(hours=26, minutes=59)
+    assert _juzga(_noche(tmp_path / "a", ("verify-2026-12-06.tsv", casi, 1))) == ({}, {})
+    p, sj = _juzga(_noche(tmp_path / "b", ("verify-2026-12-06.tsv", timedelta(hours=27, minutes=1), 0)))
+    assert list(p) == ["verify_noche"] and p["verify_noche"].startswith("verify_noche: ") and sj == {}
+    assert "hace 27.0 h" in p["verify_noche"]
+    p, _ = _juzga(_noche(tmp_path / "c", ("verify-2026-12-07.tsv", timedelta(hours=1), 124)))
+    assert "rc=124" in p["verify_noche"]
+    p, _ = _juzga(_noche(tmp_path / "c2", ("verify-2026-12-07.tsv", timedelta(hours=1), "ARBOL")))
+    assert "rc=ARBOL" in p["verify_noche"]
+    # la ULTIMA en acabar manda: la -HHMM de hoy con rc 0 tapa la de ayer con 124
+    d = _noche(tmp_path / "e", ("verify-2026-12-06.tsv", timedelta(hours=26), 124),
+               ("verify-2026-12-07-0700.tsv", timedelta(hours=4), 0))
+    assert _juzga(d) == ({}, {})
+    # directorio vacio o sin directorio: sin juzgar
+    (tmp_path / "vacio").mkdir()
+    p, sj = _juzga(tmp_path / "vacio")
+    assert p == {} and "ninguna tabla" in sj["verify_noche"]
+    p, sj = _juzga(tmp_path / "no-existe")
+    assert p == {} and "no existe" in sj["verify_noche"]
+    # un .parcial (corrida a medias, o la tabla antes del os.replace) no cuenta, por nueva que sea
+    d = _noche(tmp_path / "f", ("verify-2026-12-05.tsv", timedelta(hours=40), 1),
+               ("verify-2026-12-07.tsv.parcial", timedelta(hours=1), 1), ("verify-2026-12-07.out.parcial", timedelta(0), 1))
+    assert "hace 40.0 h" in _juzga(d)[0]["verify_noche"]
+    p, sj = _juzga(_noche(tmp_path / "g", ("verify-2026-12-07.tsv.parcial", timedelta(0), 1)))
+    assert p == {} and "ninguna tabla" in sj["verify_noche"]
+
+
+def test_f_verify_noche_en_la_pasada(tmp_path, capsys):
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(serie((60, 0, "ok"))))
+    base = ["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+            "--copia-fuera", str(tmp_path / "no-existe.tsv")]
+    assert v.main([*base, "--noche", str(tmp_path / "no-hay")], AHORA, {}) == 0
+    assert "SIN_JUZGAR verify_noche: harness/estado/noche no existe" in capsys.readouterr().out
+    d = _noche(tmp_path / "noche", ("verify-2026-12-06.tsv", timedelta(hours=28), 1))
+    assert v.main([*base, "--noche", str(d)], AHORA, {}) == 0
+    assert "MAL verify_noche: la ultima tabla de verify (verify-2026-12-06.tsv)" in capsys.readouterr().out
+    assert str(v.NOCHE) == "/srv/coinanalyze/harness/estado/noche" and v.UMBRALES["verify_noche"] == timedelta(hours=27)

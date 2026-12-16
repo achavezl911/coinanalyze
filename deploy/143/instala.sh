@@ -5,15 +5,22 @@
 # semanal (coinalyze-bot-semanal), el respaldo de las libretas (coinalyze-libretas), el diario de entradas
 # (coinalyze-diario-cuarto y -dia, con el python del sistema: E-01), el vigia de 143 (coinalyze-vigia143, T5 B), la restauracion
 # del archivo (coinalyze-k01b, T1, con su TABLESPACE si /mnt/k01b/ts existe), la copia fuera del nodo
-# (coinalyze-copia-fuera, T2) y el cron de capta-healthz (K05),
+# (coinalyze-copia-fuera, T2), verify cada noche (coinalyze-verify-noche, T18b) y el cron de capta-healthz (K05),
 # y quita del crontab de root la linea vieja de capta-healthz (dos crons escribirian dos muestras por minuto).
 #
-# Lo corre el OPERADOR, como root:
-#   git -C /srv/coinanalyze/repo fetch origin main
-#   bash /srv/coinanalyze/repo/deploy/143/instala.sh [<sha de main>]      (por omision, origin/main)
+# DE DONDE SALE LA COPIA (T18b). NO del repo de devops (/srv/coinanalyze/repo): alli devops mueve origin/main, los
+# objetos y el arbol a su gusto. Root tiene su CLON PROPIO, $ROOT_GIT (root 700), y lo trae el mismo de $ORIGEN (el repo
+# publico, sin credenciales). El sha tiene que estar en ESE main; la copia es un clon de ese clon con el sha sacado, y
+# se compara su arbol con <sha>^{tree} antes de servir. Su .venv lo construye root ahi mismo desde los requirements de
+# ese sha (verify corre como root con el, y nunca con el .venv de devops). Todo root:root, sin escritura para nadie mas.
+#
+# Lo corre el OPERADOR, como root (la primera vez, desde el clon propio; despues, desde la copia vigente):
+#   bash /opt/coinalyze-143/current/deploy/143/instala.sh [<sha de main>]      (por omision, origin/main)
 # Repetirlo con un sha mas nuevo es actualizar; con uno anterior, volver. Las copias viejas se quedan en /opt/coinalyze-143.
 set -Eeuo pipefail
-REPO=/srv/coinanalyze/repo
+ORIGEN=https://github.com/achavezl911/coinanalyze.git
+ROOT_GIT=/var/lib/coinalyze-143/main.git
+PY=/usr/bin/python3
 BASE=/opt/coinalyze-143
 UNIT_DIR=/etc/systemd/system
 CRON_FILE=/etc/cron.d/coinalyze-capta-healthz
@@ -22,30 +29,55 @@ COPIA_CONF=/etc/coinalyze-copia
 UNITS=(coinalyze-bot-semanal.service coinalyze-bot-semanal.timer coinalyze-libretas.service coinalyze-libretas.timer
        coinalyze-diario-cuarto.service coinalyze-diario-cuarto.timer coinalyze-diario-dia.service coinalyze-diario-dia.timer
        coinalyze-vigia143.service coinalyze-vigia143.timer coinalyze-k01b.service coinalyze-k01b.timer
-       coinalyze-copia-fuera.service coinalyze-copia-fuera.timer)
+       coinalyze-copia-fuera.service coinalyze-copia-fuera.timer
+       coinalyze-verify-noche.service coinalyze-verify-noche.timer)
 K01B_TS=/mnt/k01b/ts
 
 die(){ echo "instala.sh: $*" >&2; exit 1; }
 log(){ echo "instala.sh: $*"; }
 [ "$(id -u)" -eq 0 ] || die "hay que correrlo como root"
 
-g(){ git -c safe.directory="$REPO" -C "$REPO" "$@"; }
-ref=${1:-origin/main}
-sha=$(g rev-parse --verify -q "$ref^{commit}") || die "no existe en $REPO: $ref"
-main=$(g rev-parse --verify -q "origin/main^{commit}") || die "no hay origin/main en $REPO"
-g merge-base --is-ancestor "$sha" "$main" || die "$sha no esta en origin/main"
+# 0 · el clon propio de root, al dia con main de $ORIGEN.
+if [ ! -d "$ROOT_GIT" ]; then
+  install -d -m 700 "$(dirname "$ROOT_GIT")"
+  git init -q --bare "$ROOT_GIT"
+fi
+chown -R root:root "$ROOT_GIT"
+chmod 700 "$ROOT_GIT"
+G(){ git -C "$ROOT_GIT" "$@"; }
+G fetch -q "$ORIGEN" +refs/heads/main:refs/heads/main || die "no pude traer main de $ORIGEN"
+main=$(G rev-parse --verify -q "main^{commit}") || die "no hay main en $ROOT_GIT"
+ref=${1:-$main}
+sha=$(G rev-parse --verify -q "$ref^{commit}") && G merge-base --is-ancestor "$sha" "$main" \
+  || die "$ref no esta en origin/main ($ORIGEN, main=$main)"
+arbol=$(G rev-parse "$sha^{tree}")
 
-# 1 · la copia: lo COMMITEADO (git archive), no lo que haya en el arbol de trabajo.
+# 1 · la copia: un clon del de root con $sha sacado (verify y K93 leen la historia), su arbol comprobado, y su .venv.
+copia_buena(){  # <dir>: el arbol sacado es el de $sha, sin cambios, y trae su .venv
+  [ "$(git -C "$1" rev-parse -q --verify 'HEAD^{tree}' 2>/dev/null)" = "$arbol" ] &&
+    [ -z "$(git -C "$1" status --porcelain 2>/dev/null)" ] && [ -x "$1/.venv/bin/python" ]
+}
 mkdir -p "$BASE"
 chown root:root "$BASE"
 chmod 755 "$BASE"
 dest="$BASE/$sha"
-if [ ! -d "$dest" ]; then
+if ! copia_buena "$dest"; then
   tmp=$(mktemp -d "$BASE/.nueva.XXXXXX")
-  g archive --format=tar "$sha" | tar -x --no-same-owner -C "$tmp"
+  git clone -q --no-checkout "$ROOT_GIT" "$tmp"
+  git -C "$tmp" -c advice.detachedHead=false checkout -q --detach "$sha"
+  [ "$(git -C "$tmp" rev-parse 'HEAD^{tree}')" = "$arbol" ] && [ -z "$(git -C "$tmp" status --porcelain)" ] \
+    || die "la copia de $sha no es su arbol ($arbol)"
+  "$PY" -m venv "$tmp/.venv"
+  PIP_NO_CACHE_DIR=1 "$tmp/.venv/bin/pip" install --disable-pip-version-check -q -r "$tmp/requirements.lock" \
+    || die "pip: requirements.lock de $sha"
+  # como el .venv de devops (pip install -e '.[dev]'), sin -e: el paquete y lo de [dev] dentro del .venv, de este sha
+  PIP_NO_CACHE_DIR=1 "$tmp/.venv/bin/pip" install --disable-pip-version-check -q "$tmp[dev]" || die "pip: $sha[dev]"
+  rm -rf "$tmp/build" "$tmp"/*.egg-info
   chown -R root:root "$tmp"
   chmod -R go-w "$tmp"
   chmod 755 "$tmp"
+  copia_buena "$tmp" || die "la copia de $sha no quedo limpia tras el .venv"
+  [ -e "$dest" ] && mv -T "$dest" "$(mktemp -u "$BASE/.vieja.$sha.XXXXXX")"
   mv -T "$tmp" "$dest"
 fi
 ln -sfn "$sha" "$BASE/.current.nuevo"
@@ -61,7 +93,7 @@ for u in "${UNITS[@]}"; do
 done
 systemctl daemon-reload
 systemctl enable --now coinalyze-bot-semanal.timer coinalyze-libretas.timer coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer \
-  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer
+  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer coinalyze-verify-noche.timer
 log "unidades instaladas: ${UNITS[*]}"
 # El vigia de 143 lee /etc/coinalyze-143/aviso.env (SIN «-»): sin el, cada pasada queda en failed (P19). Se dice aqui.
 [ -f "$AVISO_ENV" ] || log "AVISO: falta $AVISO_ENV (TELEGRAM_BOT_TOKEN, TELEGRAM_OUTPUT_CHAT_ID; 600 root): coinalyze-vigia143 quedara en failed"
