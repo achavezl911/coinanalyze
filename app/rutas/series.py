@@ -378,9 +378,13 @@ async def ohlcv(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por el indice
-              SELECT 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min'), '1970-01-01'::timestamptz)
-              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts < r.lo),
+            -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria. La sonda va por
+            -- (symbol, interval, ts) < (...) y ORDER BY de la clave entera, que solo sirve ese indice: con symbol = $1 el plan
+            -- puede bajar por el de ts, y donde ya no hay velas del simbolo lo recorre entero. El CASE: la fila es de otro.
+            WITH RECURSIVE r(n, lo) AS (
+              SELECT 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', 'infinity') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
+                                 '1970-01-01'::timestamptz)
+              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
                                                '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
             ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
@@ -451,9 +455,13 @@ async def cvd(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por el indice
-              SELECT 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min'), '1970-01-01'::timestamptz)
-              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts < r.lo),
+            -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria. La sonda va por
+            -- (symbol, interval, ts) < (...) y ORDER BY de la clave entera, que solo sirve ese indice: con symbol = $1 el plan
+            -- puede bajar por el de ts, y donde ya no hay velas del simbolo lo recorre entero. El CASE: la fila es de otro.
+            WITH RECURSIVE r(n, lo) AS (
+              SELECT 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', 'infinity') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
+                                 '1970-01-01'::timestamptz)
+              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
                                                '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
             ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,

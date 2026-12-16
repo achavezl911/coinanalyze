@@ -1064,9 +1064,9 @@ async def market_structure(
     m1 = [dict(r) for r in reversed(m1_rows)]
     m15_rows = await conn.fetch(
         """
-        WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por el indice
-          SELECT 1, date_bin('15 minutes'::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2), '1970-01-01'::timestamptz)
-          UNION ALL SELECT n + 1, date_bin('15 minutes'::interval, (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts < r.lo), '1970-01-01'::timestamptz) FROM r WHERE n < 192 AND lo IS NOT NULL
+        WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria
+          SELECT 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', $2) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+          UNION ALL SELECT n + 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz) FROM r WHERE n < 192 AND lo IS NOT NULL
         ), b AS (  -- cota de tiempo: el inicio de la barra 192
           SELECT date_bin('15 minutes'::interval, ts, '1970-01-01'::timestamptz) AS bucket, MAX(high) AS high, MIN(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close
           FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2 AND ts >= (SELECT min(lo) FROM r)
@@ -1270,9 +1270,9 @@ async def _resample_highs_lows(
     src_secs = _OHLCV_INTERVAL_SECONDS[source_interval]
     rows = await conn.fetch(
         """
-        WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra CERRADA con filas, de la ultima hacia atras: un salto por el indice
+        WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra CERRADA con filas, de la ultima hacia atras: un salto por la clave primaria
           SELECT 0, date_bin(make_interval(secs => $2::int), $6::timestamptz - make_interval(secs => $2::int), '1970-01-01'::timestamptz) + make_interval(secs => $2::int)
-          UNION ALL SELECT n + 1, date_bin(make_interval(secs => $2::int), (SELECT max(ts) FROM ohlcv WHERE symbol=$1 AND interval=$4 AND ts < r.lo), '1970-01-01'::timestamptz)
+          UNION ALL SELECT n + 1, date_bin(make_interval(secs => $2::int), (SELECT CASE WHEN symbol=$1 AND interval=$4 THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, $4, r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
           FROM r WHERE n < $3 AND lo IS NOT NULL AND $2::int > $5::int  -- barra = vela de origen (daily, 4hour): sin cota, como antes
         ), b AS (  -- cota de tiempo: el inicio de la ultima barra pedida (-infinity si barra = vela de origen)
           SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS bucket, MAX(high) AS high, MIN(low) AS low,

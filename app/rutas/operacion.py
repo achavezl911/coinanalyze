@@ -196,9 +196,9 @@ async def prometheus_metrics(request: Request) -> Response:
         latest = await conn.fetch(
             """
             SELECT s.symbol,EXTRACT(EPOCH FROM now()-m.ts)::float8 AS lag_seconds
-            FROM symbols s CROSS JOIN LATERAL (  -- la ultima por simbolo, por el indice (symbol, ts DESC)
-              SELECT ts FROM metrics_snapshot WHERE symbol = s.symbol ORDER BY ts DESC LIMIT 1) m
-            ORDER BY s.symbol
+            FROM symbols s CROSS JOIN LATERAL (  -- la ultima por simbolo (ver /api/healthz)
+              SELECT symbol, ts FROM metrics_snapshot WHERE symbol >= s.symbol ORDER BY symbol, ts DESC LIMIT 1) m
+            WHERE m.symbol = s.symbol ORDER BY s.symbol
             """
         )
         counts = await conn.fetch(
@@ -312,10 +312,12 @@ async def health(request: Request) -> dict[str, Any]:
             """
             SELECT s.symbol,m.ts AS latest_snapshot,
                    EXTRACT(EPOCH FROM now()-m.ts)::float8 AS lag_seconds
-            -- la ultima por simbolo, por el indice (symbol, ts DESC); symbols es el destino de la FK: estan todos
+            -- la ultima por simbolo, por el indice (symbol, ts DESC); symbols es el destino de la FK: estan todos. Con
+            -- symbol = s.symbol el plan puede bajar por el indice de ts y, si el simbolo no tiene filas (los .A de contado),
+            -- recorrerlo entero; symbol >= s.symbol con ORDER BY symbol, ts DESC solo lo sirve el de (symbol, ts DESC)
             FROM symbols s CROSS JOIN LATERAL (
-              SELECT ts FROM metrics_snapshot WHERE symbol = s.symbol ORDER BY ts DESC LIMIT 1) m
-            ORDER BY s.symbol
+              SELECT symbol, ts FROM metrics_snapshot WHERE symbol >= s.symbol ORDER BY symbol, ts DESC LIMIT 1) m
+            WHERE m.symbol = s.symbol ORDER BY s.symbol
             """
         )
         vigia = await latido_vigia(conn)

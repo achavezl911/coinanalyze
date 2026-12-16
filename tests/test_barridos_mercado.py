@@ -175,12 +175,14 @@ async def _barridos(c: asyncpg.Connection, sql: str, args: tuple, generico: bool
     async with c.transaction():
         await c.execute(f"SET LOCAL plan_cache_mode = {'force_generic_plan' if generico else 'force_custom_plan'}")
         plan = json.loads(await c.fetchval("EXPLAIN (FORMAT JSON) " + sql, *args))[0]["Plan"]
-    return sorted({n["Relation Name"] for n in _nodos(plan) if n["Node Type"] == "Seq Scan"
-                   and n.get("Relation Name") in TABLAS})
+    # tambien un indice recorrido entero (sin Index Cond): lo que hacia «ultimo por simbolo» por el indice de ts
+    return sorted({n["Relation Name"] if n["Node Type"] == "Seq Scan" else f"{n['Relation Name']} entera por {n['Index Name']}"
+                   for n in _nodos(plan) if n.get("Relation Name") in TABLAS and (n["Node Type"] == "Seq Scan" or (
+                       n["Node Type"] in ("Index Scan", "Index Only Scan") and "Index Cond" not in n))})
 
 
 def planes(dsn: str, textos: dict[str, str]) -> dict[str, list[tuple[int, str, list[str]]]]:
-    """Por sentencia: (juego, med|gen, tablas con Seq Scan)."""
+    """Por sentencia: (juego, med|gen, tablas barridas: Seq Scan o un indice entero)."""
     async def mide():
         c = await asyncpg.connect(dsn)
         try:
