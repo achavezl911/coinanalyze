@@ -59,12 +59,8 @@ def test_las_18_viven_en_app_rutas_y_las_demas_donde_estaban():
     assert operacion.LOGGER is logging.getLogger("app.api") is api.LOGGER
 
 
-def test_el_contrato_es_el_de_la_base():
-    base = os.environ.get("RUTAS_BASE")
-    if not base:
-        pytest.skip("hace falta RUTAS_BASE (arbol de la base)")
-    nombre = Path("tests", "contrato_rutas.json")
-    assert (RAIZ / nombre).read_bytes() == (Path(base) / nombre).read_bytes()
+# El contrato igual al de la base: tests/test_lote5.py::test_a_el_contrato_es_el_de_la_base (lote 5: la base,
+# origin/impl/f2-lote-4, no trae tests/contrato_rutas.json; se calcula de su arbol con tools/contrato_rutas.py --arbol).
 
 
 URLS_27 = RAIZ / "tests" / "compara_rutas_27.json"
