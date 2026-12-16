@@ -46,6 +46,17 @@ RUTAS_PROD=$("$PY" "$K20_DIR/K20-rutas.py" "$B/bin/prod" /opt/coinalyze/current 
   || { echo "NO MEDIDO: no se pudo enumerar las rutas del release de 140: ${RUTAS_PROD#NO MEDIDO: }" | head -3; exit 2; }
 RUTAS_PROD=$(printf '%s\n' "$RUTAS_PROD" | awk '$2 ~ /^\// {print $2}' | sort -u | tr '\n' ' ')
 [ -n "${RUTAS_PROD// /}" ] || { echo "NO MEDIDO: no se pudo enumerar las rutas del release de 140"; exit 2; }
+# VERDAD DE CAMPO (R4). El lector es estatico y cada ronda encontro una forma que no veia (alias de router, getattr con
+# nombre no literal): rc 0 con una ruta de menos. Aqui el MISMO lector, sobre los ficheros del arbol medido, se compara
+# con la aplicacion de ese arbol importada de verdad con $PY (sin arrancarla; grupo de procesos propio, temporales,
+# SIGKILL al grupo a los VERDAD_S=60 s de K20-rutas.py). Toda diferencia es NO MEDIDO con ruta y fichero:linea; sin
+# interprete o sin poder importar, NO MEDIDO. Prueba: tests/test_k20_verdad.py.
+VERDAD=$("$PY" "$K20_DIR/K20-rutas.py" --compara "$PY" "$REPO" 2>&1) \
+  || { echo "NO MEDIDO: ${VERDAD#NO MEDIDO: }" | head -3; exit 2; }
+NO_MIDE="NO MIDE: rutas anadidas al arrancar (lifespan, eventos), websocket, estaticos y documentacion de FastAPI \
+(contados, sin comparar) ni \
+metodos que no son GET/POST; el lector se contrasta con el arbol medido, no con el release de 140; un symbol usado \
+en un subindice con tupla (PARES[symbol, x]) no se ve y se pide a ciegas: falla cerrado (rc 1)"
 
 # Un parametro obligatorio que VALORES no conoce se rellena desde la declaracion de la ruta
 # (K20-rellena.py: el validador que su manejador ya llama decide que forma vale). Si no se
@@ -209,6 +220,6 @@ case "$salida" in
   ROTO*)     echo "${salida#ROTO }"; exit 1 ;;
   CIEGO*)    echo "el release de 140 sirve rutas que este barrido no sabe construir: ${salida#CIEGO }"; exit 1 ;;
   LLAMADA*)  echo "el barrido no supo llamar a: ${salida#LLAMADA }"; exit 1 ;;
-  OK*)       echo "${salida#OK }"; exit 0 ;;
+  OK*)       echo "${salida#OK }"; echo "  verdad de campo: $VERDAD"; echo "  $NO_MIDE"; exit 0 ;;
   *)         echo "NO MEDIDO: barrido sin veredicto -> $(printf '%s' "$salida" | head -3)"; exit 2 ;;
 esac
