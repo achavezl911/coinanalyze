@@ -73,7 +73,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     assert p.returncode == 0, p.stdout + p.stderr
     # 83 en el lote 3: las 80 de la rama, derivados_vivo (lote 1), libro_minuto (lote 2) y r de restaura.sh (PR 29);
     # T15d (PR 23): -15 +5 -> 73
-    assert " pares=73 " in p.stdout, p.stdout
+    # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado: siguen en la lista) -> 95
+    assert " pares=95 " in p.stdout, p.stdout
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines() if not linea.startswith("#")]
     assert {t: [f[1:] for f in filas if f[0] == t] for t in TABLAS} == {
         t: [[f"app/datos/{t}.py", "3" if t in ("ohlcv", "spot_trades_agg") else "2"]] for t in TABLAS}

@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 
 from app import api
 from app.rutas import contexto as rutas_contexto  # /api/desk/state vive alli desde PR 26b2
@@ -127,7 +128,7 @@ def test_parametros_invalidos_son_422(
     monkeypatch: pytest.MonkeyPatch, kwargs: dict, detalle: str
 ) -> None:
     monkeypatch.setattr(api.app.state, "pool", _PoolFalso(), raising=False)
-    with pytest.raises(api.HTTPException) as error:
+    with pytest.raises(HTTPException) as error:  # lote 5: api.py ya no la importa
         asyncio.run(rutas_contexto.desk_state(SimpleNamespace(app=api.app), symbol="BTCUSDT_PERP.A", **kwargs))
     assert error.value.status_code == 422
     assert detalle in error.value.detail

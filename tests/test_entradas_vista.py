@@ -25,6 +25,7 @@ import asyncpg
 import entradas_banco as B
 import entradas_vista_banco as EB
 import pytest
+from fastapi import HTTPException
 
 from app import api
 from app.rutas import operacion as rutas_operacion
@@ -440,7 +441,7 @@ async def test_la_ruta_rechaza_un_parametro_que_no_conoce(sembrada):
     class Peticion:
         query_params = {"symbol": "BTCUSDT_PERP.A", "foto": "true"}
 
-    with pytest.raises(api.HTTPException) as fallo:
+    with pytest.raises(HTTPException) as fallo:  # lote 5: api.py ya no la importa
         await rutas_operacion.mesa_entradas(Peticion(), symbol="BTCUSDT_PERP.A")
     assert fallo.value.status_code == 422 and "foto" in fallo.value.detail
     assert V.REFRESCO_S == 45 and V.SIN_DATO_S > 2 * V.REFRESCO_S, "la vista obedece la cadencia servida"

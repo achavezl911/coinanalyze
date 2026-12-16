@@ -85,7 +85,8 @@ def test_a_k130_un_modulo_por_tabla():
     dura = despues.ru_utime + despues.ru_stime - antes.ru_utime - antes.ru_stime
     assert p.returncode == 0, p.stdout + p.stderr
     # 70 en la rama; 73 en el lote 4: main (lote 3) trae +3 pares (derivados_vivo, libro_minuto y r de restaura.sh)
-    assert " pares=73 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
+    # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado, no dueno) -> 95
+    assert " pares=95 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 5, dura
     filas = _filas(RAIZ)
     modulos = defaultdict(list)
@@ -113,7 +114,7 @@ def test_a_k130_un_modulo_por_tabla():
 def _copia(tmp: Path) -> Path:
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
-    for fichero in ("sql/schema.sql", LISTA):
+    for fichero in ("sql/schema.sql", LISTA, "harness/checks/K130-generadores-prueba.tsv"):  # lote 5: y los generadores de prueba
         (tmp / fichero).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(RAIZ / fichero, tmp / fichero)
     return tmp
