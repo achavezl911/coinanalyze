@@ -965,18 +965,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:615`, `app/daily_agg.py:615`
-- `orderflow_celda` — la escriben 4: `app/orderflow.py:822`, `app/orderflow.py:825`, `app/orderflow.py:923`, `app/orderflow.py:924`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1474`
-- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1022`, `app/orderflow.py:1432`, `app/orderflow.py:832`, `app/orderflow.py:900`
-- `orderflow_grande` — la escriben 2: `app/orderflow.py:1429`, `app/orderflow.py:915`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1437`, `app/orderflow.py:145`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1497`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1441`, `app/orderflow.py:197`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1537`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1445`, `app/orderflow.py:266`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1651`, `app/orderflow.py:336`
-- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:340`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1719`, `app/orderflow.py:1722`
+- `orderflow_celda` — la escriben 4: `app/orderflow.py:827`, `app/orderflow.py:830`, `app/orderflow.py:928`, `app/orderflow.py:929`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1479`
+- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1027`, `app/orderflow.py:1437`, `app/orderflow.py:837`, `app/orderflow.py:905`
+- `orderflow_grande` — la escriben 2: `app/orderflow.py:1434`, `app/orderflow.py:920`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1442`, `app/orderflow.py:145`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1502`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1446`, `app/orderflow.py:197`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1542`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1450`, `app/orderflow.py:271`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1656`, `app/orderflow.py:341`
+- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:345`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1724`, `app/orderflow.py:1727`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `service_ownership` — la escriben 1: `app/db.py:340`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
