@@ -391,17 +391,13 @@ class _Pide401(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def test_r3_f_sin_red_y_sin_bundle_rc_1_en_menos_de_5_s_sin_preguntar(tmp_path):
-    b = _banco(tmp_path)
-    _origen(b, "https://127.0.0.1:9/coinanalyze.git")  # sin red
-    t0 = time.monotonic()
-    r = _corre(b)
-    assert r.returncode == 1 and time.monotonic() - t0 < 5 and "--bundle" in r.stderr, r.stderr
-    # repo privado y CON terminal: git preguntaria el usuario y se quedaria esperando
+def _con_terminal(b: dict, tmp_path: Path) -> tuple[int | None, float, str]:
+    """instala.sh contra un repo PRIVADO (401) y CON terminal de control (un pty): git preguntaria el usuario y se
+    quedaria esperando. -> (rc o None si a los 5 s seguia, segundos, lo que salio por el terminal)."""
     srv = http.server.HTTPServer(("127.0.0.1", 0), _Pide401)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     _origen(b, f"http://127.0.0.1:{srv.server_address[1]}/coinanalyze.git")
-    (tmp_path / "home").mkdir()
+    (tmp_path / "home").mkdir(exist_ok=True)
     env = {k: x for k, x in b["env"].items() if "ASKPASS" not in k and not k.startswith("GIT_")}
     env.update(HOME=str(tmp_path / "home"), XDG_CONFIG_HOME=str(tmp_path / "home"), GIT_CONFIG_NOSYSTEM="1")
     maestro, esclavo = os.openpty()
@@ -430,5 +426,15 @@ def test_r3_f_sin_red_y_sin_bundle_rc_1_en_menos_de_5_s_sin_preguntar(tmp_path):
         srv.shutdown()
         os.close(maestro)
         os.close(esclavo)
+    return rc, dura, salida
+
+
+def test_r3_f_sin_red_y_sin_bundle_rc_1_en_menos_de_5_s_sin_preguntar(tmp_path):
+    b = _banco(tmp_path)
+    _origen(b, "https://127.0.0.1:9/coinanalyze.git")  # sin red
+    t0 = time.monotonic()
+    r = _corre(b)
+    assert r.returncode == 1 and time.monotonic() - t0 < 5 and "--bundle" in r.stderr, r.stderr
+    rc, dura, salida = _con_terminal(b, tmp_path)  # en 35c21712: «Username for ...» y a los 5 s sigue esperando
     assert rc == 1 and dura < 5 and "terminal prompts disabled" in salida, (rc, dura, salida)  # no pregunta
     assert "no pude traer main" in salida and not b["BASE"].exists()
