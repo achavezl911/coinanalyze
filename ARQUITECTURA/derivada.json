@@ -45307,11 +45307,11 @@
             "tests/test_compara_rutas.py:165",
             "tests/test_compara_rutas.py:390",
             "tests/test_compara_rutas.py:392",
-            "tests/test_rutas_contexto.py:125"
+            "tests/test_rutas_contexto.py:121"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:380",
-            "tests/test_rutas_contexto.py:101"
+            "tests/test_rutas_contexto.py:97"
           ]
         }
       },
@@ -45485,7 +45485,7 @@
             "tests/test_compara_rutas.py:163",
             "tests/test_contrato_rutas.py:74",
             "tests/test_contrato_rutas.py:75",
-            "tests/test_rutas_contexto.py:77"
+            "tests/test_rutas_contexto.py:73"
           ],
           "menciones": [
             "tests/js/heatmap_celda.test.js:25",
@@ -46385,7 +46385,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:204",
+            "tests/test_duenos_tabla_2.py:211",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
@@ -46585,8 +46585,8 @@
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_rutas_estructura.py:206",
-            "tests/test_rutas_estructura.py:207"
+            "tests/test_rutas_estructura.py:202",
+            "tests/test_rutas_estructura.py:203"
           ]
         }
       },
@@ -47170,7 +47170,7 @@
           "llamadas": [],
           "menciones": [
             "tests/test_ai_context.py:51",
-            "tests/test_rutas_contexto.py:184"
+            "tests/test_rutas_contexto.py:180"
           ]
         }
       },
@@ -49039,7 +49039,7 @@
         "tests": {
           "llamadas": [
             "tests/test_flujo_neto.py:18",
-            "tests/test_rutas_contexto.py:77"
+            "tests/test_rutas_contexto.py:73"
           ],
           "menciones": []
         }
@@ -51880,14 +51880,14 @@
             "tests/js/mesa_remate.test.js:28",
             "tests/test_bot.py:345",
             "tests/test_rutas_mercado.py:53",
-            "tests/test_rutas_operacion.py:114"
+            "tests/test_rutas_operacion.py:110"
           ],
           "menciones": [
             "tests/js/mesa_decide.test.js:30",
             "tests/test_rutas_operacion.py:4",
-            "tests/test_rutas_operacion.py:90",
-            "tests/test_rutas_operacion.py:241",
-            "tests/test_rutas_operacion.py:250"
+            "tests/test_rutas_operacion.py:86",
+            "tests/test_rutas_operacion.py:237",
+            "tests/test_rutas_operacion.py:246"
           ]
         }
       },
@@ -58682,7 +58682,7 @@
             "tests/test_compara_rutas.py:53",
             "tests/test_compara_rutas.py:101",
             "tests/test_compara_rutas.py:153",
-            "tests/test_rutas_senales.py:240"
+            "tests/test_rutas_senales.py:236"
           ],
           "menciones": [
             "tests/test_signals_ledger.py:1"
@@ -59594,12 +59594,12 @@
           "llamadas": [
             "tests/test_posicion.py:263",
             "tests/test_rutas_mercado.py:52",
-            "tests/test_rutas_operacion.py:78",
-            "tests/test_rutas_operacion.py:79"
+            "tests/test_rutas_operacion.py:74",
+            "tests/test_rutas_operacion.py:75"
           ],
           "menciones": [
             "tests/test_rutas_operacion.py:3",
-            "tests/test_rutas_operacion.py:74"
+            "tests/test_rutas_operacion.py:70"
           ]
         }
       },
@@ -60516,11 +60516,11 @@
             "tests/test_compara_rutas.py:120",
             "tests/test_compara_rutas.py:164",
             "tests/test_compara_rutas.py:176",
-            "tests/test_rutas_estructura.py:121"
+            "tests/test_rutas_estructura.py:117"
           ],
           "menciones": [
             "tests/test_pr21_point_in_time.py:15",
-            "tests/test_rutas_estructura.py:97"
+            "tests/test_rutas_estructura.py:93"
           ]
         }
       },

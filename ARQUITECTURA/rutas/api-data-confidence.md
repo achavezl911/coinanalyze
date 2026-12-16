@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:207` | — |
 | **panel-sobre** | `static/js/02-canal.js:72` | — |
-| **tests** | — | `tests/test_ai_context.py:51`, `tests/test_rutas_contexto.py:184` |
+| **tests** | — | `tests/test_ai_context.py:51`, `tests/test_rutas_contexto.py:180` |
 
 **La llama el panel: es superficie de producto.**
 

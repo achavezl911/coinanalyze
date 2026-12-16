@@ -188,7 +188,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K102-decide-lo-primero.sh:84`, `harness/checks/K102-decide-lo-primero.sh:108`, `harness/checks/K102-decide-lo-primero.sh:110`, `harness/checks/K102-decide-lo-primero.sh:115` _(+10)_ | `harness/checks/K102-decide-lo-primero.sh:38`, `harness/checks/K102-mesa.py:667`, `harness/checks/K102-mesa.py:677`, `harness/checks/K102-mesa.py:881` _(+2)_ |
 | **readme** | — | `README.md:76` |
-| **tests** | `tests/js/mesa_decide.test.js:275`, `tests/js/mesa_f12a.test.js:95`, `tests/js/mesa_f12a.test.js:232`, `tests/js/mesa_f12a.test.js:307` _(+5)_ | `tests/js/mesa_decide.test.js:30`, `tests/test_rutas_operacion.py:4`, `tests/test_rutas_operacion.py:90`, `tests/test_rutas_operacion.py:241` _(+1)_ |
+| **tests** | `tests/js/mesa_decide.test.js:275`, `tests/js/mesa_f12a.test.js:95`, `tests/js/mesa_f12a.test.js:232`, `tests/js/mesa_f12a.test.js:307` _(+5)_ | `tests/js/mesa_decide.test.js:30`, `tests/test_rutas_operacion.py:4`, `tests/test_rutas_operacion.py:86`, `tests/test_rutas_operacion.py:237` _(+1)_ |
 
 **No la llama el panel**, pero si 23 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
