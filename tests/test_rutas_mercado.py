@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -36,6 +37,8 @@ import compara_rutas as cr  # noqa: E402
 from contrato_rutas import _hojas  # noqa: E402
 
 URLS_MERCADO = RAIZ / "tests" / "compara_rutas_mercado.json"
+# lote 3 (main): la estructura cerrada; en el lote 5 va a app/rutas/estructura.py con el grupo de PR 26b1
+ESTRUCTURA_LOTE_3 = ("/api/estructura/cerrada",)
 SERIES = ("/api/ohlcv", "/api/cvd", "/api/cvd/spot", "/api/cvd/divergence", "/api/oi", "/api/liquidations",
           "/api/whale/delta")
 
@@ -64,7 +67,7 @@ def _modulo_esperado(clave: str) -> str:
         return "app.rutas.scalp"
     if metodo == "GET" and camino.startswith("/api/signals/"):  # PR 26a
         return "app.rutas.senales"
-    if metodo == "GET" and camino in _grupos()["26b1"]:  # PR 26b1
+    if metodo == "GET" and (camino in _grupos()["26b1"] or camino in ESTRUCTURA_LOTE_3):  # PR 26b1 (y lote 5)
         return "app.rutas.estructura"
     if metodo == "GET" and camino in _grupos()["26b2"]:  # PR 26b2
         return "app.rutas.contexto"
@@ -75,6 +78,12 @@ def _modulo_esperado(clave: str) -> str:
     if camino.startswith("/api/derivados/"):
         return "app.derivados_lectura"
     return "app.api"
+
+
+def esperado_por_modulo() -> Counter:
+    """Cuantas rutas sirve cada modulo segun tests/contrato_rutas.json y la particion declarada: ninguna cifra a mano."""
+    contrato = json.loads((RAIZ / "tests" / "contrato_rutas.json").read_text(encoding="utf-8"))
+    return Counter(_modulo_esperado(k) for k in contrato if k != "OTRA /static")
 
 
 def _montadas() -> dict[str, str]:
@@ -95,13 +104,9 @@ def test_cada_ruta_vive_donde_dice_el_pr():
     assert set(vistas) == set(contrato) - {"OTRA /static"}, sorted(set(vistas) ^ set(contrato))
     mal = {k: m for k, m in vistas.items() if m != _modulo_esperado(k)}
     assert not mal, mal
-    por_modulo = {m: sum(1 for x in vistas.values() if x == m) for m in set(vistas.values())}
-    assert {m: n for m, n in por_modulo.items() if m.startswith("app.rutas.")} == {
-        "app.rutas.series": 7, "app.rutas.orderflow": 16, "app.rutas.libro": 6,
-        "app.rutas.scalp": 10, "app.rutas.senales": 5,  # de PR 26a
-        "app.rutas.estructura": 20,  # de PR 26b1
-        "app.rutas.contexto": 20,  # de PR 26b2
-        "app.rutas.operacion": 12, "app.rutas.paginas": 6}, por_modulo  # de PR 27
+    # lote 5 (C1): el recuento por modulo NO se escribe a mano (dos ramas que ponian la misma cifra se juntaban sin
+    # conflicto y la cifra quedaba mal): sale del contrato y de la particion declarada (_modulo_esperado)
+    assert Counter(vistas.values()) == esperado_por_modulo(), Counter(vistas.values())
     assert vistas["WS /api/libro/vivo"] == "app.api"  # el websocket se queda: su puerta esta en api.py
 
 

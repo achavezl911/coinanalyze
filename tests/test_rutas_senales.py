@@ -162,8 +162,10 @@ def test_las_15_viven_en_app_rutas_y_las_demas_donde_estaban():
     assert {c: vistas[f"GET {c}"] for c in SENALES} == dict.fromkeys(SENALES, "app.rutas.senales")
     mal = {k: m for k, m in vistas.items() if m != _modulo_esperado(k)}
     assert not mal, mal
-    # las GET que quedan (salen 20 de estructura en PR 26b1, 20 de contexto en PR 26b2 y 18 de PR 27) y el websocket
-    assert sum(1 for m in vistas.values() if m == "app.api") == 73 - 15 - 20 - 20 - 18 + 1
+    # lo que queda en app.api, contado en el contrato con la particion declarada (lote 5, C1: sin cifra a mano)
+    from test_rutas_mercado import esperado_por_modulo
+
+    assert sum(1 for m in vistas.values() if m == "app.api") == esperado_por_modulo()["app.api"]
     fuente = (RAIZ / "app" / "api.py").read_text(encoding="utf-8")
     assert not re.search(r'@app\.\w+\("/api/(scalp|signals)/', fuente)
 
