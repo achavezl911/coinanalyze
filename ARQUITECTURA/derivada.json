@@ -48481,6 +48481,7 @@
           ],
           "menciones": [
             "tests/test_contrato_rutas.py:96",
+            "tests/test_k20_barrido.py:303",
             "tests/test_lote5.py:5"
           ]
         }
@@ -48488,7 +48489,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 7,
-        "n_menciones": 3,
+        "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
       },
