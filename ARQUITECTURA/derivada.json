@@ -43919,8 +43919,8 @@
     "sin_clave_temporal": 30,
     "sin_consumidor": 5,
     "sin_declarar": 36,
-    "sin_llamada": 12,
-    "solo_mencion": 7,
+    "sin_llamada": 13,
+    "solo_mencion": 8,
     "tablas_alcanzadas": 38,
     "tablas_catalogo": 74
   },
@@ -45864,20 +45864,15 @@
         },
         "tests": {
           "llamadas": [
-            "tests/fixtures/barridos_mercado_f8dfb64e.py:19",
-            "tests/test_barridos_mercado.py:44",
-            "tests/test_barridos_mercado.py:99",
             "tests/test_rutas_mercado.py:42"
           ],
-          "menciones": [
-            "tests/test_barridos_mercado.py:226"
-          ]
+          "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 6,
-        "n_menciones": 6,
+        "n_llamadas": 3,
+        "n_menciones": 5,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -49341,9 +49336,6 @@
         },
         "tests": {
           "llamadas": [
-            "tests/fixtures/barridos_mercado_f8dfb64e.py:11",
-            "tests/test_barridos_mercado.py:40",
-            "tests/test_barridos_mercado.py:95",
             "tests/test_bot_r3.py:343",
             "tests/test_contrato_rutas.py:63",
             "tests/test_deploy_health_gate.py:374",
@@ -49372,7 +49364,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 26,
+        "n_llamadas": 23,
         "n_menciones": 20,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -52393,9 +52385,6 @@
         },
         "tests": {
           "llamadas": [
-            "tests/fixtures/barridos_mercado_f8dfb64e.py:17",
-            "tests/test_barridos_mercado.py:43",
-            "tests/test_barridos_mercado.py:98",
             "tests/test_compara_rutas.py:61",
             "tests/test_compara_rutas.py:63",
             "tests/test_rutas_mercado.py:42",
@@ -52420,7 +52409,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 21,
+        "n_llamadas": 18,
         "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -59508,22 +59497,14 @@
           "menciones": [
             "harness/checks/K31-cubos.py:112"
           ]
-        },
-        "tests": {
-          "llamadas": [
-            "tests/fixtures/barridos_mercado_f8dfb64e.py:15",
-            "tests/test_barridos_mercado.py:42",
-            "tests/test_barridos_mercado.py:97"
-          ],
-          "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 3,
+        "n_llamadas": 0,
         "n_menciones": 1,
         "sin_ninguno": false,
-        "solo_mencion": false
+        "solo_mencion": true
       },
       "declarada": {
         "completa": true,
@@ -62073,9 +62054,6 @@
         },
         "tests": {
           "llamadas": [
-            "tests/fixtures/barridos_mercado_f8dfb64e.py:13",
-            "tests/test_barridos_mercado.py:41",
-            "tests/test_barridos_mercado.py:96",
             "tests/test_contrato_rutas.py:98",
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_metrics_endpoint.py:257",
@@ -62083,7 +62061,6 @@
             "tests/test_rutas_senales.py:54"
           ],
           "menciones": [
-            "tests/test_barridos_mercado.py:260",
             "tests/test_compara_rutas.py:316",
             "tests/test_contrato_rutas.py:94",
             "tests/test_metrics_endpoint.py:3",
@@ -62094,8 +62071,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 8,
-        "n_menciones": 7,
+        "n_llamadas": 5,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
