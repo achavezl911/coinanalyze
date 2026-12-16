@@ -83,9 +83,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K20-rellena.py:220` |
-| **tests** | `tests/test_estructura_cerrada.py:22`, `tests/test_lote5.py:70`, `tests/test_lote5.py:71`, `tests/test_lote5.py:73` _(+3)_ | `tests/test_contrato_rutas.py:96`, `tests/test_k20_barrido.py:303`, `tests/test_lote5.py:5` |
+| **tests** | `tests/test_estructura_cerrada.py:22`, `tests/test_rutas_mercado.py:41` | `tests/test_contrato_rutas.py:96`, `tests/test_k20_barrido.py:303`, `tests/test_lote5.py:5` |
 
-**No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

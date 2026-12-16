@@ -323,7 +323,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:113`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:124`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:144` | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:5` |
-| **tests** | `tests/test_v150_desk_snapshot.py:139` | `tests/test_pr22_cvd_semantics.py:745` |
+| **tests** | `tests/test_v150_desk_snapshot.py:140` | `tests/test_pr22_cvd_semantics.py:745` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

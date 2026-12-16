@@ -96,7 +96,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K21-ledger-de-senales.sh:32`, `harness/checks/K24-replay-del-contexto.sh:88`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K24-replay-del-contexto.sh:19`, `harness/checks/K31-cubos.py:150`, `harness/checks/K88-control.bash:496` |
 | **herramientas** | `tools/dato_sintetico.py:44` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:419` | — |
-| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:101`, `tests/test_compara_rutas.py:153`, `tests/test_lote5.py:188` _(+1)_ | `tests/test_signals_ledger.py:1` |
+| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:101`, `tests/test_compara_rutas.py:153`, `tests/test_rutas_senales.py:240` | `tests/test_signals_ledger.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
