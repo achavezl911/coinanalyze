@@ -1,14 +1,18 @@
 #!/bin/bash
 # Corrida por lotes de T42: verifica (C1), deriva Parquet de 1 min y 1 h, grandes e histograma (C3, C4)
-# e informa (C2, C6). Reanudable: verificar salta los ficheros ya comprobados y derivar las tareas con marca
-# _hecho; relanzar el mismo comando sigue donde se quedo. Solo lee /datos/historia y /datos/externo.
+# e informa (C2, C6). Reanudable: verificar salta los ficheros ya comprobados con el mismo tamano y mtime (y toma
+# de PREVIA, sin releer, los de una tabla anterior sin mtime si su ctime es anterior a la creacion de esa tabla)
+# y derivar salta las tareas con marca _hecho; relanzar el mismo comando sigue donde se quedo.
+# Solo lee /datos/historia, /datos/externo y PREVIA.
 #   uso: bash investigacion/historia/corre.sh [DESDE=2020-01] [HASTA=2026-11]
-#   entorno: PROCESOS (6), SALIDA (/datos/derivados/v1), PY (/opt/investigacion/venv/bin/python),
+#   entorno: PROCESOS (6), SALIDA (/datos/derivados/v2), PY (/opt/investigacion/venv/bin/python),
+#            PREVIA (/datos/derivados/v1/_control/verificacion.tsv; vacio = no se usa),
 #            VERIFICA_FILTRO (regex; vacio = todo el manifiesto; lo no verificado queda como hueco)
 set -u -o pipefail
 DESDE=${1:-2020-01}; HASTA=${2:-2026-11}
-PROCESOS=${PROCESOS:-6}; SALIDA=${SALIDA:-/datos/derivados/v1}; PY=${PY:-/opt/investigacion/venv/bin/python}
+PROCESOS=${PROCESOS:-6}; SALIDA=${SALIDA:-/datos/derivados/v2}; PY=${PY:-/opt/investigacion/venv/bin/python}
 EXTERNO=/datos/externo; LIQ=$EXTERNO/tardis-gratis
+PREVIA=${PREVIA-/datos/derivados/v1/_control/verificacion.tsv}
 RAIZ_REPO=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$SALIDA/_registro" "$SALIDA/_control"
 REG="$SALIDA/_registro/corre-$(date -u +%Y%m%dT%H%M%SZ).log"
@@ -19,9 +23,10 @@ cd "$RAIZ_REPO" || exit 2
 paso() { echo "$(date -u +%FT%TZ) == $*"; }
 
 paso "inicio $DESDE..$HASTA procesos=$PROCESOS salida=$SALIDA commit=$(git rev-parse --short HEAD 2>/dev/null)"
-paso "C1 verificacion (tamano y sha256 de todo el manifiesto; salta lo hecho)"
+COTA=0; [ -n "$PREVIA" ] && [ -f "$PREVIA" ] && COTA=$(stat -c %W "$PREVIA")  # 0 = sin fecha de creacion
+paso "C1 verificacion (tamano y sha256 de todo el manifiesto; salta lo hecho; previa=${PREVIA:-no} cota=$COTA)"
 "$PY" -m investigacion.historia.verificar --control "$SALIDA/_control" --procesos "$PROCESOS" \
-  --filtro "${VERIFICA_FILTRO:-}" || exit 4
+  --filtro "${VERIFICA_FILTRO:-}" --previa "${PREVIA:-/dev/null}" --previa-cota "$COTA" || exit 4
 paso "C3/C4 derivados"
 "$PY" -m investigacion.historia.derivar --salida "$SALIDA" --control "$SALIDA/_control" \
   --externo "$EXTERNO" --liquidaciones "$LIQ" --desde "$DESDE" --hasta "$HASTA" --procesos "$PROCESOS"

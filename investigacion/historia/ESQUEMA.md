@@ -1,6 +1,6 @@
 # Derivados de la historia publica (T42) · esquema y unidades
 
-Salida: `/datos/derivados/v1/<tabla>/bolsa=<binance|bybit|okx>/mercado=<perpetuo|spot>/simbolo=<BTC|ETH|SOL>/mes=AAAA-MM/datos.parquet`
+Salida: `/datos/derivados/v2/<tabla>/bolsa=<binance|bybit|okx>/mercado=<perpetuo|spot>/simbolo=<BTC|ETH|SOL>/mes=AAAA-MM/datos.parquet`
 (leer con `read_parquet('.../*/*/*/*/*.parquet', hive_partitioning = 1)`). Todo instante es UTC. «USD» es USDT
 (los seis mercados cotizan contra USDT). Codigo: `investigacion/historia/` (fuentes, verificar, derivar, informe, corre.sh).
 
@@ -12,6 +12,8 @@ Salida: `/datos/derivados/v1/<tabla>/bolsa=<binance|bybit|okx>/mercado=<perpetuo
 - Cero no es hueco: minuto cubierto sin operaciones = volumenes 0 y `n_operaciones` 0; precios nulos (no hubo precio).
   Nada se rellena con cero ni con el valor anterior.
 - En 1 h las cifras de operaciones solo salen si los 60 minutos estan cubiertos (`cobertura` = 1); si no, nulas.
+  compra/venta de 1 h: nulas si algun minuto de la hora tiene lado nulo (volumen y n si salen).
+- Ausente es NULL en todas las tablas, nunca NaN.
 - La serie empieza en la ventana de su primer fichero; antes no hay filas. Corte publico: 2026-11-13 00:00Z (excluido).
 
 ## velas_1m y velas_1h
@@ -34,7 +36,9 @@ del tomador. Nulo si la fuente no lo dice (ver OKX abajo).
 
 - `grandes`: `tipo` = `ejecucion` (una fila de la fuente; en Binance un aggTrade, que ya junta las partes de una orden
   agresora al mismo precio) o `grupo_1ms` (todas las filas del mismo lado y el mismo milisegundo), con valor >= 50.000 USDT.
-  `ts_ms` (ms UTC), `lado` (compra/venta agresora), `base`, `usd`, `partes` (operaciones sumadas, como n_partes).
+  `ts_ms` (ms UTC), `lado` (compra/venta agresora; NULO en las ejecuciones sin lado, p. ej. OKX swap 2021-10),
+  `base`, `usd`, `partes` (operaciones sumadas, como n_partes). Los grupos de 1 ms son solo de lado conocido: las
+  ejecuciones de lado nulo no forman grupo ni entran en el histograma.
 - `histograma`: por hora (`ts`), `tipo`, `lado` y `cubo` = floor(20 x log10(usd)): `n` y `usd`, con bordes `usd_desde`,
   `usd_hasta` (~12 % de ancho). Para un percentil de 7 dias: sumar `n` por cubo en las 168 horas y acumular.
 - Bybit perpetuo 2021-12-07..2022-12-20 tiene el tiempo en SEGUNDOS ENTEROS: sin grupos de 1 ms (solo ejecuciones).

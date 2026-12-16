@@ -24,7 +24,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import duckdb
-import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -216,7 +215,11 @@ LEFT JOIN dias_liq cl ON c.t_us >= cl.d AND c.t_us < cl.d + 86400000000
 ORDER BY c.t_us
 """
 
-SQL_1H = """
+# una hora con algun minuto hueco no da cifras de operaciones (completa = false): NULL, nunca NaN
+_CIFRAS_1H = ['apertura', 'maximo', 'minimo', 'cierre', 'volumen_base', 'volumen_usd', 'compra_base',
+              'compra_usd', 'venta_base', 'venta_usd', 'n_operaciones', 'n_partes']
+SQL_1H = 'SELECT * EXCLUDE (completa) REPLACE ({}) FROM ({}) ORDER BY ts'.format(
+    ', '.join(f'CASE WHEN completa THEN {c} END AS {c}' for c in _CIFRAS_1H), """
 SELECT time_bucket(INTERVAL 1 hour, ts) AS ts, time_bucket(INTERVAL 1 hour, ts) + INTERVAL 1 hour AS conocido_ts,
   avg(cobertura) AS cobertura, min(cobertura) = 1 AS completa,
   arg_min(apertura, ts) FILTER (apertura IS NOT NULL) apertura, max(maximo) maximo, min(minimo) minimo,
@@ -236,11 +239,9 @@ SELECT time_bucket(INTERVAL 1 hour, ts) AS ts, time_bucket(INTERVAL 1 hour, ts) 
   CASE WHEN min(cobertura_liq) = 1 THEN sum(liq_cortos_usd) END liq_cortos_usd,
   CASE WHEN min(cobertura_liq) = 1 THEN sum(n_liq) END n_liq,
   min(cobertura_liq)::TINYINT cobertura_liq
-FROM v1m GROUP BY 1, 2 ORDER BY 1
-"""
-# en 1 h, una hora con algun minuto hueco no da cifras de operaciones: se anulan abajo (completa = false)
-_CIFRAS_1H = ['apertura', 'maximo', 'minimo', 'cierre', 'volumen_base', 'volumen_usd', 'compra_base',
-              'compra_usd', 'venta_base', 'venta_usd', 'n_operaciones', 'n_partes']
+FROM v1m GROUP BY 1, 2""")
+# lado agresor: NULL si la fuente no lo da (no se inventa «venta»)
+_LADO = "CASE WHEN compra THEN 'compra' WHEN NOT compra THEN 'venta' END"
 
 
 def _escribe(tabla: pa.Table, salida: Path, nombre: str, part: str):
@@ -305,26 +306,20 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     v1m = con.sql(SQL_1M.format(g0=_us(g0), g1=_us(g1), us_min=US_MIN)).to_arrow_table()
     con.register('v1m', v1m)
     v1h = con.sql(SQL_1H).to_arrow_table()
-    completa = v1h.column('completa').to_numpy(zero_copy_only=False)
-    for c in _CIFRAS_1H:
-        i = v1h.schema.get_field_index(c)
-        v1h = v1h.set_column(i, c, pa.array(np.where(completa, v1h.column(c).to_numpy(zero_copy_only=False),
-                                                     None), v1h.schema.field(c).type))
-    v1h = v1h.drop_columns(['completa'])
 
     grandes = _concat(acc.grandes)
     hist = _concat(acc.hist)
     con.register('gr', grandes if grandes is not None else _vacia('g', {
         'tipo': pa.string(), 'ts_ms': pa.int64(), 'compra': pa.bool_(), 'base': pa.float64(),
         'usd': pa.float64(), 'partes': pa.int64()}))
-    grandes = con.sql("""SELECT tipo, ts_ms, CASE WHEN compra THEN 'compra' ELSE 'venta' END lado,
+    grandes = con.sql(f"""SELECT tipo, ts_ms, {_LADO} lado,
         base, usd, partes FROM gr ORDER BY ts_ms, tipo, lado""").to_arrow_table()
     con.register('hi', hist if hist is not None else _vacia('h', {
         'h': pa.int64(), 'compra': pa.bool_(), 'tipo': pa.string(), 'cubo': pa.int32(), 'n': pa.int64(),
         'usd': pa.float64()}))
     hist = con.sql(f"""SELECT make_timestamptz(h * 3600000000) ts,
         make_timestamptz((h + 1) * 3600000000) conocido_ts, tipo,
-        CASE WHEN compra THEN 'compra' ELSE 'venta' END lado, cubo,
+        {_LADO} lado, cubo,
         pow(10, cubo / {CUBOS_POR_DECADA}) usd_desde, pow(10, (cubo + 1) / {CUBOS_POR_DECADA}) usd_hasta,
         sum(n)::BIGINT n, sum(usd) usd FROM hi GROUP BY ALL ORDER BY 1, 3, 4, 5""").to_arrow_table()
 
@@ -384,7 +379,8 @@ def main(argv=None):
     tareas.sort(key=lambda t: (t[0] != 'binance', t[3]))
     print(f'{time.strftime("%FT%TZ", time.gmtime())} tareas: {len(tareas)}', flush=True)
     errores = 0
-    with ProcessPoolExecutor(a.procesos, max_tasks_per_child=8) as ex:
+    # sin max_tasks_per_child: con 3.13 el pool se cuelga cuando un hijo se retira (90 tareas, 2 procesos)
+    with ProcessPoolExecutor(a.procesos) as ex:
         for r in ex.map(_tarea, tareas):
             if r is None:
                 continue
