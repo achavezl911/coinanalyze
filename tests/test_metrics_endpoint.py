@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from app import api
+from app.rutas import operacion as rutas_operacion
 from app.scalp_logic import classify_absorption
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +63,7 @@ async def test_prometheus_metrics_renders_scalp_runtime_values(monkeypatch: pyte
     monkeypatch.setattr(api.app.state, "pool", pool, raising=False)
     monkeypatch.setattr(api.SETTINGS, "METRICS_ENABLED", True)
 
-    response = await api.prometheus_metrics()
+    response = await rutas_operacion.prometheus_metrics(SimpleNamespace(app=api.app))
     body = response.body.decode()
 
     assert response.status_code == 200
@@ -137,7 +139,8 @@ def test_extract_epoch_llega_al_json_como_numero_y_no_como_decimal() -> None:
     porque el nombre decia `float8` y la regla acepta varios tipos: una etiqueta que dice una
     cosa y un criterio que comprueba otra es justo lo que este arnes persigue.)
     """
-    for name in ("app/api.py", "app/ai_context.py", "app/scalp_logic.py"):
+    # app/rutas/: las rutas que salen de app/api.py (fase 2, PR 25-27) siguen bajo la regla
+    for name in ("app/api.py", *(str(p.relative_to(ROOT)) for p in sorted((ROOT / "app" / "rutas").glob("*.py"))), "app/ai_context.py", "app/scalp_logic.py"):
         source = (ROOT / name).read_text(encoding="utf-8")
         for line in source.splitlines():
             assert not _publica_epoch_sin_cast_numerico(line), (
@@ -214,7 +217,9 @@ def test_absorption_has_a_single_definition() -> None:
     (`metric_baseline`). Lo que hay que fijar es que ninguna de las dos rutas se quede con un
     literal: ambas tienen que leer la baseline.
     """
-    api_source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
+    # la api son app/api.py y lo que monta de app/rutas/ (PR 25-27): desde PR 26a la ruta vive en app/rutas/scalp.py
+    api_source = "\n".join(p.read_text(encoding="utf-8")
+                           for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
     logic_source = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
     # Se fija el CONTRATO, no el formato exacto de la llamada: ambas rutas tienen que leer
     # el p75 de la baseline y ninguna puede clasificar sin delta y sin movimiento medidos.
@@ -228,7 +233,7 @@ def test_absorption_has_a_single_definition() -> None:
     assert '(baseline_3m or {}).get("p75"),' in logic_source
     assert "if price_move_3m is None:" in logic_source
     assert logic_source.count("Absorción fuerte de compras") == 1
-    cuerpo = api_source.split('@app.get("/api/scalp/absorption")')[1].split("@app.get")[0]
+    cuerpo = re.split(r"\n@\w+\.get\(", api_source.split('.get("/api/scalp/absorption")')[1])[0]
     assert "scalp_absorption_read(conn, selected)" in cuerpo
     assert "SELECT" not in cuerpo
     assert "classify_absorption(" not in cuerpo

@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flow_spot_vs_perp` · `app/api.py:1970` (cuerpo hasta la 1992) · decorador en la linea 1969.
+Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:254` (cuerpo hasta la 277) · decorador en la linea 253.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `interval` | `str` | `'4hour'` | no |
 | `days` | `Annotated[int, Query(ge=1, le=730)]` | `90` | no |
@@ -56,9 +57,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declara_ventana` — `app/api.py:1945`
-- `app.api.validate_symbol` — `app/api.py:268`
-- `app.api.ventana_pedida` — `app/api.py:1912`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:351`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:318`
 - `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:6077`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
@@ -74,7 +75,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `HTTPException`
 - `Query`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -82,13 +83,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1929` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1932` | una funcion de su cierre |
-| 422 | — | `app/api.py:1937` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1939` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1941` | una funcion de su cierre |
-| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/api.py:1984` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:335` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:338` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:343` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:345` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:347` | una funcion de su cierre |
+| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:269` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -134,12 +135,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-api.md) |
-| `app.api.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.flow_spot_vs_perp` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.contexto.flow_spot_vs_perp` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 | `app.scalp_logic.spot_perp_flow` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

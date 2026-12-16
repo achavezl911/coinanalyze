@@ -9,12 +9,14 @@ esta fresco casi siempre- y por eso se prueba aqui: si no, esa rama no la ejecut
 """
 
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
 import app.ai_context as ai_context
 import app.api as api
-from app.api import ORDERBOOK_MAX_AGE_SECONDS, scalp_orderbook
+from app.ai_context import ORDERBOOK_MAX_AGE_SECONDS
+from app.rutas.scalp import scalp_orderbook
 
 SIM = "BTCUSDT_PERP.A"
 
@@ -64,7 +66,7 @@ async def test_libro_rancio_dice_que_es_viejo_y_cuanto(monkeypatch) -> None:
     as_of = datetime.now(UTC) - timedelta(seconds=300)
     _montar(monkeypatch, [], as_of)
 
-    salida = await scalp_orderbook(SIM)
+    salida = await scalp_orderbook(SimpleNamespace(app=api.app), SIM)
 
     assert salida["rows"] == []
     assert salida["freshness"]["status"] == "stale"
@@ -78,7 +80,7 @@ async def test_sin_libro_no_se_dice_viejo(monkeypatch) -> None:
     """Sin ninguna instantanea no hay edad que dar, y eso NO es lo mismo que rancio."""
     _montar(monkeypatch, [], None)
 
-    salida = await scalp_orderbook(SIM)
+    salida = await scalp_orderbook(SimpleNamespace(app=api.app), SIM)
 
     assert salida["freshness"]["status"] == "empty"
     assert salida["freshness"]["age_seconds"] is None
@@ -90,7 +92,7 @@ async def test_libro_fresco_conserva_las_filas_y_la_forma_de_siempre(monkeypatch
     as_of = datetime.now(UTC) - timedelta(seconds=2)
     _montar(monkeypatch, [{"exchange": "binance", "spread_bps": 1.2}], as_of)
 
-    salida = await scalp_orderbook(SIM)
+    salida = await scalp_orderbook(SimpleNamespace(app=api.app), SIM)
 
     assert salida["symbol"] == SIM
     assert [r["exchange"] for r in salida["rows"]] == ["binance"]
@@ -104,7 +106,7 @@ async def test_la_edad_se_pregunta_SIN_el_filtro_de_30s(monkeypatch) -> None:
     edad de lo que se serviria y no la de cualquier fila."""
     conn = _montar(monkeypatch, [], datetime.now(UTC) - timedelta(seconds=90))
 
-    await scalp_orderbook(SIM)
+    await scalp_orderbook(SimpleNamespace(app=api.app), SIM)
 
     edad = next(q for q in conn.consultas if "ORDER BY ts DESC LIMIT 1" in q)
     assert "make_interval" not in edad

@@ -268,7 +268,7 @@ horas=$(for i in $(seq 0 __VH__); do LC_ALL=C date -d "-$i hours" +%d/%b/%Y:%H; 
     if (vivos && p ~ /^\/api\//) for (i = 1; i <= n; i++) if (index($4, a[i]) == 2) { print "A " $0; break } }'
 grep -a -E 'current -|rolling back to|restoring previous release' /var/log/coinalyze/deploy.log 2>/dev/null | sed 's/^/D /'
 for d in /opt/coinalyze/releases/*/; do
-  f=$(awk '/^@app.get\("\/"\)/ { e = 1 } e && /FileResponse\(/ { print; exit }' "$d/app/api.py" 2>/dev/null | grep -o '[a-z_]*\.html' | head -1)
+  f=$(awk '/^@(app|router)\.get\("\/"\)/ { e = 1 } e && /FileResponse\(/ { print; exit }' "$d/app/api.py" "$d"/app/rutas/*.py 2>/dev/null | grep -o '[a-z_]*\.html' | head -1)
   echo "R $(basename "$d") ${f:-?}"
 done
 echo K44-FIN
@@ -424,17 +424,25 @@ def fichero_de(sha):
         return _git[sha]
     r = (None, "ni 140 lo conserva ni git lo encuentra")
     try:
-        out = subprocess.run(["git", "-C", REPO, "show", sha + ":app/api.py"],
-                             capture_output=True, text=True, timeout=30)
-        if out.returncode == 0:
-            i = out.stdout.find('@app.get("/")')
-            if i >= 0:
-                tramo = out.stdout[i:]
-                j = tramo.find("@app.", 5)
+        # app/api.py y lo que monta de app/rutas/ (fase 2, PR 27: las paginas viven en app/rutas/paginas.py)
+        ls = subprocess.run(["git", "-C", REPO, "ls-tree", "--name-only", sha, "app/rutas/"],
+                            capture_output=True, text=True, timeout=30)
+        nombres = ["app/api.py"] + [n for n in ls.stdout.split() if n.endswith(".py")] if ls.returncode == 0 \
+            else ["app/api.py"]
+        for nombre in nombres:
+            out = subprocess.run(["git", "-C", REPO, "show", sha + ":" + nombre],
+                                 capture_output=True, text=True, timeout=30)
+            if out.returncode != 0:
+                continue
+            m0 = re.search(r'@(app|router)\.get\("/"\)', out.stdout)
+            if m0:
+                tramo = out.stdout[m0.start():]
+                j = min([k for k in (tramo.find("@app.", 5), tramo.find("@router.", 5)) if k > 0], default=-1)
                 tramo = tramo[:j] if j > 0 else tramo
                 m = re.search(r'FileResponse\([^)]*?"([a-z_]+\.html)"', tramo)
                 if m:
                     r = (m.group(1), "git")
+                break
     except Exception:
         pass
     _git[sha] = r

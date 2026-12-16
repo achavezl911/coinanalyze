@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/api.py:4112` (cuerpo hasta la 4115) · decorador en la linea 4111.
+Handler `posicion_abierta` · `app/rutas/operacion.py:265` (cuerpo hasta la 268) · decorador en la linea 264.
 
 ## Parametros de entrada
 
@@ -55,8 +55,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
 - `app.posicion.posicion` — `app/posicion.py:121`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
@@ -74,7 +74,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -82,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2787` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -92,9 +92,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_posicion.py:23` | `tests/test_posicion.py:1` |
+| **herramientas** | `tools/dato_sintetico.py:91` | `tools/dato_sintetico.py:666` |
+| **tests** | `tests/test_compara_rutas.py:58`, `tests/test_posicion.py:27`, `tests/test_rutas_mercado.py:54` | `tests/test_posicion.py:1`, `tests/test_rutas_operacion.py:4` |
 
-**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -130,8 +131,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
-| `app.api.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.posicion._fecha` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._num` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
@@ -140,6 +140,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.posicion.funding` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.liquidaciones` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.posicion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.rutas.operacion.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/api.py:2602` (cuerpo hasta la 2613) · decorador en la linea 2601.
+Handler `setup` · `app/rutas/estructura.py:589` (cuerpo hasta la 600) · decorador en la linea 588.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -23,8 +24,8 @@ Handler `setup` · `app/api.py:2602` (cuerpo hasta la 2613) · decorador en la l
 | `daily_streak` | literal en app/interpretation.py:199 |
 | `primary` | literal en app/interpretation.py:202 |
 | `setups` | literal en app/interpretation.py:203 |
-| `snapshot_ts` | literal en app/api.py:2611 |
-| `symbol` | literal en app/api.py:2610 |
+| `snapshot_ts` | literal en app/rutas/estructura.py:598 |
+| `symbol` | literal en app/rutas/estructura.py:597 |
 | `warning` | literal en app/interpretation.py:204 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -49,16 +50,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.daily_data` — `app/api.py:750`
-- `app.api.latest_snapshot` — `app/api.py:723`
-- `app.api.validate_symbol` — `app/api.py:268`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:203`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:176`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.api.records` — `app/api.py:281`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -68,7 +69,7 @@ Llamadas directas del handler:
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `HTTPException`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -76,8 +77,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | No data | `app/api.py:2607` | el propio handler |
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | No data | `app/rutas/estructura.py:594` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -88,7 +89,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:173`, `harness/checks/K88-control.bash:174`, `harness/checks/K88-control.bash:495` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | — |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -123,15 +124,15 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.api.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
-| `app.api.setup` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.estructura.setup` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

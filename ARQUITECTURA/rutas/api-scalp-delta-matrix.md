@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_delta_matrix` · `app/api.py:1547` (cuerpo hasta la 1572) · decorador en la linea 1546.
+Handler `scalp_delta_matrix` · `app/rutas/scalp.py:51` (cuerpo hasta la 76) · decorador en la linea 50.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -77,7 +78,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
@@ -109,7 +110,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -117,7 +118,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -163,7 +164,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
@@ -185,7 +186,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.futures_flow_windows` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.spot_con_guarda` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.delta_matrix` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.scalp_delta_matrix` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.scalp.scalp_delta_matrix` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

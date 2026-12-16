@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `orderflow_cobertura` · `app/api.py:4004` (cuerpo hasta la 4014) · decorador en la linea 4003.
+Handler `orderflow_cobertura` · `app/rutas/orderflow.py:94` (cuerpo hasta la 104) · decorador en la linea 93.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `orderflow_cobertura` · `app/api.py:4004` (cuerpo hasta la 4014) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3924 |
+| `as_of` | literal en app/rutas/comun.py:173 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,12 +43,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._orderflow` — `app/api.py:3915`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:164`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2658`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
 
 </details>
 
@@ -56,8 +56,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2787` | una funcion de su cierre |
-| 422 | — | `app/api.py:3923` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:172` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -65,12 +65,12 @@ Llamadas directas del handler:
 docstring o un `.md` que la nombra. No pesan igual: una ruta cuyo unico rastro es un
 comentario no tiene consumidor, tiene quien habla de ella.
 
-**NINGUN rastro**, ni llamada ni mencion, en `static/app.js`, `static/index.html`,
-`harness/checks`, `tests`, `tools` ni `README.md`.
+| donde | llamadas | menciones |
+|---|---|---|
+| **herramientas** | `tools/compara_rutas.py:95` | — |
 
-No prueba que este muerta -puede llamarla algo fuera del repo, o una IA por su
-nombre-, pero es la forma exacta del patron que en esta casa se ha repetido nueve
-veces. **Merece una mirada, no una conclusion.**
+**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
 
@@ -105,10 +105,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-api.md) |
-| `app.api.orderflow_cobertura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.orderflow.orderflow_cobertura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-orderflow.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

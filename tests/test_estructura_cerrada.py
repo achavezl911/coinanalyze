@@ -17,6 +17,7 @@ import httpx
 import pytest
 
 from app import api
+from app.rutas import estructura as rutas_estructura
 
 RUTA = "/api/estructura/cerrada"
 DIEZ = datetime(2026, 12, 9, 10, tzinfo=UTC)
@@ -43,7 +44,7 @@ async def mesa(monkeypatch):
         )
         monkeypatch.setattr(api, "SETTINGS", ajustes)
         reloj = AsyncMock(return_value=DIEZ + 15 * MIN)
-        monkeypatch.setattr(api, "resolve_matrix_as_of", reloj)
+        monkeypatch.setattr(rutas_estructura, "resolve_matrix_as_of", reloj)  # la ruta vive alli (lote 5, C2)
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=api.app),
             base_url="http://localhost",

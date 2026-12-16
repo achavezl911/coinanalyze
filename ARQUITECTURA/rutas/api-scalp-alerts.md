@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_alerts` · `app/api.py:2028` (cuerpo hasta la 2089) · decorador en la linea 2027.
+Handler `scalp_alerts` · `app/rutas/scalp.py:188` (cuerpo hasta la 249) · decorador en la linea 187.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -18,8 +19,8 @@ Handler `scalp_alerts` · `app/api.py:2028` (cuerpo hasta la 2089) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `alerts` | literal en app/api.py:2089 |
-| `symbol` | literal en app/api.py:2089 |
+| `alerts` | literal en app/rutas/scalp.py:249 |
+| `symbol` | literal en app/rutas/scalp.py:249 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -68,8 +69,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.statistical_alerts` — `app/api.py:2092`
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:252`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.market_impact` — `app/scalp_logic.py:5893`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
@@ -107,7 +108,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `<llamada dinamica>`
 - `alerts.append`
 - `alerts.extend`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 - `str`
 - `summary.get`
 
@@ -117,7 +118,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -127,7 +128,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K31-cubos.py:18`, `harness/checks/K31-cubos.py:187` |
+| **checks** | — | `harness/checks/K31-cubos.py:18`, `harness/checks/K31-cubos.py:192` |
 
 **Nadie la llama.** Sus 2 rastros son todos MENCION -comentario,
 docstring o documento-. Es la forma del patron que en esta casa se ha repetido
@@ -163,7 +164,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 16 | **0** | 15 ↑ | **16** | [impacto](../impacto/app-metrics.md) |

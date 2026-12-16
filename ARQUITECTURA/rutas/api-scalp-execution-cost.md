@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_execution_cost` · `app/api.py:1838` (cuerpo hasta la 1891) · decorador en la linea 1837.
+Handler `scalp_execution_cost` · `app/rutas/scalp.py:80` (cuerpo hasta la 134) · decorador en la linea 79.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `sizes` | `str` | `'1000,5000,10000,25000,50000'` | no |
 | `profile` | `str` | `'intradia'` | no |
@@ -29,9 +30,9 @@ Handler `scalp_execution_cost` · `app/api.py:1838` (cuerpo hasta la 1891) · de
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/scalp_logic.py:5627 |
-| `assessment` | asignado en app/api.py:1877 |
+| `assessment` | asignado en app/rutas/scalp.py:120 |
 | `note` | literal en app/scalp_logic.py:5629 |
-| `profiles` | asignado en app/api.py:1890 |
+| `profiles` | asignado en app/rutas/scalp.py:133 |
 | `sizes_usd` | literal en app/scalp_logic.py:5626 |
 | `stale_after_seconds` | literal en app/scalp_logic.py:5628 |
 | `status` | literal en app/scalp_logic.py:5631 |
@@ -88,8 +89,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._slippage_para` — `app/api.py:1894`
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:137`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5430`
@@ -132,10 +133,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `<llamada dinamica>`
 - `HTTPException`
 - `any`
-- `app.state.pool.acquire`
 - `float`
 - `len`
 - `part.strip`
+- `request.app.state.pool.acquire`
 - `sizes.split`
 - `summary.get`
 
@@ -145,10 +146,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | — | `app/api.py:1859` | el propio handler |
-| 422 | sizes debe ser una lista de numeros | `app/api.py:1865` | el propio handler |
-| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/api.py:1867` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | — | `app/rutas/scalp.py:102` | el propio handler |
+| 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:108` | el propio handler |
+| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/rutas/scalp.py:110` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -194,7 +195,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 16 | **0** | 15 ↑ | **16** | [impacto](../impacto/app-metrics.md) |

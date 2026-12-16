@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_ultimo` · `app/api.py:4257` (cuerpo hasta la 4270) · decorador en la linea 4256.
+Handler `libro_ultimo` · `app/rutas/libro.py:92` (cuerpo hasta la 105) · decorador en la linea 91.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `libro_ultimo` · `app/api.py:4257` (cuerpo hasta la 4270) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:4270 |
+| `as_of` | literal en app/rutas/libro.py:105 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -48,9 +48,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2658`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
 - `app.libro_lectura.ultimo` — `app/libro_lectura.py:600`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
@@ -81,8 +81,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/api.py:2787` | una funcion de su cierre |
-| 422 | — | `app/api.py:4269` | el propio handler |
+| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
+| 422 | — | `app/rutas/libro.py:104` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -93,9 +93,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K110-control.bash:178`, `harness/checks/K110-control.bash:182` | `harness/checks/K110-libro.py:561`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
-| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_libro.py:667` | — |
+| **herramientas** | `tools/compara_rutas.py:120` | — |
+| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:695` _(+1)_ | — |
 
-**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -131,9 +132,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api.libro_ultimo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.libro_lectura._escalera` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.mensaje` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.parametros` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
@@ -145,6 +145,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.orderflow_lectura.activo_de` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.orderflow_lectura.pasos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.orderflow_lectura.texto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-orderflow_lectura.md) |
+| `app.rutas.libro.libro_ultimo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-libro.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

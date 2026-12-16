@@ -15,6 +15,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -23,6 +24,7 @@ import app.api as api
 import app.db as db
 from app import guardian as g
 from app.db import HEARTBEAT_MAX_AGES, INGEST_COMPONENT_MAX_AGES
+from app.rutas import operacion as rutas_operacion
 
 REPO = Path(__file__).resolve().parents[1]
 T0 = 1000.0
@@ -206,7 +208,7 @@ def test_r13_interface_error_es_de_base():
 # leen por db.<nombre> dentro de cada prueba, para que (c) corra igual sobre la base de antes del cambio.
 # (a) mira TODO literal numerico de estas funciones (R1: asignado, comparado, en un dict, argumento o suelto); quality_score
 # entra porque data_confidence_row la llama y su nota sale en la misma respuesta.
-_FUNCIONES_SIN_EDADES = {"app/api.py": ("health",), "app/ai_context.py": ("data_confidence_row", "quality_score")}
+_FUNCIONES_SIN_EDADES = {"app/rutas/operacion.py": ("health",), "app/ai_context.py": ("data_confidence_row", "quality_score")}
 _VENUES = r"\w+\.get\('(spot|futures|book)_venues_live'\) or 0"
 # Lo que NO es edad, por posicion: (funciones, la expresion que contiene al literal, que es). Corta a proposito.
 PERMITIDOS = (
@@ -243,7 +245,7 @@ def _literales_no_permitidos(raiz: Path) -> tuple[list[tuple[str, object, str]],
 
 # Los mutantes de la auditoria del 12-14: una edad ligada a un nombre, o metida en un dict como argumento.
 MUTANTES = {
-    "health_limite": ("app/api.py", (
+    "health_limite": ("app/rutas/operacion.py", (
         ("    required = healthz_required_max_ages()\n", "    limite = 180\n    required = healthz_required_max_ages()\n"),
         ('float(row["lag_seconds"]) > EDADES_MAX_S["metrics_snapshot"]', 'float(row["lag_seconds"]) > limite'),
     ), [("health", 180, "limite = 180")]),
@@ -313,11 +315,11 @@ def healthz(monkeypatch):
     async def nada(*_a, **_k):
         return None
 
-    monkeypatch.setattr(api, "heartbeat", nada)
+    monkeypatch.setattr(rutas_operacion, "heartbeat", nada)
 
     async def llama(conn):
         monkeypatch.setattr(api.app.state, "pool", conn, raising=False)
-        return await api.health()
+        return await rutas_operacion.health(SimpleNamespace(app=api.app))
 
     return llama
 
@@ -407,10 +409,10 @@ async def test_t14b_b_healthz_y_data_confidence_siguen_a_la_tabla(monkeypatch, h
 # Los 7 mutantes de la auditoria de R1 (12-14): la misma cifra que la tabla, en una forma que (a) no ve. Cada uno sobre
 # una copia del arbol en tmp, con (b) corriendo alli en otro proceso; tiene que caer y por el par que se dice.
 _SNAP, _LIBRO = 'EDADES_MAX_S["metrics_snapshot"]', 'EDADES_MAX_S["libro_combinado"]'
-_HEALTH, _DCR, _QS = '@app.get("/api/healthz")\n', "async def data_confidence_row(", "def quality_score("
+_HEALTH, _DCR, _QS = '@router.get("/api/healthz")\n', "async def data_confidence_row(", "def quality_score("
 MUTANTES_B = {
-    "health_constante": ([("app/api.py", _HEALTH, "SNAP_S = 180.0\n\n\n" + _HEALTH),
-                          ("app/api.py", f'float(row["lag_seconds"]) > {_SNAP}', 'float(row["lag_seconds"]) > SNAP_S')],
+    "health_constante": ([("app/rutas/operacion.py", _HEALTH, "SNAP_S = 180.0\n\n\n" + _HEALTH),
+                          ("app/rutas/operacion.py", f'float(row["lag_seconds"]) > {_SNAP}', 'float(row["lag_seconds"]) > SNAP_S')],
                          "EDADES_MAX_S[metrics_snapshot] -> healthz.status"),
     "dc_libro_constante": ([("app/ai_context.py", _DCR, "LIBRO_S = 30.0\n\n\n" + _DCR),
                             ("app/ai_context.py", f"book_lag <= {_LIBRO}", "book_lag <= LIBRO_S")],
@@ -422,7 +424,7 @@ MUTANTES_B = {
                             ("app/ai_context.py", 'snapshot_lag > EDADES_MAX_S["metrics_snapshot_tramo"]',
                              "snapshot_lag > TRAMO_S")],
                            "EDADES_MAX_S[metrics_snapshot_tramo] -> data_confidence.quality_score"),
-    "health_fstring": ([("app/api.py", f'float(row["lag_seconds"]) > {_SNAP}',
+    "health_fstring": ([("app/rutas/operacion.py", f'float(row["lag_seconds"]) > {_SNAP}',
                          'float(row["lag_seconds"]) > float(f"180")')],
                        "EDADES_MAX_S[metrics_snapshot] -> healthz.status"),
     "dc_fstring": ([("app/ai_context.py", f"snapshot_lag <= {_SNAP}", 'snapshot_lag <= float(f"180")')],
@@ -472,7 +474,7 @@ async def test_t14b_c_las_cifras_no_cambian(monkeypatch, healthz, confianza):
 
         monkeypatch.setattr(modulo, "required_heartbeat_failures", f)
 
-    espia(api)
+    espia(rutas_operacion)
     h = await healthz(_Conn({**dict.fromkeys(REQUERIDOS, 0.0), "orderflow": 0.0, "libro": 0.0}))
     assert vistos[0] == {"ingest": 420.0, "ingest:ohlcv_1m": 180.0, "ingest:metrics_5m": 420.0, "ws": 90.0,
                          "scalp": 90.0, "daily": 3900.0, "api": 180.0}

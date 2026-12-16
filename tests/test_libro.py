@@ -23,9 +23,15 @@ import pytest
 from fastapi import HTTPException
 
 import app.api as api
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
+
 from app import libro as lb
 from app import libro_lectura as lec
 from app.orderflow import nivel_de
+from app.rutas import comun
+from app.rutas import libro as rutas_libro
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -430,23 +436,23 @@ async def test_al_arrancar_se_declara_lo_que_nadie_escucho(conn):
 
 async def test_las_rutas_del_libro_dicen_422_y_no_recortan_en_silencio(conn, monkeypatch):
     monkeypatch.setattr(api.app.state, "pool", _Pool(conn), raising=False)
-    pet = lambda **q: SimpleNamespace(query_params=q)  # noqa: E731
+    pet = lambda **q: SimpleNamespace(query_params=q, app=api.app)  # noqa: E731
     d, h = lec.iso(lb._ts(M)), lec.iso(lb._ts(M + 60))
-    ok = await api.libro_fotos(pet(symbol="BTC", desde=d, hasta=h), symbol="BTC", desde=d, hasta=h)
+    ok = await rutas_libro.libro_fotos(pet(symbol="BTC", desde=d, hasta=h), symbol="BTC", desde=d, hasta=h)
     assert ok["fotos"] == [] and ok["as_of"].endswith("Z")
     for q, frase in (({"paso": "15"}, "multiplo entero positivo de 10"), ({"cada": 7}, "multiplo de 5"),
                      ({"venues": "kraken"}, "venues desconocidos"), ({"hasta": lec.iso(lb._ts(M + 8 * 86400))},
                                                                      "7 dias")):
         with pytest.raises(HTTPException) as exc:
-            await api.libro_fotos(pet(symbol="BTC", **q), **{"symbol": "BTC", "desde": d, "hasta": h, **q})
+            await rutas_libro.libro_fotos(pet(symbol="BTC", **q), **{"symbol": "BTC", "desde": d, "hasta": h, **q})
         assert exc.value.status_code == 422 and frase in exc.value.detail, q
     with pytest.raises(HTTPException) as exc:
-        await api.libro_fotos(pet(symbol="BTC", hora="1"), symbol="BTC", desde=d, hasta=h)
+        await rutas_libro.libro_fotos(pet(symbol="BTC", hora="1"), symbol="BTC", desde=d, hasta=h)
     assert exc.value.status_code == 422
-    ref = await api.libro_referencia(pet())
+    ref = await rutas_libro.libro_referencia(pet())
     assert len(ref["venues"]) == 9 and ref["foto"]["pasos"] == {"BTC": "10", "ETH": "0.5", "SOL": "0.02"}
     json.dumps(ref)
-    json.dumps(await api.libro_cobertura(pet(symbol="SOL", desde=d, hasta=h), symbol="SOL", desde=d, hasta=h))
+    json.dumps(await rutas_libro.libro_cobertura(pet(symbol="SOL", desde=d, hasta=h), symbol="SOL", desde=d, hasta=h))
 
 
 class _WsGuion:
@@ -663,6 +669,6 @@ async def test_el_libro_vivo_por_get_da_lo_ultimo_de_cada_venue_sin_tocar_la_bas
 
 
 def test_las_rutas_del_libro_en_pantalla_existen():
-    rutas = {getattr(r, "path", None) for r in api.app.routes}
+    rutas = {c for c, _ in rutas_montadas(api.app)}
     assert {"/libro", "/api/libro/ultimo", "/api/libro/vivo", "/api/libro/fotos"} <= rutas
-    assert Path(api.STATIC_DIR / "libro.html").is_file()
+    assert Path(comun.STATIC_DIR / "libro.html").is_file()

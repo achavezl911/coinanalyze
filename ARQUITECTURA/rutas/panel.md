@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `panel` · `app/api.py:4509` (cuerpo hasta la 4511) · decorador en la linea 4508.
+Handler `panel` · `app/rutas/paginas.py:25` (cuerpo hasta la 27) · decorador en la linea 24.
 
 ## Parametros de entrada
 
@@ -51,11 +51,12 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K102-sobre-plantado.py:262`, `harness/checks/K43-control.bash:179`, `harness/checks/K44-control.bash:918`, `harness/checks/K44-control.bash:919` _(+9)_ | `harness/checks/K102-sobre-plantado.py:258`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:48`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:50`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:248` _(+1)_ |
+| **herramientas** | `tools/compara_rutas.py:115` | — |
 | **panel-html** | — | `static/index.html:89` |
 | **readme** | — | `README.md:63` |
-| **tests** | `tests/js/harness.js:169`, `tests/test_espacio_cabeceras.py:62`, `tests/test_la_puerta.py:43`, `tests/test_la_puerta.py:110` _(+2)_ | `tests/js/harness.js:168`, `tests/test_la_puerta.py:3`, `tests/test_la_puerta.py:124` |
+| **tests** | `tests/js/harness.js:169`, `tests/test_contrato_rutas.py:64`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:47` _(+6)_ | `tests/js/harness.js:168`, `tests/test_la_puerta.py:3`, `tests/test_la_puerta.py:128`, `tests/test_rutas_operacion.py:5` |
 
-**No la llama el panel**, pero si 19 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 24 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -91,7 +92,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.panel` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.paginas.panel` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-paginas.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

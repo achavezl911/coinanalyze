@@ -16,17 +16,19 @@ from datetime import UTC, datetime
 import pytest
 
 import app.api as api_module
-from app.api import (
+from app.config import SUPPORTED_SYMBOLS
+from app.rutas.estructura import (
     level_breakout_endpoint,
     range_validate_endpoint,
-    scalp_signals,
+    zone_analysis_endpoint,
+)
+from app.rutas.scalp import scalp_signals
+from app.rutas.senales import (
     signals_execution,
     signals_ledger,
     signals_replay,
     signals_visibility,
-    zone_analysis_endpoint,
 )
-from app.config import SUPPORTED_SYMBOLS
 
 SIM = SUPPORTED_SYMBOLS[0]
 DESDE = "2026-08-12T12:00:00Z"
@@ -42,6 +44,7 @@ CLAVES_DEMANDA = ("as_of", "generated_at", "snapshot_ts")
 class _Peticion:
     def __init__(self, **params):
         self.query_params = params
+        self.app = api_module.app  # la ruta saca el pool de request.app.state (PR 26a)
 
 
 class _Pool:
@@ -104,7 +107,7 @@ async def test_las_cuatro_con_ventana_traen_as_of(fn, nombre) -> None:
 @pytest.mark.asyncio
 async def test_scalp_signals_tambien_trae_as_of() -> None:
     """No acepta ventana de tiempo, pero el llamante elige `limit`: tambien es DEMANDA."""
-    d = await _llamar(scalp_signals, symbol=SIM)
+    d = await _llamar(scalp_signals, request=_Peticion(symbol=SIM), symbol=SIM)
     assert any(k in d for k in CLAVES_DEMANDA)
     assert d["as_of"].endswith("Z")
 
@@ -128,7 +131,7 @@ async def test_outcomes_sigue_SIN_as_of() -> None:
     Si el `as_of` se hubiera anadido a lo bruto -a todas las rutas de la familia- este test
     fallaria, y con el fallaria la afirmacion de que se toco lo que se dijo y nada mas.
     """
-    from app.api import signals_outcomes
+    from app.rutas.senales import signals_outcomes
 
     peticion = _Peticion(symbol=SIM, since=DESDE, until=HASTA)
     d = await _llamar(
@@ -143,11 +146,11 @@ async def test_outcomes_sigue_SIN_as_of() -> None:
 # elige quien pregunta: un nivel, un rango, una zona.
 LAS_TRES = (
     ("zone/analysis", zone_analysis_endpoint,
-     {"symbol": SIM, "low": 77000.0, "high": 80000.0}),
+     {"request": _Peticion(), "symbol": SIM, "low": 77000.0, "high": 80000.0}),
     ("range/validate", range_validate_endpoint,
-     {"symbol": SIM, "low": 77000.0, "high": 80000.0}),
+     {"request": _Peticion(), "symbol": SIM, "low": 77000.0, "high": 80000.0}),
     ("level/breakout", level_breakout_endpoint,
-     {"symbol": SIM, "level": 78800.0}),
+     {"request": _Peticion(), "symbol": SIM, "level": 78800.0}),
 )
 
 
@@ -168,7 +171,7 @@ async def test_el_as_of_de_las_tres_es_el_INSTANTE_y_no_la_VENTANA() -> None:
     atraso. El instante de la respuesta se toma del reloj, y se comprueba contra el reloj.
     """
     antes = datetime.now(UTC)
-    d = await _llamar(range_validate_endpoint, symbol=SIM, low=77000.0, high=80000.0)
+    d = await _llamar(range_validate_endpoint, request=_Peticion(), symbol=SIM, low=77000.0, high=80000.0)
     despues = datetime.now(UTC)
     visto = datetime.fromisoformat(d["as_of"].replace("Z", "+00:00"))
     assert antes <= visto <= despues, f"as_of={d['as_of']} fuera de [{antes}, {despues}]"

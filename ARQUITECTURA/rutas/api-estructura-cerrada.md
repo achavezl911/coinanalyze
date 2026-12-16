@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `estructura_cerrada_endpoint` · `app/api.py:4488` (cuerpo hasta la 4495) · decorador en la linea 4487.
+Handler `estructura_cerrada_endpoint` · `app/rutas/estructura.py:605` (cuerpo hasta la 612) · decorador en la linea 604.
 
 ## Parametros de entrada
 
@@ -45,9 +45,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
-- `app.api.validate_symbol` — `app/api.py:268`
 - `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:21`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -61,8 +61,8 @@ Llamadas directas del handler:
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `Query`
-- `app.state.pool.acquire`
 - `estructura_cerrada.POR_ACTIVO.get`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -70,9 +70,9 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | — | `app/api.py:2787` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 | 422 | Marcos admitidos: 15m,4h | `app/estructura_cerrada.py:26` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -82,9 +82,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_estructura_cerrada.py:21` | — |
+| **checks** | — | `harness/checks/K20-rellena.py:220` |
+| **tests** | `tests/test_estructura_cerrada.py:22`, `tests/test_rutas_mercado.py:41` | `tests/test_contrato_rutas.py:96`, `tests/test_k20_barrido.py:303`, `tests/test_lote5.py:5` |
 
-**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -120,12 +121,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.estructura_cerrada_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
 | `app.estructura_cerrada.leer` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estructura_cerrada.md) |
+| `app.rutas.estructura.estructura_cerrada_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

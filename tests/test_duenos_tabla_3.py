@@ -73,8 +73,8 @@ def _rojos(p: subprocess.CompletedProcess) -> list[str]:
     return [linea for linea in p.stdout.splitlines() if linea.startswith("ROJO")]
 
 
-def _filas(repo: Path) -> list[list[str]]:
-    return [linea.split("\t") for linea in (repo / LISTA).read_text().splitlines() if not linea.startswith("#")]
+def _filas(repo: Path, lista: str = LISTA) -> list[list[str]]:
+    return [linea.split("\t") for linea in (repo / lista).read_text().splitlines() if not linea.startswith("#")]
 
 
 def test_a_k130_un_modulo_por_tabla():
@@ -85,9 +85,13 @@ def test_a_k130_un_modulo_por_tabla():
     dura = despues.ru_utime + despues.ru_stime - antes.ru_utime - antes.ru_stime
     assert p.returncode == 0, p.stdout + p.stderr
     # 70 en la rama; 73 en el lote 4: main (lote 3) trae +3 pares (derivados_vivo, libro_minuto y r de restaura.sh)
-    assert " pares=73 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
+    # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado, no dueno) -> 95
+    assert " pares=95 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 5, dura
-    filas = _filas(RAIZ)
+    # lote 5: los generadores de prueba declarados (K130-generadores-prueba.tsv) no son dueno, igual que en K130
+    generadores = {g[0] for g in _filas(RAIZ, "harness/checks/K130-generadores-prueba.tsv")}
+    assert generadores == {"tools/dato_sintetico.py"}
+    filas = [f for f in _filas(RAIZ) if f[1] not in generadores]
     modulos = defaultdict(list)
     for f in filas:
         if f[0] != "sin_resolver" and f[1] != "excusa":
@@ -113,7 +117,7 @@ def test_a_k130_un_modulo_por_tabla():
 def _copia(tmp: Path) -> Path:
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
-    for fichero in ("sql/schema.sql", LISTA):
+    for fichero in ("sql/schema.sql", LISTA, "harness/checks/K130-generadores-prueba.tsv"):  # lote 5: y los generadores de prueba
         (tmp / fichero).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(RAIZ / fichero, tmp / fichero)
     return tmp

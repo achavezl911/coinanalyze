@@ -23,6 +23,7 @@ import pytest
 from app import api
 from app import orderflow as of
 from app import orderflow_lectura as lec
+from app.rutas import orderflow as rutas_orderflow
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -207,12 +208,13 @@ class _Pool:
 class _Peticion:
     def __init__(self, **query) -> None:
         self.query_params = query
+        self.app = api.app  # lote 5: la ruta (app/rutas/orderflow.py) toma el pool de request.app.state
 
 
 async def _ruta(symbol: str, minutos: int) -> dict:
     q = {"symbol": symbol, "minutos": minutos, "limit": 1000}
-    return await api.orderflow_cinta(_Peticion(**q), symbol=symbol, venues=None, min_usd=None, minutos=minutos,
-                                     limit=1000)
+    return await rutas_orderflow.orderflow_cinta(_Peticion(**q), symbol=symbol, venues=None, min_usd=None,
+                                                 minutos=minutos, limit=1000)
 
 
 async def test_c_la_ruta_recorta_a_disponible_desde_y_60_min_igual(conn, monkeypatch) -> None:

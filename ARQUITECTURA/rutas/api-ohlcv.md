@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ohlcv` · `app/api.py:891` (cuerpo hasta la 955) · decorador en la linea 890.
+Handler `ohlcv` · `app/rutas/series.py:370` (cuerpo hasta la 435) · decorador en la linea 369.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `interval` | `str` | `'5min'` | no |
 | `limit` | `Annotated[int, Query(ge=10, le=2000)]` | `288` | no |
@@ -20,25 +21,25 @@ Handler `ohlcv` · `app/api.py:891` (cuerpo hasta la 955) · decorador en la lin
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/api.py:686 |
-| `coverage.served_window` | literal en app/api.py:686 |
-| `coverage.unit` | literal en app/api.py:611 |
-| `data_gaps` | literal en app/api.py:687 |
-| `data_gaps.age_seconds` | literal en app/api.py:698 |
-| `data_gaps.as_of` | literal en app/api.py:697 |
-| `data_gaps.declared` | literal en app/api.py:695 |
-| `data_gaps.exchanges` | literal en app/api.py:689 |
-| `data_gaps.feed` | literal en app/api.py:688 |
-| `data_gaps.market` | literal en app/api.py:690 |
-| `data_gaps.requested_window` | literal en app/api.py:699 |
-| `data_gaps.status` | literal en app/api.py:694 |
-| `data_gaps.symbol` | literal en app/api.py:691 |
-| `data_gaps.undeclared_buckets` | literal en app/api.py:696 |
-| `data_gaps.window_end` | literal en app/api.py:693 |
-| `data_gaps.window_start` | literal en app/api.py:692 |
-| `interval` | literal en app/api.py:684 |
-| `rows` | literal en app/api.py:685 |
-| `symbol` | literal en app/api.py:683 |
+| `coverage` | literal en app/rutas/series.py:351 |
+| `coverage.served_window` | literal en app/rutas/series.py:351 |
+| `coverage.unit` | literal en app/rutas/series.py:276 |
+| `data_gaps` | literal en app/rutas/series.py:352 |
+| `data_gaps.age_seconds` | literal en app/rutas/series.py:363 |
+| `data_gaps.as_of` | literal en app/rutas/series.py:362 |
+| `data_gaps.declared` | literal en app/rutas/series.py:360 |
+| `data_gaps.exchanges` | literal en app/rutas/series.py:354 |
+| `data_gaps.feed` | literal en app/rutas/series.py:353 |
+| `data_gaps.market` | literal en app/rutas/series.py:355 |
+| `data_gaps.requested_window` | literal en app/rutas/series.py:364 |
+| `data_gaps.status` | literal en app/rutas/series.py:359 |
+| `data_gaps.symbol` | literal en app/rutas/series.py:356 |
+| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:361 |
+| `data_gaps.window_end` | literal en app/rutas/series.py:358 |
+| `data_gaps.window_start` | literal en app/rutas/series.py:357 |
+| `interval` | literal en app/rutas/series.py:349 |
+| `rows` | literal en app/rutas/series.py:350 |
+| `symbol` | literal en app/rutas/series.py:348 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -89,18 +90,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declared_series_response` — `app/api.py:565`
-- `app.api.historical_interval_value` — `app/api.py:274`
-- `app.api.mask_gapped_series_rows` — `app/api.py:304`
-- `app.api.records` — `app/api.py:281`
-- `app.api.unpriced_candles_are_not_covered` — `app/api.py:288`
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:36`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:230`
+- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
+- `app.rutas.series.unpriced_candles_are_not_covered` — `app/rutas/series.py:55`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.api.cubos_tolerados` — `app/api.py:436`
-- `app.api.lo_pedido` — `app/api.py:484`
-- `app.api.minutos_de_las_filas` — `app/api.py:444`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:67`
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`
@@ -109,6 +107,9 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:101`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:149`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:109`
 
 </details>
 
@@ -117,10 +118,10 @@ Llamadas directas del handler:
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `Query`
-- `app.state.pool.acquire`
 - `bucket.total_seconds`
 - `conn.fetch`
 - `int`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -128,8 +129,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/api.py:277` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:48` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -139,9 +140,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K02-cobertura-hueco.sh:81`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:79`, `harness/checks/K20-cincoxx.sh:94` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:78`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
+| **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:100`, `harness/checks/K20-cincoxx.sh:115` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:244` | — |
-| **tests** | — | `tests/test_huecos_r1_apagon_postgres.py:36`, `tests/test_huecos_r1_apagon_postgres.py:150`, `tests/test_ohlcv_sin_precio.py:1`, `tests/test_p1_timeframes_and_spot.py:52` _(+3)_ |
+| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:42`, `tests/test_rutas_mercado.py:253` _(+1)_ | `tests/test_compara_rutas.py:337`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+8)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -178,24 +179,24 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
-| `app.api.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-api.md) |
-| `app.api.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-api.md) |
 | `app.data_gaps.declared_gap_windows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-data_gaps.md) |
-| `app.api.cubos_tolerados` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-api.md) |
-| `app.api.declared_series_response` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-api.md) |
-| `app.api.lo_pedido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-api.md) |
-| `app.api.minutos_de_las_filas` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
-| `app.api.ohlcv` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
-| `app.api.unpriced_candles_are_not_covered` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.series.cubos_tolerados` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.declared_series_response` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.lo_pedido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.minutos_de_las_filas` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.ohlcv` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.unpriced_candles_are_not_covered` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

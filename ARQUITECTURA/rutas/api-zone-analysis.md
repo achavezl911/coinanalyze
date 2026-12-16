@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/api.py:2207` (cuerpo hasta la 2229) · decorador en la linea 2206.
+Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:249` (cuerpo hasta la 272) · decorador en la linea 248.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `low` | `Annotated[float, Query(gt=0)]` | — | si |
 | `high` | `Annotated[float, Query(gt=0)]` | — | si |
@@ -23,7 +24,7 @@ Handler `zone_analysis_endpoint` · `app/api.py:2207` (cuerpo hasta la 2229) · 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/api.py:2202 |
+| `as_of` | asignado en app/rutas/estructura.py:244 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -51,16 +52,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declara_ventana` — `app/api.py:1945`
-- `app.api.sella_respuesta` — `app/api.py:2190`
-- `app.api.validate_symbol` — `app/api.py:268`
-- `app.api.ventana_pedida` — `app/api.py:1912`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:351`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:318`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:232`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1438`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.api._utc_iso` — `app/api.py:2658`
 - `app.interpretation.number` — `app/interpretation.py:10`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
@@ -79,7 +80,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `HTTPException`
 - `Query`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -87,14 +88,14 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1929` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1932` | una funcion de su cierre |
-| 422 | — | `app/api.py:1937` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1939` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1941` | una funcion de su cierre |
-| 422 | low must be below high | `app/api.py:2222` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/api.py:2224` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:335` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:338` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:343` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:345` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:347` | una funcion de su cierre |
+| 422 | low must be below high | `app/rutas/estructura.py:265` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:267` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -140,14 +141,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.api.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-api.md) |
-| `app.api.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.zone_analysis_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
+| `app.rutas.estructura.zone_analysis_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.scalp_logic.zone_analysis` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.zones._atr_pct` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |
 | `app.zones._clamp` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |

@@ -108,7 +108,9 @@ async def test_oi_change_is_anchored_to_latest_sample_instead_of_wall_clock():
 
 
 def test_cvd_divergence_uses_only_common_closed_buckets():
-    source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
+    # «la api»: app/api.py y app/rutas/*.py (la ruta vive en app/rutas/series.py desde la fase 2, PR 25)
+    source = "\n".join(p.read_text(encoding="utf-8")
+                       for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
     start = source.index("async def cvd_divergence")
     end = source.index("async def oi", start)
     endpoint = source[start:end]

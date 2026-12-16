@@ -7,10 +7,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 
 import app.api as api_module
+from app.rutas import series as rutas_series
 
 T0 = datetime(2026, 11, 16, 15, 35, tzinfo=UTC)
 
@@ -60,10 +62,10 @@ async def _ruta(monkeypatch, filas, enmascara):
     async def declared(_conn, rows, **_kw):
         return {"rows": rows}
 
-    monkeypatch.setattr(api_module, "mask_gapped_series_rows", mask)
-    monkeypatch.setattr(api_module, "declared_series_response", declared)
+    monkeypatch.setattr(rutas_series, "mask_gapped_series_rows", mask)
+    monkeypatch.setattr(rutas_series, "declared_series_response", declared)
     monkeypatch.setattr(api_module.app.state, "pool", _Pool(conn), raising=False)
-    out = await api_module.ohlcv("BTCUSDT_PERP.A", "5min", 288)
+    out = await rutas_series.ohlcv(SimpleNamespace(app=api_module.app), "BTCUSDT_PERP.A", "5min", 288)
     return out["rows"], conn.sql
 
 

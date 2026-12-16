@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `delta_profile_endpoint` · `app/api.py:2155` (cuerpo hasta la 2180) · decorador en la linea 2154.
+Handler `delta_profile_endpoint` · `app/rutas/estructura.py:196` (cuerpo hasta la 222) · decorador en la linea 195.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `interval` | `str` | `'4hour'` | no |
 | `days` | `Annotated[int, Query(ge=1, le=400)]` | `90` | no |
@@ -52,10 +53,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.declara_ventana` — `app/api.py:1945`
-- `app.api.validate_symbol` — `app/api.py:268`
-- `app.api.ventana_pedida` — `app/api.py:1912`
 - `app.delta_profile.delta_profile` — `app/delta_profile.py:222`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:351`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:318`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
@@ -77,7 +78,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `HTTPException`
 - `Query`
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 - `sorted`
 
 </details>
@@ -86,13 +87,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/api.py:1929` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/api.py:1932` | una funcion de su cierre |
-| 422 | — | `app/api.py:1937` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/api.py:1939` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/api.py:1941` | una funcion de su cierre |
-| 422 | — | `app/api.py:2172` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:335` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:338` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:343` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:345` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:347` | una funcion de su cierre |
+| 422 | — | `app/rutas/estructura.py:214` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -138,20 +139,20 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
-| `app.api.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-api.md) |
-| `app.api.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-api.md) |
-| `app.api.delta_profile_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.delta_profile._floor_log10` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.delta_profile.bucket_index` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.delta_profile.bucket_size` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.delta_profile.delta_profile` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.delta_profile.profile_read` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.delta_profile.value_area` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
+| `app.rutas.estructura.delta_profile_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -8,6 +8,7 @@ import importlib
 import json
 import os
 import re
+import sys
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -20,6 +21,9 @@ import pytest
 import app.api as api
 
 RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "tools"))
+from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 27)
+
 RUTA = "/api/posicion"
 SYM = "BTCUSDT_PERP.A"
 CAMPOS = {"estado", "leida", "edad_s", "motivo", "posiciones"}
@@ -252,7 +256,7 @@ async def test_d_la_misma_cadena_de_credencial_que_las_demas(ruta, monkeypatch):
 
 
 def test_d_nginx_pone_la_contrasena_a_todo_el_servidor_y_la_ruta_cae_en_location_raiz():
-    assert RUTA in {getattr(r, "path", None) for r in api.app.routes}  # montada en la MISMA app, tras su middleware
+    assert RUTA in {c for c, _ in rutas_montadas(api.app)}  # montada en la MISMA app, tras su middleware
     conf = (RAIZ / "deploy/nginx/coinalyze.conf").read_text()
     servidor = conf[conf.index("listen 8443"):]
     assert "auth_basic_user_file /etc/nginx/coinalyze.htpasswd;" in servidor and "auth_basic off" not in conf

@@ -556,7 +556,7 @@ def juzga_cobertura(db: str, activo: str, q: dict, sv: dict) -> list[str]:
     return malos
 
 
-async def sirve_ultimo(directorio: str, pool, api_mod) -> None:
+async def sirve_ultimo(directorio: str, pool, rutas_libro) -> None:
     """OF-4b: los ultimos avisos que el colector del ARBOL publico al reproducir la grabacion (K110-reproduce.py), dados
     al relevo de la API del arbol como si llegaran por NOTIFY, y lo que su ruta /api/libro/ultimo sirve con ellos."""
     import asyncio
@@ -575,17 +575,19 @@ async def sirve_ultimo(directorio: str, pool, api_mod) -> None:
         base = Decimal(await c.fetchval("SELECT paso::text FROM orderflow_paso WHERE symbol = $1", ACTIVOS[0]))
     for url in peticiones_ultimo(base, declarado(arbol=True)["pasos"][ACTIVOS[0]]):
         q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
-        resp = await api_mod.libro_ultimo(_Peticion(**q), **q)
+        resp = await rutas_libro.libro_ultimo(_Peticion(**q), **q)
         fichero_servido(directorio, url).write_text(json.dumps(resp, default=str))
 
 
 class _Peticion:
+    app = None  # la app de verdad, la pone sirve(): la ruta saca el pool de request.app.state
+
     def __init__(self, **q):
         self.query_params = q
 
 
 def sirve(directorio: str) -> int:
-    """Lo que serviria el ARBOL para las peticiones de (d), con las rutas de verdad de app/api.py sobre K110_BASE. Es
+    """Lo que serviria el ARBOL para las peticiones de (d), con las rutas de verdad de app/rutas/libro.py sobre K110_BASE. Es
     lo que el control usa como «lo servido» y lo que planta torcido."""
     import asyncio
 
@@ -593,6 +595,9 @@ def sirve(directorio: str) -> int:
 
     sys.path.insert(0, REPO)
     import app.api as api_mod
+    from app.rutas import libro as rutas_libro
+
+    _Peticion.app = api_mod.app
 
     async def corre():
         pool = await asyncpg.create_pool(BASE, min_size=1, max_size=2, server_settings={"timezone": "UTC"})
@@ -604,13 +609,13 @@ def sirve(directorio: str) -> int:
             fin = ahora.replace(second=0, microsecond=0) - timedelta(minutes=2)
             hasta_d, desde_d = ventana_d(fin, primero)
             for _activo, nombre, q in peticiones_d(desde_d, hasta_d, declarado(arbol=True)["pasos"]):
-                f = api_mod.libro_fotos if nombre == "fotos" else api_mod.libro_cobertura
+                f = rutas_libro.libro_fotos if nombre == "fotos" else rutas_libro.libro_cobertura
                 kw = {k: (int(v) if k == "cada" else v) for k, v in q.items()}
                 resp = await f(_Peticion(**q), **kw)
                 ruta = f"/api/libro/{nombre}?{urllib.parse.urlencode(q)}"
                 fichero_servido(directorio, ruta).write_text(json.dumps(resp, default=str))
             if os.environ.get("K110_FLUJO"):
-                await sirve_ultimo(directorio, pool, api_mod)
+                await sirve_ultimo(directorio, pool, rutas_libro)
         finally:
             await pool.close()
 

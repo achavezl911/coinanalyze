@@ -24,6 +24,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
@@ -33,6 +34,8 @@ import app.api as api
 from app import orderflow as of
 from app import orderflow_lectura as lec
 from app.config import Settings
+from app.rutas import operacion as rutas_operacion
+from app.rutas import orderflow as rutas_orderflow
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -513,23 +516,24 @@ async def test_footprint_con_paso_automatico_y_la_value_area_de_cada_vela(conn):
 class _Peticion:
     def __init__(self, **query) -> None:
         self.query_params = query
+        self.app = api.app  # la ruta saca el pool de request.app.state
 
 
 async def test_las_rutas_dicen_422_y_no_recortan_en_silencio(conn, monkeypatch):
     monkeypatch.setattr(api.app.state, "pool", _Pool(conn), raising=False)
     desde, hasta = lec.iso(of._ts(M)), lec.iso(of._ts(M + 60))
-    ok = await api.orderflow_footprint(_Peticion(symbol="BTC", desde=desde, hasta=hasta), symbol="BTC",
+    ok = await rutas_orderflow.orderflow_footprint(_Peticion(symbol="BTC", desde=desde, hasta=hasta), symbol="BTC",
                                        desde=desde, hasta=hasta)
     assert ok["que"].startswith("footprint") and ok["as_of"].endswith("Z")
     json.dumps(ok)  # sin default=: ni un Decimal ni un datetime sin pasar a texto
     with pytest.raises(HTTPException) as exc:
-        await api.orderflow_footprint(_Peticion(symbol="BTC", hora="15"), symbol="BTC", desde=desde, hasta=hasta)
+        await rutas_orderflow.orderflow_footprint(_Peticion(symbol="BTC", hora="15"), symbol="BTC", desde=desde, hasta=hasta)
     assert exc.value.status_code == 422
     with pytest.raises(HTTPException) as exc:
-        await api.orderflow_footprint(_Peticion(symbol="BTC"), symbol="BTC", desde=desde,
+        await rutas_orderflow.orderflow_footprint(_Peticion(symbol="BTC"), symbol="BTC", desde=desde,
                                       hasta=lec.iso(of._ts(M) + timedelta(days=40)))
     assert exc.value.status_code == 422 and "31 dias" in exc.value.detail
-    ref = await api.orderflow_referencia(_Peticion())
+    ref = await rutas_orderflow.orderflow_referencia(_Peticion())
     assert ref["pasos"] == {"BTC": "1", "ETH": "0.1", "SOL": "0.01"} and len(ref["mercados"]) == 9
     json.dumps(ref)
 
@@ -573,8 +577,8 @@ async def test_healthz_informa_de_orderflow_sin_degradar(monkeypatch, servicio, 
     async def nada(*_a, **_k):
         return None
 
-    monkeypatch.setattr(api, "heartbeat", nada)
-    health = await api.health()
+    monkeypatch.setattr(rutas_operacion, "heartbeat", nada)
+    health = await rutas_operacion.health(SimpleNamespace(app=api.app))
     assert (health["status"] == "degraded") is degrada
     assert servicio in health["governed_services"]  # sigue gobernado: K05 lo ve
     informados = [i["service"] for i in health["informative_services"] if i["service"] != "vigia"]
@@ -737,7 +741,7 @@ async def test_el_vwap_es_exacto_y_sus_bandas_salen_del_precio_medio_de_cada_niv
 async def test_las_rutas_de_of3_dicen_422_y_no_recortan_en_silencio(conn, monkeypatch):
     monkeypatch.setattr(api.app.state, "pool", _Pool(conn), raising=False)
     desde, hasta = lec.iso(T0), lec.iso(T0 + timedelta(minutes=5))
-    for ruta, extra in ((api.orderflow_sesiones, {}), (api.orderflow_tpo, {}), (api.orderflow_vwap, {"marco": "1m"})):
+    for ruta, extra in ((rutas_orderflow.orderflow_sesiones, {}), (rutas_orderflow.orderflow_tpo, {}), (rutas_orderflow.orderflow_vwap, {"marco": "1m"})):
         ok = await ruta(_Peticion(symbol="BTC"), symbol="BTC", desde=desde, hasta=hasta, **extra)
         assert ok["as_of"].endswith("Z") and ok["sesion"]["nombre"] == "dia"
         json.dumps(ok)
@@ -750,10 +754,10 @@ async def test_las_rutas_de_of3_dicen_422_y_no_recortan_en_silencio(conn, monkey
         assert exc.value.status_code == 422
     # el tope de las sesiones es de 7 dias (P1): una sesion que empezo antes que la ventana cuenta desde su inicio
     with pytest.raises(HTTPException) as exc:
-        await api.orderflow_sesiones(_Peticion(symbol="BTC"), symbol="BTC", desde=lec.iso(T0 - timedelta(days=6)),
+        await rutas_orderflow.orderflow_sesiones(_Peticion(symbol="BTC"), symbol="BTC", desde=lec.iso(T0 - timedelta(days=6)),
                                      hasta=lec.iso(T0 + timedelta(days=1)), sesion="23:00-22:00")
     assert exc.value.status_code == 422 and "7 dias" in exc.value.detail and "5 s" in exc.value.detail
-    ok = await api.orderflow_sesiones(_Peticion(symbol="BTC"), symbol="BTC", desde=lec.iso(T0 - timedelta(days=6)),
+    ok = await rutas_orderflow.orderflow_sesiones(_Peticion(symbol="BTC"), symbol="BTC", desde=lec.iso(T0 - timedelta(days=6)),
                                       hasta=lec.iso(T0 + timedelta(days=1)), sesion="dia")
     assert len(ok["sesiones"]) == 7
 
@@ -908,17 +912,17 @@ async def test_la_orden_agregada_es_venue_milisegundo_y_lado_y_el_vivo_pide_solo
 async def test_las_rutas_de_of5a_dicen_422_y_no_recortan_en_silencio(conn, monkeypatch):
     monkeypatch.setattr(api.app.state, "pool", _Pool(conn), raising=False)
     desde, hasta = lec.iso(_m(0)), lec.iso(_m(45))
-    ok = await api.orderflow_indicadores(_Peticion(symbol="BTC"), symbol="BTC", desde=desde, hasta=hasta, marco="5m")
+    ok = await rutas_orderflow.orderflow_indicadores(_Peticion(symbol="BTC"), symbol="BTC", desde=desde, hasta=hasta, marco="5m")
     assert ok["as_of"].endswith("Z") and len(ok["series"]) == 6
     json.dumps(ok)
-    ok = await api.orderflow_ordenes(_Peticion(symbol="BTC"), symbol="BTC", limit=5)
+    ok = await rutas_orderflow.orderflow_ordenes(_Peticion(symbol="BTC"), symbol="BTC", limit=5)
     assert ok["ordenes"] == [] and ok["as_of"].endswith("Z")
-    for ruta, kw in ((api.orderflow_indicadores, {"desde": desde, "hasta": hasta}), (api.orderflow_ordenes, {})):
+    for ruta, kw in ((rutas_orderflow.orderflow_indicadores, {"desde": desde, "hasta": hasta}), (rutas_orderflow.orderflow_ordenes, {})):
         with pytest.raises(HTTPException) as exc:
             await ruta(_Peticion(symbol="BTC", hora="1"), symbol="BTC", **kw)
         assert exc.value.status_code == 422
     with pytest.raises(HTTPException) as exc:
-        await api.orderflow_ordenes(_Peticion(symbol="BTC"), symbol="BTC", desde=lec.iso(_m(-120)), limit=5)
+        await rutas_orderflow.orderflow_ordenes(_Peticion(symbol="BTC"), symbol="BTC", desde=lec.iso(_m(-120)), limit=5)
     assert exc.value.status_code == 422 and "60 min" in exc.value.detail
 
 
@@ -944,7 +948,7 @@ async def test_footprint_con_tiempo_agotado_dice_503_con_su_porque(monkeypatch):
     monkeypatch.setattr(api.app.state, "pool", _Pool(_ConexionCancelada()), raising=False)
     desde, hasta = "2026-10-20T00:00:00Z", "2026-11-03T00:00:00Z"
     with pytest.raises(HTTPException) as exc:
-        await api.orderflow_footprint(_Peticion(symbol="BTC", marco="1d", desde=desde, hasta=hasta, paso="auto"),
+        await rutas_orderflow.orderflow_footprint(_Peticion(symbol="BTC", marco="1d", desde=desde, hasta=hasta, paso="auto"),
                                       symbol="BTC", marco="1d", desde=desde, hasta=hasta, paso="auto")
     assert exc.value.status_code == 503
     assert exc.value.detail == "la consulta paso de 20 s: pide menos velas o un marco menor"

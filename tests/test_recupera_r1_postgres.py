@@ -15,6 +15,7 @@ import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
@@ -23,6 +24,7 @@ import app.api as api
 import scripts.recupera_huecos as recupera
 from app.data_gaps import PARTITION_DETECTION_SOURCE, reconcile_cadence_coverage, record_data_gap
 from app.ingest import upsert_ohlcv
+from app.rutas import series as rutas_series
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -132,11 +134,13 @@ class _Pool:
 @pytest.fixture
 def ruta(base, monkeypatch):
     """/api/ohlcv llamada en el proceso contra la base desechable."""
-    monkeypatch.setattr(api, "validate_symbol", lambda s: s)
+    validados: list[str] = []  # la ruta valida el simbolo con el validate_symbol de SU modulo (PR 25)
+    monkeypatch.setattr(rutas_series, "validate_symbol", lambda s: validados.append(s) or s)
     monkeypatch.setattr(api.app.state, "pool", _Pool(base), raising=False)
 
     async def velas() -> dict:
-        respuesta = await api.ohlcv(SYM, interval="5min", limit=2000)
+        respuesta = await rutas_series.ohlcv(SimpleNamespace(app=api.app), SYM, interval="5min", limit=2000)
+        assert validados.pop() == SYM
         return respuesta
 
     return velas

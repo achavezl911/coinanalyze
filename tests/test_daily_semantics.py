@@ -15,8 +15,8 @@ import pytest
 # tests/panel_fuentes.py — con UN fichero, FUENTE es byte a byte static/app.js.
 from panel_fuentes import FUENTE as PANEL_FUENTE
 
-from app.api import daily_data
 from app.daily_agg import SESSION_MIN_COVERAGE_RATIO, SESSION_QUERY
+from app.rutas.comun import daily_data
 from app.scalp_logic import (
     _complete_tail_values,
     _conditional_outcome,
@@ -350,7 +350,8 @@ def test_daily_history_declares_where_each_leg_comes_from() -> None:
 
 def test_no_module_still_claims_the_futures_leg_is_a_multi_venue_aggregate() -> None:
     """`.A` en Coinalyze es Binance: verificado contra su catalogo y contra el OI real."""
-    for name in ("app/api.py", "app/scalp_logic.py", "app/ai_context.py"):
+    # app/rutas/: las rutas que salen de app/api.py (fase 2, PR 25-27) siguen bajo la regla
+    for name in ("app/api.py", *(str(p.relative_to(ROOT)) for p in sorted((ROOT / "app" / "rutas").glob("*.py"))), "app/scalp_logic.py", "app/ai_context.py"):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "coinalyze_aggregate" not in text, name
         assert "todos los venues" not in text, name
@@ -467,7 +468,9 @@ async def test_divergence_uses_spot_cvd_not_the_mixed_diff() -> None:
 
 
 def test_api_exposes_provenance_for_the_daily_table() -> None:
-    source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
+    # la api son app/api.py y app/rutas/*.py: DAILY_SOURCES y daily_data viven en app/rutas/comun.py (PR 26a)
+    source = "\n".join(p.read_text(encoding="utf-8")
+                       for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
     assert "DAILY_SOURCES" in source
     assert "flow_direction" in source
     assert "spot_compra_futuros_venden" in source

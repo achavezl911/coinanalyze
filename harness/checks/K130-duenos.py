@@ -10,6 +10,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from functools import cache
 from pathlib import Path
 
 RAIZ = Path(os.environ.get("REPO", Path(__file__).resolve().parents[2]))
@@ -107,12 +108,14 @@ def destinos(texto, madres, python, shell=False):
 
 
 def recorre(arbol, madres):
-    """Un solo recorrido: escrituras (linea, funcion, tabla o None), imports y nombres cargados."""
-    hechas, imports, cargas = [], [], []
+    """Un solo recorrido: escrituras (linea, funcion, tabla o None), imports, nombres cargados y cadenas."""
+    hechas, imports, cargas, cadenas = [], [], [], []
     pila = [(arbol, "<modulo>", False)]
     while pila:
         nodo, funcion, en_literal = pila.pop()
         tipo = type(nodo)
+        if tipo is ast.Constant and type(nodo.value) is str:
+            cadenas.append((nodo.lineno, nodo.value))
         if tipo is ast.FunctionDef or tipo is ast.AsyncFunctionDef:
             funcion = nodo.name
         elif tipo is ast.Name:
@@ -143,7 +146,7 @@ def recorre(arbol, madres):
             elif metodo == "copy_expert" and not (nodo.args and es_literal(nodo.args[0])):
                 hechas.append((nodo.lineno, funcion, None))
         pila.extend((hijo, funcion, en_literal) for hijo in ast.iter_child_nodes(nodo))
-    return hechas, imports, cargas
+    return hechas, imports, cargas, cadenas
 
 
 def fuentes():
@@ -255,11 +258,12 @@ def censo(madres):
     pares = defaultdict(list)
     pendientes = defaultdict(list)
     guiones = set()
-    arboles, hechas, imports, cargas = {}, {}, {}, {}
+    arboles, hechas, imports, cargas, indice = {}, {}, {}, {}, {}
     for fichero, contenido in fuentes():
         if isinstance(contenido, ast.Module):
             arboles[fichero] = contenido
-            hechas[fichero], imports[fichero], cargas[fichero] = recorre(contenido, madres)
+            hechas[fichero], imports[fichero], cargas[fichero], cadenas = recorre(contenido, madres)
+            indice[fichero] = imports[fichero], cadenas
             continue
         guiones.add(fichero)
         for salto, tabla in destinos(contenido, madres, False, fichero.endswith(".sh")):
@@ -274,7 +278,7 @@ def censo(madres):
                 pares[tabla, fichero].append(linea)
             else:
                 pendientes[fichero, funcion].append(linea)
-    return pares, pendientes, guiones
+    return pares, pendientes, guiones, indice
 
 
 def lee_lista():
@@ -313,15 +317,133 @@ def escribe(tablas, pares, pendientes):
     LISTA.write_text("\n".join(filas) + "\n")
 
 
+# Generadores de bases de PRUEBA (lote 5): escriben en tablas de produccion para sembrar las pruebas (PR 24:
+# tools/dato_sintetico.py, las de mercado y senales). La lista DECLARADA, con la razon por linea, esta en
+# K130-generadores-prueba.tsv. Siguen en K130-escritores.tsv con sus sitios, pero no cuentan como dueno de la tabla
+# SOLO si ningun camino de produccion los importa o los llama: app/, deploy/ (unidades systemd, coin-op...) y los
+# scripts/ y tools/ que deploy/ nombra, con lo que esos importan o nombran. Si alguno lo hace: ROJO con el sitio.
+GENERADORES = RAIZ / "harness/checks/K130-generadores-prueba.tsv"
+NOMBRADO = re.compile(r"\b(?:scripts|tools)/[\w./-]+")
+
+
+def generadores():
+    """fichero -> razon; los errores de la propia lista."""
+    lista, errores = {}, []
+    if not GENERADORES.exists():
+        return lista, errores
+    for linea in GENERADORES.read_text().splitlines():
+        if not linea.strip() or linea.startswith("#"):
+            continue
+        fichero, _, razon = linea.partition("\t")
+        if not razon.strip():
+            errores.append(f"generador de pruebas sin razon: {fichero}")
+        elif not (RAIZ / fichero).is_file():
+            errores.append(f"generador de pruebas que no existe: {fichero}")
+        else:
+            lista[fichero] = razon.strip()
+    return lista, errores
+
+
+@cache
+def _es_fichero(relativo):
+    return (RAIZ / relativo).is_file()
+
+
+def _importa(nodos, fichero):
+    """(linea, fichero de scripts/ o tools/ al que apunta) de cada import, por modulo o por hermano del fichero."""
+    for nodo in nodos:
+        nombres = []
+        if isinstance(nodo, ast.Import):
+            nombres = [a.name for a in nodo.names]
+        elif isinstance(nodo, ast.ImportFrom) and not nodo.level and nodo.module:
+            nombres = [nodo.module] + [f"{nodo.module}.{a.name}" for a in nodo.names]
+        for nombre in nombres:
+            ruta = nombre.replace(".", "/") + ".py"
+            for candidato in (ruta, os.path.join(os.path.dirname(fichero), ruta)):
+                if _es_fichero(candidato):
+                    yield nodo.lineno, candidato
+
+
+def _indice(fichero, texto, indice):
+    """(nodos import, (linea, cadena)) del .py, anidados incluidos: los de censo() si ya lo recorrio, si no se parsea."""
+    if fichero not in indice:
+        nodos = list(ast.walk(ast.parse(texto, fichero)))
+        indice[fichero] = (
+            [n for n in nodos if isinstance(n, (ast.Import, ast.ImportFrom))],
+            [(n.lineno, n.value) for n in nodos if isinstance(n, ast.Constant) and isinstance(n.value, str)],
+        )
+    return indice[fichero]
+
+
+def produccion(indice):
+    """Los ficheros de los caminos de produccion (relativos a RAIZ)."""
+    caminos = {str(r.relative_to(RAIZ)) for r in (RAIZ / "app").rglob("*.py")}
+    caminos |= {str(r.relative_to(RAIZ)) for r in (RAIZ / "deploy").rglob("*") if r.is_file()}
+    pendientes = sorted(caminos)
+    while pendientes:
+        fichero = pendientes.pop()
+        try:
+            texto = (RAIZ / fichero).read_text()
+        except (UnicodeDecodeError, OSError):
+            continue
+        nombrados = [m.group(0).rstrip(".") for m in NOMBRADO.finditer(texto)]
+        if fichero.endswith(".py"):
+            nombrados += [f for _, f in _importa(_indice(fichero, texto, indice)[0], fichero)]
+        for otro in nombrados:
+            if (RAIZ / otro).is_file() and otro not in caminos:
+                caminos.add(otro)
+                pendientes.append(otro)
+    return caminos
+
+
+def en_produccion(generador, caminos, indice):
+    """'fichero:linea' de cada camino de produccion que importa o nombra al generador."""
+    tallo = Path(generador).stem
+    sitios = []
+    for fichero in sorted(caminos):
+        if fichero == generador:
+            sitios.append(f"{fichero} (es un camino de produccion)")
+            continue
+        try:
+            texto = (RAIZ / fichero).read_text()
+        except (UnicodeDecodeError, OSError):
+            continue
+        if fichero.endswith(".py"):
+            nodos, cadenas = _indice(fichero, texto, indice)
+            lineas = {n for n, f in _importa(nodos, fichero) if f == generador}
+            lineas |= {n for n, cadena in cadenas if generador in cadena}
+            lineas |= {
+                n.lineno for n in nodos
+                if any(tallo in (a.name.split(".")[-1], a.asname) for a in n.names)
+                or isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[-1] == tallo
+            }
+        else:
+            lineas = {
+                i for i, linea in enumerate(texto.splitlines(), 1)
+                if not linea.lstrip().startswith("#") and re.search(rf"\b{re.escape(tallo)}\b", linea)
+            }
+        sitios += [f"{fichero}:{n}" for n in sorted(lineas)]
+    return sitios
+
+
 def comprueba(regenera=False):
     tablas, madres = esquema()
-    pares, pendientes, guiones = censo(madres)
+    pares, pendientes, guiones, indice = censo(madres)
+    de_prueba, errores_lista = generadores()
+    caminos = produccion(indice) if de_prueba else set()
+    vetados = {}
+    for generador in de_prueba:
+        if sitios_prod := en_produccion(generador, caminos, indice):
+            vetados[generador] = sitios_prod
+    no_duenos = set(de_prueba) - set(vetados)
     if regenera:
         escribe(tablas, pares, pendientes)
     ahora = {**pares, **{("sin_resolver", *k): v for k, v in pendientes.items()}}
     lista, excusas = lee_lista()
-    sin_dueno = tablas - {t for t, _ in pares}
-    errores = []
+    sin_dueno = tablas - {t for t, m in pares if m not in no_duenos}
+    errores = errores_lista + [
+        f"generador de pruebas en un camino de produccion: {g} en {', '.join(s)}" for g, s in sorted(vetados.items())
+    ]
     for clave in sorted(set(ahora) | set(lista)):
         lineas = ahora.get(clave, [])
         antes = lista.get(clave)
@@ -343,7 +465,8 @@ def comprueba(regenera=False):
         errores.append(f"{tabla} sin escritor ni excusa")
     duenos = defaultdict(list)
     for tabla, modulo in pares:
-        duenos[tabla].append(modulo)
+        if modulo not in no_duenos:  # un generador de pruebas declarado y fuera de produccion no es dueno
+            duenos[tabla].append(modulo)
     for tabla, modulos in sorted(duenos.items()):
         if len(modulos) > 1:
             errores.append(f"dos duenos: {tabla} {', '.join(sorted(modulos))}")

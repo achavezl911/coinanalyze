@@ -10,18 +10,22 @@ nada que lo esconda por encima. El manual vuelve a la pantalla que su enlace dic
 from __future__ import annotations
 
 import asyncio
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 import app.api as api
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
 
 RAIZ = Path(__file__).resolve().parents[1]
 STATIC = RAIZ / "static"
 
 
 def _ruta_get(camino: str):
-    for r in api.app.routes:
-        if getattr(r, "path", None) == camino and "GET" in (getattr(r, "methods", None) or ()):
+    for c, r in rutas_montadas(api.app):
+        if c == camino and "GET" in (getattr(r, "methods", None) or ()):
             return r
     raise AssertionError(f"la aplicacion no declara GET {camino}")
 

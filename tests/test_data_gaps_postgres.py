@@ -12,7 +12,6 @@ import asyncpg
 import pytest
 
 import app.scalp_collector as scalp
-from app.api import mask_gapped_series_rows
 from app.config import Settings
 from app.data_gaps import (
     NO_CADENCE_ADAPTER_REASON,
@@ -30,6 +29,7 @@ from app.data_gaps import (
 )
 from app.db import ServiceOwnershipLost, acquire_service_lock
 from app.metrics import compute_snapshot
+from app.rutas.comun import mask_gapped_series_rows
 from app.scalp_collector import (
     persist_liquidation_event_loss,
     persist_liquidation_health_snapshot,

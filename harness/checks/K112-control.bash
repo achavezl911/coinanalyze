@@ -215,8 +215,8 @@ juzga_plantado cuerpo_al_reves F "el cuerpo pintado .* no es el servido" $m "el 
 planta_pagina flujo/flujo-dibujo.js 's/^    const oc = v; /    const oc = m.velas[iv + 1] || v; /' 1; m=$?
 juzga_plantado cuerpo_de_otra_vela F "el cuerpo pintado .* no es el servido" $m "cada vela con el cuerpo de la siguiente"
 mkdir -p "$T/sobre/k112app"; ln -s "$REPO/static" "$T/sobre/k112app/static"; cp -r "$REPO/app" "$T/sobre/k112app/app"; rm -rf "$T/sobre/k112app/app/__pycache__"
-sed -i 's/^    except asyncpg\.QueryCanceledError as exc:$/    except ZeroDivisionError as exc:/' "$T/sobre/k112app/app/api.py"
-m=$([ "$(diff "$REPO/app/api.py" "$T/sobre/k112app/app/api.py" | grep -c '^>')" = 1 ] && echo 0 || echo 1)
+sed -i 's/^    except asyncpg\.QueryCanceledError as exc:$/    except ZeroDivisionError as exc:/' "$T/sobre/k112app/app/rutas/orderflow.py"
+m=$([ "$(diff "$REPO/app/rutas/orderflow.py" "$T/sobre/k112app/app/rutas/orderflow.py" | grep -c '^>')" = 2 ] && echo 0 || echo 1)
 export K112_APP="$T/sobre/k112app"
 juzga_plantado timeout_como_500 S "no dice 503 con su porque" $m "la consulta cancelada sale como 500"
 unset K112_APP; rm -rf "$T/sobre/k112app"

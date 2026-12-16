@@ -1,0 +1,334 @@
+[
+ "/api/scalp/summary?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/summary?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/summary?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/scalp/summary?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/scalp/delta-matrix?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/delta-matrix?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/delta-matrix?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/scalp/delta-matrix?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/scalp/orderbook?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/orderbook?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/orderbook?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/scalp/orderbook?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/scalp/absorption?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/absorption?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/absorption?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/scalp/absorption?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/scalp/liquidations?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/liquidations?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/liquidations?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/scalp/liquidations?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/scalp/alerts?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/alerts?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/alerts?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/scalp/alerts?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/scalp/basis?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/basis?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/basis?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/scalp/basis?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/execution-cost?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/execution-cost?symbol=SOLUSDT_PERP.A",
+ "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A&profile=intradia&sizes=1000%2C25000&size_usd=1000&entry=47000&target=47500&stop=46800&fee_bps_per_side=4&order_type=market&funding_bps=1",
+ "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A&profile=swing&sizes=1000%2C25000&size_usd=1000&entry=47000&target=47500&stop=46800&fee_bps_per_side=4&order_type=market&funding_bps=1",
+ "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A&sizes=5000&size_usd=5000&exchange=binance&order_type=limit&target=48000&stop=46000",
+ "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A&sizes=5000&size_usd=5000&exchange=bybit&order_type=limit&target=48000&stop=46000",
+ {
+  "url": "/api/scalp/execution-cost?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A&profile=scalp",
+  "estado": 422,
+  "motivo": "perfil fuera de EXECUTION_PROFILES"
+ },
+ {
+  "url": "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A&sizes=mil",
+  "estado": 422,
+  "motivo": "sizes no numerico"
+ },
+ {
+  "url": "/api/scalp/execution-cost?symbol=BTCUSDT_PERP.A&sizes=1%2C2%2C3%2C4%2C5%2C6%2C7%2C8%2C9",
+  "estado": 422,
+  "motivo": "mas de 8 tamanios"
+ },
+ "/api/scalp/signals?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/signals?symbol=BTCUSDT_PERP.A&limit=1",
+ "/api/scalp/signals?symbol=BTCUSDT_PERP.A&limit=5",
+ "/api/scalp/signals?symbol=BTCUSDT_PERP.A&limit=1000",
+ {
+  "url": "/api/scalp/signals?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/scalp/signals?symbol=BTCUSDT_PERP.A&limit=0",
+  "estado": 422,
+  "motivo": "limit fuera de 1..1000"
+ },
+ "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A",
+ "/api/scalp/liquidation-levels?symbol=ETHUSDT_PERP.A",
+ "/api/scalp/liquidation-levels?symbol=SOLUSDT_PERP.A",
+ "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&minutes=15",
+ "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&minutes=1440",
+ "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&minutes=1440&bucket_bps=1",
+ "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&minutes=1440&bucket_bps=100",
+ "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&minutes=1440&limit=1",
+ "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&minutes=1440&limit=200",
+ {
+  "url": "/api/scalp/liquidation-levels?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&minutes=1441",
+  "estado": 422,
+  "motivo": "minutes fuera de 1..1440"
+ },
+ {
+  "url": "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&bucket_bps=0",
+  "estado": 422,
+  "motivo": "bucket_bps fuera de 1..100"
+ },
+ {
+  "url": "/api/scalp/liquidation-levels?symbol=BTCUSDT_PERP.A&limit=201",
+  "estado": 422,
+  "motivo": "limit fuera de 1..200"
+ },
+ "/api/signals/ledger?symbol=BTCUSDT_PERP.A",
+ "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z",
+ "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&limit=1",
+ "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&limit=5000",
+ {
+  "url": "/api/signals/ledger?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-13T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "ventana de mas de 24 h"
+ },
+ {
+  "url": "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-14T14%3A28%3A00Z&until=2026-12-14T13%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "until no posterior a since"
+ },
+ {
+  "url": "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00",
+  "estado": 422,
+  "motivo": "since sin zona horaria"
+ },
+ {
+  "url": "/api/signals/ledger?symbol=BTCUSDT_PERP.A&since=ayer",
+  "estado": 422,
+  "motivo": "since no ISO-8601"
+ },
+ {
+  "url": "/api/signals/ledger?symbol=BTCUSDT_PERP.A&hour=15",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ },
+ {
+  "url": "/api/signals/ledger?symbol=BTCUSDT_PERP.A&limit=0",
+  "estado": 422,
+  "motivo": "limit fuera de rango"
+ },
+ "/api/signals/outcomes?symbol=BTCUSDT_PERP.A",
+ "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z",
+ "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&horizon=1",
+ "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&horizon=5",
+ "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&horizon=15",
+ {
+  "url": "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&horizon=2",
+  "estado": 422,
+  "motivo": "horizon fuera de HORIZONS"
+ },
+ {
+  "url": "/api/signals/outcomes?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-13T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "ventana de mas de 24 h"
+ },
+ {
+  "url": "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-14T14%3A28%3A00Z&until=2026-12-14T13%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "until no posterior a since"
+ },
+ {
+  "url": "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00",
+  "estado": 422,
+  "motivo": "since sin zona horaria"
+ },
+ {
+  "url": "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&since=ayer",
+  "estado": 422,
+  "motivo": "since no ISO-8601"
+ },
+ {
+  "url": "/api/signals/outcomes?symbol=BTCUSDT_PERP.A&hour=15",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ },
+ "/api/signals/execution?symbol=BTCUSDT_PERP.A",
+ "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z",
+ "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&exchange=binance",
+ "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&exchange=bybit",
+ {
+  "url": "/api/signals/execution?symbol=BTCUSDT_PERP.A&exchange=okx",
+  "estado": 422,
+  "motivo": "exchange fuera de binance/bybit"
+ },
+ {
+  "url": "/api/signals/execution?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-13T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "ventana de mas de 24 h"
+ },
+ {
+  "url": "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-14T14%3A28%3A00Z&until=2026-12-14T13%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "until no posterior a since"
+ },
+ {
+  "url": "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00",
+  "estado": 422,
+  "motivo": "since sin zona horaria"
+ },
+ {
+  "url": "/api/signals/execution?symbol=BTCUSDT_PERP.A&since=ayer",
+  "estado": 422,
+  "motivo": "since no ISO-8601"
+ },
+ {
+  "url": "/api/signals/execution?symbol=BTCUSDT_PERP.A&hour=15",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ },
+ "/api/signals/replay?symbol=BTCUSDT_PERP.A",
+ "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z",
+ "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&limit=1",
+ "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&limit=1000",
+ {
+  "url": "/api/signals/replay?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-13T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "ventana de mas de 24 h"
+ },
+ {
+  "url": "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-14T14%3A28%3A00Z&until=2026-12-14T13%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "until no posterior a since"
+ },
+ {
+  "url": "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00",
+  "estado": 422,
+  "motivo": "since sin zona horaria"
+ },
+ {
+  "url": "/api/signals/replay?symbol=BTCUSDT_PERP.A&since=ayer",
+  "estado": 422,
+  "motivo": "since no ISO-8601"
+ },
+ {
+  "url": "/api/signals/replay?symbol=BTCUSDT_PERP.A&hour=15",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ },
+ {
+  "url": "/api/signals/replay?symbol=BTCUSDT_PERP.A&limit=0",
+  "estado": 422,
+  "motivo": "limit fuera de rango"
+ },
+ "/api/signals/visibility?symbol=BTCUSDT_PERP.A",
+ "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+ "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00Z",
+ "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&status=evaluated",
+ "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-13T14%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z&status=not_evaluable",
+ {
+  "url": "/api/signals/visibility?symbol=BTCUSDT_PERP.A&status=pending",
+  "estado": 422,
+  "motivo": "status fuera de evaluated/not_evaluable"
+ },
+ {
+  "url": "/api/signals/visibility?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-13T13%3A28%3A00Z&until=2026-12-14T14%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "ventana de mas de 24 h"
+ },
+ {
+  "url": "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-14T14%3A28%3A00Z&until=2026-12-14T13%3A28%3A00Z",
+  "estado": 422,
+  "motivo": "until no posterior a since"
+ },
+ {
+  "url": "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=2026-12-14T13%3A28%3A00",
+  "estado": 422,
+  "motivo": "since sin zona horaria"
+ },
+ {
+  "url": "/api/signals/visibility?symbol=BTCUSDT_PERP.A&since=ayer",
+  "estado": 422,
+  "motivo": "since no ISO-8601"
+ },
+ {
+  "url": "/api/signals/visibility?symbol=BTCUSDT_PERP.A&hour=15",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ }
+]

@@ -25,6 +25,7 @@ from fastapi import HTTPException
 
 from app import api
 from app import orderflow_lectura as lec
+from app.rutas import orderflow as rutas_orderflow
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(ROOT, "sql", "schema.sql"), encoding="utf-8") as _f:
@@ -89,6 +90,7 @@ class _Pool:
 class _Peticion:
     def __init__(self, **query) -> None:
         self.query_params = query
+        self.app = api.app  # la ruta saca el pool de request.app.state
 
 
 async def _cinta(conn, filas, symbol: str = "BTC") -> None:
@@ -387,29 +389,29 @@ async def test_d_grandes_spot_solo_spot_y_sin_ceros_inventados(conn) -> None:
 async def test_e_las_cuatro_rutas_dicen_422(conn, monkeypatch) -> None:
     monkeypatch.setattr(api.app.state, "pool", _Pool(conn), raising=False)
     desde, hasta = "2026-12-14T00:00:00Z", "2026-12-15T00:00:00Z"
-    ok = [await api.orderflow_grandes_ahora(_Peticion(symbol="BTC"), symbol="BTC"),
-          await api.orderflow_grandes_zona(_Peticion(symbol="BTC", desde=desde, hasta=hasta), symbol="BTC",
+    ok = [await rutas_orderflow.orderflow_grandes_ahora(_Peticion(symbol="BTC"), symbol="BTC"),
+          await rutas_orderflow.orderflow_grandes_zona(_Peticion(symbol="BTC", desde=desde, hasta=hasta), symbol="BTC",
                                            desde=desde, hasta=hasta),
-          await api.orderflow_tamanos(_Peticion(symbol="BTC"), symbol="BTC"),
-          await api.orderflow_grandes_spot(_Peticion(symbol="BTC"), symbol="BTC")]
+          await rutas_orderflow.orderflow_tamanos(_Peticion(symbol="BTC"), symbol="BTC"),
+          await rutas_orderflow.orderflow_grandes_spot(_Peticion(symbol="BTC"), symbol="BTC")]
     for r in ok:
         json.dumps(r)
         assert r["as_of"].endswith("Z")
     assert ok[2]["dias"] == 7 and ok[3]["horas"] == 24
     malos = [
-        (api.orderflow_grandes_ahora, {"symbol": "BTC"}, {"hora": "1"}, "no reconocidos"),
-        (api.orderflow_grandes_ahora, {"symbol": "XRP"}, {}, "symbol"),
-        (api.orderflow_grandes_zona, {"symbol": "BTC", "desde": desde, "hasta": hasta}, {"venues": "okx_spot"}, ""),
-        (api.orderflow_grandes_zona, {"symbol": "BTC", "desde": "2026-11-13T00:00:00Z", "hasta": hasta}, {}, "31"),
-        (api.orderflow_grandes_zona, {"symbol": "BTC", "desde": "2026-12-14T00:30:00Z", "hasta": hasta}, {}, "borde"),
-        (api.orderflow_grandes_zona, {"symbol": "BTC", "desde": desde, "hasta": hasta, "paso": "0.5"}, {}, "paso"),
-        (api.orderflow_grandes_zona, {"symbol": "BTC", "desde": None, "hasta": hasta}, {}, "falta desde"),
-        (api.orderflow_tamanos, {"symbol": "BTC", "dias": 31}, {}, "1 a 30"),
-        (api.orderflow_tamanos, {"symbol": "BTC", "dias": 0}, {}, "1 a 30"),
-        (api.orderflow_tamanos, {"symbol": "BTC"}, {"desde": desde}, ""),
-        (api.orderflow_grandes_spot, {"symbol": "BTC", "horas": 169}, {}, "1 a 168"),
-        (api.orderflow_grandes_spot, {"symbol": "BTC", "horas": 0}, {}, "1 a 168"),
-        (api.orderflow_grandes_spot, {"symbol": "BTC"}, {"limit": "5"}, ""),
+        (rutas_orderflow.orderflow_grandes_ahora, {"symbol": "BTC"}, {"hora": "1"}, "no reconocidos"),
+        (rutas_orderflow.orderflow_grandes_ahora, {"symbol": "XRP"}, {}, "symbol"),
+        (rutas_orderflow.orderflow_grandes_zona, {"symbol": "BTC", "desde": desde, "hasta": hasta}, {"venues": "okx_spot"}, ""),
+        (rutas_orderflow.orderflow_grandes_zona, {"symbol": "BTC", "desde": "2026-11-13T00:00:00Z", "hasta": hasta}, {}, "31"),
+        (rutas_orderflow.orderflow_grandes_zona, {"symbol": "BTC", "desde": "2026-12-14T00:30:00Z", "hasta": hasta}, {}, "borde"),
+        (rutas_orderflow.orderflow_grandes_zona, {"symbol": "BTC", "desde": desde, "hasta": hasta, "paso": "0.5"}, {}, "paso"),
+        (rutas_orderflow.orderflow_grandes_zona, {"symbol": "BTC", "desde": None, "hasta": hasta}, {}, "falta desde"),
+        (rutas_orderflow.orderflow_tamanos, {"symbol": "BTC", "dias": 31}, {}, "1 a 30"),
+        (rutas_orderflow.orderflow_tamanos, {"symbol": "BTC", "dias": 0}, {}, "1 a 30"),
+        (rutas_orderflow.orderflow_tamanos, {"symbol": "BTC"}, {"desde": desde}, ""),
+        (rutas_orderflow.orderflow_grandes_spot, {"symbol": "BTC", "horas": 169}, {}, "1 a 168"),
+        (rutas_orderflow.orderflow_grandes_spot, {"symbol": "BTC", "horas": 0}, {}, "1 a 168"),
+        (rutas_orderflow.orderflow_grandes_spot, {"symbol": "BTC"}, {"limit": "5"}, ""),
     ]
     for ruta, kw, extra, motivo in malos:
         q = {k: str(v) for k, v in kw.items() if v is not None}

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa` · `app/api.py:4499` (cuerpo hasta la 4505) · decorador en la linea 4498.
+Handler `mesa` · `app/rutas/paginas.py:15` (cuerpo hasta la 21) · decorador en la linea 14.
 
 ## Parametros de entrada
 
@@ -50,11 +50,12 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K102-control.bash:275`, `harness/checks/K102-control.bash:286`, `harness/checks/K102-control.bash:288`, `harness/checks/K102-control.bash:567` _(+39)_ | `harness/checks/K102-control.bash:270`, `harness/checks/K102-control.bash:272`, `harness/checks/K102-control.bash:1063`, `harness/checks/K102-decide-lo-primero.sh:121` _(+14)_ |
+| **checks** | `harness/checks/K102-control.bash:275`, `harness/checks/K102-control.bash:286`, `harness/checks/K102-control.bash:288`, `harness/checks/K102-control.bash:567` _(+39)_ | `harness/checks/K102-control.bash:270`, `harness/checks/K102-control.bash:272`, `harness/checks/K102-control.bash:1063`, `harness/checks/K102-decide-lo-primero.sh:122` _(+14)_ |
+| **herramientas** | `tools/compara_rutas.py:115` | — |
 | **readme** | — | `README.md:60` |
-| **tests** | `tests/js/mesa_remate.test.js:84`, `tests/test_espacio_cabeceras.py:62`, `tests/test_la_puerta.py:39`, `tests/test_la_puerta.py:126` | `tests/test_la_puerta.py:3` |
+| **tests** | `tests/js/mesa_remate.test.js:84`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:43`, `tests/test_la_puerta.py:130` _(+3)_ | `tests/test_la_puerta.py:3`, `tests/test_rutas_operacion.py:5` |
 
-**No la llama el panel**, pero si 47 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 51 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -90,7 +91,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.mesa` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.paginas.mesa` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-paginas.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

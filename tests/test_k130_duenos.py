@@ -39,7 +39,7 @@ def arbol(tmp_path):
 def real(tmp_path):
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp_path / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
-    for fichero in ("sql/schema.sql", LISTA):
+    for fichero in ("sql/schema.sql", LISTA, "harness/checks/K130-generadores-prueba.tsv"):  # lote 5: y los generadores de prueba
         (tmp_path / fichero).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(RAIZ / fichero, tmp_path / fichero)
     return tmp_path

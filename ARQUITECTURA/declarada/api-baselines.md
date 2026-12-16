@@ -43,11 +43,12 @@ adivinar. **Candidata a familia 1 con defecto declarado.**
 ## PROMESA
 
 
-### NADIE LA LLAMA, y esta medido
+### SOLO LA LLAMA LA RED DE RUTAS, y esta medido
 
 Censo sobre `static/app.js`, `static/index.html`, `harness/checks`, `tests`, `tools` y
-`README.md`, con limite de token y separando llamada de mencion: **cero llamadas y cero
-menciones**. Es una de las **seis** rutas del sistema sin ningun rastro.
+`README.md`, con limite de token y separando llamada de mencion: la llaman
+`tools/dato_sintetico.py` y `tests/test_compara_rutas.py`, solo para la red de rutas
+(planta su tabla y compara la respuesta). **Ningun consumidor de producto.**
 
 No prueba que este muerta -puede llamarla una IA por su nombre, o algo fuera del repo-,
 pero es la forma exacta del patron que en esta casa se ha repetido nueve veces.

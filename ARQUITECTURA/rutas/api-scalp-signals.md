@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_signals` · `app/api.py:2617` (cuerpo hasta la 2655) · decorador en la linea 2616.
+Handler `scalp_signals` · `app/rutas/scalp.py:294` (cuerpo hasta la 333) · decorador en la linea 293.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `limit` | `Annotated[int, Query(ge=1, le=1000)]` | `200` | no |
 
@@ -19,15 +20,15 @@ Handler `scalp_signals` · `app/api.py:2617` (cuerpo hasta la 2655) · decorador
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:2653 |
-| `count` | literal en app/api.py:2648 |
-| `limit` | literal en app/api.py:2647 |
-| `rows` | literal en app/api.py:2654 |
-| `servida_desde` | literal en app/api.py:2650 |
-| `servida_hasta` | literal en app/api.py:2651 |
-| `symbol` | literal en app/api.py:2646 |
-| `truncated` | literal en app/api.py:2649 |
-| `ventana_maxima_h` | literal en app/api.py:2652 |
+| `as_of` | literal en app/rutas/scalp.py:331 |
+| `count` | literal en app/rutas/scalp.py:326 |
+| `limit` | literal en app/rutas/scalp.py:325 |
+| `rows` | literal en app/rutas/scalp.py:332 |
+| `servida_desde` | literal en app/rutas/scalp.py:328 |
+| `servida_hasta` | literal en app/rutas/scalp.py:329 |
+| `symbol` | literal en app/rutas/scalp.py:324 |
+| `truncated` | literal en app/rutas/scalp.py:327 |
+| `ventana_maxima_h` | literal en app/rutas/scalp.py:330 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,19 +48,19 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2658`
-- `app.api.records` — `app/api.py:281`
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (5)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `Query`
-- `app.state.pool.acquire`
 - `conn.fetch`
 - `datetime.now`
 - `len`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -67,7 +68,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -78,8 +79,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K106-plantados.py:461`, `harness/checks/K106-plantados.py:462`, `harness/checks/K43-control.bash:29`, `harness/checks/K43-control.bash:74` _(+2)_ | — |
+| **herramientas** | `tools/dato_sintetico.py:62` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:423` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:117` | `tests/test_dashboard_layout.py:160` |
+| **tests** | `tests/js/mesa_f12a.test.js:117`, `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:117`, `tests/test_compara_rutas.py:162` | `tests/test_dashboard_layout.py:160` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -113,10 +115,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
-| `app.api.scalp_signals` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.scalp.scalp_signals` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

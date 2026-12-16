@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro` · `app/api.py:4530` (cuerpo hasta la 4534) · decorador en la linea 4529.
+Handler `libro` · `app/rutas/paginas.py:46` (cuerpo hasta la 50) · decorador en la linea 45.
 
 ## Parametros de entrada
 
@@ -51,10 +51,11 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K111-libro.py:488`, `harness/checks/K111-libro.py:1676`, `harness/checks/K111-libro.py:1681`, `harness/checks/K111-libro.py:1684` _(+15)_ | `harness/checks/K111-banco.py:11`, `harness/checks/K111-banco.py:31`, `harness/checks/K111-banco.py:33`, `harness/checks/K111-banco.py:197` _(+20)_ |
+| **herramientas** | `tools/compara_rutas.py:115` | — |
 | **readme** | — | `README.md:67`, `README.md:70` |
-| **tests** | `tests/js/liq_precio.test.js:99`, `tests/test_espacio_cabeceras.py:62`, `tests/test_libro.py:667` | `tests/js/libro_hueco_vivo.test.js:2`, `tests/js/libro_perfil_borde.test.js:2`, `tests/test_k122_esquema_lector.py:18` |
+| **tests** | `tests/js/liq_precio.test.js:99`, `tests/test_espacio_cabeceras.py:66`, `tests/test_libro.py:673`, `tests/test_rutas_mercado.py:55` _(+2)_ | `tests/js/libro_hueco_vivo.test.js:2`, `tests/js/libro_perfil_borde.test.js:2`, `tests/test_k122_esquema_lector.py:18`, `tests/test_rutas_operacion.py:5` |
 
-**No la llama el panel**, pero si 22 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 26 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -90,7 +91,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.libro` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.paginas.libro` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-paginas.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

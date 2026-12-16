@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `signals_replay` · `app/api.py:3099` (cuerpo hasta la 3171) · decorador en la linea 3098.
+Handler `signals_replay` · `app/rutas/senales.py:437` (cuerpo hasta la 509) · decorador en la linea 436.
 
 ## Parametros de entrada
 
@@ -22,15 +22,15 @@ Handler `signals_replay` · `app/api.py:3099` (cuerpo hasta la 3171) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3166 |
-| `count` | literal en app/api.py:3168 |
-| `frames` | literal en app/api.py:3170 |
-| `limit` | literal en app/api.py:3167 |
-| `since` | literal en app/api.py:3163 |
-| `symbol` | literal en app/api.py:3162 |
-| `truncated` | literal en app/api.py:3169 |
-| `until` | literal en app/api.py:3164 |
-| `ventana_maxima_h` | literal en app/api.py:3165 |
+| `as_of` | literal en app/rutas/senales.py:504 |
+| `count` | literal en app/rutas/senales.py:506 |
+| `frames` | literal en app/rutas/senales.py:508 |
+| `limit` | literal en app/rutas/senales.py:505 |
+| `since` | literal en app/rutas/senales.py:501 |
+| `symbol` | literal en app/rutas/senales.py:500 |
+| `truncated` | literal en app/rutas/senales.py:507 |
+| `until` | literal en app/rutas/senales.py:502 |
+| `ventana_maxima_h` | literal en app/rutas/senales.py:503 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -52,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api._utc_iso` — `app/api.py:2658`
-- `app.api.rechaza_parametros_desconocidos` — `app/api.py:2778`
-- `app.api.records` — `app/api.py:281`
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (12)</summary>
 
@@ -64,7 +64,6 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `HTTPException`
 - `LEDGER_MAX_WINDOW.total_seconds`
 - `Query`
-- `app.state.pool.acquire`
 - `conn.fetch`
 - `datetime.fromisoformat`
 - `datetime.now`
@@ -72,6 +71,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `isinstance`
 - `json.loads`
 - `len`
+- `request.app.state.pool.acquire`
 - `timedelta`
 
 </details>
@@ -80,12 +80,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | — | `app/api.py:2787` | una funcion de su cierre |
-| 422 | — | `app/api.py:3123` | el propio handler |
-| 422 | since/until necesitan zona horaria explicita | `app/api.py:3125` | el propio handler |
-| 422 | until tiene que ser posterior a since | `app/api.py:3127` | el propio handler |
-| 422 | — | `app/api.py:3129` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
+| 422 | — | `app/rutas/senales.py:461` | el propio handler |
+| 422 | since/until necesitan zona horaria explicita | `app/rutas/senales.py:463` | el propio handler |
+| 422 | until tiene que ser posterior a since | `app/rutas/senales.py:465` | el propio handler |
+| 422 | — | `app/rutas/senales.py:467` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -96,8 +96,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K24-replay-del-contexto.sh:87`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | — |
+| **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:60` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:420` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:137` | `tests/test_signals_replay.py:1` |
+| **tests** | `tests/js/mesa_f12a.test.js:137`, `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:110`, `tests/test_compara_rutas.py:153` _(+1)_ | `tests/test_signals_replay.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -133,11 +134,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
-| `app.api.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-api.md) |
-| `app.api._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-api.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
-| `app.api.signals_replay` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.senales.signals_replay` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-senales.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

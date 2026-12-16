@@ -11,7 +11,7 @@ cubos mas recientes, todavia llenandose-. Sumar el NULO como cero seria inventar
 tranquilizador justo donde menos se sabe, que es el defecto que esto viene a quitar.
 """
 
-from app.api import minutos_de_las_filas
+from app.rutas.series import minutos_de_las_filas
 
 
 def test_los_tres_estados_se_cuentan_por_separado() -> None:

@@ -43,6 +43,7 @@ caso() {  # <nombre> <rc esperado> <patron> <arbol>
 arbol() {  # <destino>
   mkdir -p "$1/app"
   cp "$ORIG/app/api.py" "$1/app/api.py"
+  [ -d "$ORIG/app/rutas" ] && cp -r "$ORIG/app/rutas" "$1/app/rutas"  # la api es api.py + app/rutas/ (PR 25-27)
   panel_de_mentira_real "$1" "$ORIG"
 }
 # El panel son N modulos: el texto a plantar puede estar en cualquiera. `en_el_panel`
@@ -80,11 +81,13 @@ caso "P2 y lo NOMBRA"                           1 "spread_medio" "$INV"
 # P3 · EL OTRO SENTIDO, que es el que muerde con el tiempo: la columna se RENOMBRA en el
 # servidor y el panel se queda con el nombre viejo. Es el mismo desajuste visto del otro lado.
 REN="$DIR/renombrado"; arbol "$REN"
-python3 - "$REN/app/api.py" <<'PY'
+python3 - "$REN/app" <<'PY'
 import sys, pathlib
-p = pathlib.Path(sys.argv[1]); t = p.read_text(encoding="utf-8")
-assert "s.spread_bps," in t, "no encuentro la columna en EXECUTION_COLUMNS"
-p.write_text(t.replace("s.spread_bps,", "s.spread_bps_v2,", 1), encoding="utf-8")
+# EXECUTION_COLUMNS vive donde viva la ruta: app/api.py o, desde PR 26a, app/rutas/senales.py
+f = [p for p in sorted(pathlib.Path(sys.argv[1]).rglob("*.py")) if "s.spread_bps," in p.read_text(encoding="utf-8")]
+assert len(f) == 1, f"no encuentro la columna en EXECUTION_COLUMNS: {f}"
+t = f[0].read_text(encoding="utf-8")
+f[0].write_text(t.replace("s.spread_bps,", "s.spread_bps_v2,", 1), encoding="utf-8")
 PY
 caso "P3 si la ruta renombra la columna: ROJO"  1 "spread_bps" "$REN"
 

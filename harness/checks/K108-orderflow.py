@@ -1200,7 +1200,7 @@ def juzga_cinta(db: str, ahora: datetime, ret: dict) -> tuple[list[str], str]:
 
 
 def sirve(directorio: str, planta: str = "") -> int:
-    """Lo que serviria el ARBOL para las peticiones de (d), con las rutas de verdad de app/api.py sobre K108_BASE.
+    """Lo que serviria el ARBOL para las peticiones de (d), con las rutas de verdad de app/rutas/orderflow.py sobre K108_BASE.
     Es lo que el control usa como «lo servido» y lo que planta torcido. Con `planta` (OF-3, campana 143) se sirve con
     UN defecto inyectado en el proceso, el arbol sin tocar: `partir_medianoche` (la sesion que cruza la medianoche,
     partida en dos) o `vwap_al_nivel` (el VWAP con el precio del NIVEL en vez de usd/base: otra cuenta)."""
@@ -1211,6 +1211,7 @@ def sirve(directorio: str, planta: str = "") -> int:
     sys.path.insert(0, REPO)
     import app.api as api_mod
     from app import orderflow_lectura as lec
+    from app.rutas import orderflow as rutas_of
 
     if planta == "partir_medianoche":
         original = lec.instancias
@@ -1249,6 +1250,7 @@ def sirve(directorio: str, planta: str = "") -> int:
     class _Peticion:
         def __init__(self, **q):
             self.query_params = q
+            self.app = api_mod.app  # la ruta saca el pool de request.app.state
 
     async def corre():
         pool = await asyncpg.create_pool(BASE, min_size=1, max_size=2, server_settings={"timezone": "UTC"})
@@ -1265,9 +1267,9 @@ def sirve(directorio: str, planta: str = "") -> int:
                 paso = texto(pasos[activo] * PASO_D)
                 for nombre, q, f in (
                     ("footprint", {"symbol": activo, "desde": _iso(desde_d), "hasta": _iso(hasta_d), "marco": f"{MARCO_D}m",
-                                   "paso": paso, "unidad": "base"}, api_mod.orderflow_footprint),
+                                   "paso": paso, "unidad": "base"}, rutas_of.orderflow_footprint),
                     ("perfil", {"symbol": activo, "desde": _iso(desde_d), "hasta": _iso(hasta_d), "paso": paso,
-                                "unidad": "usd"}, api_mod.orderflow_perfil),
+                                "unidad": "usd"}, rutas_of.orderflow_perfil),
                 ):
                     resp = await f(_Peticion(**q), **q)
                     ruta = f"/api/orderflow/{nombre}?{urllib.parse.urlencode(q)}"
@@ -1277,18 +1279,18 @@ def sirve(directorio: str, planta: str = "") -> int:
             for activo in ACTIVOS:
                 q = {"symbol": activo, "desde": _iso(desde_h), "hasta": _iso(hasta_h), "marco": "1h",
                      "paso": texto(pasos[activo]), "unidad": "base"}
-                resp = await api_mod.orderflow_footprint(_Peticion(**q), **q)
+                resp = await rutas_of.orderflow_footprint(_Peticion(**q), **q)
                 ruta = f"/api/orderflow/footprint?{urllib.parse.urlencode(q)}"
                 (Path(directorio) / (urllib.parse.quote(ruta, safe="") + ".json")).write_text(
                     json.dumps(resp, default=str))
-            rutas = {"sesiones": api_mod.orderflow_sesiones, "vwap": api_mod.orderflow_vwap, "tpo": api_mod.orderflow_tpo}
+            rutas = {"sesiones": rutas_of.orderflow_sesiones, "vwap": rutas_of.orderflow_vwap, "tpo": rutas_of.orderflow_tpo}
             for _activo, nombre, q in peticiones_of3(desde_d, hasta_d, pasos, fin):
                 resp = await rutas[nombre](_Peticion(**q), **q)
                 ruta = f"/api/orderflow/{nombre}?{urllib.parse.urlencode(q)}"
                 (Path(directorio) / (urllib.parse.quote(ruta, safe="") + ".json")).write_text(
                     json.dumps(resp, default=str))
             # OF-5a (campana 146): los indicadores y las ordenes agregadas de esa misma ventana
-            rutas5 = {"indicadores": api_mod.orderflow_indicadores, "ordenes": api_mod.orderflow_ordenes}
+            rutas5 = {"indicadores": rutas_of.orderflow_indicadores, "ordenes": rutas_of.orderflow_ordenes}
             for _activo, nombre, q in peticiones_of5a(desde_d, hasta_d):
                 kw = {**q, "limit": int(q["limit"])} if "limit" in q else q
                 resp = await rutas5[nombre](_Peticion(**q), **kw)

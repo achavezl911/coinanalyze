@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `desk_state` · `app/api.py:1673` (cuerpo hasta la 1780) · decorador en la linea 1672.
+Handler `desk_state` · `app/rutas/contexto.py:124` (cuerpo hasta la 232) · decorador en la linea 123.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `profile` | `str` | `'intradia'` | no |
 | `direction` | `str | None` | `None` | no |
@@ -21,32 +22,32 @@ Handler `desk_state` · `app/api.py:1673` (cuerpo hasta la 1780) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:1754 |
-| `components` | literal en app/api.py:1758 |
-| `components.data_quality` | literal en app/api.py:1739 |
-| `components.delta_matrix` | literal en app/api.py:1735 |
-| `components.hypothesis` | literal en app/api.py:1737 |
-| `components.profile` | literal en app/api.py:1736 |
-| `components.reference_levels` | literal en app/api.py:1744 |
-| `components.scalp` | literal en app/api.py:1738 |
-| `components.trend_matrix` | literal en app/api.py:1734 |
-| `direction` | literal en app/api.py:1756 |
-| `note` | literal en app/api.py:1775 |
-| `partial` | literal en app/api.py:1769 |
-| `partial.profile_coverage_pct` | literal en app/api.py:1773 |
-| `partial.profile_missing_data` | literal en app/api.py:1771 |
-| `partial.scalp_coverage_pct` | literal en app/api.py:1772 |
-| `partial.scalp_missing_components` | literal en app/api.py:1770 |
-| `profile` | literal en app/api.py:1755 |
-| `setup` | literal en app/api.py:1757 |
-| `source_timestamps` | literal en app/api.py:1759 |
-| `source_timestamps.basis_status` | literal en app/api.py:1762 |
-| `source_timestamps.book_lag_seconds` | literal en app/api.py:1760 |
-| `source_timestamps.book_status` | literal en app/api.py:1761 |
-| `source_timestamps.collectors` | literal en app/api.py:1764 |
-| `source_timestamps.liquidations_last_event_age_s` | literal en app/api.py:1765 |
-| `source_timestamps.liquidations_measured` | literal en app/api.py:1763 |
-| `symbol` | literal en app/api.py:1753 |
+| `as_of` | literal en app/rutas/contexto.py:206 |
+| `components` | literal en app/rutas/contexto.py:210 |
+| `components.data_quality` | literal en app/rutas/contexto.py:191 |
+| `components.delta_matrix` | literal en app/rutas/contexto.py:187 |
+| `components.hypothesis` | literal en app/rutas/contexto.py:189 |
+| `components.profile` | literal en app/rutas/contexto.py:188 |
+| `components.reference_levels` | literal en app/rutas/contexto.py:196 |
+| `components.scalp` | literal en app/rutas/contexto.py:190 |
+| `components.trend_matrix` | literal en app/rutas/contexto.py:186 |
+| `direction` | literal en app/rutas/contexto.py:208 |
+| `note` | literal en app/rutas/contexto.py:227 |
+| `partial` | literal en app/rutas/contexto.py:221 |
+| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:225 |
+| `partial.profile_missing_data` | literal en app/rutas/contexto.py:223 |
+| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:224 |
+| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:222 |
+| `profile` | literal en app/rutas/contexto.py:207 |
+| `setup` | literal en app/rutas/contexto.py:209 |
+| `source_timestamps` | literal en app/rutas/contexto.py:211 |
+| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:214 |
+| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:212 |
+| `source_timestamps.book_status` | literal en app/rutas/contexto.py:213 |
+| `source_timestamps.collectors` | literal en app/rutas/contexto.py:216 |
+| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:217 |
+| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:215 |
+| `symbol` | literal en app/rutas/contexto.py:205 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -141,7 +142,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
 - `app.scalp_logic.data_quality` — `app/scalp_logic.py:4363`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4674`
@@ -238,11 +239,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `<llamada dinamica>`
 - `HTTPException`
-- `app.state.pool.acquire`
 - `as_of.isoformat`
 - `componentes.values`
 - `isinstance`
 - `quality.get`
+- `request.app.state.pool.acquire`
 - `scalp.get`
 - `view.get`
 
@@ -252,10 +253,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
-| 422 | — | `app/api.py:1693` | el propio handler |
-| 422 | — | `app/api.py:1697` | el propio handler |
-| 422 | — | `app/api.py:1701` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | — | `app/rutas/contexto.py:145` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:149` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:153` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -267,7 +268,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:231` | — |
-| **tests** | `tests/test_v150_desk_snapshot.py:132` | `tests/test_pr22_cvd_semantics.py:177` |
+| **tests** | `tests/test_rutas_mercado.py:301`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:743`, `tests/test_pr22_cvd_semantics.py:772`, `tests/test_v150_desk_snapshot.py:22` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -303,7 +304,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |

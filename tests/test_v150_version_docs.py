@@ -25,7 +25,7 @@ def test_la_version_es_la_real_en_los_tres_sitios() -> None:
 
 def test_no_queda_ninguna_referencia_a_la_version_anterior_en_el_codigo() -> None:
     """El User-Agent tambien identifica la version: si no se actualiza, miente."""
-    for ruta in (RAIZ / "app").glob("*.py"):
+    for ruta in [*(RAIZ / "app").glob("*.py"), *(RAIZ / "app").glob("rutas/*.py")]:  # rutas/: PR 25-27
         texto = ruta.read_text(encoding="utf-8")
         assert "1.4.9" not in texto, ruta.name
 
@@ -57,7 +57,8 @@ def test_se_declaran_las_limitaciones_conocidas() -> None:
 
 def test_el_recuperador_de_huecos_existe_sin_inventar_endpoints() -> None:
     fuentes = "\n".join(
-        ruta.read_text(encoding="utf-8") for ruta in (RAIZ / "app").glob("*.py")
+        ruta.read_text(encoding="utf-8")
+        for ruta in [*(RAIZ / "app").glob("*.py"), *(RAIZ / "app").glob("rutas/*.py")]  # rutas/: PR 25-27
     )
     assert "data_gaps" in fuentes
     assert (RAIZ / "scripts" / "recover_gaps.py").is_file()

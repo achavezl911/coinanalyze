@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/api.py:3273` (cuerpo hasta la 3329) · decorador en la linea 3272.
+Handler `liquidation_levels` · `app/rutas/scalp.py:344` (cuerpo hasta la 401) · decorador en la linea 343.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `minutes` | `Annotated[int, Query(ge=1, le=1440)]` | `60` | no |
 | `bucket_bps` | `Annotated[int, Query(ge=1, le=100)]` | `10` | no |
@@ -21,13 +22,13 @@ Handler `liquidation_levels` · `app/api.py:3273` (cuerpo hasta la 3329) · deco
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/api.py:3325 |
-| `bucket_bps` | literal en app/api.py:3324 |
-| `minutes` | literal en app/api.py:3323 |
-| `rows` | literal en app/api.py:3328 |
-| `symbol` | literal en app/api.py:3322 |
-| `window_end` | literal en app/api.py:3327 |
-| `window_start` | literal en app/api.py:3326 |
+| `as_of` | literal en app/rutas/scalp.py:397 |
+| `bucket_bps` | literal en app/rutas/scalp.py:396 |
+| `minutes` | literal en app/rutas/scalp.py:395 |
+| `rows` | literal en app/rutas/scalp.py:400 |
+| `symbol` | literal en app/rutas/scalp.py:394 |
+| `window_end` | literal en app/rutas/scalp.py:399 |
+| `window_start` | literal en app/rutas/scalp.py:398 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,8 +56,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.records` — `app/api.py:281`
-- `app.api.validate_symbol` — `app/api.py:268`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (7)</summary>
 
@@ -64,10 +65,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `<llamada dinamica>`
 - `Query`
-- `app.state.pool.acquire`
 - `as_of.isoformat`
 - `conn.fetch`
 - `datetime.now`
+- `request.app.state.pool.acquire`
 - `timedelta`
 
 </details>
@@ -76,7 +77,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/api.py:270` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -124,9 +125,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-api.md) |
-| `app.api.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-api.md) |
-| `app.api.liquidation_levels` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.scalp.liquidation_levels` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

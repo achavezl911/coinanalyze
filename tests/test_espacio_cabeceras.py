@@ -8,6 +8,7 @@ una peticion construida a mano (sin base, sin arranque de la aplicacion) y una r
 from __future__ import annotations
 
 import asyncio
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,6 +18,9 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 import app.api as api
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
 
@@ -68,7 +72,7 @@ def test_las_demas_rutas_no_se_dejan_enmarcar(camino):
 
 
 def test_espacio_es_una_ruta_que_sirve_su_pagina():
-    rutas = [r for r in api.app.routes if getattr(r, "path", None) == "/espacio"]
+    rutas = [r for c, r in rutas_montadas(api.app) if c == "/espacio"]
     assert len(rutas) == 1 and "GET" in rutas[0].methods
     assert (rutas[0].endpoint.__doc__ or "").strip(), "la ruta /espacio sin docstring"
     respuesta = asyncio.run(rutas[0].endpoint())

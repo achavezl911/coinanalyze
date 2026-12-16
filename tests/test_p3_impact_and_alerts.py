@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from app.api import statistical_alerts
 from app.daily_agg import BASELINE_METRICS
+from app.rutas.scalp import statistical_alerts
 from app.scalp_logic import IMPACT_WINDOWS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +88,9 @@ def test_la_alerta_lleva_la_evidencia_no_solo_el_veredicto() -> None:
 
 def test_el_basis_no_utilizable_se_avisa() -> None:
     """P0 dejo de publicar el numero; sin aviso el operador solo ve un hueco."""
-    source = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
+    # la api son app/api.py y lo que monta de app/rutas/ (PR 25-27): desde PR 26a la ruta vive en app/rutas/scalp.py
+    source = "\n".join(p.read_text(encoding="utf-8")
+                       for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
     bloque = source.split("async def scalp_alerts")[1].split("def statistical_alerts")[0]
     assert 'summary.get("basis_status") in {"STALE", "UNAVAILABLE"}' in bloque
 
@@ -102,7 +104,9 @@ def test_el_impacto_declara_que_no_es_el_slippage_de_tu_orden() -> None:
 
 def test_no_se_afirma_spoofing_en_ninguna_parte() -> None:
     """El feed no da profundidad que abarque precio: no se puede sostener esa afirmacion."""
-    for name in ("scalp_logic.py", "api.py", "scalp_collector.py"):
+    # rutas/: las rutas que salen de api.py (fase 2, PR 25-27) siguen bajo la regla
+    rutas = (f"rutas/{p.name}" for p in sorted((ROOT / "app" / "rutas").glob("*.py")))
+    for name in ("scalp_logic.py", "api.py", *rutas, "scalp_collector.py"):
         source = (ROOT / "app" / name).read_text(encoding="utf-8")
         for linea in source.splitlines():
             texto = linea.lower()

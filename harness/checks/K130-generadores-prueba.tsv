@@ -1,0 +1,2 @@
+# fichero	razon (generadores de bases de PRUEBA: K130 no los cuenta como dueno si ningun camino de produccion los importa o los llama)
+tools/dato_sintetico.py	siembra el dato sintetico de las tablas que la muestra de mercado no trae (PR 24) para compara_rutas y las pruebas de rutas; solo lo importa tools/compara_rutas.py
