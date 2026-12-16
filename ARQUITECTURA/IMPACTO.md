@@ -135,7 +135,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.data_gap.repone`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:333` | 0 | **21** | 21 | **21** |
 | [`app.datos.data_gap.repone_suelto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:337` | 0 | **21** | 21 | **21** |
 | [`app.libro.declara_hueco`](impacto/app-libro.md) | `app/libro.py:823` | 0 | **21** | 21 | **21** |
-| [`app.orderflow.declara_hueco`](impacto/app-orderflow.md) | `app/orderflow.py:774` | 0 | **21** | 21 | **21** |
+| [`app.orderflow.declara_hueco`](impacto/app-orderflow.md) | `app/orderflow.py:779` | 0 | **21** | 21 | **21** |
 | [`app.datos.open_interest.retencion`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:33` | 0 | **20** | 57 ↑ | **20** |
 | [`app.datos.open_interest.upsert`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:29` | 0 | **20** | 33 ↑ | **20** |
 | [`app.data_gaps.blocking_requirement_keys`](impacto/app-data_gaps.md) | `app/data_gaps.py:112` | 19 | **0** | 15 ↑ | **19** |
@@ -538,7 +538,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.libro_lectura.reagrega`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:90` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.ultimo`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:600` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:68` | 1 | **0** | 0 | **1** |
-| [`app.orderflow.nivel_de`](impacto/app-orderflow.md) | `app/orderflow.py:550` | 1 | **0** | 0 | **1** |
+| [`app.orderflow.nivel_de`](impacto/app-orderflow.md) | `app/orderflow.py:555` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:75` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.pasos`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:100` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.texto`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:53` | 1 | **0** | 0 | **1** |
@@ -765,10 +765,10 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.libro.declara_parada_anterior`](impacto/app-libro.md) | `app/libro.py:906` | 0 | **0** | 21 ↑ | **0** |
 | [`app.libro.escribe_minuto`](impacto/app-libro.md) | `app/libro.py:840` | 0 | **0** | 21 ↑ | **0** |
 | [`app.libro.vuelca`](impacto/app-libro.md) | `app/libro.py:872` | 0 | **0** | 21 ↑ | **0** |
-| [`app.orderflow._trozos`](impacto/app-orderflow.md) | `app/orderflow.py:848` | 0 | **0** | 21 ↑ | **0** |
-| [`app.orderflow._ts`](impacto/app-orderflow.md) | `app/orderflow.py:770` | 0 | **0** | 21 ↑ | **0** |
-| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1011` | 0 | **0** | 21 ↑ | **0** |
-| [`app.orderflow.escribe_minutos`](impacto/app-orderflow.md) | `app/orderflow.py:782` | 0 | **0** | 21 ↑ | **0** |
+| [`app.orderflow._trozos`](impacto/app-orderflow.md) | `app/orderflow.py:853` | 0 | **0** | 21 ↑ | **0** |
+| [`app.orderflow._ts`](impacto/app-orderflow.md) | `app/orderflow.py:775` | 0 | **0** | 21 ↑ | **0** |
+| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1016` | 0 | **0** | 21 ↑ | **0** |
+| [`app.orderflow.escribe_minutos`](impacto/app-orderflow.md) | `app/orderflow.py:787` | 0 | **0** | 21 ↑ | **0** |
 | [`app.ws_collector.heartbeat_loop`](impacto/app-ws_collector.md) | `app/ws_collector.py:527` | 0 | **0** | 21 ↑ | **0** |
 | [`app.scalp_collector._corre`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1771` | 0 | **0** | 20 ↑ | **0** |
 | [`app.scalp_collector.binance_loop`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1104` | 0 | **0** | 20 ↑ | **0** |

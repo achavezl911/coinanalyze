@@ -253,15 +253,20 @@ ON CONFLICT (symbol, ts) DO NOTHING
 RETURNING symbol, ts"""
 # date_bin de 1 ms = date_trunc('milliseconds') e INMUTABLE (el CHECK de orderflow_orden). El suelo va por venue:
 # $3 los venues, $4 su tipo, $5 su suelo para este activo.
+# T9 (PR 19): se agrupa minuto a minuto ($2 es una hora entera: ningun milisegundo cae entre dos minutos, mismas filas).
+# Agrupar la hora de BTC de golpe ordenaba ~645 mil filas en disco (42 MB con work_mem 32MB en la muestra de 12-14):
+# era el mayor escritor de temporales de 140 (592.893 bloques en 162 llamadas).
 SUMA_ORDEN_SQL = f"""
 INSERT INTO orderflow_orden(ts, venue, symbol, compra, tipo, usd, base, trozos, precio_medio, ts_ultimo, suelo_usd)
+SELECT o.* FROM generate_series($2::timestamptz, $2::timestamptz + interval '59 minutes', interval '1 minute') AS m(desde),
+LATERAL (
 SELECT date_bin(interval '1 millisecond', c.ts, {HORA_ORIGEN}), c.venue, $1, c.compra, u.tipo, sum(c.usd),
        sum(c.base), count(*), sum(c.usd) / sum(c.base), max(c.ts), u.suelo
   FROM orderflow_cinta c
   JOIN unnest($3::text[], $4::text[], $5::numeric[]) AS u(venue, tipo, suelo) ON u.venue = c.venue
- WHERE c.symbol = $1 AND c.ts >= $2::timestamptz AND c.ts < $2::timestamptz + interval '1 hour'
+ WHERE c.symbol = $1 AND c.ts >= m.desde AND c.ts < m.desde + interval '1 minute'
  GROUP BY 1, c.venue, c.compra, u.tipo, u.suelo
-HAVING sum(c.usd) >= u.suelo"""
+HAVING sum(c.usd) >= u.suelo) o"""
 MARCA_ORDEN_SQL = """
 INSERT INTO orderflow_orden_hecha(ts, symbol, filas, perdida) VALUES ($2, $1, $3, false)
 ON CONFLICT (symbol, ts) DO UPDATE SET hecha = now(), filas = EXCLUDED.filas, perdida = false"""

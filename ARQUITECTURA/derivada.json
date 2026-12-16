@@ -1642,8 +1642,8 @@
     },
     "app.orderflow.nivel_de": {
       "fichero": "app/orderflow.py",
-      "linea": 550,
-      "sitio": "`app/orderflow.py:550`"
+      "linea": 555,
+      "sitio": "`app/orderflow.py:555`"
     },
     "app.orderflow_lectura._barrido_liquidaciones": {
       "fichero": "app/orderflow_lectura.py",
@@ -29626,7 +29626,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:848",
+        "sitio": "app/orderflow.py:853",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29701,7 +29701,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:770",
+        "sitio": "app/orderflow.py:775",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29801,7 +29801,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/orderflow.py:774",
+        "sitio": "app/orderflow.py:779",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29879,7 +29879,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:1011",
+        "sitio": "app/orderflow.py:1016",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29953,7 +29953,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:782",
+        "sitio": "app/orderflow.py:787",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -30018,7 +30018,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/orderflow.py:550",
+        "sitio": "app/orderflow.py:555",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -64201,7 +64201,7 @@
         {
           "funcion": "app.orderflow._corre",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1752"
+          "sitio": "app/orderflow.py:1757"
         },
         {
           "funcion": "app.orderflow_lectura.pasos",
@@ -65678,25 +65678,25 @@
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:822",
+          "sitio": "app/orderflow.py:827",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:825",
+          "sitio": "app/orderflow.py:830",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_BORRA_SQL",
-          "sitio": "app/orderflow.py:923",
+          "sitio": "app/orderflow.py:928",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_CELDAS_SQL",
-          "sitio": "app/orderflow.py:924",
+          "sitio": "app/orderflow.py:929",
           "verbo": "INSERT"
         }
       ],
@@ -65709,12 +65709,12 @@
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:822"
+          "sitio": "app/orderflow.py:827"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_BORRA_SQL",
-          "sitio": "app/orderflow.py:923"
+          "sitio": "app/orderflow.py:928"
         }
       ]
     },
@@ -65729,7 +65729,7 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1474",
+          "sitio": "app/orderflow.py:1479",
           "verbo": "DELETE"
         }
       ],
@@ -65742,7 +65742,7 @@
         {
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1474"
+          "sitio": "app/orderflow.py:1479"
         }
       ]
     },
@@ -65751,31 +65751,31 @@
         {
           "funcion": "app.orderflow.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1022",
+          "sitio": "app/orderflow.py:1027",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1432",
+          "sitio": "app/orderflow.py:1437",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.escribe_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:832",
+          "sitio": "app/orderflow.py:837",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.orderflow.vuelca",
           "origen": "literal",
-          "sitio": "app/orderflow.py:900",
+          "sitio": "app/orderflow.py:905",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_COBERTURA_SQL",
-          "sitio": "app/orderflow.py:929",
+          "sitio": "app/orderflow.py:934",
           "verbo": "INSERT"
         }
       ],
@@ -65783,12 +65783,12 @@
         {
           "funcion": "app.orderflow.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1033"
+          "sitio": "app/orderflow.py:1038"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1432"
+          "sitio": "app/orderflow.py:1437"
         },
         {
           "funcion": "app.orderflow_lectura.cobertura",
@@ -65802,13 +65802,13 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1429",
+          "sitio": "app/orderflow.py:1434",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante GRANDES_SQL",
-          "sitio": "app/orderflow.py:915",
+          "sitio": "app/orderflow.py:920",
           "verbo": "INSERT"
         }
       ],
@@ -65831,7 +65831,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1429"
+          "sitio": "app/orderflow.py:1434"
         },
         {
           "funcion": "app.orderflow_lectura.grandes",
@@ -65845,7 +65845,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1437",
+          "sitio": "app/orderflow.py:1442",
           "verbo": "DELETE"
         },
         {
@@ -65859,7 +65859,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1437"
+          "sitio": "app/orderflow.py:1442"
         },
         {
           "funcion": "app.orderflow_lectura._paso_resuelto",
@@ -65873,7 +65873,7 @@
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1497",
+          "sitio": "app/orderflow.py:1502",
           "verbo": "DELETE"
         }
       ],
@@ -65886,7 +65886,7 @@
         {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1497"
+          "sitio": "app/orderflow.py:1502"
         }
       ]
     },
@@ -65895,7 +65895,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1441",
+          "sitio": "app/orderflow.py:1446",
           "verbo": "DELETE"
         },
         {
@@ -65919,7 +65919,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1441"
+          "sitio": "app/orderflow.py:1446"
         }
       ]
     },
@@ -65928,7 +65928,7 @@
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1537",
+          "sitio": "app/orderflow.py:1542",
           "verbo": "DELETE"
         }
       ],
@@ -65936,7 +65936,7 @@
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1537"
+          "sitio": "app/orderflow.py:1542"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
@@ -65950,13 +65950,13 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1445",
+          "sitio": "app/orderflow.py:1450",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante MARCA_ORDEN_SQL",
-          "sitio": "app/orderflow.py:266",
+          "sitio": "app/orderflow.py:271",
           "verbo": "INSERT"
         }
       ],
@@ -65964,7 +65964,7 @@
         {
           "funcion": "app.orderflow._poda_vuelta",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1445"
+          "sitio": "app/orderflow.py:1450"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_capa",
@@ -66003,13 +66003,13 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1651",
+          "sitio": "app/orderflow.py:1656",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "constante INSERTA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:336",
+          "sitio": "app/orderflow.py:341",
           "verbo": "INSERT"
         }
       ],
@@ -66017,12 +66017,12 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1651"
+          "sitio": "app/orderflow.py:1656"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "constante SEMANA_SQL",
-          "sitio": "app/orderflow.py:344"
+          "sitio": "app/orderflow.py:349"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
@@ -66036,7 +66036,7 @@
         {
           "funcion": "app.orderflow._tamano_dia",
           "origen": "constante MARCA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:340",
+          "sitio": "app/orderflow.py:345",
           "verbo": "INSERT"
         }
       ],
@@ -66044,7 +66044,7 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "constante DIAS_COMPLETOS_SQL",
-          "sitio": "app/orderflow.py:349"
+          "sitio": "app/orderflow.py:354"
         },
         {
           "funcion": "app.orderflow_lectura.tamanos",
@@ -66058,13 +66058,13 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1719",
+          "sitio": "app/orderflow.py:1724",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1722",
+          "sitio": "app/orderflow.py:1727",
           "verbo": "INSERT"
         }
       ],
@@ -66072,22 +66072,22 @@
         {
           "funcion": "app.orderflow._umbrales_activo",
           "origen": "literal",
-          "sitio": "app/orderflow.py:1710"
+          "sitio": "app/orderflow.py:1715"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:269"
+          "sitio": "app/orderflow.py:274"
         },
         {
           "funcion": "app.orderflow.recalcula_umbrales.suelos",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:269"
+          "sitio": "app/orderflow.py:274"
         },
         {
           "funcion": "app.orderflow.suma_ordenes",
           "origen": "constante UMBRAL_GRANDE_SQL",
-          "sitio": "app/orderflow.py:269"
+          "sitio": "app/orderflow.py:274"
         },
         {
           "funcion": "app.orderflow_lectura.grandes_spot",
