@@ -4,7 +4,8 @@ import os
 import re
 import subprocess
 from collections import Counter
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 TABLAS = ("metrics_snapshot", "ohlcv", "signal_observation", "signal_outcome", "spot_trades_agg")
 UMBRAL = 494_000_000
@@ -12,16 +13,16 @@ SEPARACION_MIN = timedelta(hours=20)
 TIMEOUTS_MAX = 2
 LOG = "/var/log/postgresql/postgresql-17-main.log"
 # Del más viejo al más nuevo. Rota semanal: con .1 y .2.gz la ventana de 7 días queda cubierta aunque rotara hoy.
-FICHEROS = f"{LOG}.2.gz {LOG}.1 {LOG}"
+FICHEROS = (f"{LOG}.2.gz", f"{LOG}.1", LOG)
 # prod pasa sus argumentos a un shell de 140 sin comillas: sin espacios en los patrones ni | ; & $ < > comillas comodines.
-SENTENCIAS = {
-    "primeras": f"zgrep -h -m 1 -e ^20 {FICHEROS}",
-    "ultimas": f"tail -q -n 50 {LOG}.1 {LOG}",
-    "cancelaciones": "zgrep -h -e canceling.statement.due.to.statement.timeout"
-    f" -e canceling.statement.due.to.lock.timeout {FICHEROS}",
-}
-FECHA = re.compile(r"(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}:\d{2}(?:\.\d+)? (\S+) ")
+# Cada salida trae su prueba de lectura: tail -v pone la cabecera de cada fichero y la de cancelaciones ACABA con la
+# primera línea con fecha de cada fichero (-n la distingue), en la misma llamada.
+ULTIMAS = f"tail -v -n 50 {FICHEROS[1]} {FICHEROS[2]}"
+CANCELACIONES = (f"find {' '.join(FICHEROS)} -exec zgrep -H -e canceling.statement.due.to.statement.timeout"
+                 " -e canceling.statement.due.to.lock.timeout {} + -exec zgrep -H -n -m 1 -e ^20 {} +")
+FECHA = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?) (\S+) ")
 CANCELA = re.compile(r"ERROR:  canceling statement due to (statement|lock) timeout")
+HUECO_MAX = timedelta(days=1)
 
 
 class NoMedido(Exception):
@@ -98,39 +99,111 @@ def barridos(ahora):
     return ("ROJO" if cifra >= UMBRAL else "VERDE"), cifra, detalle
 
 
-def fechadas(texto):
-    return [(date.fromisoformat(m.group(1)), m.group(2), linea)
-            for linea in texto.splitlines() if (m := FECHA.match(linea))]
+def lee_prod(clave, sentencia):
+    # TODO=1: prod corta en 8000 bytes salvo con él; una salida cortada o vacía no se da por buena.
+    texto = corre("K133_PROD", sentencia, TODO="1")
+    if "[CORTADO" in texto:
+        raise NoMedido(f"NO MEDIDO: la salida de prod vino cortada ({clave})")
+    return [linea for linea in texto.splitlines() if linea.strip()]
+
+
+def raro(clave, linea):
+    return NoMedido(f"NO MEDIDO: el log de 140 no dio lo esperado en {clave}: {linea[:160]}")
+
+
+class Reloj:
+    """Pasa a UTC la hora de una línea con SU zona: UTC/GMT por la abreviatura; si no, log_timezone de 140 (prodsql),
+    y la abreviatura de la línea tiene que casar con una sola hora de esa zona. Nunca se adivina."""
+
+    def __init__(self):
+        self.zona = None
+
+    def utc(self, linea):
+        m = FECHA.match(linea)
+        local, abrev = datetime.fromisoformat(m.group(1)), m.group(2)
+        if abrev in ("UTC", "GMT"):
+            return local.replace(tzinfo=UTC)
+        if self.zona is None:
+            filas = corre("K133_PRODSQL", "SELECT name, setting FROM pg_settings WHERE name = 'log_timezone'")
+            nombre = filas.strip().removeprefix("log_timezone|")
+            if not filas.startswith("log_timezone|") or not nombre or "\n" in nombre:
+                raise NoMedido(f"NO MEDIDO: prodsql no dio log_timezone: {filas.strip()[:120] or 'nada'}")
+            try:
+                self.zona = ZoneInfo(nombre)
+            except (ZoneInfoNotFoundError, ValueError) as error:
+                raise NoMedido(f"NO MEDIDO: log_timezone {nombre} es una zona desconocida") from error
+        horas = {a.astimezone(UTC) for f in (0, 1) if (a := local.replace(tzinfo=self.zona, fold=f)).tzname() == abrev
+                 and a.astimezone(UTC).astimezone(self.zona).replace(tzinfo=None) == local}
+        if len(horas) != 1:
+            raise NoMedido(f"NO MEDIDO: «{m.group(0).strip()}» no es una hora {'única' if horas else 'posible'}"
+                           f" de log_timezone {self.zona.key}")
+        return horas.pop()
 
 
 def cancelaciones(hoy):
-    """Devuelve (estado, máximo por día de statement_timeout, detalle)."""
+    """Devuelve (estado, máximo por día UTC de statement_timeout, detalle)."""
     dias = [hoy - timedelta(days=k) for k in range(int(os.environ["K133_DIAS"]), 0, -1)]
-    leido = {}
-    for clave, sentencia in SENTENCIAS.items():
-        leido[clave] = corre("K133_PROD", sentencia, MAX_BYTES="4000000")
-        if "[CORTADO" in leido[clave]:
-            raise NoMedido(f"NO MEDIDO: la salida de prod vino cortada ({clave})")
-    primeras, ultimas = fechadas(leido["primeras"]), fechadas(leido["ultimas"])
-    if not primeras or not ultimas:
-        visto = (leido["primeras"].strip().splitlines() or ["nada"])[0][:120]
-        raise NoMedido(f"NO MEDIDO: el log de Postgres de 140 no tiene líneas con fecha ({LOG}, .1, .2.gz): {visto}")
-    zonas = {z for _, z, _ in primeras + ultimas} - {"UTC", "GMT"}
-    if zonas:
-        raise NoMedido(f"NO MEDIDO: el log no está en UTC ({', '.join(sorted(zonas))}): los días no casarían")
-    desde, hasta = min(d for d, _, _ in primeras), max(d for d, _, _ in ultimas)
-    if desde >= dias[0] or hasta < hoy:
-        raise NoMedido(f"NO MEDIDO: el log va del {desde} al {hasta} y la ventana es {dias[0]}..{dias[-1]} entera")
+    inicio_ventana, fin_ventana = (datetime.combine(d, datetime.min.time(), UTC) for d in (dias[0], hoy))
+    reloj = Reloj()
+
+    ultima, fichero = {}, None
+    for linea in lee_prod("ultimas", ULTIMAS):
+        if (c := re.fullmatch(r"==> (.+) <==", linea)) and c.group(1) in FICHEROS:
+            fichero = c.group(1)
+        elif fichero is None or linea.startswith("tail: "):
+            raise raro("ultimas", linea)
+        elif FECHA.match(linea):
+            ultima[fichero] = linea
+    primera, lineas = {}, []
+    for linea in lee_prod("cancelaciones", CANCELACIONES):
+        f = next((f for f in FICHEROS if linea.startswith(f + ":")), None)
+        resto = linea[len(f) + 1:] if f else ""
+        if (n := re.match(r"\d+:", resto)) and FECHA.match(resto[n.end():]) and f not in primera:
+            primera[f] = resto[n.end():]
+        elif FECHA.match(resto) and not primera:
+            lineas.append(resto)
+        else:
+            raise raro("cancelaciones", linea)
+    faltan = [f for f in FICHEROS if f not in primera] + [f for f in FICHEROS[1:] if f not in ultima]
+    if faltan:
+        raise NoMedido(f"NO MEDIDO: el log de 140 no dio la primera y la última línea de {', '.join(faltan)}")
+
+    # Cobertura: del vivo hacia atrás hasta el inicio de la ventana, sin huecos de más de un día entre ficheros.
+    hasta = reloj.utc(ultima[LOG])
+    if hasta < fin_ventana:
+        raise NoMedido(f"NO MEDIDO: el log de 140 acaba el {hasta:%Y-%m-%dT%H:%MZ}, antes de hoy {hoy}")
+    desde = reloj.utc(primera[LOG])
+    for viejo, nuevo in zip(FICHEROS[1::-1], FICHEROS[:0:-1], strict=True):
+        if desde <= inicio_ventana:
+            break
+        if viejo in ultima:
+            fin_viejo = reloj.utc(ultima[viejo])
+        else:  # .gz: sin tail, se busca una línea suya en las 24 h antes de la primera del siguiente
+            local = datetime.fromisoformat(FECHA.match(primera[nuevo]).group(1))
+            horas = sorted({f"-e ^{local - timedelta(hours=h):%Y-%m-%d.%H}" for h in range(24)})
+            sonda = lee_prod("enlace", f"zgrep -H -m 1 {' '.join(horas)} {viejo}")
+            if any(not (x.startswith(viejo + ":") and FECHA.match(x[len(viejo) + 1:])) for x in sonda):
+                raise raro("enlace", next(x for x in sonda if not x.startswith(viejo + ":")) if sonda else "")
+            fin_viejo = reloj.utc(sonda[0][len(viejo) + 1:]) if sonda else None
+        if fin_viejo is None or desde - fin_viejo > HUECO_MAX:
+            raise NoMedido(f"NO MEDIDO: el log de 140 tiene un hueco de más de un día entre {os.path.basename(viejo)}"
+                           f" y {os.path.basename(nuevo)} (este empieza el {desde:%Y-%m-%dT%H:%MZ})")
+        desde = reloj.utc(primera[viejo])
+    if desde > inicio_ventana:
+        raise NoMedido(f"NO MEDIDO: el log de 140 empieza el {desde:%Y-%m-%dT%H:%MZ} y la ventana es"
+                       f" {dias[0]}..{dias[-1]} entera")
 
     cuentas = {"statement": Counter(), "lock": Counter()}
-    for dia, _, linea in fechadas(leido["cancelaciones"]):
+    for linea in lineas:
+        dia = reloj.utc(linea).date()
         if dia in dias and (m := CANCELA.search(linea)):
             cuentas[m.group(1)][dia] += 1
     maximo = max((cuentas["statement"][d] for d in dias), default=0)
     malos = [f"{cuentas['statement'][d]} el {d}" for d in dias if cuentas["statement"][d] >= TIMEOUTS_MAX]
     locks = sum(cuentas["lock"][d] for d in dias)
     detalle = (f"statement_timeout {sum(cuentas['statement'][d] for d in dias)} en {dias[0]}..{dias[-1]}"
-               f"{' · 2 o más: ' + ', '.join(malos) if malos else ''} · lock_timeout {locks} (no decide)")
+               f"{' · 2 o más: ' + ', '.join(malos) if malos else ''} · lock_timeout {locks} (no decide)"
+               f"{f' · días UTC, log en {reloj.zona.key}' if reloj.zona else ''}")
     return ("ROJO" if malos else "VERDE"), maximo, detalle
 
 

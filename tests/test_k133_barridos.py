@@ -21,18 +21,28 @@ TIMEOUT = "ERROR:  canceling statement due to statement timeout"
 LOCK = "ERROR:  canceling statement due to lock timeout"
 PROHIBIDOS = re.compile(r"[|;&$<>'\"*?\[\]`]")
 
-# prod de verdad: los argumentos van a un shell de 140 sin comillas, stderr mezclado y rc 0 (la tuberia acaba en _corta).
+# prod de verdad: los argumentos van a un shell de 140 sin comillas, stderr mezclado, rc 0 (la tuberia acaba en _corta)
+# y la salida cortada a 8000 bytes con «[CORTADO» salvo con TODO=1. PROD_MUDA/PROD_VACIA: numero de llamada que falla.
 PROD = """#!/bin/sh
 printf '%s\\n' "$*" >> "$REGISTRO"
+n=$(wc -l < "$REGISTRO")
 [ -n "${PROD_CAIDO:-}" ] && { echo "ssh: connect to host 140 port 22: No route to host" >&2; exit 255; }
-[ -n "${PROD_MUDO:-}" ] && { echo "ssh: connect to host 140 port 22: Connection timed out"; exit 0; }
+[ -n "${PROD_MUDO:-}" ] || [ "${PROD_MUDA:-}" = "$n" ] && { echo "ssh: connect to host 140 port 22: Connection timed out"; exit 0; }
+[ "${PROD_VACIA:-}" = "$n" ] && exit 0
+[ -n "${PROD_SIN_TODO:-}" ] && TODO=0
 cmd=$(printf '%s' "$*" | sed "s#/var/log/postgresql#$LOGS#g")
-sh -c "$cmd" 2>&1
+sh -c "$cmd" > "$LOGS/salida" 2>&1
+sed -i "s#$LOGS#/var/log/postgresql#g" "$LOGS/salida"
+bytes=$(wc -c < "$LOGS/salida")
+echo "$bytes" >> "$REGISTRO.bytes"
+[ "${TODO:-0}" = "1" ] && exec cat "$LOGS/salida"
+head -c 8000 "$LOGS/salida"
+[ "$bytes" -gt 8000 ] && printf '\\n[CORTADO: 8000 bytes de %s. Acota la consulta]\\n' "$bytes"
 exit 0
 """
 PRODSQL = """#!/bin/sh
 [ -n "${PRODSQL_CAIDO:-}" ] && { echo "ssh: connect to host 140 port 22: No route to host" >&2; exit 255; }
-cat "$FILAS"
+case "$*" in *log_timezone*) echo "log_timezone|${LOG_TZ:-UTC}" ;; *) cat "$FILAS" ;; esac
 """
 
 
@@ -43,22 +53,24 @@ def _canales(tmp_path):
     (tmp_path / "logs").mkdir(exist_ok=True)
 
 
-def _log(tmp_path, eventos=(), dias=range(-21, 1)):
-    """Una linea de checkpoint por dia y los eventos (desfase del dia, texto, cuantos). Rota como 140: .2.gz, .1 y el
-    vivo; la ventana de 7 dias cruza .1 y el vivo, y .2.gz da la cobertura."""
+def _log(tmp_path, eventos=(), dias=range(-21, 1), abrev="UTC", quita=()):
+    """Cuatro lineas de checkpoint por dia y los eventos (desfase del dia, texto, cuantos[, hora local]), en hora local
+    con la abreviatura `abrev`. Rota como 140: .2.gz, .1 y el vivo; la ventana de 7 dias cruza .1 y el vivo, y .2.gz
+    da la cobertura. `quita`: sufijos que no se escriben."""
     logs = tmp_path / "logs"
     logs.mkdir(exist_ok=True)
     partes = {".2.gz": [], ".1": [], "": []}
     for d in dias:
         dia = HOY + timedelta(days=d)
-        lineas = [f"{dia} 06:00:00.001 UTC [12] LOG:  checkpoint starting: time"]
-        for desfase, texto, n in eventos:
+        lineas = [f"{dia} {h:02d}:00:00.001 {abrev} [12] LOG:  checkpoint starting: time" for h in (0, 6, 12, 18)]
+        for desfase, texto, n, *hora in eventos:
             if desfase == d:
-                lineas += [f"{dia} 1{i // 3600}:{i // 60 % 60:02d}:{i % 60:02d}.123 UTC [99] coinalyze@coinalyze {texto}\n"
-                           f"{dia} 1{i // 3600}:{i // 60 % 60:02d}:{i % 60:02d}.123 UTC [99] coinalyze@coinalyze STATEMENT:  SELECT 1" for i in range(n)]
-        partes[".2.gz" if d <= -8 else ".1" if d <= -2 else ""] += lineas
+                h = hora[0] if hora else 10
+                lineas += [f"{dia} {h + i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}.123 {abrev} [99] coinalyze@coinalyze {texto}\n"
+                           f"{dia} {h + i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}.123 {abrev} [99] coinalyze@coinalyze STATEMENT:  SELECT 1" for i in range(n)]
+        partes[".2.gz" if d <= -8 else ".1" if d <= -2 else ""] += sorted(lineas, key=lambda linea: linea[:23])
     for sufijo, lineas in partes.items():
-        if lineas:
+        if lineas and sufijo not in quita:
             texto = "".join(linea + "\n" for linea in lineas)
             if sufijo.endswith(".gz"):
                 (logs / f"{LOG}{sufijo}").write_bytes(gzip.compress(texto.encode()))
@@ -188,10 +200,10 @@ def test_d_cinco_de_lock_y_ninguna_de_timeout_verde(tmp_path):
 
 
 def test_d_las_cifras_de_140_dan_rojo(tmp_path):
-    """Las del operador (12-13: 85, 12-14: 161, 12-15: 5), en el dia que toca."""
-    rc, salida = _cancelaciones(tmp_path, [(-3, TIMEOUT, 85), (-2, TIMEOUT, 161), (-1, TIMEOUT, 5), (-2, LOCK, 47)])
-    assert rc == 1 and "cancelaciones max 161/dia" in salida.splitlines()[0], salida
-    assert "85 el 2026-12-13, 161 el 2026-12-14, 5 el 2026-12-15" in salida and "lock_timeout 47" in salida, salida
+    """Las del auditor, solo statement_timeout por dia UTC (12-13: 2, 12-14: 219, 12-15: 2), y las 47 de lock_timeout."""
+    rc, salida = _cancelaciones(tmp_path, [(-3, TIMEOUT, 2), (-2, TIMEOUT, 219), (-1, TIMEOUT, 2), (-2, LOCK, 47)])
+    assert rc == 1 and "cancelaciones max 219/dia" in salida.splitlines()[0], salida
+    assert "2 el 2026-12-13, 219 el 2026-12-14, 2 el 2026-12-15" in salida and "lock_timeout 47" in salida, salida
 
 
 @pytest.mark.parametrize("caido", [{"PROD_CAIDO": "1"}, {"PROD_MUDO": "1"}, {"PRODSQL_CAIDO": "1"}])
@@ -224,3 +236,92 @@ def test_las_ordenes_de_prod_no_llevan_nada_que_el_shell_de_140_interprete(tmp_p
     ordenes = (tmp_path / "registro").read_text().splitlines()
     assert len(ordenes) == 3 and not [o for o in ordenes if PROHIBIDOS.search(o)], ordenes
     assert all("/var/log/postgresql/postgresql-17-main.log" in o for o in ordenes), ordenes
+
+
+def _cinco_timeouts(tmp_path, quita=(), **extra):
+    """5 de statement_timeout el 12-13: leido de verdad es ROJO; sin leer, nunca VERDE."""
+    _log(tmp_path, [(-3, TIMEOUT, 5)], quita=quita)
+    _siembra(tmp_path, (24, BASE))
+    return _corre(tmp_path, _mas(100_000_000), **extra)
+
+
+AUDITOR = [(-3, TIMEOUT, 2), (-2, TIMEOUT, 219), (-1, TIMEOUT, 2)]
+
+
+def test_c1_con_todo_mide_lo_que_pasa_de_8000_bytes(tmp_path):
+    rc, salida = _cancelaciones(tmp_path, AUDITOR)
+    assert rc == 1 and "cancelaciones max 219/dia" in salida.splitlines()[0], salida
+    bytes_ = [int(b) for b in (tmp_path / "registro.bytes").read_text().split()]
+    assert max(bytes_) > 8000, bytes_
+
+
+def test_c1_sin_todo_la_salida_cortada_no_medido(tmp_path):
+    rc, salida = _cancelaciones(tmp_path, AUDITOR)
+    assert rc == 1, salida
+    rc, salida = _corre(tmp_path, _mas(100_000_000), PROD_SIN_TODO="1")
+    assert rc == 2 and "cancelaciones max NO MEDIDO/dia" in salida.splitlines()[0], salida
+    assert "la salida de prod vino cortada" in _linea(salida, "cancelaciones"), salida
+
+
+# Las del auditor por dia CST (12-13: 69, 12-14: 152, 12-15: 2) son 2, 219 y 2 por dia UTC: de las 69 del 12-13, 67 van
+# a las 20:00 CST, que son las 02:00Z del 12-14.
+CST = [(-3, TIMEOUT, 2, 10), (-3, TIMEOUT, 67, 20), (-2, TIMEOUT, 152, 10), (-1, TIMEOUT, 2, 10)]
+
+
+def _cst(tmp_path, eventos=CST, **extra):
+    tmp_path.mkdir(exist_ok=True)
+    _log(tmp_path, eventos, abrev="CST")
+    _siembra(tmp_path, (24, BASE))
+    return _corre(tmp_path, _mas(100_000_000), **extra)
+
+
+def test_c2_log_en_cst_se_cuenta_por_dia_utc(tmp_path):
+    rc, salida = _cst(tmp_path, LOG_TZ="America/Mexico_City")
+    assert rc == 1 and "cancelaciones max 219/dia" in salida.splitlines()[0], salida
+    assert "2 el 2026-12-13, 219 el 2026-12-14, 2 el 2026-12-15" in salida, salida
+    assert "días UTC, log en America/Mexico_City" in salida, salida
+
+
+def test_c2_las_18_cst_son_el_dia_siguiente_utc(tmp_path):
+    """Una por dia CST a las 17:59 es VERDE; la del 12-13 a las 18:00 cae el 12-14 UTC, que ya tenia una: ROJO."""
+    tarde = [(d, TIMEOUT, 1, 17) for d in range(-7, 0)]
+    rc, salida = _cst(tmp_path, tarde, LOG_TZ="America/Mexico_City")
+    assert rc == 0 and "cancelaciones max 1/dia" in salida.splitlines()[0], salida
+    rc, salida = _cst(tmp_path / "b", [*tarde[:4], (-3, TIMEOUT, 1, 18), *tarde[5:]], LOG_TZ="America/Mexico_City")
+    assert rc == 1 and "2 o más: 2 el 2026-12-14" in salida, salida
+
+
+@pytest.mark.parametrize("extra", [{"LOG_TZ": "Marte/Olimpo"}, {"LOG_TZ": "Europe/Madrid"}, {"LOG_TZ": "UTC"},
+                                   {"PRODSQL_CAIDO": "1"}],
+                         ids=["zona-desconocida", "otra-abreviatura", "dice-utc", "sin-prodsql"])
+def test_c2_zona_desconocida_o_que_no_casa_no_medido(tmp_path, extra):
+    rc, salida = _cst(tmp_path, **extra)
+    assert rc == 2 and "cancelaciones max NO MEDIDO/dia" in salida.splitlines()[0], salida
+    assert _linea(salida, "cancelaciones").startswith("  cancelaciones: NO MEDIDO") and "ROJO" not in salida, salida
+
+
+@pytest.mark.parametrize("fallo", ["PROD_VACIA", "PROD_MUDA"])
+@pytest.mark.parametrize("llamada", [1, 2, 3], ids=["ultimas", "cancelaciones", "enlace"])
+def test_c3_una_llamada_vacia_o_muda_no_medido(tmp_path, fallo, llamada):
+    rc, salida = _cinco_timeouts(tmp_path, **{fallo: str(llamada)})
+    assert rc == 2 and "cancelaciones max NO MEDIDO/dia" in salida.splitlines()[0], salida
+    ordenes = (tmp_path / "registro").read_text().splitlines()
+    assert ("canceling" in ordenes[llamada - 1]) == (llamada == 2), ordenes
+    assert _linea(salida, "cancelaciones").startswith("  cancelaciones: NO MEDIDO: el log de 140"), salida
+
+
+def test_c3_los_cinco_timeouts_leidos_dan_rojo(tmp_path):
+    rc, salida = _cinco_timeouts(tmp_path)
+    assert rc == 1 and "cancelaciones max 5/dia" in salida.splitlines()[0], salida
+
+
+def test_c3_falta_el_1_con_el_2gz_no_medido(tmp_path):
+    rc, salida = _cinco_timeouts(tmp_path, quita=(".1",))
+    assert rc == 2 and _linea(salida, "cancelaciones").startswith("  cancelaciones: NO MEDIDO: el log de 140"), salida
+
+
+def test_c3_hueco_entre_el_2gz_y_el_1_no_medido(tmp_path):
+    _log(tmp_path, [(-3, TIMEOUT, 5)], dias=[*range(-21, -12), *range(-7, 1)])
+    _siembra(tmp_path, (24, BASE))
+    rc, salida = _corre(tmp_path, _mas(100_000_000))
+    assert rc == 2 and "hueco de más de un día entre postgresql-17-main.log.2.gz y postgresql-17-main.log.1" in salida

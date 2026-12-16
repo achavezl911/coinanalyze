@@ -5,7 +5,9 @@
 #       HORAS y con 20 h o mas de separacion, escalada a HORAS. ROJO si >= 494 M/dia.
 #   (2) CANCELACIONES: lineas «canceling statement due to statement timeout» del log de Postgres de 140 (bin/prod) en
 #       los DIAS dias UTC completos anteriores. ROJO si algun dia tiene 2 o mas. Las de lock_timeout se dicen, no deciden.
-# Sin canal, sin lectura guardada o con el log sin cubrir la ventana: NO MEDIDO, nunca VERDE.
+#       La hora de cada linea pasa a UTC con su zona (log_timezone de 140 por prodsql si no dice UTC); prod con TODO=1
+#       (sin el tope de 8000 bytes) y cada salida con su centinela por fichero.
+# Sin canal, sin lectura guardada, con zona dudosa o con el log sin cubrir la ventana sin huecos: NO MEDIDO, nunca VERDE.
 # Primera linea: «barridos N/dia (umbral 494 M) · cancelaciones max M/dia en 7 dias». Salida 0 VERDE · 1 ROJO · 2 NO MEDIDO.
 # Pruebas: K133_PRODSQL, K133_PROD (canales), K133_ESTADO (lecturas), K133_RELOJ (instante ISO), K133_REPO (arbol).
 # Ayudante: harness/checks/K133-barridos.py. Pruebas: tests/test_k133_barridos.py.
