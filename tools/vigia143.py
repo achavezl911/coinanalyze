@@ -243,8 +243,9 @@ def _copia_fuera():
 
 def lee_noche(d: pathlib.Path) -> tuple[tuple | None, bool]:
     """-> (ultima tabla terminada, existe el directorio), con el formato de tools/verify_noche.py."""
+    vn = _hermano("verify_noche")  # sin el hermano, el error sube: no es «no hay directorio»
     try:
-        return _hermano("verify_noche").ultima_tabla(d), True
+        return vn.ultima_tabla(d), True
     except FileNotFoundError:
         return None, False
 

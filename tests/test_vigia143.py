@@ -9,6 +9,7 @@ from __future__ import annotations
 import http.server
 import importlib.util
 import json
+import shutil
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -302,3 +303,13 @@ def test_f_verify_noche_en_la_pasada(tmp_path, capsys):
     assert v.main([*base, "--noche", str(d)], AHORA, {}) == 0
     assert "MAL verify_noche: la ultima tabla de verify (verify-2026-12-06.tsv)" in capsys.readouterr().out
     assert str(v.NOCHE) == "/srv/coinanalyze/harness/estado/noche" and v.UMBRALES["verify_noche"] == timedelta(hours=27)
+    # sin tools/verify_noche.py al lado: lo dice asi, no como «no existe el directorio»
+    solo = tmp_path / "solo"
+    solo.mkdir()
+    shutil.copy(ROOT / "tools/vigia143.py", solo / "vigia143.py")
+    shutil.copy(ROOT / "tools/copia_fuera.py", solo / "copia_fuera.py")
+    sp = importlib.util.spec_from_file_location("vigia_solo", solo / "vigia143.py")
+    vs = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(vs)
+    assert vs.main([*base, "--noche", str(d)], AHORA, {}) == 0
+    assert "SIN_JUZGAR verify_noche: no puedo leer" in capsys.readouterr().out
