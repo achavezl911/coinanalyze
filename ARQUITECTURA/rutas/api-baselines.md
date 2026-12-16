@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/api.py:443` (cuerpo hasta la 457) · decorador en la linea 442.
+Handler `metric_baselines` · `app/rutas/contexto.py:236` (cuerpo hasta la 250) · decorador en la linea 235.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 | `metric` | `str` | `'delta_ratio'` | no |
 
@@ -19,11 +20,11 @@ Handler `metric_baselines` · `app/api.py:443` (cuerpo hasta la 457) · decorado
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/api.py:451 |
-| `metric` | literal en app/api.py:450 |
-| `note` | literal en app/api.py:452 |
-| `symbol` | literal en app/api.py:449 |
-| `windows` | literal en app/api.py:456 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:244 |
+| `metric` | literal en app/rutas/contexto.py:243 |
+| `note` | literal en app/rutas/contexto.py:245 |
+| `symbol` | literal en app/rutas/contexto.py:242 |
+| `windows` | literal en app/rutas/contexto.py:249 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -33,8 +34,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
+- `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:894`
 
 ## Funciones que la componen
 
@@ -43,7 +44,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
@@ -56,7 +57,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -64,7 +65,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -75,9 +76,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:67` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+1)_ | `tests/test_compara_rutas.py:380` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+2)_ | `tests/test_compara_rutas.py:380`, `tests/test_rutas_contexto.py:101` |
 
-**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -110,10 +111,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.metric_baselines` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.contexto.metric_baselines` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

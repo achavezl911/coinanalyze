@@ -96,29 +96,31 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:76`
-- `market_feed_health` — `sql/schema.sql:1407`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
-  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:727`
-- `metric_baseline` — `sql/schema.sql:1351`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:826`
+  - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
+  - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
+- `market_feed_health` — `sql/schema.sql:1516`, 7 columnas
+  - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
+  - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
+  - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
+  - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
+- `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:894`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:665`
+  - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
 
 ## Funciones que la componen
 
@@ -133,7 +135,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (21)</summary>
 
-- `app.metrics.current_nyse_start` — `app/metrics.py:52`
+- `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:99`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:595`
@@ -180,10 +182,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K102-decide-lo-primero.sh:40`, `harness/checks/K102-mesa.py:884`, `harness/checks/K102-sobre-plantado.py:178` |
+| **tests** | `tests/test_lote5.py:187` | — |
 
-**Nadie la llama.** Sus 3 rastros son todos MENCION -comentario,
-docstring o documento-. Es la forma del patron que en esta casa se ha repetido
-nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
+**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
 
@@ -221,11 +223,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.resolve_matrix_as_of` | 24 | **0** | 12 ↑ | **24** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 16 | **0** | 15 ↑ | **16** | [impacto](../impacto/app-metrics.md) |
-| `app.scalp_logic._explicit_as_of` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |

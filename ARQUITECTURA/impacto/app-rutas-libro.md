@@ -19,7 +19,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/libro.py:75` · clave completa `app.rutas.libro.libro_cobertura`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -42,7 +42,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/libro.py:27` · clave completa `app.rutas.libro.libro_fotos`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -65,7 +65,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/libro.py:61` · clave completa `app.rutas.libro.libro_honda`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -88,7 +88,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/libro.py:43` · clave completa `app.rutas.libro.libro_mapa`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -111,7 +111,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/libro.py:22` · clave completa `app.rutas.libro.libro_referencia`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -134,7 +134,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/libro.py:92` · clave completa `app.rutas.libro.libro_ultimo`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

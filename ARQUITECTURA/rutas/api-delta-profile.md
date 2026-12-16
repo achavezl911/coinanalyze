@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `delta_profile_endpoint` · `app/rutas/estructura.py:195` (cuerpo hasta la 221) · decorador en la linea 194.
+Handler `delta_profile_endpoint` · `app/rutas/estructura.py:196` (cuerpo hasta la 222) · decorador en la linea 195.
 
 ## Parametros de entrada
 
@@ -41,10 +41,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 
 ## Funciones que la componen
 
@@ -54,16 +54,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.delta_profile.delta_profile` — `app/delta_profile.py:222`
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:350`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:317`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:351`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:318`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.delta_profile._floor_log10` — `app/delta_profile.py:79`
 - `app.delta_profile.bucket_index` — `app/delta_profile.py:69`
 - `app.delta_profile.bucket_size` — `app/delta_profile.py:56`
@@ -87,13 +87,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:334` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:337` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:342` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:344` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:346` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:213` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:335` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:338` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:343` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:345` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:347` | una funcion de su cierre |
+| 422 | — | `app/rutas/estructura.py:214` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -139,7 +139,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |

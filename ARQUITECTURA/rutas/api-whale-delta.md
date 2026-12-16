@@ -35,14 +35,14 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:683`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:278`
-  - la llena `app.ws_collector._write_minute` (INSERT) — `app/ws_collector.py:299`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
 
 ## Funciones que la componen
 
@@ -59,13 +59,13 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.align_down` — `app/data_gaps.py:247`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:268`
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:260`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1015`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.align_down` — `app/data_gaps.py:236`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
 - `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:101`
 - `app.rutas.series.lo_pedido` — `app/rutas/series.py:149`
 - `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:109`
@@ -99,7 +99,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K52b-la-ruta-no-falla-abierta.sh:57` | `harness/checks/K52b-la-ruta-no-falla-abierta.sh:6`, `harness/checks/K59-whale-vota-cero.sh:15` |
 | **panel** | `static/js/07-decision-y-ciclos.js:320` | — |
-| **tests** | `tests/test_rutas_mercado.py:40` | `tests/test_data_gaps.py:326`, `tests/test_sobre_unidad_bucket.py:3`, `tests/test_sobre_unidad_bucket.py:9` |
+| **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_sobre_unidad_bucket.py:3`, `tests/test_sobre_unidad_bucket.py:9` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -133,7 +133,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |

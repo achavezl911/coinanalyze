@@ -79,11 +79,11 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:881`, `harness/checks/K108-orderflow.py:883`, `harness/checks/K108-orderflow.py:919`, `harness/checks/K108-orderflow.py:921` _(+6)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
+| **checks** | `harness/checks/K108-orderflow.py:886`, `harness/checks/K108-orderflow.py:888`, `harness/checks/K108-orderflow.py:924`, `harness/checks/K108-orderflow.py:926` _(+6)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
 | **herramientas** | `tools/compara_rutas.py:89` | — |
-| **tests** | `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:64`, `tests/test_compara_rutas.py:304` _(+6)_ | — |
+| **tests** | `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:64`, `tests/test_compara_rutas.py:304` _(+7)_ | — |
 
-**No la llama el panel**, pero si 21 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 22 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -119,7 +119,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.orderflow.orderflow_footprint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-orderflow.md) |

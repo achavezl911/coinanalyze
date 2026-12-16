@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/api.py:568` (cuerpo hasta la 572) · decorador en la linea 567.
+Handler `data_confidence` · `app/rutas/contexto.py:355` (cuerpo hasta la 359) · decorador en la linea 354.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str | None` | `None` | no |
 
 ## Campos que publica
@@ -18,7 +19,7 @@ Handler `data_confidence` · `app/api.py:568` (cuerpo hasta la 572) · decorador
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/api.py:572 |
+| `rows` | literal en app/rutas/contexto.py:359 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:595 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:572 |
 | `rows.quality_score` | asignado en app/ai_context.py:607 |
@@ -34,20 +35,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
-- `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
-  - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
+- `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
+  - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
+  - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -62,14 +63,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.ai_context.quality_score` — `app/ai_context.py:615`
-- `app.db._ingest_required_max_ages` — `app/db.py:47`
-- `app.db.ai_context_required_max_ages` — `app/db.py:63`
-- `app.db.required_heartbeat_failures` — `app/db.py:166`
+- `app.db._ingest_required_max_ages` — `app/db.py:48`
+- `app.db.ai_context_required_max_ages` — `app/db.py:64`
+- `app.db.required_heartbeat_failures` — `app/db.py:167`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -78,8 +79,8 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
 - `list`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -87,7 +88,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -99,6 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:207` | — |
 | **panel-sobre** | `static/js/02-canal.js:72` | — |
+| **tests** | — | `tests/test_ai_context.py:51`, `tests/test_rutas_contexto.py:184` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -137,14 +139,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.ai_context.data_confidence_row` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.ai_context.quality_score` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.db.ai_context_required_max_ages` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-db.md) |
-| `app.api.data_confidence` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.contexto.data_confidence` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

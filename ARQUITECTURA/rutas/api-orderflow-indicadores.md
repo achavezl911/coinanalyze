@@ -67,7 +67,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:984`, `harness/checks/K112-banco.py:152`, `harness/checks/K112-control.bash:176`, `harness/checks/K112-control.bash:249` _(+5)_ | `harness/checks/K120-banco.py:20`, `harness/checks/K120-las-liquidaciones-en-el-precio.sh:7`, `harness/checks/K120-liq.py:4` |
+| **checks** | `harness/checks/K108-orderflow.py:989`, `harness/checks/K112-banco.py:152`, `harness/checks/K112-control.bash:176`, `harness/checks/K112-control.bash:249` _(+5)_ | `harness/checks/K120-banco.py:20`, `harness/checks/K120-las-liquidaciones-en-el-precio.sh:7`, `harness/checks/K120-liq.py:4` |
 | **herramientas** | `tools/compara_rutas.py:96` | — |
 | **tests** | `tests/js/flujo_ind_refresco.test.js:16` | — |
 
@@ -107,7 +107,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.orderflow.orderflow_indicadores` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-orderflow.md) |

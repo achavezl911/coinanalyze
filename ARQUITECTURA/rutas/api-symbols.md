@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `symbols` · `app/api.py:219` (cuerpo hasta la 220) · decorador en la linea 218.
+Handler `symbols` · `app/rutas/operacion.py:53` (cuerpo hasta la 54) · decorador en la linea 52.
 
 ## Parametros de entrada
 
@@ -16,8 +16,8 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `asset` | literal en app/api.py:220 |
-| `symbol` | literal en app/api.py:220 |
+| `asset` | literal en app/rutas/operacion.py:54 |
+| `symbol` | literal en app/rutas/operacion.py:54 |
 
 Forma de la respuesta segun el AST: lista, lista de objetos.
 
@@ -44,10 +44,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K43-foto-unica.sh:170`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:745`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:749` | — |
+| **checks** | `harness/checks/K43-foto-unica.sh:170`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:753`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:757` | — |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **panel** | `static/js/08-arranque.js:160` | — |
-| **tests** | `tests/test_compara_rutas.py:412`, `tests/test_deploy_health_gate.py:172`, `tests/test_deploy_wrapper.py:299`, `tests/test_smoke_arranque.py:40` | `tests/test_deploy_health_gate.py:44`, `tests/test_deploy_health_gate.py:150`, `tests/test_deploy_health_gate.py:201`, `tests/test_deploy_health_gate.py:376` _(+1)_ |
+| **tests** | `tests/test_compara_rutas.py:412`, `tests/test_deploy_health_gate.py:172`, `tests/test_deploy_wrapper.py:310`, `tests/test_rutas_mercado.py:52` _(+1)_ | `tests/test_deploy_health_gate.py:44`, `tests/test_deploy_health_gate.py:150`, `tests/test_deploy_health_gate.py:201`, `tests/test_deploy_health_gate.py:376` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -81,7 +81,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.symbols` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.operacion.symbols` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

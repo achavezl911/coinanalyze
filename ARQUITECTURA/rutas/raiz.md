@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `index` · `app/api.py:1351` (cuerpo hasta la 1357) · decorador en la linea 1350.
+Handler `index` · `app/rutas/paginas.py:54` (cuerpo hasta la 60) · decorador en la linea 53.
 
 ## Parametros de entrada
 
@@ -98,7 +98,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.api.index` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.paginas.index` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-paginas.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

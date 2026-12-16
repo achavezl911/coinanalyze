@@ -28,7 +28,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/operacion.py:296` · clave completa `app.rutas.operacion.health`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -91,7 +91,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/rutas/operacion.py:281` · clave completa `app.rutas.operacion.latido_vigia`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -154,7 +154,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/rutas/operacion.py:167` · clave completa `app.rutas.operacion._parse_heartbeat_detail`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -177,7 +177,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:104` · clave completa `app.rutas.operacion.ai_context`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -200,7 +200,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:122` · clave completa `app.rutas.operacion.ai_context_bundle`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -223,7 +223,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:144` · clave completa `app.rutas.operacion.ai_profiles`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -246,7 +246,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:58` · clave completa `app.rutas.operacion.entradas`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -269,7 +269,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:422` · clave completa `app.rutas.operacion.mesa_decide`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -292,7 +292,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:461` · clave completa `app.rutas.operacion.mesa_entradas`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -315,7 +315,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:265` · clave completa `app.rutas.operacion.posicion_abierta`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -338,7 +338,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:185` · clave completa `app.rutas.operacion.prometheus_metrics`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -361,7 +361,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:88` · clave completa `app.rutas.operacion.quality_feeds`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -384,7 +384,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:413` · clave completa `app.rutas.operacion.stream`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -407,7 +407,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:365` · clave completa `app.rutas.operacion.stream_generator`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -430,7 +430,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/operacion.py:53` · clave completa `app.rutas.operacion.symbols`
 
-**Radio exacto: 1 rutas** de 103 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

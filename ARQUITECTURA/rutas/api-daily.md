@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:502` (cuerpo hasta la 584) · decorador en la linea 501.
+Handler `daily` · `app/rutas/estructura.py:503` (cuerpo hasta la 585) · decorador en la linea 502.
 
 ## Parametros de entrada
 
@@ -22,18 +22,18 @@ Handler `daily` · `app/rutas/estructura.py:502` (cuerpo hasta la 584) · decora
 
 | campo | de donde sale |
 |---|---|
-| `coverage_note` | literal en app/rutas/comun.py:308 |
-| `data_gaps` | asignado en app/rutas/estructura.py:567 |
-| `knowledge_time_replay` | literal en app/rutas/comun.py:305 |
-| `projection_latest_session_date` | literal en app/rutas/comun.py:301 |
-| `quick_read` | literal en app/rutas/comun.py:306 |
-| `rows` | literal en app/rutas/comun.py:297 |
-| `sources` | literal en app/rutas/comun.py:307 |
-| `streak` | literal en app/rutas/comun.py:295 |
-| `streak_source` | literal en app/rutas/comun.py:296 |
-| `symbol` | literal en app/rutas/comun.py:294 |
-| `temporal_semantics` | literal en app/rutas/comun.py:304 |
-| `through_session_date` | literal en app/rutas/comun.py:298 |
+| `coverage_note` | literal en app/rutas/comun.py:309 |
+| `data_gaps` | asignado en app/rutas/estructura.py:568 |
+| `knowledge_time_replay` | literal en app/rutas/comun.py:306 |
+| `projection_latest_session_date` | literal en app/rutas/comun.py:302 |
+| `quick_read` | literal en app/rutas/comun.py:307 |
+| `rows` | literal en app/rutas/comun.py:298 |
+| `sources` | literal en app/rutas/comun.py:308 |
+| `streak` | literal en app/rutas/comun.py:296 |
+| `streak_source` | literal en app/rutas/comun.py:297 |
+| `symbol` | literal en app/rutas/comun.py:295 |
+| `temporal_semantics` | literal en app/rutas/comun.py:305 |
+| `through_session_date` | literal en app/rutas/comun.py:299 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -43,27 +43,28 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1123`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:208`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:690`
-- `data_gap` — `sql/schema.sql:1501`, 22 columnas
-  - la llena `app.data_gaps.close_partitioned_gap` (UPDATE) — `app/data_gaps.py:1109`
-  - la llena `app.data_gaps._mark_unrecoverable` (UPDATE) — `app/data_gaps.py:1260`
-  - la llena `app.data_gaps._record_recovery_failure` (UPDATE) — `app/data_gaps.py:1279`
-  - la llena `app.data_gaps.recover_gap` (UPDATE) — `app/data_gaps.py:1334`
-  - la llena `app.data_gaps.record_data_gap` (INSERT) — `app/data_gaps.py:337`
-  - la llena `app.data_gaps.reconcile_cadence_coverage` (UPDATE) — `app/data_gaps.py:599`
-  - la llena `app.data_gaps.reconcile_cadence_coverage` (UPDATE) — `app/data_gaps.py:678`
-  - la llena `app.data_gaps.reconcile_cadence_coverage` (UPDATE) — `app/data_gaps.py:702`
-  - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
-  - la llena `app.data_gaps.archive_beyond_source_horizon` (UPDATE) — `app/data_gaps.py:779`
-  - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.data_gaps.archive_source_response_absence` (UPDATE) — `app/data_gaps.py:877`
-  - la llena `app.derivados.declara_parada_anterior` (UPDATE) — `app/derivados.py:312`
-  - la llena `app.derivados.escribe` (UPDATE) — `app/derivados.py:312`
-  - la llena `app.libro.declara_hueco` (UPDATE) — `app/libro.py:802`
-  - la llena `app.orderflow.declara_hueco` (UPDATE) — `app/orderflow.py:766`
-  - la llena `app.scalp_collector.declare_liquidation_silence` (UPDATE) — `app/scalp_collector.py:516`
+- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
+- `data_gap` — `sql/schema.sql:1610`, 22 columnas
+  - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:102`
+  - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:110`
+  - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:117`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:127`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:142`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:160`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:179`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:187`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:196`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:234`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:234`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:267`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:267`
+  - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
+  - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
+  - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
+  - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
+  - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:84`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -77,21 +78,21 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:212`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:202`
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:35`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:66`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:203`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:36`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:67`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:72`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:78`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:123`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.metrics.session_bounds` — `app/metrics.py:63`
-- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.metrics.session_bounds` — `app/metrics.py:64`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -116,8 +117,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:510` | el propio handler |
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:511` | el propio handler |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -127,7 +128,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+2)_ |
+| **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:87` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:219`, `static/js/07-decision-y-ciclos.js:321`, `static/js/07-decision-y-ciclos.js:431` | — |
 | **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129`, `tests/test_rutas_estructura.py:206`, `tests/test_rutas_estructura.py:207` |
@@ -166,8 +167,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.metrics.session_bounds` | 2 | **0** | 53 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.session_bounds` | 2 | **0** | 54 ↑ | **2** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |

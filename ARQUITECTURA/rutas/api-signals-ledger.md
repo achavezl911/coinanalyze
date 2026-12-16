@@ -93,10 +93,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K21-ledger-de-senales.sh:32`, `harness/checks/K24-replay-del-contexto.sh:88`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K24-replay-del-contexto.sh:19`, `harness/checks/K31-cubos.py:150`, `harness/checks/K88-control.bash:490` |
+| **checks** | `harness/checks/K21-ledger-de-senales.sh:32`, `harness/checks/K24-replay-del-contexto.sh:88`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K24-replay-del-contexto.sh:19`, `harness/checks/K31-cubos.py:150`, `harness/checks/K88-control.bash:496` |
 | **herramientas** | `tools/dato_sintetico.py:44` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:419` | — |
-| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:101`, `tests/test_compara_rutas.py:153`, `tests/test_rutas_senales.py:238` | `tests/test_signals_ledger.py:1` |
+| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:101`, `tests/test_compara_rutas.py:153`, `tests/test_lote5.py:188` _(+1)_ | `tests/test_signals_ledger.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -132,8 +132,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 66 | **0** | 0 | **66** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.senales.signals_ledger` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-senales.md) |

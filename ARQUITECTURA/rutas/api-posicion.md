@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/api.py:1067` (cuerpo hasta la 1070) · decorador en la linea 1066.
+Handler `posicion_abierta` · `app/rutas/operacion.py:265` (cuerpo hasta la 268) · decorador en la linea 264.
 
 ## Parametros de entrada
 
@@ -36,16 +36,17 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3706`, 3 columnas
-  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
-  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
+- `bot_estado` — `sql/schema.sql:3829`, 3 columnas
+  - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
+  - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:671`
+  - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
+  - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:657`
-  - la llena `app.ingest.upsert_ohlcv` (INSERT) — `app/ingest.py:158`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
-  - la llena `app.ingest.rollup_ohlcv_5m` (INSERT) — `app/ingest.py:204`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
 
 ## Funciones que la componen
 
@@ -55,7 +56,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.posicion.posicion` — `app/posicion.py:121`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:146`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
@@ -73,7 +74,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -81,7 +82,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:155` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -92,9 +93,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:91` | `tools/dato_sintetico.py:666` |
-| **tests** | `tests/test_compara_rutas.py:58`, `tests/test_posicion.py:23` | `tests/test_posicion.py:1` |
+| **tests** | `tests/test_compara_rutas.py:58`, `tests/test_posicion.py:27`, `tests/test_rutas_mercado.py:54` | `tests/test_posicion.py:1`, `tests/test_rutas_operacion.py:4` |
 
-**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -130,8 +131,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.posicion._fecha` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion._num` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
@@ -140,6 +140,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.posicion.funding` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.liquidaciones` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
 | `app.posicion.posicion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-posicion.md) |
+| `app.rutas.operacion.posicion_abierta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

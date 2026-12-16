@@ -4,11 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/api.py:1122` (cuerpo hasta la 1188) · decorador en la linea 1121.
+Handler `health` · `app/rutas/operacion.py:296` (cuerpo hasta la 362) · decorador en la linea 295.
 
 ## Parametros de entrada
 
-_ninguno_
+| nombre | tipo | por defecto | obligatorio |
+|---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 
 ## Campos que publica
 
@@ -16,15 +18,15 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/api.py:1170 |
-| `governed_services` | literal en app/api.py:1173 |
-| `informative_services` | literal en app/api.py:1174 |
-| `missing_services` | literal en app/api.py:1171 |
-| `missing_symbols` | literal en app/api.py:1172 |
-| `releases` | literal en app/api.py:1186 |
-| `services` | literal en app/api.py:1185 |
-| `status` | literal en app/api.py:1165 |
-| `symbols` | literal en app/api.py:1187 |
+| `database` | literal en app/rutas/operacion.py:344 |
+| `governed_services` | literal en app/rutas/operacion.py:347 |
+| `informative_services` | literal en app/rutas/operacion.py:348 |
+| `missing_services` | literal en app/rutas/operacion.py:345 |
+| `missing_symbols` | literal en app/rutas/operacion.py:346 |
+| `releases` | literal en app/rutas/operacion.py:360 |
+| `services` | literal en app/rutas/operacion.py:359 |
+| `status` | literal en app/rutas/operacion.py:339 |
+| `symbols` | literal en app/rutas/operacion.py:361 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,20 +36,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3706`, 3 columnas
-  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
-  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
-- `metrics_snapshot` — `sql/schema.sql:1036`, 35 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:686`
-  - la llena `app.metrics.insert_snapshot` (INSERT) — `app/metrics.py:751`
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
+- `bot_estado` — `sql/schema.sql:3829`, 3 columnas
+  - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
+  - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
+- `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
+  - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
+  - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
-- `pipeline_heartbeat` — `sql/schema.sql:1370`, 5 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -62,17 +64,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.latido_vigia` — `app/api.py:1107`
-- `app.db.db_identity` — `app/db.py:120`
-- `app.db.healthz_required_max_ages` — `app/db.py:54`
-- `app.db.heartbeat` — `app/db.py:465`
-- `app.db.heartbeat_max_age` — `app/db.py:151`
-- `app.db.required_heartbeat_failures` — `app/db.py:166`
-- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.db.db_identity` — `app/db.py:121`
+- `app.db.healthz_required_max_ages` — `app/db.py:55`
+- `app.db.heartbeat` — `app/db.py:466`
+- `app.db.heartbeat_max_age` — `app/db.py:152`
+- `app.db.required_heartbeat_failures` — `app/db.py:167`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:281`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.db._ingest_required_max_ages` — `app/db.py:47`
+- `app.db._ingest_required_max_ages` — `app/db.py:48`
 
 </details>
 
@@ -82,12 +84,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 - `<llamada dinamica>`
 - `any`
-- `app.state.pool.acquire`
 - `bool`
 - `conn.fetch`
 - `conn.fetchval`
 - `float`
 - `releases.setdefault`
+- `request.app.state.pool.acquire`
 - `row.pop`
 - `s.split`
 - `set`
@@ -113,7 +115,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
 | **panel** | `static/js/07-decision-y-ciclos.js:245`, `static/js/07-decision-y-ciclos.js:406` | — |
-| **tests** | `tests/test_bot_r3.py:337`, `tests/test_contrato_rutas.py:62`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:291` _(+4)_ | `tests/test_bot_r3.py:336`, `tests/test_bot_r3.py:338`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+7)_ |
+| **tests** | `tests/test_bot_r3.py:343`, `tests/test_contrato_rutas.py:63`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:302` _(+5)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+8)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -147,15 +149,15 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **14** | 52 ↑ | **14** | [impacto](../impacto/app-db.md) |
+| `app.db.heartbeat` | 1 | **14** | 55 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
-| `app.api.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-api.md) |
 | `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.db_identity` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.healthz_required_max_ages` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.heartbeat_max_age` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
+| `app.rutas.operacion.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-rutas-operacion.md) |
+| `app.rutas.operacion.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

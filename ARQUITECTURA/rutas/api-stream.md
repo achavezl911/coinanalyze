@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/api.py:1239` (cuerpo hasta la 1244) · decorador en la linea 1238.
+Handler `stream` · `app/rutas/operacion.py:413` (cuerpo hasta la 418) · decorador en la linea 412.
 
 ## Parametros de entrada
 
@@ -28,13 +28,13 @@ Tipo declarado en la firma: `StreamingResponse`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:914`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1042`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:986`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:445`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
 
 ## Funciones que la componen
 
@@ -43,11 +43,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.api.stream_generator` — `app/api.py:1191`
+- `app.rutas.operacion.stream_generator` — `app/rutas/operacion.py:365`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.rutas.comun.records` — `app/rutas/comun.py:31`
+- `app.rutas.comun.records` — `app/rutas/comun.py:32`
 
 </details>
 
@@ -74,7 +74,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K20-cincoxx.sh:142`, `harness/checks/K31-eslabon5.sh:65`, `harness/checks/K43-foto-unica.sh:170` | `harness/checks/K31-eslabon5.sh:57` |
 | **herramientas** | `tools/compara_rutas.py:77` | — |
 | **panel** | `static/js/08-arranque.js:8` | — |
-| **tests** | `tests/test_posicion.py:259` | — |
+| **tests** | `tests/test_posicion.py:263`, `tests/test_rutas_mercado.py:52`, `tests/test_rutas_operacion.py:78`, `tests/test_rutas_operacion.py:79` | `tests/test_rutas_operacion.py:3`, `tests/test_rutas_operacion.py:74` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -109,8 +109,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.api.stream` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
-| `app.api.stream_generator` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.operacion.stream` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
+| `app.rutas.operacion.stream_generator` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
