@@ -18,9 +18,11 @@ CONTRATO (P1)
     fuera_nodo     la ultima pasada OK de harness/estado/copia-fuera.tsv (T2, tools/copia_fuera.py) tiene mas de OK_MAX
                    (4 d, el de copia_fuera.py, el mismo que K126 b); sin ninguna OK, si el registro tiene mas de 4 d. Sin
                    el fichero, o sin una OK en un registro de menos de 4 d: sin_juzgar
-    verify_noche   la ultima tabla TERMINADA de harness/estado/noche/ (T18b, tools/verify_noche.py, que trae el formato)
-                   acabo (fin=) hace mas de 27 h, o su rc no es 0 ni 1 (124 = tope, ARBOL = no era la copia de root).
-                   Sin el directorio o sin ninguna tabla: sin_juzgar. Los .parcial no cuentan
+    verify_noche   la ultima tabla TERMINADA de harness/estado/noche/ o de /var/lib/coinalyze-verify-noche/ (la constancia
+                   de root de un rc=ARBOL) (T18b, tools/verify_noche.py, que trae el formato) acabo (fin=) hace mas de
+                   27 h, o su rc no es 0 ni 1 (124 = tope, ARBOL = no era la copia de root). Sin ninguno de los dos
+                   directorios o sin ninguna tabla: sin_juzgar. Los .parcial no cuentan
+    copia_vieja    el commit de la copia con la que corrio esa tabla (head_fecha=) tiene mas de 8 d: instalacion olvidada
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}}, solo lo escribe este programa y solo tras
     entregar el aviso (un envio fallido se reintenta en la pasada siguiente). Uno ilegible: se empieza de cero.
   Salida: rc 0 pasada hecha; rc 1 aviso no entregado o faltan las variables (la unidad queda en failed, P19).
@@ -29,7 +31,7 @@ CONTRATO (P1)
 
 Nucleo puro con el reloj de quien llama (P7): problemas(). Deduplicacion: el patron transicion() del vigia de 140
 (app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y httpx y esto corre con el python del sistema (P8).
-Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fuera F] [--noche D]
+Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fuera F] [--noche D] [--noche-root D]
   (--seco: juzga y dice, no envia ni guarda estado)
 """
 
@@ -49,8 +51,10 @@ from datetime import UTC, datetime, timedelta
 SERIE = pathlib.Path("/srv/coinanalyze/harness/estado/healthz-serie.jsonl")
 COPIA_FUERA = pathlib.Path("/srv/coinanalyze/harness/estado/copia-fuera.tsv")
 NOCHE = pathlib.Path("/srv/coinanalyze/harness/estado/noche")
+NOCHE_ROOT = pathlib.Path("/var/lib/coinalyze-verify-noche")
 UMBRALES = {"140_mudo": timedelta(minutes=10), "healthz_largo": timedelta(minutes=30),
-            "captura_parada": timedelta(minutes=10), "verify_noche": timedelta(hours=27)}
+            "captura_parada": timedelta(minutes=10), "verify_noche": timedelta(hours=27),
+            "copia_vieja": timedelta(days=8)}
 DE_140 = ("140_mudo", "vigia_parado", "healthz_largo")
 TELEGRAM = "https://api.telegram.org"
 _T = re.compile(rb'^\{"t":"([0-9TZ:.+-]+)"')
@@ -177,18 +181,25 @@ def verify_noche(ahora: datetime, ultima: tuple | None, existe: bool = True) -> 
     """Nucleo puro. ultima = tools/verify_noche.py ultima_tabla() (ruta, tabla) o None; existe = hay directorio.
     -> (problemas, sin_juzgar) con la clave verify_noche."""
     if not existe:
-        return {}, {"verify_noche": "harness/estado/noche no existe (coinalyze-verify-noche aun no corrio)"}
+        return {}, {"verify_noche": "harness/estado/noche no existe, ni la constancia de root (coinalyze-verify-noche "
+                                    "aun no corrio)"}
     if ultima is None:
         return {}, {"verify_noche": "harness/estado/noche no tiene ninguna tabla terminada"}
     ruta, t = ultima
+    mal = {}
     edad = ahora - t["fin"]
     if edad > UMBRALES["verify_noche"]:
-        return {"verify_noche": f"verify_noche: la ultima tabla de verify ({ruta.name}) acabo {t['cab']['fin']}, hace "
-                                f"{edad.total_seconds() / 3600:.1f} h (tope 27 h)"}, {}
-    if t["cab"].get("rc") not in ("0", "1"):
-        return {"verify_noche": f"verify_noche: la corrida de {ruta.name} acabo con rc={t['cab'].get('rc')} "
-                                "(124 = tope, ARBOL = no era la copia congelada de root)"}, {}
-    return {}, {}
+        mal["verify_noche"] = (f"verify_noche: la ultima tabla de verify ({ruta.name}) acabo {t['cab']['fin']}, hace "
+                               f"{edad.total_seconds() / 3600:.1f} h (tope 27 h)")
+    elif t["cab"].get("rc") not in ("0", "1"):
+        mal["verify_noche"] = (f"verify_noche: la corrida de {ruta.name} acabo con rc={t['cab'].get('rc')} "
+                               "(124 = tope, ARBOL = no era la copia congelada de root)")
+    copia = _hora(t["cab"].get("head_fecha"))
+    if copia is not None and ahora - copia > UMBRALES["copia_vieja"]:
+        mal["copia_vieja"] = (f"copia_vieja: la copia con la que corrio verify ({t['cab'].get('head', '?')[:12]}) es "
+                              f"del {t['cab']['head_fecha']}, hace {(ahora - copia).total_seconds() / 86400:.1f} d "
+                              "(tope 8 d): instala.sh con el sha de main de hoy")
+    return mal, {}
 
 
 def transicion(notificados: dict, actuales: dict, inciertos: frozenset) -> tuple[dict, list]:
@@ -241,13 +252,19 @@ def _copia_fuera():
     return _hermano("copia_fuera")
 
 
-def lee_noche(d: pathlib.Path) -> tuple[tuple | None, bool]:
-    """-> (ultima tabla terminada, existe el directorio), con el formato de tools/verify_noche.py."""
+def lee_noche(*dirs: pathlib.Path) -> tuple[tuple | None, bool]:
+    """-> (ultima tabla terminada de los directorios, existe alguno), con el formato de tools/verify_noche.py."""
     vn = _hermano("verify_noche")  # sin el hermano, el error sube: no es «no hay directorio»
-    try:
-        return vn.ultima_tabla(d), True
-    except FileNotFoundError:
-        return None, False
+    mejor, existe = None, False
+    for d in dirs:
+        try:
+            u = vn.ultima_tabla(d)
+        except FileNotFoundError:
+            continue
+        existe = True
+        if u is not None and (mejor is None or u[1]["fin"] >= mejor[1]["fin"]):
+            mejor = u
+    return mejor, existe
 
 
 def lee_estado(f: pathlib.Path) -> dict:
@@ -288,6 +305,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     a.add_argument("--serie", type=pathlib.Path, default=SERIE)
     a.add_argument("--copia-fuera", type=pathlib.Path, default=COPIA_FUERA)
     a.add_argument("--noche", type=pathlib.Path, default=NOCHE)
+    a.add_argument("--noche-root", type=pathlib.Path, default=NOCHE_ROOT)
     a.add_argument("--estado", type=pathlib.Path,
                    default=pathlib.Path(os.environ.get("STATE_DIRECTORY", "/var/lib/coinalyze-vigia143")) / "estado.json")
     o = a.parse_args(argv)
@@ -299,7 +317,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     except (OSError, ImportError, SyntaxError, AttributeError) as e:  # sin el hermano, las claves de 140 siguen
         fo, fsj = {}, {"fuera_nodo": f"no puedo cargar tools/copia_fuera.py ({type(e).__name__})"}
     try:
-        vo, vsj = verify_noche(ahora, *lee_noche(o.noche))
+        vo, vsj = verify_noche(ahora, *lee_noche(o.noche, o.noche_root))
     except (OSError, ImportError, SyntaxError, AttributeError) as e:
         vo, vsj = {}, {"verify_noche": f"no puedo leer {o.noche} con tools/verify_noche.py ({type(e).__name__})"}
     actuales, sj = {**actuales, **fo, **vo}, {**sj, **fsj, **vsj}

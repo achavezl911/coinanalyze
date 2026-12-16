@@ -5,12 +5,18 @@ reescritas a un tmp. Sin red y sin tocar 143.
 
 from __future__ import annotations
 
+import fcntl
+import http.server
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
+import termios
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -321,7 +327,7 @@ def test_h_la_copia_es_de_un_clon_de_root_con_su_venv_y_el_verify_noche_queda_in
     assert "OnCalendar=*-*-* 06:20:00 UTC" in tim and not any("Persistent" in x for x in tim)
     assert "coinalyze-verify-noche.timer" in (b["sb"] / "systemctl.log").read_text(encoding="utf-8").split()
     srv = (b["units"] / "coinalyze-verify-noche.service").read_text(encoding="utf-8").splitlines()
-    for linea in ("Type=oneshot", "WorkingDirectory=/srv/coinanalyze", "Environment=HOME=/root",
+    for linea in ("Type=oneshot", "WorkingDirectory=/run/coinalyze-verify-noche-vacio", "Environment=HOME=/root",
                   "ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/verify_noche.py",
                   "TimeoutStartSec=2h45min", "BindPaths=/srv/coinanalyze/harness"):
         assert linea in srv, linea
@@ -341,3 +347,88 @@ def test_h_un_sha_de_una_rama_o_un_origin_main_falso_de_devops_no_se_instala(tmp
     assert not b["BASE"].exists() and not any(b["units"].iterdir())
     r = _corre(b)
     assert r.returncode == 0 and os.readlink(b["BASE"] / "current") == b["main"], r.stderr[-2000:]
+
+
+# ---- PR 32 R1 (T18b, remate) · E2: repo privado. Sin red, un bundle en un camino de root con el sha COMPLETO ----
+def _origen(b: dict, url: str) -> None:
+    texto, n = re.subn(r"^ORIGEN=.*$", f"ORIGEN={url}", b["guion"].read_text(encoding="utf-8"), count=1, flags=re.M)
+    assert n == 1
+    b["guion"].write_text(texto, encoding="utf-8")
+
+
+def test_r3_f_sin_red_el_bundle_con_el_sha_de_40_instala_y_un_sha_corto_main_u_otro_no(tmp_path):
+    b = _banco(tmp_path)
+    bundle = tmp_path / "root" / "main.bundle"
+    bundle.parent.mkdir()
+    _git(b["ORIGEN"], "bundle", "create", str(bundle), "main")
+    _origen(b, "https://127.0.0.1:9/coinanalyze.git")  # sin red
+    for ref, dice in ((b["main"][:12], "40 caracteres"), ("main", "40 caracteres"), (b["rama"], "no esta en")):
+        r = _corre(b, ref, "--bundle", str(bundle))
+        assert r.returncode == 1 and dice in r.stderr, (ref, r.stderr)
+        assert not b["BASE"].exists() and not any(b["units"].iterdir()), ref
+    bundle.parent.chmod(0o777)  # un camino que otro puede cambiar
+    r = _corre(b, b["main"], "--bundle", str(bundle))
+    assert r.returncode == 1 and "camino de root" in r.stderr and not b["BASE"].exists()
+    bundle.parent.chmod(0o755)
+    r = _corre(b, b["main"], "--bundle", str(bundle))
+    assert r.returncode == 0, r.stderr[-2000:]
+    copia = b["BASE"] / b["main"]
+    assert os.readlink(b["BASE"] / "current") == b["main"] and _git(copia, "rev-parse", "HEAD") == b["main"]
+    assert _git(copia, "rev-parse", "HEAD^{tree}") == _git(b["ORIGEN"], "rev-parse", "main^{tree}")
+    assert _git(copia, "status", "--porcelain") == "" and "coinalyze-verify-noche.timer" in (
+        b["sb"] / "systemctl.log").read_text(encoding="utf-8")
+    assert not _git(b["ROOT_GIT"], "for-each-ref", "refs/bundle/")  # las refs del bundle no se quedan
+
+
+class _Pide401(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802 (el repo privado: pide usuario)
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="privado"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+def test_r3_f_sin_red_y_sin_bundle_rc_1_en_menos_de_5_s_sin_preguntar(tmp_path):
+    b = _banco(tmp_path)
+    _origen(b, "https://127.0.0.1:9/coinanalyze.git")  # sin red
+    t0 = time.monotonic()
+    r = _corre(b)
+    assert r.returncode == 1 and time.monotonic() - t0 < 5 and "--bundle" in r.stderr, r.stderr
+    # repo privado y CON terminal: git preguntaria el usuario y se quedaria esperando
+    srv = http.server.HTTPServer(("127.0.0.1", 0), _Pide401)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    _origen(b, f"http://127.0.0.1:{srv.server_address[1]}/coinanalyze.git")
+    (tmp_path / "home").mkdir()
+    env = {k: x for k, x in b["env"].items() if "ASKPASS" not in k and not k.startswith("GIT_")}
+    env.update(HOME=str(tmp_path / "home"), XDG_CONFIG_HOME=str(tmp_path / "home"), GIT_CONFIG_NOSYSTEM="1")
+    maestro, esclavo = os.openpty()
+
+    def terminal():  # el pty, terminal de control del proceso
+        os.setsid()
+        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
+    try:
+        t0 = time.monotonic()
+        p = subprocess.Popen(["bash", str(b["guion"])], stdin=esclavo, stdout=esclavo, stderr=esclavo, env=env,
+                             preexec_fn=terminal)  # noqa: PLW1509
+        try:
+            rc = p.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            rc = None
+        dura = time.monotonic() - t0
+        os.set_blocking(maestro, False)
+        try:
+            salida = os.read(maestro, 65536).decode("utf-8", "replace")
+        except OSError:
+            salida = ""
+    finally:
+        srv.shutdown()
+        os.close(maestro)
+        os.close(esclavo)
+    assert rc == 1 and dura < 5 and "terminal prompts disabled" in salida, (rc, dura, salida)  # no pregunta
+    assert "no pude traer main" in salida and not b["BASE"].exists()

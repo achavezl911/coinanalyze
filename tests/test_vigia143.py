@@ -313,3 +313,36 @@ def test_f_verify_noche_en_la_pasada(tmp_path, capsys):
     sp.loader.exec_module(vs)
     assert vs.main([*base, "--noche", str(d)], AHORA, {}) == 0
     assert "SIN_JUZGAR verify_noche: no puedo leer" in capsys.readouterr().out
+
+
+# ---- PR 32 R1 (T18b, remate): la constancia de root de un rc=ARBOL (D2) y la copia vieja (E3) ----
+def test_r3_c_el_vigia_mira_tambien_la_constancia_de_root(tmp_path, capsys):
+    h = _noche(tmp_path / "h", ("verify-2026-12-06.tsv", timedelta(hours=20), 1))
+    r = _noche(tmp_path / "r", ("verify-2026-12-07.tsv", timedelta(hours=2), "ARBOL"))
+    p, sj = v.verify_noche(AHORA, *v.lee_noche(h, r))
+    assert "rc=ARBOL" in p["verify_noche"] and sj == {}
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(serie((60, 0, "ok"))))
+    base = ["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+            "--copia-fuera", str(tmp_path / "no-existe.tsv")]
+    assert v.main([*base, "--noche", str(tmp_path / "no-hay"), "--noche-root", str(r)], AHORA, {}) == 0
+    assert "MAL verify_noche: la corrida de verify-2026-12-07.tsv acabo con rc=ARBOL" in capsys.readouterr().out
+    assert v.main([*base, "--noche", str(tmp_path / "no-hay"), "--noche-root", str(tmp_path / "ni")], AHORA, {}) == 0
+    assert "SIN_JUZGAR verify_noche: harness/estado/noche no existe, ni la constancia" in capsys.readouterr().out
+    assert v.NOCHE_ROOT == vn.CONSTANCIA == Path("/var/lib/coinalyze-verify-noche")
+
+
+def test_r3_g_copia_de_8_dias_y_1_h_mal_de_7_dias_nada(tmp_path):
+    def juzga(hace: timedelta) -> tuple[dict, dict]:
+        d = tmp_path / f"c{int(hace.total_seconds())}"
+        d.mkdir()
+        fin = AHORA - timedelta(hours=1)
+        cab = {"fecha": f"{fin:%Y-%m-%d}", "fin": f"{fin:%Y-%m-%dT%H:%M:%SZ}", "rc": 1, "head": "a" * 40,
+               "head_fecha": f"{AHORA - hace:%Y-%m-%dT%H:%M:%SZ}"}
+        (d / "verify-2026-12-07.tsv").write_text(vn.tabla(cab, "ok rc=1", b"", b""), encoding="utf-8")
+        return v.verify_noche(AHORA, *v.lee_noche(d))
+
+    p, sj = juzga(timedelta(days=8, hours=1))
+    assert list(p) == ["copia_vieja"] and sj == {}, p
+    assert "aaaaaaaaaaaa" in p["copia_vieja"] and "hace 8.0 d (tope 8 d)" in p["copia_vieja"]
+    assert juzga(timedelta(days=7)) == ({}, {})
+    assert juzga(timedelta(days=8)) == ({}, {}) and v.UMBRALES["copia_vieja"] == timedelta(days=8)

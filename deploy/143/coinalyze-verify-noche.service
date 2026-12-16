@@ -11,7 +11,11 @@
 #   · harness/ (de root) entra tal cual y con escritura: verify y los checks escriben en harness/estado/.
 #   · repo/ es la copia congelada, de solo lectura: los B=, los enlaces y el .venv resuelven a la copia de root.
 #   · lo demas de /srv/coinanalyze (datos: CAMBIOS.md, evidencia/, espejo-*.sql.gz) entra de solo lectura en
-#     /run/coinalyze-verify-noche/srv y verify_noche.py lo enlaza por nombre en el tmpfs.
+#     /run/coinalyze-verify-noche/srv y verify_noche.py enlaza en el tmpfs SOLO los nombres de su lista DATOS.
+#   · el cwd es /run/coinalyze-verify-noche-vacio (de root, vacio): los checks corren `python3 -c` sin cd y, con -c, el cwd
+#     es sys.path[0]; un json.py de devops en el cwd se importaria como root. PYTHONSAFEPATH=1 lo cierra tambien.
+#   · el cerrojo, en /run/coinalyze-verify-noche (de root; /run/lock es 1777 y devops lo tomaria cada noche).
+#   · rc=ARBOL (no corre): la tabla va a /var/lib/coinalyze-verify-noche (de root), nunca a un harness/ que sea de otro.
 # verify_noche.py comprueba todo eso antes de correr (si no, rc=ARBOL y no corre). La instala el OPERADOR con instala.sh.
 [Unit]
 Description=Coinalyze: verify cada noche, como root, desde la copia congelada de root
@@ -20,8 +24,13 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/srv/coinanalyze
+RuntimeDirectory=coinalyze-verify-noche coinalyze-verify-noche-vacio
+RuntimeDirectoryMode=0755
+StateDirectory=coinalyze-verify-noche
+StateDirectoryMode=0755
+WorkingDirectory=/run/coinalyze-verify-noche-vacio
 Environment=HOME=/root
+Environment=PYTHONSAFEPATH=1
 TemporaryFileSystem=/srv/coinanalyze:mode=0755
 BindPaths=/srv/coinanalyze/harness
 BindReadOnlyPaths=/opt/coinalyze-143/current:/srv/coinanalyze/repo

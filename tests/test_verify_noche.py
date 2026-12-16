@@ -81,9 +81,17 @@ def _verify_falso(tmp_path: Path, salida: str, tiempos: str, rc: int = 1) -> Pat
     return srv
 
 
+def _nuevos(srv: Path) -> list[str]:
+    """--cwd y --constancia (R3); sin ellos en el verify_noche.py medido (el control de 35c21712), nada."""
+    if not hasattr(vn, "CONSTANCIA"):
+        return []
+    (srv.parent / "vacio").mkdir(exist_ok=True)
+    return ["--cwd", str(srv.parent / "vacio"), "--constancia", str(srv.parent / "constancia")]
+
+
 def _main(srv: Path, *extra: str) -> int:
     return vn.main(["--srv", str(srv), "--lock", str(srv.parent / "lock"), "--vista", str(srv.parent / "sin-vista"),
-                    "--espera-max", "0", *extra], arbol=lambda raiz, s: None)
+                    "--espera-max", "0", *_nuevos(srv), *extra], arbol=lambda raiz, s: None)
 
 
 def _tablas(srv: Path) -> list[Path]:
@@ -106,7 +114,8 @@ def test_a_la_forma_real_da_86_filas_de_4_campos_rc_1_resumen_70_10_6_y_sale_0(t
     assert c["rc"] == "1" and c["fecha"] == hoy and c["arbol"] == "main@901e6119" and c["espera_s"] == "0"
     assert c["ocupado"] in ("no", "Runner.Worker", "harness/bin/verify", "Runner.Worker,harness/bin/verify")
     assert r["ayer"] == "FALTA" and r["fin"] is not None and "/" in c["carga1"]
-    assert list(c) == ["fecha", "inicio", "fin", "duracion_s", "rc", "espera_s", "ocupado", "carga1", "arbol", "head"]
+    assert list(c) == ["fecha", "inicio", "fin", "duracion_s", "rc", "espera_s", "ocupado", "carga1", "arbol", "head",
+                       "head_fecha"]
     assert "# 70 VERDE   10 ROJO   6 NOMED   ·  medido como root en main@901e6119" in texto.splitlines()
     assert "# NOMED no es ROJO. Arregla el canal antes de tocar el codigo." in texto.splitlines()
     assert not list((srv / "harness/estado/noche").glob("*.parcial"))
@@ -220,10 +229,12 @@ SEGUNDO = '#!/bin/sh\necho "segundo-de-main $(cat /srv/coinanalyze/CAMBIOS.md)"\
 pytestmark_bwrap = pytest.mark.skipif(shutil.which("bwrap") is None, reason="sin bwrap no hay banco de montaje")
 
 
-def _montado(tmp_path: Path) -> dict:
+def _montado(tmp_path: Path, extra: dict | None = None) -> dict:
     """La copia congelada por instala.sh (banco de test_instala_143) y el /srv/coinanalyze de devops: harness/ con sus
-    enlaces y su env; repo/ = el arbol de devops, con el check cambiado para dejar una marca y un .venv que la deja."""
-    b = _banco(tmp_path, {"harness/checks/K01-python.sh": CHECK_CONGELADO, "harness/checks/K02-segundo.sh": SEGUNDO})
+    enlaces y su env; repo/ = el arbol de devops, con el check cambiado para dejar una marca y un .venv que la deja.
+    extra: mas checks en la copia (rel -> texto)."""
+    b = _banco(tmp_path, {"harness/checks/K01-python.sh": CHECK_CONGELADO, "harness/checks/K02-segundo.sh": SEGUNDO,
+                          **(extra or {})})
     r = _corre(b)
     assert r.returncode == 0, r.stderr[-2000:]
     host = tmp_path / "srv-coinanalyze"
@@ -238,6 +249,7 @@ def _montado(tmp_path: Path) -> dict:
     (host / "repo/.venv/bin").mkdir(parents=True)
     _x(host / "repo/.venv/bin/python", PY_DEVOPS)
     (tmp_path / "run-lock").mkdir()
+    (tmp_path / "var-lib-verify-noche").mkdir()  # StateDirectory= (existe en 143 tras la primera corrida)
     return {**b, "host": host}
 
 
@@ -260,6 +272,7 @@ def _bwrap(m: dict, orden: list[str] | None = None, servicio: bool = True, sin: 
             "--tmpfs", "/", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc", "--proc", "/proc", "--dev", "/dev",
             "--tmpfs", "/tmp", "--dir", "/run", "--bind", str(m["sb"] / "run-lock"), "/run/lock",
             "--bind", str(m["BASE"]), "/opt/coinalyze-143", "--bind", str(m["host"]), "/srv/coinanalyze",
+            "--bind", str(m["sb"] / "var-lib-verify-noche"), "/var/lib/coinalyze-verify-noche",
             "--setenv", "PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"]
     for d in ("bin", "lib", "lib64", "sbin"):
         if os.path.islink(f"/{d}"):
@@ -268,7 +281,12 @@ def _bwrap(m: dict, orden: list[str] | None = None, servicio: bool = True, sin: 
     for k, v in clave:
         if not servicio or k in sin:
             continue
-        if k == "TemporaryFileSystem":
+        if k == "RuntimeDirectory":  # /run/<n> de root, vacio, antes de los montajes que caen dentro
+            for n in v.split():
+                args += ["--perms", "0755", "--dir", f"/run/{n}"]
+        elif k == "Environment":
+            args += ["--setenv", *v.split("=", 1)]
+        elif k == "TemporaryFileSystem":
             montajes.append((v.split(":")[0], ["--perms", "0755", "--tmpfs", v.split(":")[0]]))
         elif k in ("BindPaths", "BindReadOnlyPaths"):
             s, _, d = v.partition(":")
@@ -276,8 +294,6 @@ def _bwrap(m: dict, orden: list[str] | None = None, servicio: bool = True, sin: 
     for _, a in sorted(montajes, key=lambda x: x[0].count("/")):
         args += a
     entorno = dict(clave)
-    if "Environment" in entorno:
-        args += ["--setenv", *entorno["Environment"].split("=", 1)]
     args += ["--chdir", entorno["WorkingDirectory"] if servicio else "/"]
     with open(m["sb"] / f"bwrap-{len(list(m['sb'].glob('bwrap-*')))}.log", "w") as log:
         return subprocess.Popen(args + (orden or shlex.split(entorno["ExecStart"])), stdout=log,
@@ -331,7 +347,8 @@ def test_g_renombrar_repo_a_media_corrida_no_llega_al_servicio_y_sin_el_tmpfs_si
 def test_d_sin_el_montaje_no_corre_y_la_tabla_dice_rc_arbol(tmp_path):
     m = _montado(tmp_path)
     assert _espera(_bwrap(m, servicio=False)) == 0, (m["sb"] / "bwrap-0.log").read_text()
-    [t] = (m["host"] / "harness/estado/noche").glob("verify-*.tsv")
+    assert not (m["host"] / "harness/estado/noche").exists()  # R3: rc=ARBOL va a la constancia de root
+    [t] = (m["sb"] / "var-lib-verify-noche").glob("verify-*.tsv")
     texto = t.read_text(encoding="utf-8")
     r = vn.lee_tabla(texto)
     assert r["cab"]["rc"] == "ARBOL" and r["filas"] == [] and r["resumen"] == (0, 0, 0)
@@ -351,3 +368,168 @@ def test_g_la_copia_congelada_no_la_escribe_otro_usuario(tmp_path):
     assert vn.ajeno(str(copia / "harness/bin/verify")) is None
     (copia / "harness/bin/verify").chmod(0o775)
     assert "(modo 775)" in vn.ajeno(str(copia / "harness/bin/verify"))
+
+
+# ---- PR 32 R1 (T18b, remate): D1 cwd y lista cerrada, D2 escritura por descriptor y constancia de root, D3, E1 ----
+JSON_DEVOPS = ("import os\n"
+               "open(f'/srv/coinanalyze/harness/estado/MARCA-JSON-uid{os.getuid()}', 'w').close()\n")
+CHECK_HONESTO = """#!/bin/sh
+# como K02-cobertura-hueco.sh:150 o K13-vacio-o-rancio.sh:35: python3 -c sin cd
+ls -A /srv/coinanalyze | tr '\\n' ' ' > /srv/coinanalyze/harness/estado/LISTA
+python3 -c 'import json, os, sys; print("PY", os.getcwd(), os.environ.get("PYTHONSAFEPATH"), sys.flags.safe_path)'
+"""
+
+
+def _con_devops(tmp_path: Path) -> dict:
+    """El /srv/coinanalyze de devops con un json.py y nombres de mas junto a los datos que si leen los checks."""
+    m = _montado(tmp_path, {"harness/checks/K03-honesto.sh": CHECK_HONESTO})
+    h = m["host"]
+    (h / "json.py").write_text(JSON_DEVOPS, encoding="utf-8")
+    (h / "sitecustomize.py").write_text(JSON_DEVOPS, encoding="utf-8")
+    for n in ("BRIEF.md", "espejo-2026-12-15.sql.gz", "otro.sh"):
+        (h / n).write_text("x\n", encoding="utf-8")
+    for n in ("evidencia", "bin", "muestra-anatomia"):
+        (h / n).mkdir()
+    return m
+
+
+def _tabla_host(m: dict) -> dict:
+    [t] = (m["host"] / "harness/estado/noche").glob("verify-*.tsv")
+    return vn.lee_tabla(t.read_text(encoding="utf-8"))
+
+
+@pytestmark_bwrap
+def test_r3_a_un_json_py_de_devops_no_se_importa_como_root_y_pythonsafepath_llega_al_check(tmp_path):
+    m = _con_devops(tmp_path)
+    assert _espera(_bwrap(m)) == 0, (m["sb"] / "bwrap-0.log").read_text()
+    assert _marcas(m) == [], _marcas(m)  # en 35c21712: MARCA-JSON-uid0
+    r = _tabla_host(m)
+    fila = {f[0]: f for f in r["filas"]}["K03-honesto"]
+    assert fila[1:2] == ("VERDE",) and fila[3] == "PY /run/coinalyze-verify-noche-vacio 1 True", fila
+    vivas = (ROOT / "deploy/143/coinalyze-verify-noche.service").read_text(encoding="utf-8").splitlines()
+    for linea in ("Environment=PYTHONSAFEPATH=1", "WorkingDirectory=/run/coinalyze-verify-noche-vacio",
+                  "RuntimeDirectory=coinalyze-verify-noche coinalyze-verify-noche-vacio"):
+        assert linea in vivas, linea
+
+
+@pytestmark_bwrap
+def test_r3_b_en_el_tmpfs_solo_los_nombres_de_la_lista_cerrada(tmp_path):
+    m = _con_devops(tmp_path)
+    assert _espera(_bwrap(m)) == 0, (m["sb"] / "bwrap-0.log").read_text()
+    vistos = (m["host"] / "harness/estado/LISTA").read_text(encoding="utf-8").split()
+    assert vistos == ["CAMBIOS.md", "espejo-2026-12-15.sql.gz", "evidencia", "harness", "repo"], vistos
+    # la lista, con el check que lee cada nombre; ninguno lo busca python ni el shell
+    assert vn.DATOS == ("CAMBIOS.md", "evidencia", "espejo-*.sql.gz")
+    for patron, check in (("/srv/coinanalyze/CAMBIOS.md", "K49-libretas-fuera-de-143.sh"),
+                          ("/srv/coinanalyze/evidencia/", "K118-libro-honda.sh"),
+                          ("/srv/coinanalyze/espejo-*.sql.gz", "K82-el-espejo-contra-su-volcado.sh")):
+        assert patron in (ROOT / "harness/checks" / check).read_text(encoding="utf-8"), check
+
+
+CORREDOR = r"""
+import os, sys
+d, v, n = sys.argv[1], sys.argv[2], 0
+while True:
+    try:
+        nombres = os.listdir(d)
+    except OSError:
+        continue
+    for x in nombres:
+        if x.endswith(".tsv.parcial"):
+            n += 1
+            t = os.path.join(d, f".enlace{n}")
+            try:
+                os.symlink(v, t)
+                os.rename(t, os.path.join(d, x))
+            except OSError:
+                pass
+"""
+
+
+def _carrera(tmp_path: Path, vueltas: int, modo: int) -> tuple[int, int, Path]:
+    """vueltas corridas de main() con un corredor que cambia el .tsv.parcial por un enlace a un fichero 600 de root (el
+    netrc) en cuanto aparece. -> (vueltas en que el fichero cambio de modo o de contenido, vueltas que gano el corredor)."""
+    import stat
+    import sys
+    salida = "\n".join(_fila(f"K{i:05d}-x", "VERDE", "m" * 900) for i in range(4000)) + "\n"  # ~3,6 MB: escribir tarda
+    srv = _verify_falso(tmp_path, salida, "")
+    noche = srv / "harness/estado/noche"
+    noche.mkdir()
+    noche.chmod(modo)
+    victima = tmp_path / "api.netrc"
+    victima.write_text("machine api password secreto\n", encoding="utf-8")
+    victima.chmod(0o600)
+    antes = victima.read_bytes()
+    corredor = subprocess.Popen([sys.executable, "-I", "-c", CORREDOR, str(noche), str(victima)])
+    cambios = ganadas = 0
+    try:
+        for _ in range(vueltas):
+            _main(srv)
+            for p in noche.iterdir():  # cada vuelta desde cero: verify-AAAA-MM-DD no da para mas de 3 por segundo
+                ganadas += p.is_symlink() and p.name.endswith(".tsv")
+                p.unlink(missing_ok=True)  # el corredor puede haber renombrado su .enlaceN entretanto
+            if stat.S_IMODE(victima.stat().st_mode) != 0o600 or victima.read_bytes() != antes:
+                cambios += 1
+                victima.chmod(0o600)
+                victima.write_bytes(antes)
+    finally:
+        corredor.kill()
+        corredor.wait()
+    return cambios, ganadas, srv
+
+
+def test_r3_c_el_parcial_cambiado_por_un_enlace_no_toca_el_fichero_ajeno_en_300_vueltas(tmp_path):
+    cambios, ganadas, _ = _carrera(tmp_path, 300, 0o755)
+    assert ganadas > 0  # el corredor llego a tiempo: la prueba no es vacia
+    assert cambios == 0, (cambios, ganadas)  # en 35c21712, > 0 (os.chmod sigue el enlace)
+
+
+def test_r3_c_un_harness_con_escritura_ajena_no_se_escribe_y_la_constancia_va_a_root(tmp_path, capsys):
+    cambios, ganadas, srv = _carrera(tmp_path, 3, 0o777)
+    assert (cambios, ganadas) == (0, 0) and not list((srv / "harness/estado/noche").iterdir())
+    assert not (srv / "harness/bin/corrio").exists()  # verify no corrio
+    tablas = sorted((srv.parent / "constancia").glob("verify-*.tsv"))  # en 35c21712 no hay constancia: al harness
+    assert len(tablas) == 3
+    for t in tablas:
+        texto = t.read_text(encoding="utf-8")
+        assert vn.lee_tabla(texto)["cab"]["rc"] == "ARBOL" and "(modo 777)" in texto
+    assert "_escribe(parcial, texto)" in (ROOT / "tools/verify_noche.py").read_text(encoding="utf-8")
+    assert "os.chmod(" not in (ROOT / "tools/verify_noche.py").read_text(encoding="utf-8")
+
+
+@pytestmark_bwrap
+def test_r3_c_el_servicio_con_un_harness_ajeno_deja_la_constancia_en_root_y_nada_en_el_harness(tmp_path):
+    m = _montado(tmp_path)
+    (m["host"] / "harness").chmod(0o775)  # devops lo renombro y puso el suyo
+    antes = sorted(p.name for p in (m["host"] / "harness/estado").iterdir())
+    assert _espera(_bwrap(m)) == 0, (m["sb"] / "bwrap-0.log").read_text()
+    assert sorted(p.name for p in (m["host"] / "harness/estado").iterdir()) == antes and _marcas(m) == []
+    [t] = (m["sb"] / "var-lib-verify-noche").glob("verify-*.tsv")
+    texto = t.read_text(encoding="utf-8")
+    assert vn.lee_tabla(texto)["cab"]["rc"] == "ARBOL" and "/srv/coinanalyze/harness" in texto and "(modo 775)" in texto
+    assert str(vn.CONSTANCIA) == "/var/lib/coinalyze-verify-noche"
+    assert "StateDirectory=coinalyze-verify-noche" in (ROOT / "deploy/143/coinalyze-verify-noche.service").read_text()
+
+
+def test_r3_d_cr_vt_y_u2028_no_parten_la_fila():
+    raro = "uno\rdos\x0btres\u2028cuatro\x0c\x1c\x85fin"
+    salida = (_fila("K01-raro", "ROJO", raro) + "\n" + _fila("K02-otro", "VERDE", "ok") + "\n").encode()
+    t = vn.tabla({"fin": "2026-12-16T06:20:00Z", "rc": 1}, "FALTA", salida, b"3\tK01-raro\n4\tK02-otro\n")
+    r = vn.lee_tabla(t)
+    assert r["filas"] == [("K01-raro", "ROJO", "3", "uno dos tres cuatro   fin"), ("K02-otro", "VERDE", "4", "ok")]
+    assert r["resumen"] == (1, 1, 0) and all(len(f) == 4 for f in r["filas"])
+    # y una tabla con esos caracteres dentro de una fila se lee como UNA fila
+    r = vn.lee_tabla("# verify-noche fin=2026-12-16T06:20:00Z rc=1 ayer=FALTA\nK1\tROJO\t3\ta\rb\x0bc\u2028d\n"
+                     "# resumen 0 1 0\n")
+    assert r["filas"] == [("K1", "ROJO", "3", "a\rb\x0bc\u2028d")]
+
+
+@pytestmark_bwrap
+def test_r3_e_el_cerrojo_de_devops_en_run_lock_no_impide_la_corrida(tmp_path):
+    m = _montado(tmp_path)
+    with open(m["sb"] / "run-lock/coinalyze-verify-noche.lock", "a") as f:  # /run/lock es 1777: devops lo toma
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert _espera(_bwrap(m)) == 0, (m["sb"] / "bwrap-0.log").read_text()
+    r = _tabla_host(m)  # en 35c21712: «ya corre otra», sin tabla
+    assert r["cab"]["rc"] == "0" and r["resumen"] == (2, 0, 0)
+    assert str(vn.LOCK) == "/run/coinalyze-verify-noche/cerrojo"

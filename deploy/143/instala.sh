@@ -16,6 +16,10 @@
 #
 # Lo corre el OPERADOR, como root (la primera vez, desde el clon propio; despues, desde la copia vigente):
 #   bash /opt/coinalyze-143/current/deploy/143/instala.sh [<sha de main>]      (por omision, origin/main)
+# SIN RED o con el repo privado (sin credencial): un bundle de git en un camino de root y el sha COMPLETO, que es el ancla
+# de confianza (lo lee el operador fuera de 143, en GitHub; las refs del bundle no cuentan):
+#   bash instala.sh <sha de 40> --bundle /root/main-<sha>.bundle
+# El fetch nunca pregunta (GIT_TERMINAL_PROMPT=0): sin acceso, rc 1 y lo dice.
 # Repetirlo con un sha mas nuevo es actualizar; con uno anterior, volver. Las copias viejas se quedan en /opt/coinalyze-143.
 set -Eeuo pipefail
 ORIGEN=https://github.com/achavezl911/coinanalyze.git
@@ -36,6 +40,26 @@ K01B_TS=/mnt/k01b/ts
 die(){ echo "instala.sh: $*" >&2; exit 1; }
 log(){ echo "instala.sh: $*"; }
 [ "$(id -u)" -eq 0 ] || die "hay que correrlo como root"
+export GIT_TERMINAL_PROMPT=0
+ref=${1:-} bundle=
+if [ "${2:-}" = --bundle ]; then
+  bundle=${3:?--bundle necesita el fichero}
+  [ $# -eq 3 ] || die "uso: instala.sh <sha de 40> --bundle <fichero>"
+  [[ $ref =~ ^[0-9a-f]{40}$ ]] || die "con --bundle hace falta el sha COMPLETO de 40 caracteres (no $ref)"
+elif [ $# -gt 1 ]; then
+  die "uso: instala.sh [<sha de main>] | instala.sh <sha de 40> --bundle <fichero>"
+fi
+de_root(){  # <ruta>: ella y su cadena hasta /, de root (o de quien corre) y sin escritura de grupo ni otros (salvo +t)
+  local p u m
+  p=$(readlink -e -- "$1") || return 1
+  while :; do
+    read -r u m < <(stat -c '%u %a' -- "$p") || return 1
+    [ "$u" = 0 ] || [ "$u" = "$(id -u)" ] || return 1
+    if (( 8#$m & 8#022 )); then [ -d "$p" ] && (( 8#$m & 8#1000 )) || return 1; fi
+    [ "$p" = / ] && return 0
+    p=$(dirname -- "$p")
+  done
+}
 
 # 0 · el clon propio de root, al dia con main de $ORIGEN.
 if [ ! -d "$ROOT_GIT" ]; then
@@ -45,12 +69,27 @@ fi
 chown -R root:root "$ROOT_GIT"
 chmod 700 "$ROOT_GIT"
 G(){ git -C "$ROOT_GIT" "$@"; }
-G fetch -q "$ORIGEN" +refs/heads/main:refs/heads/main || die "no pude traer main de $ORIGEN"
-main=$(G rev-parse --verify -q "main^{commit}") || die "no hay main en $ROOT_GIT"
-ref=${1:-$main}
-[ "$ref" = origin/main ] && ref=$main  # en el clon de root, origin/main es su main
-sha=$(G rev-parse --verify -q "$ref^{commit}") && G merge-base --is-ancestor "$sha" "$main" \
-  || die "$ref no esta en origin/main ($ORIGEN, main=$main)"
+if [ -n "$bundle" ]; then
+  # el commit tiene que VENIR en el bundle (alcanzable desde alguna de sus refs); se guarda en refs/heads/instala/<sha>
+  de_root "$bundle" && [ -f "$bundle" ] || die "el bundle $bundle no esta en un camino de root (o no existe)"
+  G bundle verify -q "$bundle" >/dev/null 2>&1 || die "$bundle no es un bundle valido para $ROOT_GIT"
+  G for-each-ref --format='delete %(refname)' refs/bundle/ | G update-ref --stdin
+  G fetch -q "$bundle" '+refs/*:refs/bundle/*' || die "no pude leer $bundle"
+  dentro=$(G for-each-ref --contains "$ref" --format=x refs/bundle/ 2>/dev/null | head -1) || dentro=
+  G for-each-ref --format='delete %(refname)' refs/bundle/ | G update-ref --stdin
+  [ -n "$dentro" ] && G cat-file -e "$ref^{commit}" || die "$ref no esta en $bundle"
+  sha=$ref
+  G update-ref "refs/heads/instala/$sha" "$sha"  # para que el clon de la copia lo traiga
+  log "sin red: $sha desde $bundle"
+else
+  G fetch -q "$ORIGEN" +refs/heads/main:refs/heads/main \
+    || die "no pude traer main de $ORIGEN (sin red o repo privado: instala.sh <sha de 40> --bundle <fichero>)"
+  main=$(G rev-parse --verify -q "main^{commit}") || die "no hay main en $ROOT_GIT"
+  ref=${ref:-$main}
+  [ "$ref" = origin/main ] && ref=$main  # en el clon de root, origin/main es su main
+  sha=$(G rev-parse --verify -q "$ref^{commit}") && G merge-base --is-ancestor "$sha" "$main" \
+    || die "$ref no esta en origin/main ($ORIGEN, main=$main)"
+fi
 arbol=$(G rev-parse "$sha^{tree}")
 
 # 1 · la copia: un clon del de root con $sha sacado (verify y K93 leen la historia), su arbol comprobado, y su .venv.
