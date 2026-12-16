@@ -773,6 +773,21 @@ def _lee_sin_tocar(n: ast.Attribute, padre: dict) -> bool:
     return isinstance(p, ast.Compare)
 
 
+# r4: lo que sale de X.routes (una ruta por [i]/for/next, o una copia de la lista) se sigue hasta ver que solo se lee.
+# Cambiarlo (atributo asignado, metodo que muta, setattr) o dejarlo ir a donde no se sigue es NO MEDIDO: la ruta se
+# sirve cambiada. Un atributo inmutable (el camino, el nombre) ya no es la ruta y se lee sin mas.
+MUTAN = {"add", "update", "append", "insert", "extend", "discard", "remove", "pop", "popitem", "clear", "setdefault",
+         "sort", "reverse", "difference_update", "intersection_update", "symmetric_difference_update",
+         "include_router", "mount", "__setattr__", "__setitem__", "__delattr__", "__delitem__"}
+COPIAN = {"list", "tuple", "sorted", "enumerate", "iter", "reversed", "set", "frozenset"}
+ESCALARES = {"len", "any", "all", "bool", "isinstance", "hasattr", "id", "str", "repr", "print", "type"}
+INMUTABLES = {"path", "path_format", "name", "path_regex", "unique_id", "include_in_schema"}
+AMBITOS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+# r4: un objeto de rutas que no se resuelve (C2) y getattr/setattr/delattr de "routes"/"router" (C3) son NO MEDIDO
+DECORA_RUTAS = VERBOS_RUTA | {"route", "api_route", "websocket", "websocket_route"}
+LLAMA_RUTAS = {"add_api_route", "add_route", "add_api_websocket_route", "add_websocket_route", "include_router"}
+
+
 def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> list[dict]:
     """[{camino, metodos, fichero, linea, handler}] de cada ruta HTTP montada en la app de `api`."""
     api = (api or repo / "app/api.py").resolve()
@@ -813,6 +828,19 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
                     quals[id(n)] = prefijo + n.name
                     recorre(n.body, f"{prefijo}{n.name}.")
         recorre(arbol.body, "")
+    # r4 (C2): x = <expr> en cualquier sitio del modulo; otra forma de ligar el nombre (for, with, parametro) lo deja
+    # sin resolver (None), y un nombre con dos valores distintos tambien
+    padres = {m: {id(h): n for n in ast.walk(a) for h in ast.iter_child_nodes(n)} for m, (_r, a) in mods.items()}
+    alias = {m: {} for m in mods}
+    for m, (_rel, arbol) in mods.items():
+        for n in ast.walk(arbol):
+            p = padres[m].get(id(n))
+            if isinstance(n, ast.arg):
+                alias[m].setdefault(n.arg, []).append(None)
+            elif isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load):
+                directo = isinstance(p, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and p.value is not None and \
+                    (any(t is n for t in p.targets) if isinstance(p, ast.Assign) else n is p.target)
+                alias[m].setdefault(n.id, []).append(p.value if directo else None)
 
     def resuelve(expr, m, prof=0):
         """('mod', punteado) | ('obj', (mod, nombre)) | ('fn', (mod, nombre)) | None"""
@@ -829,7 +857,9 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
             if m in mods and any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == expr.id
                                  for n in mods[m][1].body):
                 return ("fn", (m, expr.id))
-            return None
+            # r4 (C2): r = router (o a = app) se sigue como el original si todos sus valores dicen lo mismo
+            valores = {v and resuelve(v, m, prof + 1) for v in alias.get(m, {}).get(expr.id, [None])}
+            return valores.pop() if len(valores) == 1 else None
         if isinstance(expr, ast.Attribute):
             base = resuelve(expr.value, m, prof + 1)
             if base and base[0] == "mod":
@@ -841,14 +871,100 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
         return None
 
     usos = {}  # objeto -> [(mod, attr, decorador o llamada, funcion decorada o None)]
-    a_mano = {}  # objeto -> [sitio]: su lista de rutas (X.routes, app.router.routes) tocada fuera de una lectura
+    a_mano = {}  # objeto -> [(fichero, linea, motivo)]: su lista de rutas (o una ruta sacada de ella) tocada a mano
+    sin_resolver = []  # [(fichero, linea, motivo)]: r4 C2/C3, NO MEDIDO este montado o no lo que hay detras
+
+    def ambito(n, m):
+        p = padres[m].get(id(n))
+        while p is not None and not isinstance(p, AMBITOS):
+            p = padres[m].get(id(p))
+        return p or mods[m][1]
+
+    def lecturas(nombre, m, donde):
+        """los sitios que leen el nombre ligado en `donde`; si es del modulo, tambien los de otro modulo que lo importa"""
+        out = [(m, x) for x in ast.walk(donde) if isinstance(x, ast.Name) and x.id == nombre and isinstance(x.ctx, ast.Load)]
+        if donde is mods[m][1]:
+            for m2, (_r2, a2) in mods.items():
+                out += [(m2, x) for x in ast.walk(a2) if m2 != m and (
+                    isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load) and nombres[m2].get(x.id) == ("obj", m, nombre)
+                    or isinstance(x, ast.Attribute) and x.attr == nombre and resuelve(x.value, m2) == ("mod", m))]
+        return out
+
+    def sale(n, m, que, vistos):
+        """(mod, nodo) que cambia lo que n trae de X.routes, o None si solo se lee. que: "lista" (X.routes o una copia),
+        "ruta" (un elemento) o "metodos" (su conjunto de metodos, de cadenas: copiarlo o recorrerlo es leer)"""
+        p = padres[m].get(id(n))
+        if isinstance(p, ast.Attribute) and p.value is n:
+            if not isinstance(p.ctx, ast.Load):
+                return (m, p)  # r.path = ..., del r.x, r.methods |= ...
+            q = padres[m].get(id(p))
+            if isinstance(q, ast.Call) and q.func is p:
+                if p.attr in MUTAN or p.attr.startswith("add_") or p.attr in LLAMADA_DE_RUTA_DESCONOCIDA:
+                    return (m, q)
+                if que == "lista" and p.attr in ("copy", "pop"):
+                    return sale(q, m, "lista" if p.attr == "copy" else "ruta", vistos)
+                return None if que != "lista" or p.attr in ("count", "index") else (m, q)
+            if que != "ruta" or p.attr in INMUTABLES:
+                return None if que == "ruta" else (m, p)
+            return sale(p, m, "metodos" if p.attr == "methods" else "ruta", vistos)
+        if isinstance(p, ast.Subscript) and p.value is n:
+            if not isinstance(p.ctx, ast.Load):
+                return (m, p)
+            return sale(p, m, "lista" if que == "lista" and isinstance(p.slice, ast.Slice) else "ruta", vistos)
+        if isinstance(p, (ast.For, ast.AsyncFor, ast.comprehension)) and p.iter is n:
+            return None if que == "metodos" else liga(p.target, m, "ruta", vistos)
+        if isinstance(p, ast.Call) and any(a is n for a in p.args):
+            f = getattr(p.func, "id", None)
+            if f in ("setattr", "delattr"):
+                return (m, p)
+            if f in ESCALARES or que == "metodos" and (f in COPIAN or f == "next"):
+                return None
+            if f in ("getattr", "next") or f in COPIAN:
+                return sale(p, m, "ruta" if f in ("getattr", "next") else "lista", vistos)
+            return (m, p)
+        if isinstance(p, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and p.value is n:
+            return next(filter(None, (liga(t, m, que, vistos) for t in (
+                p.targets if isinstance(p, ast.Assign) else [p.target]))), None)
+        if isinstance(p, ast.BoolOp) or isinstance(p, ast.IfExp) and p.test is not n:
+            return sale(p, m, que, vistos)
+        if isinstance(p, (ast.Compare, ast.Expr, ast.FormattedValue, ast.UnaryOp, ast.If, ast.While, ast.Assert,
+                          ast.IfExp)):
+            return None
+        return (m, p if p is not None else n)  # sale a donde no se sigue (return, una lista, otro argumento...)
+
+    def liga(t, m, que, vistos):
+        """sigue cada nombre que liga el destino t; cualquier otro destino (un atributo, un indice) no se sigue"""
+        if any(isinstance(x, (ast.Attribute, ast.Subscript)) for x in ast.walk(t)):
+            return (m, t)
+        for x in ast.walk(t):
+            if isinstance(x, ast.Name) and (clave := (m, x.id, id(donde := ambito(x, m)))) not in vistos:
+                vistos.add(clave)
+                for m2, u in lecturas(x.id, m, donde):
+                    if hit := sale(u, m2, que, vistos):
+                        return hit
+        return None
+
     for m, (rel, arbol) in mods.items():
-        padre = {id(h): n for n in ast.walk(arbol) for h in ast.iter_child_nodes(n)}
+        padre = padres[m]
         for n in ast.walk(arbol):
-            if isinstance(n, ast.Attribute) and n.attr == "routes" and (o := resuelve(n.value, m)) and o[0] == "obj" \
-                    and not _lee_sin_tocar(n, padre):
-                a_mano.setdefault(o[1], []).append((rel, n.lineno, ast.unparse(n)))
-    for m, (_rel, arbol) in mods.items():
+            if isinstance(n, ast.Attribute) and n.attr == "routes":
+                o = resuelve(n.value, m)
+                if o is None:
+                    sin_resolver.append((rel, n.lineno, f"{ast.unparse(n)}: no se resuelve de que router o app es"))
+                elif o[0] != "obj":
+                    pass
+                elif not _lee_sin_tocar(n, padre):
+                    a_mano.setdefault(o[1], []).append(
+                        (rel, n.lineno, f"{ast.unparse(n)} se escribe a mano y monta rutas que no se leen"))
+                elif hit := sale(n, m, "lista", set()):
+                    a_mano.setdefault(o[1], []).append(
+                        (mods[hit[0]][0], hit[1].lineno, f"{ast.unparse(hit[1]).splitlines()[0][:80]} toca una ruta "
+                         f"sacada de {ast.unparse(n)}, que se sirve cambiada y no se lee"))
+            if isinstance(n, ast.Call) and getattr(n.func, "id", None) in ("getattr", "setattr", "delattr") and \
+                    len(n.args) > 1 and isinstance(n.args[1], ast.Constant) and n.args[1].value in ("routes", "router") \
+                    and ((o := resuelve(n.args[0], m)) is None or o[0] == "obj"):
+                sin_resolver.append((rel, n.lineno, f"{n.func.id}(..., {n.args[1].value!r}) no se sabe leer"))
+    for m, (rel, arbol) in mods.items():
         decoradores = set()
         for n in ast.walk(arbol):
             for d in getattr(n, "decorator_list", []):
@@ -856,10 +972,16 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
                 if isinstance(f, ast.Attribute) and (o := resuelve(f.value, m)) and o[0] == "obj":
                     usos.setdefault(o[1], []).append((m, f.attr, d, n))
                     decoradores.add(id(d))
+                elif isinstance(f, ast.Attribute) and f.attr in DECORA_RUTAS and o is None:
+                    sin_resolver.append((rel, d.lineno, f"@{ast.unparse(f)}: no se resuelve de que router o app es"))
         for n in ast.walk(arbol):
-            if isinstance(n, ast.Call) and id(n) not in decoradores and isinstance(n.func, ast.Attribute) and \
-                    (o := resuelve(n.func.value, m)) and o[0] == "obj":
-                usos.setdefault(o[1], []).append((m, n.func.attr, n, None))
+            if isinstance(n, ast.Call) and id(n) not in decoradores and isinstance(n.func, ast.Attribute):
+                o = resuelve(n.func.value, m)
+                if o and o[0] == "obj":
+                    usos.setdefault(o[1], []).append((m, n.func.attr, n, None))
+                elif o is None and n.func.attr in LLAMA_RUTAS:
+                    sin_resolver.append((rel, n.lineno, f"{ast.unparse(n.func)}(...): no se resuelve de que router "
+                                                        "o app es"))
 
     def literal(nodo, sitio, que):
         if isinstance(nodo, ast.Constant) and isinstance(nodo.value, str):
@@ -884,8 +1006,7 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
             raise RutaNoMedida(f"{mods[obj[0]][0]}:{ctor.lineno}: {tipo}(routes=...) monta rutas que no se leen")
         # X.routes.append/extend/insert, +=, X.routes = ..., o la lista pasada a otro sitio: se sirve y no se lee
         if obj in a_mano:
-            rel, ln, expr = min(a_mano[obj])
-            raise RutaNoMedida(f"{rel}:{ln}: {expr} se escribe a mano y monta rutas que no se leen")
+            raise RutaNoMedida("{}:{}: {}".format(*min(a_mano[obj])))
         propio = ""
         if tipo == "APIRouter":
             s = f"{mods[obj[0]][0]}:{ctor.lineno}"
@@ -953,6 +1074,8 @@ def rutas_del_codigo(repo: Path, api: Path | None = None, paquetes=("app",)) -> 
     raices = [o for o, (tipo, _) in objetos.items() if o[0] == api_mod and tipo == "FastAPI"]
     if not raices:
         raise RutaNoMedida(f"{mods[api_mod][0]}: no define app = FastAPI(...)")
+    if sin_resolver:
+        raise RutaNoMedida("{}:{}: {}".format(*min(sin_resolver)))
     rutas = [r for o in raices for r in de(o, frozenset())]
     rutas.sort(key=lambda r: (r["camino"], r["metodos"], r["fichero"], r["linea"]))
     return rutas
@@ -1629,7 +1752,7 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
                            and e["verbo"] == "DELETE") == 1),
     }
 
-    # 3 · liquidations_realtime: UN escritor, el INSERT de LIQUIDATION_INSERT_SQL en app/scalp_collector.py, y 15 lectoras.
+    # 3 · liquidations_realtime: su modulo escritor, app/datos/liquidations_realtime.py (abajo, F2 PR 23), y 15 lectoras.
     #     Es el control que en F1 salio mal -cero escritores- y que hizo falta resolver
     #     constantes de modulo para arreglar. Con la tabla viva en 140 (3241 filas,
     #     ultima 22:00:40Z el 2026-09-04) el cero era imposible.
@@ -1655,12 +1778,14 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # 2026-12-15 (F2 PR 22 R2): el escritor se reconoce por CONTENIDO -el INSERT de la constante
         # LIQUIDATION_INSERT_SQL de app/scalp_collector.py-, no por su numero de linea: PR 21 anadio un import en
         # la cabecera, la sentencia bajo a :77 y el control daba False con el MISMO escritor. Mide lo mismo.
-        "esperado": ("1 escritor: INSERT de la constante LIQUIDATION_INSERT_SQL en app/scalp_collector.py; "
-                     "y 15 rutas lectoras"),
-        "cuadra": (len(esc) == 1
-                   and esc[0]["verbo"] == "INSERT"
-                   and esc[0]["origen"] == "constante LIQUIDATION_INSERT_SQL"
-                   and esc[0]["sitio"].split(":")[0] == "app/scalp_collector.py"
+        # 2026-12-15 (F2 PR 23, T15d): la tabla tiene UN modulo escritor, app/datos/liquidations_realtime.py. El
+        # escritor del colector es el MISMO texto (LIQUIDATION_INSERT_SQL -> INSERTA_SQL); a su lado entra el INSERT
+        # de tools/archivo/restaura_liq.py (RESTAURA_SQL), que antes vivia fuera de app/ y este generador no veia.
+        "esperado": ("2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el "
+                     "colector) y de RESTAURA_SQL (restaura_liq); y 15 rutas lectoras"),
+        "cuadra": (sorted((e["verbo"], e["origen"], e["sitio"].split(":")[0]) for e in esc)
+                   == [("INSERT", f"constante {c}", "app/datos/liquidations_realtime.py")
+                       for c in ("INSERTA_SQL", "RESTAURA_SQL")]
                    and len(lect) == 15),
     }
 
@@ -2918,7 +3043,10 @@ def main() -> int:
         print(f"NO MEDIDO: {e}", file=sys.stderr)
         return 2
 
-    if a.json:
+    if a.json:  # lo que el brazo de verdad de campo de K88 no mide; no entra en derivada.json
+        datos = {**datos, "verdad_de_campo_no_mide": "sin arrancar la aplicacion: lo anadido en el arranque (lifespan, "
+                 "eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan; "
+                 "un hijo que se va a otra sesion (setsid) puede quedar vivo"}
         json.dump(datos, sys.stdout, indent=2, ensure_ascii=False, sort_keys=True)
         print()
         return 0

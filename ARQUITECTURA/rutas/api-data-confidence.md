@@ -34,17 +34,17 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:912`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
 - `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1040`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:984`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:474`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:530`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:603`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
@@ -67,9 +67,9 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.ai_context.quality_score` — `app/ai_context.py:615`
-- `app.db._ingest_required_max_ages` — `app/db.py:47`
-- `app.db.ai_context_required_max_ages` — `app/db.py:63`
-- `app.db.required_heartbeat_failures` — `app/db.py:166`
+- `app.db._ingest_required_max_ages` — `app/db.py:48`
+- `app.db.ai_context_required_max_ages` — `app/db.py:64`
+- `app.db.required_heartbeat_failures` — `app/db.py:167`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>

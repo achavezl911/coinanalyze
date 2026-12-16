@@ -87,7 +87,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K88-control.bash:169`, `harness/checks/K88-control.bash:467`, `harness/checks/K88-control.bash:488` |
+| **checks** | — | `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:473`, `harness/checks/K88-control.bash:494` |
 
 **Nadie la llama.** Sus 3 rastros son todos MENCION -comentario,
 docstring o documento-. Es la forma del patron que en esta casa se ha repetido

@@ -47,12 +47,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
-  - la llena `app.scalp_collector.flush_liquidations` (INSERT) — `app/scalp_collector.py:77`
+  - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
+  - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 - `market_feed_health` — `sql/schema.sql:1516`, 7 columnas
-  - la llena `app.db.mark_feed_connected` (INSERT) — `app/db.py:644`
-  - la llena `app.db._mark_feed_unhealthy` (INSERT) — `app/db.py:673`
-  - la llena `app.db._mark_feed_shard_health` (INSERT) — `app/db.py:770`
-  - la llena `app.scalp_collector._restore_liquidation_heartbeat` (UPDATE) — `app/scalp_collector.py:725`
+  - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
+  - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
+  - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
+  - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`

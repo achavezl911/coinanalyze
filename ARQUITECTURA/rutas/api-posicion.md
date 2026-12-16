@@ -37,8 +37,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `bot_estado` — `sql/schema.sql:3829`, 3 columnas
-  - la llena `app.bot.servicio.Bot.latido` (INSERT) — `app/bot/servicio.py:618`
-  - la llena `app.bot.vigia.pasada` (INSERT) — `app/bot/vigia.py:788`
+  - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
+  - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
   - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
   - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`

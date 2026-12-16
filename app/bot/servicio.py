@@ -40,6 +40,7 @@ from app.bot import estructura as est
 from app.bot import seguimiento as seg
 from app.bot import sesgo as ses
 from app.bot import sombra as sb
+from app.datos import bot as B
 
 log = logging.getLogger("app.bot")
 SECRETOS = ("ANTHROPIC_API_KEY", "BYBIT_API_KEY", "BYBIT_API_SECRET", "TELEGRAM_BOT_TOKEN", "API_INTERNAL_TOKEN")
@@ -481,10 +482,7 @@ class Bot:
         """Al registro. Si la base no lo apunta se dice (CAUSA=BASE) y no tumba el bucle: quien llama ya marco en memoria
         lo que aviso, y no se repite (remate 3, bug 4)."""
         try:
-            await self.db.execute(
-                "INSERT INTO bot_evento (tipo, symbol, minuto, lado, clase, enviada, detalle)"
-                " VALUES ($1, $2, to_timestamp($3::bigint * 60), $4, $5, $6, $7::jsonb) ON CONFLICT DO NOTHING",
-                tipo, activo, minuto, lado, clase, enviada, js(detalle or {}))
+            await B.evento(self.db, tipo, activo, minuto, lado, clase, enviada, js(detalle or {}))
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             self.anota("BASE", f"no registro el evento {tipo}: {type(e).__name__} {str(e)[:120]}", f"registro {tipo}")
         else:
@@ -614,12 +612,7 @@ class Bot:
         # (evalua <id>, escala <id>) crecia sin fin (remate 5)
         ahora = datetime.now(UTC)
         self.estado["errores"] = {k: x for k, x in self.estado["errores"].items() if errores_vigentes({k: x}, ahora) != "ninguno"}
-        await self.db.execute(
-            "INSERT INTO bot_estado (clave, ts, estado) VALUES ('bot', now(), $1::jsonb)"
-            " ON CONFLICT (clave) DO UPDATE SET ts = excluded.ts, estado = CASE WHEN $2 THEN excluded.estado"
-            " WHEN jsonb_typeof(bot_estado.estado) <> 'object' THEN bot_estado.estado"
-            " ELSE excluded.estado || (SELECT coalesce(jsonb_object_agg(k, v), '{}'::jsonb) FROM jsonb_each(bot_estado.estado) j(k, v)"
-            " WHERE k = ANY($3::text[])) END", js(self.estado), self.cargado, list(GUARDADO))
+        await B.latido(self.db, js(self.estado), self.cargado, list(GUARDADO))
         self.bien("latido")
 
     async def manda(self, texto: str) -> bool:

@@ -30,20 +30,10 @@ import asyncpg
 
 NOMBRE = re.compile(r"^liq-evento-(\d{4}-\d{2}-\d{2})\.psv\.gz$")
 COLUMNAS = ("ts", "symbol", "exchange", "side", "notional_usd", "price", "qty", "event_id", "avg_price")
-TIPOS = ("timestamptz", "text", "text", "text", "float8", "float8", "float8", "text", "float8")
 
 PRESENTES_SQL = """
 SELECT count(DISTINCT (l.exchange, l.event_id)) FROM liquidations_realtime l
   JOIN unnest($1::text[], $2::text[]) AS f(exchange, event_id) USING (exchange, event_id)"""
-
-# Lo que ya esta se filtra ANTES con el NOT EXISTS: el disparador lo descartaria igual (RETURN NULL), pero la cuenta
-# de insertadas tiene que salir de lo que se pidio insertar, no de lo que el disparador dejo pasar.
-INSERTA_SQL = (
-    "WITH ins AS (INSERT INTO liquidations_realtime(" + ",".join(COLUMNAS) + ") SELECT f.* FROM unnest("
-    + ",".join(f"${i + 1}::{t}[]" for i, t in enumerate(TIPOS))
-    + ") AS f(" + ",".join(COLUMNAS) + ") WHERE NOT EXISTS (SELECT 1 FROM liquidations_realtime l"
-    " WHERE l.exchange = f.exchange AND l.event_id = f.event_id) RETURNING 1) SELECT count(*) FROM ins"
-)
 
 
 class FicheroMalo(Exception):
@@ -148,7 +138,11 @@ async def restaura_dia(conn: asyncpg.Connection, d: Dia, *, escribe: bool) -> tu
             return len(d.filas) - presentes, presentes, falta
         if falta:
             await conn.execute("SELECT ensure_temporal_partitions($1, 0, 0)", inicio)
-        insertadas = await conn.fetchval(INSERTA_SQL, *cols)
+        # la escritura vive en su modulo dueno (el INSERT con NOT EXISTS: lo que ya esta no cuenta como insertada);
+        # import aqui: sin el paquete instalado, _main pone la raiz del repo en sys.path antes
+        from app.datos import liquidations_realtime as LR
+
+        insertadas = await LR.restaura(conn, *cols)
         if insertadas != len(d.filas) - presentes:
             raise RuntimeError(f"{d.dia}: {insertadas} insertadas y se esperaban {len(d.filas) - presentes}")
     return insertadas, presentes, falta

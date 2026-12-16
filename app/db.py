@@ -10,6 +10,7 @@ from pathlib import Path
 import asyncpg
 
 from app.config import MARKET_SYMBOL_CATALOG, MarketSymbol, Settings
+from app.datos import market_feed_health as MFH
 from app.partitioning import ensure_temporal_partitions
 
 # Un despliegue parcial puede mover current sin reiniciar este proceso.
@@ -639,25 +640,7 @@ async def mark_feed_connected(
     detail: str | None = None,
 ) -> None:
     """Mark a market feed healthy without resetting an existing healthy period."""
-    await conn.execute(
-        """
-        INSERT INTO market_feed_health(
-          feed, exchange, status, healthy_since, updated_at, detail
-        ) VALUES($1, $2, 'ok', now(), now(), $3)
-        ON CONFLICT (feed, exchange) DO UPDATE
-          SET status = 'ok',
-              healthy_since = CASE
-                WHEN market_feed_health.status = 'ok'
-                  THEN market_feed_health.healthy_since
-                ELSE now()
-              END,
-              updated_at = now(),
-              detail = EXCLUDED.detail
-        """,
-        feed,
-        exchange,
-        detail,
-    )
+    await MFH.conectado(conn, feed, exchange, detail)
 
 
 async def _mark_feed_unhealthy(
@@ -668,26 +651,7 @@ async def _mark_feed_unhealthy(
     detail: str | None,
     data_loss: bool,
 ) -> None:
-    await conn.execute(
-        """
-        INSERT INTO market_feed_health(
-          feed, exchange, status, last_loss_at, updated_at, detail
-        ) VALUES($1, $2, $3, CASE WHEN $5 THEN now() END, now(), $4)
-        ON CONFLICT (feed, exchange) DO UPDATE
-          SET status = EXCLUDED.status,
-              last_loss_at = CASE
-                WHEN $5 THEN now()
-                ELSE market_feed_health.last_loss_at
-              END,
-              updated_at = now(),
-              detail = EXCLUDED.detail
-        """,
-        feed,
-        exchange,
-        status,
-        detail,
-        data_loss,
-    )
+    await MFH.no_sano(conn, feed, exchange, status, detail, data_loss)
 
 
 async def mark_feed_degraded(
@@ -731,102 +695,8 @@ async def _mark_feed_shard_health(
             "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
             lock_key,
         )
-        await conn.execute(
-            """
-            INSERT INTO market_feed_health_shard(
-              feed, exchange, shard_index, shard_count, status,
-              healthy_since, last_loss_at, updated_at, detail
-            ) VALUES(
-              $1, $2, $3, $4, $5,
-              CASE WHEN $5='ok' THEN now() END,
-              CASE WHEN $7 THEN now() END,
-              now(), $6
-            )
-            ON CONFLICT(feed, exchange, shard_index, shard_count) DO UPDATE SET
-              status=EXCLUDED.status,
-              healthy_since=CASE
-                WHEN EXCLUDED.status='ok' AND market_feed_health_shard.status='ok'
-                  THEN market_feed_health_shard.healthy_since
-                WHEN EXCLUDED.status='ok' THEN now()
-                ELSE market_feed_health_shard.healthy_since
-              END,
-              last_loss_at=CASE
-                WHEN $7 THEN now()
-                ELSE market_feed_health_shard.last_loss_at
-              END,
-              updated_at=now(),
-              detail=EXCLUDED.detail
-            """,
-            feed,
-            exchange,
-            shard_index,
-            shard_count,
-            status,
-            detail,
-            data_loss,
-        )
-        await conn.execute(
-            """
-            WITH aggregate AS (
-              SELECT
-                COUNT(*)::int AS observed_shards,
-                bool_or(status='error') AS has_error,
-                bool_or(status='degraded') AS has_degraded,
-                bool_and(status='ok') AS all_ok,
-                MAX(healthy_since) AS healthy_since,
-                MAX(last_loss_at) AS last_loss_at,
-                MIN(updated_at) AS updated_at,
-                left(
-                  string_agg(
-                    'shard_' || shard_index || '=' || status || ':' || COALESCE(detail,''),
-                    ';' ORDER BY shard_index
-                  ),
-                  500
-                ) AS detail
-              FROM market_feed_health_shard
-              WHERE feed=$1 AND exchange=$2 AND shard_count=$3
-                AND shard_index=ANY($4::integer[])
-            )
-            INSERT INTO market_feed_health(
-              feed, exchange, status, healthy_since, last_loss_at, updated_at, detail
-            )
-            SELECT
-              $1,
-              $2,
-              CASE
-                WHEN has_error THEN 'error'
-                WHEN observed_shards <> cardinality($4::integer[]) THEN 'degraded'
-                WHEN has_degraded THEN 'degraded'
-                ELSE 'ok'
-              END,
-              CASE
-                WHEN observed_shards = cardinality($4::integer[]) AND all_ok
-                  THEN healthy_since
-              END,
-              last_loss_at,
-              COALESCE(updated_at, now()),
-              CASE
-                WHEN observed_shards <> cardinality($4::integer[])
-                  THEN left(
-                    'missing shard health: expected=' || cardinality($4::integer[]) ||
-                    ',observed=' || observed_shards,
-                    500
-                  )
-                ELSE detail
-              END
-            FROM aggregate
-            ON CONFLICT(feed, exchange) DO UPDATE SET
-              status=EXCLUDED.status,
-              healthy_since=EXCLUDED.healthy_since,
-              last_loss_at=EXCLUDED.last_loss_at,
-              updated_at=EXCLUDED.updated_at,
-              detail=EXCLUDED.detail
-            """,
-            feed,
-            exchange,
-            shard_count,
-            list(expected_shards),
-        )
+        await MFH.shard(conn, feed, exchange, shard_index, shard_count, status, detail, data_loss)
+        await MFH.agregado(conn, feed, exchange, shard_count, list(expected_shards))
 
 
 async def mark_feed_shard_connected(

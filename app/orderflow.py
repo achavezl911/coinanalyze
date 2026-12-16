@@ -919,6 +919,32 @@ GRANDES_SQL = """INSERT INTO orderflow_grande(ts,venue,symbol,precio,base,usd,co
 CINTA_SQL = """INSERT INTO orderflow_cinta(ts,venue,symbol,precio,base,usd,compra,id)
    SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],
                         $5::numeric[],$6::numeric[],$7::bool[],$8::text[])"""
+# scripts/orderflow_repone.py: el minuto repuesto desde el historico publico del venue (repone_minuto)
+REPONE_BORRA_SQL = "DELETE FROM orderflow_celda WHERE symbol = $1 AND ts = $2 AND venue = $3"
+REPONE_CELDAS_SQL = """INSERT INTO orderflow_celda(ts,venue,symbol,nivel,compra_base,venta_base,compra_usd,venta_usd,
+                                            compras,ventas)
+   SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],$5::numeric[],
+                        $6::numeric[],$7::numeric[],$8::numeric[],$9::int[],$10::int[])"""
+REPONE_COBERTURA_SQL = """
+INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES ($1,$2,$3,60,$4,true)
+ON CONFLICT (symbol,ts,venue) DO UPDATE SET segundos = 60, operaciones = EXCLUDED.operaciones, definitivo = true,
+                                            escrito = now()"""
+
+
+async def repone_minuto(conn: asyncpg.Connection, activo: str, minuto: datetime, venue: str,
+                        celdas: dict[Decimal, list], operaciones: int, grandes: list[tuple]) -> None:
+    """Las escrituras de un minuto repuesto, en este orden y dentro de la transaccion del llamador: el cerrojo de la
+    suma horaria, quitar la marca de su hora, sus celdas (DELETE + INSERT), su cobertura a 60 s definitiva y las
+    grandes (ON CONFLICT DO NOTHING). `celdas`: nivel -> los seis valores; `grandes`: filas de GRANDES_SQL."""
+    await conn.execute(HORA_CERROJO)
+    await conn.execute(DESMARCA_SQL, [activo], [minuto], [venue])
+    await conn.execute(REPONE_BORRA_SQL, activo, minuto, venue)
+    if celdas:
+        await conn.execute(REPONE_CELDAS_SQL, *map(list, zip(*[(minuto, venue, activo, n, *c) for n, c in celdas.items()],
+                                                           strict=True)))
+    await conn.execute(REPONE_COBERTURA_SQL, minuto, venue, activo, operaciones)
+    if grandes:
+        await conn.execute(GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
 
 
 def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:

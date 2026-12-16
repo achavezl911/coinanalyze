@@ -102,9 +102,61 @@ VACIOS = {
 }
 POSICIONALES = ("add_route_posicional", "route_posicional")
 
+# ---------------------------------------- r4: una ruta sacada de X.routes y cambiada, un alias del router, getattr/setattr
+# (donde: "mod" en un modulo montado con router = APIRouter() / "api" al final de app/api.py, codigo, camino, metodo que se
+# sirve ademas de GET, trozo de la linea que se senala, motivo)
+R4_DECO = '@router.get("{c}")\ndef g():\n    return {{}}\n\n\n'
+R4 = {
+    "h1_indice": ("mod", R4_DECO + 'router.routes[0].methods.add("POST")\n', "/api/zzz-p/indice", "POST",
+                  "router.routes[0].methods.add(", "toca una ruta sacada de router.routes"),
+    "h1_for": ("mod", R4_DECO + 'for r in router.routes:\n    r.methods.add("PUT")\n', "/api/zzz-p/for", "PUT",
+               "r.methods.add(", "toca una ruta sacada de router.routes"),
+    "h1_comprension": ("mod", R4_DECO + '[r.methods.add("PATCH") for r in router.routes]\n', "/api/zzz-p/comprension",
+                       "PATCH", "[r.methods.add(", "toca una ruta sacada de router.routes"),
+    "h1_enumerate": ("mod", R4_DECO + 'for _i, r in enumerate(router.routes):\n    r.methods.add("DELETE")\n',
+                     "/api/zzz-p/enumerate", "DELETE", "r.methods.add(", "toca una ruta sacada de router.routes"),
+    "h1_alias_de_la_ruta": ("mod", R4_DECO + 'primera = router.routes[0]\nprimera.methods.add("PUT")\n',
+                            "/api/zzz-p/alias", "PUT", "primera.methods.add(", "toca una ruta sacada de router.routes"),
+    "h1_atributo": ("mod", R4_DECO + 'router.routes[0].methods = {{"GET", "PATCH"}}\n', "/api/zzz-p/atributo", "PATCH",
+                    "router.routes[0].methods = ", "toca una ruta sacada de router.routes"),
+    "h1_app_menos_1": ("api", '@app.get("{c}")\ndef zzz_p():\n    return {{}}\n\n\napp.routes[-1].methods.add("DELETE")\n',
+                       "/api/zzz-p/app", "DELETE", "app.routes[-1].methods.add(", "toca una ruta sacada de app.routes"),
+    "h2_alias_routes_append": ("mod", 'r = router\nr.routes.append(APIRoute("{c}", f))\n', "/api/zzz-q/append", "GET",
+                               "r.routes.append(", "r.routes se escribe a mano"),
+    "h2_sin_resolver_routes": ("mod", 'r = [router][0]\nr.routes.append(APIRoute("{c}", f))\n', "/api/zzz-q/routes", "GET",
+                               "r.routes.append(", "no se resuelve de que router o app es"),
+    "h2_sin_resolver_decorador": ("mod", 'r = [router][0]\n\n\n@r.get("{c}")\ndef g():\n    return {{}}\n',
+                                  "/api/zzz-q/decorador", "GET", "@r.get(", "no se resuelve de que router o app es"),
+    "h2_parametro_add_api_route": ("mod", 'def monta(r):\n    r.add_api_route("{c}", f)\n\n\nmonta(router)\n',
+                                   "/api/zzz-q/parametro", "GET", "r.add_api_route(", "no se resuelve de que router o app es"),
+    "h2_app_sin_resolver": ("api", 'zzz_a = app if app else None\n\n\n@zzz_a.get("{c}")\ndef zzz_q():\n    return {{}}\n',
+                            "/api/zzz-q/app", "GET", "@zzz_a.get(", "no se resuelve de que router o app es"),
+    "h3_getattr": ("mod", 'getattr(router, "routes").append(APIRoute("{c}", f))\n', "/api/zzz-r/getattr", "GET",
+                   'getattr(router, "routes")', "getattr(..., 'routes') no se sabe leer"),
+    "h3_setattr": ("mod", 'setattr(router, "routes", [APIRoute("{c}", f)])\n', "/api/zzz-r/setattr", "GET",
+                   'setattr(router, "routes"', "setattr(..., 'routes') no se sabe leer"),
+}
+# el control de cada una: el mismo camino y los mismos metodos con un decorador normal sobre el objeto original
+for _i, (_forma, (_donde, _, _camino, _metodo, _, _)) in enumerate(R4.items()):
+    _ms = sorted({"GET", _metodo})
+    FORMAS[f"control_{_forma}"] = (
+        (f'router = APIRouter()\n\n\n@router.api_route("{_camino}", methods={_ms})\ndef g():\n    return {{}}\n',
+         "app.include_router({m}.router)", [_camino]) if _donde == "mod" else
+        (None, f'\n\n@app.api_route("{_camino}", methods={_ms})\ndef zzz_c{_i}():\n    return {{}}\n', [_camino]))
+# r4 C2: el alias que se resuelve (r = router, zzz_b = app) se sigue como el original: se describe y da VERDE
+FORMAS.update({
+    "alias_decorador": ('router = APIRouter()\nr = router\n\n\n@r.get("/api/zzz-s/decorador")\ndef g():\n    return {}\n',
+                        "app.include_router({m}.router)", ["/api/zzz-s/decorador"]),
+    "alias_add_api_route": ('router = APIRouter()\nr = router\nr.add_api_route("/api/zzz-s/add-api-route", f)\n',
+                            "app.include_router({m}.router)", ["/api/zzz-s/add-api-route"]),
+    "alias_app": (None, '\n\nzzz_b = app\n\n\n@zzz_b.get("/api/zzz-s/app")\ndef zzz_s():\n    return {}\n',
+                  ["/api/zzz-s/app"]),
+})
+
 
 def k88(repo: Path, timeout: int = 1800) -> tuple[int, str]:
-    env = {**os.environ, "K88_REPO": str(repo)}
+    # r5: el brazo 2b importa la aplicacion con el interprete del arbol medido; aqui, el de las pruebas
+    env = {**os.environ, "K88_REPO": str(repo), "VENV_PY": sys.executable}
     r = subprocess.run(["bash", str(CHECK)], capture_output=True, text=True, env=env, timeout=timeout)
     return r.returncode, r.stdout + r.stderr
 
@@ -165,11 +217,16 @@ def planta(t: Path, forma: str, modulo: str = "x_k88") -> list[str]:
 
 @pytest.fixture
 def arbol(tmp_path: Path) -> Path:
+    return copia_del_arbol(tmp_path)
+
+
+def copia_del_arbol(tmp_path: Path) -> Path:
     t = tmp_path / "repo"
     shutil.copytree(ROOT / "app", t / "app", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(ROOT / "ARQUITECTURA", t / "ARQUITECTURA")
     (t / "harness/bin").mkdir(parents=True)
     (t / "sql").mkdir()
+    (t / "static").mkdir()  # r5: app/api.py monta /static y no se importa sin el directorio (K88 la importa)
     for f in ("harness/bin/arquitectura", "harness/bin/panel-fuentes", "sql/schema.sql"):
         shutil.copy(ROOT / f, t / f)
     return t
@@ -450,3 +507,46 @@ def test_d_router_sin_montar_no_cuenta(arbol: Path) -> None:
     rc, out = k88(arbol)
     assert rc == 1, out
     assert "1 rutas descritas en ARQUITECTURA/ YA NO existen en el codigo: /api/zzz-h/suelto" in out
+
+
+def planta_r4(t: Path, forma: str) -> str:
+    donde, codigo, camino, _, marca, _ = R4[forma]
+    codigo = codigo.format(c=camino)
+    if donde == "api":
+        f = t / "app/api.py"
+        with f.open("a") as fa:
+            fa.write(f"\n{APIROUTE}\n\n{codigo}")
+    else:
+        f = t / "app/x_k88.py"
+        f.write_text(CABECERA + APIROUTE + "router = APIRouter()\n" + codigo)
+        with (t / "app/api.py").open("a") as fa:
+            fa.write("\nfrom app import x_k88  # noqa: E402\napp.include_router(x_k88.router)\n")
+    n = next(i for i, x in enumerate(f.read_text().splitlines(), 1) if marca in x)
+    return f"app/{f.name}:{n}"
+
+
+@pytest.mark.parametrize("forma", sorted(R4))
+def test_r4_a_se_sirve_y_es_no_medido(tmp_path: Path, arbol: Path, forma: str) -> None:
+    """r4 (a): cada forma se sirve de verdad (el metodo no da 404/405) y la funcion y K88 dicen NO MEDIDO con fichero:linea."""
+    _, _, camino, metodo, _, motivo = R4[forma]
+    sitio = planta_r4(minima(tmp_path), forma)
+    assert codigos(tmp_path, [camino])[camino][metodo] not in (404, 405)
+    m = gen()
+    with pytest.raises(m.RutaNoMedida) as e:
+        m.rutas_del_codigo(tmp_path)
+    assert str(e.value).startswith(f"{sitio}: ") and motivo in str(e.value), str(e.value)
+    sitio = planta_r4(arbol, forma)
+    no_medido_en(arbol, sitio, motivo)
+
+
+def test_r4_a_leer_las_rutas_sacadas_no_es_tocarlas(tmp_path: Path) -> None:
+    """r4 (a): leer lo que sale de X.routes (camino, metodos, len, in) no cambia nada: la funcion sigue midiendo."""
+    minima(tmp_path)
+    with (tmp_path / "app/api.py").open("a") as fa:
+        fa.write('\n\nzzz_b = app\n\n\n@zzz_b.get("/api/zzz-t/vivo")\ndef zzz_t():\n    return {}\n\n\n'
+                 "PRIMERA = app.routes[0]\nP = PRIMERA.path\nTODOS = [(r.path, sorted(r.methods)) for r in app.routes]\n"
+                 "for _i, r in enumerate(zzz_b.router.routes):\n    if 'GET' in r.methods:\n        NOMBRE = f'{r.name} {r.path}'\n"
+                 "HAY = PRIMERA in app.routes and len(list(app.routes)) > 0\n")
+    ciertas = verdad(tmp_path)
+    assert ("GET", "/api/zzz-t/vivo") in ciertas
+    assert pares(gen().rutas_del_codigo(tmp_path)) == ciertas

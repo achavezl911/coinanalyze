@@ -92,15 +92,6 @@ SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FR
 GRANDES_LEE_SQL = """
 SELECT ts, precio, base, compra FROM orderflow_grande
  WHERE venue = $1 AND symbol = $2 AND ts >= $3 AND ts < $3 + interval '1 minute'"""
-BORRA_SQL = "DELETE FROM orderflow_celda WHERE symbol = $1 AND ts = $2 AND venue = $3"
-CELDAS_SQL = """INSERT INTO orderflow_celda(ts,venue,symbol,nivel,compra_base,venta_base,compra_usd,venta_usd,
-                                            compras,ventas)
-   SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],$5::numeric[],
-                        $6::numeric[],$7::numeric[],$8::numeric[],$9::int[],$10::int[])"""
-COBERTURA_SQL = """
-INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES ($1,$2,$3,60,$4,true)
-ON CONFLICT (symbol,ts,venue) DO UPDATE SET segundos = 60, operaciones = EXCLUDED.operaciones, definitivo = true,
-                                            escrito = now()"""
 RAZON = "repuesto desde el historico publico del venue (scripts/orderflow_repone.py), con contraste previo"
 
 
@@ -561,15 +552,7 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[dat
         gids = [i for i, ms in suyos.items() if m in ms]
         meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat()}
         async with db.transaction():
-            await db.execute(OF.HORA_CERROJO)
-            await db.execute(OF.DESMARCA_SQL, [activo], [m], [venue])
-            await db.execute(BORRA_SQL, activo, m, venue)
-            if acc.celdas:
-                await db.execute(CELDAS_SQL, *map(list, zip(*[(m, venue, activo, n, *c) for n, c in acc.celdas.items()],
-                                                             strict=True)))
-            await db.execute(COBERTURA_SQL, m, venue, activo, acc.ops)
-            if grandes:
-                await db.execute(OF.GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
+            await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
             if not gids:
                 await DG.repone_suelto(db, venue, mercado, activo, m,
                                        f"orderflow: minuto parcial de {venue} repuesto", FUENTE,

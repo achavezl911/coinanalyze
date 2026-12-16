@@ -45,6 +45,7 @@ import asyncpg
 import httpx
 
 from app.bot.servicio import PARTE_HORA_UTC, Telegram, js, limpia, semana_iso
+from app.datos import bot as B
 
 LATIDO_MIN = 5
 BYBIT_MIN = 5
@@ -772,7 +773,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         # lo avisado va al fichero ANTES de tocar la base: en 140 (2026-10-24) el registro del aviso no entraba (SQL_ASCII),
         # la pasada moria sin guardar y el aviso se repetia cada 5 min
         escribe_estado(estado_f, js({**previo, "notificados": notificados, "envio": envio}))
-        await en_la_base(db, "INSERT INTO bot_evento (tipo, enviada, detalle) VALUES ('vigia', true, $1::jsonb)", js({"texto": texto}))
+        await en_la_base(db, B.evento_vigia(db, js({"texto": texto})))
     publica = {"ts": ahora.isoformat(), "problemas": actuales, "notificados": notificados, "envio": envio,
                "canal": "puente" if token and chat else "sin canal",
                "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto, vistos, ahora, disco, nodo_visto)}
@@ -785,18 +786,19 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         print(f"sin juzgar: {texto}", flush=True)
     escribe_estado(estado_f, js(publica))
     if db is not None:
-        await en_la_base(db, "INSERT INTO bot_estado (clave, ts, estado) VALUES ('vigia', $1, $2::jsonb)"
-                             " ON CONFLICT (clave) DO UPDATE SET ts = excluded.ts, estado = excluded.estado", ahora, js(publica))
+        await en_la_base(db, B.estado_vigia(db, ahora, js(publica)))
         await db.close()
     return publica
 
 
-async def en_la_base(db, sql: str, *args) -> None:
-    """Una escritura del interruptor que, si falla, se dice (CAUSA=VIGIA_BASE) y no lo tumba: su trabajo es avisar."""
+async def en_la_base(db, escritura) -> None:
+    """Una escritura del interruptor (la llamada a app/datos/bot.py, sin esperar) que, si falla, se dice
+    (CAUSA=VIGIA_BASE) y no lo tumba: su trabajo es avisar."""
     if db is None:
+        escritura.close()
         return
     try:
-        await db.execute(sql, *args)
+        await escritura
     except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
         print(f"CAUSA=VIGIA_BASE {type(e).__name__} {limpia(str(e))[:160]}", flush=True)
 

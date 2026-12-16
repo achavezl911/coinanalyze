@@ -83,7 +83,8 @@ TRUNCATE data_gap;
 """)
     mide(arbol, 1, "guion", "deploy/carga.sql:3")
     anade(arbol / LISTA, "data_gap\tguion deploy/carga.sql\t4\n")
-    mide(arbol, 0, "guiones=1")
+    rojos = mide(arbol, 1, "guiones=1")  # en la lista, pero data_gap ya tiene dueno: app/base.py
+    assert rojos == ["ROJO dos duenos: data_gap app/base.py, guion deploy/carga.sql"], rojos
 
 
 def test_parametros_y_lecturas(arbol):
@@ -112,9 +113,9 @@ def test_lineas_movidas_y_cuentas(real):
     rojos = mide(real, 1, "sitios de mas: orderflow_cinta app/orderflow.py:", "(1 -> 2)")
     assert len(rojos) == 1, rojos
     (real / "app/orderflow.py").write_text(orderflow)
-    liq = real / "tools/archivo/restaura_liq.py"
+    liq = real / "app/datos/liquidations_realtime.py"
     liq.write_text(liq.read_text().replace("WITH ins AS (INSERT INTO liquidations_realtime(", "WITH ins AS (("))
-    rojos = mide(real, 1, "actualiza la lista", "liquidations_realtime tools/archivo/restaura_liq.py (1 -> 0)")
+    rojos = mide(real, 1, "actualiza la lista", "liquidations_realtime app/datos/liquidations_realtime.py (2 -> 1)")
     assert len(rojos) == 1, rojos
 
 
@@ -126,7 +127,7 @@ def test_constante_importada(real):
         "    await conn.executemany(of.CINTA_SQL, filas)\n"
     )
     rojos = mide(real, 1, "fuera de lista: orderflow_cinta app/planta.py:6,7 (2 sitios)")
-    assert len(rojos) == 1, rojos
+    assert rojos[1:] == ["ROJO dos duenos: orderflow_cinta app/orderflow.py, app/planta.py"], rojos
 
 
 def test_constante_sin_tabla_y_estrella(arbol):
@@ -160,7 +161,7 @@ def test_copy_por_llamada(arbol):
     rojos = mide(
         arbol, 1, "fuera de lista: data_gap app/copia.py:2", "sin_resolver app/copia.py:3 carga", "sin_resolver=1"
     )
-    assert len(rojos) == 2, rojos
+    assert rojos[2:] == ["ROJO dos duenos: data_gap app/base.py, app/copia.py"], rojos
 
 
 def test_scripts_y_merge(arbol):
@@ -177,7 +178,8 @@ def test_escribe(arbol):
     antes = (arbol / LISTA).read_bytes()
     mide(arbol, 1, "scripts/repone.py")
     assert (arbol / LISTA).read_bytes() == antes
-    mide(arbol, 0, args=["--escribe"])
+    dos = "ROJO dos duenos: data_gap app/base.py, scripts/repone.py"  # la lista lo recoge y sigue en ROJO
+    assert mide(arbol, 1, args=["--escribe"]) == [dos]
     assert "data_gap\tscripts/repone.py\t1\n" in (arbol / LISTA).read_text()
     assert "nueva\texcusa\tsolo lectura\n" in (arbol / LISTA).read_text()
-    mide(arbol, 0)
+    assert mide(arbol, 1) == [dos]

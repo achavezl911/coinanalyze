@@ -27,6 +27,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from borra_base import borra_base
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "tests/fixtures"))
@@ -70,8 +71,9 @@ def _k130(repo: Path) -> subprocess.CompletedProcess:
 def test_a_k130_un_solo_escritor(tmp_path):
     p = _k130(RAIZ)
     assert p.returncode == 0, p.stdout + p.stderr
-    # 83 en el lote 3: las 80 de la rama, derivados_vivo (lote 1), libro_minuto (lote 2) y r de restaura.sh (PR 29)
-    assert " pares=83 " in p.stdout, p.stdout
+    # 83 en el lote 3: las 80 de la rama, derivados_vivo (lote 1), libro_minuto (lote 2) y r de restaura.sh (PR 29);
+    # T15d (PR 23): -15 +5 -> 73
+    assert " pares=73 " in p.stdout, p.stdout
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines() if not linea.startswith("#")]
     assert {t: [f[1:] for f in filas if f[0] == t] for t in TABLAS} == {
         t: [[f"app/datos/{t}.py", "3" if t in ("ohlcv", "spot_trades_agg") else "2"]] for t in TABLAS}
@@ -160,6 +162,9 @@ def _cierre(arbol: Path, modulo: str) -> set[str]:
     return set(p.stdout.split())
 
 
+T15D = {"app/datos/market_feed_health.py"}  # PR 23: app.db escribe market_feed_health por ella
+
+
 def _arbol(commit: str, destino: Path) -> Path:
     p = subprocess.run(["git", "-C", str(RAIZ), "archive", "--format=tar", commit, "app"], capture_output=True)
     if p.returncode != 0:
@@ -178,10 +183,10 @@ def test_d_cierre_de_imports(tmp_path):
         base, rama, main = _cierre(base_arbol, modulo), _cierre(RAIZ, modulo), _cierre(main_arbol, modulo)
         assert f"{modulo.replace('.', '/')}.py" in base and not (base | main) & nuevos, modulo
         ganados = rama - base - main
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"}, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
@@ -206,9 +211,9 @@ def test_e_arquitectura_controles():
     # lo que escribe escribe_minuto con su conn cuenta como k=0 de _write_minute, como antes del movimiento
     assert funciones["app.ws_collector._write_minute"]["tablas_k0"] == ["spot_trades_agg"]
     assert funciones["app.ws_collector._write_minute"]["por_tabla_k0"] == k0["por_tabla_k0"]
-    # el mismo escritor y las mismas lectoras que en la base; desde R2 el control lo reconoce por contenido y cuadra
+    # las mismas lectoras que en la base; desde PR 23 (T15d) sus escritores viven en app/datos/liquidations_realtime.py
     lr, lb = c["liquidations_realtime"], cb["liquidations_realtime"]
-    assert (lr["escritores"], lr["rutas_lectoras"]) == (lb["escritores"], lb["rutas_lectoras"])
+    assert lr["rutas_lectoras"] == lb["rutas_lectoras"]
     assert lr["cuadra"] is True
 
 
@@ -244,7 +249,7 @@ def bases():
         adm = await asyncpg.connect(os.environ["TEST_DATABASE_URL"])
         try:
             for b in (viejo, nuevo):
-                await adm.execute(f"DROP DATABASE IF EXISTS {b} WITH (FORCE)")
+                await borra_base(adm, b)
         finally:
             await adm.close()
 
