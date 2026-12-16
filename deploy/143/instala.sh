@@ -48,6 +48,7 @@ G(){ git -C "$ROOT_GIT" "$@"; }
 G fetch -q "$ORIGEN" +refs/heads/main:refs/heads/main || die "no pude traer main de $ORIGEN"
 main=$(G rev-parse --verify -q "main^{commit}") || die "no hay main en $ROOT_GIT"
 ref=${1:-$main}
+[ "$ref" = origin/main ] && ref=$main  # en el clon de root, origin/main es su main
 sha=$(G rev-parse --verify -q "$ref^{commit}") && G merge-base --is-ancestor "$sha" "$main" \
   || die "$ref no esta en origin/main ($ORIGEN, main=$main)"
 arbol=$(G rev-parse "$sha^{tree}")
