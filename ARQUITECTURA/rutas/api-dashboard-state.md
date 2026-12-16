@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) · decorador en la linea 659.
+Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) · decorador en la linea 660.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) �
 
 | campo | de donde sale |
 |---|---|
-| `barriers` | literal en app/rutas/contexto.py:685 |
+| `barriers` | literal en app/rutas/contexto.py:686 |
 | `barriers.active_zone` | literal en app/interpretation.py:1001 |
 | `barriers.available` | literal en app/interpretation.py:998 |
 | `barriers.current_price` | literal en app/interpretation.py:999 |
 | `barriers.decision` | literal en app/interpretation.py:1000 |
-| `barriers.intraday_source_interval` | literal en app/scalp_logic.py:1428 |
+| `barriers.intraday_source_interval` | literal en app/scalp_logic.py:1427 |
 | `barriers.live_pressure` | literal en app/interpretation.py:1004 |
 | `barriers.long_case` | literal en app/interpretation.py:1021 |
 | `barriers.method` | literal en app/interpretation.py:1035 |
@@ -32,10 +32,10 @@ Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) �
 | `barriers.nearest_support` | literal en app/interpretation.py:1002 |
 | `barriers.reason` | literal en app/interpretation.py:886 |
 | `barriers.short_case` | literal en app/interpretation.py:1028 |
-| `barriers.symbol` | literal en app/scalp_logic.py:1427 |
+| `barriers.symbol` | literal en app/scalp_logic.py:1426 |
 | `barriers.warning` | literal en app/interpretation.py:1057 |
 | `barriers.warnings` | literal en app/interpretation.py:1048 |
-| `cvd_swing` | literal en app/rutas/contexto.py:684 |
+| `cvd_swing` | literal en app/rutas/contexto.py:685 |
 | `cvd_swing.as_of` | literal en app/interpretation.py:643 |
 | `cvd_swing.available` | literal en app/interpretation.py:642 |
 | `cvd_swing.backtest` | literal en app/interpretation.py:661 |
@@ -51,7 +51,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) �
 | `cvd_swing.strength` | literal en app/interpretation.py:646 |
 | `cvd_swing.thesis` | literal en app/interpretation.py:648 |
 | `cvd_swing.warning` | literal en app/interpretation.py:680 |
-| `market_memory` | literal en app/rutas/contexto.py:686 |
+| `market_memory` | literal en app/rutas/contexto.py:687 |
 | `market_memory.analog_summary` | literal en app/interpretation.py:508 |
 | `market_memory.analogs` | literal en app/interpretation.py:507 |
 | `market_memory.available` | literal en app/interpretation.py:491 |
@@ -63,9 +63,9 @@ Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) �
 | `market_memory.reason` | literal en app/interpretation.py:412 |
 | `market_memory.sessions` | literal en app/interpretation.py:411 |
 | `market_memory.source` | literal en app/interpretation.py:516 |
-| `market_memory.symbol` | literal en app/scalp_logic.py:1755 |
+| `market_memory.symbol` | literal en app/scalp_logic.py:1754 |
 | `market_memory.warning` | literal en app/interpretation.py:517 |
-| `scalp` | literal en app/rutas/contexto.py:678 |
+| `scalp` | literal en app/rutas/contexto.py:679 |
 | `scalp.absorption` | literal en app/scalp_logic.py:919 |
 | `scalp.absorption_context` | literal en app/scalp_logic.py:921 |
 | `scalp.absorption_delta_ratio` | literal en app/scalp_logic.py:920 |
@@ -123,7 +123,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) �
 | `scalp.vwap_dist_pct` | literal en app/scalp_logic.py:918 |
 | `scalp.wall_down_pct` | literal en app/scalp_logic.py:882 |
 | `scalp.wall_up_pct` | literal en app/scalp_logic.py:881 |
-| `scalp_persistence` | literal en app/rutas/contexto.py:680 |
+| `scalp_persistence` | literal en app/rutas/contexto.py:681 |
 | `scalp_persistence.as_of` | literal en app/rutas/comun.py:456 |
 | `scalp_persistence.available` | literal en app/rutas/comun.py:447 |
 | `scalp_persistence.dias` | literal en app/rutas/comun.py:455 |
@@ -134,20 +134,20 @@ Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) �
 | `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:452 |
 | `scalp_persistence.p90_min` | literal en app/rutas/comun.py:449 |
 | `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:453 |
-| `setup` | literal en app/rutas/contexto.py:683 |
+| `setup` | literal en app/rutas/contexto.py:684 |
 | `setup.daily_flow_source` | literal en app/interpretation.py:201 |
 | `setup.daily_slope` | literal en app/interpretation.py:200 |
 | `setup.daily_streak` | literal en app/interpretation.py:199 |
 | `setup.primary` | literal en app/interpretation.py:202 |
 | `setup.setups` | literal en app/interpretation.py:203 |
 | `setup.warning` | literal en app/interpretation.py:204 |
-| `signal_base_rate` | literal en app/rutas/contexto.py:682 |
-| `signal_base_rate.as_of` | literal en app/rutas/contexto.py:570 |
-| `signal_base_rate.dias_pedidos` | literal en app/rutas/contexto.py:566 |
-| `signal_base_rate.horizonte_min` | literal en app/rutas/contexto.py:567 |
-| `signal_base_rate.ventana_pedida_desde` | literal en app/rutas/contexto.py:568 |
-| `signal_base_rate.ventana_pedida_hasta` | literal en app/rutas/contexto.py:569 |
-| `snapshot` | literal en app/rutas/contexto.py:677 |
+| `signal_base_rate` | literal en app/rutas/contexto.py:683 |
+| `signal_base_rate.as_of` | literal en app/rutas/contexto.py:571 |
+| `signal_base_rate.dias_pedidos` | literal en app/rutas/contexto.py:567 |
+| `signal_base_rate.horizonte_min` | literal en app/rutas/contexto.py:568 |
+| `signal_base_rate.ventana_pedida_desde` | literal en app/rutas/contexto.py:569 |
+| `signal_base_rate.ventana_pedida_hasta` | literal en app/rutas/contexto.py:570 |
+| `snapshot` | literal en app/rutas/contexto.py:678 |
 | `snapshot.btr_15m` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_1h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_24h` | columna de metrics_snapshot (sql/schema.sql) |
@@ -183,7 +183,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:660` (cuerpo hasta la 687) �
 | `snapshot.vol_24h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_intensity` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_label` | columna de metrics_snapshot (sql/schema.sql) |
-| `symbol` | literal en app/rutas/contexto.py:676 |
+| `symbol` | literal en app/rutas/contexto.py:677 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -197,7 +197,7 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1720`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1723`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:921`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
@@ -215,10 +215,10 @@ LEE:
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -246,6 +246,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 - `m`
 - `o.window_start`
 - `observed_minute`
+- `r`
 
 ## Funciones que la componen
 
@@ -260,10 +261,10 @@ Llamadas directas del handler:
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:176`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:421`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.contexto.signal_base_rate` — `app/rutas/contexto.py:535`
+- `app.rutas.contexto.signal_base_rate` — `app/rutas/contexto.py:536`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1739`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1309`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1738`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:330`
 
 <details><summary>Alcanzables de forma indirecta (33)</summary>
@@ -284,18 +285,18 @@ Llamadas directas del handler:
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:99`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:595`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:571`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:507`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:519`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:563`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1232`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic._utc_now` — `app/scalp_logic.py:73`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:139`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:236`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:198`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:297`
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:322`
 - `app.setups._sign` — `app/setups.py:95`

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:605` (cuerpo hasta la 720) · decorador en la linea 604.
+Handler `cvd_divergence` · `app/rutas/series.py:623` (cuerpo hasta la 738) · decorador en la linea 622.
 
 ## Parametros de entrada
 
@@ -21,18 +21,18 @@ Handler `cvd_divergence` · `app/rutas/series.py:605` (cuerpo hasta la 720) · d
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:719 |
-| `coverage.served_window` | literal en app/rutas/series.py:719 |
+| `coverage` | literal en app/rutas/series.py:737 |
+| `coverage.served_window` | literal en app/rutas/series.py:737 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
-| `coverage.status` | literal en app/rutas/series.py:719 |
-| `interval` | literal en app/rutas/series.py:717 |
-| `rows` | literal en app/rutas/series.py:718 |
-| `symbol` | literal en app/rutas/series.py:716 |
+| `coverage.status` | literal en app/rutas/series.py:737 |
+| `interval` | literal en app/rutas/series.py:735 |
+| `rows` | literal en app/rutas/series.py:736 |
+| `symbol` | literal en app/rutas/series.py:734 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,10 +62,10 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:84`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`

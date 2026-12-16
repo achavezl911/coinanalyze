@@ -378,7 +378,15 @@ async def ohlcv(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria. La sonda va por
+            -- (symbol, interval, ts) < (...) y ORDER BY de la clave entera, que solo sirve ese indice: con symbol = $1 el plan
+            -- puede bajar por el de ts, y donde ya no hay velas del simbolo lo recorre entero. El CASE: la fila es de otro.
+            WITH RECURSIVE r(n, lo) AS (
+              SELECT 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', 'infinity') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
+                                 '1970-01-01'::timestamptz)
+              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
+                                               '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
                 (array_agg(open ORDER BY ts))[1] AS open,
                 MAX(high) AS high, MIN(low) AS low,
@@ -389,7 +397,7 @@ async def ohlcv(
                                    AND low IS NOT NULL AND close IS NOT NULL)::int AS sample_count,
                 $4::int AS expected_count,
                 MAX(ts) AS last_sample
-              FROM ohlcv WHERE symbol=$1 AND interval='1min'
+              FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= (SELECT min(lo) FROM r)  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             )
             SELECT *,
@@ -447,10 +455,20 @@ async def cvd(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria. La sonda va por
+            -- (symbol, interval, ts) < (...) y ORDER BY de la clave entera, que solo sirve ese indice: con symbol = $1 el plan
+            -- puede bajar por el de ts, y donde ya no hay velas del simbolo lo recorre entero. El CASE: la fila es de otro.
+            WITH RECURSIVE r(n, lo) AS (
+              SELECT 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', 'infinity') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
+                                 '1970-01-01'::timestamptz)
+              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
+                                               '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(delta * close) AS delta_usd
-              FROM ohlcv WHERE symbol=$1 AND interval='1min'
+                     -- ORDER BY ts: una suma de flotantes depende del orden; en el de ts (no en el de la tabla
+                     -- ni en el del plan) el ultimo bit no cambia de una llamada a otra
+                     SUM(delta * close ORDER BY ts) AS delta_usd
+              FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= (SELECT min(lo) FROM r)  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             )
             SELECT bucket,delta_usd,SUM(delta_usd) OVER (ORDER BY bucket) AS cvd

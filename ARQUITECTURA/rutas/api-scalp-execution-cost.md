@@ -29,16 +29,16 @@ Handler `scalp_execution_cost` · `app/rutas/scalp.py:80` (cuerpo hasta la 134) 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5627 |
+| `as_of` | literal en app/scalp_logic.py:5626 |
 | `assessment` | asignado en app/rutas/scalp.py:120 |
-| `note` | literal en app/scalp_logic.py:5629 |
+| `note` | literal en app/scalp_logic.py:5628 |
 | `profiles` | asignado en app/rutas/scalp.py:133 |
-| `sizes_usd` | literal en app/scalp_logic.py:5626 |
-| `stale_after_seconds` | literal en app/scalp_logic.py:5628 |
-| `status` | literal en app/scalp_logic.py:5631 |
-| `symbol` | literal en app/scalp_logic.py:5624 |
-| `unit` | literal en app/scalp_logic.py:5625 |
-| `venues` | literal en app/scalp_logic.py:5630 |
+| `sizes_usd` | literal en app/scalp_logic.py:5625 |
+| `stale_after_seconds` | literal en app/scalp_logic.py:5627 |
+| `status` | literal en app/scalp_logic.py:5630 |
+| `symbol` | literal en app/scalp_logic.py:5623 |
+| `unit` | literal en app/scalp_logic.py:5624 |
+| `venues` | literal en app/scalp_logic.py:5629 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -61,10 +61,10 @@ LEE:
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:894`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -93,20 +93,20 @@ Llamadas directas del handler:
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:137`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
-- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5430`
-- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5573`
+- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5429`
+- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5572`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:330`
 
 <details><summary>Alcanzables de forma indirecta (24)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
-- `app.scalp_logic._banda` — `app/scalp_logic.py:5421`
-- `app.scalp_logic._bps` — `app/scalp_logic.py:5347`
+- `app.scalp_logic._banda` — `app/scalp_logic.py:5420`
+- `app.scalp_logic._bps` — `app/scalp_logic.py:5346`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:99`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:595`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:571`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:507`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:519`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:563`
@@ -114,12 +114,12 @@ Llamadas directas del handler:
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:139`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:236`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:198`
-- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5354`
+- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5353`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:297`
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:322`
-- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5269`
+- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5268`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
 - `app.setups.oi_price_reading` — `app/setups.py:228`

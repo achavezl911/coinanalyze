@@ -86,8 +86,10 @@ async def main() -> None:
                 cursor = chunk_end
         async with pool.acquire() as conn:
             covered = await conn.fetch(
-                "SELECT symbol, count(*) AS bars, min(ts)::date AS oldest "
-                "FROM ohlcv WHERE interval='4hour' GROUP BY symbol ORDER BY symbol"
+                # por simbolo y por la clave primaria (symbols es el destino de la FK de ohlcv: estan todos)
+                "SELECT s.symbol, c.bars, c.oldest FROM symbols s CROSS JOIN LATERAL ("
+                "SELECT count(*) AS bars, min(ts)::date AS oldest FROM ohlcv WHERE symbol = s.symbol"
+                " AND interval='4hour') c WHERE c.bars > 0 ORDER BY s.symbol"
             )
     finally:
         await pool.close()

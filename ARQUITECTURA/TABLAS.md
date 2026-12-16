@@ -184,7 +184,7 @@ Y que bucle duerme con cual:
 |---|---|---|---|
 | `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:945` |
 | `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:734` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1490` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1491` |
 
 ## Detalle · quien escribe cada una
 
@@ -419,7 +419,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1720`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1723`
 - `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:921`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
@@ -612,10 +612,10 @@ La escriben:
 
 La escriben:
 
-- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:16`
-- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:44`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:114`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:115`
+- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:17`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:98`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
 
@@ -809,7 +809,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1544`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1545`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -872,7 +872,7 @@ La escriben:
 
 La escriben:
 
-- `app.signal_visibility._certify_final_outcomes_once` — **INSERT** en `app/signal_visibility.py:318`
+- `app.signal_visibility._certify_final_outcomes_once` — **INSERT** en `app/signal_visibility.py:420`
 
 **Si cambia el contenido o el esquema de `signal_outcome_final_visibility`, estas 1 rutas lo notan:**
 
@@ -965,21 +965,21 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:615`, `app/daily_agg.py:615`
-- `orderflow_celda` — la escriben 4: `app/orderflow.py:822`, `app/orderflow.py:825`, `app/orderflow.py:923`, `app/orderflow.py:924`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1474`
-- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1022`, `app/orderflow.py:1432`, `app/orderflow.py:832`, `app/orderflow.py:900`
-- `orderflow_grande` — la escriben 2: `app/orderflow.py:1429`, `app/orderflow.py:915`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1437`, `app/orderflow.py:145`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1497`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1441`, `app/orderflow.py:197`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1537`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1445`, `app/orderflow.py:266`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1651`, `app/orderflow.py:336`
-- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:340`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1719`, `app/orderflow.py:1722`
+- `orderflow_celda` — la escriben 4: `app/orderflow.py:827`, `app/orderflow.py:830`, `app/orderflow.py:928`, `app/orderflow.py:929`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1479`
+- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1027`, `app/orderflow.py:1437`, `app/orderflow.py:837`, `app/orderflow.py:905`
+- `orderflow_grande` — la escriben 2: `app/orderflow.py:1434`, `app/orderflow.py:920`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1442`, `app/orderflow.py:145`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1502`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1446`, `app/orderflow.py:197`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1542`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1450`, `app/orderflow.py:271`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1656`, `app/orderflow.py:341`
+- `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:345`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1724`, `app/orderflow.py:1727`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `service_ownership` — la escriben 1: `app/db.py:340`
-- `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
+- `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
 - `symbols` — la escriben 1: `app/db.py:309`
 

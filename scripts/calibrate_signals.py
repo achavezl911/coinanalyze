@@ -92,7 +92,7 @@ async def fetch_rows(conn: asyncpg.Connection, days: int) -> list[dict[str, Any]
         WITH sig AS (
           SELECT * FROM scalp_signal_snapshot
           WHERE ts >= now()-($1::int * interval '1 day')
-        ), px AS (
+        ), px AS NOT MATERIALIZED (  -- cada LATERAL la busca por la clave primaria; materializada era el 1min entero
           SELECT ts,symbol,close FROM ohlcv WHERE interval='1min'
         )
         SELECT sig.ts,sig.symbol,sig.state,sig.confidence,sig.long_score,sig.short_score,

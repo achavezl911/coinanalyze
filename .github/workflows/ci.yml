@@ -250,7 +250,8 @@ jobs:
           #     meterlo aqui no daria dientes: dejaria el gate sin poder medir.
           # K31 tampoco entra, por lo que ya decia el comentario de arriba: su sonda
           # necesita los payloads de produccion y el runner no puede leer el netrc.
-          CHECKS="harness/checks/K02-cobertura-hueco.sh harness/checks/K88-la-arquitectura-que-miente.sh"
+          # K132 (T16e, trinquete de lineas de app/) es estatico y su sujeto es el arbol: entra.
+          CHECKS="harness/checks/K02-cobertura-hueco.sh harness/checks/K88-la-arquitectura-que-miente.sh harness/checks/K132-el-fichero-que-crece.sh"
           VENV="$GITHUB_WORKSPACE/.venv/bin/python"
 
           # GUARDIA 1 · el instrumento tiene que existir ANTES de contar. Un check

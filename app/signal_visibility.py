@@ -138,6 +138,39 @@ class CertificationCycleResult:
     final_outcomes_certified: int
 
 
+# PR 17 (T10b) · EL CURSOR. Las dos busquedas recorrian cada pasada sus tablas DESDE EL PRINCIPIO: en 140, ~3,6
+# veces por minuto, toda signal_outcome (la evidencia 6 entera sobrevive al anti-join contra los certificados v2
+# y cada fila buscaba su observacion: 18,3e9 busquedas por indice) y toda signal_observation, para dar las pocas
+# filas nuevas de la cola. El cursor es el id por debajo del cual NINGUNA fila puede volver a ser candidata: todas
+# estan certificadas (los certificados son de solo anadir) o no son certificables NUNCA (evidencia, version y
+# observacion de una fila no cambian). Asi que la busqueda con `id >= cursor` da EXACTAMENTE las mismas filas.
+#
+# Por que avanza solo hasta min(primera abierta, r + 1), con r = el id mas alto de una fila creada hace mas de
+# _CURSOR_MARGEN_SEGUNDOS: los ids se reparten al insertar y se hacen visibles al confirmar, en otro orden. Una fila x < r
+# que aun no se ve tendria su transaccion abierta desde antes de crearse r, hace mas del margen (la piscina de la
+# app corta a 20 s por sentencia y a 30 s ociosa en transaccion), asi que no existe; una x > r queda >= cursor.
+# "Abierta" es la primera fila que aun puede certificarse: la primera pendiente de la ventana (bundles) o la
+# primera salida certificable que sigue en 'pending' o la primera candidata (salidas finales).
+# Vive en memoria del proceso que certifica (un recolector, una base): al arrancar vale 0 y la primera pasada
+# recorre todo una vez, como antes.
+_CURSOR_MARGEN_SEGUNDOS = 3600
+
+
+@dataclass(slots=True)
+class CertificationCursor:
+    observation_id: int = 0
+    outcome_id: int = 0
+
+
+def _avanza(cursor: int, primera_abierta: int | None, ultima_vieja: int | None) -> int:
+    if ultima_vieja is None:
+        return cursor
+    tope = ultima_vieja + 1
+    if primera_abierta is not None:
+        tope = min(tope, primera_abierta)
+    return max(cursor, tope)
+
+
 def _aware_utc(value: datetime) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("timestamp must be timezone-aware")
@@ -149,10 +182,18 @@ def _validate_batch_size(batch_size: int) -> None:
         raise ValueError("batch_size must be between 1 and 10000")
 
 
+async def _ultima_vieja(conn: asyncpg.Connection, sql: str, desde: int) -> int | None:
+    """El id mas alto (>= desde) de una fila creada hace mas de _CURSOR_MARGEN_SEGUNDOS: recorre la pk hacia
+    atras solo por lo creado en ese margen."""
+    valor = await conn.fetchval(sql, desde, _CURSOR_MARGEN_SEGUNDOS)
+    return None if valor is None else int(valor)
+
+
 async def _certify_research_bundles_once(
     conn: asyncpg.Connection,
     *,
     batch_size: int,
+    cursor: CertificationCursor | None = None,
 ) -> int:
     """One bounded, idempotent pass. Caller must already hold a NEW transaction.
 
@@ -163,12 +204,18 @@ async def _certify_research_bundles_once(
     eligible on a later run once the rest of the bundle has committed.
     """
 
-    candidates = await conn.fetch(
+    desde = cursor.observation_id if cursor is not None else 0
+    # PR 17: la ventana empieza en el cursor, y la completitud va en la lista de salida (una subconsulta por
+    # pendiente, por indice) en vez de en el WHERE: alli el EXISTS se convertia en un bucle anidado contra un
+    # recorrido entero de signal_replay_frame por cada pendiente. Mismas filas: las completas de la ventana,
+    # en orden, hasta batch_size.
+    pendientes = await conn.fetch(
         """
         WITH pendientes AS MATERIALIZED (
           SELECT obs.observation_id
           FROM signal_observation AS obs
-          WHERE obs.signal_family='scalp'
+          WHERE obs.observation_id >= $11
+            AND obs.signal_family='scalp'
             AND obs.is_periodic
             AND obs.evidence_version=$1
             AND NOT EXISTS (
@@ -179,9 +226,8 @@ async def _certify_research_bundles_once(
           ORDER BY obs.observation_id
           LIMIT $10
         )
-        SELECT p.observation_id
-        FROM pendientes AS p
-        WHERE EXISTS (
+        SELECT p.observation_id,
+          EXISTS (
             SELECT 1 FROM signal_replay_frame AS frame
             WHERE frame.observation_id=p.observation_id
               AND frame.context_version=$3
@@ -199,9 +245,9 @@ async def _certify_research_bundles_once(
             WHERE snap.observation_id=p.observation_id
               AND snap.snapshot_version=$7
               AND snap.exchange=ANY($8::text[])
-          ) = $9
+          ) = $9 AS completo
+        FROM pendientes AS p
         ORDER BY p.observation_id
-        LIMIT $11
         """,
         _CERTIFIED_EVIDENCE_VERSION,
         RESEARCH_VISIBILITY_VERSION,
@@ -213,8 +259,23 @@ async def _certify_research_bundles_once(
         list(_CERTIFIED_EXECUTION_EXCHANGES),
         len(_CERTIFIED_EXECUTION_EXCHANGES),
         batch_size * _CERTIFICATION_SCAN_MULTIPLIER,
-        batch_size,
+        desde,
     )
+    if cursor is not None:
+        ultima_vieja = await _ultima_vieja(
+            conn,
+            """
+            SELECT observation_id FROM signal_observation
+            WHERE observation_id >= $1
+              AND created_at <= clock_timestamp() - make_interval(secs => $2)
+            ORDER BY observation_id DESC
+            LIMIT 1
+            """,
+            desde,
+        )
+        primera = int(pendientes[0]["observation_id"]) if pendientes else None
+        cursor.observation_id = _avanza(desde, primera, ultima_vieja)
+    candidates = [row for row in pendientes if row["completo"]][:batch_size]
     if not candidates:
         return 0
     observation_ids = [int(row["observation_id"]) for row in candidates]
@@ -250,6 +311,7 @@ async def _certify_final_outcomes_once(
     conn: asyncpg.Connection,
     *,
     batch_size: int,
+    cursor: CertificationCursor | None = None,
 ) -> int:
     """One bounded, idempotent pass. Caller must already hold a NEW transaction.
 
@@ -257,21 +319,46 @@ async def _certify_final_outcomes_once(
     by an evidence_version=6 observation. Never certifies v1-v5 outcomes.
     """
 
+    desde = cursor.outcome_id if cursor is not None else 0
+    barrera = None
+    if cursor is not None:
+        # ANTES que las candidatas: una certificable que pase a final entre las dos lecturas sale en la segunda.
+        barrera = await conn.fetchval(
+            """
+            SELECT p.outcome_id
+            FROM signal_outcome AS p
+            JOIN signal_observation AS obs
+              ON obs.observation_id=p.observation_id
+            WHERE p.outcome_id >= $3
+              AND p.status='pending'
+              AND p.outcome_version=$1
+              AND obs.evidence_version=$2
+            ORDER BY p.outcome_id
+            LIMIT 1
+            """,
+            _CERTIFIED_OUTCOME_VERSION,
+            _CERTIFIED_EVIDENCE_VERSION,
+            desde,
+        )
+
     # The id search touches only signal_outcome_final_certify_idx and the
     # visibility unique index (index-only anti-join); the heap is read for the
     # <= batch_size survivors. Selecting status/finalized_at in the search
     # itself walked the whole signal_outcome heap on every pass and hit the
     # statement_timeout in 140 (P26).
+    # PR 17: los ids van en un ARRAY (busqueda por pk de cada uno): con IN el plan podia ser un hash semi join
+    # contra un recorrido entero de signal_outcome. Y la busqueda empieza en el cursor.
     candidates = await conn.fetch(
         """
         SELECT out.outcome_id, out.status, out.finalized_at
         FROM signal_outcome AS out
-        WHERE out.outcome_id IN (
+        WHERE out.outcome_id = ANY (ARRAY(
           SELECT fin.outcome_id
           FROM signal_outcome AS fin
           JOIN signal_observation AS obs
             ON obs.observation_id=fin.observation_id
-          WHERE fin.outcome_version=$1
+          WHERE fin.outcome_id >= $5
+            AND fin.outcome_version=$1
             AND fin.status IN ('evaluated','not_evaluable')
             AND obs.evidence_version=$2
             AND NOT EXISTS (
@@ -281,14 +368,29 @@ async def _certify_final_outcomes_once(
             )
           ORDER BY fin.outcome_id
           LIMIT $4
-        )
+        ))
         ORDER BY out.outcome_id
         """,
         _CERTIFIED_OUTCOME_VERSION,
         _CERTIFIED_EVIDENCE_VERSION,
         RESEARCH_VISIBILITY_VERSION,
         batch_size,
+        desde,
     )
+    if cursor is not None:
+        ultima_vieja = await _ultima_vieja(
+            conn,
+            """
+            SELECT outcome_id FROM signal_outcome
+            WHERE outcome_id >= $1
+              AND created_at <= clock_timestamp() - make_interval(secs => $2)
+            ORDER BY outcome_id DESC
+            LIMIT 1
+            """,
+            desde,
+        )
+        abiertas = [int(v) for v in (barrera, candidates[0]["outcome_id"] if candidates else None) if v is not None]
+        cursor.outcome_id = _avanza(desde, min(abiertas, default=None), ultima_vieja)
     if not candidates:
         return 0
 
@@ -340,6 +442,7 @@ async def certify_research_bundles(
     *,
     ownership: ServiceOwnership | None = None,
     batch_size: int = DEFAULT_CERTIFICATION_BATCH_SIZE,
+    cursor: CertificationCursor | None = None,
 ) -> int:
     """Certify a bounded batch of complete v6 research bundles.
 
@@ -351,7 +454,9 @@ async def certify_research_bundles(
 
     _validate_batch_size(batch_size)
     async with fenced_transaction(conn, ownership):
-        return await _certify_research_bundles_once(conn, batch_size=batch_size)
+        return await _certify_research_bundles_once(
+            conn, batch_size=batch_size, cursor=cursor
+        )
 
 
 async def certify_final_outcomes(
@@ -359,6 +464,7 @@ async def certify_final_outcomes(
     *,
     ownership: ServiceOwnership | None = None,
     batch_size: int = DEFAULT_CERTIFICATION_BATCH_SIZE,
+    cursor: CertificationCursor | None = None,
 ) -> int:
     """Certify a bounded batch of final (evaluated/not_evaluable) v6 outcomes.
 
@@ -367,7 +473,9 @@ async def certify_final_outcomes(
 
     _validate_batch_size(batch_size)
     async with fenced_transaction(conn, ownership):
-        return await _certify_final_outcomes_once(conn, batch_size=batch_size)
+        return await _certify_final_outcomes_once(
+            conn, batch_size=batch_size, cursor=cursor
+        )
 
 
 async def run_certification_cycle(
@@ -375,6 +483,7 @@ async def run_certification_cycle(
     *,
     ownership: ServiceOwnership | None = None,
     batch_size: int = DEFAULT_CERTIFICATION_BATCH_SIZE,
+    cursor: CertificationCursor | None = None,
 ) -> CertificationCycleResult:
     """Run one bundle-certification pass and one final-outcome-certification pass.
 
@@ -394,7 +503,7 @@ async def run_certification_cycle(
     bundles_error: Exception | None = None
     try:
         bundles = await certify_research_bundles(
-            conn, ownership=ownership, batch_size=batch_size
+            conn, ownership=ownership, batch_size=batch_size, cursor=cursor
         )
     except ServiceOwnershipLost:
         raise
@@ -402,7 +511,7 @@ async def run_certification_cycle(
         bundles_error = exc
 
     final_outcomes = await certify_final_outcomes(
-        conn, ownership=ownership, batch_size=batch_size
+        conn, ownership=ownership, batch_size=batch_size, cursor=cursor
     )
 
     if bundles_error is not None:

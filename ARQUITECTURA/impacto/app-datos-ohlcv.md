@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 99 | 0 | **42** | 57 ↑ | **42** |
-| [`rollup_5m`](#rollup-5m) | 55 | 0 | **42** | 50 ↑ | **42** |
-| [`upsert`](#upsert) | 51 | 0 | **42** | 50 ↑ | **42** |
+| [`retencion`](#retencion) | 131 | 0 | **42** | 57 ↑ | **42** |
+| [`rollup_5m`](#rollup-5m) | 109 | 0 | **42** | 50 ↑ | **42** |
+| [`upsert`](#upsert) | 105 | 0 | **42** | 50 ↑ | **42** |
 
 ## retencion
 
-`app/datos/ohlcv.py:99` · clave completa `app.datos.ohlcv.retencion`
+`app/datos/ohlcv.py:131` · clave completa `app.datos.ohlcv.retencion`
 
 **Radio exacto: 42 rutas** de 104 · **cota superior: 57** (mas ancha)
 
@@ -218,7 +218,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rollup_5m
 
-`app/datos/ohlcv.py:55` · clave completa `app.datos.ohlcv.rollup_5m`
+`app/datos/ohlcv.py:109` · clave completa `app.datos.ohlcv.rollup_5m`
 
 **Radio exacto: 42 rutas** de 104 · **cota superior: 50** (mas ancha)
 
@@ -403,7 +403,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## upsert
 
-`app/datos/ohlcv.py:51` · clave completa `app.datos.ohlcv.upsert`
+`app/datos/ohlcv.py:105` · clave completa `app.datos.ohlcv.upsert`
 
 **Radio exacto: 42 rutas** de 104 · **cota superior: 50** (mas ancha)
 

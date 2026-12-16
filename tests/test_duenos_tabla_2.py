@@ -48,6 +48,22 @@ def colapsa(sql: str) -> str:
 
 
 VIEJO = {colapsa(getattr(F, n)): n for n in NOMBRES}
+# PR 16 (T10a): el barrido historico de rollup_5m lee por indice y su texto cambia A PROPOSITO. (c) lo compara con el
+# de app/datos/ohlcv.py; (b) sigue comparando sus filas y su retorno con los del texto de 7da53970.
+CAMBIADOS_PR16 = ("OHLCV_ROLLUP_SOLO_FALTAN_SQL",)
+
+
+def texto_de(nombre: str) -> str:
+    if nombre not in CAMBIADOS_PR16:
+        return getattr(F, nombre)
+    g = Graba()
+    with contextlib.suppress(StopIteration):  # Graba no espera nada: la corrutina acaba en el primer paso
+        D("ohlcv").rollup_5m(g, [], 0, 0, True).send(None)
+    return g.vistas[0][1]
+
+
+def lanzados() -> dict[str, str]:
+    return {**VIEJO, **{colapsa(texto_de(n)): n for n in CAMBIADOS_PR16}}
 
 
 def tabla_de(nombre: str) -> str:
@@ -148,7 +164,7 @@ async def test_c_textos_de_7da53970():
     esperadas = [e for _, _, es in llamadas for e in es]
     assert len(conn.vistas) == len(esperadas) == 21 and sorted(e[0] for e in esperadas) == NOMBRES
     for (metodo, sql, a), (nombre, de_antes, args) in zip(conn.vistas, esperadas, strict=True):
-        assert colapsa(sql) == colapsa(getattr(F, nombre)), nombre
+        assert colapsa(sql) == colapsa(texto_de(nombre)), nombre
         assert (metodo, a) == (de_antes, args), nombre
 
 
@@ -653,7 +669,8 @@ async def _lado(dsn, plantas, correr):
         mira = Mira(conn)
         async with conn.transaction():
             retorno = await correr(mira)
-        escritas = [(VIEJO[colapsa(s)], f, r) for s, f, r in mira.sql if colapsa(s) in VIEJO]
+        textos = lanzados()
+        escritas = [(textos[colapsa(s)], f, r) for s, f, r in mira.sql if colapsa(s) in textos]
         return await foto(conn, desde), retorno, escritas, plantadas
     finally:
         await conn.close()
