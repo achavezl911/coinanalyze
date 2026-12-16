@@ -162,8 +162,8 @@ def test_las_15_viven_en_app_rutas_y_las_demas_donde_estaban():
     assert {c: vistas[f"GET {c}"] for c in SENALES} == dict.fromkeys(SENALES, "app.rutas.senales")
     mal = {k: m for k, m in vistas.items() if m != _modulo_esperado(k)}
     assert not mal, mal
-    # las GET que quedan (las 20 de estructura y niveles salen en PR 26b1) y el websocket
-    assert sum(1 for m in vistas.values() if m == "app.api") == 73 - 15 - 20 + 1
+    # las GET que quedan (las 20 de estructura y niveles salen en PR 26b1, las 20 de contexto en PR 26b2) y el websocket
+    assert sum(1 for m in vistas.values() if m == "app.api") == 73 - 15 - 20 - 20 + 1
     fuente = (RAIZ / "app" / "api.py").read_text(encoding="utf-8")
     assert not re.search(r'@app\.\w+\("/api/(scalp|signals)/', fuente)
 

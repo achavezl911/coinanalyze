@@ -47,7 +47,9 @@ def test_spot_venue_confidence_uses_fresh_rows_for_the_selected_symbol() -> None
     from pathlib import Path
 
     ai_source = (Path(__file__).resolve().parents[1] / "app" / "ai_context.py").read_text()
-    api_source = (Path(__file__).resolve().parents[1] / "app" / "api.py").read_text()
+    raiz = Path(__file__).resolve().parents[1]
+    # la api son app/api.py y lo que monta de app/rutas/ (PR 25-27): /api/data-confidence vive en app/rutas/contexto.py
+    api_source = "\n".join(p.read_text() for p in [raiz / "app" / "api.py", *sorted((raiz / "app" / "rutas").glob("*.py"))])
     assert "FROM spot_trades_realtime" in ai_source
     assert "WHERE symbol=$2 AND exchange IN ('binance','bybit')" in ai_source
     assert "service IN ('ws-binance','ws-bybit') AND status='ok'" not in ai_source

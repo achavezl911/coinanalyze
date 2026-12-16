@@ -12,11 +12,13 @@ import asyncio
 import inspect
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from app import api
+from app.rutas import contexto as rutas_contexto  # /api/desk/state vive alli desde PR 26b2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
@@ -57,7 +59,9 @@ class _PoolFalso:
 def desk(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(api.app.state, "pool", _PoolFalso(), raising=False)
     return asyncio.run(
-        api.desk_state(symbol="BTCUSDT_PERP.A", profile="intradia", direction="long", setup="ruptura")
+        rutas_contexto.desk_state(
+            SimpleNamespace(app=api.app), symbol="BTCUSDT_PERP.A", profile="intradia", direction="long", setup="ruptura"
+        )
     )
 
 
@@ -106,7 +110,7 @@ def test_el_snapshot_respeta_direccion_y_setup(desk: dict[str, Any]) -> None:
 
 def test_los_componentes_compartidos_se_calculan_una_sola_vez() -> None:
     """`trend_matrix`, `delta_matrix` y `scalp_context` aparecen UNA vez en el endpoint."""
-    fuente = inspect.getsource(api.desk_state)
+    fuente = inspect.getsource(rutas_contexto.desk_state)
     for funcion in ("trend_matrix(", "delta_matrix(", "scalp_context(", "data_quality("):
         assert fuente.count(f"await {funcion}") == 1, funcion
 
@@ -124,7 +128,7 @@ def test_parametros_invalidos_son_422(
 ) -> None:
     monkeypatch.setattr(api.app.state, "pool", _PoolFalso(), raising=False)
     with pytest.raises(api.HTTPException) as error:
-        asyncio.run(api.desk_state(symbol="BTCUSDT_PERP.A", **kwargs))
+        asyncio.run(rutas_contexto.desk_state(SimpleNamespace(app=api.app), symbol="BTCUSDT_PERP.A", **kwargs))
     assert error.value.status_code == 422
     assert detalle in error.value.detail
 

@@ -16,6 +16,7 @@ from app.metrics import (
     normalized_cvd_imbalance,
     regime_cvd_component,
 )
+from app.rutas import contexto as rutas_contexto
 from app.rutas import estructura as rutas_estructura
 from app.rutas import scalp as rutas_scalp
 from app.signal_ledger import SIGNAL_EVIDENCE_VERSION
@@ -739,7 +740,7 @@ def _patch_api_bundle(
     monkeypatch: pytest.MonkeyPatch,
     cutoff: datetime,
     seen: list[datetime],
-    modulo=api,
+    modulo: Any = api,  # donde vive la ruta: app.api, o app.rutas.contexto para /api/desk/state (PR 26b2)
 ) -> None:
     """`modulo`: donde vive la ruta (PR 26b1: /api/profile y /api/hypothesis, en app/rutas/estructura.py)."""
     async def fixed_as_of(_conn, as_of=None):
@@ -768,12 +769,7 @@ def _patch_api_bundle(
         "setup_confirmation_bundle",
     ):
         monkeypatch.setattr(modulo, name, empty_dict)
-
-    async def fake_quality(*_args, **_kwargs):
-        return {"collectors": {}, "event_recency": {}}
-
-    if modulo is api:  # solo /api/desk/state lee data_quality
-        monkeypatch.setattr(api, "data_quality", fake_quality)
+    # data_quality (solo /api/desk/state la lee): la planta la prueba de desk/state en app.rutas.contexto
     monkeypatch.setattr(
         modulo,
         "profile_view",
@@ -818,8 +814,13 @@ async def test_pr22_hypothesis_bundle_shares_trend_delta_as_of(monkeypatch) -> N
 async def test_pr22_desk_bundle_shares_as_of(monkeypatch) -> None:
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
     seen: list[datetime] = []
-    _patch_api_bundle(monkeypatch, cutoff, seen)
-    result = await api.desk_state("BTCUSDT_PERP.A")
+    _patch_api_bundle(monkeypatch, cutoff, seen, rutas_contexto)
+
+    async def fake_quality(*_args, **_kwargs):
+        return {"collectors": {}, "event_recency": {}}
+
+    monkeypatch.setattr(rutas_contexto, "data_quality", fake_quality)
+    result = await rutas_contexto.desk_state(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
     assert len(seen) == 2
     assert set(seen) == {cutoff}
     assert result["as_of"] == cutoff.isoformat()

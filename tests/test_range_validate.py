@@ -167,7 +167,8 @@ def test_endpoint_accepts_dates_or_a_rolling_window_but_not_half_a_pair() -> Non
     source = "\n".join(p.read_text(encoding="utf-8")
                        for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
     start = source.index("async def range_validate_endpoint")
-    body = source[start : source.index("\n@", start)]  # hasta el decorador de la ruta siguiente
+    # hasta el decorador siguiente: /api/context-metadata, que lo cerraba, vive en app/rutas/contexto.py (PR 26b2)
+    body = source[start : source.index("\n@", start)]
     assert "start_date and end_date must come together" in body
     assert "start_date must be before end_date" in body
 

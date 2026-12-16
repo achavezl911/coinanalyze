@@ -40,7 +40,9 @@ B=/srv/coinanalyze/harness; [ -r "$B/env" ] && . "$B/env"
 REPO=${K95_REPO:-${REPO:-/srv/coinanalyze/repo}}
 API=$REPO/app/api.py
 [ -r "$API" ] || { echo "NO MEDIDO: no se puede leer $API, de donde sale la consulta de la ruta"; exit 2; }
-grep -q 'BASE_RATE_SQL' "$API" || { echo "NO MEDIDO: app/api.py no define BASE_RATE_SQL: la ruta ya no publica la tasa base por este camino"; exit 2; }
+# LA CONSULTA SE LEE DONDE SE DEFINA: app/api.py o lo que monta de app/rutas/ (fase 2, PR 26b2: app/rutas/contexto.py)
+SQLF=$(grep -l 'BASE_RATE_SQL = """' "$API" "$REPO"/app/rutas/*.py 2>/dev/null | head -1)
+[ -n "$SQLF" ] || { echo "NO MEDIDO: ni app/api.py ni app/rutas/ definen BASE_RATE_SQL: la ruta ya no publica la tasa base por este camino"; exit 2; }
 
 # NO HAY TOLERANCIA, Y ESO ES EL ARREGLO.
 #
@@ -125,7 +127,7 @@ fi
 CONGELA="AND o.finalized_at <= '$CORTE'::timestamptz"
 
 # --- BRAZO A · la consulta DE LA RUTA, extraida del repo -------------------------------
-SQL_RUTA=$(python3 - "$API" "$A_DESDE" "$A_HASTA" "$HOR" "$CONGELA" <<'PY'
+SQL_RUTA=$(python3 - "$SQLF" "$A_DESDE" "$A_HASTA" "$HOR" "$CONGELA" <<'PY'
 import sys, pathlib
 t = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 sql = t.split('BASE_RATE_SQL = """')[1].split('"""')[0]

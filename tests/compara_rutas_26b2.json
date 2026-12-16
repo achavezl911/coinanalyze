@@ -1,0 +1,250 @@
+[
+ "/api/market-impact?symbol=BTCUSDT_PERP.A",
+ "/api/market-impact?symbol=ETHUSDT_PERP.A",
+ "/api/market-impact?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/market-impact?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/positioning?symbol=BTCUSDT_PERP.A",
+ "/api/positioning?symbol=ETHUSDT_PERP.A",
+ "/api/positioning?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/positioning?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/funding-context?symbol=BTCUSDT_PERP.A",
+ "/api/funding-context?symbol=ETHUSDT_PERP.A",
+ "/api/funding-context?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/funding-context?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/liquidation-map?symbol=BTCUSDT_PERP.A",
+ "/api/liquidation-map?symbol=ETHUSDT_PERP.A",
+ "/api/liquidation-map?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/liquidation-map?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/context-metadata?symbol=BTCUSDT_PERP.A",
+ "/api/context-metadata?symbol=ETHUSDT_PERP.A",
+ "/api/context-metadata?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/context-metadata?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/cross-asset?symbol=BTCUSDT_PERP.A",
+ "/api/cross-asset?symbol=ETHUSDT_PERP.A",
+ "/api/cross-asset?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/cross-asset?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/oi-context?symbol=BTCUSDT_PERP.A",
+ "/api/oi-context?symbol=ETHUSDT_PERP.A",
+ "/api/oi-context?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/oi-context?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/volatility?symbol=BTCUSDT_PERP.A",
+ "/api/volatility?symbol=ETHUSDT_PERP.A",
+ "/api/volatility?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/volatility?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/passive-flow?symbol=BTCUSDT_PERP.A",
+ "/api/passive-flow?symbol=ETHUSDT_PERP.A",
+ "/api/passive-flow?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/passive-flow?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/cvd-matrix?symbol=BTCUSDT_PERP.A",
+ "/api/cvd-matrix?symbol=ETHUSDT_PERP.A",
+ "/api/cvd-matrix?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/cvd-matrix?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/macro-context?symbol=BTCUSDT_PERP.A",
+ "/api/macro-context?symbol=ETHUSDT_PERP.A",
+ "/api/macro-context?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/macro-context?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/external-macro?symbol=BTCUSDT_PERP.A",
+ "/api/external-macro?symbol=ETHUSDT_PERP.A",
+ "/api/external-macro?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/external-macro?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/dashboard/state?symbol=BTCUSDT_PERP.A",
+ "/api/dashboard/state?symbol=ETHUSDT_PERP.A",
+ "/api/dashboard/state?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/dashboard/state?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/snapshot",
+ "/api/snapshot?symbol=BTCUSDT_PERP.A",
+ "/api/snapshot?symbol=ETHUSDT_PERP.A",
+ "/api/snapshot?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/snapshot?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/data-confidence",
+ "/api/data-confidence?symbol=BTCUSDT_PERP.A",
+ "/api/data-confidence?symbol=ETHUSDT_PERP.A",
+ "/api/data-confidence?symbol=SOLUSDT_PERP.A",
+ {
+  "url": "/api/data-confidence?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/carry/matriz?dias=7",
+ "/api/carry/matriz?dias=15",
+ "/api/carry/matriz?dias=90",
+ {
+  "url": "/api/carry/matriz?dias=1",
+  "estado": 422,
+  "motivo": "dias fuera de 2..90"
+ },
+ {
+  "url": "/api/carry/matriz?dias=91",
+  "estado": 422,
+  "motivo": "dias fuera de 2..90"
+ },
+ {
+  "url": "/api/carry/matriz?dias=15&symbol=BTCUSDT_PERP.A",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ },
+ "/api/desk/state?symbol=BTCUSDT_PERP.A",
+ "/api/desk/state?symbol=ETHUSDT_PERP.A",
+ "/api/desk/state?symbol=SOLUSDT_PERP.A",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&profile=swing",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=long",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=short",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=neutral",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=long&setup=ruptura",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=long&setup=rechazo",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=long&setup=reversion",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=long&setup=continuacion",
+ "/api/desk/state?symbol=BTCUSDT_PERP.A&profile=swing&direction=short&setup=ninguno",
+ {
+  "url": "/api/desk/state?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/desk/state?symbol=BTCUSDT_PERP.A&profile=scalp",
+  "estado": 422,
+  "motivo": "perfil fuera de TRADING_PROFILES"
+ },
+ {
+  "url": "/api/desk/state?symbol=BTCUSDT_PERP.A&direction=arriba",
+  "estado": 422,
+  "motivo": "direccion fuera de DIRECTIONS"
+ },
+ {
+  "url": "/api/desk/state?symbol=BTCUSDT_PERP.A&setup=otro",
+  "estado": 422,
+  "motivo": "setup fuera de SETUP_LABELS"
+ },
+ "/api/baselines?symbol=BTCUSDT_PERP.A",
+ "/api/baselines?symbol=ETHUSDT_PERP.A",
+ "/api/baselines?symbol=SOLUSDT_PERP.A",
+ "/api/baselines?symbol=BTCUSDT_PERP.A&metric=delta_ratio",
+ {
+  "url": "/api/baselines?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A",
+ "/api/flow/spot-vs-perp?symbol=ETHUSDT_PERP.A",
+ "/api/flow/spot-vs-perp?symbol=SOLUSDT_PERP.A",
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&interval=4hour&days=7",
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&interval=4hour&days=730",
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&interval=daily&days=7",
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&interval=daily&days=730",
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&desde=2026-12-07T14%3A00%3A00Z",
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&desde=2026-12-07T14%3A00%3A00Z&hasta=2026-12-14T14%3A00%3A00Z",
+ "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&interval=daily&desde=2026-12-07T14%3A00%3A00Z&hasta=2026-12-14T14%3A00%3A00Z",
+ {
+  "url": "/api/flow/spot-vs-perp?symbol=XXXUSDT_PERP.A",
+  "estado": 404,
+  "motivo": "simbolo fuera del catalogo"
+ },
+ {
+  "url": "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&interval=1hour",
+  "estado": 422,
+  "motivo": "interval fuera de 4hour y daily"
+ },
+ {
+  "url": "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&days=0",
+  "estado": 422,
+  "motivo": "days fuera de 1..730"
+ },
+ {
+  "url": "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&hasta=2026-12-14T14%3A00%3A00Z",
+  "estado": 422,
+  "motivo": "hasta sin desde"
+ },
+ {
+  "url": "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&desde=2026-12-07T14%3A00%3A00",
+  "estado": 422,
+  "motivo": "desde sin zona horaria"
+ },
+ {
+  "url": "/api/flow/spot-vs-perp?symbol=BTCUSDT_PERP.A&desde=2026-12-14T14%3A00%3A00Z&hasta=2026-12-07T14%3A00%3A00Z",
+  "estado": 422,
+  "motivo": "hasta anterior a desde"
+ },
+ "/api/flujo/neto?symbol=BTC",
+ "/api/flujo/neto?symbol=BTC&rango=15m",
+ "/api/flujo/neto?symbol=BTC&rango=1h",
+ "/api/flujo/neto?symbol=BTC&rango=4h",
+ "/api/flujo/neto?symbol=BTC&rango=24h",
+ "/api/flujo/neto?symbol=BTC&rango=15m%2C24h",
+ "/api/flujo/neto?symbol=BTC&desde=2026-12-13T14%3A00%3A00Z",
+ {
+  "url": "/api/flujo/neto?symbol=BTCUSDT_PERP.A",
+  "estado": 422,
+  "motivo": "activo fuera de ACTIVOS (el perpetuo)"
+ },
+ {
+  "url": "/api/flujo/neto?symbol=BTC&rango=2h",
+  "estado": 422,
+  "motivo": "rango fuera de RANGOS"
+ },
+ {
+  "url": "/api/flujo/neto?symbol=BTC&rango=1h&desde=2026-12-13T14%3A00%3A00Z",
+  "estado": 422,
+  "motivo": "rango y desde a la vez"
+ },
+ {
+  "url": "/api/flujo/neto?symbol=BTC&hasta=2026-12-14T14%3A00%3A00Z",
+  "estado": 422,
+  "motivo": "parametro no reconocido"
+ }
+]
