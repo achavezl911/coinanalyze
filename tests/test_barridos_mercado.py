@@ -37,11 +37,11 @@ TABLAS = ("ohlcv", "metrics_snapshot")
 SITIOS = {
     "S1 _resample_highs_lows": ("app/scalp_logic.py", "_resample_highs_lows", "FROM ohlcv"),
     "S2 market_structure m15": ("app/scalp_logic.py", "market_structure", "AS bucket"),
-    "S3 /api/healthz": ("app/rutas/operacion.py", "health", "metrics_snapshot"),
-    "/metrics": ("app/rutas/operacion.py", "prometheus_metrics", "metrics_snapshot"),
-    "/api/snapshot": ("app/rutas/contexto.py", "snapshot", "metrics_snapshot"),
-    "/api/ohlcv": ("app/rutas/series.py", "ohlcv", "FROM ohlcv"),
-    "/api/cvd": ("app/rutas/series.py", "cvd", "FROM ohlcv"),
+    "S3 healthz": ("app/rutas/operacion.py", "health", "metrics_snapshot"),
+    "metrics (prometheus)": ("app/rutas/operacion.py", "prometheus_metrics", "metrics_snapshot"),
+    "snapshot": ("app/rutas/contexto.py", "snapshot", "metrics_snapshot"),
+    "ohlcv (ruta)": ("app/rutas/series.py", "ohlcv", "FROM ohlcv"),
+    "cvd (ruta)": ("app/rutas/series.py", "cvd", "FROM ohlcv"),
     "S4 rollup_5m solo faltan": ("app/datos/ohlcv.py", "rollup_5m", None),
     "scripts/backfill_ohlcv_4h": ("scripts/backfill_ohlcv_4h.py", "main", "FROM ohlcv"),
     "scripts/calibrate_signals": ("scripts/calibrate_signals.py", "fetch_rows", "FROM ohlcv"),
@@ -92,11 +92,11 @@ def parametros(t: datetime) -> dict[str, list[tuple]]:
                                     (BTC, 900, 400, "5min", 300, t), (BTC, 14400, 120, "1min", 60, t),
                                     (ETH, 300, 40, "1min", 60, t - timedelta(hours=7, minutes=3, seconds=5))],
         "S2 market_structure m15": [(BTC, t), (ETH, t - timedelta(hours=30, seconds=7))],
-        "S3 /api/healthz": [()],
-        "/metrics": [()],
-        "/api/snapshot": [([BTC, ETH, SOL],), ([SOL, BTC, SOL],)],
-        "/api/ohlcv": [(BTC, timedelta(minutes=5), 288, 5), (ETH, timedelta(hours=1), 48, 60)],
-        "/api/cvd": [(BTC, timedelta(minutes=5), 576), (SOL, timedelta(minutes=15), 3000)],
+        "S3 healthz": [()],
+        "metrics (prometheus)": [()],
+        "snapshot": [([BTC, ETH, SOL],), ([SOL, BTC, SOL],)],
+        "ohlcv (ruta)": [(BTC, timedelta(minutes=5), 288, 5), (ETH, timedelta(hours=1), 48, 60)],
+        "cvd (ruta)": [(BTC, timedelta(minutes=5), 576), (SOL, timedelta(minutes=15), 3000)],
         "S4 rollup_5m solo faltan": [([BTC, ETH, SOL], int((t - timedelta(days=41)).timestamp()), int(t.timestamp())),
                                      ([BTC, BTC], int((t - timedelta(hours=3)).timestamp()) + 17,
                                       int(t.timestamp()) - 61)],
@@ -223,7 +223,7 @@ def test_b_c2_ninguna_sentencia_cambiada_barre_y_con_el_sql_de_antes_si(base_gra
 
 # ----------------------------------------------------------------------------------------------- (c) la muestra
 async def _filas(c: asyncpg.Connection, sql: str, args: tuple, rollup: bool) -> list:
-    """Las filas tal cual, sin redondear: tambien el ultimo bit de una suma de flotantes (el de /api/cvd dependia del
+    """Las filas tal cual, sin redondear: tambien el ultimo bit de una suma de flotantes (el de la ruta de cvd dependia del
     orden en que el plan traia las filas, y otro indice las trae en otro orden)."""
     tr = c.transaction()
     await tr.start()
@@ -257,7 +257,7 @@ def test_c_cada_sentencia_devuelve_las_mismas_filas_con_la_muestra(capsys):
             for sentencia, juegos in parametros(reloj).items():
                 for i, args in enumerate(juegos):
                     rollup = sentencia.startswith("S4")
-                    async with c.transaction():  # now() es el mismo para las dos (healthz, /metrics: lag_seconds)
+                    async with c.transaction():  # now() es el mismo para las dos (healthz, metrics: lag_seconds)
                         fa = await _filas(c, a[sentencia], args, rollup)
                         fd = await _filas(c, d[sentencia], args, rollup)
                     salida[(sentencia, i)] = (fa == fd, len(fa))
@@ -289,7 +289,7 @@ def test_a_el_comparador_la_base_contra_la_rama_con_todas_las_urls(capsys, tmp_p
     urls = _todas_las_urls(tmp_path / "urls.json")
     origen, nombre = _base("barridos_compara", lambda c: _carga_muestra(c, Path(muestra)))
 
-    async def a_medida():  # la base no es igual a si misma entre planes: /api/cvd de antes, tras 5 llamadas en una
+    async def a_medida():  # la base no es igual a si misma entre planes: la ruta de cvd de antes, tras 5 llamadas en una
         # conexion, pasa al plan generico (Sort + GroupAggregate) y suma cada barra en otro orden: 1 fila a 10 cifras en
         # 1hour, 2 en 30min y 3 en 18min distintas de su propio plan a medida. Con plan a medida, la base es una sola
         c = await asyncpg.connect(origen)
