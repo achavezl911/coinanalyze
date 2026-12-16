@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`create_pool`](#create-pool) | 219 | 0 | **0** | 40 ↑ | **0** |
 | [`monitor_service_lock`](#monitor-service-lock) | 400 | 0 | **0** | 40 ↑ | **0** |
 | [`read_db_identity`](#read-db-identity) | 126 | 0 | **0** | 40 ↑ | **0** |
-| [`sync_market_catalog`](#sync-market-catalog) | 292 | 0 | **2** | 40 ↑ | **2** |
+| [`sync_market_catalog`](#sync-market-catalog) | 292 | 0 | **0** | 40 ↑ | **0** |
 | [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 726 | 0 | **0** | 36 ↑ | **0** |
 | [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 431 | 0 | **0** | 33 ↑ | **0** |
 | [`heartbeat_shard`](#heartbeat-shard) | 584 | 0 | **14** | 28 ↑ | **14** |
@@ -1487,7 +1487,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:292` · clave completa `app.db.sync_market_catalog`
 
-**Radio exacto: 2 rutas** de 104 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 104 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1495,18 +1495,17 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 2 rutas · **exacto**
+### Por tabla · k=0 — 0 rutas · **exacto**
 
 Escribe **ella misma**: `market_assets`, `symbols`
 
 Y esas tablas las leen:
 
-- [`/api/healthz`](../rutas/api-healthz.md)
-- [`/metrics`](../rutas/metrics.md)
+
 
 ### Por tabla · k<=2 — 40 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (40 contra 2). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (40 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 

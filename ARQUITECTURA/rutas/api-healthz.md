@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/rutas/operacion.py:298` (cuerpo hasta la 369) · decorador en la linea 297.
+Handler `health` · `app/rutas/operacion.py:300` (cuerpo hasta la 373) · decorador en la linea 299.
 
 ## Parametros de entrada
 
@@ -18,15 +18,15 @@ Handler `health` · `app/rutas/operacion.py:298` (cuerpo hasta la 369) · decora
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/rutas/operacion.py:351 |
-| `governed_services` | literal en app/rutas/operacion.py:354 |
-| `informative_services` | literal en app/rutas/operacion.py:355 |
-| `missing_services` | literal en app/rutas/operacion.py:352 |
-| `missing_symbols` | literal en app/rutas/operacion.py:353 |
-| `releases` | literal en app/rutas/operacion.py:367 |
-| `services` | literal en app/rutas/operacion.py:366 |
-| `status` | literal en app/rutas/operacion.py:346 |
-| `symbols` | literal en app/rutas/operacion.py:368 |
+| `database` | literal en app/rutas/operacion.py:355 |
+| `governed_services` | literal en app/rutas/operacion.py:358 |
+| `informative_services` | literal en app/rutas/operacion.py:359 |
+| `missing_services` | literal en app/rutas/operacion.py:356 |
+| `missing_symbols` | literal en app/rutas/operacion.py:357 |
+| `releases` | literal en app/rutas/operacion.py:371 |
+| `services` | literal en app/rutas/operacion.py:370 |
+| `status` | literal en app/rutas/operacion.py:350 |
+| `symbols` | literal en app/rutas/operacion.py:372 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,8 +46,6 @@ LEE:
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
-- `symbols` — `sql/schema.sql:122`, 5 columnas
-  - la llena `app.db.sync_market_catalog` (INSERT) — `app/db.py:309`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -72,7 +70,7 @@ Llamadas directas del handler:
 - `app.db.heartbeat_max_age` — `app/db.py:152`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
 - `app.rutas.comun.records` — `app/rutas/comun.py:32`
-- `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:283`
+- `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:285`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 

@@ -32,7 +32,7 @@
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 6 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 3 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
-| `/api/healthz` | GET | 9 | 5 | 8 | [ficha](rutas/api-healthz.md) |
+| `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 12 | 83 | [ficha](rutas/api-hypothesis.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 15 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 3 | [ficha](rutas/api-libro-cobertura.md) |
@@ -109,7 +109,7 @@
 | `/flujo` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/flujo.md) |
 | `/libro` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/libro.md) |
 | `/mesa` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/mesa.md) |
-| `/metrics` | GET | **0 · PENDIENTE** | 7 | 1 | [ficha](rutas/metrics.md) |
+| `/metrics` | GET | **0 · PENDIENTE** | 6 | 1 | [ficha](rutas/metrics.md) |
 | `/panel` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/panel.md) |
 
 ## Rutas cuyos campos NO se han podido derivar
@@ -168,4 +168,3 @@
 | `signal_replay_frame` | 1 | 0 |
 | `spot_trades_agg` | 12 | 0 |
 | `spot_trades_realtime` | 13 | 0 |
-| `symbols` | 2 | 0 |

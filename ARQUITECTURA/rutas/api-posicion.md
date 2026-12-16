@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/rutas/operacion.py:267` (cuerpo hasta la 270) · decorador en la linea 266.
+Handler `posicion_abierta` · `app/rutas/operacion.py:269` (cuerpo hasta la 272) · decorador en la linea 268.
 
 ## Parametros de entrada
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa_decide` · `app/rutas/operacion.py:429` (cuerpo hasta la 464) · decorador en la linea 428.
+Handler `mesa_decide` · `app/rutas/operacion.py:433` (cuerpo hasta la 468) · decorador en la linea 432.
 
 ## Parametros de entrada
 
@@ -177,7 +177,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
-| 422 | — | `app/rutas/operacion.py:440` | el propio handler |
+| 422 | — | `app/rutas/operacion.py:444` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

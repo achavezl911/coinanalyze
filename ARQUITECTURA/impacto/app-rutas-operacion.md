@@ -8,25 +8,25 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`health`](#health) | 298 | 1 | **0** | 14 ↑ | **1** |
-| [`latido_vigia`](#latido-vigia) | 283 | 1 | **0** | 14 ↑ | **1** |
+| [`health`](#health) | 300 | 1 | **0** | 14 ↑ | **1** |
+| [`latido_vigia`](#latido-vigia) | 285 | 1 | **0** | 14 ↑ | **1** |
 | [`_parse_heartbeat_detail`](#-parse-heartbeat-detail) | 167 | 1 | **0** | 0 | **1** |
 | [`ai_context`](#ai-context) | 104 | 1 | **0** | 0 | **1** |
 | [`ai_context_bundle`](#ai-context-bundle) | 122 | 1 | **0** | 0 | **1** |
 | [`ai_profiles`](#ai-profiles) | 144 | 1 | **0** | 0 | **1** |
 | [`entradas`](#entradas) | 58 | 1 | **0** | 0 | **1** |
-| [`mesa_decide`](#mesa-decide) | 429 | 1 | **0** | 0 | **1** |
-| [`mesa_entradas`](#mesa-entradas) | 468 | 1 | **0** | 0 | **1** |
-| [`posicion_abierta`](#posicion-abierta) | 267 | 1 | **0** | 0 | **1** |
+| [`mesa_decide`](#mesa-decide) | 433 | 1 | **0** | 0 | **1** |
+| [`mesa_entradas`](#mesa-entradas) | 472 | 1 | **0** | 0 | **1** |
+| [`posicion_abierta`](#posicion-abierta) | 269 | 1 | **0** | 0 | **1** |
 | [`prometheus_metrics`](#prometheus-metrics) | 185 | 1 | **0** | 0 | **1** |
 | [`quality_feeds`](#quality-feeds) | 88 | 1 | **0** | 0 | **1** |
-| [`stream`](#stream) | 420 | 1 | **0** | 0 | **1** |
-| [`stream_generator`](#stream-generator) | 372 | 1 | **0** | 0 | **1** |
+| [`stream`](#stream) | 424 | 1 | **0** | 0 | **1** |
+| [`stream_generator`](#stream-generator) | 376 | 1 | **0** | 0 | **1** |
 | [`symbols`](#symbols) | 53 | 1 | **0** | 0 | **1** |
 
 ## health
 
-`app/rutas/operacion.py:298` · clave completa `app.rutas.operacion.health`
+`app/rutas/operacion.py:300` · clave completa `app.rutas.operacion.health`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 14** (mas ancha)
 
@@ -89,7 +89,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## latido_vigia
 
-`app/rutas/operacion.py:283` · clave completa `app.rutas.operacion.latido_vigia`
+`app/rutas/operacion.py:285` · clave completa `app.rutas.operacion.latido_vigia`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 14** (mas ancha)
 
@@ -267,7 +267,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_decide
 
-`app/rutas/operacion.py:429` · clave completa `app.rutas.operacion.mesa_decide`
+`app/rutas/operacion.py:433` · clave completa `app.rutas.operacion.mesa_decide`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -290,7 +290,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_entradas
 
-`app/rutas/operacion.py:468` · clave completa `app.rutas.operacion.mesa_entradas`
+`app/rutas/operacion.py:472` · clave completa `app.rutas.operacion.mesa_entradas`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -313,7 +313,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## posicion_abierta
 
-`app/rutas/operacion.py:267` · clave completa `app.rutas.operacion.posicion_abierta`
+`app/rutas/operacion.py:269` · clave completa `app.rutas.operacion.posicion_abierta`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -382,7 +382,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream
 
-`app/rutas/operacion.py:420` · clave completa `app.rutas.operacion.stream`
+`app/rutas/operacion.py:424` · clave completa `app.rutas.operacion.stream`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -405,7 +405,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream_generator
 
-`app/rutas/operacion.py:372` · clave completa `app.rutas.operacion.stream_generator`
+`app/rutas/operacion.py:376` · clave completa `app.rutas.operacion.stream_generator`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 261) · decorador en la linea 184.
+Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 263) · decorador en la linea 184.
 
 ## Parametros de entrada
 
@@ -44,8 +44,6 @@ LEE:
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1544`
-- `symbols` — `sql/schema.sql:122`, 5 columnas
-  - la llena `app.db.sync_market_catalog` (INSERT) — `app/db.py:309`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
