@@ -176,9 +176,9 @@ MUTANTES_TABLA = {
     "daily_verdict_outcome": ("/api/verdicts", MUTANTES_15["/api/verdicts"][0]),
 }
 # /api/ai/context con un reloj sin plantar, una edad y un id que cambian en cada corrida (lo que el reloj plantado no
-# alcanza), y con un campo real cambiado.
+# alcanza), y con un campo real cambiado. En app/rutas/operacion.py desde PR 27.
 AI = "        return await build_ai_symbol_context(\n            conn, selected, profile=selected_profile, bucket_bps=bucket_bps\n        )\n"
-AI_CON_RELOJES = (AI, AI.replace("return await", "contexto = await") + (
+AI_CON_RELOJES = ("rutas/operacion.py", AI, AI.replace("return await", "contexto = await") + (
     '        return {**contexto, "construccion": {"reloj_ns": __import__("time").perf_counter_ns(),'
     ' "edad_s": __import__("time").monotonic(), "peticion": __import__("uuid").uuid4().hex}}\n'))
 AI_CAMPO_REAL = ('"peticion": __import__("uuid").uuid4().hex}}\n',
@@ -425,8 +425,8 @@ def test_ai_context_se_enmascara_por_campo(dsn, tmp_path, capsys):
     """(c) D5: los relojes de /api/ai/context se enmascaran campo a campo; un campo real cambiado sigue dando rc 1."""
     con_relojes = _arbol_plantado(tmp_path / "a", AI_CON_RELOJES)
     igual = _arbol_plantado(tmp_path / "b", AI_CON_RELOJES)
-    campo_real = _arbol_plantado(tmp_path / "c", AI_CON_RELOJES, (AI_CON_RELOJES[1], AI_CON_RELOJES[1].replace(
-        *AI_CAMPO_REAL)))
+    campo_real = _arbol_plantado(tmp_path / "c", AI_CON_RELOJES, ("rutas/operacion.py", AI_CON_RELOJES[2],
+                                                                   AI_CON_RELOJES[2].replace(*AI_CAMPO_REAL)))
     solo = ["--dsn", dsn, "--solo", r"^/api/ai/context\?"]
     assert cr.main([str(con_relojes), str(igual), *solo]) == 0, capsys.readouterr().out
     salida = capsys.readouterr().out

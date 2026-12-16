@@ -30,6 +30,7 @@ from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_rou
 from app import libro as lb
 from app import libro_lectura as lec
 from app.orderflow import nivel_de
+from app.rutas import comun
 from app.rutas import libro as rutas_libro
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -670,4 +671,4 @@ async def test_el_libro_vivo_por_get_da_lo_ultimo_de_cada_venue_sin_tocar_la_bas
 def test_las_rutas_del_libro_en_pantalla_existen():
     rutas = {c for c, _ in rutas_montadas(api.app)}
     assert {"/libro", "/api/libro/ultimo", "/api/libro/vivo", "/api/libro/fotos"} <= rutas
-    assert Path(api.STATIC_DIR / "libro.html").is_file()
+    assert Path(comun.STATIC_DIR / "libro.html").is_file()

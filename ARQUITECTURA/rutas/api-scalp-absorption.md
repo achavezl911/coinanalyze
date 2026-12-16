@@ -46,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:25`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5699`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
@@ -72,7 +72,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -84,7 +84,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:225` | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:327` | — |
-| **tests** | `tests/test_metrics_endpoint.py:234` | — |
+| **tests** | `tests/test_metrics_endpoint.py:236` | — |
 
 **La llama el panel: es superficie de producto.**
 

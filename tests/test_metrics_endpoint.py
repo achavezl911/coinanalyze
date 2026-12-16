@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from app import api
+from app.rutas import operacion as rutas_operacion
 from app.scalp_logic import classify_absorption
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +63,7 @@ async def test_prometheus_metrics_renders_scalp_runtime_values(monkeypatch: pyte
     monkeypatch.setattr(api.app.state, "pool", pool, raising=False)
     monkeypatch.setattr(api.SETTINGS, "METRICS_ENABLED", True)
 
-    response = await api.prometheus_metrics()
+    response = await rutas_operacion.prometheus_metrics(SimpleNamespace(app=api.app))
     body = response.body.decode()
 
     assert response.status_code == 200

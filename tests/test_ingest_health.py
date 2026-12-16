@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 
@@ -13,6 +14,7 @@ from app.db import (
     heartbeat_max_age,
     required_heartbeat_failures,
 )
+from app.rutas import operacion as rutas_operacion
 
 
 def _heartbeat_rows(failed_component: str) -> list[dict[str, object]]:
@@ -113,8 +115,8 @@ async def test_failed_ingest_subfeed_keeps_health_and_data_confidence_degraded(
     async def heartbeat_noop(*_args, **_kwargs):
         return None
 
-    monkeypatch.setattr(api, "heartbeat", heartbeat_noop)
-    health = await api.health()
+    monkeypatch.setattr(rutas_operacion, "heartbeat", heartbeat_noop)
+    health = await rutas_operacion.health(SimpleNamespace(app=api.app))
     assert health["status"] == "degraded"
 
     context_conn = _ContextConnection(rows)
@@ -211,7 +213,7 @@ async def test_healthz_and_data_confidence_degrade_the_same_heartbeat_from_db_cl
     async def heartbeat_noop(*_args, **_kwargs):
         return None
 
-    monkeypatch.setattr(api, "heartbeat", heartbeat_noop)
+    monkeypatch.setattr(rutas_operacion, "heartbeat", heartbeat_noop)
 
     async def complete_spot(*_args, **_kwargs):
         return {"8h": {"combined": {"complete": True, "source": "test", "end_gap_seconds": 1}}}
@@ -220,7 +222,7 @@ async def test_healthz_and_data_confidence_degrade_the_same_heartbeat_from_db_cl
     # DATOS A (A1): la pata futura de data_confidence sale ya de la misma ventana que la spot
     monkeypatch.setattr(ai_context, "futures_flow_windows", complete_spot)
 
-    health = await api.health()
+    health = await rutas_operacion.health(SimpleNamespace(app=api.app))
     confidence = await data_confidence_row(conn, "BTCUSDT_PERP.A")  # type: ignore[arg-type]
 
     assert "ws" in required_heartbeat_failures(rows(), {"ws": 90.0})
@@ -269,8 +271,8 @@ async def test_healthz_governs_every_heartbeat_not_only_the_hand_written_list(
     async def heartbeat_noop(*_args, **_kwargs):
         return None
 
-    monkeypatch.setattr(api, "heartbeat", heartbeat_noop)
-    health = await api.health()
+    monkeypatch.setattr(rutas_operacion, "heartbeat", heartbeat_noop)
+    health = await rutas_operacion.health(SimpleNamespace(app=api.app))
 
     # 1. healthz declara que vigila, y cubre TODA la tabla. Es lo que comprueba K05.
     gobernados = set(health["governed_services"])
@@ -287,4 +289,4 @@ async def test_healthz_governs_every_heartbeat_not_only_the_hand_written_list(
     monkeypatch.setattr(
         api.app.state, "pool", _Pool(_HealthConnection(sin_ingest)), raising=False
     )
-    assert "ingest" in (await api.health())["missing_services"]
+    assert "ingest" in (await rutas_operacion.health(SimpleNamespace(app=api.app)))["missing_services"]

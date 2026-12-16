@@ -27,6 +27,7 @@ import entradas_vista_banco as EB
 import pytest
 
 from app import api
+from app.rutas import operacion as rutas_operacion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from contrato_rutas import rutas_montadas  # noqa: E402  - las de un include_router tambien (PR 25)
@@ -152,7 +153,7 @@ def _planes(respuesta: dict, tipo: str) -> list[dict]:
 def test_la_ruta_de_la_mesa_es_get_y_solo_admite_el_activo():
     rutas = [r for c, r in rutas_montadas(api.app) if c == "/api/mesa/entradas"]
     assert len(rutas) == 1 and rutas[0].methods == {"GET"}
-    assert [n for n in inspect.signature(api.mesa_entradas).parameters if n != "request"] == ["symbol"]
+    assert [n for n in inspect.signature(rutas_operacion.mesa_entradas).parameters if n != "request"] == ["symbol"]
 
 
 async def test_sin_tablas_lo_dice_y_la_palabra_de_decide_sigue_llegando():
@@ -322,15 +323,15 @@ async def test_la_palabra_de_scalp_que_la_vista_lee_es_la_que_decide_sirve_en_sc
     codigo de verdad: lo que build_mesa_decide publica en lectura_scalp.bias (marco swing) es el
     veredicto que publica en decide.bias cuando el marco es scalp."""
     conn, _, _ = sembrada
-    en_scalp = (await api.build_mesa_decide(conn, "BTCUSDT_PERP.A", frame="scalp"))["decide"]["bias"]
-    en_swing = await api.build_mesa_decide(conn, "BTCUSDT_PERP.A", frame="swing")
+    en_scalp = (await rutas_operacion.build_mesa_decide(conn, "BTCUSDT_PERP.A", frame="scalp"))["decide"]["bias"]
+    en_swing = await rutas_operacion.build_mesa_decide(conn, "BTCUSDT_PERP.A", frame="swing")
     del_scalp = en_swing["lectura_scalp"]["bias"]
     assert (del_scalp["value"], del_scalp["source_key"], del_scalp["motivo"]) == (
         en_scalp["value"], en_scalp["source_key"], en_scalp["motivo"])
     assert en_swing["decide"]["bias"]["source_key"] == "mesa.decide.frame"
     # y con el DECIDE real la vista compone sin romperse, diga lo que diga esta base sin mercado
     respuesta = await V.construir(conn, symbol="BTCUSDT_PERP.A", activo="BTC",
-                                  palabra_de_decide=api.build_mesa_decide)
+                                  palabra_de_decide=rutas_operacion.build_mesa_decide)
     assert respuesta["decide"]["perfiles"]["intradia"]["rotulo"] == en_scalp["value"]
     assert RUTA.fracciones_servidas(respuesta) == []
 
@@ -440,7 +441,7 @@ async def test_la_ruta_rechaza_un_parametro_que_no_conoce(sembrada):
         query_params = {"symbol": "BTCUSDT_PERP.A", "foto": "true"}
 
     with pytest.raises(api.HTTPException) as fallo:
-        await api.mesa_entradas(Peticion(), symbol="BTCUSDT_PERP.A")
+        await rutas_operacion.mesa_entradas(Peticion(), symbol="BTCUSDT_PERP.A")
     assert fallo.value.status_code == 422 and "foto" in fallo.value.detail
     assert V.REFRESCO_S == 45 and V.SIN_DATO_S > 2 * V.REFRESCO_S, "la vista obedece la cadencia servida"
     # la cadencia se sirve: la pantalla no la decide

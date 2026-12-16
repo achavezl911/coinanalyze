@@ -301,6 +301,11 @@ def _sirve(arbol: Path, reloj: str, urls: list[str]) -> dict[str, Any]:
 
     if not Path(api.__file__).resolve().is_relative_to(arbol.resolve()):
         raise SystemExit(f"app.api se importo de {api.__file__}, no de {arbol}")
+    # La FastAPI fijada resuelve la firma de las rutas de un include_router en la primera peticion que recorre el
+    # router, con los nombres de SU modulo en ese momento: un parametro anotado `datetime` (/api/entradas, PR 27) se
+    # resolveria contra el Reloj plantado y toda peticion daria 500. Una a un camino que no existe, ANTES de plantar,
+    # las resuelve todas con el datetime de verdad (sin lifespan: no toca la base).
+    TestClient(api.app, base_url="http://127.0.0.1").get("/__compara_rutas_calienta__")
     _planta_datetime(instante)
     salida: dict[str, Any] = {}
     with TestClient(api.app, base_url="http://127.0.0.1", raise_server_exceptions=False) as cliente:

@@ -1,13 +1,14 @@
 """Lo que comparten app/api.py y las rutas de app/rutas/ (fase 2, PR 25 · T16b): el simbolo, las filas, el
 enmascarado de huecos, el formato UTC, el rechazo de lo desconocido y la llamada comun del orderflow. Y (PR 26a ·
 T16c, C0b) los ayudantes de app/api.py que usan rutas de dos o mas grupos de PR 26-27: la ultima foto, el diario, la
-ventana pedida y la persistencia de la senal."""
+ventana pedida y la persistencia de la senal. Y (PR 27) STATIC_DIR, de las paginas y del montaje de /static."""
 
 from __future__ import annotations
 
 import time
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import asyncpg
@@ -457,3 +458,13 @@ async def scalp_persistence(conn: asyncpg.Connection, symbol: str) -> dict[str, 
         }
     _PERSISTENCIA_CACHE[symbol] = (ahora, out)
     return out
+
+
+# PR 27 · el static/ de la raiz del arbol (app/rutas/comun.py -> tres niveles arriba, como dos desde app/api.py): lo
+# sirven las paginas de app/rutas/paginas.py y lo monta app/api.py en /static.
+STATIC_DIR = Path(__file__).resolve().parent.parent.parent / "static"
+if not STATIC_DIR.is_dir():
+    # un despliegue que instale el paquete en el venv (lo hacia el guion retirado en
+    # D-03) deja en site-packages una copia sin static/. Al importarse de ahi, resolver contra
+    # el WorkingDirectory del servicio en vez de reventar en el mount.
+    STATIC_DIR = Path.cwd() / "static"

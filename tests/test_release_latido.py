@@ -4,6 +4,7 @@ import importlib.util
 import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -13,6 +14,7 @@ import pytest
 from conftest import _borra, _con_base, _copia
 
 from app import api, db
+from app.rutas import operacion as rutas_operacion
 
 RAIZ = Path(__file__).resolve().parents[1]
 SHA = "ab" * 20
@@ -101,7 +103,7 @@ async def test_healthz_publica_release_y_null(base, monkeypatch):
     monkeypatch.setattr(api.app.state, "pool", base, raising=False)
     monkeypatch.setattr(db, "RELEASE", SHA, raising=False)
     await base.execute(VIEJO, "daily")
-    salud = await api.health()
+    salud = await rutas_operacion.health(SimpleNamespace(app=api.app))
     assert salud["releases"] == {SHA: ["api"], "sin_release": ["daily"]}
     assert all("release" not in row for row in salud["services"])
 
@@ -130,10 +132,12 @@ async def test_healthz_14_servicios(monkeypatch):
     conn.fetch = consulta
     conn.fetchval = AsyncMock(return_value=1)
     monkeypatch.setattr(api.app.state, "pool", pool, raising=False)
-    monkeypatch.setattr(api, "heartbeat", AsyncMock())
-    monkeypatch.setattr(api, "db_identity", lambda: None)
-    monkeypatch.setattr(api, "SETTINGS", MagicMock(SYMBOLS=()))
-    salud = await api.health()
+    latido = AsyncMock()  # PR 27: el parche tiene que caer donde vive la ruta (si no, health() late de verdad)
+    monkeypatch.setattr(rutas_operacion, "heartbeat", latido)
+    monkeypatch.setattr(rutas_operacion, "db_identity", lambda: None)
+    monkeypatch.setattr(rutas_operacion, "SETTINGS", MagicMock(SYMBOLS=()))
+    salud = await rutas_operacion.health(SimpleNamespace(app=api.app))
+    latido.assert_awaited_once()
     # Mismas filas en origin/main (d6ac279), sin símbolos ni identidad de base.
     bytes_main = 2097
     assert len(orjson.dumps(salud)) <= bytes_main + 400
