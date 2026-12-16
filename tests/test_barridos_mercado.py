@@ -288,6 +288,17 @@ def test_a_el_comparador_la_base_contra_la_rama_con_todas_las_urls(capsys, tmp_p
 
     urls = _todas_las_urls(tmp_path / "urls.json")
     origen, nombre = _base("barridos_compara", lambda c: _carga_muestra(c, Path(muestra)))
+
+    async def a_medida():  # la base no es igual a si misma entre planes: /api/cvd de antes, tras 5 llamadas en una
+        # conexion, pasa al plan generico (Sort + GroupAggregate) y suma cada barra en otro orden: 1 fila a 10 cifras en
+        # 1hour, 2 en 30min y 3 en 18min distintas de su propio plan a medida. Con plan a medida, la base es una sola
+        c = await asyncpg.connect(origen)
+        try:
+            await c.execute(f"ALTER DATABASE {nombre} SET plan_cache_mode = force_custom_plan")
+        finally:
+            await c.close()
+
+    asyncio.run(a_medida())
     try:
         rc = cr.main([base, str(RAIZ), "--dsn", _con_base(origen, nombre), "--urls", str(urls)])
         salida = capsys.readouterr().out
