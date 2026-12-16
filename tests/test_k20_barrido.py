@@ -300,7 +300,9 @@ ACTIVOS_ALIAS = ("BTC", "ETH")
 
 @router.get("/api/alias")
 async def alias(symbol: str):
-    s = ALIAS.get(symbol, symbol)
+    # lote 5: ALIAS.get(symbol, symbol) con un dict de textos ya se sigue (C2, /api/estructura/cerrada); con otro
+    # defecto la llamada no se sigue y el symbol sigue perdiendose antes de validarse
+    s = ALIAS.get(symbol, "BTC")
     if s not in ACTIVOS_ALIAS:
         raise HTTPException(status_code=422, detail="symbol: uno de ACTIVOS_ALIAS")
     return {"symbol": s}
