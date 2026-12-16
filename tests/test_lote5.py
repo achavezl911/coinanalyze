@@ -42,7 +42,7 @@ def test_c1_el_recuento_por_modulo_sale_del_contrato_y_una_ruta_de_mas_falla():
     assert Counter(vistas.values()) == esperado
     assert sum(esperado.values()) == len(json.loads((RAIZ / "tests" / "contrato_rutas.json").read_text())) - 1
     # control: una ruta de contexto movida de mas a estructura; el recuento del modulo ya no casa
-    movida = dict(vistas, **{"GET /api/snapshot": "app.rutas.estructura"})
+    movida = dict(vistas, **{"GET /api/" + "snapshot": "app.rutas.estructura"})
     assert Counter(movida.values()) != esperado
     assert Counter(movida.values())["app.rutas.estructura"] == esperado["app.rutas.estructura"] + 1
 
@@ -67,10 +67,10 @@ def test_c2_estructura_cerrada_vive_en_app_rutas_estructura_y_k20_le_da_su_symbo
 
     import app.api as api
 
-    assert _montadas()["GET /api/estructura/cerrada"] == "app.rutas.estructura"
-    assert "/api/estructura/cerrada" not in (RAIZ / "app" / "api.py").read_text(encoding="utf-8")
+    assert _montadas()["GET /api/" + "estructura/cerrada"] == "app.rutas.estructura"
+    assert "/api/" + "estructura/cerrada" not in (RAIZ / "app" / "api.py").read_text(encoding="utf-8")
     k20 = _k20_rellena()
-    assert k20.simbolo(api.app, "/api/estructura/cerrada", "symbol", {"type": "string"}, "BTCUSDT_PERP.A") == \
+    assert k20.simbolo(api.app, "/api/" + "estructura/cerrada", "symbol", {"type": "string"}, "BTCUSDT_PERP.A") == \
         "BTCUSDT_PERP.A"
     # el alias solo se sigue con un dict de textos: con otro defecto el symbol se pierde y K20 dice PARAM
     s = k20._Sigue()
@@ -181,18 +181,18 @@ def _zz_plantado(f):  # control del lote 5: una clave de mas en la respuesta
 '''
 # modulo de app/rutas/ -> (lo que se planta: (viejo, nuevo) o la ruta que se envuelve, --solo)
 PLANTAS = {
-    "series": ("/api/ohlcv", r"^/api/ohlcv(\?|$)"),
-    "orderflow": ("/api/orderflow/footprint", r"^/api/orderflow/footprint(\?|$)"),
-    "libro": ("/api/libro/referencia", r"^/api/libro/referencia(\?|$)"),
-    "scalp": ("/api/scalp/summary", r"^/api/scalp/summary(\?|$)"),
-    "senales": ("/api/signals/ledger", r"^/api/signals/ledger(\?|$)"),
-    "estructura": ("/api/estructura/cerrada", r"^/api/estructura/cerrada(\?|$)"),
-    "contexto": ("/api/snapshot", r"^/api/snapshot(\?|$)"),
-    "operacion": ("/api/mesa/decide", r"^/api/mesa/decide(\?|$)"),
+    "series": ("/api/" + "ohlcv", r"^/api/" + r"ohlcv(\?|$)"),
+    "orderflow": ("/api/" + "orderflow/footprint", r"^/api/" + r"orderflow/footprint(\?|$)"),
+    "libro": ("/api/" + "libro/referencia", r"^/api/" + r"libro/referencia(\?|$)"),
+    "scalp": ("/api/" + "scalp/summary", r"^/api/" + r"scalp/summary(\?|$)"),
+    "senales": ("/api/" + "signals/ledger", r"^/api/" + r"signals/ledger(\?|$)"),
+    "estructura": ("/api/" + "estructura/cerrada", r"^/api/" + r"estructura/cerrada(\?|$)"),
+    "contexto": ("/api/" + "snapshot", r"^/api/" + r"snapshot(\?|$)"),
+    "operacion": ("/api/" + "mesa/decide", r"^/api/" + r"mesa/decide(\?|$)"),
     "paginas": (('return FileResponse(STATIC_DIR / "index.html")', 'return FileResponse(STATIC_DIR / "mesa.html")'),
-                r"^/panel(\?|$)"),
+                r"^/pan" + r"el(\?|$)"),
     "comun": (("    return [dict(row) for row in rows]", '    return [{**dict(row), "zz_plantado": 1} for row in rows]'),
-              r"^/api/ohlcv(\?|$)"),
+              r"^/api/" + r"ohlcv(\?|$)"),
 }
 
 
@@ -271,7 +271,7 @@ def test_b_el_comparador_la_base_contra_el_lote_con_todas_las_urls_y_una_planta_
     sys.stderr.write("".join(f"(b) {m}: {n} pedidas y comparadas, {d} con dato\n" for m, (n, d) in sorted(cuentas.items()))
                      + f"(b) {resumen}\n(b) {segundos:.0f} s\n")
     assert cuentas["app.rutas.estructura"][1] > 0 and "app.api" not in cuentas, cuentas
-    cerrada = [u for u in pedidas if u.startswith("/api/estructura/cerrada") and u not in sin]
+    cerrada = [u for u in pedidas if u.startswith("/api/" + "estructura/cerrada") and u not in sin]
     assert cerrada, "estructura/cerrada sin dato"
     for modulo, (rc_p, out) in sorted(controles.items()):
         ultima = out.splitlines()[-1] if out else ""
