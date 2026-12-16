@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `oi_context_endpoint` · `app/api.py:837` (cuerpo hasta la 840) · decorador en la linea 836.
+Handler `oi_context_endpoint` · `app/api.py:515` (cuerpo hasta la 518) · decorador en la linea 514.
 
 ## Parametros de entrada
 

@@ -40,6 +40,12 @@ SERIES = ("/api/ohlcv", "/api/cvd", "/api/cvd/spot", "/api/cvd/divergence", "/ap
           "/api/whale/delta")
 
 
+def _grupos() -> dict[str, tuple[str, ...]]:
+    from test_rutas_senales import GRUPOS  # la particion de PR 26-27
+
+    return GRUPOS
+
+
 def _modulo_esperado(clave: str) -> str:
     metodo, camino = clave.split(" ", 1)
     if metodo == "GET" and camino in SERIES:
@@ -52,6 +58,8 @@ def _modulo_esperado(clave: str) -> str:
         return "app.rutas.scalp"
     if metodo == "GET" and camino.startswith("/api/signals/"):  # PR 26a
         return "app.rutas.senales"
+    if metodo == "GET" and camino in _grupos()["26b1"]:  # PR 26b1
+        return "app.rutas.estructura"
     if camino.startswith("/api/derivados/"):
         return "app.derivados_lectura"
     return "app.api"
@@ -78,7 +86,8 @@ def test_cada_ruta_vive_donde_dice_el_pr():
     por_modulo = {m: sum(1 for x in vistas.values() if x == m) for m in set(vistas.values())}
     assert {m: n for m, n in por_modulo.items() if m.startswith("app.rutas.")} == {
         "app.rutas.series": 7, "app.rutas.orderflow": 16, "app.rutas.libro": 6,
-        "app.rutas.scalp": 10, "app.rutas.senales": 5}, por_modulo  # las dos ultimas, de PR 26a
+        "app.rutas.scalp": 10, "app.rutas.senales": 5,  # de PR 26a
+        "app.rutas.estructura": 20}, por_modulo  # de PR 26b1
     assert vistas["WS /api/libro/vivo"] == "app.api"  # el websocket se queda: su puerta esta en api.py
 
 
@@ -321,7 +330,7 @@ def test_cada_lista_ampliada_caza_su_marca_plantada_en_app_rutas(caso, tmp_path,
 def test_ningun_modulo_de_app_rutas_pasa_de_2000_lineas():
     tamanos = {p.name: len(p.read_text(encoding="utf-8").splitlines()) for p in (RAIZ / "app" / "rutas").glob("*.py")}
     assert set(tamanos) == {"__init__.py", "comun.py", "series.py", "orderflow.py", "libro.py", "scalp.py",
-                            "senales.py"}, tamanos  # scalp.py y senales.py, de PR 26a
+                            "senales.py", "estructura.py"}, tamanos  # scalp.py y senales.py, de PR 26a; estructura.py, de 26b1
     assert max(tamanos.values()) < 2000, tamanos
     # app/api.py baja de 4529 lineas (LA BASE) a ~3140; por debajo de 2000 hace falta mover las de PR 26-27
     assert len((RAIZ / "app" / "api.py").read_text(encoding="utf-8").splitlines()) < 3200

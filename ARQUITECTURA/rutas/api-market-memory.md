@@ -4,12 +4,13 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_memory_endpoint` · `app/api.py:911` (cuerpo hasta la 914) · decorador en la linea 910.
+Handler `market_memory_endpoint` · `app/rutas/estructura.py:397` (cuerpo hasta la 400) · decorador en la linea 396.
 
 ## Parametros de entrada
 
 | nombre | tipo | por defecto | obligatorio |
 |---|---|---|---|
+| `request` | `Request` | — | lo pone el framework |
 | `symbol` | `str` | — | si |
 
 ## Campos que publica
@@ -68,7 +69,7 @@ Llamadas directas del handler:
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
-- `app.state.pool.acquire`
+- `request.app.state.pool.acquire`
 
 </details>
 
@@ -126,7 +127,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.interpretation._memory_features` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.market_memory_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.market_memory` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.api.market_memory_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-api.md) |
+| `app.rutas.estructura.market_memory_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

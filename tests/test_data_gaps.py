@@ -136,7 +136,7 @@ async def test_chart_gap_nulls_the_bucket_and_all_later_cumulative_values(
 
 @pytest.mark.asyncio
 async def test_la_ventana_de_una_sesion_diaria_es_la_de_nueva_york(monkeypatch) -> None:
-    from app.api import _session_window
+    from app.rutas.estructura import _session_window
 
     filas = [{"session_date": date(2026, 8, 14), "price_close": 62956.0}]
     pedidas: list[tuple[datetime, datetime]] = []
@@ -170,7 +170,7 @@ async def test_el_cambio_de_horario_no_dura_24_h_y_la_ventana_lo_respeta(monkeyp
     """La sesion que CONTIENE el cambio de hora no mide 24 h. Comprobado: la del
     2026-03-08 mide 23 h y la del 2026-11-01 mide 25. Un bucket fijo de 24 h pediria
     una ventana falsa en las dos."""
-    from app.api import _session_window
+    from app.rutas.estructura import _session_window
 
     filas = [{"session_date": date(2026, 3, 8), "price_close": 1.0}]
     pedidas: list[tuple[datetime, datetime]] = []
@@ -201,7 +201,7 @@ async def test_el_cambio_de_horario_no_dura_24_h_y_la_ventana_lo_respeta(monkeyp
 @pytest.mark.asyncio
 async def test_una_fila_sin_sesion_resoluble_no_se_enmascara(monkeypatch) -> None:
     """Antes que inventar una ventana, no enmascarar: un null falso tambien miente."""
-    from app.api import _session_window
+    from app.rutas.estructura import _session_window
 
     filas = [{"session_date": "no-es-una-fecha", "price_close": 7.0}]
 

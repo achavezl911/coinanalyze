@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `carry_matriz` · `app/api.py:292` (cuerpo hasta la 307) · decorador en la linea 291.
+Handler `carry_matriz` · `app/api.py:248` (cuerpo hasta la 263) · decorador en la linea 247.
 
 ## Parametros de entrada
 
@@ -101,7 +101,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **herramientas** | `tools/compara_rutas.py:110`, `tools/dato_sintetico.py:64` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:225` | `static/js/10-contexto-y-estructura.js:373` |
 | **panel-html** | — | `static/index.html:243` |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:135`, `tests/test_compara_rutas.py:162`, `tests/test_contrato_rutas.py:73` _(+1)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:136`, `tests/test_compara_rutas.py:163`, `tests/test_contrato_rutas.py:73` _(+1)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
 
 **La llama el panel: es superficie de producto.**
 

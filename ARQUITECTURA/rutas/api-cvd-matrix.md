@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_matrix_endpoint` · `app/api.py:872` (cuerpo hasta la 876) · decorador en la linea 871.
+Handler `cvd_matrix_endpoint` · `app/api.py:536` (cuerpo hasta la 540) · decorador en la linea 535.
 
 ## Parametros de entrada
 

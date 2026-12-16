@@ -11,6 +11,13 @@ from app.ai_context import verdict_history
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _fuente_api() -> str:
+    """La api: app/api.py y lo que monta de app/rutas/ (fase 2, PR 25-27). /api/verdicts vive en
+    app/rutas/estructura.py desde PR 26b1."""
+    return "\n".join(p.read_text(encoding="utf-8")
+                     for p in [ROOT / "app" / "api.py", *sorted((ROOT / "app" / "rutas").glob("*.py"))])
+
+
 class _VerdictWriterConnection:
     def __init__(self, *, reference: dict | None, metrics: dict | None = None) -> None:
         self.reference = reference
@@ -117,7 +124,7 @@ async def test_pr21_missing_reference_price_keeps_returns_null(monkeypatch) -> N
     assert snapshot_args[22] is None
     assert snapshot_args[23] is None
 
-    api = (ROOT / "app/api.py").read_text(encoding="utf-8")
+    api = _fuente_api()
     body = api[api.index("async def verdicts(") : api.index("async def structure", api.index("async def verdicts("))]
     assert "d7.return_pct AS fwd_return_7s_pct" in body
     assert "d14.return_pct AS fwd_return_14s_pct" in body
@@ -152,7 +159,7 @@ def test_pr21_forward_return_uses_observation_reference_price() -> None:
         ("app/api.py", "async def verdicts(", "async def structure"),
         ("app/ai_context.py", "async def verdict_history", "async def data_confidence_row"),
     ):
-        source = (ROOT / path).read_text(encoding="utf-8")
+        source = _fuente_api() if path == "app/api.py" else (ROOT / path).read_text(encoding="utf-8")
         start = source.index(start_marker)
         body = source[start : source.index(end_marker, start)]
         assert "d7.return_pct" in body
@@ -164,7 +171,7 @@ def test_pr21_forward_return_uses_observation_reference_price() -> None:
 
 
 def test_pr21_verdict_api_exposes_snapshot_provenance() -> None:
-    source = (ROOT / "app/api.py").read_text(encoding="utf-8")
+    source = _fuente_api()
     start = source.index("async def verdicts(")
     body = source[start : source.index("async def structure", start)]
     for field in (

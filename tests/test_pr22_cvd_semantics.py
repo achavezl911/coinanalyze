@@ -16,6 +16,7 @@ from app.metrics import (
     normalized_cvd_imbalance,
     regime_cvd_component,
 )
+from app.rutas import estructura as rutas_estructura
 from app.rutas import scalp as rutas_scalp
 from app.signal_ledger import SIGNAL_EVIDENCE_VERSION
 
@@ -738,7 +739,9 @@ def _patch_api_bundle(
     monkeypatch: pytest.MonkeyPatch,
     cutoff: datetime,
     seen: list[datetime],
+    modulo=api,
 ) -> None:
+    """`modulo`: donde vive la ruta (PR 26b1: /api/profile y /api/hypothesis, en app/rutas/estructura.py)."""
     async def fixed_as_of(_conn, as_of=None):
         assert as_of is None
         return cutoff
@@ -755,34 +758,35 @@ def _patch_api_bundle(
         return {}
 
     monkeypatch.setattr(api.app.state, "pool", _BundlePool(), raising=False)
-    monkeypatch.setattr(api, "resolve_matrix_as_of", fixed_as_of)
-    monkeypatch.setattr(api, "trend_matrix", fake_trend)
-    monkeypatch.setattr(api, "delta_matrix", fake_delta)
+    monkeypatch.setattr(modulo, "resolve_matrix_as_of", fixed_as_of)
+    monkeypatch.setattr(modulo, "trend_matrix", fake_trend)
+    monkeypatch.setattr(modulo, "delta_matrix", fake_delta)
     for name in (
         "scalp_context",
         "price_barriers",
         "structure_detail",
         "setup_confirmation_bundle",
     ):
-        monkeypatch.setattr(api, name, empty_dict)
+        monkeypatch.setattr(modulo, name, empty_dict)
 
     async def fake_quality(*_args, **_kwargs):
         return {"collectors": {}, "event_recency": {}}
 
-    monkeypatch.setattr(api, "data_quality", fake_quality)
+    if modulo is api:  # solo /api/desk/state lee data_quality
+        monkeypatch.setattr(api, "data_quality", fake_quality)
     monkeypatch.setattr(
-        api,
+        modulo,
         "profile_view",
         lambda *_args, **_kwargs: {"missing_data": [], "coverage_pct": 0.0},
     )
     monkeypatch.setattr(
-        api,
+        modulo,
         "compute_scalp_summary",
         lambda _ctx: {"missing_components": [], "evidence_coverage_pct": 0.0},
     )
-    monkeypatch.setattr(api, "build_setup_context", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(modulo, "build_setup_context", lambda *_args, **_kwargs: {})
     monkeypatch.setattr(
-        api,
+        modulo,
         "hypothesis_evidence",
         lambda *_args, **_kwargs: {"setup": "ninguno"},
     )
@@ -792,8 +796,8 @@ def _patch_api_bundle(
 async def test_pr22_profile_bundle_shares_trend_delta_as_of(monkeypatch) -> None:
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
     seen: list[datetime] = []
-    _patch_api_bundle(monkeypatch, cutoff, seen)
-    result = await api.trading_profile("BTCUSDT_PERP.A")
+    _patch_api_bundle(monkeypatch, cutoff, seen, rutas_estructura)
+    result = await rutas_estructura.trading_profile(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
     assert len(seen) == 2
     assert set(seen) == {cutoff}
     assert result["as_of"] == cutoff.isoformat()
@@ -803,8 +807,8 @@ async def test_pr22_profile_bundle_shares_trend_delta_as_of(monkeypatch) -> None
 async def test_pr22_hypothesis_bundle_shares_trend_delta_as_of(monkeypatch) -> None:
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
     seen: list[datetime] = []
-    _patch_api_bundle(monkeypatch, cutoff, seen)
-    result = await api.hypothesis("BTCUSDT_PERP.A")
+    _patch_api_bundle(monkeypatch, cutoff, seen, rutas_estructura)
+    result = await rutas_estructura.hypothesis(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
     assert len(seen) == 2
     assert set(seen) == {cutoff}
     assert result["as_of"] == cutoff.isoformat()

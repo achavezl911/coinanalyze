@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `snapshot` · `app/api.py:268` (cuerpo hasta la 284) · decorador en la linea 267.
+Handler `snapshot` · `app/api.py:224` (cuerpo hasta la 240) · decorador en la linea 223.
 
 ## Parametros de entrada
 
@@ -99,7 +99,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | No data | `app/api.py:274` | el propio handler |
+| 404 | No data | `app/api.py:230` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:27` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

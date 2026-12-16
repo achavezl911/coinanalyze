@@ -5,6 +5,7 @@ import os
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
@@ -14,6 +15,7 @@ from app.ai_context import verdict_history
 from app.daily_agg import compute_session, materialize_daily_verdict_outcomes
 from app.metrics import session_bounds
 from app.rutas import comun
+from app.rutas import estructura as rutas_estructura
 from app.scalp_logic import scalp_context
 from app.signal_ledger import select_reference_price
 
@@ -527,8 +529,8 @@ async def test_verdict_api_and_ai_never_mix_logic_cohorts(
         await _verdict(conn, date(2026, 8, 1), "daily-verdict-v1")
         await _verdict(conn, date(2026, 8, 2), "daily-verdict-v4")
         monkeypatch.setattr(api.app.state, "pool", _PoolContext(conn), raising=False)
-        current = await api.verdicts(SYMBOL, 90)
-        old = await api.verdicts(SYMBOL, 90, "daily-verdict-v1")
+        current = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 90)
+        old = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 90, "daily-verdict-v1")
         ai_current = await verdict_history(conn, SYMBOL, 90)
         assert current["logic_version"] == "daily-verdict-v4"
         assert {row["logic_version"] for row in current["rows"]} == {

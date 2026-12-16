@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/api.py:894` (cuerpo hasta la 900) · decorador en la linea 893.
+Handler `external_macro_endpoint` · `app/api.py:551` (cuerpo hasta la 557) · decorador en la linea 550.
 
 ## Parametros de entrada
 
@@ -174,7 +174,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:209` | `harness/checks/K20-cincoxx.sh:2` |
 | **herramientas** | `tools/dato_sintetico.py:69`, `tools/dato_sintetico.py:70` | `tools/dato_sintetico.py:46` |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:220`, `static/js/07-decision-y-ciclos.js:433` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:126`, `tests/test_compara_rutas.py:154` _(+5)_ | `tests/test_dashboard_layout.py:130` |
+| **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:127`, `tests/test_compara_rutas.py:155` _(+5)_ | `tests/test_dashboard_layout.py:130` |
 
 **La llama el panel: es superficie de producto.**
 
