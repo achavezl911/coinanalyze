@@ -310,3 +310,70 @@ def test_a_el_comparador_la_base_contra_la_rama_con_todas_las_urls(capsys, tmp_p
     assert rc == 0, salida[-5000:]
     assert "RC 0: todas comparadas con dato (salvo SIN_DATO) y sin diferencias\n" in salida
     assert re.search(r"\(0 sin juicio\), 0 no estables, .* 0 con diferencias", resumen), resumen
+
+
+# ------------------------------------------------------------------------- lote 6 C4: sumas de flotantes en orden de ts
+T0 = datetime(2026, 12, 14, 14, 0, tzinfo=UTC)
+# por minuto T0..T0+4: volume, buy_volume, close. Sumados en orden de ts o al reves dan otro ultimo bit (se comprueba)
+VELAS_1M = [(0.1, 0.01, 100.1), (0.2, 0.01, 100.3), (0.3, 0.01, 100.7), (0.4, 0.01, 100.2), (0.7, 0.06, 100.9)]
+
+
+def _en_orden(valores) -> float:
+    """Suma de izquierda a derecha, como sum(float8) de Postgres (el sum() de Python compensa)."""
+    total = 0.0
+    for v in valores:
+        total += v
+    return total
+
+
+async def _ohlcv_al_reves(c: asyncpg.Connection) -> None:
+    """ohlcv temporal (tapa a la de public en esta sesion) con los 5 minutos escritos de T0+4 a T0: ctid al reves de ts."""
+    await c.execute("CREATE TEMP TABLE ohlcv (LIKE public.ohlcv INCLUDING ALL)")
+    for m in reversed(range(5)):
+        v, b, p = VELAS_1M[m]
+        await c.execute("INSERT INTO ohlcv (ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx)"
+                        " VALUES ($1, $2, '1min', $3, $3, $3, $3, $4, $5, 1, 0)", T0 + timedelta(minutes=m), BTC, p, v, b)
+    assert [r[0] for r in await c.fetch("SELECT ts FROM ohlcv ORDER BY ctid")] == [
+        T0 + timedelta(minutes=m) for m in reversed(range(5))]
+
+
+def _con_ohlcv_al_reves(prueba):
+    if not os.environ.get("TEST_DATABASE_URL"):
+        pytest.skip("TEST_DATABASE_URL is not configured")
+
+    async def corre():
+        c = await asyncpg.connect(os.environ["TEST_DATABASE_URL"])
+        try:
+            await _ohlcv_al_reves(c)
+            await prueba(c)
+        finally:
+            await c.close()
+
+    asyncio.run(corre())
+
+
+def test_lote6_rollup_5m_suma_en_orden_de_ts():
+    from app.datos import ohlcv as datos_ohlcv
+
+    columnas = {"volume": [v for v, _, _ in VELAS_1M], "buy_volume": [b for _, b, _ in VELAS_1M]}
+    for xs in columnas.values():
+        assert _en_orden(xs) != _en_orden(reversed(xs))  # los valores distinguen el orden
+
+    async def prueba(c):
+        hasta = int((T0 + timedelta(minutes=4)).timestamp())
+        assert await datos_ohlcv.rollup_5m(c, [BTC], int(T0.timestamp()), hasta, True) == 1
+        vela = await c.fetchrow("SELECT volume, buy_volume FROM ohlcv WHERE interval = '5min' AND ts = $1", T0)
+        assert {k: vela[k] for k in columnas} == {k: _en_orden(xs) for k, xs in columnas.items()}
+
+    _con_ohlcv_al_reves(prueba)
+
+
+def test_lote6_cvd_suma_en_orden_de_ts():
+    sumandos = [(2 * b - v) * p for v, b, p in VELAS_1M]
+    assert _en_orden(sumandos) != _en_orden(reversed(sumandos))
+
+    async def prueba(c):
+        filas = await c.fetch(despues()["cvd (ruta)"], BTC, timedelta(minutes=5), 576)
+        assert [(r["bucket"], r["delta_usd"]) for r in filas] == [(T0, _en_orden(sumandos))]
+
+    _con_ohlcv_al_reves(prueba)

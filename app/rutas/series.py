@@ -465,9 +465,9 @@ async def cvd(
                                                '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
             ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     -- ORDER BY ctid: una suma de flotantes depende del orden, y asi suma en el del barrido de antes
-                     -- (el de la tabla), no en el del indice: el mismo ultimo bit
-                     SUM(delta * close ORDER BY ctid) AS delta_usd
+                     -- ORDER BY ts: una suma de flotantes depende del orden; en el de ts (no en el de la tabla
+                     -- ni en el del plan) el ultimo bit no cambia de una llamada a otra
+                     SUM(delta * close ORDER BY ts) AS delta_usd
               FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= (SELECT min(lo) FROM r)  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             )
