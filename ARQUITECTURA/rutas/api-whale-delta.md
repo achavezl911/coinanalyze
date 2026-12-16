@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `whale_delta` · `app/rutas/series.py:880` (cuerpo hasta la 972) · decorador en la linea 879.
+Handler `whale_delta` · `app/rutas/series.py:898` (cuerpo hasta la 990) · decorador en la linea 897.
 
 ## Parametros de entrada
 
@@ -53,7 +53,7 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.records` — `app/rutas/comun.py:32`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:827`
+- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:845`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:230`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
 

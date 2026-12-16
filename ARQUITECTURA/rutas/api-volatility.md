@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `volatility_endpoint` · `app/rutas/contexto.py:316` (cuerpo hasta la 319) · decorador en la linea 315.
+Handler `volatility_endpoint` · `app/rutas/contexto.py:317` (cuerpo hasta la 320) · decorador en la linea 316.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:316` (cuerpo hasta la 31
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3508 |
-| `compression_score` | literal en app/scalp_logic.py:3511 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3510 |
-| `note` | literal en app/scalp_logic.py:3513 |
-| `range_expansion` | literal en app/scalp_logic.py:3512 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3509 |
-| `symbol` | literal en app/scalp_logic.py:3507 |
+| `atr` | literal en app/scalp_logic.py:3507 |
+| `compression_score` | literal en app/scalp_logic.py:3510 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3509 |
+| `note` | literal en app/scalp_logic.py:3512 |
+| `range_expansion` | literal en app/scalp_logic.py:3511 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3508 |
+| `symbol` | literal en app/scalp_logic.py:3506 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -39,10 +39,15 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
+
+Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
+tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
+
+- `r`
 
 ## Funciones que la componen
 
@@ -52,16 +57,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3471`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3470`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3256`
-- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3235`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1861`
-- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3264`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1232`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3245`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
+- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3234`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
+- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3263`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>

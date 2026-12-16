@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 259) · decorador en la linea 184.
+Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 261) · decorador en la linea 184.
 
 ## Parametros de entrada
 
@@ -44,6 +44,8 @@ LEE:
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1544`
+- `symbols` — `sql/schema.sql:122`, 5 columnas
+  - la llena `app.db.sync_market_catalog` (INSERT) — `app/db.py:309`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -92,9 +94,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | — | `tools/compara_rutas.py:219` |
-| **tests** | `tests/test_contrato_rutas.py:98`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:257`, `tests/test_rutas_mercado.py:52` _(+1)_ | `tests/test_compara_rutas.py:316`, `tests/test_contrato_rutas.py:94`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` _(+1)_ |
+| **tests** | `tests/fixtures/barridos_mercado_f8dfb64e.py:13`, `tests/test_barridos_mercado.py:41`, `tests/test_barridos_mercado.py:96`, `tests/test_contrato_rutas.py:98` _(+4)_ | `tests/test_barridos_mercado.py:260`, `tests/test_compara_rutas.py:316`, `tests/test_contrato_rutas.py:94`, `tests/test_metrics_endpoint.py:3` _(+2)_ |
 
-**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

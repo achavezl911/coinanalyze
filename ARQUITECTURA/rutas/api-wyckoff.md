@@ -27,7 +27,7 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:328` (cuerpo hasta la 332
 | `method` | literal en app/wyckoff.py:506 |
 | `phase` | literal en app/wyckoff.py:484 |
 | `range` | literal en app/wyckoff.py:482 |
-| `symbol` | literal en app/scalp_logic.py:1708 |
+| `symbol` | literal en app/scalp_logic.py:1707 |
 | `trade_map` | literal en app/wyckoff.py:491 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
@@ -46,10 +46,10 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 
 ## Funciones que la componen
 
@@ -59,7 +59,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1685`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1684`
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 

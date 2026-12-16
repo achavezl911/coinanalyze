@@ -54,6 +54,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 3 | 12 | 0 |
 | [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 13 | 0 |
+| [`symbols`](#symbols) | 1 | 2 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -612,10 +613,10 @@ La escriben:
 
 La escriben:
 
-- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:16`
-- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:44`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:60`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:114`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:115`
+- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:17`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:98`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
 
@@ -940,6 +941,19 @@ La escriben:
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
 - [`/api/stream`](rutas/api-stream.md)
 
+### symbols
+
+`sql/schema.sql:122`, 5 columnas.
+
+La escriben:
+
+- `app.db.sync_market_catalog` — **INSERT** en `app/db.py:309`
+
+**Si cambia el contenido o el esquema de `symbols`, estas 2 rutas lo notan:**
+
+- [`/api/healthz`](rutas/api-healthz.md)
+- [`/metrics`](rutas/metrics.md)
+
 ## Tablas que se escriben pero que ninguna ruta lee
 
 Existen y se llenan, pero **no se publican por ninguna ruta**. No es
@@ -981,5 +995,4 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `service_ownership` — la escriben 1: `app/db.py:340`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:229`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
-- `symbols` — la escriben 1: `app/db.py:309`
 

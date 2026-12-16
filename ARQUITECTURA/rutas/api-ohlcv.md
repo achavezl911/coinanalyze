@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ohlcv` · `app/rutas/series.py:370` (cuerpo hasta la 435) · decorador en la linea 369.
+Handler `ohlcv` · `app/rutas/series.py:370` (cuerpo hasta la 443) · decorador en la linea 369.
 
 ## Parametros de entrada
 
@@ -69,10 +69,10 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:84`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
@@ -81,6 +81,7 @@ LEE:
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
+- `r`
 - `required`
 
 ## Funciones que la componen
@@ -142,7 +143,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:100`, `harness/checks/K20-cincoxx.sh:115` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:244` | — |
-| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:42`, `tests/test_rutas_mercado.py:253` _(+1)_ | `tests/test_compara_rutas.py:337`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+8)_ |
+| **tests** | `tests/fixtures/barridos_mercado_f8dfb64e.py:17`, `tests/test_barridos_mercado.py:43`, `tests/test_barridos_mercado.py:98`, `tests/test_compara_rutas.py:61` _(+4)_ | `tests/test_compara_rutas.py:337`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+8)_ |
 
 **La llama el panel: es superficie de producto.**
 

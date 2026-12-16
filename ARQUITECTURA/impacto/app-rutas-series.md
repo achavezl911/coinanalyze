@@ -13,15 +13,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`declared_series_response`](#declared-series-response) | 230 | 6 | **0** | 0 | **6** |
 | [`lo_pedido`](#lo-pedido) | 149 | 6 | **0** | 0 | **6** |
 | [`minutos_de_las_filas`](#minutos-de-las-filas) | 109 | 6 | **0** | 0 | **6** |
-| [`cvd`](#cvd) | 439 | 1 | **0** | 0 | **1** |
-| [`cvd_divergence`](#cvd-divergence) | 605 | 1 | **0** | 0 | **1** |
-| [`cvd_spot`](#cvd-spot) | 502 | 1 | **0** | 0 | **1** |
-| [`declarar_tramo_no_medible`](#declarar-tramo-no-medible) | 827 | 1 | **0** | 0 | **1** |
-| [`liquidation_series`](#liquidation-series) | 775 | 1 | **0** | 0 | **1** |
+| [`cvd`](#cvd) | 447 | 1 | **0** | 0 | **1** |
+| [`cvd_divergence`](#cvd-divergence) | 623 | 1 | **0** | 0 | **1** |
+| [`cvd_spot`](#cvd-spot) | 520 | 1 | **0** | 0 | **1** |
+| [`declarar_tramo_no_medible`](#declarar-tramo-no-medible) | 845 | 1 | **0** | 0 | **1** |
+| [`liquidation_series`](#liquidation-series) | 793 | 1 | **0** | 0 | **1** |
 | [`ohlcv`](#ohlcv) | 370 | 1 | **0** | 0 | **1** |
-| [`oi`](#oi) | 724 | 1 | **0** | 0 | **1** |
+| [`oi`](#oi) | 742 | 1 | **0** | 0 | **1** |
 | [`unpriced_candles_are_not_covered`](#unpriced-candles-are-not-covered) | 55 | 1 | **0** | 0 | **1** |
-| [`whale_delta`](#whale-delta) | 880 | 1 | **0** | 0 | **1** |
+| [`whale_delta`](#whale-delta) | 898 | 1 | **0** | 0 | **1** |
 
 ## historical_interval_value
 
@@ -166,7 +166,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd
 
-`app/rutas/series.py:439` · clave completa `app.rutas.series.cvd`
+`app/rutas/series.py:447` · clave completa `app.rutas.series.cvd`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -189,7 +189,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd_divergence
 
-`app/rutas/series.py:605` · clave completa `app.rutas.series.cvd_divergence`
+`app/rutas/series.py:623` · clave completa `app.rutas.series.cvd_divergence`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -212,7 +212,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd_spot
 
-`app/rutas/series.py:502` · clave completa `app.rutas.series.cvd_spot`
+`app/rutas/series.py:520` · clave completa `app.rutas.series.cvd_spot`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -235,7 +235,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## declarar_tramo_no_medible
 
-`app/rutas/series.py:827` · clave completa `app.rutas.series.declarar_tramo_no_medible`
+`app/rutas/series.py:845` · clave completa `app.rutas.series.declarar_tramo_no_medible`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -258,7 +258,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## liquidation_series
 
-`app/rutas/series.py:775` · clave completa `app.rutas.series.liquidation_series`
+`app/rutas/series.py:793` · clave completa `app.rutas.series.liquidation_series`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -304,7 +304,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## oi
 
-`app/rutas/series.py:724` · clave completa `app.rutas.series.oi`
+`app/rutas/series.py:742` · clave completa `app.rutas.series.oi`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -350,7 +350,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## whale_delta
 
-`app/rutas/series.py:880` · clave completa `app.rutas.series.whale_delta`
+`app/rutas/series.py:898` · clave completa `app.rutas.series.whale_delta`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 

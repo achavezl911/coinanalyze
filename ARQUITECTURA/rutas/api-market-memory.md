@@ -30,7 +30,7 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:398` (cuerpo hasta 
 | `reason` | literal en app/interpretation.py:412 |
 | `sessions` | literal en app/interpretation.py:411 |
 | `source` | literal en app/interpretation.py:516 |
-| `symbol` | literal en app/scalp_logic.py:1755 |
+| `symbol` | literal en app/scalp_logic.py:1754 |
 | `warning` | literal en app/interpretation.py:517 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -42,10 +42,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 
 ## Funciones que la componen
 
@@ -55,7 +55,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1739`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1738`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 

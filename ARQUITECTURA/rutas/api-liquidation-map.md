@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:288` (cuerpo hasta la 291) · decorador en la linea 287.
+Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:289` (cuerpo hasta la 292) · decorador en la linea 288.
 
 ## Parametros de entrada
 
@@ -19,25 +19,25 @@ Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:288` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3868 |
-| `atr_1h` | literal en app/scalp_logic.py:3867 |
-| `available` | literal en app/scalp_logic.py:3864 |
-| `bucket_size` | literal en app/scalp_logic.py:3872 |
-| `buckets_total` | literal en app/scalp_logic.py:3877 |
-| `cumulative_within_band` | literal en app/scalp_logic.py:3885 |
-| `current_price` | literal en app/scalp_logic.py:3866 |
-| `feed_alive` | literal en app/scalp_logic.py:3881 |
-| `feed_reason` | literal en app/scalp_logic.py:3883 |
-| `feed_status` | literal en app/scalp_logic.py:3882 |
-| `levels` | literal en app/scalp_logic.py:3884 |
-| `levels_shown` | literal en app/scalp_logic.py:3878 |
-| `note` | literal en app/scalp_logic.py:3886 |
-| `symbol` | literal en app/scalp_logic.py:3863 |
-| `type` | literal en app/scalp_logic.py:3865 |
-| `window_end` | literal en app/scalp_logic.py:3870 |
-| `window_minutes` | literal en app/scalp_logic.py:3871 |
-| `window_notional` | literal en app/scalp_logic.py:3879 |
-| `window_start` | literal en app/scalp_logic.py:3869 |
+| `as_of` | literal en app/scalp_logic.py:3867 |
+| `atr_1h` | literal en app/scalp_logic.py:3866 |
+| `available` | literal en app/scalp_logic.py:3863 |
+| `bucket_size` | literal en app/scalp_logic.py:3871 |
+| `buckets_total` | literal en app/scalp_logic.py:3876 |
+| `cumulative_within_band` | literal en app/scalp_logic.py:3884 |
+| `current_price` | literal en app/scalp_logic.py:3865 |
+| `feed_alive` | literal en app/scalp_logic.py:3880 |
+| `feed_reason` | literal en app/scalp_logic.py:3882 |
+| `feed_status` | literal en app/scalp_logic.py:3881 |
+| `levels` | literal en app/scalp_logic.py:3883 |
+| `levels_shown` | literal en app/scalp_logic.py:3877 |
+| `note` | literal en app/scalp_logic.py:3885 |
+| `symbol` | literal en app/scalp_logic.py:3862 |
+| `type` | literal en app/scalp_logic.py:3864 |
+| `window_end` | literal en app/scalp_logic.py:3869 |
+| `window_minutes` | literal en app/scalp_logic.py:3870 |
+| `window_notional` | literal en app/scalp_logic.py:3878 |
+| `window_start` | literal en app/scalp_logic.py:3868 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -56,10 +56,15 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
+
+Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
+tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
+
+- `r`
 
 ## Funciones que la componen
 
@@ -69,15 +74,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3787`
+- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3786`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3256`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4205`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1232`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3245`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4204`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>

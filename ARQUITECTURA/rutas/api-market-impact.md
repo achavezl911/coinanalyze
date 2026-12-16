@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_impact_endpoint` · `app/rutas/contexto.py:108` (cuerpo hasta la 112) · decorador en la linea 107.
+Handler `market_impact_endpoint` · `app/rutas/contexto.py:109` (cuerpo hasta la 113) · decorador en la linea 108.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `market_impact_endpoint` · `app/rutas/contexto.py:108` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5986 |
-| `definition` | literal en app/scalp_logic.py:5988 |
-| `limitations` | literal en app/scalp_logic.py:5990 |
-| `metric` | literal en app/scalp_logic.py:5987 |
-| `symbol` | literal en app/scalp_logic.py:5985 |
-| `windows` | literal en app/scalp_logic.py:5989 |
+| `as_of` | literal en app/scalp_logic.py:5985 |
+| `definition` | literal en app/scalp_logic.py:5987 |
+| `limitations` | literal en app/scalp_logic.py:5989 |
+| `metric` | literal en app/scalp_logic.py:5986 |
+| `symbol` | literal en app/scalp_logic.py:5984 |
+| `windows` | literal en app/scalp_logic.py:5988 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -37,10 +37,10 @@ LEE:
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:894`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:16`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:44`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:60`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -55,15 +55,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5893`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5892`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:139`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 
 </details>
 

@@ -25,7 +25,7 @@
     "/api/flow/spot-vs-perp": "276f9a396649bdf7",
     "/api/flujo/neto": "78fe8cf4d73aa79c",
     "/api/funding-context": "37af714b261d4231",
-    "/api/healthz": "72d156356a3d7cd9",
+    "/api/healthz": "479fc4016cc104de",
     "/api/hypothesis": "21b543ac16b3e568",
     "/api/level/breakout": "fb51b89ed3c5b4ea",
     "/api/libro/cobertura": "7f16924eba6590af",
@@ -85,7 +85,7 @@
     "/api/signals/outcomes": "aabe2e49356188ef",
     "/api/signals/replay": "8598b756f1eb7cd8",
     "/api/signals/visibility": "10fc9375642fadd9",
-    "/api/snapshot": "af7dd4fc41351b1a",
+    "/api/snapshot": "37d91058635d0b66",
     "/api/stream": "4d875de5fc57ba8d",
     "/api/structure": "127d9af0f0e345fe",
     "/api/structure-detail": "2d549daae99f6297",
@@ -102,7 +102,7 @@
     "/flujo": "b9b51dddfa2b0cf2",
     "/libro": "cd495219affa108a",
     "/mesa": "cd495219affa108a",
-    "/metrics": "85fd30d67170fd17",
+    "/metrics": "02858e1d3e20048b",
     "/panel": "cd495219affa108a"
   },
   "version_marca": 2

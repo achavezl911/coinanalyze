@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/rutas/operacion.py:296` (cuerpo hasta la 362) · decorador en la linea 295.
+Handler `health` · `app/rutas/operacion.py:298` (cuerpo hasta la 369) · decorador en la linea 297.
 
 ## Parametros de entrada
 
@@ -18,15 +18,15 @@ Handler `health` · `app/rutas/operacion.py:296` (cuerpo hasta la 362) · decora
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/rutas/operacion.py:344 |
-| `governed_services` | literal en app/rutas/operacion.py:347 |
-| `informative_services` | literal en app/rutas/operacion.py:348 |
-| `missing_services` | literal en app/rutas/operacion.py:345 |
-| `missing_symbols` | literal en app/rutas/operacion.py:346 |
-| `releases` | literal en app/rutas/operacion.py:360 |
-| `services` | literal en app/rutas/operacion.py:359 |
-| `status` | literal en app/rutas/operacion.py:339 |
-| `symbols` | literal en app/rutas/operacion.py:361 |
+| `database` | literal en app/rutas/operacion.py:351 |
+| `governed_services` | literal en app/rutas/operacion.py:354 |
+| `informative_services` | literal en app/rutas/operacion.py:355 |
+| `missing_services` | literal en app/rutas/operacion.py:352 |
+| `missing_symbols` | literal en app/rutas/operacion.py:353 |
+| `releases` | literal en app/rutas/operacion.py:367 |
+| `services` | literal en app/rutas/operacion.py:366 |
+| `status` | literal en app/rutas/operacion.py:346 |
+| `symbols` | literal en app/rutas/operacion.py:368 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,6 +46,8 @@ LEE:
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
+- `symbols` — `sql/schema.sql:122`, 5 columnas
+  - la llena `app.db.sync_market_catalog` (INSERT) — `app/db.py:309`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -70,7 +72,7 @@ Llamadas directas del handler:
 - `app.db.heartbeat_max_age` — `app/db.py:152`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
 - `app.rutas.comun.records` — `app/rutas/comun.py:32`
-- `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:281`
+- `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:283`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
@@ -115,7 +117,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
 | **panel** | `static/js/07-decision-y-ciclos.js:245`, `static/js/07-decision-y-ciclos.js:406` | — |
-| **tests** | `tests/test_bot_r3.py:343`, `tests/test_contrato_rutas.py:63`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:302` _(+5)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+8)_ |
+| **tests** | `tests/fixtures/barridos_mercado_f8dfb64e.py:11`, `tests/test_barridos_mercado.py:40`, `tests/test_barridos_mercado.py:95`, `tests/test_bot_r3.py:343` _(+8)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+8)_ |
 
 **La llama el panel: es superficie de producto.**
 
