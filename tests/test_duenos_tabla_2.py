@@ -37,6 +37,7 @@ BASE = "7da53970"
 MAIN_LOTE_2 = "fdf4a79c"  # origin/main con los lotes 1 y 2, sobre el que se junta el lote 3
 K130 = RAIZ / "harness/checks/K130-el-dueno-de-cada-tabla.sh"
 LISTA = "harness/checks/K130-escritores.tsv"
+GENERADORES = "harness/checks/K130-generadores-prueba.tsv"
 TABLAS = ("ohlcv", "open_interest", "oi_bybit", "funding_rate", "predicted_funding_rate", "liquidations",
           "long_short_ratio", "spot_trades_agg", "metrics_snapshot")
 NOMBRES = sorted(n for n in dir(F) if n.endswith("_SQL"))
@@ -75,7 +76,12 @@ def test_a_k130_un_solo_escritor(tmp_path):
     # T15d (PR 23): -15 +5 -> 73
     # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado: siguen en la lista) -> 95
     assert " pares=95 " in p.stdout, p.stdout
+    # lote 5: sin las filas de los generadores de prueba declarados (K130 no los cuenta como dueno)
+    generadores = {linea.split("\t")[0] for linea in (RAIZ / GENERADORES).read_text().splitlines()
+                   if linea and not linea.startswith("#")}
+    assert generadores == {"tools/dato_sintetico.py"}
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines() if not linea.startswith("#")]
+    filas = [f for f in filas if f[1] not in generadores]
     assert {t: [f[1:] for f in filas if f[0] == t] for t in TABLAS} == {
         t: [[f"app/datos/{t}.py", "3" if t in ("ohlcv", "spot_trades_agg") else "2"]] for t in TABLAS}
     sin = [f for f in filas if f[0] == "sin_resolver"]
@@ -84,7 +90,7 @@ def test_a_k130_un_solo_escritor(tmp_path):
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp_path / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
-    for fichero in ("sql/schema.sql", LISTA):
+    for fichero in ("sql/schema.sql", LISTA, GENERADORES):
         (tmp_path / fichero).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(RAIZ / fichero, tmp_path / fichero)
     with (tmp_path / "app/daily_agg.py").open("a") as f:
@@ -92,6 +98,7 @@ def test_a_k130_un_solo_escritor(tmp_path):
     p = _k130(tmp_path)
     assert p.returncode == 1, p.stdout
     assert "ROJO fuera de lista: ohlcv app/daily_agg.py:" in p.stdout, p.stdout
+    assert "ROJO dos duenos: ohlcv app/daily_agg.py, app/datos/ohlcv.py\n" in p.stdout, p.stdout
 
 
 # ------------------------------------------------------------------------------------------------------------ (c)

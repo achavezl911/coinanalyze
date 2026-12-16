@@ -73,8 +73,8 @@ def _rojos(p: subprocess.CompletedProcess) -> list[str]:
     return [linea for linea in p.stdout.splitlines() if linea.startswith("ROJO")]
 
 
-def _filas(repo: Path) -> list[list[str]]:
-    return [linea.split("\t") for linea in (repo / LISTA).read_text().splitlines() if not linea.startswith("#")]
+def _filas(repo: Path, lista: str = LISTA) -> list[list[str]]:
+    return [linea.split("\t") for linea in (repo / lista).read_text().splitlines() if not linea.startswith("#")]
 
 
 def test_a_k130_un_modulo_por_tabla():
@@ -88,7 +88,10 @@ def test_a_k130_un_modulo_por_tabla():
     # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado, no dueno) -> 95
     assert " pares=95 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 5, dura
-    filas = _filas(RAIZ)
+    # lote 5: los generadores de prueba declarados (K130-generadores-prueba.tsv) no son dueno, igual que en K130
+    generadores = {g[0] for g in _filas(RAIZ, "harness/checks/K130-generadores-prueba.tsv")}
+    assert generadores == {"tools/dato_sintetico.py"}
+    filas = [f for f in _filas(RAIZ) if f[1] not in generadores]
     modulos = defaultdict(list)
     for f in filas:
         if f[0] != "sin_resolver" and f[1] != "excusa":

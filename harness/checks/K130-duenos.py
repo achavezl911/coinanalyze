@@ -10,6 +10,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from functools import cache
 from pathlib import Path
 
 RAIZ = Path(os.environ.get("REPO", Path(__file__).resolve().parents[2]))
@@ -107,12 +108,14 @@ def destinos(texto, madres, python, shell=False):
 
 
 def recorre(arbol, madres):
-    """Un solo recorrido: escrituras (linea, funcion, tabla o None), imports y nombres cargados."""
-    hechas, imports, cargas = [], [], []
+    """Un solo recorrido: escrituras (linea, funcion, tabla o None), imports, nombres cargados y cadenas."""
+    hechas, imports, cargas, cadenas = [], [], [], []
     pila = [(arbol, "<modulo>", False)]
     while pila:
         nodo, funcion, en_literal = pila.pop()
         tipo = type(nodo)
+        if tipo is ast.Constant and type(nodo.value) is str:
+            cadenas.append((nodo.lineno, nodo.value))
         if tipo is ast.FunctionDef or tipo is ast.AsyncFunctionDef:
             funcion = nodo.name
         elif tipo is ast.Name:
@@ -143,7 +146,7 @@ def recorre(arbol, madres):
             elif metodo == "copy_expert" and not (nodo.args and es_literal(nodo.args[0])):
                 hechas.append((nodo.lineno, funcion, None))
         pila.extend((hijo, funcion, en_literal) for hijo in ast.iter_child_nodes(nodo))
-    return hechas, imports, cargas
+    return hechas, imports, cargas, cadenas
 
 
 def fuentes():
@@ -255,11 +258,12 @@ def censo(madres):
     pares = defaultdict(list)
     pendientes = defaultdict(list)
     guiones = set()
-    arboles, hechas, imports, cargas = {}, {}, {}, {}
+    arboles, hechas, imports, cargas, indice = {}, {}, {}, {}, {}
     for fichero, contenido in fuentes():
         if isinstance(contenido, ast.Module):
             arboles[fichero] = contenido
-            hechas[fichero], imports[fichero], cargas[fichero] = recorre(contenido, madres)
+            hechas[fichero], imports[fichero], cargas[fichero], cadenas = recorre(contenido, madres)
+            indice[fichero] = imports[fichero], cadenas
             continue
         guiones.add(fichero)
         for salto, tabla in destinos(contenido, madres, False, fichero.endswith(".sh")):
@@ -274,7 +278,7 @@ def censo(madres):
                 pares[tabla, fichero].append(linea)
             else:
                 pendientes[fichero, funcion].append(linea)
-    return pares, pendientes, guiones
+    return pares, pendientes, guiones, indice
 
 
 def lee_lista():
@@ -340,9 +344,14 @@ def generadores():
     return lista, errores
 
 
-def _importa(arbol, fichero):
+@cache
+def _es_fichero(relativo):
+    return (RAIZ / relativo).is_file()
+
+
+def _importa(nodos, fichero):
     """(linea, fichero de scripts/ o tools/ al que apunta) de cada import, por modulo o por hermano del fichero."""
-    for nodo in ast.walk(arbol):
+    for nodo in nodos:
         nombres = []
         if isinstance(nodo, ast.Import):
             nombres = [a.name for a in nodo.names]
@@ -350,12 +359,23 @@ def _importa(arbol, fichero):
             nombres = [nodo.module] + [f"{nodo.module}.{a.name}" for a in nodo.names]
         for nombre in nombres:
             ruta = nombre.replace(".", "/") + ".py"
-            for candidato in (ruta, str(Path(fichero).parent / ruta)):
-                if (RAIZ / candidato).is_file():
+            for candidato in (ruta, os.path.join(os.path.dirname(fichero), ruta)):
+                if _es_fichero(candidato):
                     yield nodo.lineno, candidato
 
 
-def produccion():
+def _indice(fichero, texto, indice):
+    """(nodos import, (linea, cadena)) del .py, anidados incluidos: los de censo() si ya lo recorrio, si no se parsea."""
+    if fichero not in indice:
+        nodos = list(ast.walk(ast.parse(texto, fichero)))
+        indice[fichero] = (
+            [n for n in nodos if isinstance(n, (ast.Import, ast.ImportFrom))],
+            [(n.lineno, n.value) for n in nodos if isinstance(n, ast.Constant) and isinstance(n.value, str)],
+        )
+    return indice[fichero]
+
+
+def produccion(indice):
     """Los ficheros de los caminos de produccion (relativos a RAIZ)."""
     caminos = {str(r.relative_to(RAIZ)) for r in (RAIZ / "app").rglob("*.py")}
     caminos |= {str(r.relative_to(RAIZ)) for r in (RAIZ / "deploy").rglob("*") if r.is_file()}
@@ -368,7 +388,7 @@ def produccion():
             continue
         nombrados = [m.group(0).rstrip(".") for m in NOMBRADO.finditer(texto)]
         if fichero.endswith(".py"):
-            nombrados += [f for _, f in _importa(ast.parse(texto, fichero), fichero)]
+            nombrados += [f for _, f in _importa(_indice(fichero, texto, indice)[0], fichero)]
         for otro in nombrados:
             if (RAIZ / otro).is_file() and otro not in caminos:
                 caminos.add(otro)
@@ -376,7 +396,7 @@ def produccion():
     return caminos
 
 
-def en_produccion(generador, caminos):
+def en_produccion(generador, caminos, indice):
     """'fichero:linea' de cada camino de produccion que importa o nombra al generador."""
     tallo = Path(generador).stem
     sitios = []
@@ -389,16 +409,12 @@ def en_produccion(generador, caminos):
         except (UnicodeDecodeError, OSError):
             continue
         if fichero.endswith(".py"):
-            arbol = ast.parse(texto, fichero)
-            lineas = {n for n, f in _importa(arbol, fichero) if f == generador}
+            nodos, cadenas = _indice(fichero, texto, indice)
+            lineas = {n for n, f in _importa(nodos, fichero) if f == generador}
+            lineas |= {n for n, cadena in cadenas if generador in cadena}
             lineas |= {
-                n.lineno for n in ast.walk(arbol)
-                if isinstance(n, ast.Constant) and isinstance(n.value, str) and generador in n.value
-            }
-            lineas |= {
-                n.lineno for n in ast.walk(arbol)
-                if isinstance(n, (ast.Import, ast.ImportFrom))
-                and any(tallo in (a.name.split(".")[-1], a.asname) for a in n.names)
+                n.lineno for n in nodos
+                if any(tallo in (a.name.split(".")[-1], a.asname) for a in n.names)
                 or isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[-1] == tallo
             }
         else:
@@ -412,12 +428,12 @@ def en_produccion(generador, caminos):
 
 def comprueba(regenera=False):
     tablas, madres = esquema()
-    pares, pendientes, guiones = censo(madres)
+    pares, pendientes, guiones, indice = censo(madres)
     de_prueba, errores_lista = generadores()
-    caminos = produccion() if de_prueba else set()
+    caminos = produccion(indice) if de_prueba else set()
     vetados = {}
     for generador in de_prueba:
-        if sitios_prod := en_produccion(generador, caminos):
+        if sitios_prod := en_produccion(generador, caminos, indice):
             vetados[generador] = sitios_prod
     no_duenos = set(de_prueba) - set(vetados)
     if regenera:
