@@ -340,7 +340,7 @@ def main(argv: list[str] | None = None, arbol=arbol_congelado) -> int:
                 break
         else:
             raise FileExistsError(f"{base}.tsv")
-        ayer = _ayer((o.srv / "harness/estado/noche", o.constancia), inicio)
+        ayer = _ayer((o.constancia,) if motivo else (noche, o.constancia), inicio)  # ni leer un harness ajeno
         cab = {"fecha": f"{inicio:%Y-%m-%d}", "inicio": _z(inicio), "espera_s": espera,
                "ocupado": ",".join(ocup) or "no", "head": "?", "head_fecha": "?"}
         carga = os.getloadavg()[0]
