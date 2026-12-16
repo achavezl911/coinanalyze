@@ -48534,7 +48534,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_estructura_cerrada.py:22",
+            "tests/test_estructura_cerrada.py:23",
             "tests/test_rutas_mercado.py:41"
           ],
           "menciones": [
