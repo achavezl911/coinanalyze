@@ -6,16 +6,15 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from ipaddress import ip_address, ip_network
-from typing import Annotated, Any
 
 import asyncpg
-from fastapi import FastAPI, Query, Request, WebSocket
+from fastapi import FastAPI, Request, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import derivados_lectura, estructura_cerrada, libro_lectura
+from app import derivados_lectura, libro_lectura
 from app.db import (
     create_pool,
     heartbeat,
@@ -34,10 +33,7 @@ from app.rutas import series as rutas_series
 from app.rutas.comun import (
     SETTINGS,
     STATIC_DIR,
-    rechaza_parametros_desconocidos,
-    validate_symbol,
 )
-from app.scalp_logic import resolve_matrix_as_of
 
 LOGGER = logging.getLogger(__name__)
 configure_logging(SETTINGS.LOG_LEVEL)
@@ -189,17 +185,6 @@ def websocket_prohibido(websocket: WebSocket) -> str | None:
 @app.websocket("/api/libro/vivo")
 async def libro_vivo(websocket: WebSocket) -> None:
     await libro_lectura.vivo(websocket, app.state.pool, SETTINGS.pg_dsn, websocket_prohibido(websocket))
-
-
-@app.get("/api/estructura/cerrada")
-async def estructura_cerrada_endpoint(
-    request: Request, symbol: str, tf: str = "15m,4h", n: Annotated[int, Query(ge=1, le=20)] = 3,
-) -> dict[str, Any]:
-    rechaza_parametros_desconocidos(request, ("symbol", "tf", "n"))
-    selected = validate_symbol(estructura_cerrada.POR_ACTIVO.get(symbol, symbol))
-    async with app.state.pool.acquire() as conn:
-        ahora = await resolve_matrix_as_of(conn)
-        return await estructura_cerrada.leer(conn, selected, tf, n, ahora)
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

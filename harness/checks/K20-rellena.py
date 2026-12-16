@@ -99,7 +99,7 @@ def rellenar(app, ruta: str, nombre: str, valores: dict[str, str]) -> str | None
 # K20 llamaba a todas con symbol=BTCUSDT_PERP.A, y /api/derivados/vivo (y las de orderflow, libro y flujo) solo
 # aceptan uno de ACTIVOS (BTC, ETH, SOL): 422. Ahora el symbol se sigue desde el manejador por donde va: las funciones
 # de app/ a las que se pasa (por posicion, por nombre, en **kwargs o dentro de un dict {"symbol": ...} que se lee con
-# .get o [...]) y su .upper(), .lower(), .strip() o `x or "texto"`. Se sabe leer `x in/not in CONJUNTO` (tupla, lista,
+# .get o [...]) y su .upper(), .lower(), .strip(), `x or "texto"` o ALIAS.get(x, x) (dict de textos). Se sabe leer `x in/not in CONJUNTO` (tupla, lista,
 # set o dict de textos, del modulo o de un atributo como SETTINGS.SYMBOLS), `x is None` y el `enum` de la declaracion;
 # un uso de dato (SQL, respuesta, texto, condicion) no restringe. Lo demas -otra comparacion, otro metodo del symbol,
 # una funcion de fuera de app/ o una clase de app/ que lo recibe, un nombre que no se resuelve, un esquema con pattern
@@ -117,7 +117,7 @@ class _Ilegible(Exception):
 
 def _aplica(cadena: tuple[str, ...], valor: str) -> str:
     for t in cadena:
-        valor = _TRANSFORMA[t](valor)
+        valor = dict(t[1]).get(valor, valor) if isinstance(t, tuple) else _TRANSFORMA[t](valor)  # ("alias", pares)
     return valor
 
 
@@ -215,6 +215,20 @@ class _Sigue:
         self.vistos[clave] = (valida, paso)
         return valida, paso
 
+    @staticmethod
+    def _alias(nodo, pa, globales, ligaduras):
+        """`ALIAS.get(symbol, symbol)` con ALIAS un dict de textos legible (lote 5: /api/estructura/cerrada acepta el
+        activo, BTC, y lo pasa a su symbol): ("alias", pares) para el primer argumento, () para el segundo, None si no
+        es eso. Cualquier otra forma (otro defecto, un dict que no es de textos, argumentos con nombre) sigue igual."""
+        if not (isinstance(nodo, ast.Name) and isinstance(pa, ast.Call) and isinstance(pa.func, ast.Attribute)
+                and pa.func.attr == "get" and len(pa.args) == 2 and not pa.keywords
+                and all(isinstance(a, ast.Name) and a.id == nodo.id for a in pa.args)):
+            return None
+        tabla = _resuelve(pa.func.value, globales, ligaduras)
+        if not (isinstance(tabla, dict) and tabla and all(isinstance(x, str) for kv in tabla.items() for x in kv)):
+            return None
+        return ("alias", tuple(sorted(tabla.items()))) if pa.args[0] is nodo else ()
+
     def marca(self, nodo, tipo: str, que: str = "") -> None:
         if self.eventos:
             self.eventos[-1].append((_pos(nodo), tipo, que))
@@ -229,6 +243,10 @@ class _Sigue:
             elif isinstance(pa, ast.BoolOp) and isinstance(pa.op, ast.Or) and all(
                     v is nodo or (isinstance(v, ast.Constant) and isinstance(v.value, str)) for v in pa.values):
                 nodo = pa
+            elif (alias := self._alias(nodo, pa, globales, ligaduras)) is not None:
+                if alias == ():
+                    return  # el segundo `symbol` de ALIAS.get(symbol, symbol): lo lleva el primero
+                nodo, cadena = pa, cadena + (alias,)
             else:
                 break
         donde = f"{globales.get('__name__')}:{getattr(nodo, 'lineno', '?')}"

@@ -8,6 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from app import estructura_cerrada
 from app.config import WS_SYMBOL_MAP
 from app.daily_agg import DAILY_VERDICT_LOGIC_VERSION, DAILY_VERDICT_OUTCOME_VERSION
 from app.data_gaps import coverage_entry, declared_gap_windows
@@ -597,3 +598,15 @@ async def setup(request: Request, symbol: str) -> dict[str, Any]:
         "snapshot_ts": snap["ts"],
         **evaluate_setups(snap, daily_result["rows"]),
     }
+
+
+# lote 3 · la estructura cerrada (app/estructura_cerrada.py); vino de app/api.py con el grupo de PR 26b1
+@router.get("/api/estructura/cerrada")
+async def estructura_cerrada_endpoint(
+    request: Request, symbol: str, tf: str = "15m,4h", n: Annotated[int, Query(ge=1, le=20)] = 3,
+) -> dict[str, Any]:
+    rechaza_parametros_desconocidos(request, ("symbol", "tf", "n"))
+    selected = validate_symbol(estructura_cerrada.POR_ACTIVO.get(symbol, symbol))
+    async with request.app.state.pool.acquire() as conn:
+        ahora = await resolve_matrix_as_of(conn)
+        return await estructura_cerrada.leer(conn, selected, tf, n, ahora)

@@ -804,6 +804,54 @@
   ],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/estructura/cerrada": {
+  "atiende": "GET /api/estructura/cerrada",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "estructura_cerrada_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "tf",
+    "defecto": "15m,4h",
+    "en": "query",
+    "nombre": "tf",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "n",
+    "defecto": 3,
+    "en": "query",
+    "nombre": "n",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=20)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/external-macro": {
   "atiende": "GET /api/external-macro",
   "cabeceras": {
