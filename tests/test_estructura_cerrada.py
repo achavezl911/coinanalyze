@@ -17,6 +17,7 @@ import httpx
 import pytest
 
 from app import api
+from app.rutas import comun as rutas_comun
 from app.rutas import estructura as rutas_estructura
 
 RUTA = "/api/estructura/cerrada"
@@ -43,6 +44,7 @@ async def mesa(monkeypatch):
             API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=(), SYMBOLS=("BTCUSDT_PERP.A",)
         )
         monkeypatch.setattr(api, "SETTINGS", ajustes)
+        monkeypatch.setattr(rutas_comun, "SETTINGS", ajustes)  # validate_symbol lee SYMBOLS de alli
         reloj = AsyncMock(return_value=DIEZ + 15 * MIN)
         monkeypatch.setattr(rutas_estructura, "resolve_matrix_as_of", reloj)  # la ruta vive alli (lote 5, C2)
         async with httpx.AsyncClient(
@@ -215,7 +217,8 @@ async def test_c_sin_dato_y_parametros(mesa):
     for marco in (await leer(cliente, n=20)).values():
         assert marco["velas"] == []
         assert marco["edad_s"] is None and marco["cerrada_hasta"] is None
-    for params in ({"symbol": "XYZ"}, {"n": 0}, {"n": 21}, {"tf": "15m,1h"}):
+    # ETH esta soportado pero fuera de SYMBOLS de la mesa: 404 solo si la ruta lee ese SYMBOLS
+    for params in ({"symbol": "XYZ"}, {"symbol": "ETH"}, {"n": 0}, {"n": 21}, {"tf": "15m,1h"}):
         respuesta = await cliente.get(RUTA, params={"symbol": "BTC", **params})
         assert 400 <= respuesta.status_code < 500
 
@@ -340,7 +343,7 @@ async def test_r2d_coste_con_la_muestra(mesa, monkeypatch):
     )
     await conn.execute("ANALYZE ohlcv")
     simbolos = sorted({f[1] for f in filas})
-    monkeypatch.setattr(api.SETTINGS, "SYMBOLS", tuple(simbolos))
+    monkeypatch.setattr(rutas_comun.SETTINGS, "SYMBOLS", tuple(simbolos))
     ultima = max(f[0] for f in filas)
     espia = espiar(conn, monkeypatch)
     peticiones = 0
