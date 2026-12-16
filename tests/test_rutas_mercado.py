@@ -212,7 +212,8 @@ def test_cada_parche_muerde_en_su_modulo_nuevo_y_devuelto_a_api_no(fichero, tmp_
     bien = _pytest_de(tmp_path / "bien", fichero, None)
     assert bien.returncode == 0 and " passed" in bien.stdout and "skipped" not in bien.stdout, bien.stdout[-1500:]
     mal = _pytest_de(tmp_path / "mal", fichero, PARCHES[fichero])
-    assert mal.returncode == 1 and " failed" in mal.stdout, mal.stdout[-1500:]
+    # devuelto a app.api no muerde: la prueba falla o, si app.api ya no tiene el nombre (lote 5), ni se puede plantar
+    assert mal.returncode == 1 and (" failed" in mal.stdout or " error" in mal.stdout), mal.stdout[-1500:]
 
 
 # ----------------------------------------------------------------------------------------------------------- (d)

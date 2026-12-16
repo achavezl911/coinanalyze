@@ -153,9 +153,7 @@ def _estaticos(nodo: ast.Call) -> bool:
 
 def enumera(prod: str | None, raiz: str) -> dict[tuple[str, str], str]:
     api = leer(prod, raiz, "app/api.py")
-    rutas = decoradas(api, "app", "", "app/api.py")
-    if not rutas:
-        raise NoMedido(f"{raiz}/app/api.py: ninguna @app.get/@app.post")
+    rutas = decoradas(api, "app", "", "app/api.py")  # lote 5: puede no quedar ninguna (todas en app/rutas/)
 
     def de_app(nodo: ast.Call) -> bool:  # lo que se sigue: app.include_router(...) y el mount de static/
         f = nodo.func
@@ -191,6 +189,8 @@ def enumera(prod: str | None, raiz: str) -> dict[tuple[str, str], str]:
         if not de_modulo:
             raise NoMedido(f"{relativo}: {r.attr} montado sin ninguna ruta GET/POST que se sepa leer")
         rutas |= de_modulo
+    if not rutas:
+        raise NoMedido(f"{raiz}/app/api.py: ninguna @app.get/@app.post ni ningun include_router con rutas")
     return rutas
 
 

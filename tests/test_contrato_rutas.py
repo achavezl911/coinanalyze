@@ -83,7 +83,8 @@ def test_mover_una_ruta_a_un_apirouter_no_cambia_el_contrato(tmp_path):
     arbol = _arbol_plantado(tmp_path, *MUEVE_UNA)
     assert "router.include_router(_rutas_velas)" in (arbol / "app" / "rutas" / "operacion.py").read_text(encoding="utf-8")
     r = _contrato_de(arbol)
-    assert (r.returncode, r.stdout.strip()) == (0, "contrato igual: 105 rutas"), r.stdout + r.stderr[-2000:]
+    total = len(json.loads(cr.FICHERO.read_text(encoding="utf-8")))  # lote 5 (C1): el total, del contrato
+    assert (r.returncode, r.stdout.strip()) == (0, f"contrato igual: {total} rutas"), r.stdout + r.stderr[-2000:]
     regenerado = _contrato_de(arbol, "--json")
     assert regenerado.returncode == 0, regenerado.stderr[-2000:]
     regenerado = json.loads(regenerado.stdout)
@@ -92,7 +93,9 @@ def test_mover_una_ruta_a_un_apirouter_no_cambia_el_contrato(tmp_path):
     urls = compara_rutas.urls_del_contrato(regenerado)[0]
     # 98 de PR 24 mas /metrics, que ahora se compara (D3), y las 3 del lote 2 (derivados, flujo neto y posicion)
     assert urls == compara_rutas.urls_del_contrato(json.loads(cr.FICHERO.read_text(encoding="utf-8")))[0]
-    assert len(urls) == 102 and "/api/ai/context?symbol=BTCUSDT_PERP.A" in urls and "/metrics" in urls, len(urls)
+    # lote 5 (C1): cuantas, del contrato (una por ruta salvo las EXCLUIDAS; 103 con /api/estructura/cerrada del lote 3)
+    assert len(urls) == len(regenerado) - len(compara_rutas.EXCLUIDAS), len(urls)
+    assert "/api/ai/context?symbol=BTCUSDT_PERP.A" in urls and "/metrics" in urls
 
 
 def test_el_arbol_de_rutas_se_recorre_con_sus_prefijos():
