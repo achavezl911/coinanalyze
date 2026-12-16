@@ -40,7 +40,7 @@ from app.scalp_logic import compute_scalp_summary, scalp_context
 from app.sharding import assigned_symbols
 from app.signal_ledger import persist_signal_observations
 from app.signal_outcomes import materialize_due_signal_outcomes
-from app.signal_visibility import run_certification_cycle
+from app.signal_visibility import CertificationCursor, run_certification_cycle
 
 LOGGER = logging.getLogger(__name__)
 SETTINGS = get_settings()
@@ -1486,6 +1486,7 @@ async def persist_scalp_signals(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
 ) -> None:
+    certification_cursor = CertificationCursor()  # PR 17: la certificacion no vuelve a leer lo ya resuelto
     while True:
         await asyncio.sleep(SETTINGS.SCALP_SIGNAL_INTERVAL_SECONDS)
         try:
@@ -1576,7 +1577,9 @@ async def persist_scalp_signals(
                 # next tick.
                 if owns_global_cleanup(SETTINGS.COLLECTOR_SHARD_INDEX):
                     try:
-                        await run_certification_cycle(conn, ownership=ownership)
+                        await run_certification_cycle(
+                            conn, ownership=ownership, cursor=certification_cursor
+                        )
                     except ServiceOwnershipLost:
                         raise
                     except Exception:
