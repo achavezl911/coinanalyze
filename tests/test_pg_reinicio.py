@@ -348,7 +348,7 @@ def test_caras(tmp_path, extension):
     canal = tmp_path / "prodsql"
     canal.write_text("""#!/bin/bash
 echo "$1" >> "$TRAZA"
-if [[ $1 == *pg_extension* ]]; then echo "$EXT"; else echo sentencia; fi
+if [[ $1 == *pg_extension* ]]; then echo "$EXT"; else echo "1|2|SELECT 42 FROM tabla_sin_fuente"; fi
 """)
     canal.chmod(0o755)
     traza = tmp_path / "traza"
@@ -361,7 +361,7 @@ if [[ $1 == *pg_extension* ]]; then echo "$EXT"; else echo sentencia; fi
         assert r.returncode == 3 and "pg_stat_statements" in r.stdout + r.stderr
         assert "FROM pg_stat_statements" not in consultas
     else:
-        assert r.returncode == 0 and r.stdout.splitlines().count("sentencia") == 3
+        assert r.returncode == 0 and r.stdout.splitlines().count("1|2|SELECT 42 FROM tabla_sin_fuente|sin localizar") == 3
         for campo in ("total_exec_time", "temp_blks_written", "shared_blks_read"):
             assert f"ORDER BY {campo} DESC" in consultas
         assert consultas.count("LIMIT 10") == consultas.count("120") == 3
