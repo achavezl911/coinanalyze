@@ -4,7 +4,8 @@ El generador corre en proceso sobre app/ y sql/ (sin el detector de consumidores
 con tests/fixtures/cota_por_tabla_lote3.json: lo que el generador del lote 3 SIN PR 21/22 mide en su arbol (el de
 origin/main 58ccd65, cota_por_tabla_58ccd65.json, ya no es la base: el lote 3 junta PR 22 con main y otras ramas).
 No usa el historial de git: corre igual con un clon de profundidad 1.
-(a) por funcion, tablas y rutas de k=0 y de la cota k<=2 iguales a las de main, salvo CAMBIAN (codigo de verdad).
+(a) por funcion, tablas y rutas de k=0 y de la cota k<=2 iguales a las de main, salvo CAMBIAN (codigo de verdad). Cada
+    funcion de main se busca donde vive (las app.api.X del lote 5 en app/rutas/); una que no esta en ninguna, FALLA.
 (b) una pura nueva cuyo valor guarda insert_snapshot: las mismas rutas que en main.
 (c) _write_minute con una escritura propia nueva a ohlcv: write_minute_k0 False; sin ella, True.
 """
@@ -64,6 +65,24 @@ def _rutas(tablas: list[str]) -> list[str]:
     return sorted({r for t in tablas for r in MAIN["lectoras"].get(t, [])})
 
 
+def _donde_viven(arbol: Path) -> tuple[dict, list]:
+    """Clave de main -> clave donde vive hoy; una app.api.X movida (lote 5) vive en UN app.rutas.<modulo>.X."""
+    mods = A.carga_modulos(arbol, ["app"])
+    A.resuelve_imports(mods)
+    funcs = set(A.indexa_funciones(mods))
+    donde, faltan = {}, []
+    for clave in MAIN["funciones"]:
+        cand = [clave] if clave in funcs else []
+        if not cand and clave.startswith("app.api."):
+            cand = [f for f in funcs if f.startswith("app.rutas.")
+                    and f.split(".", 3)[3:] == [clave.removeprefix("app.api.")]]
+        if len(cand) == 1:
+            donde[clave] = cand[0]
+        else:
+            faltan.append(clave)
+    return donde, faltan
+
+
 @pytest.fixture(scope="module")
 def rama() -> dict:
     return _mide(RAIZ)
@@ -71,13 +90,11 @@ def rama() -> dict:
 
 def test_a_cota_igual_que_en_main(rama):
     imp = rama["impacto"]["funciones"]
-    mods = A.carga_modulos(RAIZ, ["app"])
-    A.resuelve_imports(mods)
-    funcs = A.indexa_funciones(mods)
-    assert set(MAIN["funciones"]) <= set(funcs)  # ninguna funcion de main desaparece
+    donde, faltan = _donde_viven(RAIZ)
+    assert faltan == []  # ninguna funcion de main desaparece
     distintas = {}
     for clave, (k0, cota) in MAIN["funciones"].items():
-        i = imp.get(clave, {})
+        i = imp.get(donde[clave], {})
         ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
                  i.get("por_tabla", []))
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
@@ -93,6 +110,15 @@ def test_a_cota_igual_que_en_main(rama):
     c = rama["controles"]
     assert c["compute_snapshot"]["cuadra"] and len(c["compute_snapshot"]["por_tabla"]) == 9
     assert c["compute_snapshot"]["por_tabla"] == MAIN["lectoras"]["metrics_snapshot"]
+
+
+def test_a_control_funcion_que_desaparece(tmp_path):
+    arbol = _copia(tmp_path)
+    f = arbol / "app/rutas/scalp.py"
+    texto = f.read_text()
+    assert texto.count("def _slippage_para(") == 1 and "app.api._slippage_para" in MAIN["funciones"]
+    f.write_text(texto.replace("def _slippage_para(", "def _slippage_otra("))
+    assert _donde_viven(arbol)[1] == ["app.api._slippage_para"]
 
 
 def test_b_pura_nueva_guardada_por_insert_snapshot(tmp_path):
