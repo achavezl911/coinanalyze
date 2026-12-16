@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import time
 from decimal import Decimal
-from types import SimpleNamespace
+from types import FunctionType, SimpleNamespace
 
 import asyncpg
 import pytest
@@ -285,10 +285,45 @@ async def test_c_un_pool_close_que_no_acaba_no_cuelga_el_apagado_y_un_fallo_sale
     salidas = _run_con_dobles(monkeypatch, pool, own, latido=latido_cae)
     for n in APAGADO:
         monkeypatch.setattr(of, n, 0.3, raising=False)
+    # Lo acotado, por el hecho y no por el reloj de pared (con la CPU llena no hay margen que valga): cada paso del
+    # apagado espera como mucho SU presupuesto, y el pool y el cerrojo, que no acaban, se abandonan. Se miran TODAS las
+    # llamadas de _acota a wait_for (exactamente una por paso, con el plazo que recibe) y lo que dura cada paso, con un
+    # margen de 10x: una gracia o un reintento tras el corte caen. Y, como en main, el apagado entero en menos de 5 s:
+    # una espera escondida bajo el margen de cada paso tambien cae.
+    acotar, acotados, usados, duran, paso, wait_for = of._acota, {}, {}, {}, [], asyncio.wait_for
+    real = FunctionType(wait_for.__code__, wait_for.__globals__, wait_for.__name__)
+
+    async def apunta(aw, segundos, que):
+        paso.append(que)
+        usados[que], t0 = [], time.monotonic()
+        try:
+            acotados[que] = (segundos, await acotar(aw, segundos, que))
+        finally:
+            duran[que] = time.monotonic() - t0
+            paso.pop()
+        return acotados[que][1]
+
+    def espia(aw, timeout):
+        if paso:
+            usados[paso[-1]].append(timeout)
+        return real(aw, timeout)
+
+    async def puente(fut, timeout, _espia=None):
+        return await _espia(fut, timeout)
+
+    monkeypatch.setattr(of, "_acota", apunta)
+    # Se espia el OBJETO wait_for (su codigo), no el nombre: un alias tomado al importar tambien pasa por el espia.
+    monkeypatch.setattr(wait_for, "__defaults__", (espia,))
+    monkeypatch.setattr(wait_for, "__code__", puente.__code__)
     t = time.monotonic()
     with pytest.raises(RuntimeError, match="latido roto"):  # se propaga: asyncio.run sale con 1, no con 0
-        await asyncio.wait_for(of.run(), 10)
-    assert time.monotonic() - t < 5
+        await real(of.run(), 30)  # la red, por si algo no se acota: no pasa del TimeoutStopSec=30s
+    assert time.monotonic() - t < 5, "el apagado entero pasa de los 5 s de main"
+    presupuesto = dict.fromkeys(("tareas", "vuelca", "pool", "cerrojo"), 0.3)
+    assert {q: s for q, (s, _) in acotados.items()} == presupuesto
+    assert usados == {q: [s] for q, s in presupuesto.items()}, f"_acota no espera UNA vez con el plazo que recibe: {usados}"
+    assert all(duran[q] < 10 * s for q, s in presupuesto.items()), f"un paso del apagado pasa de 10x su plazo: {duran}"
+    assert acotados["pool"][1] is False and acotados["cerrojo"][1] is False, acotados
     assert pool.terminado and own.connection.terminada
     assert salidas == []
     assert sum(reales) <= 30, f"el presupuesto de apagado {reales} no cabe en el TimeoutStopSec=30s de la unidad"

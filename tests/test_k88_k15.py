@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import textwrap
 from pathlib import Path
 
@@ -39,6 +40,9 @@ def bloque_k15() -> str:
     texto = textwrap.dedent("\n".join(cuerpo)) + "\n"
     texto, n = TRAE_MAIN.subn('base="$K15_BASE"\n', texto)
     assert n == 1, "ci.yml ya no trae main como esta prueba espera: revisala"
+    # r5: el interprete de la CI es el .venv del runner; aqui, el de las pruebas (solo aporta dependencias)
+    texto, n = re.subn(r'^VENV="\$GITHUB_WORKSPACE/\.venv/bin/python"$', 'VENV="$K15_VENV"', texto, flags=re.M)
+    assert n == 1, "ci.yml ya no fija VENV como esta prueba espera: revisala"
     assert "contar()" in texto and "suelo=$(contar" in texto
     return texto
 
@@ -61,7 +65,7 @@ def main_arbol(tmp_path_factory) -> Path:
 
 
 def test_a_el_gate_de_k15_mide_main_y_la_rama_sin_nomed(main_arbol: Path) -> None:
-    env = {**os.environ, "GITHUB_WORKSPACE": str(ROOT), "K15_BASE": str(main_arbol)}
+    env = {**os.environ, "GITHUB_WORKSPACE": str(ROOT), "K15_BASE": str(main_arbol), "K15_VENV": sys.executable}
     env.pop("K88_REPO", None)
     r = subprocess.run(["bash", "-c", bloque_k15()], capture_output=True, text=True, env=env, cwd=ROOT, timeout=3600)
     out = r.stdout + r.stderr
@@ -75,7 +79,7 @@ def test_a_el_gate_de_k15_mide_main_y_la_rama_sin_nomed(main_arbol: Path) -> Non
 
 
 def test_b_k88_de_la_rama_sobre_main_es_veredicto(main_arbol: Path) -> None:
-    env = {**os.environ, "REPO": str(main_arbol)}
+    env = {**os.environ, "REPO": str(main_arbol), "VENV_PY": sys.executable}
     env.pop("K88_REPO", None)
     r = subprocess.run(["bash", str(CHECK)], capture_output=True, text=True, env=env, timeout=3600)
     out = r.stdout + r.stderr

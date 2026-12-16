@@ -72,7 +72,7 @@ async def _vueltas(monkeypatch: pytest.MonkeyPatch, margen: int, duraciones: lis
     inicios: list[str] = []
     esperas: list[float] = []
 
-    async def vuelta(_pool, _own, _avisados) -> None:
+    async def vuelta(_pool, _own, _avisados, _salud=None) -> None:  # _salud: PR 6b (lote 3)
         inicios.append(_hora(reloj[0]))
         reloj[0] += duraciones[len(inicios) - 1]
         if len(inicios) == len(duraciones):
@@ -193,7 +193,7 @@ async def _retraso_de_las_marcas(monkeypatch: pytest.MonkeyPatch, conexion, esqu
     vueltas: list[str] = []
     pool = _Pool(conexion)
 
-    async def vuelta(_pool, own, _avisados) -> None:
+    async def vuelta(_pool, own, _avisados, _salud=None) -> None:  # _salud: PR 6b (lote 3)
         vueltas.append(_hora(reloj[0]))
         ahora = datetime.fromtimestamp(reloj[0], UTC)
         await of.suma_horas(pool, own, of.HORAS_POR_VUELTA, ahora=ahora)

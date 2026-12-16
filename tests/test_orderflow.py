@@ -1281,6 +1281,33 @@ async def test_n2_poda_particion_y_marca_horarias(conn, monkeypatch):
         assert {f["ts"] for f in await conn.fetch(f"SELECT ts FROM {tabla}")} == set(horas[:2])
 
 
+async def test_particion_hora_mira_su_esquema_y_no_la_hija_de_public(conn):
+    # test_liq_retencion deja en public (ensure_temporal_partitions(now(), 33, 1)) hijas con el mismo nombre: por el
+    # search_path «suyo, public» to_regclass sin esquema las veia, no se creaba la propia y el INSERT caia.
+    dia = (await conn.fetchval("SELECT now()") - timedelta(days=30)).date()
+    h = datetime(dia.year, dia.month, dia.day, 11, tzinfo=UTC)
+    tablas = ("orderflow_celda_hora", "orderflow_minuto", "orderflow_orden")
+    plantadas = []
+    try:
+        for tabla in tablas:
+            hija = f"{tabla}_p{dia:%Y%m%d}"
+            if await conn.fetchval("SELECT to_regclass($1)", f"public.{hija}") is None:
+                await conn.execute(
+                    f"CREATE TABLE public.{hija} PARTITION OF public.{tabla} FOR VALUES FROM "
+                    f"('{dia.isoformat()} 00:00:00+00') TO ('{(dia + timedelta(days=1)).isoformat()} 00:00:00+00')")
+                plantadas.append(hija)
+            await of._particion_hora(conn, None, dia, tabla)
+        await conn.execute("INSERT INTO orderflow_celda_hora(ts,venue,symbol,nivel,compra_base,venta_base,"
+                           "compra_usd,venta_usd,compras,ventas) VALUES ($1,'okx_swap','BTC',1,1,1,1,1,1,1)", h)
+        for tabla in tablas:
+            assert await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text))",
+                                       f"{tabla}_p{dia:%Y%m%d}") is not None, tabla
+    finally:
+        for hija in plantadas:
+            await conn.execute(f"DROP TABLE public.{hija}")
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_celda_hora WHERE ts = $1", h) == 1
+
+
 async def test_n2_primera_hora_entera(conn):
     # El mismo borde es parcial para BTC y entero para ETH.
     await _primeras_celdas(conn, [(H0 + timedelta(minutes=m), activo)

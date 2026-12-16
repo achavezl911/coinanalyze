@@ -17,6 +17,9 @@ from websockets.exceptions import ConnectionClosed
 
 from app.config import FUTURES_PAIR_MAP, LARGE_TRADE_THRESHOLD_MAP, PAIR_SYMBOL_MAP, get_settings
 from app.data_gaps import record_event_stream_loss
+from app.datos import data_gap as DG
+from app.datos import liquidations_realtime as LR
+from app.datos import market_feed_health as MFH
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -71,13 +74,6 @@ BINANCE_BOOK_STALE_TOTAL = 0
 BINANCE_BOOK_RECONNECT_TOTAL = 0
 WS_RECONNECT_INITIAL_SECONDS = 5.0
 WS_RECONNECT_MAX_SECONDS = 60.0
-
-LIQUIDATION_INSERT_SQL = """
-INSERT INTO liquidations_realtime(ts,symbol,exchange,side,notional_usd,price,qty,event_id,avg_price)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-ON CONFLICT(exchange,event_id,ts) DO NOTHING
-"""
-
 
 class BookResyncRequired(RuntimeError):
     pass
@@ -512,11 +508,8 @@ async def declare_liquidation_silence(
     if row is None:
         return 0
     if row["status"] != "ok":
-        extended = await conn.fetchval(
-            "WITH ext AS (UPDATE data_gap SET end_ts=$3 "
-            " WHERE feed='liquidations' AND exchange=$1 AND market='perpetual' AND symbol=ANY($4::text[]) "
-            "   AND granularity='event' AND evidence_type='collector_outage' AND end_ts=$2 RETURNING 1) "
-            "SELECT count(*) FROM ext",
+        extended = await DG.alarga_silencio_liquidaciones(
+            conn,
             exchange,
             row["updated_at"],
             row["now"],
@@ -714,24 +707,9 @@ async def reset_liquidation_feed_health(
 
 async def _restore_liquidation_heartbeat(conn: asyncpg.Connection, exchange: str, healthy: datetime) -> None:
     """Put back the last healthy heartbeat that mark_feed_shard_degraded just overwrote (V-08)."""
-    await conn.execute(
-        "UPDATE market_feed_health_shard SET updated_at=$4 "
-        "WHERE feed='liquidations' AND exchange=$1 AND shard_index=$2 AND shard_count=$3",
-        exchange,
-        SETTINGS.COLLECTOR_SHARD_INDEX,
-        SETTINGS.COLLECTOR_SHARD_COUNT,
-        healthy,
-    )
+    await MFH.latido_shard(conn, exchange, SETTINGS.COLLECTOR_SHARD_INDEX, SETTINGS.COLLECTOR_SHARD_COUNT, healthy)
     # el agregado es MIN(updated_at) de los shards esperados, como en _mark_feed_shard_health
-    await conn.execute(
-        "UPDATE market_feed_health SET updated_at=COALESCE(("
-        "  SELECT MIN(updated_at) FROM market_feed_health_shard"
-        "   WHERE feed='liquidations' AND exchange=$1 AND shard_count=$2 AND shard_index=ANY($3::integer[])"
-        "), updated_at) WHERE feed='liquidations' AND exchange=$1",
-        exchange,
-        SETTINGS.COLLECTOR_SHARD_COUNT,
-        list(LIQUIDATION_HEALTH_SHARDS),
-    )
+    await MFH.latido_agregado(conn, exchange, SETTINGS.COLLECTOR_SHARD_COUNT, list(LIQUIDATION_HEALTH_SHARDS))
 
 
 def mark_exchange_disconnected(exchange: str) -> None:
@@ -1113,10 +1091,7 @@ async def flush_liquidations(
         try:
             async with pool.acquire() as conn:
                 async with fenced_transaction(conn, ownership):
-                    await conn.executemany(
-                        LIQUIDATION_INSERT_SQL,
-                        buffer,
-                    )
+                    await LR.inserta(conn, buffer)
                     LAST_FLUSH["liquidations"] = time.monotonic()
             buffer.clear()
         except ServiceOwnershipLost:

@@ -55,6 +55,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import orderflow as OF  # noqa: E402
+from app.datos import data_gap as DG  # noqa: E402
 
 FUENTE = "scripts.orderflow_repone"
 URL_BINANCE = {"binance_spot": "https://api.binance.com/api/v3/aggTrades",
@@ -91,32 +92,6 @@ SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FR
 GRANDES_LEE_SQL = """
 SELECT ts, precio, base, compra FROM orderflow_grande
  WHERE venue = $1 AND symbol = $2 AND ts >= $3 AND ts < $3 + interval '1 minute'"""
-BORRA_SQL = "DELETE FROM orderflow_celda WHERE symbol = $1 AND ts = $2 AND venue = $3"
-CELDAS_SQL = """INSERT INTO orderflow_celda(ts,venue,symbol,nivel,compra_base,venta_base,compra_usd,venta_usd,
-                                            compras,ventas)
-   SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],$5::numeric[],
-                        $6::numeric[],$7::numeric[],$8::numeric[],$9::int[],$10::int[])"""
-COBERTURA_SQL = """
-INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES ($1,$2,$3,60,$4,true)
-ON CONFLICT (symbol,ts,venue) DO UPDATE SET segundos = 60, operaciones = EXCLUDED.operaciones, definitivo = true,
-                                            escrito = now()"""
-GAP_REPUESTO_SQL = """
-UPDATE data_gap SET
-  recovery_metadata = recovery_metadata || jsonb_build_object('repone', $2::jsonb),
-  recovery_attempts = recovery_attempts + 1, last_recovery_attempt_at = now(),
-  status = CASE WHEN $3 THEN 'recovered' ELSE status END,
-  recovered_at = CASE WHEN $3 THEN now() ELSE recovered_at END,
-  recovered_by = CASE WHEN $3 THEN $4 ELSE recovered_by END,
-  resolution_reason = CASE WHEN $3 THEN $5 ELSE resolution_reason END
- WHERE id = $1 AND status = 'unrecoverable'"""
-GAP_SUELTO_SQL = """
-INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
-                     detection_reason,detection_source,status,resolved_at,recovered_at,recovered_by,
-                     resolution_reason,recovery_metadata)
-VALUES ('orderflow','event_stream',$1,$2,$3,'event',$4::timestamptz,$4::timestamptz + interval '1 minute','disconnect',
-        $5,$6,'recovered',now(),now(),$6,'repuesto desde el historico publico del venue, con contraste previo',
-        jsonb_build_object('repone', $7::jsonb))
-ON CONFLICT DO NOTHING"""
 RAZON = "repuesto desde el historico publico del venue (scripts/orderflow_repone.py), con contraste previo"
 
 
@@ -577,26 +552,18 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[dat
         gids = [i for i, ms in suyos.items() if m in ms]
         meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat()}
         async with db.transaction():
-            await db.execute(OF.HORA_CERROJO)
-            await db.execute(OF.DESMARCA_SQL, [activo], [m], [venue])
-            await db.execute(BORRA_SQL, activo, m, venue)
-            if acc.celdas:
-                await db.execute(CELDAS_SQL, *map(list, zip(*[(m, venue, activo, n, *c) for n, c in acc.celdas.items()],
-                                                             strict=True)))
-            await db.execute(COBERTURA_SQL, m, venue, activo, acc.ops)
-            if grandes:
-                await db.execute(OF.GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
+            await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
             if not gids:
-                await db.execute(GAP_SUELTO_SQL, venue, mercado, activo, m,
-                                 f"orderflow: minuto parcial de {venue} repuesto", FUENTE,
-                                 json.dumps({**meta, "minutos": 1, "repuestos": 1, "operaciones": acc.ops}))
+                await DG.repone_suelto(db, venue, mercado, activo, m,
+                                       f"orderflow: minuto parcial de {venue} repuesto", FUENTE,
+                                       json.dumps({**meta, "minutos": 1, "repuestos": 1, "operaciones": acc.ops}))
             llenos.add(m)
             for gid in gids:
                 k = cuenta[gid]
                 k.update(fuente=DOC[venue], minutos=len(suyos[gid]), repuestos=k["repuestos"] + 1,
                          operaciones=k["operaciones"] + acc.ops, ultimo=m.isoformat())
                 completo = all(x in llenos for x in suyos[gid])
-                await db.execute(GAP_REPUESTO_SQL, gid, json.dumps(k), completo, FUENTE, RAZON)
+                await DG.repone(db, gid, json.dumps(k), completo, FUENTE, RAZON)
         inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
                                "grandes": len(grandes), "escrito": True})
         if len(inf["minutos"]) % 60 == 0:

@@ -203,6 +203,7 @@ class Settings(BaseSettings):
     # DECIDE: 30 dias en la base (8.7 MB por dia en 140, campana 147); lo anterior vive en el archivo del nodo
     # (tools/archivo/archiva.sh). 720 es el tope de este Field.
     SCALP_SIGNAL_RETENTION_HOURS: int = Field(default=720, ge=1, le=720)
+    SIGNAL_RETENTION_DAYS: int = Field(default=365, ge=180, le=3650)
     TRADESTORE_MAX_BUCKET_MINUTES: int = Field(default=20, ge=5, le=240)
     TRADESTORE_MAX_BUCKETS_PER_KEY: int = Field(default=30, ge=5, le=240)
     BINANCE_BOOK_MAX_EVENT_LAG_SECONDS: int = Field(default=10, ge=2, le=60)
@@ -220,7 +221,13 @@ class Settings(BaseSettings):
     REALTIME_RETENTION_HOURS: int = Field(default=2, ge=1, le=48)
     # OF-1 · app/orderflow.py. La cinta es la que manda en disco (cada operacion de nueve mercados).
     # La cobertura de los minutos completos se poda con las celdas; la de los incompletos no se poda.
-    ORDERFLOW_TAPE_RETENTION_HOURS: int = Field(default=48, ge=1, le=168)
+    # F2 PR 6 (T7a): la cinta ya no se retiene por horas (ORDERFLOW_TAPE_RETENTION_HOURS se quito; si sigue en el
+    # entorno se ignora y app/orderflow.py lo avisa al arrancar). Guarda hoy y ayer (UTC) enteros y tira anteayer
+    # entera cuando el MANIFIESTO del archivo (tools/archivo/archiva.sh) lista sus 24 horas, o a las 72 h.
+    ORDERFLOW_TAPE_MANIFEST_PATH: str = "/var/lib/coinalyze/archivo/MANIFIESTO.tsv"
+    # F2 PR 6b: vencida (72 h) sin archivar, la hija solo se tira si el disco de la base tiene menos de estos GB libres.
+    ORDERFLOW_CINTA_DISCO_MIN_GB: int = Field(default=20, ge=0, le=100000)
+    ORDERFLOW_CINTA_DISCO_RUTA: str = "/var/lib/postgresql"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
     # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
     ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)

@@ -38,6 +38,7 @@ import asyncpg
 import httpx
 
 from app.config import get_settings
+from app.datos import data_gap as DG
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -307,22 +308,6 @@ class Colector:
 FILA_SQL = """INSERT INTO derivados_vivo(ts,recibido,venue,symbol,oi_base,oi_usd,marca,indice,funding_previsto,
                                          funding_proximo)
               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING"""
-# Un hueco abierto se alarga en su misma fila (la clave es su inicio); si no esta, se inserta.
-GAP_SQL = """
-WITH ext AS (
-  UPDATE data_gap SET end_ts=greatest(end_ts, $5)
-   WHERE feed='derivados' AND exchange=$1 AND market='perp' AND symbol=$2 AND granularity='5s'
-     AND evidence_type=$3 AND detection_source='app.derivados' AND start_ts=$4
-  RETURNING id
-)
-INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
-                     detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
-SELECT 'derivados','event_stream',$1,'perp',$2,'5s',$4,$5,$3,$6,'app.derivados','unrecoverable',now(),
-       'decision T30a: un derivado en vivo que no se leyo no se rellena (el REST solo da el valor de ahora)',
-       '{"method": "derivados_sin_muestra", "tabla": "derivados_vivo"}'::jsonb
- WHERE NOT EXISTS (SELECT 1 FROM ext) AND $4 < $5
-ON CONFLICT DO NOTHING
-"""
 
 
 def _ts(segundos: float) -> datetime:
@@ -338,7 +323,7 @@ async def escribe(pool: asyncpg.Pool, own: ServiceOwnership | None, col: Colecto
             if filas:
                 await conn.executemany(FILA_SQL, filas)
             for (v, a, desde), (hasta, evidencia, motivo) in huecos.items():
-                await conn.execute(GAP_SQL, v, a, evidencia, _ts(desde), _ts(hasta), motivo[:500])
+                await DG.declara_hueco_derivados(conn, v, a, evidencia, _ts(desde), _ts(hasta), motivo[:500])
     del col.filas[:len(filas)]
     for k, valor in huecos.items():
         if col.huecos.get(k) == valor:
@@ -356,8 +341,8 @@ async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | No
                     ultimo = await conn.fetchval(
                         "SELECT max(ts) FROM derivados_vivo WHERE symbol = $1 AND venue = $2", a, v)
                     if ultimo is not None and inicio - ultimo.timestamp() > HUECO_S:
-                        await conn.execute(GAP_SQL, v, a, "collector_outage", ultimo, _ts(inicio),
-                                           "derivados: el servicio no corria; nadie leyo esta serie")
+                        await DG.declara_hueco_derivados(conn, v, a, "collector_outage", ultimo, _ts(inicio),
+                                                         "derivados: el servicio no corria; nadie leyo esta serie")
                         declarados += 1
     return declarados
 

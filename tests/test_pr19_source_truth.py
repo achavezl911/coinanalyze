@@ -254,7 +254,8 @@ async def test_combined_orderbook_requires_two_venues():
 
 
 def test_spot_combined_writers_require_two_venues():
-    src = (Path(__file__).resolve().parents[1] / "app" / "ws_collector.py").read_text()
+    raiz = Path(__file__).resolve().parents[1]
+    src = (raiz / "app" / "ws_collector.py").read_text() + (raiz / "app/datos/spot_trades_agg.py").read_text()
     assert src.count("HAVING COUNT(DISTINCT exchange)=2") >= 2
     assert "SELECT ts,symbol,'combined',2,'1min'" in src
     assert "SELECT ts,symbol,'combined',2,SUM(buy_vol_usd)" in src

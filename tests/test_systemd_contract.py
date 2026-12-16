@@ -145,7 +145,7 @@ def test_las_unidades_del_manifiesto_corren_del_release_y_no_del_arbol_legado() 
 
 
 def test_el_tope_de_orderflow_va_en_su_unidad_y_postgres_y_nginx_se_levantan_solos() -> None:
-    assert "MemoryMax=384M" in Path("deploy/140/coinalyze-orderflow.service").read_text(encoding="utf-8").splitlines()
+    assert "MemoryMax=303M" in Path("deploy/140/coinalyze-orderflow.service").read_text(encoding="utf-8").splitlines()
     for unidad in ("postgresql@17-main", "nginx"):
         lineas = Path(f"deploy/140/{unidad}.service.d/10-restart.conf").read_text(encoding="utf-8").splitlines()
         assert "[Service]" in lineas and "Restart=on-failure" in lineas and "RestartSec=5" in lineas, unidad

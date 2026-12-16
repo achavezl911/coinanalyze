@@ -6,16 +6,16 @@ cada CREATE INDEX IF NOT EXISTS, ADD COLUMN IF NOT EXISTS, DROP/ADD CONSTRAINT o
 bloqueo (Share, ShareRowExclusive o AccessExclusive) ANTES de mirar si hay algo que hacer. Ahora esas
 ordenes pasan por esquema_ddl(), que mira el catalogo (sin bloqueo) y solo ejecuta lo que falta.
 Aqui: una sesion deja un INSERT sin confirmar en liquidations_realtime (RowExclusive retenido) y, en otra
-prueba, ademas una retencion a medias (DROP de una particion caducada sin confirmar). Re-aplicar con
-lock_timeout de 5 s termina. Las mismas ordenes ejecutadas a pelo, como las ejecutaba main, se quedan
-esperando. Banco contra el schema.sql de main y control de base nueva: entregas/*-esquema-r1.md.
+prueba, ademas una retencion a medias (DROP de una particion caducada sin confirmar). Re-aplicar
+termina sin esperar nunca a esa sesion (un vigia mira pg_blocking_pids). Las mismas ordenes ejecutadas
+a pelo, como las ejecutaba main, se quedan esperando. Banco contra el schema.sql de main y control de base nueva: entregas/*-esquema-r1.md.
 """
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
-import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -86,15 +86,40 @@ def _ordenes_de_liquidaciones() -> list[str]:
     return ordenes
 
 
+async def _esperas_a(viva: asyncpg.Connection, otra: asyncpg.Connection, sql: str) -> list[str]:
+    """Ejecuta `sql` en `otra` mientras una tercera sesion mira pg_blocking_pids(): si `otra` llega a esperar
+    un bloqueo de `viva`, lo apunta y la cancela. Lo que se juzga es el HECHO de esperar, no lo que tarda el
+    esquema entero (con la CPU llena pasaba de 5 s sin esperar a nadie: CI del PR #349, 12-14)."""
+    vigia = await asyncpg.connect(_dsn())
+    esperas: list[str] = []
+    tarea = asyncio.create_task(otra.execute(sql))
+    try:
+        while not tarea.done():
+            if viva.get_server_pid() in await vigia.fetchval("SELECT pg_blocking_pids($1)", otra.get_server_pid()):
+                esperas.append(await vigia.fetchval(
+                    "SELECT wait_event_type || ':' || wait_event || ' en ' || left(query, 200) FROM pg_stat_activity"
+                    " WHERE pid = $1", otra.get_server_pid()) or "espera")
+                await vigia.fetchval("SELECT pg_cancel_backend($1)", otra.get_server_pid())
+                break
+            await asyncio.wait({tarea}, timeout=0.05)
+        try:
+            await tarea
+        except asyncpg.exceptions.QueryCanceledError:
+            if not esperas:
+                raise
+    finally:
+        await vigia.close()
+    return esperas
+
+
 @pytest.mark.parametrize("retencion", [False, True], ids=["insert", "insert+retencion"])
 async def test_reaplicar_no_espera_a_las_escrituras_vivas(base, retencion: bool) -> None:
     viva = await _retiene(base, retencion=retencion)
     otra = await _sesion(base)
     try:
-        await otra.execute("SET lock_timeout = '5s'")
-        t0 = time.monotonic()
-        await otra.execute(SCHEMA_SQL)
-        assert time.monotonic() - t0 < 5
+        # el lock_timeout es la red por si el vigia no la viera; con el, una espera sale como 55P03
+        await otra.execute("SET lock_timeout = '60s'")
+        assert await _esperas_a(viva, otra, SCHEMA_SQL) == []
         # la transaccion viva no se ha enterado: sigue abierta y confirma
         await viva.execute("COMMIT")
         assert await otra.fetchval("SELECT count(*) FROM liquidations_realtime") == 1

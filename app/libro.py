@@ -50,6 +50,7 @@ import httpx
 from websockets.asyncio.client import connect
 
 from app.config import get_settings
+from app.datos import data_gap as DG
 from app.db import (
     ServiceOwnership,
     ServiceOwnershipLost,
@@ -798,21 +799,6 @@ async def fotografo(libros: list[Libro], alm: Almacen) -> None:
             fotografia(libros, alm, g)
 
 
-GAP_SQL = """
-WITH ext AS (
-  UPDATE data_gap SET end_ts=$6
-   WHERE feed='libro' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
-     AND evidence_type=$4 AND detection_source='app.libro' AND status='unrecoverable' AND end_ts=$5
-  RETURNING id
-)
-INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
-                     detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
-SELECT 'libro','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.libro','unrecoverable',now(),
-       'decision OF-4a: un libro que no se escucho no se rellena; el minuto queda declarado incompleto',
-       '{"method": "libro_sin_cobertura", "tabla": "libro_cobertura"}'::jsonb
- WHERE NOT EXISTS (SELECT 1 FROM ext)
-ON CONFLICT DO NOTHING
-"""
 FOTO_SQL = """INSERT INTO libro_foto(ts,venue,symbol,ts_libro,compra,venta,paso,compra_nivel,compras,venta_nivel,ventas,
                                      alcance_compra,alcance_venta)
               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::numeric[],$10,$11::numeric[],$12,$13)"""
@@ -838,7 +824,8 @@ async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde
                         motivo: str) -> None:
     """[desde, hasta) en segundos de epoch, alineado a minuto. Un hueco contiguo al anterior del mismo tipo lo
     alarga en vez de abrir otra fila."""
-    await conn.execute(GAP_SQL, venue, VENUES[venue].mercado, activo, evidencia, _ts(desde), _ts(hasta), motivo[:500])
+    await DG.declara_hueco(conn, "libro", venue, VENUES[venue].mercado, activo, evidencia, _ts(desde), _ts(hasta),
+                           motivo[:500])
 
 
 def _evidencia(lib: Libro, minuto: int, inicio: float, apagando: bool) -> str:
