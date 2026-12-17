@@ -108,7 +108,8 @@ def _concat(tablas):
     return pa.concat_tables(tablas) if tablas else None
 
 
-def _lee_csv_zip(ruta: Path) -> pa.Table:
+def _lee_csv_zip(ruta: Path, vacias: list | None = None) -> pa.Table | None:
+    """La tabla del fichero; None si esta vacio (sin una sola linea), que se anota en vacias."""
     import pyarrow.csv as pcsv
     if ruta.suffix == '.zip':
         z = zipfile.ZipFile(ruta)
@@ -117,11 +118,17 @@ def _lee_csv_zip(ruta: Path) -> pa.Table:
         datos = gzip.decompress(ruta.read_bytes())
     else:
         datos = ruta.read_bytes()
+    if not datos.strip():
+        if vacias is not None:
+            vacias.append(str(ruta))
+        return None
     return pcsv.read_csv(io.BytesIO(datos))
 
 
-def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidaciones: Path | None):
-    """OI, funding y liquidaciones del mes, como tablas (t_us, valores...) para colocar en las velas."""
+def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidaciones: Path | None,
+             vacias: list | None = None):
+    """OI, funding y liquidaciones del mes, como tablas (t_us, valores...) para colocar en las velas.
+    Un fichero vacio (Tardis da gz sin nada para Bybit 2020) no es error: no aporta datos y va a vacias."""
     oi = fu = liq = None
     dias_liq = []
     if mercado != 'perpetuo' or externo is None:
@@ -132,8 +139,8 @@ def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidacione
         d = m0
         while d < m1:
             p = externo / 'binance-vision' / 'metrics' / f'{par}-metrics-{d:%Y-%m-%d}.zip'
-            if p.exists():
-                trozos.append(_lee_csv_zip(p).select(['create_time', 'sum_open_interest',
+            if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None:
+                trozos.append(t.select(['create_time', 'sum_open_interest',
                                                       'sum_open_interest_value']))
             d += dt.timedelta(days=1)
         if trozos:
@@ -143,25 +150,22 @@ def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidacione
                 oi_base, any_value(sum_open_interest_value::DOUBLE) oi_usd FROM t GROUP BY 1""").to_arrow_table()
         # el pago de las 00:00 del dia 1 cierra el ultimo minuto del mes anterior: se lee tambien el siguiente
         ps = [externo / 'binance-vision' / 'funding' / f'{par}-fundingRate-{x:%Y-%m}.zip' for x in (m0, m1)]
-        trozos = [_lee_csv_zip(p) for p in ps if p.exists()]
+        trozos = [t for p in ps if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None]
         if trozos:
             t = pa.concat_tables(trozos, promote_options='permissive')  # noqa: F841
             fu = duckdb.sql('SELECT DISTINCT calc_time * 1000 t_us, last_funding_rate::DOUBLE tasa FROM t').to_arrow_table()
     elif bolsa == 'bybit':
         p = externo / 'oficiales' / f'bybit_oi_5min_{par}.csv'
-        if p.exists():
-            t = _lee_csv_zip(p)  # noqa: F841
+        if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None:
             oi = duckdb.sql('SELECT DISTINCT ts_ms * 1000 t_us, open_interest::DOUBLE oi_base, '
                             'NULL::DOUBLE oi_usd FROM t').to_arrow_table()
         p = externo / 'oficiales' / f'bybit_funding_{par}.csv'
-        if p.exists():
-            t = _lee_csv_zip(p)  # noqa: F841
+        if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None:
             fu = duckdb.sql('SELECT DISTINCT ts_ms * 1000 t_us, funding_rate::DOUBLE tasa FROM t').to_arrow_table()
     if liquidaciones is not None and bolsa in ('binance', 'bybit'):
         nombre = 'binance-futures' if bolsa == 'binance' else 'bybit'
         p = liquidaciones / f'{nombre}_liquidations_{m0:%Y_%m}_01_{par}.csv.gz'
-        if p.exists():
-            t = _lee_csv_zip(p)  # noqa: F841
+        if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None:
             # side = lado de la orden forzada: 'sell' liquida un LARGO, 'buy' un CORTO
             liq = duckdb.sql("""SELECT timestamp::BIGINT t_us, side, price::DOUBLE * amount::DOUBLE usd
                 FROM t""").to_arrow_table()
@@ -296,7 +300,8 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     con.register('parciales', _concat(acc.minutos) or _vacia('p', vac))
     con.register('ventanas', pa.table({'d': pa.array([v[0] for v in ventanas], pa.int64()),
                                        'h': pa.array([v[1] for v in ventanas], pa.int64())}))
-    oi, fu, liq, dias = externos(bolsa, mercado, simbolo, m0, m1, externo, liquidaciones)
+    vacias = []
+    oi, fu, liq, dias = externos(bolsa, mercado, simbolo, m0, m1, externo, liquidaciones, vacias)
     con.register('oi_t', oi if oi is not None else _vacia('oi', {'t_us': pa.int64(), 'oi_base': pa.float64(),
                                                                 'oi_usd': pa.float64()}))
     con.register('fu_t', fu if fu is not None else _vacia('fu', {'t_us': pa.int64(), 'tasa': pa.float64()}))
@@ -330,7 +335,7 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     _escribe(hist, salida, 'histograma', part)
     res = {'bolsa': bolsa, 'mercado': mercado, 'simbolo': simbolo, 'mes': mes, 'filas_1m': v1m.num_rows,
            'filas_1h': v1h.num_rows, 'grandes': grandes.num_rows, 'segundos': round(time.time() - t0, 1),
-           'ficheros': stats}
+           'ficheros': stats, 'fuentes_vacias': vacias}
     hecho = salida / '_hecho' / f'{bolsa}_{mercado}_{simbolo}_{mes}.json'
     hecho.parent.mkdir(parents=True, exist_ok=True)
     hecho.write_text(json.dumps(res, indent=1))
