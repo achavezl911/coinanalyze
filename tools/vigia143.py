@@ -46,8 +46,12 @@ import json
 import os
 import pathlib
 import re
+import resource
+import stat
 import subprocess
 import sys
+import tempfile
+import time
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime, timedelta
@@ -278,26 +282,58 @@ def lee_noche(*dirs: pathlib.Path) -> tuple[tuple | None, bool]:
     return mejor, existe
 
 
+_TOPE_AS, _TOPE_COMMIT, _TOPE_S = 128 << 20, 64 << 10, 30  # lee_punta: memoria de cada git, objeto HEAD, segundos
+
+
+def _tope_git() -> None:
+    """preexec_fn de cada git de lee_punta: 128 MiB de memoria y una salida (a fichero) de 64 KiB + 1 como mucho."""
+    resource.setrlimit(resource.RLIMIT_AS, (_TOPE_AS, _TOPE_AS))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (_TOPE_COMMIT + 1, _TOPE_COMMIT + 1))
+
+
 def lee_punta(repo: pathlib.Path) -> tuple[str, datetime] | str:
     """(sha, fecha del commit) de HEAD de repo/, el arbol de devops, como DATO: solo decide copia_vieja. Plumbing
-    (rev-parse y cat-file) con --git-dir (sin buscar hacia arriba), sin config de sistema ni global, safe.directory,
-    core.hooksPath=/dev/null y core.fsmonitor=false; nada de repo/ se ejecuta. -> el motivo si no se puede leer."""
-    env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
-           "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
-    git = ["git", "--no-pager", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-           f"--git-dir={repo / '.git'}"]
+    (cat-file) con --git-dir (sin buscar hacia arriba), sin config de sistema ni global, safe.directory,
+    core.hooksPath=/dev/null y core.fsmonitor=false; nada de repo/ se ejecuta. Solo dentro de repo/: .git y
+    .git/objects directorios de verdad, sin commondir ni objects/info/alternates. HEAD sin pelar: tiene que ser un
+    commit de <= 64 KiB ANTES de leerlo; cada git con 128 MiB y entre todos 30 s. Cualquier fallo -> el motivo
+    (sin_juzgar): el resto de la pasada sigue."""
     no = f"no puedo leer la punta de {repo}"
     try:
-        sha = subprocess.run([*git, "rev-parse", "--verify", "-q", "HEAD^{commit}"], capture_output=True, text=True,
-                             timeout=30, check=False, env=env, stdin=subprocess.DEVNULL, cwd="/").stdout.strip()
-        if not re.fullmatch(r"[0-9a-f]{40}", sha):
-            return no
-        obj = subprocess.run([*git, "cat-file", "commit", sha], capture_output=True, timeout=30, check=False, env=env,
-                             stdin=subprocess.DEVNULL, cwd="/").stdout
-    except (OSError, subprocess.SubprocessError) as e:
+        return _lee_punta(repo, no)
+    except Exception as e:  # noqa: BLE001 · un dato de devops no tumba la pasada
         return f"{no} ({type(e).__name__})"
-    m = re.search(rb"^committer .* (\d+) [+-]\d{4}$", obj.split(b"\n\n", 1)[0], re.M)
-    return (sha, datetime.fromtimestamp(int(m.group(1)), UTC)) if m else no
+
+
+def _lee_punta(repo: pathlib.Path, no: str) -> tuple[str, datetime] | str:
+    gd = repo / ".git"
+    if (not stat.S_ISDIR(os.lstat(gd).st_mode) or not stat.S_ISDIR(os.lstat(gd / "objects").st_mode)
+            or os.path.lexists(gd / "commondir") or os.path.lexists(gd / "objects/info/alternates")):
+        return f"{no}: .git o .git/objects no son directorios, o hay commondir u objects/info/alternates (fuera de repo/)"
+    env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+           "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    base = ["git", "--no-pager", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+            "-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=64m", f"--git-dir={gd}"]
+    fin = time.monotonic() + _TOPE_S
+
+    def git(*args: str, entrada: bytes = b"") -> bytes | None:
+        with tempfile.TemporaryFile() as f:
+            r = subprocess.run([*base, *args], input=entrada, stdout=f, stderr=subprocess.DEVNULL, env=env, cwd="/",
+                               timeout=max(fin - time.monotonic(), 0.1), check=False, preexec_fn=_tope_git)
+            f.seek(0)
+            return f.read(_TOPE_COMMIT + 2) if r.returncode == 0 else None
+
+    m = re.fullmatch(rb"([0-9a-f]{40}) (\S+) (\d+)\n",
+                     git("cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)", entrada=b"HEAD\n") or b"")
+    if not m:
+        return no
+    if m[2] != b"commit" or int(m[3]) > _TOPE_COMMIT:
+        return f"{no}: HEAD es un {m[2].decode()} de {int(m[3])} B (solo se lee un commit de <= 64 KiB)"
+    sha, obj = m[1].decode(), git("cat-file", "commit", m[1].decode())
+    if obj is None or len(obj) > _TOPE_COMMIT:
+        return no
+    c = re.search(rb"^committer .* (\d+) [+-]\d{4}$", obj.split(b"\n\n", 1)[0], re.M)
+    return (sha, datetime.fromtimestamp(int(c.group(1)), UTC)) if c else no
 
 
 def lee_estado(f: pathlib.Path) -> dict:

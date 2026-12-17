@@ -6,13 +6,17 @@ token plantado que no debe salir en nada de lo que el vigia escribe. Sin red de 
 
 from __future__ import annotations
 
+import hashlib
 import http.server
 import importlib.util
 import json
 import os
+import resource
 import shutil
 import subprocess
+import sys
 import threading
+import zlib
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -376,3 +380,116 @@ def test_r4_e_copia_vieja_es_copia_distinta_de_la_punta_de_mas_de_3_dias(tmp_pat
                    "--copia-fuera", str(tmp_path / "no-existe.tsv"), "--noche", str(tmp_path / "noche-vieja"),
                    "--noche-root", str(tmp_path / "ni"), "--repo", str(tmp_path / "repo-vieja")], AHORA, {}) == 0
     assert "MAL copia_vieja: verify corrio con la copia aaaaaaaaaaaa" in capsys.readouterr().out
+
+
+# ---- PR 32 R3 (T18b) · D1: un HEAD enorme o raro en repo/ no tumba la pasada (lee_punta con topes) ----
+def _objeto(gd: Path, tipo: str, cabeza: bytes, relleno: int = 0) -> str:
+    """Un objeto suelto escrito a mano (cabeza + relleno «a», por trozos: 150 MB ocupan ~150 KB). -> su sha."""
+    h, z = hashlib.sha1(), zlib.compressobj()
+    trozos = [f"{tipo} {len(cabeza) + relleno}\0".encode(), cabeza]
+    trozos += [b"a" * min(1 << 20, relleno - i) for i in range(0, relleno, 1 << 20)]
+    datos = b""
+    for t in trozos:
+        h.update(t)
+        datos += z.compress(t)
+    sha = h.hexdigest()
+    (gd / "objects" / sha[:2]).mkdir(exist_ok=True)
+    (gd / "objects" / sha[:2] / sha[2:]).write_bytes(datos + z.flush())
+    return sha
+
+
+def _commit(hace: timedelta, ts: str | None = None) -> bytes:
+    ts = ts or str(int((AHORA - hace).timestamp()))
+    return (f"tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\nauthor t <t@t> {ts} +0000\ncommitter t <t@t> {ts} +0000"
+            "\n\n").encode()
+
+
+def _head(repo: Path, sha: str) -> Path:
+    (repo / ".git/refs/heads/main").write_text(sha + "\n")
+    return repo
+
+
+def _pasada_topada(tmp_path: Path, repo: Path) -> subprocess.CompletedProcess:
+    """El vigia entero como proceso, con 256 MiB de memoria (lo que MemoryMax=256M da a la unidad en 143)."""
+    def tope():
+        resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 256 << 20))
+    (tmp_path / "serie.jsonl").write_bytes(b"")
+    noche = _noche_con(tmp_path / "noche", "a" * 40)
+    return subprocess.run([sys.executable, "-I", str(ROOT / "tools/vigia143.py"), "--seco",
+                           "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+                           "--copia-fuera", str(tmp_path / "no-existe.tsv"), "--noche", str(noche),
+                           "--noche-root", str(tmp_path / "ni"), "--repo", str(repo)],
+                          capture_output=True, text=True, timeout=300, preexec_fn=tope, check=False)
+
+
+def test_r5_a_head_de_150_mb_bajo_256_mib_sin_juzgar_y_la_pasada_sale(tmp_path):
+    repo = tmp_path / "repo"
+    _punta(repo, timedelta(days=20))
+    _head(repo, _objeto(repo / ".git", "commit", _commit(timedelta(days=20)), 150 << 20))
+    assert sum(f.stat().st_size for f in (repo / ".git/objects").rglob("*") if f.is_file()) < 1 << 20
+    r = _pasada_topada(tmp_path, repo)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "vigia143 " in r.stdout and "MAL captura_parada" in r.stdout and "MAL verify_noche" in r.stdout
+    assert (f"SIN_JUZGAR copia_vieja: no puedo leer la punta de {repo}: HEAD es un commit de "
+            f"{len(_commit(timedelta(days=20))) + (150 << 20)} B") in r.stdout
+    # con el mismo tope, una punta normal de 20 d se juzga (MAL): el tope no deja ciega a copia_vieja
+    _punta(tmp_path / "sana", timedelta(days=20))
+    (tmp_path / "p2").mkdir()
+    r = _pasada_topada(tmp_path / "p2", tmp_path / "sana")
+    assert r.returncode == 0 and "MAL copia_vieja: verify corrio con la copia aaaaaaaaaaaa" in r.stdout, r.stdout
+
+
+def test_r5_b_head_que_no_es_un_commit_de_64_kib_sin_juzgar(tmp_path):
+    repo = tmp_path / "repo"
+    _punta(repo, timedelta(days=20))
+    gd = repo / ".git"
+    blob = _objeto(gd, "blob", b"hola\n")
+    commit = _objeto(gd, "commit", _commit(timedelta(days=20)))
+    tag_a = {o: _objeto(gd, "tag", f"object {s}\ntype {o}\ntag t\ntagger t <t@t> 0 +0000\n\nm\n".encode())
+             for o, s in (("blob", blob), ("commit", commit))}
+    for sha, tipo in ((blob, "blob"), (tag_a["blob"], "tag"), (tag_a["commit"], "tag")):
+        assert v.lee_punta(_head(repo, sha)) == (f"no puedo leer la punta de {repo}: HEAD es un {tipo} de "
+                                                 f"{_tam(gd, sha)} B (solo se lee un commit de <= 64 KiB)")
+    # 64 KiB justos se leen; uno mas, no
+    justo = _objeto(gd, "commit", _commit(timedelta(days=20)), 65536 - len(_commit(timedelta(days=20))))
+    assert v.lee_punta(_head(repo, justo)) == (justo, AHORA - timedelta(days=20))
+    uno_mas = _objeto(gd, "commit", _commit(timedelta(days=20)), 65537 - len(_commit(timedelta(days=20))))
+    assert "HEAD es un commit de 65537 B" in v.lee_punta(_head(repo, uno_mas))
+    # una fecha imposible (OverflowError al convertirla): sin_juzgar, y la pasada sale con sus lineas
+    _head(repo, _objeto(gd, "commit", _commit(timedelta(0), "9" * 30)))
+    assert v.lee_punta(repo) == f"no puedo leer la punta de {repo} (OverflowError)"
+    r = _pasada_topada(tmp_path, repo)
+    assert r.returncode == 0 and "MAL captura_parada" in r.stdout and "(OverflowError)" in r.stdout, r.stderr[-2000:]
+
+
+def _tam(gd: Path, sha: str) -> int:
+    return len(zlib.decompress((gd / "objects" / sha[:2] / sha[2:]).read_bytes()).split(b"\0", 1)[1])
+
+
+def test_r5_c_lo_de_fuera_de_repo_no_se_sigue(tmp_path):
+    otro = tmp_path / "otro"
+    sha = _punta(otro, timedelta(days=20))
+    assert v.lee_punta(otro) == (sha, AHORA - timedelta(days=20))  # control: el repo de verdad se lee
+    fuera = ": .git o .git/objects no son directorios, o hay commondir u objects/info/alternates (fuera de repo/)"
+    # alternates: repo/ sin el objeto, que esta en otro/
+    a = tmp_path / "alt"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(a)], check=True, capture_output=True)
+    (a / ".git/objects/info/alternates").write_text(f"{otro / '.git/objects'}\n")
+    assert v.lee_punta(_head(a, sha)) == f"no puedo leer la punta de {a}{fuera}"
+    # .git fichero con gitdir:, .git enlace, commondir y objects enlace
+    g = tmp_path / "gitdir"
+    g.mkdir()
+    (g / ".git").write_text(f"gitdir: {otro / '.git'}\n")
+    e = tmp_path / "enlace"
+    e.mkdir()
+    (e / ".git").symlink_to(otro / ".git")
+    c = tmp_path / "common"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(c)], check=True, capture_output=True)
+    (c / ".git/commondir").write_text(f"{otro / '.git'}\n")
+    o = tmp_path / "objetos"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(o)], check=True, capture_output=True)
+    shutil.rmtree(o / ".git/objects")
+    (o / ".git/objects").symlink_to(otro / ".git/objects")
+    _head(o, sha)
+    for r in (g, e, c, o):
+        assert v.lee_punta(r) == f"no puedo leer la punta de {r}{fuera}", r
