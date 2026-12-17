@@ -1,0 +1,45 @@
+id	consulta	cifra	dato_y_corte	nivel	original	replica	diferencia	causa
+RP01	#33	MAE de ln RV, BTC, HAR / ayer / EWMA, ajuste	Binance Vision 1 min 2020-01..2026-12-15	A (guion del asistente har.py)	0,524 / 0,618 / 0,583	0,524 / 0,618 / 0,583	0	REPRODUCE (todas las cifras publicadas, digito a digito)
+RP02	#33	MAE de ln RV, BTC, HAR / ayer / EWMA, seleccion	idem	A	0,551 / 0,665 / 0,618	0,551 / 0,665 / 0,618	0	REPRODUCE
+RP03	#33	MAE de ln RV, BTC, HAR / ayer / EWMA, sellado	idem	A	0,531 / 0,647 / 0,612	0,531 / 0,647 / 0,612	0	REPRODUCE
+RP04	#33	HAR - ayer, BTC sellado, con IC 95 %	idem	A	-0,115 [-0,145; -0,081]	-0,115 [-0,145; -0,081]	0	REPRODUCE
+RP05	#33	MAE de ln RV sellado, ETH y SOL (HAR / ayer / EWMA)	idem	A	ETH 0,505 / 0,601 / 0,572 · SOL 0,470 / 0,542 / 0,528	igual	0	REPRODUCE
+RP06	#33	las mismas cifras RP01-RP05 con codigo propio (lib_medidas.har_expansivo)	idem	B (codigo propio)	las de RP01-RP05	BTC 0,5239/0,6182/0,5826 · 0,5507/0,6650/0,6176 · 0,5313/0,6465/0,6121; HAR-ayer -0,1151 [-0,1446; -0,0809]; ETH 0,5048/0,6011/0,5719; SOL 0,4696/0,5421/0,5275	< 0,001	REPRODUCE con implementacion independiente (BTC y ETH 3.659.040 minutos sin huecos; SOL 2 huecos, 7.200 min; 2.541 dias, SOL 2.278)
+RP07	#34a	GARCH(1,1) alfa / beta; GJR alfa / beta / gamma (BTC)	idem	A (m1.py)	0,10 / 0,866; 0,059 / 0,864 / 0,08	igual	0	REPRODUCE
+RP08	#34a	HAR - GARCH y HAR - GJR, BTC sellado, con IC	idem	A	-0,075 [-0,115; -0,041]; -0,074 [-0,132; -0,034]	igual	0	REPRODUCE (ETH y SOL tambien, digito a digito)
+RP09	#34b	primer toque BTC sellado 8 h: n, % TP [IC], % SL	idem	A (m2.py)	1598; 25 [23; 27]; 28	igual	0	REPRODUCE
+RP10	#34b	primer toque BTC sellado 9 d: n, % TP [IC], % SL	idem	A (m2.py)	58; 22 [12; 32]; 36	igual	0	REPRODUCE (N efectivo 58: el IC de 20 puntos es toda la informacion que hay)
+RP11	#34b	diferencia de toque tercil bajo - alto, BTC 3 d (ajuste / seleccion / sellado)	idem	A (m2c.py)	+15 / +26 / +5	igual	0	REPRODUCE
+RP12	#34b	diferencia de toque tercil bajo - alto, BTC 9 d (ajuste / seleccion / sellado)	idem	A (m2c.py)	+22 / +33 / +13	igual	0	REPRODUCE
+RP13	#34b	SOL 9 d sellado, tercil bajo - alto con IC	idem	A (m2c.py)	+33 [+3; +66]	igual	0	REPRODUCE
+RP14	#34b	paseo aleatorio 1:1: % TP, % SL, % toca	simulado (m2b.py)	A	31-34; 28-30; 61-62	igual	0	REPRODUCE
+RP15	#34b	las cifras de 3 d y 9 d leidas como «horizonte de sigma»	idem	B y lectura de codigo	el texto de #34b habla de 3 d y 9 d	m2.py:3 define H = 8 h, 1 d, 3 d, 9 d como horizonte de la barrera con sigma x raiz(h) (m2.py:27); en la aplicacion 1d/3d/9d son ventanas de sesion (ver m2/)	n. a.	DEFINICION: la cifra reproduce, lo que mide no es lo que usa la aplicacion
+RP16	#34c	horas de la muestra	Binance Vision 1 min, columnas de agresor	A (m3.py)	60.984	60.984	0	REPRODUCE
+RP17	#34c	IC del delta (ajuste / seleccion / sellado)	idem	A	-0,040 / -0,042 / -0,013	igual	0	REPRODUCE
+RP18	#34c	IC del retorno de 1 h y neto en pb (ajuste / seleccion / sellado)	idem	A	-0,058 / -0,067 / -0,028; -9,9 / -8,2 / -11,6	igual	0	REPRODUCE
+RP19	#34c	cuentas a 4 h, ajuste: bruto y neto en pb	idem	A	+11,2; +0,2	igual	0	REPRODUCE
+RP20	#32	dias de la muestra («118 dias»)	corte de produccion (acaba 2026-12-15 00:09Z)	conciliacion propia	118	120 dias naturales tocados; 116 con flujo spot valido; 117 con ret_15m y dOI	-2	DATO: 118 = 116 + 12-15 + 12-16 (el original corrio el 12-16 ~06:04Z, 30 h despues del corte). Faltan 08-18 y 08-19 (calentamiento del z, > 200 obs.), 2026-11-17 (flujo spot ausente) y 12-15 (corte)
+RP21	#32	definicion del z «de 30 dias»	idem	lectura de q15.sql	«30 dias»	ultimas 2.880 observaciones NO ausentes (30 dias solo si no falta ninguna)	n. a.	DEFINICION
+RP22	#32	IC del flujo spot a 15 min con IC 95 %	idem	A parcial (mide2.py)	-0,025	-0,027 [-0,040; -0,012]	-0,002	DATO (corte 30 h mas corto)
+RP23	#32	n con |z| > 1; neto a 15 min (pb)	idem	A parcial	1547; -11,1	1527; -11,2	-20; -0,1	DATO
+RP24	#32	neto a 1 h: flujo spot / momentum / dOI (pb)	idem	A parcial	-13,4 / -11,6 / -12,4	-13,5 / -11,8 / -12,0	-0,1 / -0,2 / +0,4	DATO
+RP25	#32	liquidaciones de largos: n, bruto y neto a 1 h	idem	A parcial	316; +5,4; -5,6	315; +5,4; -5,6	-1; 0; 0	DATO
+RP26	#32	liquidaciones de cortos: n, neto a 1 h	idem	A parcial	249; -4,2	244; -4,8	-5; -0,6	DATO (hipotesis archivada por R6; solo se replica la cifra)
+RP27	#32	MCO: dias, R2 fuera de muestra (dos variantes), acierto, neto del decil alto	idem	A parcial	73; -0,29 % / -0,49 %; n. d.; -13,0 / -15,4	71; -0,28 % / -0,47 %; 49,9 % / 50,2 %; -13,5 / -15,1	-2 dias	DATO
+RP28	#32	HAR en 118 dias: n, MAE HAR / ayer / EWMA	idem	A parcial	50; 0,786 / 0,766 / 0,793	49; 0,795 / 0,771 / 0,803	-1; +0,009 / +0,005 / +0,010	DATO. El orden (ayer < HAR) se reproduce: ventana corta y entrenamiento corto (ver m1/)
+RP29	#32	sigma en pb (dos horizontes)	idem	A parcial	28,8 / 56,7	28,7 / 56,5	-0,1 / -0,2	DATO
+RP30	#32-R1	H1, H2, H4, H5, H6 en ajuste+seleccion (96 dias)	idem	A parcial (r1.py)	las publicadas	iguales	0	REPRODUCE
+RP31	#32-R1	dias del sellado	idem	A parcial	24	23	-1	DATO (corte)
+RP32	#32-R1	H1 IC en sellado	idem	A parcial	+0,013	+0,006	-0,007	DATO (1 dia de 24: la cifra no es estable a un dia)
+RP33	#32-R1	H2 «++» en sellado (pb)	idem	A parcial	-21,8	-29,2	-7,4	DATO (idem; muestra minima)
+RP34	#32-R1	H4 n; H5 n, P(TP) y control en sellado	idem	A parcial	49; 58, 34,5 %, 22,1 %	47; 55, 34,5 %, 21,1 %	-2; -3; 0; -1,0	DATO
+RP35	#32-R1	H6 p50 (dos grupos) en sellado	idem	A parcial	57,4 frente a 59,8	58,7 frente a 62,3	+1,3; +2,5	DATO
+RP36	#32-R1	H3: desglose de la informacion mutua por SIGNO frente a |retorno| (1,33 mbit, etc.)	idem	A	publicado	NO REPRODUCIBLE	n. a.	GUION: el r1.py entregado solo calcula la informacion mutua con quintiles del retorno; el desglose por signo no esta en ningun guion entregado
+RP37	#32 (d2.sql)	minutos identicos orderflow hecho / minuto; correlaciones; error de volumen	corte de produccion	propia (DuckDB)	99,3 %; 0,958 / 0,977 / 0,979; n. d.	99,3 %; 0,9563 / 0,9765 / 0,9827; 1,69 / 1,70 / 1,81 %	0; -0,002 / 0 / +0,004	REPRODUCE (tercera correlacion +0,004: corte)
+RP38	#32 (al.sql)	tres proporciones de al.sql	corte de produccion	propia (DuckDB)	0,159 / 0,314 / 0,015	0,159 / 0,314 / 0,015	0	REPRODUCE
+RP39	#32	ohlcv de produccion frente a Binance Vision, nov 2026: minutos	corte de produccion y Binance Vision	propia	43.200 frente a 42.717	43.200 frente a 42.717	0	REPRODUCE
+RP40	#32	idem: cierres iguales	idem	propia	«100 %»	99,981 %	-0,019 puntos	REDONDEO del original
+RP41	#32	idem: «volumen coincide al 99,3 %»	idem	propia	99,3 %	cociente de volumen total 99,99 %; minutos con volumen identico 86,35 %	n. a.	NO REPRODUCIBLE: la metrica no esta definida y el guion no se entrego; ninguna de las dos lecturas da 99,3 %
+RP42	#32	corte PUBLICO (v2, hasta 2026-11-12) frente a produccion, fechas comunes 08-18..11-12	derivados v2 y corte de produccion	propia	n. a. (no lo midio el asistente)	124.451 minutos comunes; cierre igual 99,984 %; volumen 99,94 %	n. a.	CONCILIACION: los dos cortes son el mismo dato en las fechas comunes
+RP43	#32	corte PUBLICO (v2) frente a Binance Vision	derivados v2 y Binance Vision, desde 2026-08-27	propia	n. a.	cierre igual 99,999 %; volumen 100,0 %	n. a.	CONCILIACION. Limite: la comparacion empieza el 08-27, no el 08-18 (el guion cargo Binance Vision desde el indice 3.500.000)
+RP44	#32	medidas de #32 recalculadas SOLO con el corte publico (hasta 11-12)	derivados v2	no hecho	n. a.	NO HECHO	n. a.	PENDIENTE: se concilio el dato (RP42-RP43), no se repitieron las medidas sobre el corte publico; todas las replicas de #32 son PARCIALES sobre el corte de produccion

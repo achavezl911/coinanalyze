@@ -1,0 +1,31 @@
+simbolo	H	muestra	horas_de	h_max	h_min	cociente_rv	inf	sup
+BTC	1	ajuste	la misma muestra (sesgo al alza)	13	7	2.56949	1.72407	3.79968
+BTC	1	seleccion	la misma muestra (sesgo al alza)	14	5	4.35744	3.36952	5.56277
+BTC	1	seleccion	ajuste (fuera de muestra)	13	7	2.33398	1.89838	2.91386
+BTC	1	DESARROLLO	la misma muestra (sesgo al alza)	13	7	2.5331	1.81427	3.57339
+BTC	4	ajuste	la misma muestra (sesgo al alza)	12	4	2.07407	1.71486	2.52365
+BTC	4	seleccion	la misma muestra (sesgo al alza)	14	3	2.83105	2.3956	3.46654
+BTC	4	seleccion	ajuste (fuera de muestra)	12	4	2.75533	2.30478	3.46131
+BTC	4	DESARROLLO	la misma muestra (sesgo al alza)	12	4	2.17101	1.85383	2.55429
+ETH	1	ajuste	la misma muestra (sesgo al alza)	13	5	3.80592	1.61639	7.61112
+ETH	1	seleccion	la misma muestra (sesgo al alza)	14	5	3.33803	2.66557	4.16841
+ETH	1	seleccion	ajuste (fuera de muestra)	13	5	2.37419	1.92068	2.89543
+ETH	1	DESARROLLO	la misma muestra (sesgo al alza)	13	5	3.59892	1.71821	6.8999
+ETH	4	ajuste	la misma muestra (sesgo al alza)	12	4	2.41138	1.58698	3.68022
+ETH	4	seleccion	la misma muestra (sesgo al alza)	14	3	2.47548	2.09937	3.01901
+ETH	4	seleccion	ajuste (fuera de muestra)	12	4	2.3035	1.93085	2.88008
+ETH	4	DESARROLLO	la misma muestra (sesgo al alza)	12	4	2.39461	1.69831	3.48553
+SOL	1	ajuste	la misma muestra (sesgo al alza)	0	6	1.89284	1.59055	2.30149
+SOL	1	seleccion	la misma muestra (sesgo al alza)	14	7	2.47734	2.09199	2.90106
+SOL	1	seleccion	ajuste (fuera de muestra)	0	6	1.51457	1.18163	1.91965
+SOL	1	DESARROLLO	la misma muestra (sesgo al alza)	12	5	1.89288	1.39083	2.46702
+SOL	4	ajuste	la misma muestra (sesgo al alza)	12	3	1.61412	1.35404	1.9008
+SOL	4	seleccion	la misma muestra (sesgo al alza)	12	7	2.2307	1.80647	2.8031
+SOL	4	seleccion	ajuste (fuera de muestra)	12	3	2.09452	1.66792	2.77112
+SOL	4	DESARROLLO	la misma muestra (sesgo al alza)	12	3	1.68527	1.45632	1.94499
+BTC	1	ajuste vs seleccion	correlacion del perfil horario (24 valores)			0.737149	NA	NA
+BTC	4	ajuste vs seleccion	correlacion del perfil horario (24 valores)			0.867605	NA	NA
+ETH	1	ajuste vs seleccion	correlacion del perfil horario (24 valores)			0.66236	NA	NA
+ETH	4	ajuste vs seleccion	correlacion del perfil horario (24 valores)			0.798589	NA	NA
+SOL	1	ajuste vs seleccion	correlacion del perfil horario (24 valores)			0.835148	NA	NA
+SOL	4	ajuste vs seleccion	correlacion del perfil horario (24 valores)			0.951287	NA	NA

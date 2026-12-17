@@ -1,0 +1,22 @@
+id	definicion	activo	muestra	cifra	n_efectivo	valor	ic95_inf	ic95_sup	nota
+R01	2	BTCUSDT	2020-01-01..2026-12-15	numero de dias validos
+R02	2	SOLUSDT	todo	numero de dias validos y primer dia
+R03	3	BTCUSDT	ajuste	MAE de L: HAR, ayer, EWMA
+R04	3	BTCUSDT	seleccion	MAE de L: HAR, ayer, EWMA
+R05	3	BTCUSDT	sellado	MAE de L: HAR, ayer, EWMA
+R06	3	ETHUSDT	sellado	MAE de L: HAR, ayer, EWMA
+R07	3	SOLUSDT	sellado	MAE de L: HAR, ayer, EWMA
+R08	5	BTCUSDT	seleccion	QLIKE medio: HAR sin corregir, HAR corregido, ayer, EWMA
+R09	5	BTCUSDT	sellado	media de RV/v: sin corregir y corregido
+R10	6	BTCUSDT	hasta 2025-06-30	mediana de la sigma de 4 h (pb) de los dias con prevision
+R11	6	BTCUSDT	2022-01-01..2025-06-30	fijo: % TP, % SL, % vencimiento, E neta, ES5
+R12	6	BTCUSDT	2022-01-01..2025-06-30	escalado: % TP, % SL, % vencimiento, E neta, ES5
+R13	6	ETHUSDT	2022-01-01..2025-06-30	D_i y dE_i
+R14	6	SOLUSDT	2022-01-01..2025-06-30	D_i y dE_i, y primer ano evaluable
+R15	6	los tres	2022-01-01..2025-06-30	D con IC, dE con IC, S4 con IC
+R16	6	los tres	sellado	D con IC, dE con IC, S4 con IC
+R17	6	BTCUSDT	sellado	operaciones brutas y con neto conocido
+R18	7	BTCUSDT	seleccion, 1 d	% toca con (a) y con (b); tercil bajo menos alto con (a) y con (b)
+R19	7	BTCUSDT	seleccion, 3 d	% toca con (a) y con (b); tercil bajo menos alto con (a) y con (b)
+R20	7	BTCUSDT	seleccion, 9 d	% toca con (a) y con (b); tercil bajo menos alto con (a) y con (b)
+R21	7	BTCUSDT	sellado, 3 d	media de RV realizada de la ventana / varianza prevista, con (a) y con (b)

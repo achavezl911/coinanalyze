@@ -1,0 +1,721 @@
+bolsa	mercado	simbolo	tipo	periodo	defi	semanas	pct_semanas_con_cambio	cv_umbral	salto_max_factor	umbral_min	umbral_mediano	umbral_max	max_sobre_min
+binance	perpetuo	BTC	ejecucion	ajuste	d	207	28.6408	0.411103	2	65536	262144	524288	8
+binance	perpetuo	BTC	ejecucion	ajuste	dg	207	30.5825	0.336385	2.82843	65536	185364	370728	5.65685
+binance	perpetuo	BTC	ejecucion	ajuste	e	207	60.1942	0.335962	1.99526	100000	316228	630957	6.30957
+binance	perpetuo	BTC	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	208	73.43	0.607598	inf	0	168841	706125	inf
+binance	perpetuo	BTC	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	208	69.5652	0.590171	inf	0	169493	594446	inf
+binance	perpetuo	BTC	ejecucion	seleccion	d	79	28.2051	0.338994	2	262144	741455	1.04858e+06	4
+binance	perpetuo	BTC	ejecucion	seleccion	dg	79	28.2051	0.347501	1.41421	185364	370728	741455	4
+binance	perpetuo	BTC	ejecucion	seleccion	e	79	66.6667	0.248051	1.77828	398107	630957	1e+06	2.51189
+binance	perpetuo	BTC	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	70.5128	0.421266	3.57158	81829	300258	908791	11.106
+binance	perpetuo	BTC	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	66.6667	0.406715	3.4767	73085.9	305157	932277	12.7559
+binance	perpetuo	BTC	ejecucion	ajuste+seleccion	d	286	28.4211	0.6134	2	65536	370728	1.04858e+06	16
+binance	perpetuo	BTC	ejecucion	ajuste+seleccion	dg	286	29.8246	0.484872	2.82843	65536	262144	741455	11.3137
+binance	perpetuo	BTC	ejecucion	ajuste+seleccion	e	286	61.7544	0.446272	1.99526	100000	398107	1e+06	10
+binance	perpetuo	BTC	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	72.7273	0.639459	inf	0	200179	908791	inf
+binance	perpetuo	BTC	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	68.5315	0.635695	inf	0	200940	932277	inf
+binance	perpetuo	BTC	ejecucion	sellado	d	71	37.1429	0.323595	2	524288	741455	1.48291e+06	2.82843
+binance	perpetuo	BTC	ejecucion	sellado	dg	71	15.7143	0.265206	1.41421	262144	524288	741455	2.82843
+binance	perpetuo	BTC	ejecucion	sellado	e	71	58.5714	0.331224	1.58489	316228	630957	1.12202e+06	3.54813
+binance	perpetuo	BTC	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	70	0.378178	3.09659	38341.4	252678	1.01745e+06	26.5365
+binance	perpetuo	BTC	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	65.7143	0.317925	3.13565	49297.2	257836	1.10514e+06	22.418
+binance	perpetuo	BTC	grupo_1ms	ajuste	d	207	26.699	0.409735	2	131072	741455	1.48291e+06	11.3137
+binance	perpetuo	BTC	grupo_1ms	ajuste	dg	207	22.3301	0.379688	2	131072	741455	1.48291e+06	11.3137
+binance	perpetuo	BTC	grupo_1ms	ajuste	e	207	54.8544	0.312747	1.58489	199526	891251	1.58489e+06	7.94328
+binance	perpetuo	BTC	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	208	73.43	0.607598	inf	0	168841	706125	inf
+binance	perpetuo	BTC	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	208	69.5652	0.590171	inf	0	169493	594446	inf
+binance	perpetuo	BTC	grupo_1ms	seleccion	d	79	33.3333	0.21649	1.41421	1.48291e+06	2.09715e+06	2.96582e+06	2
+binance	perpetuo	BTC	grupo_1ms	seleccion	dg	79	26.9231	0.236487	1.41421	1.04858e+06	2.09715e+06	2.96582e+06	2.82843
+binance	perpetuo	BTC	grupo_1ms	seleccion	e	79	53.8462	0.147631	1.25893	1.25893e+06	1.77828e+06	2.51189e+06	1.99526
+binance	perpetuo	BTC	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	70.5128	0.421266	3.57158	81829	300258	908791	11.106
+binance	perpetuo	BTC	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	66.6667	0.406715	3.4767	73085.9	305157	932277	12.7559
+binance	perpetuo	BTC	grupo_1ms	ajuste+seleccion	d	286	28.4211	0.600439	2	131072	895016	2.96582e+06	22.6274
+binance	perpetuo	BTC	grupo_1ms	ajuste+seleccion	dg	286	23.5088	0.603566	2	131072	741455	2.96582e+06	22.6274
+binance	perpetuo	BTC	grupo_1ms	ajuste+seleccion	e	286	54.386	0.457579	1.58489	199526	1e+06	2.51189e+06	12.5893
+binance	perpetuo	BTC	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	72.7273	0.639459	inf	0	200179	908791	inf
+binance	perpetuo	BTC	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	68.5315	0.635695	inf	0	200940	932277	inf
+binance	perpetuo	BTC	grupo_1ms	sellado	d	71	27.1429	0.313392	1.41421	1.48291e+06	2.09715e+06	4.1943e+06	2.82843
+binance	perpetuo	BTC	grupo_1ms	sellado	dg	71	28.5714	0.270689	1.41421	1.48291e+06	2.09715e+06	4.1943e+06	2.82843
+binance	perpetuo	BTC	grupo_1ms	sellado	e	71	55.7143	0.243851	1.25893	1e+06	1.41254e+06	2.51189e+06	2.51189
+binance	perpetuo	BTC	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	70	0.378178	3.09659	38341.4	252678	1.01745e+06	26.5365
+binance	perpetuo	BTC	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	65.7143	0.317925	3.13565	49297.2	257836	1.10514e+06	22.418
+binance	perpetuo	ETH	ejecucion	ajuste	d	207	27.6699	0.454189	2	23170.5	131072	262144	11.3137
+binance	perpetuo	ETH	ejecucion	ajuste	dg	207	27.1845	0.3775	2	23170.5	131072	185364	8
+binance	perpetuo	ETH	ejecucion	ajuste	e	207	66.5049	0.408901	1.77828	35481.3	199526	354813	10
+binance	perpetuo	ETH	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	208	72.4638	0.813548	inf	0	81802.1	862212	inf
+binance	perpetuo	ETH	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	208	71.9807	0.773117	inf	0	80978.6	750319	inf
+binance	perpetuo	ETH	ejecucion	seleccion	d	79	41.0256	0.306817	2	185364	262144	524288	2.82843
+binance	perpetuo	ETH	ejecucion	seleccion	dg	79	34.6154	0.254026	2	92681.9	185364	262144	2.82843
+binance	perpetuo	ETH	ejecucion	seleccion	e	79	66.6667	0.199739	1.41254	199526	281838	501187	2.51189
+binance	perpetuo	ETH	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	69.2308	0.509929	4.271	34561.8	151622	565943	16.3748
+binance	perpetuo	ETH	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	56.4103	0.488545	3.32341	39320.8	149821	521044	13.2511
+binance	perpetuo	ETH	ejecucion	ajuste+seleccion	d	286	31.5789	0.552727	2	23170.5	185364	524288	22.6274
+binance	perpetuo	ETH	ejecucion	ajuste+seleccion	dg	286	29.1228	0.406685	2	23170.5	131072	262144	11.3137
+binance	perpetuo	ETH	ejecucion	ajuste+seleccion	e	286	66.3158	0.398117	1.77828	35481.3	223872	501187	14.1254
+binance	perpetuo	ETH	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	71.6783	0.808308	inf	0	97396.5	862212	inf
+binance	perpetuo	ETH	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	67.8322	0.768788	inf	0	96904.3	750319	inf
+binance	perpetuo	ETH	ejecucion	sellado	d	71	28.5714	0.288276	2	262144	524288	1.04858e+06	4
+binance	perpetuo	ETH	ejecucion	sellado	dg	71	34.2857	0.257842	1.41421	185364	262144	524288	2.82843
+binance	perpetuo	ETH	ejecucion	sellado	e	71	61.4286	0.256082	1.58489	223872	446684	707946	3.16228
+binance	perpetuo	ETH	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	75.7143	0.538169	3.24994	38393.9	191828	887147	23.1065
+binance	perpetuo	ETH	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	67.1429	0.517941	2.94658	48189	189115	783535	16.2596
+binance	perpetuo	ETH	grupo_1ms	ajuste	d	207	30.0971	0.546661	4	23170.5	524288	2.09715e+06	90.5097
+binance	perpetuo	ETH	grupo_1ms	ajuste	dg	207	30.0971	0.511917	2.82843	23170.5	524288	1.48291e+06	64
+binance	perpetuo	ETH	grupo_1ms	ajuste	e	207	56.3107	0.461378	2.51189	50118.7	501187	1.58489e+06	31.6228
+binance	perpetuo	ETH	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	208	72.4638	0.813548	inf	0	81802.1	862212	inf
+binance	perpetuo	ETH	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	208	71.9807	0.773117	inf	0	80978.6	750319	inf
+binance	perpetuo	ETH	grupo_1ms	seleccion	d	79	26.9231	0.236117	1.41421	741455	1.04858e+06	2.09715e+06	2.82843
+binance	perpetuo	ETH	grupo_1ms	seleccion	dg	79	32.0513	0.208419	1.41421	741455	1.04858e+06	1.48291e+06	2
+binance	perpetuo	ETH	grupo_1ms	seleccion	e	79	61.5385	0.186996	1.41254	707946	1e+06	1.41254e+06	1.99526
+binance	perpetuo	ETH	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	69.2308	0.509929	4.271	34561.8	151622	565943	16.3748
+binance	perpetuo	ETH	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	56.4103	0.488545	3.32341	39320.8	149821	521044	13.2511
+binance	perpetuo	ETH	grupo_1ms	ajuste+seleccion	d	286	29.4737	0.648184	4	23170.5	524288	2.09715e+06	90.5097
+binance	perpetuo	ETH	grupo_1ms	ajuste+seleccion	dg	286	30.5263	0.624066	2.82843	23170.5	524288	1.48291e+06	64
+binance	perpetuo	ETH	grupo_1ms	ajuste+seleccion	e	286	57.8947	0.500282	2.51189	50118.7	630957	1.58489e+06	31.6228
+binance	perpetuo	ETH	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	71.6783	0.808308	inf	0	97396.5	862212	inf
+binance	perpetuo	ETH	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	67.8322	0.768788	inf	0	96904.3	750319	inf
+binance	perpetuo	ETH	grupo_1ms	sellado	d	71	40	0.293526	1.41421	741455	1.48291e+06	2.09715e+06	2.82843
+binance	perpetuo	ETH	grupo_1ms	sellado	dg	71	25.7143	0.262757	1.41421	1.04858e+06	1.48291e+06	2.09715e+06	2
+binance	perpetuo	ETH	grupo_1ms	sellado	e	71	61.4286	0.288251	1.25893	707946	1e+06	1.99526e+06	2.81838
+binance	perpetuo	ETH	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	75.7143	0.538169	3.24994	38393.9	191828	887147	23.1065
+binance	perpetuo	ETH	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	67.1429	0.517941	2.94658	48189	189115	783535	16.2596
+binance	perpetuo	SOL	ejecucion	ajuste	d	171	45.2941	0.763575	2.82843	1024	23170.5	92681.9	90.5097
+binance	perpetuo	SOL	ejecucion	ajuste	dg	171	35.8824	0.737467	2.82843	1024	23170.5	65536	64
+binance	perpetuo	SOL	ejecucion	ajuste	e	171	68.2353	0.645263	2.23872	3981.07	56234.1	158489	39.8107
+binance	perpetuo	SOL	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	173	72.093	1.06573	inf	0	9635.2	131216	inf
+binance	perpetuo	SOL	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	173	77.907	0.963147	inf	0	9632	125821	inf
+binance	perpetuo	SOL	ejecucion	seleccion	d	79	24.359	0.537703	2	46341	65536	185364	4
+binance	perpetuo	SOL	ejecucion	seleccion	dg	79	26.9231	0.501233	2	32768	46341	131072	4
+binance	perpetuo	SOL	ejecucion	seleccion	e	79	65.3846	0.476353	1.99526	63095.7	125893	316228	5.01187
+binance	perpetuo	SOL	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.548777	3.47182	8198.82	48255.3	256588	31.2957
+binance	perpetuo	SOL	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	74.359	0.632881	5.56702	9316.67	47499.2	223088	23.945
+binance	perpetuo	SOL	ejecucion	ajuste+seleccion	d	250	38.5542	0.924719	2.82843	1024	46341	185364	181.019
+binance	perpetuo	SOL	ejecucion	ajuste+seleccion	dg	250	32.9317	0.815531	2.82843	1024	32768	131072	128
+binance	perpetuo	SOL	ejecucion	ajuste+seleccion	e	250	67.0683	0.790982	2.23872	3981.07	79432.8	316228	79.4328
+binance	perpetuo	SOL	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	252	74.9004	1.09207	inf	0	15888.6	256588	inf
+binance	perpetuo	SOL	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	252	76.8924	1.14364	inf	0	16192.9	223088	inf
+binance	perpetuo	SOL	ejecucion	sellado	d	71	18.5714	0.69062	8	131072	185364	1.48291e+06	11.3137
+binance	perpetuo	SOL	ejecucion	sellado	dg	71	15.7143	0.216657	2	92681.9	131072	262144	2.82843
+binance	perpetuo	SOL	ejecucion	sellado	e	71	50	0.18522	1.41254	223872	251189	446684	1.99526
+binance	perpetuo	SOL	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	71.4286	0.728189	3.01345	8223.95	47566.2	261772	31.8305
+binance	perpetuo	SOL	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	75.7143	0.681551	3.13055	10200	46279.8	261147	25.6025
+binance	perpetuo	SOL	grupo_1ms	ajuste	d	171	41.1765	0.719146	4	2896.31	65536	370728	128
+binance	perpetuo	SOL	grupo_1ms	ajuste	dg	171	45.2941	0.684492	4	2896.31	65536	370728	128
+binance	perpetuo	SOL	grupo_1ms	ajuste	e	171	64.1176	0.624644	3.16228	7943.28	112202	501187	63.0957
+binance	perpetuo	SOL	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	173	72.093	1.06573	inf	0	9635.2	131216	inf
+binance	perpetuo	SOL	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	173	77.907	0.963147	inf	0	9632	125821	inf
+binance	perpetuo	SOL	grupo_1ms	seleccion	d	79	32.0513	0.305977	1.41421	185364	370728	741455	4
+binance	perpetuo	SOL	grupo_1ms	seleccion	dg	79	39.7436	0.298493	1.41421	185364	370728	741455	4
+binance	perpetuo	SOL	grupo_1ms	seleccion	e	79	66.6667	0.236494	1.41254	251189	398107	707946	2.81838
+binance	perpetuo	SOL	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.548777	3.47182	8198.82	48255.3	256588	31.2957
+binance	perpetuo	SOL	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	74.359	0.632881	5.56702	9316.67	47499.2	223088	23.945
+binance	perpetuo	SOL	grupo_1ms	ajuste+seleccion	d	250	38.1526	0.929907	4	2896.31	131072	741455	256
+binance	perpetuo	SOL	grupo_1ms	ajuste+seleccion	dg	250	43.3735	0.921602	4	2896.31	92681.9	741455	256
+binance	perpetuo	SOL	grupo_1ms	ajuste+seleccion	e	250	64.6586	0.756678	3.16228	7943.28	199526	707946	89.1251
+binance	perpetuo	SOL	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	252	74.9004	1.09207	inf	0	15888.6	256588	inf
+binance	perpetuo	SOL	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	252	76.8924	1.14364	inf	0	16192.9	223088	inf
+binance	perpetuo	SOL	grupo_1ms	sellado	d	71	35.7143	0.450029	2.82843	262144	370728	1.48291e+06	5.65685
+binance	perpetuo	SOL	grupo_1ms	sellado	dg	71	31.4286	0.380039	2	262144	370728	1.04858e+06	4
+binance	perpetuo	SOL	grupo_1ms	sellado	e	71	61.4286	0.285149	1.41254	316228	398107	794328	2.51189
+binance	perpetuo	SOL	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	71.4286	0.728189	3.01345	8223.95	47566.2	261772	31.8305
+binance	perpetuo	SOL	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	75.7143	0.681551	3.13055	10200	46279.8	261147	25.6025
+binance	spot	BTC	ejecucion	ajuste	d	207	41.7476	0.50539	2	16384	65536	185364	11.3137
+binance	spot	BTC	ejecucion	ajuste	dg	207	43.2039	0.530223	4	16384	65536	262144	16
+binance	spot	BTC	ejecucion	ajuste	e	207	60.6796	0.395258	1.77828	25118.9	79432.8	125893	5.01187
+binance	spot	BTC	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	208	71.9807	0.657934	5.97664	2481.87	29889.2	257192	103.628
+binance	spot	BTC	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	208	70.5314	0.66153	4.73363	2793.78	30124.8	296853	106.255
+binance	spot	BTC	ejecucion	seleccion	d	79	44.8718	0.332503	2	65536	131072	262144	4
+binance	spot	BTC	ejecucion	seleccion	dg	79	28.2051	0.315347	1.41421	46341	65536	185364	4
+binance	spot	BTC	ejecucion	seleccion	e	79	74.359	0.206995	1.41254	70794.6	100000	177828	2.51189
+binance	spot	BTC	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	76.9231	0.547783	3.34211	11602.4	54440.2	295448	25.4644
+binance	spot	BTC	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	71.7949	0.515877	3.70894	15429.4	55094.6	213715	13.8512
+binance	spot	BTC	ejecucion	ajuste+seleccion	d	286	42.4561	0.599615	2	16384	65536	262144	16
+binance	spot	BTC	ejecucion	ajuste+seleccion	dg	286	38.9474	0.486066	4	16384	65536	262144	16
+binance	spot	BTC	ejecucion	ajuste+seleccion	e	286	64.2105	0.387374	1.77828	25118.9	79432.8	177828	7.07946
+binance	spot	BTC	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	73.4266	0.724289	5.97664	2481.87	35984.1	295448	119.042
+binance	spot	BTC	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	70.979	0.681756	4.73363	2793.78	35894.3	296853	106.255
+binance	spot	BTC	ejecucion	sellado	d	71	24.2857	0.289392	2	131072	185364	370728	2.82843
+binance	spot	BTC	ejecucion	sellado	dg	71	32.8571	0.282667	1.41421	65536	131072	185364	2.82843
+binance	spot	BTC	ejecucion	sellado	e	71	77.1429	0.257013	1.41254	79432.8	125893	223872	2.81838
+binance	spot	BTC	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	70	0.419647	3.30064	10009.8	48934.6	207750	20.7546
+binance	spot	BTC	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	67.1429	0.453231	3.59876	12491.1	48734.5	231091	18.5004
+binance	spot	BTC	grupo_1ms	ajuste	d	207	37.3786	0.459576	2	46341	185364	370728	8
+binance	spot	BTC	grupo_1ms	ajuste	dg	207	37.3786	0.523954	4	46341	131072	741455	16
+binance	spot	BTC	grupo_1ms	ajuste	e	207	62.6214	0.324384	1.58489	63095.7	141254	199526	3.16228
+binance	spot	BTC	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	208	71.9807	0.657934	5.97664	2481.87	29889.2	257192	103.628
+binance	spot	BTC	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	208	70.5314	0.66153	4.73363	2793.78	30124.8	296853	106.255
+binance	spot	BTC	grupo_1ms	seleccion	d	79	47.4359	0.319641	2	185364	370728	741455	4
+binance	spot	BTC	grupo_1ms	seleccion	dg	79	24.359	0.338786	1.41421	185364	262144	524288	2.82843
+binance	spot	BTC	grupo_1ms	seleccion	e	79	64.1026	0.235815	1.41254	158489	251189	446684	2.81838
+binance	spot	BTC	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	76.9231	0.547783	3.34211	11602.4	54440.2	295448	25.4644
+binance	spot	BTC	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	71.7949	0.515877	3.70894	15429.4	55094.6	213715	13.8512
+binance	spot	BTC	grupo_1ms	ajuste+seleccion	d	286	40.3509	0.683631	2	46341	185364	741455	16
+binance	spot	BTC	grupo_1ms	ajuste+seleccion	dg	286	33.6842	0.553909	4	46341	185364	741455	16
+binance	spot	BTC	grupo_1ms	ajuste+seleccion	e	286	62.807	0.457268	1.58489	63095.7	158489	446684	7.07946
+binance	spot	BTC	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	73.4266	0.724289	5.97664	2481.87	35984.1	295448	119.042
+binance	spot	BTC	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	70.979	0.681756	4.73363	2793.78	35894.3	296853	106.255
+binance	spot	BTC	grupo_1ms	sellado	d	71	52.8571	0.254456	2	370728	524288	1.04858e+06	2.82843
+binance	spot	BTC	grupo_1ms	sellado	dg	71	34.2857	0.227779	2	262144	370728	741455	2.82843
+binance	spot	BTC	grupo_1ms	sellado	e	71	75.7143	0.233389	1.41254	177828	281838	446684	2.51189
+binance	spot	BTC	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	70	0.419647	3.30064	10009.8	48934.6	207750	20.7546
+binance	spot	BTC	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	67.1429	0.453231	3.59876	12491.1	48734.5	231091	18.5004
+binance	spot	ETH	ejecucion	ajuste	d	207	42.233	0.438164	2	8192	46341	92681.9	11.3137
+binance	spot	ETH	ejecucion	ajuste	dg	207	39.8058	0.432571	2	8192	32768	92681.9	11.3137
+binance	spot	ETH	ejecucion	ajuste	e	207	64.0777	0.358007	1.58489	15848.9	63095.7	125893	7.94328
+binance	spot	ETH	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	208	74.3961	0.824122	5.62814	534.076	17627.8	162535	304.329
+binance	spot	ETH	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	208	73.43	0.794205	4.36018	683.089	17547.7	103602	151.667
+binance	spot	ETH	ejecucion	seleccion	d	79	43.5897	0.262239	2	32768	65536	92681.9	2.82843
+binance	spot	ETH	ejecucion	seleccion	dg	79	47.4359	0.261264	2	23170.5	46341	65536	2.82843
+binance	spot	ETH	ejecucion	seleccion	e	79	64.1026	0.233365	1.41254	39810.7	63095.7	100000	2.51189
+binance	spot	ETH	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.650133	5.91883	6942.83	26876.3	163998	23.6213
+binance	spot	ETH	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	74.359	0.624017	3.74903	5831.31	26798.4	173325	29.7232
+binance	spot	ETH	ejecucion	ajuste+seleccion	d	286	42.4561	0.407637	2	8192	46341	92681.9	11.3137
+binance	spot	ETH	ejecucion	ajuste+seleccion	dg	286	41.7544	0.389966	2	8192	32768	92681.9	11.3137
+binance	spot	ETH	ejecucion	ajuste+seleccion	e	286	63.8596	0.3268	1.58489	15848.9	63095.7	125893	7.94328
+binance	spot	ETH	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	76.2238	0.797537	5.91883	534.076	20676.5	163998	307.069
+binance	spot	ETH	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	73.7762	0.768204	4.36018	683.089	20876.4	173325	253.737
+binance	spot	ETH	ejecucion	sellado	d	71	35.7143	0.561751	1.41421	32768	65536	185364	5.65685
+binance	spot	ETH	ejecucion	sellado	dg	71	32.8571	0.516687	1.41421	23170.5	46341	131072	5.65685
+binance	spot	ETH	ejecucion	sellado	e	71	68.5714	0.416966	1.41254	31622.8	63095.7	158489	5.01187
+binance	spot	ETH	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	67.1429	0.659092	3.61421	3182.32	27045.3	218030	68.513
+binance	spot	ETH	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	68.5714	0.689913	3.66323	3814.97	26551.4	175527	46.0102
+binance	spot	ETH	grupo_1ms	ajuste	d	207	42.7184	0.559123	2	16384	131072	262144	16
+binance	spot	ETH	grupo_1ms	ajuste	dg	207	41.7476	0.535201	2	16384	92681.9	262144	16
+binance	spot	ETH	grupo_1ms	ajuste	e	207	67.9612	0.413794	1.77828	25118.9	125893	223872	8.91251
+binance	spot	ETH	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	208	74.3961	0.824122	5.62814	534.076	17627.8	162535	304.329
+binance	spot	ETH	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	208	73.43	0.794205	4.36018	683.089	17547.7	103602	151.667
+binance	spot	ETH	grupo_1ms	seleccion	d	79	55.1282	0.284711	2	92681.9	185364	370728	4
+binance	spot	ETH	grupo_1ms	seleccion	dg	79	42.3077	0.298464	2	92681.9	131072	262144	2.82843
+binance	spot	ETH	grupo_1ms	seleccion	e	79	67.9487	0.194045	1.58489	100000	158489	251189	2.51189
+binance	spot	ETH	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.650133	5.91883	6942.83	26876.3	163998	23.6213
+binance	spot	ETH	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	74.359	0.624017	3.74903	5831.31	26798.4	173325	29.7232
+binance	spot	ETH	grupo_1ms	ajuste+seleccion	d	286	45.9649	0.526131	2	16384	131072	370728	22.6274
+binance	spot	ETH	grupo_1ms	ajuste+seleccion	dg	286	41.7544	0.4823	2	16384	131072	262144	16
+binance	spot	ETH	grupo_1ms	ajuste+seleccion	e	286	67.7193	0.373807	1.77828	25118.9	125893	251189	10
+binance	spot	ETH	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	287	76.2238	0.797537	5.91883	534.076	20676.5	163998	307.069
+binance	spot	ETH	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	287	73.7762	0.768204	4.36018	683.089	20876.4	173325	253.737
+binance	spot	ETH	grupo_1ms	sellado	d	71	38.5714	0.579057	2	92681.9	185364	741455	8
+binance	spot	ETH	grupo_1ms	sellado	dg	71	38.5714	0.504623	2	65536	185364	524288	8
+binance	spot	ETH	grupo_1ms	sellado	e	71	68.5714	0.459262	1.41254	70794.6	158489	398107	5.62341
+binance	spot	ETH	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	67.1429	0.659092	3.61421	3182.32	27045.3	218030	68.513
+binance	spot	ETH	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	68.5714	0.689913	3.66323	3814.97	26551.4	175527	46.0102
+binance	spot	SOL	ejecucion	ajuste	d	176	53.1429	0.572683	2	2048	16384	65536	32
+binance	spot	SOL	ejecucion	ajuste	dg	176	45.7143	0.684199	4	2048	16384	131072	64
+binance	spot	SOL	ejecucion	ajuste	e	176	73.7143	0.473058	1.77828	4466.84	31622.8	79432.8	17.7828
+binance	spot	SOL	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	178	80.791	1.15817	inf	0	2745.96	50421.6	inf
+binance	spot	SOL	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	178	85.8757	1.0643	inf	0	2791.54	43438.8	inf
+binance	spot	SOL	ejecucion	seleccion	d	79	33.3333	0.204114	1.41421	23170.5	32768	46341	2
+binance	spot	SOL	ejecucion	seleccion	dg	79	33.3333	0.175749	1.41421	16384	32768	46341	2.82843
+binance	spot	SOL	ejecucion	seleccion	e	79	62.8205	0.144213	1.41254	35481.3	56234.1	70794.6	1.99526
+binance	spot	SOL	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.558787	3.04935	4676.01	15920.3	91729	19.6169
+binance	spot	SOL	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	78.2051	0.618768	5.70556	4977.22	15882.9	77680.8	15.6073
+binance	spot	SOL	ejecucion	ajuste+seleccion	d	255	47.2441	0.514425	2	2048	23170.5	65536	32
+binance	spot	SOL	ejecucion	ajuste+seleccion	dg	255	41.7323	0.551205	4	2048	23170.5	131072	64
+binance	spot	SOL	ejecucion	ajuste+seleccion	e	255	70.4724	0.437236	1.77828	4466.84	39810.7	79432.8	17.7828
+binance	spot	SOL	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	257	80.8594	1.13629	inf	0	5182	91729	inf
+binance	spot	SOL	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	257	83.5938	1.16553	inf	0	5211.3	77680.8	inf
+binance	spot	SOL	ejecucion	sellado	d	71	31.4286	0.283359	2	32768	46341	92681.9	2.82843
+binance	spot	SOL	ejecucion	sellado	dg	71	35.7143	0.229696	1.41421	23170.5	32768	65536	2.82843
+binance	spot	SOL	ejecucion	sellado	e	71	61.4286	0.237174	1.41254	44668.4	63095.7	112202	2.51189
+binance	spot	SOL	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	67.1429	0.858173	3.94494	1855.5	9826.3	73243.8	39.4739
+binance	spot	SOL	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	71.4286	0.860322	2.56728	1824.15	9845.09	75217.9	41.2344
+binance	spot	SOL	grupo_1ms	ajuste	d	176	57.7143	0.573519	2.82843	4096	46341	131072	32
+binance	spot	SOL	grupo_1ms	ajuste	dg	176	58.8571	0.617488	2	4096	32768	185364	45.2548
+binance	spot	SOL	grupo_1ms	ajuste	e	176	73.7143	0.421608	1.77828	7079.46	44668.4	100000	14.1254
+binance	spot	SOL	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	178	80.791	1.15817	inf	0	2745.96	50421.6	inf
+binance	spot	SOL	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	178	85.8757	1.0643	inf	0	2791.54	43438.8	inf
+binance	spot	SOL	grupo_1ms	seleccion	d	79	47.4359	0.257106	2	92681.9	185364	262144	2.82843
+binance	spot	SOL	grupo_1ms	seleccion	dg	79	43.5897	0.26409	2	65536	131072	185364	2.82843
+binance	spot	SOL	grupo_1ms	seleccion	e	79	69.2308	0.136894	1.58489	89125.1	112202	158489	1.77828
+binance	spot	SOL	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.558787	3.04935	4676.01	15920.3	91729	19.6169
+binance	spot	SOL	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	78.2051	0.618768	5.70556	4977.22	15882.9	77680.8	15.6073
+binance	spot	SOL	grupo_1ms	ajuste+seleccion	d	255	54.3307	0.742224	2.82843	4096	65536	262144	64
+binance	spot	SOL	grupo_1ms	ajuste+seleccion	dg	255	53.937	0.724555	2	4096	46341	185364	45.2548
+binance	spot	SOL	grupo_1ms	ajuste+seleccion	e	255	72.0472	0.540997	1.77828	7079.46	56234.1	158489	22.3872
+binance	spot	SOL	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	257	80.8594	1.13629	inf	0	5182	91729	inf
+binance	spot	SOL	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	257	83.5938	1.16553	inf	0	5211.3	77680.8	inf
+binance	spot	SOL	grupo_1ms	sellado	d	71	44.2857	0.493184	2	65536	92681.9	370728	5.65685
+binance	spot	SOL	grupo_1ms	sellado	dg	71	47.1429	0.451337	2	46341	92681.9	262144	5.65685
+binance	spot	SOL	grupo_1ms	sellado	e	71	68.5714	0.297253	1.58489	63095.7	100000	199526	3.16228
+binance	spot	SOL	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	67.1429	0.858173	3.94494	1855.5	9826.3	73243.8	39.4739
+binance	spot	SOL	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	71.4286	0.860322	2.56728	1824.15	9845.09	75217.9	41.2344
+bybit	perpetuo	BTC	ejecucion	ajuste	d	195	24.7423	0.448712	2	32768	131072	262144	8
+bybit	perpetuo	BTC	ejecucion	ajuste	dg	196	29.7436	0.313011	2.82843	65536	185364	370728	5.65685
+bybit	perpetuo	BTC	ejecucion	ajuste	e	195	55.6701	0.423589	1.41254	63095.7	177828	446684	7.07946
+bybit	perpetuo	BTC	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	196	77.4359	0.737966	5.44014	19.8636	60186.7	319050	16062.1
+bybit	perpetuo	BTC	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	196	69.7436	0.67838	5.03427	0	60932.8	292171	inf
+bybit	perpetuo	BTC	ejecucion	seleccion	d	79	28.2051	0.270276	1.41421	92681.9	131072	262144	2.82843
+bybit	perpetuo	BTC	ejecucion	seleccion	dg	79	28.2051	0.347501	1.41421	185364	370728	741455	4
+bybit	perpetuo	BTC	ejecucion	seleccion	e	79	52.5641	0.179814	1.58489	141254	177828	316228	2.23872
+bybit	perpetuo	BTC	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	75.641	0.457343	4.46463	35918.5	214687	754106	20.9949
+bybit	perpetuo	BTC	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	82.0513	0.469425	3.8049	33581.4	211792	817975	24.358
+bybit	perpetuo	BTC	ejecucion	ajuste+seleccion	d	274	25.641	0.403484	2	32768	131072	262144	8
+bybit	perpetuo	BTC	ejecucion	ajuste+seleccion	dg	275	29.1971	0.467136	2.82843	65536	262144	741455	11.3137
+bybit	perpetuo	BTC	ejecucion	ajuste+seleccion	e	274	54.9451	0.370385	1.58489	63095.7	177828	446684	7.07946
+bybit	perpetuo	BTC	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	275	77.0073	0.910576	5.44014	19.8636	82920.6	754106	37964.2
+bybit	perpetuo	BTC	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	275	72.9927	0.910671	5.03427	0	82891.2	817975	inf
+bybit	perpetuo	BTC	ejecucion	sellado	d	71	25.7143	0.246903	1.41421	92681.9	185364	262144	2.82843
+bybit	perpetuo	BTC	ejecucion	sellado	dg	71	15.7143	0.265206	1.41421	262144	524288	741455	2.82843
+bybit	perpetuo	BTC	ejecucion	sellado	e	71	41.4286	0.322476	1.41254	100000	177828	316228	3.16228
+bybit	perpetuo	BTC	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	71.4286	0.490805	3.33052	24840.9	165692	677590	27.2772
+bybit	perpetuo	BTC	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	70	0.352304	2.78218	26904.8	168235	650073	24.162
+bybit	perpetuo	BTC	grupo_1ms	ajuste	d	195	27.8351	0.592471	8	131072	524288	4.1943e+06	32
+bybit	perpetuo	BTC	grupo_1ms	ajuste	dg	196	21.0256	0.337983	2	185364	741455	1.48291e+06	8
+bybit	perpetuo	BTC	grupo_1ms	ajuste	e	143	67.6056	0.354654	1.99526	199526	794328	1.25893e+06	6.30957
+bybit	perpetuo	BTC	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	196	77.4359	0.737966	5.44014	19.8636	60186.7	319050	16062.1
+bybit	perpetuo	BTC	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	196	69.7436	0.67838	5.03427	0	60932.8	292171	inf
+bybit	perpetuo	BTC	grupo_1ms	seleccion	d	79	41.0256	0.323403	1.41421	1.04858e+06	2.09715e+06	4.1943e+06	4
+bybit	perpetuo	BTC	grupo_1ms	seleccion	dg	79	26.9231	0.236487	1.41421	1.04858e+06	2.09715e+06	2.96582e+06	2.82843
+bybit	perpetuo	BTC	grupo_1ms	seleccion	e	79	57.6923	0.204703	1.41254	891251	1.25893e+06	1.99526e+06	2.23872
+bybit	perpetuo	BTC	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	75.641	0.457343	4.46463	35918.5	214687	754106	20.9949
+bybit	perpetuo	BTC	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	82.0513	0.469425	3.8049	33581.4	211792	817975	24.358
+bybit	perpetuo	BTC	grupo_1ms	ajuste+seleccion	d	274	31.8681	0.716863	8	131072	1.04858e+06	4.1943e+06	32
+bybit	perpetuo	BTC	grupo_1ms	ajuste+seleccion	dg	275	22.6277	0.575699	2	185364	1.04858e+06	2.96582e+06	16
+bybit	perpetuo	BTC	grupo_1ms	ajuste+seleccion	e	222	63.8009	0.404885	1.99526	199526	1e+06	1.99526e+06	10
+bybit	perpetuo	BTC	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	275	77.0073	0.910576	5.44014	19.8636	82920.6	754106	37964.2
+bybit	perpetuo	BTC	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	275	72.9927	0.910671	5.03427	0	82891.2	817975	inf
+bybit	perpetuo	BTC	grupo_1ms	sellado	d	71	45.7143	0.460419	2	1.48291e+06	2.09715e+06	5.93164e+06	4
+bybit	perpetuo	BTC	grupo_1ms	sellado	dg	71	28.5714	0.270689	1.41421	1.48291e+06	2.09715e+06	4.1943e+06	2.82843
+bybit	perpetuo	BTC	grupo_1ms	sellado	e	71	70	0.364931	1.41254	707946	1e+06	2.23872e+06	3.16228
+bybit	perpetuo	BTC	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	71.4286	0.490805	3.33052	24840.9	165692	677590	27.2772
+bybit	perpetuo	BTC	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	70	0.352304	2.78218	26904.8	168235	650073	24.162
+bybit	perpetuo	ETH	ejecucion	ajuste	d	165	39.6341	0.515262	2	16384	65536	262144	16
+bybit	perpetuo	ETH	ejecucion	ajuste	dg	166	25.4545	0.231564	1.41421	65536	131072	185364	2.82843
+bybit	perpetuo	ETH	ejecucion	ajuste	e	165	70.7317	0.430027	1.77828	25118.9	112202	316228	12.5893
+bybit	perpetuo	ETH	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	166	73.3333	0.635999	4.84851	130.456	22858	136407	1045.61
+bybit	perpetuo	ETH	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	166	70.9091	0.636277	7.99942	7.53375	22767.7	122704	16287.2
+bybit	perpetuo	ETH	ejecucion	seleccion	d	79	29.4872	0.200672	1.41421	46341	65536	92681.9	2
+bybit	perpetuo	ETH	ejecucion	seleccion	dg	79	34.6154	0.254026	2	92681.9	185364	262144	2.82843
+bybit	perpetuo	ETH	ejecucion	seleccion	e	79	60.2564	0.164608	1.58489	70794.6	89125.1	141254	1.99526
+bybit	perpetuo	ETH	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	70.5128	0.513626	3.86439	18384.7	86552.8	373940	20.3397
+bybit	perpetuo	ETH	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	82.0513	0.563918	3.64394	16375.6	84829.1	339592	20.7377
+bybit	perpetuo	ETH	ejecucion	ajuste+seleccion	d	244	36.214	0.467741	2	16384	65536	262144	16
+bybit	perpetuo	ETH	ejecucion	ajuste+seleccion	dg	245	28.2787	0.30027	2	65536	131072	262144	4
+bybit	perpetuo	ETH	ejecucion	ajuste+seleccion	e	244	67.0782	0.413095	1.77828	25118.9	100000	316228	12.5893
+bybit	perpetuo	ETH	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	245	72.541	0.938742	4.84851	130.456	34061.9	373940	2866.4
+bybit	perpetuo	ETH	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	245	74.1803	0.955313	7.99942	7.53375	34474.9	339592	45076.1
+bybit	perpetuo	ETH	ejecucion	sellado	d	71	40	0.437639	5.65685	65536	92681.9	370728	5.65685
+bybit	perpetuo	ETH	ejecucion	sellado	dg	71	34.2857	0.257842	1.41421	185364	262144	524288	2.82843
+bybit	perpetuo	ETH	ejecucion	sellado	e	71	65.7143	0.372242	2.51189	50118.7	89125.1	199526	3.98107
+bybit	perpetuo	ETH	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	74.2857	0.661562	3.26934	16616.6	100125	531787	32.0034
+bybit	perpetuo	ETH	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	71.4286	0.655468	2.93282	17157.3	99717.7	497478	28.9952
+bybit	perpetuo	ETH	grupo_1ms	ajuste	d	165	30.4878	0.422706	2.82843	65536	370728	1.48291e+06	22.6274
+bybit	perpetuo	ETH	grupo_1ms	ajuste	dg	166	27.2727	0.317592	2.82843	185364	524288	1.48291e+06	8
+bybit	perpetuo	ETH	grupo_1ms	ajuste	e	113	78.5714	0.287033	2.23872	70794.6	562341	794328	11.2202
+bybit	perpetuo	ETH	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	166	73.3333	0.635999	4.84851	130.456	22858	136407	1045.61
+bybit	perpetuo	ETH	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	166	70.9091	0.636277	7.99942	7.53375	22767.7	122704	16287.2
+bybit	perpetuo	ETH	grupo_1ms	seleccion	d	79	41.0256	0.278349	2	524288	1.04858e+06	2.09715e+06	4
+bybit	perpetuo	ETH	grupo_1ms	seleccion	dg	79	32.0513	0.208419	1.41421	741455	1.04858e+06	1.48291e+06	2
+bybit	perpetuo	ETH	grupo_1ms	seleccion	e	79	65.3846	0.207428	1.58489	446684	707946	1.12202e+06	2.51189
+bybit	perpetuo	ETH	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	70.5128	0.513626	3.86439	18384.7	86552.8	373940	20.3397
+bybit	perpetuo	ETH	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	82.0513	0.563918	3.64394	16375.6	84829.1	339592	20.7377
+bybit	perpetuo	ETH	grupo_1ms	ajuste+seleccion	d	244	33.7449	0.557995	2.82843	65536	524288	2.09715e+06	32
+bybit	perpetuo	ETH	grupo_1ms	ajuste+seleccion	dg	245	28.6885	0.492404	2.82843	185364	524288	1.48291e+06	8
+bybit	perpetuo	ETH	grupo_1ms	ajuste+seleccion	e	192	72.7749	0.304724	2.23872	70794.6	630957	1.12202e+06	15.8489
+bybit	perpetuo	ETH	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	245	72.541	0.938742	4.84851	130.456	34061.9	373940	2866.4
+bybit	perpetuo	ETH	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	245	74.1803	0.955313	7.99942	7.53375	34474.9	339592	45076.1
+bybit	perpetuo	ETH	grupo_1ms	sellado	d	71	47.1429	0.432848	5.65685	1.04858e+06	1.48291e+06	5.93164e+06	5.65685
+bybit	perpetuo	ETH	grupo_1ms	sellado	dg	71	25.7143	0.262757	1.41421	1.04858e+06	1.48291e+06	2.09715e+06	2
+bybit	perpetuo	ETH	grupo_1ms	sellado	e	71	74.2857	0.497279	1.77828	316228	707946	1.99526e+06	6.30957
+bybit	perpetuo	ETH	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	74.2857	0.661562	3.26934	16616.6	100125	531787	32.0034
+bybit	perpetuo	ETH	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	71.4286	0.655468	2.93282	17157.3	99717.7	497478	28.9952
+bybit	perpetuo	SOL	ejecucion	ajuste	d	129	42.1875	0.292858	2	8192	16384	32768	4
+bybit	perpetuo	SOL	ejecucion	ajuste	dg	130	29.4574	0.5377	2.82843	11585.2	23170.5	65536	5.65685
+bybit	perpetuo	SOL	ejecucion	ajuste	e	129	60.9375	0.297938	1.77828	15848.9	28183.8	63095.7	3.98107
+bybit	perpetuo	SOL	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	130	72.8682	0.758956	4.36121	129.715	5419.9	63317	488.124
+bybit	perpetuo	SOL	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	130	77.5194	0.826329	3.91853	64.3706	5344.06	62534	971.468
+bybit	perpetuo	SOL	ejecucion	seleccion	d	79	30.7692	0.285211	2	16384	23170.5	46341	2.82843
+bybit	perpetuo	SOL	ejecucion	seleccion	dg	79	26.9231	0.501233	2	32768	46341	131072	4
+bybit	perpetuo	SOL	ejecucion	seleccion	e	79	57.6923	0.217001	1.41254	25118.9	50118.7	70794.6	2.81838
+bybit	perpetuo	SOL	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	65.3846	0.524177	3.03484	6931.33	40563.8	168451	24.3028
+bybit	perpetuo	SOL	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	75.641	0.523414	5.69386	8942.48	40182.4	128740	14.3965
+bybit	perpetuo	SOL	ejecucion	ajuste+seleccion	d	208	38.1643	0.409451	2	8192	16384	46341	5.65685
+bybit	perpetuo	SOL	ejecucion	ajuste+seleccion	dg	209	28.3654	0.67296	2.82843	11585.2	32768	131072	11.3137
+bybit	perpetuo	SOL	ejecucion	ajuste+seleccion	e	208	59.4203	0.351219	1.77828	15848.9	35481.3	70794.6	4.46684
+bybit	perpetuo	SOL	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	209	70.1923	1.11806	4.36121	129.715	9329.49	168451	1298.62
+bybit	perpetuo	SOL	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	209	76.9231	1.10719	5.69386	64.3706	9070.48	128740	1999.98
+bybit	perpetuo	SOL	ejecucion	sellado	d	71	37.1429	0.239931	2	23170.5	46341	65536	2.82843
+bybit	perpetuo	SOL	ejecucion	sellado	dg	71	15.7143	0.216657	2	92681.9	131072	262144	2.82843
+bybit	perpetuo	SOL	ejecucion	sellado	e	71	65.7143	0.203731	1.41254	39810.7	56234.1	100000	2.51189
+bybit	perpetuo	SOL	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	62.8571	0.71285	3.5077	6162.33	34510.4	206614	33.5285
+bybit	perpetuo	SOL	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	70	0.7201	2.86452	6578.37	33874	192976	29.3349
+bybit	perpetuo	SOL	grupo_1ms	ajuste	d	129	21.875	0.578491	4	23170.5	65536	262144	11.3137
+bybit	perpetuo	SOL	grupo_1ms	ajuste	dg	130	40.3101	0.493115	4	32768	92681.9	370728	11.3137
+bybit	perpetuo	SOL	grupo_1ms	ajuste	e	77	65.7895	0.348305	3.16228	35481.3	112202	199526	5.62341
+bybit	perpetuo	SOL	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	130	72.8682	0.758956	4.36121	129.715	5419.9	63317	488.124
+bybit	perpetuo	SOL	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	130	77.5194	0.826329	3.91853	64.3706	5344.06	62534	971.468
+bybit	perpetuo	SOL	grupo_1ms	seleccion	d	79	38.4615	0.434237	2	185364	370728	1.04858e+06	5.65685
+bybit	perpetuo	SOL	grupo_1ms	seleccion	dg	79	39.7436	0.298493	1.41421	185364	370728	741455	4
+bybit	perpetuo	SOL	grupo_1ms	seleccion	e	79	65.3846	0.267858	1.41254	158489	316228	501187	3.16228
+bybit	perpetuo	SOL	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	65.3846	0.524177	3.03484	6931.33	40563.8	168451	24.3028
+bybit	perpetuo	SOL	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	75.641	0.523414	5.69386	8942.48	40182.4	128740	14.3965
+bybit	perpetuo	SOL	grupo_1ms	ajuste+seleccion	d	208	28.5024	0.998942	4	23170.5	131072	1.04858e+06	45.2548
+bybit	perpetuo	SOL	grupo_1ms	ajuste+seleccion	dg	209	39.9038	0.775723	4	32768	131072	741455	22.6274
+bybit	perpetuo	SOL	grupo_1ms	ajuste+seleccion	e	156	65.8065	0.592417	3.16228	35481.3	177828	501187	14.1254
+bybit	perpetuo	SOL	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	209	70.1923	1.11806	4.36121	129.715	9329.49	168451	1298.62
+bybit	perpetuo	SOL	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	209	76.9231	1.10719	5.69386	64.3706	9070.48	128740	1999.98
+bybit	perpetuo	SOL	grupo_1ms	sellado	d	71	60	0.452565	2	262144	741455	2.09715e+06	8
+bybit	perpetuo	SOL	grupo_1ms	sellado	dg	71	31.4286	0.380039	2	262144	370728	1.04858e+06	4
+bybit	perpetuo	SOL	grupo_1ms	sellado	e	71	65.7143	0.282243	1.58489	251189	446684	1e+06	3.98107
+bybit	perpetuo	SOL	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	62.8571	0.71285	3.5077	6162.33	34510.4	206614	33.5285
+bybit	perpetuo	SOL	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	70	0.7201	2.86452	6578.37	33874	192976	29.3349
+bybit	spot	BTC	ejecucion	ajuste	d	55	38.8889	0.434406	1.41421	8192	16384	46341	5.65685
+bybit	spot	BTC	ejecucion	ajuste	dg	56	45.4545	0.447814	1.41421	16384	65536	131072	8
+bybit	spot	BTC	ejecucion	ajuste	e	55	70.3704	0.357896	1.41254	14125.4	31622.8	63095.7	4.46684
+bybit	spot	BTC	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	56	65.4545	0.691664	2.93348	507.729	3891.99	21145.5	41.6473
+bybit	spot	BTC	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	56	70.9091	0.59303	2.99757	515.724	3808.2	15133.1	29.3435
+bybit	spot	BTC	ejecucion	seleccion	d	79	42.3077	0.467977	2.82843	11585.2	23170.5	65536	5.65685
+bybit	spot	BTC	ejecucion	seleccion	dg	79	28.2051	0.315347	1.41421	46341	65536	185364	4
+bybit	spot	BTC	ejecucion	seleccion	e	79	75.641	0.338934	1.77828	17782.8	31622.8	70794.6	3.98107
+bybit	spot	BTC	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	67.9487	0.568512	3.62745	2862.85	16184.7	90790.4	31.7133
+bybit	spot	BTC	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	76.9231	0.56542	4.1488	2828.39	16223	90790.4	32.0996
+bybit	spot	BTC	ejecucion	ajuste+seleccion	d	134	40.6015	0.49658	2.82843	8192	16384	65536	8
+bybit	spot	BTC	ejecucion	ajuste+seleccion	dg	135	35.0746	0.407952	1.41421	16384	65536	185364	11.3137
+bybit	spot	BTC	ejecucion	ajuste+seleccion	e	134	73.6842	0.352996	1.77828	14125.4	31622.8	70794.6	5.01187
+bybit	spot	BTC	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	135	66.4179	0.839251	3.62745	507.729	9322.96	90790.4	178.817
+bybit	spot	BTC	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	135	73.8806	0.830621	4.1488	515.724	9473.34	90790.4	176.045
+bybit	spot	BTC	ejecucion	sellado	d	71	48.5714	0.316632	2	16384	23170.5	46341	2.82843
+bybit	spot	BTC	ejecucion	sellado	dg	71	32.8571	0.282667	1.41421	65536	131072	185364	2.82843
+bybit	spot	BTC	ejecucion	sellado	e	71	68.5714	0.30741	1.41254	19952.6	35481.3	70794.6	3.54813
+bybit	spot	BTC	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	78.5714	0.583797	3.97252	2322.97	13718.3	74266.5	31.9705
+bybit	spot	BTC	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	75.7143	0.474392	3.09607	3244.91	13352.7	95865.4	29.5433
+bybit	spot	BTC	grupo_1ms	ajuste	d	55	40.7407	0.371208	1.41421	16384	46341	92681.9	5.65685
+bybit	spot	BTC	grupo_1ms	ajuste	dg	56	32.7273	0.367915	2	46341	131072	262144	5.65685
+bybit	spot	BTC	grupo_1ms	ajuste	e	55	64.8148	0.318269	1.41254	28183.8	89125.1	141254	5.01187
+bybit	spot	BTC	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	56	65.4545	0.691664	2.93348	507.729	3891.99	21145.5	41.6473
+bybit	spot	BTC	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	56	70.9091	0.59303	2.99757	515.724	3808.2	15133.1	29.3435
+bybit	spot	BTC	grupo_1ms	seleccion	d	79	33.3333	0.577121	2	32768	92681.9	262144	8
+bybit	spot	BTC	grupo_1ms	seleccion	dg	79	24.359	0.338786	1.41421	185364	262144	524288	2.82843
+bybit	spot	BTC	grupo_1ms	seleccion	e	79	79.4872	0.418208	1.41254	63095.7	112202	316228	5.01187
+bybit	spot	BTC	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	67.9487	0.568512	3.62745	2862.85	16184.7	90790.4	31.7133
+bybit	spot	BTC	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	76.9231	0.56542	4.1488	2828.39	16223	90790.4	32.0996
+bybit	spot	BTC	grupo_1ms	ajuste+seleccion	d	134	36.0902	0.654566	2	16384	65536	262144	16
+bybit	spot	BTC	grupo_1ms	ajuste+seleccion	dg	135	27.6119	0.473947	2	46341	185364	524288	11.3137
+bybit	spot	BTC	grupo_1ms	ajuste+seleccion	e	134	73.6842	0.463394	1.41254	28183.8	100000	316228	11.2202
+bybit	spot	BTC	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	135	66.4179	0.839251	3.62745	507.729	9322.96	90790.4	178.817
+bybit	spot	BTC	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	135	73.8806	0.830621	4.1488	515.724	9473.34	90790.4	176.045
+bybit	spot	BTC	grupo_1ms	sellado	d	71	51.4286	0.429661	2.82843	65536	92681.9	262144	4
+bybit	spot	BTC	grupo_1ms	sellado	dg	71	34.2857	0.227779	2	262144	370728	741455	2.82843
+bybit	spot	BTC	grupo_1ms	sellado	e	71	72.8571	0.309278	1.58489	79432.8	158489	316228	3.98107
+bybit	spot	BTC	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	78.5714	0.583797	3.97252	2322.97	13718.3	74266.5	31.9705
+bybit	spot	BTC	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	75.7143	0.474392	3.09607	3244.91	13352.7	95865.4	29.5433
+bybit	spot	ETH	ejecucion	ajuste	d	55	27.7778	0.288892	2	5792.62	11585.2	23170.5	4
+bybit	spot	ETH	ejecucion	ajuste	dg	56	27.2727	0.231927	1.41421	23170.5	32768	65536	2.82843
+bybit	spot	ETH	ejecucion	ajuste	e	55	61.1111	0.248719	1.58489	14125.4	22387.2	39810.7	2.81838
+bybit	spot	ETH	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	56	80	0.608671	4.11946	291.905	1966.83	9314.17	31.9083
+bybit	spot	ETH	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	56	69.0909	0.528294	3.2833	412.906	1942.04	10624	25.7297
+bybit	spot	ETH	ejecucion	seleccion	d	79	47.4359	0.47598	2.82843	5792.62	11585.2	32768	5.65685
+bybit	spot	ETH	ejecucion	seleccion	dg	79	47.4359	0.261264	2	23170.5	46341	65536	2.82843
+bybit	spot	ETH	ejecucion	seleccion	e	79	69.2308	0.355185	2.23872	11220.2	22387.2	50118.7	4.46684
+bybit	spot	ETH	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	78.2051	0.643106	5.50414	1739.54	7732.64	52646	30.2644
+bybit	spot	ETH	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	78.2051	0.591037	7.57212	1483.61	7721.95	39475.9	26.608
+bybit	spot	ETH	ejecucion	ajuste+seleccion	d	134	39.8496	0.466997	2.82843	5792.62	11585.2	32768	5.65685
+bybit	spot	ETH	ejecucion	ajuste+seleccion	dg	135	38.806	0.255072	2	23170.5	32768	65536	2.82843
+bybit	spot	ETH	ejecucion	ajuste+seleccion	e	134	66.1654	0.319236	2.23872	11220.2	22387.2	50118.7	4.46684
+bybit	spot	ETH	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	135	79.1045	0.911831	5.50414	291.905	4946.41	52646	180.354
+bybit	spot	ETH	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	135	74.6269	0.849952	7.57212	412.906	4832.02	39475.9	95.6049
+bybit	spot	ETH	ejecucion	sellado	d	71	41.4286	0.405931	2	8192	16384	32768	4
+bybit	spot	ETH	ejecucion	sellado	dg	71	32.8571	0.516687	1.41421	23170.5	46341	131072	5.65685
+bybit	spot	ETH	ejecucion	sellado	e	71	51.4286	0.315469	1.58489	12589.3	19952.6	35481.3	2.81838
+bybit	spot	ETH	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	78.5714	0.695506	3.94417	1170.98	7466.19	62524.6	53.3952
+bybit	spot	ETH	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	68.5714	0.750182	4.41709	1326.05	7388.25	59742.3	45.0527
+bybit	spot	ETH	grupo_1ms	ajuste	d	55	48.1481	0.363169	1.41421	16384	23170.5	65536	4
+bybit	spot	ETH	grupo_1ms	ajuste	dg	56	40	0.237429	2	46341	92681.9	131072	2.82843
+bybit	spot	ETH	grupo_1ms	ajuste	e	55	66.6667	0.29465	1.41254	28183.8	50118.7	100000	3.54813
+bybit	spot	ETH	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	56	80	0.608671	4.11946	291.905	1966.83	9314.17	31.9083
+bybit	spot	ETH	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	56	69.0909	0.528294	3.2833	412.906	1942.04	10624	25.7297
+bybit	spot	ETH	grupo_1ms	seleccion	d	79	48.7179	0.579299	2	23170.5	65536	185364	8
+bybit	spot	ETH	grupo_1ms	seleccion	dg	79	42.3077	0.298464	2	92681.9	131072	262144	2.82843
+bybit	spot	ETH	grupo_1ms	seleccion	e	79	83.3333	0.344161	1.77828	35481.3	70794.6	141254	3.98107
+bybit	spot	ETH	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	78.2051	0.643106	5.50414	1739.54	7732.64	52646	30.2644
+bybit	spot	ETH	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	78.2051	0.591037	7.57212	1483.61	7721.95	39475.9	26.608
+bybit	spot	ETH	grupo_1ms	ajuste+seleccion	d	134	48.8722	0.694408	2	16384	32768	185364	11.3137
+bybit	spot	ETH	grupo_1ms	ajuste+seleccion	dg	135	41.0448	0.359533	2	46341	131072	262144	5.65685
+bybit	spot	ETH	grupo_1ms	ajuste+seleccion	e	134	76.6917	0.366503	1.77828	28183.8	56234.1	141254	5.01187
+bybit	spot	ETH	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	135	79.1045	0.911831	5.50414	291.905	4946.41	52646	180.354
+bybit	spot	ETH	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	135	74.6269	0.849952	7.57212	412.906	4832.02	39475.9	95.6049
+bybit	spot	ETH	grupo_1ms	sellado	d	71	34.2857	0.676025	2	32768	65536	370728	11.3137
+bybit	spot	ETH	grupo_1ms	sellado	dg	71	38.5714	0.504623	2	65536	185364	524288	8
+bybit	spot	ETH	grupo_1ms	sellado	e	71	70	0.447955	1.58489	44668.4	70794.6	199526	4.46684
+bybit	spot	ETH	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	78.5714	0.695506	3.94417	1170.98	7466.19	62524.6	53.3952
+bybit	spot	ETH	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	68.5714	0.750182	4.41709	1326.05	7388.25	59742.3	45.0527
+bybit	spot	SOL	ejecucion	ajuste	d	55	42.5926	0.353663	2	2048	2896.31	5792.62	2.82843
+bybit	spot	SOL	ejecucion	ajuste	dg	56	50.9091	0.390906	2	8192	23170.5	46341	5.65685
+bybit	spot	SOL	ejecucion	ajuste	e	55	62.963	0.34791	1.58489	4466.84	7079.46	15848.9	3.54813
+bybit	spot	SOL	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	56	78.1818	1.21529	7.77327	62.3488	321.106	5847.66	93.7895
+bybit	spot	SOL	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	56	80	1.19297	4.00738	58.4331	318.76	4993.45	85.4558
+bybit	spot	SOL	ejecucion	seleccion	d	79	37.1795	0.324346	2	4096	11585.2	16384	4
+bybit	spot	SOL	ejecucion	seleccion	dg	79	33.3333	0.175749	1.41421	16384	32768	46341	2.82843
+bybit	spot	SOL	ejecucion	seleccion	e	79	65.3846	0.297498	1.58489	7943.28	15848.9	31622.8	3.98107
+bybit	spot	SOL	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	76.9231	0.781108	4.9374	879.168	3900.73	30488.1	34.6784
+bybit	spot	SOL	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	75.641	0.817383	6.91554	955.868	3959.09	29761.6	31.1357
+bybit	spot	SOL	ejecucion	ajuste+seleccion	d	134	39.8496	0.573808	2	2048	5792.62	16384	8
+bybit	spot	SOL	ejecucion	ajuste+seleccion	dg	135	40.2985	0.285643	2	8192	32768	46341	5.65685
+bybit	spot	SOL	ejecucion	ajuste+seleccion	e	134	64.6617	0.455831	1.58489	4466.84	12589.3	31622.8	7.07946
+bybit	spot	SOL	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	135	77.6119	1.16592	7.77327	62.3488	2392.37	30488.1	488.993
+bybit	spot	SOL	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	135	77.6119	1.20392	6.91554	58.4331	2404.62	29761.6	509.328
+bybit	spot	SOL	ejecucion	sellado	d	71	52.8571	0.506375	2.82843	5792.62	11585.2	46341	8
+bybit	spot	SOL	ejecucion	sellado	dg	71	35.7143	0.229696	1.41421	23170.5	32768	65536	2.82843
+bybit	spot	SOL	ejecucion	sellado	e	71	81.4286	0.291602	1.99526	10000	15848.9	39810.7	3.98107
+bybit	spot	SOL	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	84.2857	0.924962	5.0435	411.033	3222.49	33842.2	82.3344
+bybit	spot	SOL	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	80	0.957162	4.10476	434.929	3263.66	27900.9	64.1506
+bybit	spot	SOL	grupo_1ms	ajuste	d	55	46.2963	0.501262	2.82843	4096	8192	23170.5	5.65685
+bybit	spot	SOL	grupo_1ms	ajuste	dg	56	56.3636	0.42059	2	11585.2	46341	92681.9	8
+bybit	spot	SOL	grupo_1ms	ajuste	e	55	77.7778	0.384846	1.77828	8912.51	15848.9	39810.7	4.46684
+bybit	spot	SOL	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	56	78.1818	1.21529	7.77327	62.3488	321.106	5847.66	93.7895
+bybit	spot	SOL	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	56	80	1.19297	4.00738	58.4331	318.76	4993.45	85.4558
+bybit	spot	SOL	grupo_1ms	seleccion	d	79	55.1282	0.537985	2	16384	46341	131072	8
+bybit	spot	SOL	grupo_1ms	seleccion	dg	79	43.5897	0.26409	2	65536	131072	185364	2.82843
+bybit	spot	SOL	grupo_1ms	seleccion	e	79	82.0513	0.33996	1.77828	28183.8	50118.7	125893	4.46684
+bybit	spot	SOL	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	76.9231	0.781108	4.9374	879.168	3900.73	30488.1	34.6784
+bybit	spot	SOL	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	75.641	0.817383	6.91554	955.868	3959.09	29761.6	31.1357
+bybit	spot	SOL	grupo_1ms	ajuste+seleccion	d	134	51.8797	0.872733	2.82843	4096	27969.2	131072	32
+bybit	spot	SOL	grupo_1ms	ajuste+seleccion	dg	135	48.5075	0.532576	2	11585.2	92681.9	185364	16
+bybit	spot	SOL	grupo_1ms	ajuste+seleccion	e	134	79.6992	0.583389	1.77828	8912.51	39810.7	125893	14.1254
+bybit	spot	SOL	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	135	77.6119	1.16592	7.77327	62.3488	2392.37	30488.1	488.993
+bybit	spot	SOL	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	135	77.6119	1.20392	6.91554	58.4331	2404.62	29761.6	509.328
+bybit	spot	SOL	grupo_1ms	sellado	d	71	68.5714	0.475001	2.82843	16384	65536	185364	11.3137
+bybit	spot	SOL	grupo_1ms	sellado	dg	71	47.1429	0.451337	2	46341	92681.9	262144	5.65685
+bybit	spot	SOL	grupo_1ms	sellado	e	71	70	0.323604	1.77828	28183.8	56234.1	100000	3.54813
+bybit	spot	SOL	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	84.2857	0.924962	5.0435	411.033	3222.49	33842.2	82.3344
+bybit	spot	SOL	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	80	0.957162	4.10476	434.929	3263.66	27900.9	64.1506
+okx	perpetuo	BTC	ejecucion	ajuste	d	113	24.1071	0.817644	8	46341	65536	741455	16
+okx	perpetuo	BTC	ejecucion	ajuste	dg	117	29.3103	0.245155	2.82843	131072	262144	370728	2.82843
+okx	perpetuo	BTC	ejecucion	ajuste	e	113	57.1429	0.245259	1.41254	89125.1	141254	251189	2.81838
+okx	perpetuo	BTC	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	114	69.9115	0.552601	inf	0	52890.4	227408	inf
+okx	perpetuo	BTC	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	113	77.6786	0.504229	inf	0	53736.8	204807	inf
+okx	perpetuo	BTC	ejecucion	seleccion	d	79	25.641	0.27834	1.41421	65536	92681.9	185364	2.82843
+okx	perpetuo	BTC	ejecucion	seleccion	dg	79	28.2051	0.347501	1.41421	185364	370728	741455	4
+okx	perpetuo	BTC	ejecucion	seleccion	e	79	52.5641	0.150204	1.25893	125893	177828	223872	1.77828
+okx	perpetuo	BTC	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	82.0513	0.414314	3.23262	36782.5	164902	487918	13.2649
+okx	perpetuo	BTC	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	79.4872	0.459939	3.08463	33069.3	163527	510203	15.4283
+okx	perpetuo	BTC	ejecucion	ajuste+seleccion	d	192	24.6073	0.6022	8	46341	92681.9	741455	16
+okx	perpetuo	BTC	ejecucion	ajuste+seleccion	dg	196	28.7179	0.411045	2.82843	131072	262144	741455	5.65685
+okx	perpetuo	BTC	ejecucion	ajuste+seleccion	e	192	55.4974	0.228527	1.41254	89125.1	158489	251189	2.81838
+okx	perpetuo	BTC	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	193	75	0.744984	inf	0	81893.4	487918	inf
+okx	perpetuo	BTC	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	192	78.534	0.781485	inf	0	82127.7	510203	inf
+okx	perpetuo	BTC	ejecucion	sellado	d	71	20	0.19577	1.41421	92681.9	131072	185364	2
+okx	perpetuo	BTC	ejecucion	sellado	dg	71	15.7143	0.265206	1.41421	262144	524288	741455	2.82843
+okx	perpetuo	BTC	ejecucion	sellado	e	71	57.1429	0.252618	1.41254	79432.8	141254	223872	2.81838
+okx	perpetuo	BTC	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	62.8571	0.324787	3.85674	35329.6	145301	436023	12.3416
+okx	perpetuo	BTC	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	65.7143	0.316233	1.99106	31768.4	141436	470923	14.8236
+okx	perpetuo	BTC	grupo_1ms	ajuste	d	113	37.5	0.54264	2	185364	524288	1.48291e+06	8
+okx	perpetuo	BTC	grupo_1ms	ajuste	dg	117	20.6897	0.261211	2	370728	741455	1.48291e+06	4
+okx	perpetuo	BTC	grupo_1ms	ajuste	e	113	63.3929	0.371557	1.41254	316228	707946	1.41254e+06	4.46684
+okx	perpetuo	BTC	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	114	69.9115	0.552601	inf	0	52890.4	227408	inf
+okx	perpetuo	BTC	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	113	77.6786	0.504229	inf	0	53736.8	204807	inf
+okx	perpetuo	BTC	grupo_1ms	seleccion	d	79	51.2821	0.374517	2	741455	1.48291e+06	4.1943e+06	5.65685
+okx	perpetuo	BTC	grupo_1ms	seleccion	dg	79	26.9231	0.236487	1.41421	1.04858e+06	2.09715e+06	2.96582e+06	2.82843
+okx	perpetuo	BTC	grupo_1ms	seleccion	e	79	55.1282	0.120009	1.25893	707946	1e+06	1.25893e+06	1.77828
+okx	perpetuo	BTC	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	82.0513	0.414314	3.23262	36782.5	164902	487918	13.2649
+okx	perpetuo	BTC	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	79.4872	0.459939	3.08463	33069.3	163527	510203	15.4283
+okx	perpetuo	BTC	grupo_1ms	ajuste+seleccion	d	192	42.9319	0.68925	2	185364	1.04858e+06	4.1943e+06	22.6274
+okx	perpetuo	BTC	grupo_1ms	ajuste+seleccion	dg	196	23.0769	0.509429	2	370728	1.04858e+06	2.96582e+06	8
+okx	perpetuo	BTC	grupo_1ms	ajuste+seleccion	e	192	59.6859	0.30142	1.41254	316228	891251	1.41254e+06	4.46684
+okx	perpetuo	BTC	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	193	75	0.744984	inf	0	81893.4	487918	inf
+okx	perpetuo	BTC	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	192	78.534	0.781485	inf	0	82127.7	510203	inf
+okx	perpetuo	BTC	grupo_1ms	sellado	d	71	48.5714	0.22057	2	1.48291e+06	2.09715e+06	2.96582e+06	2
+okx	perpetuo	BTC	grupo_1ms	sellado	dg	71	28.5714	0.270689	1.41421	1.48291e+06	2.09715e+06	4.1943e+06	2.82843
+okx	perpetuo	BTC	grupo_1ms	sellado	e	71	37.1429	0.145409	1.25893	630957	1e+06	1.12202e+06	1.77828
+okx	perpetuo	BTC	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	62.8571	0.324787	3.85674	35329.6	145301	436023	12.3416
+okx	perpetuo	BTC	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	65.7143	0.316233	1.99106	31768.4	141436	470923	14.8236
+okx	perpetuo	ETH	ejecucion	ajuste	d	113	37.5	0.941985	11.3137	32768	65536	741455	22.6274
+okx	perpetuo	ETH	ejecucion	ajuste	dg	117	29.3103	0.226655	1.41421	65536	131072	185364	2.82843
+okx	perpetuo	ETH	ejecucion	ajuste	e	113	65.1786	0.234737	1.58489	63095.7	112202	223872	3.54813
+okx	perpetuo	ETH	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	114	76.1062	0.342527	inf	0	65203.2	171160	inf
+okx	perpetuo	ETH	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	113	59.8214	0.336111	inf	0	64908	162335	inf
+okx	perpetuo	ETH	ejecucion	seleccion	d	79	28.2051	0.277058	2	46341	65536	131072	2.82843
+okx	perpetuo	ETH	ejecucion	seleccion	dg	79	34.6154	0.254026	2	92681.9	185364	262144	2.82843
+okx	perpetuo	ETH	ejecucion	seleccion	e	79	61.5385	0.201239	1.41254	70794.6	112202	158489	2.23872
+okx	perpetuo	ETH	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	62.8205	0.428395	4.06546	31754.5	121291	455031	14.3297
+okx	perpetuo	ETH	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	70.5128	0.424421	3.256	33381.1	120456	425000	12.7317
+okx	perpetuo	ETH	ejecucion	ajuste+seleccion	d	192	33.5079	0.734574	11.3137	32768	65536	741455	22.6274
+okx	perpetuo	ETH	ejecucion	ajuste+seleccion	dg	196	31.2821	0.302153	2	65536	131072	262144	4
+okx	perpetuo	ETH	ejecucion	ajuste+seleccion	e	192	63.8743	0.227715	1.58489	63095.7	112202	223872	3.54813
+okx	perpetuo	ETH	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	193	70.8333	0.552806	inf	0	80624.4	455031	inf
+okx	perpetuo	ETH	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	192	64.3979	0.563538	inf	0	80011.7	425000	inf
+okx	perpetuo	ETH	ejecucion	sellado	d	71	30	0.201584	2	65536	92681.9	131072	2
+okx	perpetuo	ETH	ejecucion	sellado	dg	71	34.2857	0.257842	1.41421	185364	262144	524288	2.82843
+okx	perpetuo	ETH	ejecucion	sellado	e	71	61.4286	0.231177	1.58489	70794.6	112202	177828	2.51189
+okx	perpetuo	ETH	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	70	0.51753	4.13052	18799.5	156535	658198	35.0115
+okx	perpetuo	ETH	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	57.1429	0.527731	3.12294	26960.9	152710	595049	22.0708
+okx	perpetuo	ETH	grupo_1ms	ajuste	d	113	34.8214	0.36333	2	185364	524288	1.48291e+06	8
+okx	perpetuo	ETH	grupo_1ms	ajuste	dg	117	24.1379	0.285337	2.82843	262144	524288	1.48291e+06	5.65685
+okx	perpetuo	ETH	grupo_1ms	ajuste	e	113	57.1429	0.23172	1.58489	316228	794328	1.25893e+06	3.98107
+okx	perpetuo	ETH	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	114	76.1062	0.342527	inf	0	65203.2	171160	inf
+okx	perpetuo	ETH	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	113	59.8214	0.336111	inf	0	64908	162335	inf
+okx	perpetuo	ETH	grupo_1ms	seleccion	d	79	44.8718	0.229203	1.41421	741455	1.04858e+06	1.48291e+06	2
+okx	perpetuo	ETH	grupo_1ms	seleccion	dg	79	32.0513	0.208419	1.41421	741455	1.04858e+06	1.48291e+06	2
+okx	perpetuo	ETH	grupo_1ms	seleccion	e	79	64.1026	0.191214	1.41254	501187	891251	1.25893e+06	2.51189
+okx	perpetuo	ETH	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	62.8205	0.428395	4.06546	31754.5	121291	455031	14.3297
+okx	perpetuo	ETH	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	70.5128	0.424421	3.256	33381.1	120456	425000	12.7317
+okx	perpetuo	ETH	grupo_1ms	ajuste+seleccion	d	192	38.7435	0.447864	2	185364	741455	1.48291e+06	8
+okx	perpetuo	ETH	grupo_1ms	ajuste+seleccion	dg	196	27.1795	0.439988	2.82843	262144	741455	1.48291e+06	5.65685
+okx	perpetuo	ETH	grupo_1ms	ajuste+seleccion	e	192	60.2094	0.224318	1.58489	316228	794328	1.25893e+06	3.98107
+okx	perpetuo	ETH	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	193	70.8333	0.552806	inf	0	80624.4	455031	inf
+okx	perpetuo	ETH	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	192	64.3979	0.563538	inf	0	80011.7	425000	inf
+okx	perpetuo	ETH	grupo_1ms	sellado	d	71	37.1429	0.229011	1.41421	1.04858e+06	1.48291e+06	2.09715e+06	2
+okx	perpetuo	ETH	grupo_1ms	sellado	dg	71	25.7143	0.262757	1.41421	1.04858e+06	1.48291e+06	2.09715e+06	2
+okx	perpetuo	ETH	grupo_1ms	sellado	e	71	45.7143	0.187336	1.41254	630957	891251	1.25893e+06	1.99526
+okx	perpetuo	ETH	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	70	0.51753	4.13052	18799.5	156535	658198	35.0115
+okx	perpetuo	ETH	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	57.1429	0.527731	3.12294	26960.9	152710	595049	22.0708
+okx	perpetuo	SOL	ejecucion	ajuste	d	113	40.1786	0.865451	5.65685	2896.31	8192	92681.9	32
+okx	perpetuo	SOL	ejecucion	ajuste	dg	117	26.7241	0.530077	2.82843	11585.2	23170.5	65536	5.65685
+okx	perpetuo	SOL	ejecucion	ajuste	e	113	68.75	0.372036	1.77828	8912.51	19952.6	44668.4	5.01187
+okx	perpetuo	SOL	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	114	79.646	0.975938	inf	0	3211.96	47254.2	inf
+okx	perpetuo	SOL	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	113	79.4643	1.00824	inf	0	3247.98	44841.9	inf
+okx	perpetuo	SOL	ejecucion	seleccion	d	79	42.3077	0.29403	2	16384	32768	65536	4
+okx	perpetuo	SOL	ejecucion	seleccion	dg	79	26.9231	0.501233	2	32768	46341	131072	4
+okx	perpetuo	SOL	ejecucion	seleccion	e	79	66.6667	0.234056	1.41254	28183.8	39810.7	70794.6	2.51189
+okx	perpetuo	SOL	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.500768	3.42239	6141.6	27010.4	150083	24.4371
+okx	perpetuo	SOL	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	79.4872	0.585576	4.71529	7743.26	26595.9	117900	15.2262
+okx	perpetuo	SOL	ejecucion	ajuste+seleccion	d	192	40.8377	0.742397	5.65685	2896.31	11585.2	92681.9	32
+okx	perpetuo	SOL	ejecucion	ajuste+seleccion	dg	196	26.6667	0.65674	2.82843	11585.2	46341	131072	11.3137
+okx	perpetuo	SOL	ejecucion	ajuste+seleccion	e	192	67.5393	0.459509	1.77828	8912.51	28183.8	70794.6	7.94328
+okx	perpetuo	SOL	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	193	80.2083	1.10347	inf	0	6468.95	150083	inf
+okx	perpetuo	SOL	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	192	79.5812	1.16884	inf	0	6338.84	117900	inf
+okx	perpetuo	SOL	ejecucion	sellado	d	71	32.8571	0.285467	1.41421	16384	32768	46341	2.82843
+okx	perpetuo	SOL	ejecucion	sellado	dg	71	15.7143	0.216657	2	92681.9	131072	262144	2.82843
+okx	perpetuo	SOL	ejecucion	sellado	e	71	50	0.233423	1.41254	22387.2	35481.3	50118.7	2.23872
+okx	perpetuo	SOL	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	84.2857	0.527644	4.393	6668.02	26599.7	124010	18.5977
+okx	perpetuo	SOL	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	68.5714	0.515862	2.82678	5798.48	26223.7	143494	24.7468
+okx	perpetuo	SOL	grupo_1ms	ajuste	d	113	49.1071	0.651217	2.82843	16384	46341	185364	11.3137
+okx	perpetuo	SOL	grupo_1ms	ajuste	dg	117	37.931	0.486555	4	32768	92681.9	370728	11.3137
+okx	perpetuo	SOL	grupo_1ms	ajuste	e	113	75.8929	0.491172	2.23872	28183.8	70794.6	251189	8.91251
+okx	perpetuo	SOL	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	114	79.646	0.975938	inf	0	3211.96	47254.2	inf
+okx	perpetuo	SOL	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	113	79.4643	1.00824	inf	0	3247.98	44841.9	inf
+okx	perpetuo	SOL	grupo_1ms	seleccion	d	79	46.1538	0.269878	2	131072	370728	524288	4
+okx	perpetuo	SOL	grupo_1ms	seleccion	dg	79	39.7436	0.298493	1.41421	185364	370728	741455	4
+okx	perpetuo	SOL	grupo_1ms	seleccion	e	79	66.6667	0.144382	1.41254	177828	281838	354813	1.99526
+okx	perpetuo	SOL	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	80.7692	0.500768	3.42239	6141.6	27010.4	150083	24.4371
+okx	perpetuo	SOL	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	79.4872	0.585576	4.71529	7743.26	26595.9	117900	15.2262
+okx	perpetuo	SOL	grupo_1ms	ajuste+seleccion	d	192	48.1675	0.919728	2.82843	16384	92681.9	524288	32
+okx	perpetuo	SOL	grupo_1ms	ajuste+seleccion	dg	196	38.4615	0.755996	4	32768	131072	741455	22.6274
+okx	perpetuo	SOL	grupo_1ms	ajuste+seleccion	e	192	72.2513	0.655198	2.23872	28183.8	112202	354813	12.5893
+okx	perpetuo	SOL	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	193	80.2083	1.10347	inf	0	6468.95	150083	inf
+okx	perpetuo	SOL	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	192	79.5812	1.16884	inf	0	6338.84	117900	inf
+okx	perpetuo	SOL	grupo_1ms	sellado	d	71	41.4286	0.366033	2	185364	370728	741455	4
+okx	perpetuo	SOL	grupo_1ms	sellado	dg	71	31.4286	0.380039	2	262144	370728	1.04858e+06	4
+okx	perpetuo	SOL	grupo_1ms	sellado	e	71	62.8571	0.299575	1.58489	125893	281838	501187	3.98107
+okx	perpetuo	SOL	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	84.2857	0.527644	4.393	6668.02	26599.7	124010	18.5977
+okx	perpetuo	SOL	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	68.5714	0.515862	2.82678	5798.48	26223.7	143494	24.7468
+okx	spot	BTC	ejecucion	ajuste	d	120	44.5378	2.22479	16	23170.5	46341	2.09715e+06	90.5097
+okx	spot	BTC	ejecucion	ajuste	dg	121	45.8333	0.569403	4	16384	65536	262144	16
+okx	spot	BTC	ejecucion	ajuste	e	120	68.9076	0.429341	3.16228	28183.8	50118.7	223872	7.94328
+okx	spot	BTC	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	121	75.8333	0.715718	7.0991	36.1214	8553.36	64661.9	1790.12
+okx	spot	BTC	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	121	74.1667	0.578428	inf	0	8609.2	60269.9	inf
+okx	spot	BTC	ejecucion	seleccion	d	79	42.3077	0.353981	2	23170.5	46341	92681.9	4
+okx	spot	BTC	ejecucion	seleccion	dg	79	28.2051	0.315347	1.41421	46341	65536	185364	4
+okx	spot	BTC	ejecucion	seleccion	e	79	57.6923	0.12408	1.41254	39810.7	56234.1	79432.8	1.99526
+okx	spot	BTC	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	73.0769	0.530718	4.412	3988.62	20441.3	77477.2	19.4245
+okx	spot	BTC	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	71.7949	0.558534	4.11121	4176.64	20839.6	77477.2	18.5501
+okx	spot	BTC	ejecucion	ajuste+seleccion	d	199	43.9394	2.21574	16	23170.5	46341	2.09715e+06	90.5097
+okx	spot	BTC	ejecucion	ajuste+seleccion	dg	200	38.6935	0.479323	4	16384	65536	262144	16
+okx	spot	BTC	ejecucion	ajuste+seleccion	e	199	64.6465	0.342823	3.16228	28183.8	56234.1	223872	7.94328
+okx	spot	BTC	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	200	74.8744	0.777735	7.0991	36.1214	12389.4	77477.2	2144.91
+okx	spot	BTC	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	200	73.3668	0.798605	inf	0	12316.9	77477.2	inf
+okx	spot	BTC	ejecucion	sellado	d	71	60	0.360275	2	32768	65536	131072	4
+okx	spot	BTC	ejecucion	sellado	dg	71	32.8571	0.282667	1.41421	65536	131072	185364	2.82843
+okx	spot	BTC	ejecucion	sellado	e	71	78.5714	0.216959	1.77828	31622.8	56234.1	89125.1	2.81838
+okx	spot	BTC	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	75.7143	0.429795	4.46682	2447.9	19723	74055.6	30.2527
+okx	spot	BTC	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	67.1429	0.381507	3.24588	2199.65	19469.7	121139	55.0721
+okx	spot	BTC	grupo_1ms	ajuste	d	120	47.0588	1.76073	8	65536	131072	4.1943e+06	64
+okx	spot	BTC	grupo_1ms	ajuste	dg	121	37.5	0.531905	4	46341	185364	741455	16
+okx	spot	BTC	grupo_1ms	ajuste	e	120	72.2689	0.499445	6.30957	70794.6	141254	891251	12.5893
+okx	spot	BTC	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	121	75.8333	0.715718	7.0991	36.1214	8553.36	64661.9	1790.12
+okx	spot	BTC	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	121	74.1667	0.578428	inf	0	8609.2	60269.9	inf
+okx	spot	BTC	grupo_1ms	seleccion	d	79	34.6154	0.370414	2	131072	262144	524288	4
+okx	spot	BTC	grupo_1ms	seleccion	dg	79	24.359	0.338786	1.41421	185364	262144	524288	2.82843
+okx	spot	BTC	grupo_1ms	seleccion	e	79	66.6667	0.15957	1.25893	158489	223872	316228	1.99526
+okx	spot	BTC	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	73.0769	0.530718	4.412	3988.62	20441.3	77477.2	19.4245
+okx	spot	BTC	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	71.7949	0.558534	4.11121	4176.64	20839.6	77477.2	18.5501
+okx	spot	BTC	grupo_1ms	ajuste+seleccion	d	199	41.9192	1.30812	8	65536	185364	4.1943e+06	64
+okx	spot	BTC	grupo_1ms	ajuste+seleccion	dg	200	32.1608	0.523354	4	46341	185364	741455	16
+okx	spot	BTC	grupo_1ms	ajuste+seleccion	e	199	70.202	0.395285	6.30957	70794.6	177828	891251	12.5893
+okx	spot	BTC	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	200	74.8744	0.777735	7.0991	36.1214	12389.4	77477.2	2144.91
+okx	spot	BTC	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	200	73.3668	0.798605	inf	0	12316.9	77477.2	inf
+okx	spot	BTC	grupo_1ms	sellado	d	71	45.7143	0.286497	2	131072	370728	524288	4
+okx	spot	BTC	grupo_1ms	sellado	dg	71	34.2857	0.227779	2	262144	370728	741455	2.82843
+okx	spot	BTC	grupo_1ms	sellado	e	71	72.8571	0.20578	1.58489	141254	223872	354813	2.51189
+okx	spot	BTC	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	75.7143	0.429795	4.46682	2447.9	19723	74055.6	30.2527
+okx	spot	BTC	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	67.1429	0.381507	3.24588	2199.65	19469.7	121139	55.0721
+okx	spot	ETH	ejecucion	ajuste	d	120	46.2185	0.454344	2	16384	23170.5	92681.9	5.65685
+okx	spot	ETH	ejecucion	ajuste	dg	121	40	0.330248	1.41421	23170.5	46341	92681.9	4
+okx	spot	ETH	ejecucion	ajuste	e	120	76.4706	0.265486	1.58489	25118.9	39810.7	79432.8	3.16228
+okx	spot	ETH	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	121	73.3333	0.514478	4.86564	261.391	6078.08	50980.4	195.035
+okx	spot	ETH	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	121	73.3333	0.493392	inf	0	6048.05	32347.2	inf
+okx	spot	ETH	ejecucion	seleccion	d	79	37.1795	0.283911	1.41421	16384	23170.5	46341	2.82843
+okx	spot	ETH	ejecucion	seleccion	dg	79	47.4359	0.261264	2	23170.5	46341	65536	2.82843
+okx	spot	ETH	ejecucion	seleccion	e	79	57.6923	0.172718	1.41254	19952.6	31622.8	44668.4	2.23872
+okx	spot	ETH	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	75.641	0.598709	6.61119	2365.25	11755.5	69226.5	29.2682
+okx	spot	ETH	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	73.0769	0.589036	4.93027	2512.52	11570.9	51766	20.6032
+okx	spot	ETH	ejecucion	ajuste+seleccion	d	199	42.9293	0.43362	2	16384	23170.5	92681.9	5.65685
+okx	spot	ETH	ejecucion	ajuste+seleccion	dg	200	42.7136	0.308629	2	23170.5	46341	92681.9	4
+okx	spot	ETH	ejecucion	ajuste+seleccion	e	199	68.6869	0.270609	1.58489	19952.6	35481.3	79432.8	3.98107
+okx	spot	ETH	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	200	74.3719	0.744013	6.61119	261.391	7661.65	69226.5	264.839
+okx	spot	ETH	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	200	73.3668	0.713515	inf	0	7667.76	51766	inf
+okx	spot	ETH	ejecucion	sellado	d	71	47.1429	0.428208	2	16384	32768	92681.9	5.65685
+okx	spot	ETH	ejecucion	sellado	dg	71	32.8571	0.516687	1.41421	23170.5	46341	131072	5.65685
+okx	spot	ETH	ejecucion	sellado	e	71	60	0.312973	1.41254	19952.6	35481.3	63095.7	3.16228
+okx	spot	ETH	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	75.7143	0.56826	4.26094	1747.78	12762.9	54723.5	31.3104
+okx	spot	ETH	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	61.4286	0.590258	3.61295	1654.11	12264.8	82258.2	49.7296
+okx	spot	ETH	grupo_1ms	ajuste	d	120	51.2605	0.254877	2	46341	92681.9	185364	4
+okx	spot	ETH	grupo_1ms	ajuste	dg	121	40	0.393822	2	46341	131072	262144	5.65685
+okx	spot	ETH	grupo_1ms	ajuste	e	120	75.6303	0.190612	1.77828	70794.6	112202	177828	2.51189
+okx	spot	ETH	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	121	73.3333	0.514478	4.86564	261.391	6078.08	50980.4	195.035
+okx	spot	ETH	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	121	73.3333	0.493392	inf	0	6048.05	32347.2	inf
+okx	spot	ETH	grupo_1ms	seleccion	d	79	47.4359	0.363475	2	65536	92681.9	262144	4
+okx	spot	ETH	grupo_1ms	seleccion	dg	79	42.3077	0.298464	2	92681.9	131072	262144	2.82843
+okx	spot	ETH	grupo_1ms	seleccion	e	79	62.8205	0.221888	1.41254	79432.8	112202	199526	2.51189
+okx	spot	ETH	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	75.641	0.598709	6.61119	2365.25	11755.5	69226.5	29.2682
+okx	spot	ETH	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	73.0769	0.589036	4.93027	2512.52	11570.9	51766	20.6032
+okx	spot	ETH	grupo_1ms	ajuste+seleccion	d	199	50	0.354613	2	46341	92681.9	262144	5.65685
+okx	spot	ETH	grupo_1ms	ajuste+seleccion	dg	200	40.7035	0.364803	2	46341	131072	262144	5.65685
+okx	spot	ETH	grupo_1ms	ajuste+seleccion	e	199	70.202	0.207074	1.77828	70794.6	112202	199526	2.81838
+okx	spot	ETH	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	200	74.3719	0.744013	6.61119	261.391	7661.65	69226.5	264.839
+okx	spot	ETH	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	200	73.3668	0.713515	inf	0	7667.76	51766	inf
+okx	spot	ETH	grupo_1ms	sellado	d	71	44.2857	0.359341	2.82843	65536	185364	262144	4
+okx	spot	ETH	grupo_1ms	sellado	dg	71	38.5714	0.504623	2	65536	185364	524288	8
+okx	spot	ETH	grupo_1ms	sellado	e	71	71.4286	0.2959	1.41254	70794.6	141254	223872	3.16228
+okx	spot	ETH	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	75.7143	0.56826	4.26094	1747.78	12762.9	54723.5	31.3104
+okx	spot	ETH	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	61.4286	0.590258	3.61295	1654.11	12264.8	82258.2	49.7296
+okx	spot	SOL	ejecucion	ajuste	d	120	47.0588	2.65359	5.65685	1448.15	5792.62	370728	256
+okx	spot	SOL	ejecucion	ajuste	dg	121	44.1667	0.574432	4	8192	23170.5	131072	16
+okx	spot	SOL	ejecucion	ajuste	e	120	73.1092	1.79053	5.01187	3981.07	10000	316228	79.4328
+okx	spot	SOL	ejecucion	ajuste	c1 (mediana diaria del umbral horario)	121	84.1667	1.15224	6.48863	0.14815	786.368	15329.3	103472
+okx	spot	SOL	ejecucion	ajuste	c24 (mediana diaria del umbral horario)	121	76.6667	1.1437	inf	0	783.633	18906.9	inf
+okx	spot	SOL	ejecucion	seleccion	d	79	47.4359	0.322092	2	5792.62	11585.2	32768	5.65685
+okx	spot	SOL	ejecucion	seleccion	dg	79	33.3333	0.175749	1.41421	16384	32768	46341	2.82843
+okx	spot	SOL	ejecucion	seleccion	e	79	75.641	0.166173	1.58489	12589.3	17782.8	28183.8	2.23872
+okx	spot	SOL	ejecucion	seleccion	c1 (mediana diaria del umbral horario)	79	82.0513	0.646208	4.10845	1060.81	4434.85	33440	31.523
+okx	spot	SOL	ejecucion	seleccion	c24 (mediana diaria del umbral horario)	79	73.0769	0.669238	4.35635	1079.69	4322.11	27854.8	25.799
+okx	spot	SOL	ejecucion	ajuste+seleccion	d	199	46.9697	2.08803	5.65685	1448.15	11585.2	370728	256
+okx	spot	SOL	ejecucion	ajuste+seleccion	dg	200	39.6985	0.440209	4	8192	23170.5	131072	16
+okx	spot	SOL	ejecucion	ajuste+seleccion	e	199	74.2424	1.38831	5.01187	3981.07	15848.9	316228	79.4328
+okx	spot	SOL	ejecucion	ajuste+seleccion	c1 (mediana diaria del umbral horario)	200	83.4171	1.09485	6.48863	0.14815	1876.34	33440	225717
+okx	spot	SOL	ejecucion	ajuste+seleccion	c24 (mediana diaria del umbral horario)	200	75.3769	1.11052	inf	0	2020.03	27854.8	inf
+okx	spot	SOL	ejecucion	sellado	d	71	50	0.406467	2	5792.62	11585.2	32768	5.65685
+okx	spot	SOL	ejecucion	sellado	dg	71	35.7143	0.229696	1.41421	23170.5	32768	65536	2.82843
+okx	spot	SOL	ejecucion	sellado	e	71	67.1429	0.174621	1.41254	10000	15848.9	22387.2	2.23872
+okx	spot	SOL	ejecucion	sellado	c1 (mediana diaria del umbral horario)	71	74.2857	0.7992	4.45939	422.835	3327.6	24316	57.5072
+okx	spot	SOL	ejecucion	sellado	c24 (mediana diaria del umbral horario)	71	80	0.832015	5.19111	627.208	3325.42	26762.1	42.6686
+okx	spot	SOL	grupo_1ms	ajuste	d	120	48.7395	1.93317	5.65685	4096	11585.2	370728	90.5097
+okx	spot	SOL	grupo_1ms	ajuste	dg	121	59.1667	0.564159	2	11585.2	32768	185364	16
+okx	spot	SOL	grupo_1ms	ajuste	e	120	76.4706	1.48134	5.62341	7079.46	18867.7	398107	56.2341
+okx	spot	SOL	grupo_1ms	ajuste	c1 (mediana diaria del umbral horario)	121	84.1667	1.15224	6.48863	0.14815	786.368	15329.3	103472
+okx	spot	SOL	grupo_1ms	ajuste	c24 (mediana diaria del umbral horario)	121	76.6667	1.1437	inf	0	783.633	18906.9	inf
+okx	spot	SOL	grupo_1ms	seleccion	d	79	52.5641	0.359359	2	23170.5	65536	131072	5.65685
+okx	spot	SOL	grupo_1ms	seleccion	dg	79	43.5897	0.26409	2	65536	131072	185364	2.82843
+okx	spot	SOL	grupo_1ms	seleccion	e	79	64.1026	0.189208	1.58489	39810.7	63095.7	100000	2.51189
+okx	spot	SOL	grupo_1ms	seleccion	c1 (mediana diaria del umbral horario)	79	82.0513	0.646208	4.10845	1060.81	4434.85	33440	31.523
+okx	spot	SOL	grupo_1ms	seleccion	c24 (mediana diaria del umbral horario)	79	73.0769	0.669238	4.35635	1079.69	4322.11	27854.8	25.799
+okx	spot	SOL	grupo_1ms	ajuste+seleccion	d	199	50	1.04997	5.65685	4096	23170.5	370728	90.5097
+okx	spot	SOL	grupo_1ms	ajuste+seleccion	dg	200	52.7638	0.639724	2	11585.2	55938.5	185364	16
+okx	spot	SOL	grupo_1ms	ajuste+seleccion	e	199	71.7172	0.874828	5.62341	7079.46	31622.8	398107	56.2341
+okx	spot	SOL	grupo_1ms	ajuste+seleccion	c1 (mediana diaria del umbral horario)	200	83.4171	1.09485	6.48863	0.14815	1876.34	33440	225717
+okx	spot	SOL	grupo_1ms	ajuste+seleccion	c24 (mediana diaria del umbral horario)	200	75.3769	1.11052	inf	0	2020.03	27854.8	inf
+okx	spot	SOL	grupo_1ms	sellado	d	71	54.2857	0.397671	2	32768	65536	185364	5.65685
+okx	spot	SOL	grupo_1ms	sellado	dg	71	47.1429	0.451337	2	46341	92681.9	262144	5.65685
+okx	spot	SOL	grupo_1ms	sellado	e	71	72.8571	0.243656	1.58489	35481.3	63095.7	100000	2.81838
+okx	spot	SOL	grupo_1ms	sellado	c1 (mediana diaria del umbral horario)	71	74.2857	0.7992	4.45939	422.835	3327.6	24316	57.5072
+okx	spot	SOL	grupo_1ms	sellado	c24 (mediana diaria del umbral horario)	71	80	0.832015	5.19111	627.208	3325.42	26762.1	42.6686

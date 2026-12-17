@@ -1,0 +1,505 @@
+bolsa	mercado	simbolo	tipo	defi	periodo	regimen	ev_dia_bajo	pct_vol_bajo	n_bajo	ev_dia_medio	pct_vol_medio	n_medio	ev_dia_alto	pct_vol_alto	n_alto	razon_ev_alto_bajo	razon_pct_alto_bajo
+binance	perpetuo	BTC	grupo_1ms	a	ajuste+seleccion	vol	212.385	8.57483	647	890.163	13.1339	669	1984.57	16.8079	669	9.3442	1.96014
+binance	perpetuo	BTC	grupo_1ms	b	ajuste+seleccion	vol	817.59	18.336	647	2849.93	24.2302	669	5793.12	28.202	669	7.0856	1.53806
+binance	perpetuo	BTC	grupo_1ms	c1	ajuste+seleccion	vol	6828	46.0678	1	10356.5	40.5134	21	13699.9	31.4084	87	2.00642	0.681786
+binance	perpetuo	BTC	grupo_1ms	c24	ajuste+seleccion	vol	8000.9	46.5551	380	10374.4	41.3806	662	12363.4	37.1066	668	1.54526	0.797047
+binance	perpetuo	BTC	grupo_1ms	d	ajuste+seleccion	vol	510.277	11.6199	635	903.543	12.0625	669	1455.44	12.8402	669	2.85225	1.10502
+binance	perpetuo	BTC	grupo_1ms	dg	ajuste+seleccion	vol	509.786	11.6579	635	961.229	12.6053	669	1561.73	13.3032	669	3.0635	1.14114
+binance	perpetuo	BTC	grupo_1ms	e	ajuste+seleccion	vol	348.775	9.93495	640	774.495	11.5101	669	1342.37	12.842	669	3.84881	1.29261
+binance	perpetuo	BTC	grupo_1ms	a	sellado	vol	564.813	19.6346	134	1250.18	21.1905	232	2315.4	24.2583	134	4.0994	1.23549
+binance	perpetuo	BTC	grupo_1ms	b	sellado	vol	1632.1	32.4713	134	3498.73	33.9064	232	6246.75	37.0771	134	3.82742	1.14184
+binance	perpetuo	BTC	grupo_1ms	c1	sellado	vol			0	8674.67	41.2633	12	11436.8	37.0381	15		
+binance	perpetuo	BTC	grupo_1ms	c24	sellado	vol	6331.99	53.0968	124	9133.94	47.9231	232	10673.7	43.9342	134	1.68568	0.827436
+binance	perpetuo	BTC	grupo_1ms	d	sellado	vol	201.813	10.9741	134	413.823	11.453	232	702.94	12.9311	134	3.48312	1.17833
+binance	perpetuo	BTC	grupo_1ms	dg	sellado	vol	189.127	10.6406	134	395.504	11.2705	232	657.425	12.6044	134	3.47611	1.18455
+binance	perpetuo	BTC	grupo_1ms	e	sellado	vol	286.366	13.5099	134	610.543	14.4209	232	1055.84	16.2808	134	3.68702	1.2051
+binance	perpetuo	BTC	grupo_1ms	a	ajuste+seleccion	cierre	310.743	6.75448	662	992.803	11.6032	661	1810.65	20.6286	662	5.82685	3.05405
+binance	perpetuo	BTC	grupo_1ms	b	ajuste+seleccion	cierre	1310.2	16.4075	662	3217.07	22.1228	661	5011.1	32.8468	662	3.82469	2.00193
+binance	perpetuo	BTC	grupo_1ms	c1	ajuste+seleccion	cierre	14650.2	27.7354	8	14113.9	27.4312	29	12356.9	35.1296	72	0.84346	1.2666
+binance	perpetuo	BTC	grupo_1ms	c24	ajuste+seleccion	cierre	11832.6	39.4936	388	10568.6	36.3132	660	9970.76	41.5691	662	0.842652	1.05255
+binance	perpetuo	BTC	grupo_1ms	d	ajuste+seleccion	cierre	903.866	12.2969	650	1224.62	12.7022	661	763.134	12.3548	662	0.8443	1.00471
+binance	perpetuo	BTC	grupo_1ms	dg	ajuste+seleccion	cierre	939.749	12.6271	650	1299.05	13.2283	661	818.832	12.7759	662	0.871331	1.01178
+binance	perpetuo	BTC	grupo_1ms	e	ajuste+seleccion	cierre	633.461	10.1262	655	1013.33	11.5425	661	837.866	13.3971	662	1.32268	1.323
+binance	perpetuo	BTC	grupo_1ms	a	sellado	cierre			0			0	1351.98	22.3507	500		
+binance	perpetuo	BTC	grupo_1ms	b	sellado	cierre			0			0	3734.95	35.1263	500		
+binance	perpetuo	BTC	grupo_1ms	c1	sellado	cierre			0			0	10209.2	38.3804	27		
+binance	perpetuo	BTC	grupo_1ms	c24	sellado	cierre			0			0	8845.96	46.7542	490		
+binance	perpetuo	BTC	grupo_1ms	d	sellado	cierre			0			0	434.488	12.0445	500		
+binance	perpetuo	BTC	grupo_1ms	dg	sellado	cierre			0			0	410.39	11.7805	500		
+binance	perpetuo	BTC	grupo_1ms	e	sellado	cierre			0			0	643.002	15.1282	500		
+binance	perpetuo	ETH	grupo_1ms	a	ajuste+seleccion	vol	45.2745	3.9581	663	246.637	6.64381	669	744.695	10.5352	669	16.4484	2.66167
+binance	perpetuo	ETH	grupo_1ms	b	ajuste+seleccion	vol	219.878	10.6054	663	995.422	15.2837	669	2417.47	19.9089	669	10.9946	1.87724
+binance	perpetuo	ETH	grupo_1ms	c1	ajuste+seleccion	vol	6743	52.0579	1			0	10003.4	30.942	14	1.48353	0.594378
+binance	perpetuo	ETH	grupo_1ms	c24	ajuste+seleccion	vol	7649.18	48.5548	175	10268.3	44.726	612	12174	38.4311	654	1.59154	0.791499
+binance	perpetuo	ETH	grupo_1ms	d	ajuste+seleccion	vol	417.849	12.0313	616	803.36	12.522	669	1298.17	12.8187	669	3.10679	1.06545
+binance	perpetuo	ETH	grupo_1ms	dg	ajuste+seleccion	vol	369.961	10.7272	616	806.377	12.5106	669	1384.66	13.2484	669	3.74271	1.23503
+binance	perpetuo	ETH	grupo_1ms	e	ajuste+seleccion	vol	265.091	9.82976	656	636.257	11.3119	669	1139.39	12.5947	669	4.29809	1.28128
+binance	perpetuo	ETH	grupo_1ms	a	sellado	vol	186.486	11.1361	37	425.954	12.891	108	1474.97	18.1883	355	7.90924	1.63327
+binance	perpetuo	ETH	grupo_1ms	b	sellado	vol	639.541	21.7055	37	1339.63	23.381	108	4047.82	29.4417	355	6.32926	1.35642
+binance	perpetuo	ETH	grupo_1ms	c1	sellado	vol			0	7988	49.0791	1	11906	32.4653	21		
+binance	perpetuo	ETH	grupo_1ms	c24	sellado	vol	6832.76	58.5715	25	8596.14	50.3836	104	10916.3	41.3541	354	1.59765	0.706045
+binance	perpetuo	ETH	grupo_1ms	d	sellado	vol	156.135	9.85193	37	336.352	10.9441	108	795.555	12.4169	355	5.0953	1.26035
+binance	perpetuo	ETH	grupo_1ms	dg	sellado	vol	138.973	9.24195	37	295.056	10.2256	108	724.718	11.8717	355	5.21481	1.28455
+binance	perpetuo	ETH	grupo_1ms	e	sellado	vol	194.919	11.3213	37	435.611	12.856	108	1014.23	14.3311	355	5.20332	1.26586
+binance	perpetuo	ETH	grupo_1ms	a	ajuste+seleccion	cierre	112.052	4.61712	667	352.457	8.19124	667	574.798	11.1346	667	5.12972	2.4116
+binance	perpetuo	ETH	grupo_1ms	b	ajuste+seleccion	cierre	561.597	12.4964	667	1297.3	17.0717	667	1782.79	20.534	667	3.17451	1.64319
+binance	perpetuo	ETH	grupo_1ms	c1	ajuste+seleccion	cierre	10720	26.5933	1	12359	32.9282	3	8999.45	31.2212	11	0.839501	1.17403
+binance	perpetuo	ETH	grupo_1ms	c24	ajuste+seleccion	cierre	11550.9	37.9742	253	11200.6	41.8211	554	10184.7	41.0075	634	0.881722	1.07988
+binance	perpetuo	ETH	grupo_1ms	d	ajuste+seleccion	cierre	782.069	12.6421	620	949.219	13.0368	667	817.549	12.3623	667	1.04537	0.977869
+binance	perpetuo	ETH	grupo_1ms	dg	ajuste+seleccion	cierre	838.585	13.4495	620	896.039	12.6948	667	863.744	12.6225	667	1.03	0.938509
+binance	perpetuo	ETH	grupo_1ms	e	ajuste+seleccion	cierre	510.652	10.3691	660	736.561	11.8161	667	799.834	12.7989	667	1.5663	1.23433
+binance	perpetuo	ETH	grupo_1ms	a	sellado	cierre	600.364	11.1452	11	661.802	13.5206	257	1723.4	20.0879	232	2.8706	1.80238
+binance	perpetuo	ETH	grupo_1ms	b	sellado	cierre	1768.55	19.5037	11	1999.32	23.6674	257	4620.86	31.9333	232	2.6128	1.6373
+binance	perpetuo	ETH	grupo_1ms	c1	sellado	cierre			0	12171.5	29.5358	2	11683.5	32.8898	20		
+binance	perpetuo	ETH	grupo_1ms	c24	sellado	cierre	11994.3	40.1996	9	9924.14	44.357	246	10438.2	41.3983	228	0.870261	1.02982
+binance	perpetuo	ETH	grupo_1ms	d	sellado	cierre	650.909	11.5298	11	553.222	12.0015	257	755.116	12.3749	232	1.16009	1.07329
+binance	perpetuo	ETH	grupo_1ms	dg	sellado	cierre	461.091	9.44718	11	473.054	11.0703	257	722.569	12.0705	232	1.56709	1.27769
+binance	perpetuo	ETH	grupo_1ms	e	sellado	cierre	813.909	13.0608	11	707.739	13.9026	257	963.216	14.2947	232	1.18344	1.09448
+binance	perpetuo	SOL	grupo_1ms	a	ajuste+seleccion	vol	0.0422535	0.0219285	568	4.4881	0.55657	588	68.3282	2.89592	588	1617.1	132.062
+binance	perpetuo	SOL	grupo_1ms	b	ajuste+seleccion	vol	0.790493	0.200901	568	34.8793	2.27195	588	350.376	8.09865	588	443.237	40.3117
+binance	perpetuo	SOL	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+binance	perpetuo	SOL	grupo_1ms	c24	ajuste+seleccion	vol			0	3943	38.0173	1	8482.48	36.8806	154		
+binance	perpetuo	SOL	grupo_1ms	d	ajuste+seleccion	vol	352.547	11.2858	139	649.685	12.0388	508	1087.85	12.9649	586	3.08568	1.14878
+binance	perpetuo	SOL	grupo_1ms	dg	ajuste+seleccion	vol	310.995	9.92263	183	699.1	12.494	530	1152.37	13.4186	583	3.70544	1.35233
+binance	perpetuo	SOL	grupo_1ms	e	ajuste+seleccion	vol	146.414	6.3264	567	317.316	7.83964	588	657.753	10.5523	588	4.49241	1.66798
+binance	perpetuo	SOL	grupo_1ms	a	sellado	vol	2.5	0.5728	6	20.4946	2.51191	186	126.172	5.38103	308	50.4688	9.39426
+binance	perpetuo	SOL	grupo_1ms	b	sellado	vol	32.1667	4.43822	6	105.866	6.75514	186	520.321	12.1215	308	16.1758	2.73116
+binance	perpetuo	SOL	grupo_1ms	c1	sellado	vol			0			0			0		
+binance	perpetuo	SOL	grupo_1ms	c24	sellado	vol			0	5946.5	53.8276	2	8593.12	40.7209	149		
+binance	perpetuo	SOL	grupo_1ms	d	sellado	vol	103.333	9.6837	6	305.409	12.3777	186	570.558	11.8873	308	5.52153	1.22755
+binance	perpetuo	SOL	grupo_1ms	dg	sellado	vol	72.8333	7.83868	6	235.629	10.6373	186	492.64	11.0281	308	6.76393	1.40688
+binance	perpetuo	SOL	grupo_1ms	e	sellado	vol	93.5	9.28463	6	238.774	10.8151	186	528.581	11.7344	308	5.65327	1.26385
+binance	perpetuo	SOL	grupo_1ms	a	ajuste+seleccion	cierre	0.201031	0.0611421	582	10.062	0.952383	581	63.4716	3.20335	581	315.731	52.3919
+binance	perpetuo	SOL	grupo_1ms	b	ajuste+seleccion	cierre	2.05326	0.306494	582	64.2582	3.19269	581	324.355	8.94992	581	157.97	29.201
+binance	perpetuo	SOL	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+binance	perpetuo	SOL	grupo_1ms	c24	ajuste+seleccion	cierre	2885	10.1226	1	9845.55	35.2674	11	8385.03	37.2147	143	2.90642	3.67639
+binance	perpetuo	SOL	grupo_1ms	d	ajuste+seleccion	cierre	834.316	11.4271	171	972.345	13.435	481	699.065	12.4977	581	0.837891	1.0937
+binance	perpetuo	SOL	grupo_1ms	dg	ajuste+seleccion	cierre	615.778	9.9443	234	1061.63	14.0356	481	765.115	13	581	1.24252	1.30728
+binance	perpetuo	SOL	grupo_1ms	e	ajuste+seleccion	cierre	220.509	6.42021	581	421.155	8.86763	581	488.04	10.6721	581	2.21324	1.66227
+binance	perpetuo	SOL	grupo_1ms	a	sellado	cierre			0	34.3614	2.93075	321	176.86	6.34339	179		
+binance	perpetuo	SOL	grupo_1ms	b	sellado	cierre			0	164.779	7.35789	321	710.888	14.0608	179		
+binance	perpetuo	SOL	grupo_1ms	c1	sellado	cierre			0			0			0		
+binance	perpetuo	SOL	grupo_1ms	c24	sellado	cierre			0	8608.64	38.1462	22	8549.44	41.0809	129		
+binance	perpetuo	SOL	grupo_1ms	d	sellado	cierre			0	416.414	12.3049	321	555.804	11.7128	179		
+binance	perpetuo	SOL	grupo_1ms	dg	sellado	cierre			0	332.707	10.858	321	498.313	11.0281	179		
+binance	perpetuo	SOL	grupo_1ms	e	sellado	cierre			0	340.866	11.0855	321	549.486	11.9381	179		
+binance	spot	BTC	grupo_1ms	a	ajuste+seleccion	vol	8.57164	1.90736	670	33.9477	3.08319	669	58.2287	2.22902	669	6.79318	1.16864
+binance	spot	BTC	grupo_1ms	b	ajuste+seleccion	vol	37.5776	4.49112	670	135.36	6.68437	669	229.194	4.73053	669	6.09923	1.05331
+binance	spot	BTC	grupo_1ms	c1	ajuste+seleccion	vol			0			0	3459	19.7553	1		
+binance	spot	BTC	grupo_1ms	c24	ajuste+seleccion	vol	2549.75	45.1791	4	3943.18	39.3111	79	6480.47	26.0124	244	2.54161	0.575762
+binance	spot	BTC	grupo_1ms	d	ajuste+seleccion	vol	320.911	11.5557	644	526.336	11.8103	666	2273.23	12.2624	658	7.08368	1.06115
+binance	spot	BTC	grupo_1ms	dg	ajuste+seleccion	vol	376.14	13.3786	644	668.926	14.0915	666	2420.22	13.3491	658	6.43436	0.9978
+binance	spot	BTC	grupo_1ms	e	ajuste+seleccion	vol	425.772	14.2814	663	784.839	15.4969	669	2027.63	13.127	669	4.76224	0.919166
+binance	spot	BTC	grupo_1ms	a	sellado	vol	33.7839	7.43719	236	68.2535	7.74741	213	139.196	7.55802	51	4.12019	1.01625
+binance	spot	BTC	grupo_1ms	b	sellado	vol	108.47	13.1204	236	228.305	13.8403	213	463.686	13.6779	51	4.27477	1.0425
+binance	spot	BTC	grupo_1ms	c1	sellado	vol			0			0			0		
+binance	spot	BTC	grupo_1ms	c24	sellado	vol	2227.5	41.3835	10	3907.81	43.9761	81	5215.13	37.3648	39	2.34125	0.902893
+binance	spot	BTC	grupo_1ms	d	sellado	vol	87.5424	11.4513	236	175.39	11.893	213	322.137	11.3516	51	3.67979	0.991298
+binance	spot	BTC	grupo_1ms	dg	sellado	vol	179.051	16.1247	236	329.268	16.15	213	659.725	16.0288	51	3.68457	0.99405
+binance	spot	BTC	grupo_1ms	e	sellado	vol	306.174	20.6547	236	552.474	20.3821	213	913.216	18.6757	51	2.98267	0.904189
+binance	spot	BTC	grupo_1ms	a	ajuste+seleccion	cierre	9.09701	0.588103	670	25.9387	2.05376	669	65.7115	4.5142	669	7.22341	7.67586
+binance	spot	BTC	grupo_1ms	b	ajuste+seleccion	cierre	42.8597	1.47195	670	117.048	4.94389	669	242.217	9.11222	669	5.65139	6.19056
+binance	spot	BTC	grupo_1ms	c1	ajuste+seleccion	cierre			0			0	3459	19.7553	1		
+binance	spot	BTC	grupo_1ms	c24	ajuste+seleccion	cierre	8638.96	14.1864	26	6182.16	22.5963	67	5402.25	33.1648	234	0.625335	2.33779
+binance	spot	BTC	grupo_1ms	d	ajuste+seleccion	cierre	1986.3	11.8768	630	723.187	12.517	669	475.054	11.8886	669	0.239165	1.001
+binance	spot	BTC	grupo_1ms	dg	ajuste+seleccion	cierre	1978.73	11.8561	630	793.993	13.1151	669	751.064	15.4902	669	0.379569	1.30651
+binance	spot	BTC	grupo_1ms	e	ajuste+seleccion	cierre	1415.35	10.0431	663	907.903	14.388	669	923.861	17.1795	669	0.652743	1.71057
+binance	spot	BTC	grupo_1ms	a	sellado	cierre			0			0	59.22	7.61783	500		
+binance	spot	BTC	grupo_1ms	b	sellado	cierre			0			0	195.752	13.6048	500		
+binance	spot	BTC	grupo_1ms	c1	sellado	cierre			0			0			0		
+binance	spot	BTC	grupo_1ms	c24	sellado	cierre			0			0	4170.75	40.8081	130		
+binance	spot	BTC	grupo_1ms	d	sellado	cierre			0			0	148.894	11.6446	500		
+binance	spot	BTC	grupo_1ms	dg	sellado	cierre			0			0	292.072	16.1146	500		
+binance	spot	BTC	grupo_1ms	e	sellado	cierre			0			0	473.016	20.0555	500		
+binance	spot	ETH	grupo_1ms	a	ajuste+seleccion	vol	1.75373	0.858335	670	10.3019	1.78505	669	26.8864	2.05619	669	15.331	2.39555
+binance	spot	ETH	grupo_1ms	b	ajuste+seleccion	vol	7.82687	2.14829	670	41.5934	4.01431	669	115.333	4.78241	669	14.7356	2.22615
+binance	spot	ETH	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+binance	spot	ETH	grupo_1ms	c24	ajuste+seleccion	vol			0			0	4920.62	23.9004	64		
+binance	spot	ETH	grupo_1ms	d	ajuste+seleccion	vol	199.862	10.841	370	375.363	11.5222	656	774.845	12.1037	669	3.87689	1.11648
+binance	spot	ETH	grupo_1ms	dg	ajuste+seleccion	vol	269.822	13.0205	370	508.608	13.5295	656	938.398	13.4277	669	3.47784	1.03128
+binance	spot	ETH	grupo_1ms	e	ajuste+seleccion	vol	222.98	11.4874	663	450.964	12.99	669	888.762	13.3752	669	3.98583	1.16434
+binance	spot	ETH	grupo_1ms	a	sellado	vol	3.88415	1.55135	164	13.1029	2.69686	175	71.2547	5.59687	161	18.345	3.60774
+binance	spot	ETH	grupo_1ms	b	sellado	vol	16.1951	3.66345	164	47.4514	5.29563	175	228.205	10.0988	161	14.091	2.75663
+binance	spot	ETH	grupo_1ms	c1	sellado	vol			0			0			0		
+binance	spot	ETH	grupo_1ms	c24	sellado	vol			0	1731.75	25.9794	4	4976.39	37.8521	66		
+binance	spot	ETH	grupo_1ms	d	sellado	vol	142.299	11.0268	164	257.989	11.3411	175	400.54	12.1122	161	2.81478	1.09843
+binance	spot	ETH	grupo_1ms	dg	sellado	vol	213.085	13.5077	164	374.069	13.7344	175	612.174	15.4129	161	2.8729	1.14105
+binance	spot	ETH	grupo_1ms	e	sellado	vol	235.055	14.3601	164	404.966	14.5376	175	709.547	16.681	161	3.01864	1.16162
+binance	spot	ETH	grupo_1ms	a	ajuste+seleccion	cierre	3.13284	0.782631	670	11.0628	1.59033	669	24.7444	2.49757	669	7.8984	3.19124
+binance	spot	ETH	grupo_1ms	b	ajuste+seleccion	cierre	16.4254	2.09187	670	47.7877	3.82986	669	100.528	5.56291	669	6.12027	2.6593
+binance	spot	ETH	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+binance	spot	ETH	grupo_1ms	c24	ajuste+seleccion	cierre	4311	19.7602	1	5575.55	21.7526	11	4793.81	24.5866	52	1.11199	1.24425
+binance	spot	ETH	grupo_1ms	d	ajuste+seleccion	cierre	644.246	12.0409	357	439.9	11.6066	669	469.759	11.9575	669	0.729161	0.993071
+binance	spot	ETH	grupo_1ms	dg	ajuste+seleccion	cierre	672.975	12.2939	357	552.097	12.9556	669	675.133	14.1297	669	1.00321	1.14933
+binance	spot	ETH	grupo_1ms	e	ajuste+seleccion	cierre	396.199	10.9169	663	507.825	12.6981	669	660.236	14.2386	669	1.66643	1.30428
+binance	spot	ETH	grupo_1ms	a	sellado	cierre	3.09091	0.756404	11	8.3463	2.07796	257	52.6853	5.50651	232	17.0453	7.27985
+binance	spot	ETH	grupo_1ms	b	sellado	cierre	14.2727	1.94453	11	30.7665	4.19951	257	170.849	10.0256	232	11.9703	5.1558
+binance	spot	ETH	grupo_1ms	c1	sellado	cierre			0			0			0		
+binance	spot	ETH	grupo_1ms	c24	sellado	cierre			0	1765	19.3543	5	5023.75	38.6662	65		
+binance	spot	ETH	grupo_1ms	d	sellado	cierre	326.364	11.1461	11	261.918	11.827	257	267.539	11.7902	232	0.819757	1.05779
+binance	spot	ETH	grupo_1ms	dg	sellado	cierre	480.273	13.438	11	368.381	14.0496	257	426.772	15.115	232	0.888603	1.12479
+binance	spot	ETH	grupo_1ms	e	sellado	cierre	504.455	13.7108	11	384.837	14.4597	257	513.806	16.5411	232	1.01854	1.20643
+binance	spot	SOL	grupo_1ms	a	ajuste+seleccion	vol	0.0645161	0.197704	589	1.17893	0.779243	598	8.53846	1.73125	598	132.346	8.75678
+binance	spot	SOL	grupo_1ms	b	ajuste+seleccion	vol	0.533107	0.863672	589	5.00167	1.87831	598	33.0418	3.76279	598	61.9797	4.35673
+binance	spot	SOL	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+binance	spot	SOL	grupo_1ms	c24	ajuste+seleccion	vol			0			0	6471.67	25.8342	3		
+binance	spot	SOL	grupo_1ms	d	ajuste+seleccion	vol	42.0818	10.309	110	131.059	10.108	272	368.987	11.937	557	8.76833	1.15792
+binance	spot	SOL	grupo_1ms	dg	ajuste+seleccion	vol	49.0784	11.9449	51	182.11	13.0725	172	534.308	14.4114	513	10.8868	1.20649
+binance	spot	SOL	grupo_1ms	e	ajuste+seleccion	vol	54.5663	10.5899	588	192.595	11.2182	598	509.03	13.9098	598	9.32865	1.3135
+binance	spot	SOL	grupo_1ms	a	sellado	vol	0.15	0.246706	40	1.38849	0.898032	278	11.0165	2.35929	182	73.4432	9.56316
+binance	spot	SOL	grupo_1ms	b	sellado	vol	1.2	1.06807	40	6.7446	2.41159	278	40.956	5.0691	182	34.13	4.74605
+binance	spot	SOL	grupo_1ms	c1	sellado	vol			0			0			0		
+binance	spot	SOL	grupo_1ms	c24	sellado	vol			0			0	3034.67	30.318	3		
+binance	spot	SOL	grupo_1ms	d	sellado	vol	65.55	10.7914	40	148.025	12.0768	278	265.505	12.2861	182	4.05043	1.13851
+binance	spot	SOL	grupo_1ms	dg	sellado	vol	68.8846	11.8938	26	173.611	13.3067	252	334.389	13.8896	180	4.85433	1.1678
+binance	spot	SOL	grupo_1ms	e	sellado	vol	71.25	11.4457	40	161.86	12.89	278	396.945	15.2493	182	5.57116	1.33232
+binance	spot	SOL	grupo_1ms	a	ajuste+seleccion	cierre	0.117647	0.236657	595	1.65882	0.82474	595	8.05378	1.87072	595	68.4571	7.9048
+binance	spot	SOL	grupo_1ms	b	ajuste+seleccion	cierre	0.808403	0.923042	595	7.00672	1.9311	595	30.9479	4.05329	595	38.2827	4.39123
+binance	spot	SOL	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+binance	spot	SOL	grupo_1ms	c24	ajuste+seleccion	cierre			0			0	6471.67	25.8342	3		
+binance	spot	SOL	grupo_1ms	d	ajuste+seleccion	cierre	56.124	9.99106	129	306.693	11.5398	225	289.841	11.7516	585	5.16429	1.17621
+binance	spot	SOL	grupo_1ms	dg	ajuste+seleccion	cierre	59.9074	11.456	54	474.548	14.1612	168	437.679	14.3148	514	7.30592	1.24954
+binance	spot	SOL	grupo_1ms	e	ajuste+seleccion	cierre	74.7155	10.3665	594	251.084	11.2709	595	433.413	14.3389	595	5.80085	1.38319
+binance	spot	SOL	grupo_1ms	a	sellado	cierre			0	1.26984	0.798272	315	10.7946	2.48575	185		
+binance	spot	SOL	grupo_1ms	b	sellado	cierre			0	6.28254	2.17255	315	39.9892	5.32884	185		
+binance	spot	SOL	grupo_1ms	c1	sellado	cierre			0			0			0		
+binance	spot	SOL	grupo_1ms	c24	sellado	cierre			0			0	3034.67	30.318	3		
+binance	spot	SOL	grupo_1ms	d	sellado	cierre			0	161.016	12.0584	315	223.649	12.275	185		
+binance	spot	SOL	grupo_1ms	dg	sellado	cierre			0	188.344	13.0016	273	293.584	14.0546	185		
+binance	spot	SOL	grupo_1ms	e	sellado	cierre			0	176.489	12.8022	315	348.632	15.3999	185		
+bybit	perpetuo	BTC	grupo_1ms	a	ajuste+seleccion	vol	31.2664	7.45974	563	194.762	11.6886	425	837.091	19.7506	559	26.7728	2.64763
+bybit	perpetuo	BTC	grupo_1ms	b	ajuste+seleccion	vol	130.101	16.8568	563	625.144	21.3854	425	2285.6	30.4576	559	17.5678	1.80684
+bybit	perpetuo	BTC	grupo_1ms	c1	ajuste+seleccion	vol			0			0	7819.69	36.1966	32		
+bybit	perpetuo	BTC	grupo_1ms	c24	ajuste+seleccion	vol	4157.62	57.4771	48	6135.89	54.4276	311	7638.39	45.3295	551	1.8372	0.788654
+bybit	perpetuo	BTC	grupo_1ms	d	ajuste+seleccion	vol	81.4664	11.5098	551	234.765	11.6901	425	348.932	12.1025	559	4.28314	1.05149
+bybit	perpetuo	BTC	grupo_1ms	dg	ajuste+seleccion	vol	56.9272	9.9897	563	198.148	11.0895	425	379.886	12.5183	559	6.67318	1.25312
+bybit	perpetuo	BTC	grupo_1ms	e	ajuste+seleccion	vol	62.4126	10.5586	555	234.559	12.5632	424	591.333	16.4941	559	9.47457	1.56214
+bybit	perpetuo	BTC	grupo_1ms	a	sellado	vol	119.421	18.1302	38	307.028	20.0572	142	802.131	23.2319	320	6.71683	1.28139
+bybit	perpetuo	BTC	grupo_1ms	b	sellado	vol	341.053	28.9143	38	813.437	30.3953	142	2061.67	34.1881	320	6.04503	1.18239
+bybit	perpetuo	BTC	grupo_1ms	c1	sellado	vol			0			0	5467.27	36.8102	11		
+bybit	perpetuo	BTC	grupo_1ms	c24	sellado	vol	2495.83	56.939	24	4814.24	54.7584	135	6249.96	48.4972	319	2.50416	0.851739
+bybit	perpetuo	BTC	grupo_1ms	d	sellado	vol	49.0526	11.5572	38	111.697	11.8871	142	217.613	11.9557	320	4.43631	1.03448
+bybit	perpetuo	BTC	grupo_1ms	dg	sellado	vol	48.5789	11.5377	38	115.359	12.2659	142	228.669	12.7127	320	4.70716	1.10183
+bybit	perpetuo	BTC	grupo_1ms	e	sellado	vol	117.737	17.7882	38	292.986	19.1757	142	587.128	19.5021	320	4.98678	1.09635
+bybit	perpetuo	BTC	grupo_1ms	a	ajuste+seleccion	cierre	92.9845	11.9301	452	221.791	11.5329	460	668.123	20.2109	635	7.18531	1.6941
+bybit	perpetuo	BTC	grupo_1ms	b	ajuste+seleccion	cierre	252.75	20.4028	452	696.502	20.9526	460	1861.34	31.2373	635	7.36433	1.53103
+bybit	perpetuo	BTC	grupo_1ms	c1	ajuste+seleccion	cierre			0	5900.25	34.8163	4	8093.89	36.321	28		
+bybit	perpetuo	BTC	grupo_1ms	c24	ajuste+seleccion	cierre	6877.4	49.9724	102	7535.83	50.7023	285	6629.78	45.6105	523	0.963994	0.912714
+bybit	perpetuo	BTC	grupo_1ms	d	ajuste+seleccion	cierre	102.82	11.6205	440	272.048	12.2333	460	266.666	11.9514	635	2.59351	1.02847
+bybit	perpetuo	BTC	grupo_1ms	dg	ajuste+seleccion	cierre	152.646	15.6015	452	253.157	12.0562	460	225.466	11.6818	635	1.47705	0.748761
+bybit	perpetuo	BTC	grupo_1ms	e	ajuste+seleccion	cierre	128.887	13.9362	443	265.9	12.6021	460	449.191	16.5324	635	3.48515	1.18629
+bybit	perpetuo	BTC	grupo_1ms	a	sellado	cierre			0			0	609.636	22.6426	500		
+bybit	perpetuo	BTC	grupo_1ms	b	sellado	cierre			0			0	1576.41	33.4986	500		
+bybit	perpetuo	BTC	grupo_1ms	c1	sellado	cierre			0			0	5467.27	36.8102	11		
+bybit	perpetuo	BTC	grupo_1ms	c24	sellado	cierre			0			0	5655.98	49.5486	478		
+bybit	perpetuo	BTC	grupo_1ms	d	sellado	cierre			0			0	174.722	11.9379	500		
+bybit	perpetuo	BTC	grupo_1ms	dg	sellado	cierre			0			0	182.802	12.6217	500		
+bybit	perpetuo	BTC	grupo_1ms	e	sellado	cierre			0			0	467.918	19.4204	500		
+bybit	perpetuo	ETH	grupo_1ms	a	ajuste+seleccion	vol	7.72398	3.86619	442	49.6522	7.43009	414	279.17	13.1967	481	36.1433	3.41336
+bybit	perpetuo	ETH	grupo_1ms	b	ajuste+seleccion	vol	43.5068	11.1917	442	194.459	16.0849	414	773.466	22.1	481	17.778	1.97467
+bybit	perpetuo	ETH	grupo_1ms	c1	ajuste+seleccion	vol			0			0	4769	33.8781	1		
+bybit	perpetuo	ETH	grupo_1ms	c24	ajuste+seleccion	vol			0	3569.91	52.1815	35	5565.98	44.5156	356		
+bybit	perpetuo	ETH	grupo_1ms	d	ajuste+seleccion	vol	56.2651	11.755	430	119.152	11.593	414	279.613	12.6373	481	4.96957	1.07506
+bybit	perpetuo	ETH	grupo_1ms	dg	ajuste+seleccion	vol	45.8122	11.0644	442	123.411	12.0316	414	246.751	11.8227	481	5.38613	1.06854
+bybit	perpetuo	ETH	grupo_1ms	e	ajuste+seleccion	vol	46.3908	11.0212	435	144.794	13.5843	412	450.877	16.742	481	9.71911	1.51908
+bybit	perpetuo	ETH	grupo_1ms	a	sellado	vol	33	15.1646	6	93.2564	14.9422	78	466.438	18.8063	416	14.1345	1.24014
+bybit	perpetuo	ETH	grupo_1ms	b	sellado	vol	89.3333	22.5683	6	248.231	23.2344	78	1159.38	28.3657	416	12.9781	1.25688
+bybit	perpetuo	ETH	grupo_1ms	c1	sellado	vol			0			0	5731.57	37.7678	7		
+bybit	perpetuo	ETH	grupo_1ms	c24	sellado	vol			0	3051	55.5236	14	5461.77	45.9707	344		
+bybit	perpetuo	ETH	grupo_1ms	d	sellado	vol	24.6667	13.0732	6	59.8077	11.6937	78	238.918	12.4961	416	9.68588	0.955853
+bybit	perpetuo	ETH	grupo_1ms	dg	sellado	vol	30.5	14.5975	6	71.8205	13.0476	78	256.755	13.3215	416	8.41819	0.912588
+bybit	perpetuo	ETH	grupo_1ms	e	sellado	vol	87	22.325	6	209.936	21.1365	78	549.031	19.0939	416	6.3107	0.855269
+bybit	perpetuo	ETH	grupo_1ms	a	ajuste+seleccion	cierre	45.628	7.34378	379	128.703	11.1655	511	168.213	13.1839	447	3.68661	1.79524
+bybit	perpetuo	ETH	grupo_1ms	b	ajuste+seleccion	cierre	165.512	16.3037	379	381.669	19.9406	511	478.772	21.8662	447	2.89267	1.34118
+bybit	perpetuo	ETH	grupo_1ms	c1	ajuste+seleccion	cierre			0	4769	33.8781	1			0		
+bybit	perpetuo	ETH	grupo_1ms	c24	ajuste+seleccion	cierre	5824.3	46.0502	30	5611.34	44.264	142	5182.18	44.9538	219	0.889752	0.976191
+bybit	perpetuo	ETH	grupo_1ms	d	ajuste+seleccion	cierre	119.42	12.6344	367	167.143	12.2005	511	176.242	12.4616	447	1.47582	0.986321
+bybit	perpetuo	ETH	grupo_1ms	dg	ajuste+seleccion	cierre	123.871	13.1582	379	149.894	11.2699	511	148.736	11.8846	447	1.20074	0.903209
+bybit	perpetuo	ETH	grupo_1ms	e	ajuste+seleccion	cierre	135.57	14.067	370	235.376	15.2181	511	282.481	16.8591	447	2.08365	1.19848
+bybit	perpetuo	ETH	grupo_1ms	a	sellado	cierre	138.78	12.236	41	221.194	16.2254	237	645.932	20.2142	222	4.65435	1.65202
+bybit	perpetuo	ETH	grupo_1ms	b	sellado	cierre	389.659	19.6418	41	585.924	24.9222	237	1564.68	30.241	222	4.01553	1.53963
+bybit	perpetuo	ETH	grupo_1ms	c1	sellado	cierre			0			0	5731.57	37.7678	7		
+bybit	perpetuo	ETH	grupo_1ms	c24	sellado	cierre	3879.65	40.1587	17	5153.78	49.944	143	5649.59	44.9083	198	1.45621	1.11827
+bybit	perpetuo	ETH	grupo_1ms	d	sellado	cierre	106.634	10.6692	41	139.814	12.5816	237	300.428	12.5248	222	2.81737	1.17391
+bybit	perpetuo	ETH	grupo_1ms	dg	sellado	cierre	119.268	11.3304	41	157.865	13.6767	237	316.626	13.2711	222	2.65474	1.17128
+bybit	perpetuo	ETH	grupo_1ms	e	sellado	cierre	505.732	21.7519	41	446.515	21.9795	237	534.842	17.6781	222	1.05756	0.812712
+bybit	perpetuo	SOL	grupo_1ms	a	ajuste+seleccion	vol	0	0	248	5.52975	1.69497	353	61.866	5.79608	485		
+bybit	perpetuo	SOL	grupo_1ms	b	ajuste+seleccion	vol	0.58871	0.340947	248	21.7705	3.86939	353	188.023	10.5613	485	319.381	30.9763
+bybit	perpetuo	SOL	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+bybit	perpetuo	SOL	grupo_1ms	c24	ajuste+seleccion	vol			0			0	4513.32	36.817	75		
+bybit	perpetuo	SOL	grupo_1ms	d	ajuste+seleccion	vol	119.566	12.8094	189	274.219	12.1615	334	285.207	11.7771	479	2.38535	0.919411
+bybit	perpetuo	SOL	grupo_1ms	dg	ajuste+seleccion	vol	124.34	12.7369	159	340.089	13.2777	315	337.823	12.9281	479	2.71693	1.01502
+bybit	perpetuo	SOL	grupo_1ms	e	ajuste+seleccion	vol	86.159	11.2103	239	224.227	11.3683	353	398.041	14.3275	485	4.61985	1.27807
+bybit	perpetuo	SOL	grupo_1ms	a	sellado	vol	0.75	0.529306	4	24.2838	5.64763	229	121.895	10.0199	267	162.527	18.9304
+bybit	perpetuo	SOL	grupo_1ms	b	sellado	vol	12.25	5.77732	4	85.9214	13.163	229	329.7	16.9536	267	26.9143	2.9345
+bybit	perpetuo	SOL	grupo_1ms	c1	sellado	vol			0			0			0		
+bybit	perpetuo	SOL	grupo_1ms	c24	sellado	vol			0			0	4659.92	43.3219	97		
+bybit	perpetuo	SOL	grupo_1ms	d	sellado	vol	14.5	6.30799	4	72.9913	11.6481	229	183.73	11.7896	267	12.6711	1.869
+bybit	perpetuo	SOL	grupo_1ms	dg	sellado	vol	21.5	8.22018	4	132.253	16.3261	229	309.903	15.8244	267	14.4141	1.92506
+bybit	perpetuo	SOL	grupo_1ms	e	sellado	vol	24.5	8.71911	4	108.642	14.6929	229	309.693	16.1107	267	12.6405	1.84775
+bybit	perpetuo	SOL	grupo_1ms	a	ajuste+seleccion	cierre	0.125714	0.050251	350	27.0947	3.58609	285	53.6386	6.38694	451	426.671	127.101
+bybit	perpetuo	SOL	grupo_1ms	b	ajuste+seleccion	cierre	2.94571	0.718249	350	91.414	7.34416	285	159.508	11.3691	451	54.1491	15.8289
+bybit	perpetuo	SOL	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+bybit	perpetuo	SOL	grupo_1ms	c24	ajuste+seleccion	cierre			0	4132.46	32.2144	13	4593.18	37.724	62		
+bybit	perpetuo	SOL	grupo_1ms	d	ajuste+seleccion	cierre	231.401	13.5542	287	313.845	11.6032	264	225.131	11.7935	451	0.972905	0.870101
+bybit	perpetuo	SOL	grupo_1ms	dg	ajuste+seleccion	cierre	440.161	19.2778	230	330.217	12.2166	272	216.539	12.7239	451	0.491954	0.660028
+bybit	perpetuo	SOL	grupo_1ms	e	ajuste+seleccion	cierre	212.32	11.5297	341	322.835	12.9046	285	284.667	14.5152	451	1.34075	1.25894
+bybit	perpetuo	SOL	grupo_1ms	a	sellado	cierre			0	40.0308	6.30052	357	166.566	11.6176	143		
+bybit	perpetuo	SOL	grupo_1ms	b	sellado	cierre			0	130.748	13.4636	357	427.119	18.5639	143		
+bybit	perpetuo	SOL	grupo_1ms	c1	sellado	cierre			0			0			0		
+bybit	perpetuo	SOL	grupo_1ms	c24	sellado	cierre			0	4548.22	45.0041	9	4671.34	43.2087	88		
+bybit	perpetuo	SOL	grupo_1ms	d	sellado	cierre			0	106.359	11.5663	357	194.818	11.9218	143		
+bybit	perpetuo	SOL	grupo_1ms	dg	sellado	cierre			0	197.454	16.5348	357	298.077	15.3802	143		
+bybit	perpetuo	SOL	grupo_1ms	e	sellado	cierre			0	165.695	15.0976	357	339.245	16.454	143		
+bybit	spot	BTC	grupo_1ms	a	ajuste+seleccion	vol	0.111111	0.121574	315	3.1242	0.781641	314	9.90764	0.809328	314	89.1688	6.65708
+bybit	spot	BTC	grupo_1ms	b	ajuste+seleccion	vol	0.88254	0.520396	315	14.5892	2.0662	314	46.5701	2.13347	314	52.7682	4.09971
+bybit	spot	BTC	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+bybit	spot	BTC	grupo_1ms	c24	ajuste+seleccion	vol			0			0			0		
+bybit	spot	BTC	grupo_1ms	d	ajuste+seleccion	vol	122.733	11.0425	105	421.755	12.4914	237	1563.9	12.6468	282	12.7422	1.14529
+bybit	spot	BTC	grupo_1ms	dg	ajuste+seleccion	vol	18.6523	3.27526	302	60.9297	4.19432	313	135.162	3.73131	314	7.24641	1.13924
+bybit	spot	BTC	grupo_1ms	e	ajuste+seleccion	vol	64.4383	6.63825	308	225.815	8.53742	314	628.93	8.03477	314	9.76019	1.21038
+bybit	spot	BTC	grupo_1ms	a	sellado	vol	0.892857	0.603151	28	4.77159	1.11485	359	13.5664	1.50732	113	15.1943	2.49908
+bybit	spot	BTC	grupo_1ms	b	sellado	vol	6.39286	2.47231	28	21.5515	2.83423	359	60.1681	3.82007	113	9.41178	1.54514
+bybit	spot	BTC	grupo_1ms	c1	sellado	vol			0			0			0		
+bybit	spot	BTC	grupo_1ms	c24	sellado	vol			0			0			0		
+bybit	spot	BTC	grupo_1ms	d	sellado	vol	149.071	14.6279	28	376.187	11.8761	359	702.513	12.8607	113	4.7126	0.879192
+bybit	spot	BTC	grupo_1ms	dg	sellado	vol	15.6786	4.20189	28	36.0641	3.68649	359	87.3009	4.63066	113	5.56817	1.10204
+bybit	spot	BTC	grupo_1ms	e	sellado	vol	76.3214	10.505	28	193.73	8.85413	359	344.381	9.43338	113	4.51224	0.897988
+bybit	spot	BTC	grupo_1ms	a	ajuste+seleccion	cierre	0.12381	0.116307	315	1.73567	0.275879	314	11.2834	1.11439	314	91.1355	9.58141
+bybit	spot	BTC	grupo_1ms	b	ajuste+seleccion	cierre	0.91746	0.458445	315	10.4204	0.938242	314	50.7038	2.82103	314	55.2654	6.15349
+bybit	spot	BTC	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+bybit	spot	BTC	grupo_1ms	c24	ajuste+seleccion	cierre			0			0			0		
+bybit	spot	BTC	grupo_1ms	d	ajuste+seleccion	cierre	143.139	10.2605	79	867.126	12.3966	254	1107.57	12.7341	291	7.73774	1.24108
+bybit	spot	BTC	grupo_1ms	dg	ajuste+seleccion	cierre	22.8638	3.23381	301	76.0541	2.99533	314	115.866	4.33987	314	5.06767	1.34203
+bybit	spot	BTC	grupo_1ms	e	ajuste+seleccion	cierre	76.4156	6.47467	308	359.943	7.06887	314	483.054	8.81705	314	6.32141	1.36178
+bybit	spot	BTC	grupo_1ms	a	sellado	cierre			0	3.02105	0.757171	95	7.3679	1.35257	405		
+bybit	spot	BTC	grupo_1ms	b	sellado	cierre			0	17.0526	2.18142	95	32.3333	3.40174	405		
+bybit	spot	BTC	grupo_1ms	c1	sellado	cierre			0			0			0		
+bybit	spot	BTC	grupo_1ms	c24	sellado	cierre			0			0			0		
+bybit	spot	BTC	grupo_1ms	d	sellado	cierre			0	444.221	12.486	95	435.575	12.2631	405		
+bybit	spot	BTC	grupo_1ms	dg	sellado	cierre			0	47.0526	3.83981	95	46.3728	4.10119	405		
+bybit	spot	BTC	grupo_1ms	e	sellado	cierre			0	198.968	8.37757	95	226.417	9.2362	405		
+bybit	spot	ETH	grupo_1ms	a	ajuste+seleccion	vol	0.0984127	0.158819	315	1.01911	0.543628	314	3.96178	0.769834	314	40.2568	4.84724
+bybit	spot	ETH	grupo_1ms	b	ajuste+seleccion	vol	0.403175	0.416906	315	4.17834	1.36178	314	15.7611	1.82755	314	39.0926	4.3836
+bybit	spot	ETH	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+bybit	spot	ETH	grupo_1ms	c24	ajuste+seleccion	vol			0			0			0		
+bybit	spot	ETH	grupo_1ms	d	ajuste+seleccion	vol	75.2273	11.2487	22	168.917	11.1936	121	515.289	10.9777	159	6.84977	0.975909
+bybit	spot	ETH	grupo_1ms	dg	ajuste+seleccion	vol	11.0066	2.54992	301	44.8408	4.58485	314	133	5.57481	314	12.0836	2.18627
+bybit	spot	ETH	grupo_1ms	e	ajuste+seleccion	vol	52.5779	6.03273	308	171.057	8.6164	314	449.188	9.55328	314	8.54328	1.58357
+bybit	spot	ETH	grupo_1ms	a	sellado	vol	0.27907	0.443564	86	0.968379	0.574079	253	6.90683	1.3657	161	24.7495	3.07892
+bybit	spot	ETH	grupo_1ms	b	sellado	vol	1.39535	1.16129	86	4.45059	1.46026	253	27.0621	3.20726	161	19.3945	2.7618
+bybit	spot	ETH	grupo_1ms	c1	sellado	vol			0			0			0		
+bybit	spot	ETH	grupo_1ms	c24	sellado	vol			0			0			0		
+bybit	spot	ETH	grupo_1ms	d	sellado	vol	92.8286	12.305	35	187.071	10.9835	156	335.695	11.2607	151	3.61629	0.915131
+bybit	spot	ETH	grupo_1ms	dg	sellado	vol	26.0349	5.74452	86	43.4941	4.75429	253	79.7702	5.37734	161	3.06397	0.936081
+bybit	spot	ETH	grupo_1ms	e	sellado	vol	83.0116	10.6297	86	181.593	10.095	253	346.342	11.5045	161	4.17221	1.0823
+bybit	spot	ETH	grupo_1ms	a	ajuste+seleccion	cierre	0.263492	0.327566	315	1.43631	0.67739	314	3.37898	0.724128	314	12.8238	2.21063
+bybit	spot	ETH	grupo_1ms	b	ajuste+seleccion	cierre	1.24444	0.934559	315	5.24841	1.51958	314	13.8471	1.76583	314	11.1272	1.88948
+bybit	spot	ETH	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+bybit	spot	ETH	grupo_1ms	c24	ajuste+seleccion	cierre			0			0			0		
+bybit	spot	ETH	grupo_1ms	d	ajuste+seleccion	cierre	154	12.3412	41	164.317	10.5799	101	506.969	11.0462	160	3.292	0.895063
+bybit	spot	ETH	grupo_1ms	dg	ajuste+seleccion	cierre	20.9136	3.87745	301	51.2229	4.71484	314	117.121	5.50359	314	5.60023	1.41938
+bybit	spot	ETH	grupo_1ms	e	ajuste+seleccion	cierre	84.1071	7.65806	308	195.025	8.83037	314	394.293	9.41579	314	4.68798	1.22953
+bybit	spot	ETH	grupo_1ms	a	sellado	cierre	0.423077	0.236394	52	0.90625	0.592409	224	5.16071	1.33269	224	12.1981	5.63758
+bybit	spot	ETH	grupo_1ms	b	sellado	cierre	2.26923	0.728384	52	3.82143	1.38825	224	20.6652	3.17867	224	9.10669	4.364
+bybit	spot	ETH	grupo_1ms	c1	sellado	cierre			0			0			0		
+bybit	spot	ETH	grupo_1ms	c24	sellado	cierre			0			0			0		
+bybit	spot	ETH	grupo_1ms	d	sellado	cierre	403	7.49674	1	200.242	11.5303	124	266.77	11.1559	217	0.661959	1.4881
+bybit	spot	ETH	grupo_1ms	dg	sellado	cierre	65.1346	4.68935	52	49.1116	5.46721	224	52.2232	5.11569	224	0.801774	1.09092
+bybit	spot	ETH	grupo_1ms	e	sellado	cierre	180.038	7.8998	52	184.518	10.6799	224	259.594	11.433	224	1.44188	1.44725
+bybit	spot	SOL	grupo_1ms	a	ajuste+seleccion	vol	0	0	315	0.124204	0.176871	314	0.710191	0.322468	314		
+bybit	spot	SOL	grupo_1ms	b	ajuste+seleccion	vol	0	0	315	0.964968	0.75548	314	3.89809	1.0507	314		
+bybit	spot	SOL	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+bybit	spot	SOL	grupo_1ms	c24	ajuste+seleccion	vol			0			0			0		
+bybit	spot	SOL	grupo_1ms	d	ajuste+seleccion	vol			0	73.7303	11.2488	89	242.326	12.2801	129		
+bybit	spot	SOL	grupo_1ms	dg	ajuste+seleccion	vol	0.689655	0.845114	58	30.7293	5.80264	266	85.0912	6.29757	307	123.382	7.45174
+bybit	spot	SOL	grupo_1ms	e	ajuste+seleccion	vol	17.2435	5.47522	308	104.217	10.3206	314	253.831	10.777	314	14.7204	1.96833
+bybit	spot	SOL	grupo_1ms	a	sellado	vol	0	0	39	0.222571	0.413838	319	1.84507	0.878702	142		
+bybit	spot	SOL	grupo_1ms	b	sellado	vol	0.102564	0.40303	39	1.55172	1.70141	319	9.29577	2.79865	142	90.6338	6.94401
+bybit	spot	SOL	grupo_1ms	c1	sellado	vol			0			0			0		
+bybit	spot	SOL	grupo_1ms	c24	sellado	vol			0			0			0		
+bybit	spot	SOL	grupo_1ms	d	sellado	vol	11.7143	8.30989	7	51.0598	11.5486	184	138.561	10.1472	123	11.8284	1.2211
+bybit	spot	SOL	grupo_1ms	dg	sellado	vol	7.84	6.94659	25	34.1271	9.27368	291	55.9014	6.93157	142	7.13028	0.997838
+bybit	spot	SOL	grupo_1ms	e	sellado	vol	26.7179	12.2845	39	78.5705	13.3109	319	189.099	11.675	142	7.07759	0.950384
+bybit	spot	SOL	grupo_1ms	a	ajuste+seleccion	cierre	0	0	315	0.283439	0.24346	314	0.550955	0.311843	314		
+bybit	spot	SOL	grupo_1ms	b	ajuste+seleccion	cierre	0	0	315	1.28025	0.701949	314	3.5828	1.14215	314		
+bybit	spot	SOL	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+bybit	spot	SOL	grupo_1ms	c24	ajuste+seleccion	cierre			0			0			0		
+bybit	spot	SOL	grupo_1ms	d	ajuste+seleccion	cierre			0	107.706	10.1459	68	203.32	12.6117	150		
+bybit	spot	SOL	grupo_1ms	dg	ajuste+seleccion	cierre	0.490566	0.700538	53	44.5038	5.15593	264	71.8535	6.73148	314	146.471	9.60901
+bybit	spot	SOL	grupo_1ms	e	ajuste+seleccion	cierre	18.9838	5.49769	308	144.121	9.24755	314	212.22	11.515	314	11.179	2.09451
+bybit	spot	SOL	grupo_1ms	a	sellado	cierre			0	0.18956	0.332262	364	1.94118	0.999695	136		
+bybit	spot	SOL	grupo_1ms	b	sellado	cierre			0	1.3544	1.33076	364	9.75	3.22404	136		
+bybit	spot	SOL	grupo_1ms	c1	sellado	cierre			0			0			0		
+bybit	spot	SOL	grupo_1ms	c24	sellado	cierre			0			0			0		
+bybit	spot	SOL	grupo_1ms	d	sellado	cierre			0	52.9892	10.2403	185	129.589	10.7061	129		
+bybit	spot	SOL	grupo_1ms	dg	sellado	cierre			0	34.4814	8.17317	322	51.1912	7.42113	136		
+bybit	spot	SOL	grupo_1ms	e	sellado	cierre			0	83.6731	12.3965	364	165.449	12.1859	136		
+okx	perpetuo	BTC	grupo_1ms	a	ajuste+seleccion	vol	72.8787	6.65144	437	200.558	9.44758	446	652.294	15.2709	456	8.9504	2.29588
+okx	perpetuo	BTC	grupo_1ms	b	ajuste+seleccion	vol	284.309	13.6202	437	698.509	17.1921	446	2081.63	25.261	456	7.32172	1.85467
+okx	perpetuo	BTC	grupo_1ms	c1	ajuste+seleccion	vol			0			0	8802.9	34.5199	10		
+okx	perpetuo	BTC	grupo_1ms	c24	ajuste+seleccion	vol	5352.45	55.1263	87	8600.04	52.4965	262	9842.06	45.0185	431	1.8388	0.816643
+okx	perpetuo	BTC	grupo_1ms	d	ajuste+seleccion	vol	319.624	12.2804	436	552.543	12.3873	446	451.673	11.5152	456	1.41314	0.93769
+okx	perpetuo	BTC	grupo_1ms	dg	ajuste+seleccion	vol	99.6064	7.41501	437	191.422	8.54253	446	284.088	9.91777	456	2.8521	1.33752
+okx	perpetuo	BTC	grupo_1ms	e	ajuste+seleccion	vol	146.716	8.96592	436	296.827	10.7728	446	675.371	15.3292	456	4.60326	1.70972
+okx	perpetuo	BTC	grupo_1ms	a	sellado	vol	199.172	18.1359	64	407.866	18.7817	149	777.689	19.6496	286	3.90461	1.08346
+okx	perpetuo	BTC	grupo_1ms	b	sellado	vol	597.703	30.2085	64	1214	30.6018	149	2247.72	31.3583	286	3.7606	1.03806
+okx	perpetuo	BTC	grupo_1ms	c1	sellado	vol			0	4926	42.0295	1	7713.25	38.5981	4		
+okx	perpetuo	BTC	grupo_1ms	c24	sellado	vol	4402.94	60.1904	51	7052.38	57.0032	142	9030.15	51.0133	281	2.05093	0.847531
+okx	perpetuo	BTC	grupo_1ms	d	sellado	vol	59.7188	9.68046	64	134.591	10.7529	149	280.266	11.8382	286	4.69309	1.2229
+okx	perpetuo	BTC	grupo_1ms	dg	sellado	vol	70.2656	10.4921	64	140.819	10.9248	149	249.192	11.0578	286	3.54643	1.05391
+okx	perpetuo	BTC	grupo_1ms	e	sellado	vol	227.344	19.092	64	449.188	19.4336	149	873.014	20.5358	286	3.84006	1.07562
+okx	perpetuo	BTC	grupo_1ms	a	ajuste+seleccion	cierre	117.566	7.01387	458	218.167	9.13011	437	607.115	16.7977	444	5.16406	2.39493
+okx	perpetuo	BTC	grupo_1ms	b	ajuste+seleccion	cierre	400.55	13.259	458	776.947	16.7253	437	1941.5	27.6722	444	4.84707	2.08704
+okx	perpetuo	BTC	grupo_1ms	c1	ajuste+seleccion	cierre			0			0	8802.9	34.5199	10		
+okx	perpetuo	BTC	grupo_1ms	c24	ajuste+seleccion	cierre	10311.3	48.8277	127	9553.06	48.6934	234	8152.4	46.0009	419	0.790632	0.942107
+okx	perpetuo	BTC	grupo_1ms	d	ajuste+seleccion	cierre	480.111	12.4039	458	557.043	11.9867	437	289.919	11.5472	443	0.603857	0.930929
+okx	perpetuo	BTC	grupo_1ms	dg	ajuste+seleccion	cierre	201.504	9.21136	458	174.554	7.82986	437	202.426	10.0699	444	1.00457	1.0932
+okx	perpetuo	BTC	grupo_1ms	e	ajuste+seleccion	cierre	220.686	9.00501	458	301.995	10.2044	437	612.361	16.7508	443	2.77481	1.86016
+okx	perpetuo	BTC	grupo_1ms	a	sellado	cierre			0	549	17.412	7	593.689	19.4309	492		
+okx	perpetuo	BTC	grupo_1ms	b	sellado	cierre			0	1789.14	28.8448	7	1726.55	31.1841	492		
+okx	perpetuo	BTC	grupo_1ms	c1	sellado	cierre			0	5859	36.0251	1	7480	39.8281	4		
+okx	perpetuo	BTC	grupo_1ms	c24	sellado	cierre			0	8393	49.3971	6	7933.98	52.6487	468		
+okx	perpetuo	BTC	grupo_1ms	d	sellado	cierre			0	248.571	12.0836	7	207.911	11.5056	492		
+okx	perpetuo	BTC	grupo_1ms	dg	sellado	cierre			0	302.286	13.3584	7	192.341	10.9683	492		
+okx	perpetuo	BTC	grupo_1ms	e	sellado	cierre			0	652.286	18.7502	7	663.811	20.263	492		
+okx	perpetuo	ETH	grupo_1ms	a	ajuste+seleccion	vol	127.081	8.39168	430	233.828	8.65128	454	500.916	10.531	455	3.9417	1.25493
+okx	perpetuo	ETH	grupo_1ms	b	ajuste+seleccion	vol	451.367	16.7902	430	801.385	16.6456	454	1570.1	18.6226	455	3.47854	1.10914
+okx	perpetuo	ETH	grupo_1ms	c1	ajuste+seleccion	vol			0			0	7515.5	34.9497	4		
+okx	perpetuo	ETH	grupo_1ms	c24	ajuste+seleccion	vol	6649.08	54.3882	160	9962.97	50.0099	317	12257.2	42.1317	405	1.84345	0.774647
+okx	perpetuo	ETH	grupo_1ms	d	ajuste+seleccion	vol	301.028	12.6751	429	567.181	12.5581	454	855.187	11.8909	455	2.84089	0.938132
+okx	perpetuo	ETH	grupo_1ms	dg	ajuste+seleccion	vol	312.209	13.2306	430	535.333	12.5932	454	699.804	11.1223	455	2.24146	0.840646
+okx	perpetuo	ETH	grupo_1ms	e	ajuste+seleccion	vol	212.152	10.9635	429	412.692	11.4825	454	763.015	12.7061	455	3.59656	1.15894
+okx	perpetuo	ETH	grupo_1ms	a	sellado	vol	216.489	15.4631	45	410.92	16.0017	75	1103.81	18.5497	379	5.0987	1.19961
+okx	perpetuo	ETH	grupo_1ms	b	sellado	vol	650.444	27.0395	45	1202.32	27.4825	75	2997.28	29.7266	379	4.60805	1.09938
+okx	perpetuo	ETH	grupo_1ms	c1	sellado	vol			0			0	11474.3	40.1936	6		
+okx	perpetuo	ETH	grupo_1ms	c24	sellado	vol	6591.7	61.3917	27	8147.83	56.2925	66	10450.7	45.9765	374	1.58543	0.748905
+okx	perpetuo	ETH	grupo_1ms	d	sellado	vol	122.689	11.1366	45	242.533	11.7371	75	513.09	11.9169	379	4.18204	1.07007
+okx	perpetuo	ETH	grupo_1ms	dg	sellado	vol	154.933	12.7463	45	268.827	12.4473	75	584.852	12.7463	379	3.77486	1
+okx	perpetuo	ETH	grupo_1ms	e	sellado	vol	307.489	18.5366	45	542.533	18.4314	75	1163.91	18.78	379	3.78521	1.01313
+okx	perpetuo	ETH	grupo_1ms	a	ajuste+seleccion	cierre	153.028	5.5449	457	367.379	11.3362	456	355.073	11.4024	426	2.32031	2.05638
+okx	perpetuo	ETH	grupo_1ms	b	ajuste+seleccion	cierre	668.724	12.8532	457	1126.65	20.0447	456	1063.27	19.5717	426	1.59	1.52271
+okx	perpetuo	ETH	grupo_1ms	c1	ajuste+seleccion	cierre			0	6994.5	32.7313	2	8036.5	38.3933	2		
+okx	perpetuo	ETH	grupo_1ms	c24	ajuste+seleccion	cierre	12239.8	43.6844	235	9614.97	45.0574	345	9909.84	46.5819	302	0.80964	1.06633
+okx	perpetuo	ETH	grupo_1ms	d	ajuste+seleccion	cierre	743.597	12.3667	457	495.623	12.2215	456	493.936	12.0586	425	0.664253	0.975088
+okx	perpetuo	ETH	grupo_1ms	dg	ajuste+seleccion	cierre	612.468	11.5701	457	476.928	11.946	456	465.552	12.0836	426	0.760124	1.04438
+okx	perpetuo	ETH	grupo_1ms	e	ajuste+seleccion	cierre	422.877	9.57774	457	514.605	13.3011	456	465.016	12.9413	425	1.09965	1.35118
+okx	perpetuo	ETH	grupo_1ms	a	sellado	cierre	525.333	13.9252	42	663.648	16.3283	250	1308.84	20.1683	207	2.49145	1.44833
+okx	perpetuo	ETH	grupo_1ms	b	sellado	cierre	1790.43	25.2623	42	1850.53	27.2872	250	3466.59	31.5333	207	1.93618	1.24823
+okx	perpetuo	ETH	grupo_1ms	c1	sellado	cierre			0	11322	39.0304	1	11504.8	40.4141	5		
+okx	perpetuo	ETH	grupo_1ms	c24	sellado	cierre	10437.1	49.2336	42	10326.5	50.9536	223	9322.47	43.9831	202	0.893201	0.893354
+okx	perpetuo	ETH	grupo_1ms	d	sellado	cierre	331.286	10.9802	42	381.468	11.8653	250	526.043	12.0085	207	1.58788	1.09365
+okx	perpetuo	ETH	grupo_1ms	dg	sellado	cierre	433.929	12.6073	42	438.32	12.8209	250	584.483	12.6724	207	1.34696	1.00516
+okx	perpetuo	ETH	grupo_1ms	e	sellado	cierre	881.738	17.8815	42	853.936	18.5769	250	1184.21	18.9722	207	1.34304	1.06099
+okx	perpetuo	SOL	grupo_1ms	a	ajuste+seleccion	vol	0.0638767	0.0771958	454	4.41763	1.59729	431	38.8811	4.18054	454	608.69	54.155
+okx	perpetuo	SOL	grupo_1ms	b	ajuste+seleccion	vol	0.359031	0.252304	454	16.116	3.43889	431	129.059	8.2311	454	359.466	32.6238
+okx	perpetuo	SOL	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+okx	perpetuo	SOL	grupo_1ms	c24	ajuste+seleccion	vol			0			0	5448.89	30.7958	9		
+okx	perpetuo	SOL	grupo_1ms	d	ajuste+seleccion	vol	104.923	11.5047	78	200.437	11.9742	238	308.446	12.0778	448	2.93974	1.04981
+okx	perpetuo	SOL	grupo_1ms	dg	ajuste+seleccion	vol	44.4916	5.42619	358	123.866	8.54369	409	245.177	10.6297	453	5.51062	1.95896
+okx	perpetuo	SOL	grupo_1ms	e	ajuste+seleccion	vol	67.5683	6.85651	454	167.644	9.77228	430	392.956	14.1914	454	5.81569	2.06977
+okx	perpetuo	SOL	grupo_1ms	a	sellado	vol	2	1.72313	1	11.5227	3.28628	176	50.3447	4.93615	322	25.1724	2.86463
+okx	perpetuo	SOL	grupo_1ms	b	sellado	vol	12	5.52334	1	44.608	7.19821	176	172.457	9.9847	322	14.3714	1.80773
+okx	perpetuo	SOL	grupo_1ms	c1	sellado	vol			0			0			0		
+okx	perpetuo	SOL	grupo_1ms	c24	sellado	vol			0			0	6033.83	41.9101	35		
+okx	perpetuo	SOL	grupo_1ms	d	sellado	vol	44	11.8432	1	130.125	12.1336	176	280.708	12.1546	322	6.37973	1.0263
+okx	perpetuo	SOL	grupo_1ms	dg	sellado	vol	21	7.75618	1	83.0511	9.9291	176	170.009	9.36876	322	8.09568	1.20791
+okx	perpetuo	SOL	grupo_1ms	e	sellado	vol	36	10.5511	1	216.938	15.9576	176	467.034	15.9614	322	12.9732	1.51276
+okx	perpetuo	SOL	grupo_1ms	a	ajuste+seleccion	cierre	0.109409	0.0942978	457	12.7807	2.59552	456	32.1761	4.45822	426	294.089	47.2781
+okx	perpetuo	SOL	grupo_1ms	b	ajuste+seleccion	cierre	0.684902	0.32264	457	45.8662	5.67459	456	104.399	8.51475	426	152.429	26.3909
+okx	perpetuo	SOL	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+okx	perpetuo	SOL	grupo_1ms	c24	ajuste+seleccion	cierre			0			0	5448.89	30.7958	9		
+okx	perpetuo	SOL	grupo_1ms	d	ajuste+seleccion	cierre	177.273	11.6846	121	314.532	12.3274	269	235.329	11.9203	374	1.3275	1.02017
+okx	perpetuo	SOL	grupo_1ms	dg	ajuste+seleccion	cierre	95.0355	7.7399	338	167.873	10.0933	456	161.93	10.1532	426	1.70389	1.31179
+okx	perpetuo	SOL	grupo_1ms	e	ajuste+seleccion	cierre	102.306	7.43308	457	216.638	11.5151	456	319.115	14.5825	425	3.11921	1.96184
+okx	perpetuo	SOL	grupo_1ms	a	sellado	cierre			0	20.7235	3.47237	358	76.7518	6.02104	141		
+okx	perpetuo	SOL	grupo_1ms	b	sellado	cierre			0	79.6117	7.73784	358	247.468	11.5641	141		
+okx	perpetuo	SOL	grupo_1ms	c1	sellado	cierre			0			0			0		
+okx	perpetuo	SOL	grupo_1ms	c24	sellado	cierre			0			0	6033.83	41.9101	35		
+okx	perpetuo	SOL	grupo_1ms	d	sellado	cierre			0	204.838	12.2733	358	283.702	12.0138	141		
+okx	perpetuo	SOL	grupo_1ms	dg	sellado	cierre			0	133.796	10.1781	358	152.355	8.64755	141		
+okx	perpetuo	SOL	grupo_1ms	e	sellado	cierre			0	339.304	15.9896	358	476.106	15.9252	141		
+okx	spot	BTC	grupo_1ms	a	ajuste+seleccion	vol	1.02355	1.04506	467	3.07296	1.27713	466	8.19528	1.36287	466	8.00668	1.3041
+okx	spot	BTC	grupo_1ms	b	ajuste+seleccion	vol	5.94004	3.16151	467	21.015	4.23177	466	76.0322	6.37	466	12.7999	2.01486
+okx	spot	BTC	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+okx	spot	BTC	grupo_1ms	c24	ajuste+seleccion	vol			0			0	3921	31.413	2		
+okx	spot	BTC	grupo_1ms	d	ajuste+seleccion	vol	69.7409	11.766	467	165.808	12.2649	463	315.718	12.5731	457	4.52701	1.0686
+okx	spot	BTC	grupo_1ms	dg	ajuste+seleccion	vol	98.2857	13.4299	455	158.112	11.8449	464	264.367	12.0328	466	2.68978	0.895973
+okx	spot	BTC	grupo_1ms	e	ajuste+seleccion	vol	67.7901	12.0045	467	151.759	12.5444	465	319.83	13.6219	460	4.71795	1.13473
+okx	spot	BTC	grupo_1ms	a	sellado	vol	3.01429	2.48107	70	6.40343	2.55018	233	14.7857	2.63736	196	4.90521	1.06299
+okx	spot	BTC	grupo_1ms	b	sellado	vol	19.5857	8.52686	70	39.103	7.76376	233	92.3367	8.61966	196	4.71449	1.01088
+okx	spot	BTC	grupo_1ms	c1	sellado	vol			0			0			0		
+okx	spot	BTC	grupo_1ms	c24	sellado	vol			0			0	3242.5	35.164	2		
+okx	spot	BTC	grupo_1ms	d	sellado	vol	43.2286	12.9216	70	87.3004	11.6934	233	171.903	11.9964	196	3.97661	0.928397
+okx	spot	BTC	grupo_1ms	dg	sellado	vol	32.2857	11.1871	70	63.8412	10.0918	233	141.872	10.9494	196	4.39428	0.978753
+okx	spot	BTC	grupo_1ms	e	sellado	vol	81.6571	18.3869	70	166.086	16.9372	233	328.974	17.1869	196	4.02873	0.934735
+okx	spot	BTC	grupo_1ms	a	ajuste+seleccion	cierre	2.65096	2.36689	467	1.43991	0.403434	466	8.19742	1.58649	466	3.09224	0.670284
+okx	spot	BTC	grupo_1ms	b	ajuste+seleccion	cierre	10.1221	4.47338	467	29.8133	4.3601	466	63.0429	6.52918	466	6.22827	1.45956
+okx	spot	BTC	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+okx	spot	BTC	grupo_1ms	c24	ajuste+seleccion	cierre			0			0	3921	31.413	2		
+okx	spot	BTC	grupo_1ms	d	ajuste+seleccion	cierre	105.409	12.1842	467	232.949	12.6331	454	211.665	12.3308	466	2.00804	1.01203
+okx	spot	BTC	grupo_1ms	dg	ajuste+seleccion	cierre	191.512	16.5973	453	164.21	11.6477	466	167.386	11.0875	466	0.874024	0.668034
+okx	spot	BTC	grupo_1ms	e	ajuste+seleccion	cierre	105.807	13.1394	467	196.671	12.3974	459	235.33	13.6773	466	2.22414	1.04094
+okx	spot	BTC	grupo_1ms	a	sellado	cierre			0	5.71429	1.32165	7	9.27033	2.61776	492		
+okx	spot	BTC	grupo_1ms	b	sellado	cierre			0	44.5714	5.88541	7	57.4553	8.35177	492		
+okx	spot	BTC	grupo_1ms	c1	sellado	cierre			0			0			0		
+okx	spot	BTC	grupo_1ms	c24	sellado	cierre			0			0	3242.5	35.164	2		
+okx	spot	BTC	grupo_1ms	d	sellado	cierre			0	182.429	13.6928	7	113.38	11.909	492		
+okx	spot	BTC	grupo_1ms	dg	sellado	cierre			0	149.857	12.4246	7	89.2134	10.6373	492		
+okx	spot	BTC	grupo_1ms	e	sellado	cierre			0	236	15.7551	7	217.97	17.1751	492		
+okx	spot	ETH	grupo_1ms	a	ajuste+seleccion	vol	0.304069	0.363803	467	0.860515	0.482742	466	2.53648	0.684101	466	8.34181	1.88042
+okx	spot	ETH	grupo_1ms	b	ajuste+seleccion	vol	2.52248	1.53267	467	5.7103	1.69208	466	16.3283	2.24619	466	6.47311	1.46554
+okx	spot	ETH	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+okx	spot	ETH	grupo_1ms	c24	ajuste+seleccion	vol			0			0			0		
+okx	spot	ETH	grupo_1ms	d	ajuste+seleccion	vol	86.9584	11.6793	457	185.609	12.147	455	367.375	12.2922	461	4.22472	1.05248
+okx	spot	ETH	grupo_1ms	dg	ajuste+seleccion	vol	62.3304	9.43119	454	107.871	8.87346	465	191.811	8.84834	466	3.07733	0.938199
+okx	spot	ETH	grupo_1ms	e	ajuste+seleccion	vol	59.8186	9.58487	463	134.393	10.3892	466	282.026	11.091	463	4.71469	1.15713
+okx	spot	ETH	grupo_1ms	a	sellado	vol	0.673469	1.01744	98	1.5302	0.982158	149	6.20238	1.39239	252	9.2096	1.36852
+okx	spot	ETH	grupo_1ms	b	sellado	vol	4.62245	3.132	98	10.698	3.29674	149	40.7103	4.638	252	8.80709	1.48084
+okx	spot	ETH	grupo_1ms	c1	sellado	vol			0			0			0		
+okx	spot	ETH	grupo_1ms	c24	sellado	vol			0			0			0		
+okx	spot	ETH	grupo_1ms	d	sellado	vol	67.4388	12.2078	98	130.396	11.9105	149	226.587	11.658	252	3.3599	0.954961
+okx	spot	ETH	grupo_1ms	dg	sellado	vol	61.4796	11.6399	98	114.141	11.1645	149	165.19	9.50979	252	2.68692	0.817003
+okx	spot	ETH	grupo_1ms	e	sellado	vol	76.9592	13.5422	98	152.383	13.4237	149	311.341	14.0244	252	4.04554	1.0356
+okx	spot	ETH	grupo_1ms	a	ajuste+seleccion	cierre	0.858672	0.584256	467	1.66309	0.772711	466	1.17811	0.43841	466	1.37202	0.750372
+okx	spot	ETH	grupo_1ms	b	ajuste+seleccion	cierre	5.19486	1.86475	467	10.2232	2.43477	466	9.13734	1.72504	466	1.75892	0.92508
+okx	spot	ETH	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+okx	spot	ETH	grupo_1ms	c24	ajuste+seleccion	cierre			0			0			0		
+okx	spot	ETH	grupo_1ms	d	ajuste+seleccion	cierre	157.273	11.925	461	207.561	11.951	465	278.597	12.5045	447	1.77142	1.0486
+okx	spot	ETH	grupo_1ms	dg	ajuste+seleccion	cierre	127.223	10.5556	453	124.891	9.39323	466	111.612	7.66766	466	0.877291	0.726404
+okx	spot	ETH	grupo_1ms	e	ajuste+seleccion	cierre	122.088	10.5692	467	166.371	11.2386	466	188.142	10.3394	459	1.54104	0.978254
+okx	spot	ETH	grupo_1ms	a	sellado	cierre	1.81818	1.33037	44	1.85433	1.05021	254	6.49751	1.44263	201	3.57363	1.08438
+okx	spot	ETH	grupo_1ms	b	sellado	cierre	10.5	3.0318	44	11.748	3.17149	254	44.0796	5.135	201	4.19806	1.69371
+okx	spot	ETH	grupo_1ms	c1	sellado	cierre			0			0			0		
+okx	spot	ETH	grupo_1ms	c24	sellado	cierre			0			0			0		
+okx	spot	ETH	grupo_1ms	d	sellado	cierre	195.023	11.1618	44	144.933	11.7622	254	187.781	11.7773	201	0.962868	1.05514
+okx	spot	ETH	grupo_1ms	dg	sellado	cierre	195.25	11.4299	44	127.122	11.248	254	118.308	8.96895	201	0.605933	0.784692
+okx	spot	ETH	grupo_1ms	e	sellado	cierre	230.773	12.5038	44	168.941	13.1991	254	276.816	14.4515	201	1.19952	1.15576
+okx	spot	SOL	grupo_1ms	a	ajuste+seleccion	vol	0.00214133	0.0189256	467	0.0257511	0.0409495	466	0.506438	0.245969	466	236.506	12.9966
+okx	spot	SOL	grupo_1ms	b	ajuste+seleccion	vol	0.00428266	0.0297804	467	0.551502	0.460388	466	4.5279	1.30349	466	1057.26	43.7702
+okx	spot	SOL	grupo_1ms	c1	ajuste+seleccion	vol			0			0			0		
+okx	spot	SOL	grupo_1ms	c24	ajuste+seleccion	vol			0			0			0		
+okx	spot	SOL	grupo_1ms	d	ajuste+seleccion	vol			0	72.65	10.7176	120	179.015	10.9941	203		
+okx	spot	SOL	grupo_1ms	dg	ajuste+seleccion	vol	1.95082	1.87559	61	28.9206	5.89435	277	115.036	8.93217	361	58.968	4.76232
+okx	spot	SOL	grupo_1ms	e	ajuste+seleccion	vol	31.6167	6.15255	467	92.7189	8.51839	466	234.168	9.38072	459	7.40646	1.52469
+okx	spot	SOL	grupo_1ms	a	sellado	vol	0	0	31	0.16835	0.34178	297	0.654971	0.392895	171		
+okx	spot	SOL	grupo_1ms	b	sellado	vol	0.387097	0.956707	31	1.367	1.38279	297	5.83041	1.85863	171	15.0619	1.94274
+okx	spot	SOL	grupo_1ms	c1	sellado	vol			0			0			0		
+okx	spot	SOL	grupo_1ms	c24	sellado	vol			0			0			0		
+okx	spot	SOL	grupo_1ms	d	sellado	vol	17.5556	10.9343	9	54.5786	11.1436	159	151.975	11.3262	160	8.6568	1.03585
+okx	spot	SOL	grupo_1ms	dg	sellado	vol	11.3913	7.60493	23	32.2782	8.21753	266	61.1964	6.99318	168	5.37221	0.919559
+okx	spot	SOL	grupo_1ms	e	sellado	vol	28.0323	11.203	31	69.6768	11.8372	297	173.801	12.0311	171	6.20004	1.07392
+okx	spot	SOL	grupo_1ms	a	ajuste+seleccion	cierre	0.00214133	0.0155306	467	0.0751073	0.0770587	466	0.457082	0.268225	466	213.457	17.2707
+okx	spot	SOL	grupo_1ms	b	ajuste+seleccion	cierre	0.0107066	0.0507572	467	0.933476	0.532492	466	4.13948	1.4421	466	386.628	28.4117
+okx	spot	SOL	grupo_1ms	c1	ajuste+seleccion	cierre			0			0			0		
+okx	spot	SOL	grupo_1ms	c24	ajuste+seleccion	cierre			0			0			0		
+okx	spot	SOL	grupo_1ms	d	ajuste+seleccion	cierre			0	111.461	9.53856	76	148.126	11.3113	247		
+okx	spot	SOL	grupo_1ms	dg	ajuste+seleccion	cierre	2.28571	1.95415	63	68.4463	7.03823	242	83.6294	8.88479	394	36.5879	4.54662
+okx	spot	SOL	grupo_1ms	e	ajuste+seleccion	cierre	40.1906	6.28406	467	130.312	7.57336	462	186.786	10.1337	463	4.64751	1.61261
+okx	spot	SOL	grupo_1ms	a	sellado	cierre			0	0.201117	0.353646	358	0.638298	0.385788	141		
+okx	spot	SOL	grupo_1ms	b	sellado	cierre			0	1.53911	1.36195	358	6.12766	1.98522	141		
+okx	spot	SOL	grupo_1ms	c1	sellado	cierre			0			0			0		
+okx	spot	SOL	grupo_1ms	c24	sellado	cierre			0			0			0		
+okx	spot	SOL	grupo_1ms	d	sellado	cierre			0	70.2727	10.8535	187	141.922	11.5302	141		
+okx	spot	SOL	grupo_1ms	dg	sellado	cierre			0	36.6741	7.93565	316	53.4752	6.94388	141		
+okx	spot	SOL	grupo_1ms	e	sellado	cierre			0	79.3324	11.6043	358	162.284	12.2837	141		
