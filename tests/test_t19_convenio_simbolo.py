@@ -115,8 +115,8 @@ def test_a_todas_con_symbol_btc_y_nada_mas(respuestas):
         if not ok:
             malas[c] = (e["estado"], json.dumps(e["cuerpo"])[:160])
     n = len(caminos)
-    sys.stderr.write(f"T19 (a) {n - len(declaradas) - len(malas)} de {n - len(declaradas)} con 2xx; "
-                     f"{len(declaradas)} declaradas con su 422; {n} GET de /api/\n")
+    sys.stderr.write(f"T19 (a) {n} GET de /api/: {n - len(declaradas) - len(malas)} con 2xx de {n - len(declaradas)}"
+                     f" que deben; {len(declaradas)} declaradas con su 422 que nombra el parametro\n")
     assert malas == {}, malas
     # cada ruta que tiene parametro de simbolo, sin las cuatro que piden un precio o una fecha, da 2xx
     assert _con_simbolo() - {A + k for k in FALTA} <= {c for c in caminos if r[f"{c}?symbol=BTC"]["estado"] < 300}
