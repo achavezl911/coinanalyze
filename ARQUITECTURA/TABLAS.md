@@ -69,7 +69,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 74 tablas del esquema |
+| | de 75 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
 | de serie que DECLARAN cobertura cuantitativa | **1** |
@@ -978,6 +978,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_tamano_hecha` — la escriben 1: `app/orderflow.py:345`
 - `orderflow_umbral` — la escriben 2: `app/orderflow.py:1724`, `app/orderflow.py:1727`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
+- `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:53`
 - `service_ownership` — la escriben 1: `app/db.py:340`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
