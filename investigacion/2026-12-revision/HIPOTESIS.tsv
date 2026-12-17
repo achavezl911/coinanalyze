@@ -1,0 +1,107 @@
+familia	contraste	N	p_bruta	p_Holm	decision	variantes
+M1	BTC cinta QLIKE ayer	452	9.9990001e-05	0.001199880012	favorable	1
+M1	BTC cinta QLIKE EWMA	452	0.002399760024	0.01919808019	favorable	1
+M1	BTC cinta MAE ayer	452	0.01609839016	0.04829517048	favorable	1
+M1	BTC cinta MAE EWMA	452	0.002799720028	0.0195980402	favorable	1
+M1	ETH cinta QLIKE ayer	452	9.9990001e-05	0.001199880012	favorable	1
+M1	ETH cinta QLIKE EWMA	452	0.001599840016	0.01439856014	favorable	1
+M1	ETH cinta MAE ayer	452	0.02159784022	0.04829517048	favorable	1
+M1	ETH cinta MAE EWMA	452	0.002899710029	0.0195980402	favorable	1
+M1	SOL cinta QLIKE ayer	452	0.004299570043	0.02149785022	favorable	1
+M1	SOL cinta QLIKE EWMA	452	0.004399560044	0.02149785022	favorable	1
+M1	SOL cinta MAE ayer	452	0.07489251075	0.07489251075	inconcluso	1
+M1	SOL cinta MAE EWMA	452	0.000199980002	0.00199980002	favorable	1
+M2	BTC 72 0 QLIKE	149	0.004299570043	0.05159484052	inconcluso	1
+M2	BTC 72 0 Brier	149	0.9590040996	1	inconcluso	1
+M2	BTC 216 0 QLIKE	47	0.05499450055	0.5719428057	inconcluso	1
+M2	BTC 216 0 Brier	47	0.9775022498	1	inconcluso	1
+M2	ETH 72 0 QLIKE	149	0.06379362064	0.5719428057	inconcluso	1
+M2	ETH 72 0 Brier	149	0.05199480052	0.5719428057	inconcluso	1
+M2	ETH 216 0 QLIKE	47	0.2239776022	1	inconcluso	1
+M2	ETH 216 0 Brier	47	0.9595040496	1	inconcluso	1
+M2	SOL 72 0 QLIKE	149	0.09279072093	0.6495350465	inconcluso	1
+M2	SOL 72 0 Brier	149	0.2680731927	1	inconcluso	1
+M2	SOL 216 0 QLIKE	47	0.05649435056	0.5719428057	inconcluso	1
+M2	SOL 216 0 Brier	47	0.7643235676	1	inconcluso	1
+T46	BTC 24 C 200 nominal media	452	0.1172882712	0.4691530848	inconcluso	1
+T46	BTC 24 C 200 nominal ES	452	0.007699230077	0.06159384062	inconcluso	1
+T46	BTC 24 L 200 nominal media	452	0.1172882712	0.4691530848	inconcluso	1
+T46	BTC 24 L 200 nominal ES	452	0.005399460054	0.05399460054	inconcluso	1
+T46	ETH 24 C 200 nominal media	452	0.06919308069	0.4151584841	inconcluso	1
+T46	ETH 24 C 200 nominal ES	452	9.9990001e-05	0.001199880012	contrario	1
+T46	ETH 24 L 200 nominal media	452	0.06919308069	0.4151584841	inconcluso	1
+T46	ETH 24 L 200 nominal ES	452	9.9990001e-05	0.001199880012	contrario	1
+T46	SOL 24 C 200 nominal media	452	0.5445455454	1	inconcluso	1
+T46	SOL 24 C 200 nominal ES	452	0.01109889011	0.07769223077	inconcluso	1
+T46	SOL 24 L 200 nominal media	452	0.5445455454	1	inconcluso	1
+T46	SOL 24 L 200 nominal ES	452	0.005499450055	0.05399460054	inconcluso	1
+L	BTC perpetuo bybit 1	719949	0.000199980002	0.007199280072	cambia signo S/G	1
+L	BTC perpetuo bybit 5	143985	0.9201079892	1	inconcluso	1
+L	BTC perpetuo bybit 15	47992	0.4161583842	1	inconcluso	1
+L	BTC perpetuo okx 1	719469	0.203979602	1	inconcluso	1
+L	BTC perpetuo okx 5	143889	0.2076792321	1	inconcluso	1
+L	BTC perpetuo okx 15	47960	0.1518848115	1	inconcluso	1
+L	BTC spot bybit 1	719999	0.000299970003	0.0104989501	asimetría negativa	1
+L	BTC spot bybit 5	143999	0.05059494051	1	inconcluso	1
+L	BTC spot bybit 15	47999	0.5183481652	1	inconcluso	1
+L	BTC spot okx 1	719519	0.02929707029	0.908209179	inconcluso	1
+L	BTC spot okx 5	143903	0.009199080092	0.2943705629	inconcluso	1
+L	BTC spot okx 15	47967	0.9805019498	1	inconcluso	1
+L	ETH perpetuo bybit 1	719949	0.05479452055	1	inconcluso	1
+L	ETH perpetuo bybit 5	143985	0.8318168183	1	inconcluso	1
+L	ETH perpetuo bybit 15	47992	0.6091390861	1	inconcluso	1
+L	ETH perpetuo okx 1	719469	0.2848715128	1	inconcluso	1
+L	ETH perpetuo okx 5	143889	0.6216378362	1	inconcluso	1
+L	ETH perpetuo okx 15	47960	0.500549945	1	inconcluso	1
+L	ETH spot bybit 1	719972	0.002199780022	0.07479252075	inconcluso	1
+L	ETH spot bybit 5	143987	0.1858814119	1	inconcluso	1
+L	ETH spot bybit 15	47996	0.6414358564	1	inconcluso	1
+L	ETH spot okx 1	719498	0.004599540046	0.1517848215	inconcluso	1
+L	ETH spot okx 5	143897	0.3650634937	1	inconcluso	1
+L	ETH spot okx 15	47964	0.6262373763	1	inconcluso	1
+L	SOL perpetuo bybit 1	719946	0.4698530147	1	inconcluso	1
+L	SOL perpetuo bybit 5	143985	0.4172582742	1	inconcluso	1
+L	SOL perpetuo bybit 15	47992	0.3056694331	1	inconcluso	1
+L	SOL perpetuo okx 1	719469	0.1389861014	1	inconcluso	1
+L	SOL perpetuo okx 5	143889	0.2169783022	1	inconcluso	1
+L	SOL perpetuo okx 15	47960	0.2512748725	1	inconcluso	1
+L	SOL spot bybit 1	719921	0.4527547245	1	inconcluso	1
+L	SOL spot bybit 5	143990	0.5743425657	1	inconcluso	1
+L	SOL spot bybit 15	47999	0.6898310169	1	inconcluso	1
+L	SOL spot okx 1	719510	0.1219878012	1	inconcluso	1
+L	SOL spot okx 5	143903	0.5632436756	1	inconcluso	1
+L	SOL spot okx 15	47967	0.103689631	1	inconcluso	1
+R	32 spot 15 y 60 min	NA	NA	NA	R6 sin predicción	2
+R	32 retorno 15 y 60 min	NA	NA	NA	réplica parcial	2
+R	32 OI 15 y 60 min	NA	NA	NA	R6 sin predicción	2
+R	32 liq largos 15 y 60 min	NA	NA	NA	réplica parcial	2
+R	32 liq cortos 15 y 60 min	NA	NA	NA	R6 sin predicción	2
+R	32 OLS 15 y 60 min	NA	NA	NA	R6 sin predicción	2
+R	32 HAR 15 min contra ayer y EWMA, dos cortes y solape	NA	NA	NA	réplica parcial	6
+R	32-R1 H1	NA	NA	NA	R6	1
+R	32-R1 H2	NA	NA	NA	solo elegibilidad R6	4
+R	32-R1 H3 retorno y signo	NA	NA	NA	sin contraste direccional R6	12
+R	32-R1 H3 magnitud	NA	NA	NA	réplica parcial de permutación	6
+R	32-R1 H4 retorno 1 y 4h, TP SL MFE MAE	NA	NA	NA	réplica parcial R5	6
+R	32-R1 H5	NA	NA	NA	archivada R6	6
+R	32-R1 H6 cuantiles	NA	NA	NA	réplica parcial	2
+R	33 log HAR vs ayer y EWMA	NA	NA	NA	réplica	2
+R	34a BTC GARCH y GJR, ETH y SOL ayer y EWMA	NA	NA	NA	réplica	6
+R	34b 3 activos × 4 plazos × 2 lados × 2 ratios	NA	NA	NA	réplica	48
+R	34b brecha terciles por activo y plazo	NA	NA	NA	réplica	12
+R	34b simulación 4 horizontes × 2 ratios	NA	NA	NA	referencia posterior	8
+R	34c retorno y cuentas 1h y 4h	NA	NA	NA	réplica	4
+R	34c delta OI funding 1h y 4h	NA	NA	NA	R6	6
+fuera	35 volatilidad implícita	NA	NA	NA	no ejecutada	1
+fuera	39 divergencia	NA	NA	NA	no ejecutada	1
+fuera	25 espera de liquidaciones	NA	NA	NA	no ejecutada	1
+desglose M1	4 fuentes o soportes × 3 activos × 5 modelos × 3 métricas	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	180
+desglose M2	primer toque por activo × 4 horas × 4 horizontes × 2 métodos × 2 lados × 2 ratios	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	384
+desglose SIGMA	activo × 4 horas × 4 horizontes × 3 pérdidas	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	144
+desglose T46	3 activos × 4 plazos × 2 lados × 2 tamaños × 2 nominales × 2 barreras × 2 costes	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	384
+desglose T26	9 basis, 6 funding, 1 prima	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	16
+desglose T41	6 mercados × 11 representaciones y umbrales	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	66
+desglose T32	9 series × 3 horizontes × 205 grupos temporales o regímenes	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	5535
+desglose MERCADOS	dos pares, dos mercados, tres activos	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	12
+desglose COSTES_R	escenarios de presupuesto por tramo, incluidos no disponibles	NA	NA	NA	celdas sin selección, incluyen las bases de contrastes	36
+desglose COBERTURA	noviembre tolerancia 0,01 precio y volúmenes	NA	NA	NA	exploratorio	3

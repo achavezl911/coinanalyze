@@ -1,0 +1,12 @@
+# Resultados negativos y límites
+
+- **Réplica.** Faltan el resto del día 15 y las horas del 16. Aun coincidiendo el calendario reconstruido, no se certifican los rendimientos de esas fechas. El supuesto de cero en liquidaciones habría introducido observaciones sin respaldo. Los rendimientos direccionales excluidos se dejan sin verificar.
+- **Cotejo.** La equivalencia de volumen y compra en noviembre no se reproduce con las tolerancias documentadas en este estudio. La igualdad de cierres redondeada no certifica que las cantidades sean intercambiables.
+- **#32-R1.** El contraste de magnitud de H6 se debilita al final. H4 tiene 24 casos finales bajo disponibilidad estricta y no demuestra una ventaja. La prueba circular de H3 con 200 desplazamientos no separa días reales cuando se eliminan huecos. Sin reapertura de la hipótesis archivada.
+- **#34c.** La reversión del precio no paga la comisión. La ventaja bruta de cuentas a 4 h en ajuste no se mantiene. No se buscaron otros umbrales. No se volvió a ejecutar #39.
+- **M1.** En 49 días HAR no separa su error del de ayer. En la cinta larga la reducción de MAE de SOL frente a ayer no supera Holm. La corrección exponencial por residuos puede empeorar el error absoluto.
+- **M2.** Ninguno de doce contrastes supera la familia. El QLIKE de BTC a 72 h mejora con IC individual negativo y queda fuera por multiplicidad. A un día ambos métodos son la misma función. A nueve días la potencia para distinguir frecuencias por régimen es baja.
+- **T46.** No se satisface el criterio conjunto en ningún activo o lado principal. En ETH el deterioro de la pérdida extrema sobrevive a Holm. El beneficio aparente de fijar el riesgo en dólares con tamaño inverso depende del comparador y no acredita rentabilidad.
+- **T26.** Hay desvíos censurados en las tres bolsas. Los pagos escalonados dificultan interpretar una constante de reversión única. No se infiere un equilibrio estable.
+- **T32.** Ninguna asimetría de precedencia mantiene signo en los tres tramos y supera la regla de multiplicidad. La única que pasa la regla S/G es de spot, a un minuto. Las celdas por hora y día son descriptivas.
+- **T41.** Un 1% del delta firmado carece de sentido con delta negativo. El absoluto falla como filtro de operaciones grandes en horas de cancelación entre lados. El semanal no minimiza siempre el CV. La identidad del agresor y el efecto sobre posiciones siguen sin observarse.
