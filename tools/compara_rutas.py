@@ -107,7 +107,8 @@ VENTANA_TABLA = {
 # palabra de SQL, no una funcion que el esquema del reloj pueda tapar): 90 dias, su tope, para que una muestra de unas
 # semanas siga cayendo dentro.
 # Las del lote 2 que piden el ACTIVO sin ser de orderflow ni libro (PR 25): con el simbolo del perpetuo dan 422.
-MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60"}, "/api/carry/matriz": {"dias": "90"},
+# libro/fotos lleva symbol aunque desde T19 tenga BTC por defecto: la base de antes lo exige.
+MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60", "symbol": ACTIVO}, "/api/carry/matriz": {"dias": "90"},
                 "/api/derivados/vivo": {"symbol": ACTIVO}, "/api/flujo/neto": {"symbol": ACTIVO}}
 # Las UNICAS que pueden responder lo mismo con la base vacia: no leen ninguna tabla de dato. Cualquier otra que compare
 # vacio contra vacio es SIN JUICIO (rc 3).

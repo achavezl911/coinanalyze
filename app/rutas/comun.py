@@ -15,7 +15,7 @@ import asyncpg
 from fastapi import HTTPException, Request
 
 from app import orderflow_lectura
-from app.config import SUPPORTED_SYMBOLS, get_settings
+from app.config import SUPPORTED_SYMBOLS, activo_pedido, get_settings, simbolo_canonico
 from app.data_gaps import GapRequirement, blocking_requirement_keys
 from app.interpretation import daily_flow_read
 from app.scalp_logic import as_float
@@ -24,9 +24,11 @@ SETTINGS = get_settings()
 
 
 def validate_symbol(symbol: str) -> str:
-    if symbol not in SETTINGS.SYMBOLS or symbol not in SUPPORTED_SYMBOLS:
+    """El simbolo canonico de lo pedido (T19: el canonico o el activo, app/config.py simbolo_canonico)."""
+    canonico = simbolo_canonico(symbol)
+    if canonico not in SETTINGS.SYMBOLS or canonico not in SUPPORTED_SYMBOLS:
         raise HTTPException(status_code=404, detail="Unknown symbol")
-    return symbol
+    return canonico
 
 
 def records(rows: list[asyncpg.Record]) -> list[dict[str, Any]]:
@@ -165,12 +167,27 @@ async def _orderflow(
     request: Request, conocidos: tuple[str, ...], lectura: Callable[..., Any], **parametros: Any
 ) -> dict[str, Any]:
     rechaza_parametros_desconocidos(request, conocidos)
+    if "symbol" in parametros:  # T19: tambien el simbolo canonico
+        parametros["symbol"] = activo_pedido(parametros["symbol"])
     try:
         async with request.app.state.pool.acquire() as conn:
             respuesta = await lectura(conn, **parametros)
     except orderflow_lectura.Peticion as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {**respuesta, "as_of": _utc_iso(datetime.now(UTC))}
+
+
+VENTANA_POR_DEFECTO = timedelta(hours=1)
+
+
+def ventana_por_defecto(desde: str | None, hasta: str | None) -> tuple[str | None, str | None]:
+    """T19 · las rutas de orderflow y libro que exigen ventana: sin desde NI hasta, la ultima hora CERRADA (en borde de
+    hora UTC, que vale para el marco por defecto y para la rejilla de 60 min de grandes-zona); la respuesta la dice en
+    su desde/hasta. Con uno de los dos, tal cual: la lectura dice lo que falta, como hoy."""
+    if desde is not None or hasta is not None:
+        return desde, hasta
+    fin = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    return _utc_iso(fin - VENTANA_POR_DEFECTO), _utc_iso(fin)
 
 
 async def latest_snapshot(conn: asyncpg.Connection, symbol: str) -> dict[str, Any] | None:
