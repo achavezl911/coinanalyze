@@ -29,8 +29,12 @@ VENUE = {('binance', 'perpetuo'): 'binance_usdm', ('binance', 'spot'): 'binance_
          ('okx', 'perpetuo'): 'okx_swap', ('okx', 'spot'): 'okx_spot'}
 
 
-def _con():
-    con = duckdb.connect(config={'threads': 4, 'memory_limit': '6GB'})
+def _con(memoria: str = '6GB', temporal: Path | None = None):
+    """temporal: donde DuckDB vuelca lo que no cabe en memoria (en /datos, no en /tmp, que es RAM)."""
+    conf = {'threads': 4, 'memory_limit': memoria}
+    if temporal is not None:
+        conf['temp_directory'] = str(temporal)
+    con = duckdb.connect(config=conf)
     con.execute("SET timezone = 'UTC'")
     return con
 
@@ -55,10 +59,12 @@ def comprueba_corte(corte: Path = CORTE) -> dict:
 
 
 def series(con, v1: Path, inf: Path):
-    """Por serie: fechas, cobertura, duplicados, mayor hueco y huecos > 1 h (hueco = cobertura 0)."""
-    hechos = []
+    """Por serie: fechas, cobertura, duplicados, mayor hueco y huecos > 1 h (hueco = cobertura 0).
+    Se calcula serie a serie (las ventanas de todas las velas de 1 min juntas no caben en memoria)."""
+    hechos, vacias = [], []
     for p in sorted((v1 / '_hecho').glob('*.json')):
         r = json.loads(p.read_text())
+        vacias += [(r['bolsa'], r['mercado'], r['simbolo'], r['mes'], f) for f in r.get('fuentes_vacias', [])]
         for rel, e in r['ficheros'].items():
             hechos.append({'bolsa': r['bolsa'], 'mercado': r['mercado'], 'simbolo': r['simbolo'], 'mes': r['mes'],
                            'rel': rel, 'filas': e.get('filas', 0), 'duplicados': e.get('duplicados', 0),
@@ -69,9 +75,20 @@ def series(con, v1: Path, inf: Path):
     fich = pd.DataFrame(hechos)  # noqa: F841 (duckdb lo lee por nombre)
     con.execute("CREATE OR REPLACE TEMP TABLE fich AS SELECT * FROM fich")
     _tsv(con, 'SELECT * FROM fich ORDER BY ALL', inf / 'ficheros.tsv')
-    con.sql(f"""CREATE OR REPLACE TEMP VIEW m AS SELECT bolsa, mercado, simbolo, ts, cobertura, n_operaciones
-        FROM read_parquet('{v1}/velas_1m/*/*/*/*/*.parquet', hive_partitioning = 1)""")
-    return _tsv(con, """
+    con.register('vac', pd.DataFrame(vacias, columns=['bolsa', 'mercado', 'simbolo', 'mes', 'fichero'], dtype=str))
+    _tsv(con, 'SELECT * FROM vac ORDER BY ALL', inf / 'fuentes_vacias.tsv')
+    print(f'fuentes vacias (sin datos, no es error): {len(vacias)}', *(' '.join(v) for v in vacias), sep='\n  ')
+    claves = sorted(tuple(x.split('=', 1)[1] for x in d.parts[-3:])
+                    for d in (v1 / 'velas_1m').glob('bolsa=*/mercado=*/simbolo=*')) or [None]
+    for i, k in enumerate(claves):
+        filtro = '' if k is None else "WHERE bolsa = '{}' AND mercado = '{}' AND simbolo = '{}'".format(*k)
+        con.sql(f"""CREATE OR REPLACE TEMP VIEW m AS SELECT bolsa, mercado, simbolo, ts, cobertura, n_operaciones
+            FROM read_parquet('{v1}/velas_1m/*/*/*/*/*.parquet', hive_partitioning = 1) {filtro}""")
+        con.execute(('CREATE OR REPLACE TEMP TABLE ser AS ' if i == 0 else 'INSERT INTO ser ') + _SQL_SERIES)
+    return _tsv(con, 'SELECT * FROM ser ORDER BY ALL', inf / 'series.tsv')
+
+
+_SQL_SERIES = """
       WITH h AS (  -- islas de minutos con cobertura 0
         SELECT bolsa, mercado, simbolo, min(ts) desde, max(ts) + INTERVAL 1 minute hasta, count(*) minutos FROM (
           SELECT *, row_number() OVER (PARTITION BY bolsa, mercado, simbolo ORDER BY ts)
@@ -91,7 +108,7 @@ def series(con, v1: Path, inf: Path):
         SELECT bolsa, mercado, simbolo, sum(filas) filas_fuente, sum(duplicados) duplicados,
           sum(dobles_lado) dobles_lado, sum(fuera) fuera_de_ventana, sum(huecos_id) ids_que_faltan,
           count(*) FILTER (excluido <> '') ficheros_excluidos,
-          string_agg(DISTINCT resolucion, ',') resoluciones FROM fich GROUP BY ALL
+          string_agg(DISTINCT resolucion, ',' ORDER BY resolucion) resoluciones FROM fich GROUP BY ALL
       )
       SELECT s.*, d.* EXCLUDE (bolsa, mercado, simbolo),
         (SELECT max(minutos) FROM h WHERE h.bolsa = s.bolsa AND h.mercado = s.mercado AND h.simbolo = s.simbolo)
@@ -101,8 +118,7 @@ def series(con, v1: Path, inf: Path):
         (SELECT count(*) FROM h WHERE h.bolsa = s.bolsa AND h.mercado = s.mercado AND h.simbolo = s.simbolo
           AND minutos > 60) huecos_mas_1h,
         coalesce(z.racha, 0) mayor_racha_sin_operaciones_min
-      FROM s LEFT JOIN d USING (bolsa, mercado, simbolo) LEFT JOIN z USING (bolsa, mercado, simbolo)
-      ORDER BY ALL""", inf / 'series.tsv')
+      FROM s LEFT JOIN d USING (bolsa, mercado, simbolo) LEFT JOIN z USING (bolsa, mercado, simbolo)"""
 
 
 def inicios(raiz: Path, externo: Path, inf: Path, con):
@@ -252,10 +268,12 @@ def main(argv=None):
     ap.add_argument('--raiz', type=Path, default=F.HISTORIA)
     ap.add_argument('--externo', type=Path, default=Path('/datos/externo'))
     ap.add_argument('--corte', type=Path, default=CORTE)
+    ap.add_argument('--memoria', default='6GB', help='memory_limit de DuckDB (p. ej. 6GB, 64MB)')
+    ap.add_argument('--informe', type=Path, help='donde se escriben los TSV; por omision <salida>/_informe')
     a = ap.parse_args(argv)
-    inf = a.salida / '_informe'
+    inf = a.informe or a.salida / '_informe'
     inf.mkdir(parents=True, exist_ok=True)
-    con = _con()
+    con = _con(a.memoria, inf / '.duckdb_tmp')
     import pandas as pd
     pd.set_option('display.width', 250)
     pd.set_option('display.max_columns', 30)
