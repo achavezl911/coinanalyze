@@ -28,7 +28,7 @@ CONTRATO (P1)
       # <linea>                                    lo que no es una fila (en blanco no), tal cual
       # resumen V R N
     rc= el de verify, 124 (tope; las filas ya escritas se quedan) o ARBOL. arbol= el que declara verify (verify:187); head=
-    el commit de repo/ y head_fecha= su fecha (el vigia dice MAL pasados 8 dias). Sin rotacion (~9 KB/dia).
+    el commit de repo/ y head_fecha= su fecha (el vigia compara head= con la punta de repo/). Sin rotacion (~9 KB/dia).
   Salida: 0 si escribio la tabla (sea cual sea el rc de verify), 1 si no.
 Formato y lectura viven aqui una sola vez (P5): tabla(), lee_tabla(), ultima_tabla(); la clave verify_noche de
 tools/vigia143.py los usa. Biblioteca estandar y nada mas: corre con el python del sistema (python3 -I).

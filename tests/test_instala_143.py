@@ -438,3 +438,31 @@ def test_r3_f_sin_red_y_sin_bundle_rc_1_en_menos_de_5_s_sin_preguntar(tmp_path):
     rc, dura, salida = _con_terminal(b, tmp_path)  # en 35c21712: «Username for ...» y a los 5 s sigue esperando
     assert rc == 1 and dura < 5 and "terminal prompts disabled" in salida, (rc, dura, salida)  # no pregunta
     assert "no pude traer main" in salida and not b["BASE"].exists()
+
+
+# ---- PR 32 R2 (T18b) · O1: las etiquetas del bundle no entran · O2: pip que falla no deja .nueva.* ----
+def test_r4_c_un_bundle_con_etiquetas_no_deja_ninguna_en_el_clon_de_root(tmp_path):
+    b = _banco(tmp_path)
+    _git(b["ORIGEN"], "tag", "ligera", b["main"])
+    _git(b["ORIGEN"], "tag", "-a", "-m", "anotada", "anotada", b["main"])
+    _git(b["ORIGEN"], "tag", "en-rama", b["rama"])
+    bundle = tmp_path / "root" / "main.bundle"
+    bundle.parent.mkdir()
+    _git(b["ORIGEN"], "bundle", "create", str(bundle), "main", "--tags")
+    assert len(_git(b["ORIGEN"], "bundle", "list-heads", str(bundle)).splitlines()) == 4
+    _origen(b, "https://127.0.0.1:9/coinanalyze.git")  # sin red
+    r = _corre(b, b["main"], "--bundle", str(bundle))
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert _git(b["ROOT_GIT"], "tag", "-l") == "" and _git(b["BASE"] / b["main"], "tag", "-l") == ""
+    assert _git(b["ROOT_GIT"], "for-each-ref", "--format=%(refname)") == f"refs/heads/instala/{b['main']}"
+
+
+def test_r4_d_si_pip_falla_rc_distinto_de_0_y_no_queda_ninguna_nueva(tmp_path):
+    b = _banco(tmp_path)
+    pip_anota = '"$SB/orden.log"\\n\' >'  # el pip del doble: anota y sale 0; este anota y sale 1 (sin red)
+    assert PY_DOBLE.count(pip_anota) == 1
+    _x(b["PY"], PY_DOBLE.replace(pip_anota, '"$SB/orden.log"\\nexit 1\\n\' >'))
+    r = _corre(b)
+    assert r.returncode != 0 and "pip: requirements.lock" in r.stderr, r.stderr[-2000:]
+    assert "pip install" in (b["sb"] / "orden.log").read_text(encoding="utf-8")  # pip SI se llego a correr
+    assert [x.name for x in b["BASE"].iterdir()] == [] and not (b["BASE"] / "current").exists()

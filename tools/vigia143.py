@@ -22,7 +22,10 @@ CONTRATO (P1)
                    de root de un rc=ARBOL) (T18b, tools/verify_noche.py, que trae el formato) acabo (fin=) hace mas de
                    27 h, o su rc no es 0 ni 1 (124 = tope, ARBOL = no era la copia de root). Sin ninguno de los dos
                    directorios o sin ninguna tabla: sin_juzgar. Los .parcial no cuentan
-    copia_vieja    el commit de la copia con la que corrio esa tabla (head_fecha=) tiene mas de 8 d: instalacion olvidada
+    copia_vieja    el commit de la copia con la que corrio esa tabla (head=) NO es la punta (HEAD) de /srv/coinanalyze/repo
+                   (el operador la alinea a main tras cada merge) Y esa punta tiene mas de 3 d (fecha del commit):
+                   instalacion olvidada. Con main quieto y la copia al dia, nada. Sin poder leer la punta: sin_juzgar.
+                   La punta es un DATO de devops: solo decide esta alarma; nada de repo/ se ejecuta (lee_punta)
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}}, solo lo escribe este programa y solo tras
     entregar el aviso (un envio fallido se reintenta en la pasada siguiente). Uno ilegible: se empieza de cero.
   Salida: rc 0 pasada hecha; rc 1 aviso no entregado o faltan las variables (la unidad queda en failed, P19).
@@ -31,7 +34,7 @@ CONTRATO (P1)
 
 Nucleo puro con el reloj de quien llama (P7): problemas(). Deduplicacion: el patron transicion() del vigia de 140
 (app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y httpx y esto corre con el python del sistema (P8).
-Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fuera F] [--noche D] [--noche-root D]
+Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fuera F] [--noche D] [--noche-root D] [--repo D]
   (--seco: juzga y dice, no envia ni guarda estado)
 """
 
@@ -43,6 +46,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -52,9 +56,10 @@ SERIE = pathlib.Path("/srv/coinanalyze/harness/estado/healthz-serie.jsonl")
 COPIA_FUERA = pathlib.Path("/srv/coinanalyze/harness/estado/copia-fuera.tsv")
 NOCHE = pathlib.Path("/srv/coinanalyze/harness/estado/noche")
 NOCHE_ROOT = pathlib.Path("/var/lib/coinalyze-verify-noche")
+REPO = pathlib.Path("/srv/coinanalyze/repo")
 UMBRALES = {"140_mudo": timedelta(minutes=10), "healthz_largo": timedelta(minutes=30),
             "captura_parada": timedelta(minutes=10), "verify_noche": timedelta(hours=27),
-            "copia_vieja": timedelta(days=8)}
+            "copia_vieja": timedelta(days=3)}
 DE_140 = ("140_mudo", "vigia_parado", "healthz_largo")
 TELEGRAM = "https://api.telegram.org"
 _T = re.compile(rb'^\{"t":"([0-9TZ:.+-]+)"')
@@ -177,9 +182,11 @@ def fuera_nodo(ahora: datetime, lineas: list[str] | None, cf) -> tuple[dict, dic
     return {}, {"fuera_nodo": "copia-fuera.tsv aun no tiene una pasada OK"}
 
 
-def verify_noche(ahora: datetime, ultima: tuple | None, existe: bool = True) -> tuple[dict, dict]:
-    """Nucleo puro. ultima = tools/verify_noche.py ultima_tabla() (ruta, tabla) o None; existe = hay directorio.
-    -> (problemas, sin_juzgar) con la clave verify_noche."""
+def verify_noche(ahora: datetime, ultima: tuple | None, existe: bool = True,
+                 punta: tuple | str | None = None) -> tuple[dict, dict]:
+    """Nucleo puro. ultima = tools/verify_noche.py ultima_tabla() (ruta, tabla) o None; existe = hay directorio;
+    punta = lee_punta(): (sha, fecha) de la punta de repo/, el motivo si no se pudo leer, o None (no se mira).
+    -> (problemas, sin_juzgar) con las claves verify_noche y copia_vieja."""
     if not existe:
         return {}, {"verify_noche": "harness/estado/noche no existe, ni la constancia de root (coinalyze-verify-noche "
                                     "aun no corrio)"}
@@ -194,11 +201,15 @@ def verify_noche(ahora: datetime, ultima: tuple | None, existe: bool = True) -> 
     elif t["cab"].get("rc") not in ("0", "1"):
         mal["verify_noche"] = (f"verify_noche: la corrida de {ruta.name} acabo con rc={t['cab'].get('rc')} "
                                "(124 = tope, ARBOL = no era la copia congelada de root)")
-    copia = _hora(t["cab"].get("head_fecha"))
-    if copia is not None and ahora - copia > UMBRALES["copia_vieja"]:
-        mal["copia_vieja"] = (f"copia_vieja: la copia con la que corrio verify ({t['cab'].get('head', '?')[:12]}) es "
-                              f"del {t['cab']['head_fecha']}, hace {(ahora - copia).total_seconds() / 86400:.1f} d "
-                              "(tope 8 d): instala.sh con el sha de main de hoy")
+    if isinstance(punta, str):
+        return mal, {"copia_vieja": punta}
+    if punta is not None:
+        head = t["cab"].get("head", "?")
+        sha, fecha = punta
+        if head != sha and ahora - fecha > UMBRALES["copia_vieja"]:
+            mal["copia_vieja"] = (f"copia_vieja: verify corrio con la copia {head[:12]} y la punta de repo/ es "
+                                  f"{sha[:12]}, del {fecha:%Y-%m-%dT%H:%M:%SZ}, hace "
+                                  f"{(ahora - fecha).total_seconds() / 86400:.1f} d (tope 3 d): instala.sh con ese sha")
     return mal, {}
 
 
@@ -267,6 +278,28 @@ def lee_noche(*dirs: pathlib.Path) -> tuple[tuple | None, bool]:
     return mejor, existe
 
 
+def lee_punta(repo: pathlib.Path) -> tuple[str, datetime] | str:
+    """(sha, fecha del commit) de HEAD de repo/, el arbol de devops, como DATO: solo decide copia_vieja. Plumbing
+    (rev-parse y cat-file) con --git-dir (sin buscar hacia arriba), sin config de sistema ni global, safe.directory,
+    core.hooksPath=/dev/null y core.fsmonitor=false; nada de repo/ se ejecuta. -> el motivo si no se puede leer."""
+    env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+           "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    git = ["git", "--no-pager", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+           f"--git-dir={repo / '.git'}"]
+    no = f"no puedo leer la punta de {repo}"
+    try:
+        sha = subprocess.run([*git, "rev-parse", "--verify", "-q", "HEAD^{commit}"], capture_output=True, text=True,
+                             timeout=30, check=False, env=env, stdin=subprocess.DEVNULL, cwd="/").stdout.strip()
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            return no
+        obj = subprocess.run([*git, "cat-file", "commit", sha], capture_output=True, timeout=30, check=False, env=env,
+                             stdin=subprocess.DEVNULL, cwd="/").stdout
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"{no} ({type(e).__name__})"
+    m = re.search(rb"^committer .* (\d+) [+-]\d{4}$", obj.split(b"\n\n", 1)[0], re.M)
+    return (sha, datetime.fromtimestamp(int(m.group(1)), UTC)) if m else no
+
+
 def lee_estado(f: pathlib.Path) -> dict:
     try:
         e = json.loads(f.read_text(encoding="utf-8"))
@@ -306,6 +339,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     a.add_argument("--copia-fuera", type=pathlib.Path, default=COPIA_FUERA)
     a.add_argument("--noche", type=pathlib.Path, default=NOCHE)
     a.add_argument("--noche-root", type=pathlib.Path, default=NOCHE_ROOT)
+    a.add_argument("--repo", type=pathlib.Path, default=REPO)
     a.add_argument("--estado", type=pathlib.Path,
                    default=pathlib.Path(os.environ.get("STATE_DIRECTORY", "/var/lib/coinalyze-vigia143")) / "estado.json")
     o = a.parse_args(argv)
@@ -317,7 +351,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     except (OSError, ImportError, SyntaxError, AttributeError) as e:  # sin el hermano, las claves de 140 siguen
         fo, fsj = {}, {"fuera_nodo": f"no puedo cargar tools/copia_fuera.py ({type(e).__name__})"}
     try:
-        vo, vsj = verify_noche(ahora, *lee_noche(o.noche, o.noche_root))
+        vo, vsj = verify_noche(ahora, *lee_noche(o.noche, o.noche_root), punta=lee_punta(o.repo))
     except (OSError, ImportError, SyntaxError, AttributeError) as e:
         vo, vsj = {}, {"verify_noche": f"no puedo leer {o.noche} con tools/verify_noche.py ({type(e).__name__})"}
     actuales, sj = {**actuales, **fo, **vo}, {**sj, **fsj, **vsj}

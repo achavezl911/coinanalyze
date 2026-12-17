@@ -16,9 +16,10 @@
 #
 # Lo corre el OPERADOR, como root (la primera vez, desde el clon propio; despues, desde la copia vigente):
 #   bash /opt/coinalyze-143/current/deploy/143/instala.sh [<sha de main>]      (por omision, origin/main)
-# SIN RED o con el repo privado (sin credencial): un bundle de git en un camino de root y el sha COMPLETO, que es el ancla
-# de confianza (lo lee el operador fuera de 143, en GitHub; las refs del bundle no cuentan):
+# Con el repo PRIVADO (sin credencial): un bundle de git en un camino de root y el sha COMPLETO, que es el ancla de
+# confianza (lo lee el operador fuera de 143, en GitHub; las refs y etiquetas del bundle no cuentan):
 #   bash instala.sh <sha de 40> --bundle /root/main-<sha>.bundle
+# No sirve para un 143 SIN RED: el .venv de una copia nueva lo construye pip y necesita salida a internet.
 # El fetch nunca pregunta (GIT_TERMINAL_PROMPT=0): sin acceso, rc 1 y lo dice.
 # Repetirlo con un sha mas nuevo es actualizar; con uno anterior, volver. Las copias viejas se quedan en /opt/coinalyze-143.
 set -Eeuo pipefail
@@ -74,7 +75,7 @@ if [ -n "$bundle" ]; then
   de_root "$bundle" && [ -f "$bundle" ] || die "el bundle $bundle no esta en un camino de root (o no existe)"
   G bundle verify -q "$bundle" >/dev/null 2>&1 || die "$bundle no es un bundle valido para $ROOT_GIT"
   G for-each-ref --format='delete %(refname)' refs/bundle/ | G update-ref --stdin
-  G fetch -q "$bundle" '+refs/*:refs/bundle/*' || die "no pude leer $bundle"
+  G fetch -q --no-tags "$bundle" '+refs/*:refs/bundle/*' || die "no pude leer $bundle"
   dentro=$(G for-each-ref --contains "$ref" --format=x refs/bundle/ 2>/dev/null | head -1) || dentro=
   G for-each-ref --format='delete %(refname)' refs/bundle/ | G update-ref --stdin
   [ -n "$dentro" ] && G cat-file -e "$ref^{commit}" || die "$ref no esta en $bundle"
@@ -83,7 +84,7 @@ if [ -n "$bundle" ]; then
   log "sin red: $sha desde $bundle"
 else
   G fetch -q "$ORIGEN" +refs/heads/main:refs/heads/main \
-    || die "no pude traer main de $ORIGEN (sin red o repo privado: instala.sh <sha de 40> --bundle <fichero>)"
+    || die "no pude traer main de $ORIGEN (sin red; con el repo privado: instala.sh <sha de 40> --bundle <fichero>)"
   main=$(G rev-parse --verify -q "main^{commit}") || die "no hay main en $ROOT_GIT"
   ref=${ref:-$main}
   [ "$ref" = origin/main ] && ref=$main  # en el clon de root, origin/main es su main
@@ -103,6 +104,7 @@ chmod 755 "$BASE"
 dest="$BASE/$sha"
 if ! copia_buena "$dest"; then
   tmp=$(mktemp -d "$BASE/.nueva.XXXXXX")
+  trap 'rm -rf -- "$tmp"' EXIT  # si algo falla (pip sin red), no queda la copia a medias
   git clone -q --no-checkout "$ROOT_GIT" "$tmp"
   git -C "$tmp" -c advice.detachedHead=false checkout -q --detach "$sha"
   [ "$(git -C "$tmp" rev-parse 'HEAD^{tree}')" = "$arbol" ] && [ -z "$(git -C "$tmp" status --porcelain)" ] \
@@ -119,6 +121,7 @@ if ! copia_buena "$dest"; then
   copia_buena "$tmp" || die "la copia de $sha no quedo limpia tras el .venv"
   [ -e "$dest" ] && mv -T "$dest" "$(mktemp -u "$BASE/.vieja.$sha.XXXXXX")"
   mv -T "$tmp" "$dest"
+  trap - EXIT
 fi
 ln -sfn "$sha" "$BASE/.current.nuevo"
 mv -T "$BASE/.current.nuevo" "$BASE/current"

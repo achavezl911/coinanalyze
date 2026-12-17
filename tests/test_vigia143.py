@@ -9,7 +9,9 @@ from __future__ import annotations
 import http.server
 import importlib.util
 import json
+import os
 import shutil
+import subprocess
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -331,18 +333,46 @@ def test_r3_c_el_vigia_mira_tambien_la_constancia_de_root(tmp_path, capsys):
     assert v.NOCHE_ROOT == vn.CONSTANCIA == Path("/var/lib/coinalyze-verify-noche")
 
 
-def test_r3_g_copia_de_8_dias_y_1_h_mal_de_7_dias_nada(tmp_path):
-    def juzga(hace: timedelta) -> tuple[dict, dict]:
-        d = tmp_path / f"c{int(hace.total_seconds())}"
-        d.mkdir()
-        fin = AHORA - timedelta(hours=1)
-        cab = {"fecha": f"{fin:%Y-%m-%d}", "fin": f"{fin:%Y-%m-%dT%H:%M:%SZ}", "rc": 1, "head": "a" * 40,
-               "head_fecha": f"{AHORA - hace:%Y-%m-%dT%H:%M:%SZ}"}
-        (d / "verify-2026-12-07.tsv").write_text(vn.tabla(cab, "ok rc=1", b"", b""), encoding="utf-8")
-        return v.verify_noche(AHORA, *v.lee_noche(d))
+# ---- PR 32 R2 (T18b) · O3: copia_vieja es «la copia no es la punta de repo/ y esa punta tiene mas de 3 d» ----
+def _punta(d: Path, hace: timedelta) -> str:
+    """repo/ de devops con HEAD = un commit de hace `hace` (fecha de commit). -> su sha."""
+    t = f"@{int((AHORA - hace).timestamp())} +0000"
+    entorno = {**os.environ, "GIT_COMMITTER_DATE": t, "GIT_AUTHOR_DATE": t}
+    for orden in (["init", "-q", "-b", "main", str(d)],
+                  ["-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "m"]):
+        subprocess.run(["git", *orden], check=True, capture_output=True, env=entorno)
+    return subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], check=True, capture_output=True,
+                          text=True).stdout.strip()
 
-    p, sj = juzga(timedelta(days=8, hours=1))
+
+def _noche_con(d: Path, head: str) -> Path:
+    d.mkdir()
+    fin = AHORA - timedelta(hours=1)
+    cab = {"fecha": f"{fin:%Y-%m-%d}", "fin": f"{fin:%Y-%m-%dT%H:%M:%SZ}", "rc": 1, "head": head,
+           "head_fecha": f"{AHORA - timedelta(days=20):%Y-%m-%dT%H:%M:%SZ}"}
+    (d / "verify-2026-12-07.tsv").write_text(vn.tabla(cab, "ok rc=1", b"", b""), encoding="utf-8")
+    return d
+
+
+def test_r4_e_copia_vieja_es_copia_distinta_de_la_punta_de_mas_de_3_dias(tmp_path, capsys):
+    def juzga(nombre: str, hace: timedelta, igual: bool) -> tuple[dict, dict]:
+        sha = _punta(tmp_path / f"repo-{nombre}", hace)
+        d = _noche_con(tmp_path / f"noche-{nombre}", sha if igual else "a" * 40)
+        return v.verify_noche(AHORA, *v.lee_noche(d), punta=v.lee_punta(tmp_path / f"repo-{nombre}"))
+
+    # main quieto 20 dias y la copia al dia: nada (antes, MAL cada dia)
+    assert juzga("igual", timedelta(days=20), True) == ({}, {})
+    p, sj = juzga("vieja", timedelta(days=3, hours=1), False)
     assert list(p) == ["copia_vieja"] and sj == {}, p
-    assert "aaaaaaaaaaaa" in p["copia_vieja"] and "hace 8.0 d (tope 8 d)" in p["copia_vieja"]
-    assert juzga(timedelta(days=7)) == ({}, {})
-    assert juzga(timedelta(days=8)) == ({}, {}) and v.UMBRALES["copia_vieja"] == timedelta(days=8)
+    assert "aaaaaaaaaaaa" in p["copia_vieja"] and "hace 3.0 d (tope 3 d)" in p["copia_vieja"]
+    assert juzga("nueva", timedelta(days=2), False) == ({}, {})
+    assert v.UMBRALES["copia_vieja"] == timedelta(days=3) and str(v.REPO) == "/srv/coinanalyze/repo"
+    # sin poder leer la punta: sin juzgar (ni MAL ni «resuelto»)
+    p, sj = v.verify_noche(AHORA, *v.lee_noche(tmp_path / "noche-vieja"), punta=v.lee_punta(tmp_path / "no-hay"))
+    assert p == {} and sj["copia_vieja"].startswith("no puedo leer la punta de")
+    # en la pasada, con --repo
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(serie((60, 0, "ok"))))
+    assert v.main(["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+                   "--copia-fuera", str(tmp_path / "no-existe.tsv"), "--noche", str(tmp_path / "noche-vieja"),
+                   "--noche-root", str(tmp_path / "ni"), "--repo", str(tmp_path / "repo-vieja")], AHORA, {}) == 0
+    assert "MAL copia_vieja: verify corrio con la copia aaaaaaaaaaaa" in capsys.readouterr().out

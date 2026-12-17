@@ -75,6 +75,25 @@ FECHA_VOLCADO=$(basename "$VOLCADO" | grep -oE '[0-9]{8}' | head -1)
 [ -n "$FECHA_VOLCADO" ] || { echo "NO MEDIDO: el nombre de $VOLCADO no lleva fecha AAAAMMDD y no se puede emparejar con el espejo"; exit 2; }
 FECHA_FMT="${FECHA_VOLCADO:0:4}-${FECHA_VOLCADO:4:2}-${FECHA_VOLCADO:6:2}"
 
+# --- el MANIFIESTO, derivado del volcado en cada pasada. 3.1 s medidos sobre 118 MB.
+# El volcado lo pone devops y root pega sus nombres en SQL: ANTES de preguntar nada al espejo, cada linea COPY public.
+# tiene que ser «COPY public.<nombre> [(...)] FROM stdin;» con <nombre> ^[a-z_][a-z0-9_]{0,62}$ (sin comillas, ni
+# mayusculas, ni espacios, ni ;). Una sola que no: NO MEDIDO y no se ejecuta nada de ese volcado.
+MANIF=$(mktemp) || { echo "NO MEDIDO: no se pudo crear el fichero del manifiesto"; exit 2; }
+MALO=$(mktemp) || { rm -f "$MANIF"; echo "NO MEDIDO: no se pudo crear el fichero del manifiesto"; exit 2; }
+trap 'rm -f "$MANIF" "$MALO"' EXIT
+zcat "$VOLCADO" 2>/dev/null | LC_ALL=C awk -v malo="$MALO" '
+  /^COPY public\./ { t=$2; sub(/^public\./,"",t); n=0
+                     if ($0 !~ /^COPY public\.[a-z_][a-z0-9_]* (\(.*\) )?FROM stdin;$/ || length(t) > 63) {
+                       print substr($0, 1, 120) > malo; exit }
+                     while ((getline line) > 0) { if (line == "\\.") break; n++ }
+                     if (n > 0) print t, n }
+' > "$MANIF"
+[ -s "$MALO" ] && {
+  echo "NO MEDIDO: el volcado $(basename "$VOLCADO") trae un nombre de tabla que no es ^[a-z_][a-z0-9_]{0,62}\$ y no se pega en SQL: $(head -1 "$MALO" | tr -cd '[:print:]')"
+  exit 2
+}
+
 HORIZONTE=$("$B/bin/espejosql" "SELECT max(ts)::date FROM ohlcv WHERE interval='1min'" 2>&1 | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | head -1)
 [ -n "$HORIZONTE" ] || { echo "NO MEDIDO: el espejo no devolvio su horizonte de datos (max(ts) de ohlcv 1min)"; exit 2; }
 [ "$HORIZONTE" = "$FECHA_FMT" ] || {
@@ -82,14 +101,6 @@ HORIZONTE=$("$B/bin/espejosql" "SELECT max(ts)::date FROM ohlcv WHERE interval='
   exit 2
 }
 
-# --- el MANIFIESTO, derivado del volcado en cada pasada. 3.1 s medidos sobre 118 MB.
-MANIF=$(mktemp) || { echo "NO MEDIDO: no se pudo crear el fichero del manifiesto"; exit 2; }
-trap 'rm -f "$MANIF"' EXIT
-zcat "$VOLCADO" 2>/dev/null | awk '
-  /^COPY public\./ { t=$2; sub(/^public\./,"",t); n=0
-                     while ((getline line) > 0) { if (line == "\\.") break; n++ }
-                     if (n > 0) print t, n }
-' > "$MANIF"
 N_TABLAS=$(grep -c . "$MANIF" || true)
 [ "${N_TABLAS:-0}" -ge 30 ] || {
   echo "NO MEDIDO: el volcado $VOLCADO solo rindio ${N_TABLAS:-0} tablas con datos. Un manifiesto asi de corto no distingue un espejo sano de uno roto"
@@ -97,7 +108,7 @@ N_TABLAS=$(grep -c . "$MANIF" || true)
 }
 
 # --- A · fidelidad, tabla por tabla, con count(*) exacto y no con reltuples.
-CONSULTA=$(awk '{printf "%sSELECT %s%s%s AS t, count(*) AS n FROM %s", (NR>1 ? " UNION ALL " : ""), "'"'"'", $1, "'"'"'", $1}' "$MANIF")
+CONSULTA=$(awk '{printf "%sSELECT %s%s%s AS t, count(*) AS n FROM %s", (NR>1 ? " UNION ALL " : ""), "'"'"'", $1, "'"'"'", "\"" $1 "\""}' "$MANIF")
 CRUDO=$("$B/bin/espejosql" "$CONSULTA" 2>&1)
 REAL=$(printf '%s\n' "$CRUDO" | grep -E '^[a-z_][a-z0-9_]*\|[0-9]+$' | sort)
 N_REAL=$(printf '%s\n' "$REAL" | grep -c . || true)
