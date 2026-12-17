@@ -1,0 +1,766 @@
+id	familia	hipotesis	variante	muestra	n_efectivo	bloques	estadistico	valor	ic95_inf	ic95_sup	se	p_bruta	en_holm	nota
+C2-BTC-hora-00h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=00h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.173282	0.0319945	0.342971	0.0803705	0.0310801	SI	
+C2-BTC-hora-01h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=01h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.101423	-0.214442	0.0258765	0.0609605	0.0961624	SI	
+C2-BTC-hora-02h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=02h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.092137	-0.35651	0.524707	0.264534	0.727615	SI	
+C2-BTC-hora-03h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=03h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.255926	-0.460092	-0.03751	0.110155	0.0201617	SI	
+C2-BTC-hora-04h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=04h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.359508	-0.48298	-0.224772	0.0656066	4.25902e-08	SI	
+C2-BTC-hora-05h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=05h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.452583	-0.566758	-0.317478	0.0646152	2.48254e-12	SI	
+C2-BTC-hora-06h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=06h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.419785	-0.570047	-0.275958	0.0759605	3.26935e-08	SI	
+C2-BTC-hora-07h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=07h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.474309	-0.61356	-0.344753	0.0692039	7.19194e-12	SI	
+C2-BTC-hora-08h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=08h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.20092	-0.314137	-0.0976052	0.0551591	0.000269952	SI	
+C2-BTC-hora-09h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=09h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.289799	-0.449283	-0.138539	0.080101	0.000296977	SI	
+C2-BTC-hora-10h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=10h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0424467	-0.319283	0.386335	0.203053	0.834415	SI	
+C2-BTC-hora-11h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=11h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.202585	-0.327635	-0.0916189	0.0612476	0.000940886	SI	
+C2-BTC-hora-12h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=12h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.245577	0.0680002	0.411411	0.0877473	0.00513117	SI	
+C2-BTC-hora-13h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=13h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.455134	0.204734	0.74104	0.146658	0.00191322	SI	
+C2-BTC-hora-14h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=14h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.385325	0.223347	0.527218	0.0793452	1.1959e-06	SI	
+C2-BTC-hora-15h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=15h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.299442	0.144523	0.523943	0.10059	0.00291221	SI	
+C2-BTC-hora-16h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=16h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.19254	0.0902564	0.29078	0.0521073	0.000219829	SI	
+C2-BTC-hora-17h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=17h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0118395	-0.182831	0.161211	0.0881937	0.893209	SI	
+C2-BTC-hora-18h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=18h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0362599	-0.0833205	0.173687	0.0657162	0.581109	SI	
+C2-BTC-hora-19h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=19h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.027617	-0.108053	0.0689857	0.0448044	0.537637	SI	
+C2-BTC-hora-20h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=20h H=1h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.103586	-0.0334435	0.227335	0.0674792	0.124764	SI	
+C2-BTC-hora-21h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=21h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.139894	-0.0375618	0.393119	0.114178	0.220491	SI	
+C2-BTC-hora-22h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=22h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0352767	-0.145188	0.0986551	0.0628864	0.574825	SI	
+C2-BTC-hora-23h-H1	C2	magnitud: RV media de la celda = RV media global	BTC hora=23h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.118899	-0.25917	0.0212278	0.0751336	0.113535	SI	
+C1-BTC-hora-00h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=00h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-4.71685	-10.063	0.485584	2.70974	0.0817357	SI	
+C1-BTC-hora-01h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=01h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-7.31664	-11.8601	-2.72225	2.32176	0.00162529	SI	
+C1-BTC-hora-02h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=02h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-4.97245	-9.62653	-0.474769	2.35191	0.0344966	SI	
+C1-BTC-hora-03h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=03h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-1.56692	-4.64456	1.66282	1.59559	0.326084	SI	
+C1-BTC-hora-04h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=04h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.0753016	-3.8983	4.3412	2.09005	0.97126	SI	
+C1-BTC-hora-05h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=05h H=4h	DESARROLLO	2008	66	dif de medias (pb)	3.4125	-1.08927	8.34039	2.39001	0.153345	SI	
+C1-BTC-hora-06h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=06h H=4h	DESARROLLO	2008	66	dif de medias (pb)	2.14208	-1.84114	6.3298	2.07893	0.302833	SI	
+C1-BTC-hora-07h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=07h H=4h	DESARROLLO	2008	66	dif de medias (pb)	1.62152	-2.14702	5.62305	1.99373	0.416039	SI	
+C1-BTC-hora-08h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=08h H=4h	DESARROLLO	2008	66	dif de medias (pb)	1.4221	-2.74287	5.43145	2.09297	0.496844	SI	
+C1-BTC-hora-09h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=09h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.467014	-3.65213	4.47698	2.06105	0.820743	SI	
+C1-BTC-hora-10h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=10h H=4h	DESARROLLO	2008	66	dif de medias (pb)	2.05473	-2.23425	6.19578	2.1473	0.338622	SI	
+C1-BTC-hora-11h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=11h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.699047	-5.49882	4.12127	2.46331	0.776577	SI	
+C1-BTC-hora-12h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=12h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.621259	-5.17342	6.09206	2.84695	0.827258	SI	
+C1-BTC-hora-13h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=13h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.410664	-6.37236	5.37605	3.0029	0.891224	SI	
+C1-BTC-hora-14h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=14h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-1.69227	-7.82362	4.64341	3.21051	0.59812	SI	
+C1-BTC-hora-15h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=15h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.234869	-5.67319	6.24368	3.05025	0.938624	SI	
+C1-BTC-hora-16h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=16h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-1.96008	-6.35269	2.40413	2.23119	0.379678	SI	
+C1-BTC-hora-17h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=17h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.330767	-4.05684	4.56452	2.2041	0.880711	SI	
+C1-BTC-hora-18h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=18h H=4h	DESARROLLO	2008	66	dif de medias (pb)	4.03198	-0.729401	9.01926	2.4757	0.103393	SI	
+C1-BTC-hora-19h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=19h H=4h	DESARROLLO	2008	66	dif de medias (pb)	6.92243	2.36601	11.6526	2.38091	0.00364368	SI	
+C1-BTC-hora-20h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=20h H=4h	DESARROLLO	2007	66	dif de medias (pb)	4.58577	-0.378301	9.60358	2.52893	0.0697818	SI	
+C1-BTC-hora-21h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=21h H=4h	DESARROLLO	2007	66	dif de medias (pb)	3.5493	-1.20989	8.42526	2.44593	0.146751	SI	
+C1-BTC-hora-22h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=22h H=4h	DESARROLLO	2007	66	dif de medias (pb)	-1.58305	-8.88406	4.57245	3.46527	0.647791	SI	
+C1-BTC-hora-23h-H4	C1	direccion: media de ret de la celda = media global	BTC hora=23h H=4h	DESARROLLO	2007	66	dif de medias (pb)	-6.55364	-11.3888	-1.9631	2.38772	0.00605621	SI	
+C2-BTC-hora-00h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=00h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.00920945	-0.151298	0.13393	0.0762553	0.903872	SI	
+C2-BTC-hora-01h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=01h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.141516	-0.321276	0.0351676	0.0961809	0.141195	SI	
+C2-BTC-hora-02h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=02h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.221705	-0.411534	-0.0376531	0.100729	0.027736	SI	
+C2-BTC-hora-03h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=03h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.369147	-0.463823	-0.267944	0.0498866	1.36452e-13	SI	
+C2-BTC-hora-04h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=04h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.425637	-0.520933	-0.334606	0.0478405	5.73805e-19	SI	
+C2-BTC-hora-05h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=05h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.380759	-0.471225	-0.288896	0.0474216	9.80826e-16	SI	
+C2-BTC-hora-06h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=06h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.340452	-0.450272	-0.229586	0.0571372	2.54585e-09	SI	
+C2-BTC-hora-07h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=07h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.213207	-0.354079	-0.101999	0.0657619	0.00118651	SI	
+C2-BTC-hora-08h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=08h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.154828	-0.31112	-0.0230556	0.0761449	0.0420192	SI	
+C2-BTC-hora-09h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=09h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0287557	-0.160797	0.081163	0.0628565	0.647325	SI	
+C2-BTC-hora-10h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=10h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.164361	0.00809482	0.28969	0.0730427	0.0244361	SI	
+C2-BTC-hora-11h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=11h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.251007	0.13699	0.388162	0.065676	0.00013243	SI	
+C2-BTC-hora-12h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=12h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.349555	0.22896	0.480112	0.0652155	8.32217e-08	SI	
+C2-BTC-hora-13h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=13h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.337849	0.222628	0.454976	0.0601241	1.91854e-08	SI	
+C2-BTC-hora-14h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=14h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.227052	0.114624	0.340789	0.0585121	0.000104275	SI	
+C2-BTC-hora-15h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=15h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.136807	0.0384436	0.241289	0.0519781	0.00848804	SI	
+C2-BTC-hora-16h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=16h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.051191	-0.0463601	0.147584	0.0497989	0.303971	SI	
+C2-BTC-hora-17h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=17h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0262434	-0.0817648	0.134344	0.0552184	0.634598	SI	
+C2-BTC-hora-18h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=18h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0649164	-0.0300794	0.171206	0.0516654	0.208943	SI	
+C2-BTC-hora-19h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=19h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0480029	-0.0448028	0.152894	0.0505181	0.342005	SI	
+C2-BTC-hora-20h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=20h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0275748	-0.0391661	0.11519	0.0399496	0.490044	SI	
+C2-BTC-hora-21h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=21h H=4h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0474436	-0.0188888	0.132173	0.0391268	0.225298	SI	
+C2-BTC-hora-22h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=22h H=4h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0131896	-0.0682266	0.0534546	0.0310876	0.671368	SI	
+C2-BTC-hora-23h-H4	C2	magnitud: RV media de la celda = RV media global	BTC hora=23h H=4h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0195108	-0.120105	0.173344	0.0802253	0.80785	SI	
+C1-BTC-hora-00h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=00h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-3.22011	-9.75652	3.60032	3.42877	0.347657	SI	
+C1-BTC-hora-01h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=01h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-3.43778	-9.65034	2.70363	3.15715	0.276203	SI	
+C1-BTC-hora-02h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=02h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-0.776302	-7.16373	5.74663	3.31619	0.814911	SI	
+C1-BTC-hora-03h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=03h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-0.645107	-6.19428	4.8849	2.82173	0.819163	SI	
+C1-BTC-hora-04h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=04h H=12h	DESARROLLO	2008	66	dif de medias (pb)	2.118	-2.87119	7.19773	2.56583	0.409109	SI	
+C1-BTC-hora-05h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=05h H=12h	DESARROLLO	2008	66	dif de medias (pb)	3.46819	-2.47942	9.66826	3.10405	0.263861	SI	
+C1-BTC-hora-06h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=06h H=12h	DESARROLLO	2008	66	dif de medias (pb)	2.50388	-3.3813	8.45354	3.03664	0.409625	SI	
+C1-BTC-hora-07h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=07h H=12h	DESARROLLO	2008	66	dif de medias (pb)	1.15669	-4.82656	6.8787	2.99867	0.699695	SI	
+C1-BTC-hora-08h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=08h H=12h	DESARROLLO	2008	66	dif de medias (pb)	0.0826159	-6.24343	6.17296	3.15202	0.979089	SI	
+C1-BTC-hora-09h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=09h H=12h	DESARROLLO	2008	66	dif de medias (pb)	0.386458	-5.94688	6.40924	3.21631	0.90436	SI	
+C1-BTC-hora-10h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=10h H=12h	DESARROLLO	2008	66	dif de medias (pb)	4.39378	-1.38512	10.1397	2.95684	0.137287	SI	
+C1-BTC-hora-11h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=11h H=12h	DESARROLLO	2008	66	dif de medias (pb)	6.45759	0.425875	12.3807	3.05996	0.0348282	SI	
+C1-BTC-hora-12h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=12h H=12h	DESARROLLO	2007	66	dif de medias (pb)	3.24408	-3.34672	9.5539	3.28935	0.324016	SI	
+C1-BTC-hora-13h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=13h H=12h	DESARROLLO	2007	66	dif de medias (pb)	3.4706	-2.50178	9.53594	3.074	0.25889	SI	
+C1-BTC-hora-14h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=14h H=12h	DESARROLLO	2007	66	dif de medias (pb)	0.778708	-5.60112	7.03466	3.24473	0.810337	SI	
+C1-BTC-hora-15h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=15h H=12h	DESARROLLO	2007	66	dif de medias (pb)	0.595446	-4.77879	6.02319	2.74997	0.828576	SI	
+C1-BTC-hora-16h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=16h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-2.12289	-7.17686	2.75031	2.52521	0.400529	SI	
+C1-BTC-hora-17h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=17h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-3.46706	-9.61518	2.43795	3.0713	0.258959	SI	
+C1-BTC-hora-18h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=18h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-2.5127	-8.39426	3.27022	2.99169	0.400968	SI	
+C1-BTC-hora-19h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=19h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-1.17607	-6.79898	4.72782	2.96869	0.691989	SI	
+C1-BTC-hora-20h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=20h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-0.0674745	-6.04502	6.14946	3.1014	0.982643	SI	
+C1-BTC-hora-21h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=21h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-0.371718	-6.37117	5.92145	3.20899	0.907782	SI	
+C1-BTC-hora-22h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=22h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-4.39531	-10.1583	1.367	2.95799	0.137303	SI	
+C1-BTC-hora-23h-H12	C1	direccion: media de ret de la celda = media global	BTC hora=23h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-6.46972	-12.3886	-0.293526	3.09286	0.0364539	SI	
+C2-BTC-hora-00h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=00h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.182163	-0.280929	-0.0909879	0.049728	0.000249095	SI	
+C2-BTC-hora-01h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=01h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.17329	-0.273943	-0.0811409	0.0507722	0.000642307	SI	
+C2-BTC-hora-02h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=02h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.108751	-0.201806	-0.0312245	0.0445169	0.0145689	SI	
+C2-BTC-hora-03h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=03h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.074638	-0.127182	-0.0287103	0.0253404	0.00322518	SI	
+C2-BTC-hora-04h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=04h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0243133	-0.069435	0.0181132	0.0224404	0.278603	SI	
+C2-BTC-hora-05h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=05h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.018656	-0.0244687	0.0606625	0.0218501	0.393205	SI	
+C2-BTC-hora-06h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=06h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0470552	0.00523055	0.0891033	0.0216007	0.0293755	SI	
+C2-BTC-hora-07h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=07h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0767935	0.0369255	0.116751	0.0204444	0.000172501	SI	
+C2-BTC-hora-08h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=08h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.103475	0.0661666	0.14247	0.0195032	1.12341e-07	SI	
+C2-BTC-hora-09h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=09h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.125073	0.0823925	0.167119	0.0216947	8.15915e-09	SI	
+C2-BTC-hora-10h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=10h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.154182	0.112647	0.1985	0.0222026	3.80271e-12	SI	
+C2-BTC-hora-11h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=11h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.148595	0.0751745	0.214685	0.0367169	5.18698e-05	SI	
+C2-BTC-hora-12h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=12h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.153701	0.0828875	0.218384	0.0355457	1.5321e-05	SI	
+C2-BTC-hora-13h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=13h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.147724	0.0751737	0.214741	0.0367533	5.83618e-05	SI	
+C2-BTC-hora-14h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=14h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0981242	0.0302247	0.168076	0.0359401	0.00632937	SI	
+C2-BTC-hora-15h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=15h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0695037	0.0278156	0.113125	0.0219122	0.00151436	SI	
+C2-BTC-hora-16h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=16h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0237825	-0.0184104	0.0652086	0.0214405	0.26733	SI	
+C2-BTC-hora-17h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=17h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0189762	-0.0647115	0.0240058	0.0228117	0.405486	SI	
+C2-BTC-hora-18h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=18h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0493581	-0.0978305	-0.00493696	0.0239376	0.0392125	SI	
+C2-BTC-hora-19h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=19h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0831767	-0.132229	-0.0383998	0.0240358	0.000539114	SI	
+C2-BTC-hora-20h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=20h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.115441	-0.165973	-0.0708145	0.0243472	2.12207e-06	SI	
+C2-BTC-hora-21h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=21h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.143006	-0.200952	-0.0900824	0.0284246	4.87776e-07	SI	
+C2-BTC-hora-22h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=22h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.182404	-0.247873	-0.126842	0.0312935	5.58241e-09	SI	
+C2-BTC-hora-23h-H12	C2	magnitud: RV media de la celda = RV media global	BTC hora=23h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.174629	-0.273968	-0.0811148	0.0506646	0.000567345	SI	
+C1-BTC-hora-00h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=00h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0453319	-1.45286	1.5032	0.751302	0.951887	SI	
+C1-BTC-hora-01h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=01h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0741632	-1.26982	1.44832	0.690114	0.91442	SI	
+C1-BTC-hora-02h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=02h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0375182	-1.20231	1.27022	0.627749	0.952342	SI	
+C1-BTC-hora-03h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=03h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.018236	-1.13018	1.17	0.586449	0.975193	SI	
+C1-BTC-hora-04h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=04h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0301658	-1.05045	1.06481	0.536909	0.955195	SI	
+C1-BTC-hora-05h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=05h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0267871	-0.998514	1.0286	0.517088	0.958685	SI	
+C1-BTC-hora-06h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=06h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0204332	-1.00659	1.02149	0.516852	0.968465	SI	
+C1-BTC-hora-07h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=07h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0136771	-0.953983	0.897402	0.473892	0.976975	SI	
+C1-BTC-hora-08h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=08h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.000119321	-0.839456	0.840536	0.430349	0.999779	SI	
+C1-BTC-hora-09h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=09h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.00183	-0.869177	0.878572	0.445285	0.996721	SI	
+C1-BTC-hora-10h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=10h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.00804613	-0.895908	0.939569	0.463633	0.986154	SI	
+C1-BTC-hora-11h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=11h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.00653447	-0.899859	0.884404	0.45561	0.988557	SI	
+C1-BTC-hora-12h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=12h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0106532	-0.891357	0.892504	0.457149	0.981408	SI	
+C1-BTC-hora-13h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=13h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0124527	-1.03766	0.992241	0.522552	0.980988	SI	
+C1-BTC-hora-14h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=14h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0109328	-0.949278	0.93791	0.485979	0.982052	SI	
+C1-BTC-hora-15h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=15h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0451961	-0.882082	0.850904	0.440192	0.918222	SI	
+C1-BTC-hora-16h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=16h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0186734	-1.06647	1.09195	0.551178	0.972974	SI	
+C1-BTC-hora-17h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=17h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0258995	-1.20002	1.17818	0.60606	0.965913	SI	
+C1-BTC-hora-18h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=18h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0263492	-1.19602	1.13248	0.599054	0.964917	SI	
+C1-BTC-hora-19h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=19h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0398345	-1.23779	1.14921	0.607233	0.947696	SI	
+C1-BTC-hora-20h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=20h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.00894743	-1.13589	1.09861	0.57029	0.987482	SI	
+C1-BTC-hora-21h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=21h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0207967	-1.48835	1.38613	0.737407	0.977501	SI	
+C1-BTC-hora-22h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=22h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0400506	-1.47378	1.35571	0.726772	0.956053	SI	
+C1-BTC-hora-23h-H24	C1	direccion: media de ret de la celda = media global	BTC hora=23h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0167697	-1.55187	1.53481	0.796909	0.983211	SI	
+C2-BTC-hora-00h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=00h H=24h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.000407393	-0.00394126	0.00344652	0.00186171	0.826785	SI	
+C2-BTC-hora-01h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=01h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.34157e-05	-0.00239265	0.00254314	0.00124264	0.984966	SI	
+C2-BTC-hora-02h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=02h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.1048e-05	-0.00228916	0.00247536	0.00119935	0.985998	SI	
+C2-BTC-hora-03h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=03h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.04305e-05	-0.00220115	0.00238778	0.00116302	0.985984	SI	
+C2-BTC-hora-04h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=04h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.76248e-05	-0.00207067	0.0022268	0.00108861	0.987083	SI	
+C2-BTC-hora-05h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=05h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.56564e-05	-0.00195285	0.00211376	0.00103229	0.987899	SI	
+C2-BTC-hora-06h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=06h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.53726e-05	-0.0019271	0.00205928	0.00101783	0.98795	SI	
+C2-BTC-hora-07h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=07h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.88966e-05	-0.00186246	0.00199657	0.000979032	0.984601	SI	
+C2-BTC-hora-08h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=08h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.7097e-05	-0.00175467	0.00190068	0.000920085	0.985175	SI	
+C2-BTC-hora-09h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=09h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.49257e-05	-0.00171874	0.00183548	0.000897016	0.986724	SI	
+C2-BTC-hora-10h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=10h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.62677e-05	-0.00172003	0.00181416	0.000886065	0.985352	SI	
+C2-BTC-hora-11h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=11h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.57951e-05	-0.00153039	0.00157089	0.000783028	0.983906	SI	
+C2-BTC-hora-12h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=12h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	7.73313e-06	-0.00116751	0.00122214	0.000603526	0.989777	SI	
+C2-BTC-hora-13h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=13h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	4.93368e-06	-0.000910388	0.0009885	0.000468742	0.991602	SI	
+C2-BTC-hora-14h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=14h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	5.49001e-06	-0.00148282	0.00139103	0.00071677	0.993889	SI	
+C2-BTC-hora-15h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=15h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.48975e-05	-0.00178043	0.00169963	0.000878069	0.986464	SI	
+C2-BTC-hora-16h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=16h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.99125e-05	-0.00191373	0.00188233	0.000962868	0.983501	SI	
+C2-BTC-hora-17h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=17h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.25378e-05	-0.00211795	0.0020358	0.00104782	0.982839	SI	
+C2-BTC-hora-18h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=18h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.01186e-05	-0.00235847	0.00228426	0.00117383	0.986326	SI	
+C2-BTC-hora-19h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=19h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.05903e-05	-0.00258836	0.00253834	0.00128586	0.987224	SI	
+C2-BTC-hora-20h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=20h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.20515e-05	-0.00277786	0.00274016	0.0014018	0.987449	SI	
+C2-BTC-hora-21h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=21h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.4298e-05	-0.00296502	0.00291256	0.00150061	0.987081	SI	
+C2-BTC-hora-22h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=22h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.54042e-05	-0.00314551	0.00305059	0.00157993	0.987171	SI	
+C2-BTC-hora-23h-H24	C2	magnitud: RV media de la celda = RV media global	BTC hora=23h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.30113e-05	-0.0033414	0.00310841	0.0016569	0.988919	SI	
+C1-BTC-dia-lun-H4	C1	direccion: media de ret de la celda = media global	BTC dia=lun H=4h	DESARROLLO	1721	66	dif de medias (pb)	4.40429	-1.61187	10.5511	3.13147	0.159588	SI	
+C1-BTC-dia-mar-H4	C1	direccion: media de ret de la celda = media global	BTC dia=mar H=4h	DESARROLLO	1716	66	dif de medias (pb)	-0.337799	-6.80977	6.02082	3.26146	0.917508	SI	
+C1-BTC-dia-mie-H4	C1	direccion: media de ret de la celda = media global	BTC dia=mie H=4h	DESARROLLO	1722	66	dif de medias (pb)	5.16297	-0.827408	11.0699	3.02584	0.087954	SI	
+C1-BTC-dia-jue-H4	C1	direccion: media de ret de la celda = media global	BTC dia=jue H=4h	DESARROLLO	1722	66	dif de medias (pb)	-5.55495	-12.1756	0.912231	3.36466	0.0987451	SI	
+C1-BTC-dia-vie-H4	C1	direccion: media de ret de la celda = media global	BTC dia=vie H=4h	DESARROLLO	1722	66	dif de medias (pb)	-0.270798	-6.31924	5.75791	3.08649	0.930086	SI	
+C1-BTC-dia-sab-H4	C1	direccion: media de ret de la celda = media global	BTC dia=sab H=4h	DESARROLLO	1722	66	dif de medias (pb)	-1.11531	-4.45173	2.17568	1.70005	0.511798	SI	
+C1-BTC-dia-dom-H4	C1	direccion: media de ret de la celda = media global	BTC dia=dom H=4h	DESARROLLO	1722	66	dif de medias (pb)	-2.28702	-7.58944	3.12721	2.75206	0.405961	SI	
+C2-BTC-dia-lun-H4	C2	magnitud: RV media de la celda = RV media global	BTC dia=lun H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.134686	0.0117585	0.264978	0.0646262	0.0371526	SI	
+C2-BTC-dia-mar-H4	C2	magnitud: RV media de la celda = RV media global	BTC dia=mar H=4h	DESARROLLO	1716	66	ln(RV celda/RV global)	0.0295739	-0.187956	0.245493	0.110107	0.788243	SI	
+C2-BTC-dia-mie-H4	C2	magnitud: RV media de la celda = RV media global	BTC dia=mie H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.138377	-0.100829	0.362211	0.120023	0.248941	SI	
+C2-BTC-dia-jue-H4	C2	magnitud: RV media de la celda = RV media global	BTC dia=jue H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.143239	0.0106646	0.267097	0.0658753	0.0296755	SI	
+C2-BTC-dia-vie-H4	C2	magnitud: RV media de la celda = RV media global	BTC dia=vie H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.23206	-0.0464416	0.528572	0.167589	0.166145	SI	
+C2-BTC-dia-sab-H4	C2	magnitud: RV media de la celda = RV media global	BTC dia=sab H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	-0.556155	-0.697101	-0.418379	0.0706216	3.40371e-15	SI	
+C2-BTC-dia-dom-H4	C2	magnitud: RV media de la celda = RV media global	BTC dia=dom H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	-0.372671	-0.53908	-0.20261	0.0856779	1.36337e-05	SI	
+C1-BTC-dia-lun-H12	C1	direccion: media de ret de la celda = media global	BTC dia=lun H=12h	DESARROLLO	573	66	dif de medias (pb)	13.2236	-4.85379	31.6852	9.40687	0.159801	SI	
+C1-BTC-dia-mar-H12	C1	direccion: media de ret de la celda = media global	BTC dia=mar H=12h	DESARROLLO	572	66	dif de medias (pb)	-1.01263	-20.4293	18.0629	9.78441	0.917571	SI	
+C1-BTC-dia-mie-H12	C1	direccion: media de ret de la celda = media global	BTC dia=mie H=12h	DESARROLLO	574	66	dif de medias (pb)	15.4897	-2.47992	33.2099	9.07727	0.0879294	SI	
+C1-BTC-dia-jue-H12	C1	direccion: media de ret de la celda = media global	BTC dia=jue H=12h	DESARROLLO	574	66	dif de medias (pb)	-16.6641	-36.5258	2.73669	10.094	0.0987604	SI	
+C1-BTC-dia-vie-H12	C1	direccion: media de ret de la celda = media global	BTC dia=vie H=12h	DESARROLLO	574	66	dif de medias (pb)	-0.811628	-18.9577	17.2738	9.25941	0.930151	SI	
+C1-BTC-dia-sab-H12	C1	direccion: media de ret de la celda = media global	BTC dia=sab H=12h	DESARROLLO	574	66	dif de medias (pb)	-3.34515	-13.3544	6.5285	5.10023	0.5119	SI	
+C1-BTC-dia-dom-H12	C1	direccion: media de ret de la celda = media global	BTC dia=dom H=12h	DESARROLLO	574	66	dif de medias (pb)	-6.86031	-22.7669	9.38248	8.25632	0.406021	SI	
+C2-BTC-dia-lun-H12	C2	magnitud: RV media de la celda = RV media global	BTC dia=lun H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.134686	0.0117585	0.264978	0.0646262	0.0371525	SI	
+C2-BTC-dia-mar-H12	C2	magnitud: RV media de la celda = RV media global	BTC dia=mar H=12h	DESARROLLO	572	66	ln(RV celda/RV global)	0.029574	-0.187956	0.245493	0.110107	0.788243	SI	
+C2-BTC-dia-mie-H12	C2	magnitud: RV media de la celda = RV media global	BTC dia=mie H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.138377	-0.100829	0.362211	0.120023	0.248941	SI	
+C2-BTC-dia-jue-H12	C2	magnitud: RV media de la celda = RV media global	BTC dia=jue H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.143239	0.0106647	0.267097	0.0658753	0.0296755	SI	
+C2-BTC-dia-vie-H12	C2	magnitud: RV media de la celda = RV media global	BTC dia=vie H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.23206	-0.0464416	0.528572	0.167589	0.166145	SI	
+C2-BTC-dia-sab-H12	C2	magnitud: RV media de la celda = RV media global	BTC dia=sab H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	-0.556155	-0.697101	-0.418379	0.0706216	3.40372e-15	SI	
+C2-BTC-dia-dom-H12	C2	magnitud: RV media de la celda = RV media global	BTC dia=dom H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	-0.372671	-0.53908	-0.20261	0.0856779	1.36338e-05	SI	
+C1-BTC-dia-lun-H24	C1	direccion: media de ret de la celda = media global	BTC dia=lun H=24h	DESARROLLO	286	66	dif de medias (pb)	26.7086	-9.63179	63.9081	18.8875	0.157335	SI	
+C1-BTC-dia-mar-H24	C1	direccion: media de ret de la celda = media global	BTC dia=mar H=24h	DESARROLLO	286	66	dif de medias (pb)	-2.06101	-40.9124	36.091	19.5704	0.916128	SI	
+C1-BTC-dia-mie-H24	C1	direccion: media de ret de la celda = media global	BTC dia=mie H=24h	DESARROLLO	287	66	dif de medias (pb)	30.9436	-5.01769	66.383	18.1557	0.0883161	SI	
+C1-BTC-dia-jue-H24	C1	direccion: media de ret de la celda = media global	BTC dia=jue H=24h	DESARROLLO	287	66	dif de medias (pb)	-33.3639	-73.1616	5.47339	20.1924	0.0984729	SI	
+C1-BTC-dia-vie-H24	C1	direccion: media de ret de la celda = media global	BTC dia=vie H=24h	DESARROLLO	287	66	dif de medias (pb)	-1.659	-37.9255	34.5458	18.5168	0.92861	SI	
+C1-BTC-dia-sab-H24	C1	direccion: media de ret de la celda = media global	BTC dia=sab H=24h	DESARROLLO	287	66	dif de medias (pb)	-6.72604	-26.7642	12.9909	10.2015	0.509691	SI	
+C1-BTC-dia-dom-H24	C1	direccion: media de ret de la celda = media global	BTC dia=dom H=24h	DESARROLLO	287	66	dif de medias (pb)	-13.7564	-45.5739	18.7296	16.5122	0.404788	SI	
+C2-BTC-dia-lun-H24	C2	magnitud: RV media de la celda = RV media global	BTC dia=lun H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.134686	0.0117585	0.264978	0.0646262	0.0371525	SI	
+C2-BTC-dia-mar-H24	C2	magnitud: RV media de la celda = RV media global	BTC dia=mar H=24h	DESARROLLO	286	66	ln(RV celda/RV global)	0.029574	-0.187956	0.245493	0.110107	0.788243	SI	
+C2-BTC-dia-mie-H24	C2	magnitud: RV media de la celda = RV media global	BTC dia=mie H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.138377	-0.100829	0.362211	0.120023	0.248942	SI	
+C2-BTC-dia-jue-H24	C2	magnitud: RV media de la celda = RV media global	BTC dia=jue H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.143239	0.0106647	0.267097	0.0658753	0.0296755	SI	
+C2-BTC-dia-vie-H24	C2	magnitud: RV media de la celda = RV media global	BTC dia=vie H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.23206	-0.0464416	0.528572	0.167589	0.166145	SI	
+C2-BTC-dia-sab-H24	C2	magnitud: RV media de la celda = RV media global	BTC dia=sab H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	-0.556155	-0.697101	-0.418379	0.0706216	3.40373e-15	SI	
+C2-BTC-dia-dom-H24	C2	magnitud: RV media de la celda = RV media global	BTC dia=dom H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	-0.372671	-0.53908	-0.20261	0.0856779	1.36338e-05	SI	
+C3-BTC-V1-H4	C3	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V1 hora H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0470404	0.0356671	0.0588738	0.00595738	2.87649e-15	SI	QLIKE base=0.4530; mejora relativa=10.38% [8.20;12.62]; g min=0.694 max=1.451; n_ent=32901
+C3-BTC-V3-H4	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V3 tercil vol H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.034235	0.025276	0.0434519	0.0046674	2.21844e-13	SI	QLIKE base=0.4530; mejora relativa=7.56% [5.61;9.42]; g min=0.868 max=1.435; n_ent=32901
+C3-BTC-V4-H4	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V4 hora x tercil H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0762972	0.063305	0.0898127	0.00680657	3.66933e-29	SI	QLIKE base=0.4530; mejora relativa=16.84% [14.76;18.99]; g min=0.597 max=2.192; n_ent=32901
+C3-BTC-V1-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V1 hora H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.0151446	0.00933489	0.0215872	0.00314824	1.50552e-06	SI	QLIKE base=0.3921; mejora relativa=3.86% [2.44;5.48]; g min=0.814 max=1.185; n_ent=32893
+C3-BTC-V3-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V3 tercil vol H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.0628803	0.0465902	0.0801124	0.00860391	2.70476e-13	SI	QLIKE base=0.3921; mejora relativa=16.04% [12.58;19.25]; g min=0.841 max=1.555; n_ent=32893
+C3-BTC-V4-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V4 hora x tercil H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.0771923	0.058892	0.0958163	0.00951157	4.83318e-16	SI	QLIKE base=0.3921; mejora relativa=19.69% [15.92;23.08]; g min=0.672 max=1.904; n_ent=32893
+C3-BTC-V1-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V1 hora H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	2.89927e-06	2.52958e-07	6.17805e-06	1.52422e-06	0.0571528	SI	QLIKE base=0.4249; mejora relativa=0.00% [0.00;0.00]; g min=0.999 max=1.000; n_ent=32881
+C3-BTC-V3-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V3 tercil vol H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	0.111844	0.0801116	0.147142	0.0172976	1.00695e-10	SI	QLIKE base=0.4249; mejora relativa=26.32% [20.83;30.64]; g min=0.809 max=1.673; n_ent=32881
+C3-BTC-V4-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	BTC V4 hora x tercil H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	0.111555	0.0799908	0.146747	0.0172146	9.15954e-11	SI	QLIKE base=0.4249; mejora relativa=26.26% [20.81;30.53]; g min=0.788 max=1.747; n_ent=32881
+D1-BTC-volatilidad-BAJO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	BTC volatilidad BAJO	DESARROLLO	16990	64	exceso de permanencia a 24 h	0.266384	0.231807	0.300564	0.0177283	4.96177e-51	SI	
+D1-BTC-volatilidad-MEDIO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	BTC volatilidad MEDIO	DESARROLLO	14234	64	exceso de permanencia a 24 h	0.107859	0.0819384	0.134303	0.0133483	6.45704e-16	SI	
+D1-BTC-volatilidad-ALTO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	BTC volatilidad ALTO	DESARROLLO	14784	64	exceso de permanencia a 24 h	0.297036	0.260555	0.332611	0.0185146	6.36286e-58	SI	
+D1-BTC-tendencia24-BAJA	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	BTC tendencia24 BAJA	DESARROLLO	5260	66	exceso de permanencia a 24 h	-0.00545329	-0.0275042	0.0177994	0.0115219	0.636	SI	
+D1-BTC-tendencia24-LATERAL	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	BTC tendencia24 LATERAL	DESARROLLO	35553	66	exceso de permanencia a 24 h	-0.00286609	-0.0099579	0.0039148	0.00352016	0.415535	SI	
+D1-BTC-tendencia24-ALZA	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	BTC tendencia24 ALZA	DESARROLLO	7331	66	exceso de permanencia a 24 h	-0.00386149	-0.0241476	0.0165572	0.0103782	0.709835	SI	
+D2-BTC-H4-e1	D2	magnitud posterior por regimen: estadistico = 0	BTC H=4h ln(RV post ALTO/RV post BAJO)	DESARROLLO	31795	64	ln(RV post ALTO/RV post BAJO)	1.31706	0.990965	1.62403	0.163563	8.12515e-16	SI	
+D2-BTC-H4-e2	D2	magnitud posterior por regimen: estadistico = 0	BTC H=4h ln(RV post/base) en ALTO	DESARROLLO	14784	64	ln(RV post/base) en ALTO	-0.136345	-0.196914	-0.0957736	0.0260468	1.65334e-07	SI	
+D2-BTC-H4-e3	D2	magnitud posterior por regimen: estadistico = 0	BTC H=4h ln(RV post/base) en BAJO	DESARROLLO	17011	64	ln(RV post/base) en BAJO	0.358691	0.289492	0.443834	0.0395481	1.19291e-19	SI	
+D2-BTC-H4-e4	D2	magnitud posterior por regimen: estadistico = 0	BTC H=4h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	46029	64	ln(RV post/base) |Z24|>1 menos LATERAL	0.393238	0.242969	0.555845	0.0814438	1.37676e-06	SI	
+D2-BTC-H12-e1	D2	magnitud posterior por regimen: estadistico = 0	BTC H=12h ln(RV post ALTO/RV post BAJO)	DESARROLLO	31787	64	ln(RV post ALTO/RV post BAJO)	1.20363	0.876302	1.50493	0.162223	1.17467e-13	SI	
+D2-BTC-H12-e2	D2	magnitud posterior por regimen: estadistico = 0	BTC H=12h ln(RV post/base) en ALTO	DESARROLLO	14784	64	ln(RV post/base) en ALTO	-0.170069	-0.244413	-0.121551	0.0315014	6.71045e-08	SI	
+D2-BTC-H12-e3	D2	magnitud posterior por regimen: estadistico = 0	BTC H=12h ln(RV post/base) en BAJO	DESARROLLO	17003	64	ln(RV post/base) en BAJO	0.438109	0.356771	0.537237	0.0464733	4.21521e-21	SI	
+D2-BTC-H12-e4	D2	magnitud posterior por regimen: estadistico = 0	BTC H=12h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	46021	64	ln(RV post/base) |Z24|>1 menos LATERAL	0.32944	0.173712	0.486359	0.0811842	4.95102e-05	SI	
+D2-BTC-H24-e1	D2	magnitud posterior por regimen: estadistico = 0	BTC H=24h ln(RV post ALTO/RV post BAJO)	DESARROLLO	31775	64	ln(RV post ALTO/RV post BAJO)	1.08867	0.756553	1.39143	0.164068	3.23427e-11	SI	
+D2-BTC-H24-e2	D2	magnitud posterior por regimen: estadistico = 0	BTC H=24h ln(RV post/base) en ALTO	DESARROLLO	14784	64	ln(RV post/base) en ALTO	-0.209996	-0.299738	-0.150912	0.0385119	4.95971e-08	SI	
+D2-BTC-H24-e3	D2	magnitud posterior por regimen: estadistico = 0	BTC H=24h ln(RV post/base) en BAJO	DESARROLLO	16991	64	ln(RV post/base) en BAJO	0.512641	0.418895	0.625217	0.0532183	5.81282e-22	SI	
+D2-BTC-H24-e4	D2	magnitud posterior por regimen: estadistico = 0	BTC H=24h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	46009	64	ln(RV post/base) |Z24|>1 menos LATERAL	0.236102	0.129889	0.332491	0.0521128	5.88162e-06	SI	
+D3-BTC-H4-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=4h N=24 ret post en ALZA menos global (pb)	DESARROLLO	7336	66	ret post en ALZA menos global (pb)	4.16525	-0.0855367	8.34547	2.16183	0.0540134	SI	
+D3-BTC-H4-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=4h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5260	66	ret post en BAJA menos global (pb)	-1.31163	-6.5714	3.91386	2.67487	0.623885	SI	
+D3-BTC-H4-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=4h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	12596	66	ret post ALZA menos BAJA (pb)	5.47688	-2.08677	13.4858	3.97415	0.168164	SI	
+D3-BTC-H4-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=4h N=72 ret post en ALZA menos global (pb)	DESARROLLO	8199	66	ret post en ALZA menos global (pb)	3.40975	-0.774956	7.05238	2.00245	0.0886072	SI	
+D3-BTC-H4-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=4h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5067	66	ret post en BAJA menos global (pb)	-3.21264	-8.59712	2.96311	2.95401	0.276792	SI	
+D3-BTC-H4-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=4h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	13266	66	ret post ALZA menos BAJA (pb)	6.62239	-1.22965	13.8711	3.84263	0.0848164	SI	
+D3-BTC-H12-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=12h N=24 ret post en ALZA menos global (pb)	DESARROLLO	7336	66	ret post en ALZA menos global (pb)	8.53133	-3.01625	19.8215	5.81941	0.142645	SI	
+D3-BTC-H12-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=12h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5260	66	ret post en BAJA menos global (pb)	-7.34076	-21.6378	6.46945	7.1291	0.303155	SI	
+D3-BTC-H12-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=12h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	12596	66	ret post ALZA menos BAJA (pb)	15.8721	-4.39636	36.5955	10.4773	0.129797	SI	
+D3-BTC-H12-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=12h N=72 ret post en ALZA menos global (pb)	DESARROLLO	8199	66	ret post en ALZA menos global (pb)	6.50036	-6.37971	17.8028	6.17468	0.292458	SI	
+D3-BTC-H12-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=12h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5067	66	ret post en BAJA menos global (pb)	-6.26992	-23.2097	12.2936	9.02553	0.487251	SI	
+D3-BTC-H12-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=12h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	13266	66	ret post ALZA menos BAJA (pb)	12.7703	-10.6268	33.9079	11.4743	0.265733	SI	
+D3-BTC-H24-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=24h N=24 ret post en ALZA menos global (pb)	DESARROLLO	7331	66	ret post en ALZA menos global (pb)	6.29696	-13.3981	24.7984	9.71662	0.516946	SI	
+D3-BTC-H24-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=24h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5260	66	ret post en BAJA menos global (pb)	-6.5845	-30.4895	17.8315	12.3232	0.593122	SI	
+D3-BTC-H24-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=24h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	12591	66	ret post ALZA menos BAJA (pb)	12.8815	-23.5292	47.8287	18.1454	0.477764	SI	
+D3-BTC-H24-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=24h N=72 ret post en ALZA menos global (pb)	DESARROLLO	8198	66	ret post en ALZA menos global (pb)	7.27217	-14.2506	27.6657	10.7924	0.500422	SI	
+D3-BTC-H24-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=24h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5067	66	ret post en BAJA menos global (pb)	0.232091	-33.1301	34.7596	17.2839	0.989286	SI	
+D3-BTC-H24-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	BTC H=24h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	13265	66	ret post ALZA menos BAJA (pb)	7.04008	-34.2967	46.4755	20.8437	0.735547	SI	
+C2-ETH-hora-00h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=00h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.221054	0.122269	0.363429	0.0630358	0.000453534	SI	
+C2-ETH-hora-01h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=01h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.11572	-0.281155	0.0502233	0.0850131	0.173451	SI	
+C2-ETH-hora-02h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=02h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0475531	-0.390674	0.2934	0.181955	0.793826	SI	
+C2-ETH-hora-03h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=03h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.248426	-0.492469	-0.0284905	0.120175	0.0387151	SI	
+C2-ETH-hora-04h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=04h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.381223	-0.513984	-0.221736	0.0758003	4.92243e-07	SI	
+C2-ETH-hora-05h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=05h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.468308	-0.598861	-0.338876	0.0663388	1.67291e-12	SI	
+C2-ETH-hora-06h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=06h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.443867	-0.606251	-0.305847	0.0784297	1.51879e-08	SI	
+C2-ETH-hora-07h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=07h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.400194	-0.553964	-0.250502	0.078368	3.28017e-07	SI	
+C2-ETH-hora-08h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=08h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.179643	-0.359866	-0.032573	0.0867026	0.0382708	SI	
+C2-ETH-hora-09h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=09h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.333626	-0.484004	-0.176762	0.0785491	2.16309e-05	SI	
+C2-ETH-hora-10h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=10h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.175954	-0.413574	0.0733328	0.126489	0.164208	SI	
+C2-ETH-hora-11h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=11h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.201273	-0.356575	-0.0539264	0.0787406	0.0105838	SI	
+C2-ETH-hora-12h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=12h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.296435	0.0246001	0.54526	0.1413	0.0359131	SI	
+C2-ETH-hora-13h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=13h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.812325	0.150187	1.3604	0.392729	0.0386011	SI	
+C2-ETH-hora-14h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=14h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.34782	0.234646	0.468927	0.059717	5.72937e-09	SI	
+C2-ETH-hora-15h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=15h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.232455	0.0203064	0.517251	0.132368	0.0790661	SI	
+C2-ETH-hora-16h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=16h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.27645	0.166935	0.400023	0.0598539	3.86057e-06	SI	
+C2-ETH-hora-17h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=17h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0469064	-0.175733	0.0964043	0.0706962	0.507015	SI	
+C2-ETH-hora-18h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=18h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0131763	-0.172052	0.151202	0.0831555	0.874099	SI	
+C2-ETH-hora-19h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=19h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.118158	-0.242411	0.0224007	0.0684031	0.0840998	SI	
+C2-ETH-hora-20h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=20h H=1h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0251534	-0.08182	0.151972	0.059867	0.674372	SI	
+C2-ETH-hora-21h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=21h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0621737	-0.137292	0.333194	0.122533	0.611873	SI	
+C2-ETH-hora-22h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=22h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0643604	-0.195924	0.0724321	0.0696857	0.355704	SI	
+C2-ETH-hora-23h-H1	C2	magnitud: RV media de la celda = RV media global	ETH hora=23h H=1h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.164865	-0.320361	-0.0150856	0.0793101	0.0376416	SI	
+C1-ETH-hora-00h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=00h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-7.93161	-15.1306	-1.01531	3.61374	0.0281744	SI	
+C1-ETH-hora-01h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=01h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-10.7138	-17.1771	-4.48358	3.27369	0.0010652	SI	
+C1-ETH-hora-02h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=02h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-5.27896	-11.889	0.846243	3.28327	0.107872	SI	
+C1-ETH-hora-03h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=03h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.658194	-5.08858	3.88624	2.26563	0.771425	SI	
+C1-ETH-hora-04h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=04h H=4h	DESARROLLO	2008	66	dif de medias (pb)	2.72704	-2.80099	8.67692	2.92457	0.3511	SI	
+C1-ETH-hora-05h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=05h H=4h	DESARROLLO	2008	66	dif de medias (pb)	4.01021	-1.43856	9.51888	2.81647	0.154492	SI	
+C1-ETH-hora-06h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=06h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.491271	-4.4668	5.38633	2.51541	0.845154	SI	
+C1-ETH-hora-07h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=07h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.39708	-4.13565	4.98671	2.3218	0.864206	SI	
+C1-ETH-hora-08h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=08h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.289139	-5.18989	4.44728	2.47803	0.907113	SI	
+C1-ETH-hora-09h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=09h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.869	-6.17687	4.17522	2.65296	0.743246	SI	
+C1-ETH-hora-10h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=10h H=4h	DESARROLLO	2008	66	dif de medias (pb)	1.0253	-5.03642	6.93026	3.0574	0.737361	SI	
+C1-ETH-hora-11h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=11h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-2.37722	-8.56086	3.79667	3.16856	0.453103	SI	
+C1-ETH-hora-12h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=12h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.130265	-6.59352	6.36202	3.3133	0.968639	SI	
+C1-ETH-hora-13h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=13h H=4h	DESARROLLO	2008	66	dif de medias (pb)	1.15388	-5.77281	8.32827	3.61492	0.749576	SI	
+C1-ETH-hora-14h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=14h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.19954	-6.5468	6.56712	3.33772	0.952328	SI	
+C1-ETH-hora-15h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=15h H=4h	DESARROLLO	2008	66	dif de medias (pb)	2.15681	-4.3491	8.99265	3.44559	0.53134	SI	
+C1-ETH-hora-16h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=16h H=4h	DESARROLLO	2008	66	dif de medias (pb)	-0.0839728	-5.6615	5.69234	2.90046	0.976903	SI	
+C1-ETH-hora-17h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=17h H=4h	DESARROLLO	2008	66	dif de medias (pb)	0.560867	-5.29184	6.57438	3.07087	0.85508	SI	
+C1-ETH-hora-18h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=18h H=4h	DESARROLLO	2008	66	dif de medias (pb)	4.83555	-1.58155	11.352	3.30208	0.143087	SI	
+C1-ETH-hora-19h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=19h H=4h	DESARROLLO	2008	66	dif de medias (pb)	8.5556	2.45376	14.6289	3.097	0.00573529	SI	
+C1-ETH-hora-20h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=20h H=4h	DESARROLLO	2007	66	dif de medias (pb)	5.77086	0.271282	11.4056	2.82955	0.0414002	SI	
+C1-ETH-hora-21h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=21h H=4h	DESARROLLO	2007	66	dif de medias (pb)	5.90772	0.541774	11.3417	2.73742	0.0309176	SI	
+C1-ETH-hora-22h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=22h H=4h	DESARROLLO	2007	66	dif de medias (pb)	-0.925701	-7.56222	5.46898	3.34454	0.781949	SI	
+C1-ETH-hora-23h-H4	C1	direccion: media de ret de la celda = media global	ETH hora=23h H=4h	DESARROLLO	2007	66	dif de medias (pb)	-8.13342	-13.4635	-3.00608	2.68777	0.00247741	SI	
+C2-ETH-hora-00h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=00h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0326264	-0.187768	0.11342	0.077791	0.674916	SI	
+C2-ETH-hora-01h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=01h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.19018	-0.373983	-0.0221127	0.0913692	0.0373936	SI	
+C2-ETH-hora-02h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=02h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.273587	-0.462455	-0.0886283	0.0977356	0.00512212	SI	
+C2-ETH-hora-03h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=03h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.381778	-0.526288	-0.252811	0.0705491	6.24911e-08	SI	
+C2-ETH-hora-04h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=04h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.422833	-0.545652	-0.312052	0.0605746	2.9439e-12	SI	
+C2-ETH-hora-05h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=05h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.36626	-0.510048	-0.250402	0.068899	1.06133e-07	SI	
+C2-ETH-hora-06h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=06h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.334233	-0.485125	-0.206981	0.0727	4.27749e-06	SI	
+C2-ETH-hora-07h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=07h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.267667	-0.420465	-0.146063	0.0736468	0.000278549	SI	
+C2-ETH-hora-08h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=08h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.220602	-0.380187	-0.0846889	0.0774122	0.00437601	SI	
+C2-ETH-hora-09h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=09h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0732118	-0.151735	-0.00915464	0.036186	0.0430516	SI	
+C2-ETH-hora-10h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=10h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.27277	-0.0200742	0.565209	0.175022	0.119118	SI	
+C2-ETH-hora-11h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=11h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.377013	0.118268	0.658235	0.161557	0.0196155	SI	
+C2-ETH-hora-12h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=12h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.450388	0.193647	0.710805	0.148107	0.00235823	SI	
+C2-ETH-hora-13h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=13h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.446139	0.24286	0.65299	0.115539	0.000112753	SI	
+C2-ETH-hora-14h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=14h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.213123	0.111686	0.33172	0.0570444	0.000186906	SI	
+C2-ETH-hora-15h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=15h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.122459	0.0079464	0.243947	0.0612589	0.0456041	SI	
+C2-ETH-hora-16h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=16h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.0363232	-0.0731168	0.149152	0.057859	0.530142	SI	
+C2-ETH-hora-17h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=17h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0370549	-0.152079	0.084407	0.0611849	0.544766	SI	
+C2-ETH-hora-18h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=18h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.00892463	-0.128891	0.122255	0.0647727	0.890411	SI	
+C2-ETH-hora-19h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=19h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0214232	-0.136325	0.107534	0.0631517	0.734433	SI	
+C2-ETH-hora-20h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=20h H=4h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0318333	-0.142188	0.0843452	0.0584423	0.585963	SI	
+C2-ETH-hora-21h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=21h H=4h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0244164	-0.0772276	0.134295	0.0545243	0.654292	SI	
+C2-ETH-hora-22h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=22h H=4h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0188923	-0.123671	0.0792457	0.0529862	0.721428	SI	
+C2-ETH-hora-23h-H4	C2	magnitud: RV media de la celda = RV media global	ETH hora=23h H=4h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0148418	-0.158847	0.125686	0.0731935	0.839311	SI	
+C1-ETH-hora-00h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=00h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-5.46872	-13.5722	2.35218	4.06108	0.178103	SI	
+C1-ETH-hora-01h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=01h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-7.54764	-16.087	0.328615	4.19198	0.0717823	SI	
+C1-ETH-hora-02h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=02h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-3.7374	-11.5291	3.90443	3.92232	0.340664	SI	
+C1-ETH-hora-03h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=03h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-2.61334	-9.11338	3.92991	3.32918	0.432465	SI	
+C1-ETH-hora-04h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=04h H=12h	DESARROLLO	2008	66	dif de medias (pb)	2.33263	-4.39506	9.12034	3.42866	0.496294	SI	
+C1-ETH-hora-05h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=05h H=12h	DESARROLLO	2008	66	dif de medias (pb)	4.32008	-3.51813	12.285	3.99902	0.280016	SI	
+C1-ETH-hora-06h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=06h H=12h	DESARROLLO	2008	66	dif de medias (pb)	1.34202	-5.76146	8.73177	3.68395	0.715642	SI	
+C1-ETH-hora-07h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=07h H=12h	DESARROLLO	2008	66	dif de medias (pb)	0.201659	-6.90787	7.5699	3.66746	0.95615	SI	
+C1-ETH-hora-08h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=08h H=12h	DESARROLLO	2008	66	dif de medias (pb)	-0.478386	-8.74577	7.58314	4.16997	0.908666	SI	
+C1-ETH-hora-09h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=09h H=12h	DESARROLLO	2008	66	dif de medias (pb)	0.870735	-7.33669	8.99757	4.18296	0.835102	SI	
+C1-ETH-hora-10h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=10h H=12h	DESARROLLO	2008	66	dif de medias (pb)	5.6863	-1.8825	13.502	3.95125	0.150119	SI	
+C1-ETH-hora-11h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=11h H=12h	DESARROLLO	2008	66	dif de medias (pb)	8.36018	1.75803	15.3437	3.47118	0.0160204	SI	
+C1-ETH-hora-12h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=12h H=12h	DESARROLLO	2007	66	dif de medias (pb)	5.46852	-1.84039	13.1418	3.82348	0.152647	SI	
+C1-ETH-hora-13h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=13h H=12h	DESARROLLO	2007	66	dif de medias (pb)	7.56365	-0.132555	15.8559	4.1149	0.066046	SI	
+C1-ETH-hora-14h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=14h H=12h	DESARROLLO	2007	66	dif de medias (pb)	3.68847	-3.80714	11.3401	3.89224	0.343309	SI	
+C1-ETH-hora-15h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=15h H=12h	DESARROLLO	2007	66	dif de medias (pb)	2.50767	-3.9476	9.03535	3.31549	0.44944	SI	
+C1-ETH-hora-16h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=16h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-2.34135	-9.0689	4.31509	3.3929	0.490149	SI	
+C1-ETH-hora-17h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=17h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-4.33019	-12.228	3.43733	3.97442	0.275926	SI	
+C1-ETH-hora-18h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=18h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-1.32869	-8.53767	5.58545	3.58561	0.710965	SI	
+C1-ETH-hora-19h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=19h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-0.196393	-7.35366	6.68445	3.56731	0.956096	SI	
+C1-ETH-hora-20h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=20h H=12h	DESARROLLO	2007	66	dif de medias (pb)	0.551539	-7.32517	8.68984	4.08345	0.892559	SI	
+C1-ETH-hora-21h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=21h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-0.826825	-8.9566	7.29258	4.15672	0.842331	SI	
+C1-ETH-hora-22h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=22h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-5.66692	-13.5635	2.03991	3.97766	0.154248	SI	
+C1-ETH-hora-23h-H12	C1	direccion: media de ret de la celda = media global	ETH hora=23h H=12h	DESARROLLO	2007	66	dif de medias (pb)	-8.35923	-15.4418	-1.64878	3.52615	0.0177574	SI	
+C2-ETH-hora-00h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=00h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.212847	-0.350437	-0.0983667	0.0663902	0.00134592	SI	
+C2-ETH-hora-01h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=01h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.202831	-0.29818	-0.11378	0.0483974	2.77805e-05	SI	
+C2-ETH-hora-02h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=02h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.072641	-0.189246	0.0240697	0.0566705	0.199908	SI	
+C2-ETH-hora-03h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=03h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.0320442	-0.127696	0.0669613	0.0537577	0.551118	SI	
+C2-ETH-hora-04h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=04h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.00856	-0.0788035	0.102247	0.0499018	0.863801	SI	
+C2-ETH-hora-05h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=05h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.059721	-0.0208069	0.146471	0.0461998	0.196126	SI	
+C2-ETH-hora-06h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=06h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.085149	0.00726824	0.168571	0.0437726	0.0517441	SI	
+C2-ETH-hora-07h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=07h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.111233	0.0367204	0.190635	0.0416773	0.00760988	SI	
+C2-ETH-hora-08h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=08h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.127381	0.0542966	0.204691	0.0407811	0.001787	SI	
+C2-ETH-hora-09h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=09h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.141178	0.0627442	0.22325	0.0431482	0.00106812	SI	
+C2-ETH-hora-10h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=10h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.166032	0.0902804	0.246518	0.041845	7.25415e-05	SI	
+C2-ETH-hora-11h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=11h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.172996	0.0867175	0.256902	0.0448974	0.000116616	SI	
+C2-ETH-hora-12h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=12h H=12h	DESARROLLO	2008	66	ln(RV celda/RV global)	0.175118	0.0897972	0.258393	0.0445006	8.31307e-05	SI	
+C2-ETH-hora-13h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=13h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.168601	0.10242	0.228865	0.0332371	3.92286e-07	SI	
+C2-ETH-hora-14h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=14h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0677113	-0.0250693	0.159231	0.0490445	0.167398	SI	
+C2-ETH-hora-15h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=15h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	0.0310467	-0.0722822	0.113558	0.0509797	0.542523	SI	
+C2-ETH-hora-16h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=16h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.00862593	-0.114185	0.0732758	0.0512872	0.866435	SI	
+C2-ETH-hora-17h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=17h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0635281	-0.171879	0.0206688	0.0527815	0.228742	SI	
+C2-ETH-hora-18h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=18h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.0930967	-0.202924	-0.00703422	0.0527898	0.07781	SI	
+C2-ETH-hora-19h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=19h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.125184	-0.235419	-0.0380423	0.0532044	0.0186282	SI	
+C2-ETH-hora-20h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=20h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.146012	-0.257539	-0.0575219	0.0540226	0.00687597	SI	
+C2-ETH-hora-21h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=21h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.164436	-0.287072	-0.0673336	0.0589237	0.00525997	SI	
+C2-ETH-hora-22h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=22h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.199202	-0.326819	-0.0997403	0.060632	0.00101826	SI	
+C2-ETH-hora-23h-H12	C2	magnitud: RV media de la celda = RV media global	ETH hora=23h H=12h	DESARROLLO	2007	66	ln(RV celda/RV global)	-0.209323	-0.345547	-0.0957837	0.0657668	0.00145854	SI	
+C1-ETH-hora-00h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=00h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.103116	-1.8042	2.04213	0.996358	0.917572	SI	
+C1-ETH-hora-01h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=01h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.151918	-1.60231	1.98669	0.924134	0.869424	SI	
+C1-ETH-hora-02h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=02h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0678034	-1.61043	1.70484	0.8417	0.935796	SI	
+C1-ETH-hora-03h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=03h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0409178	-1.39002	1.51311	0.741624	0.956	SI	
+C1-ETH-hora-04h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=04h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.063807	-1.35481	1.45602	0.717977	0.929185	SI	
+C1-ETH-hora-05h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=05h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0546281	-1.32608	1.41941	0.700386	0.93783	SI	
+C1-ETH-hora-06h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=06h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0657461	-1.21062	1.30342	0.645309	0.918849	SI	
+C1-ETH-hora-07h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=07h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0173035	-1.14245	1.08189	0.569099	0.975744	SI	
+C1-ETH-hora-08h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=08h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0242583	-1.03989	1.05017	0.525107	0.963153	SI	
+C1-ETH-hora-09h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=09h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.00275155	-0.951951	0.980797	0.491787	0.995536	SI	
+C1-ETH-hora-10h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=10h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0295816	-0.970621	0.944599	0.4925	0.952105	SI	
+C1-ETH-hora-11h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=11h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0428448	-1.22457	1.13423	0.602558	0.943314	SI	
+C1-ETH-hora-12h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=12h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0393799	-1.17994	1.07727	0.576853	0.945573	SI	
+C1-ETH-hora-13h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=13h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0719027	-1.33579	1.1363	0.633593	0.909647	SI	
+C1-ETH-hora-14h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=14h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.066183	-1.26767	1.08413	0.601886	0.912442	SI	
+C1-ETH-hora-15h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=15h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.126091	-1.24317	1.02783	0.578959	0.827593	SI	
+C1-ETH-hora-16h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=16h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0583193	-1.3232	1.30223	0.669935	0.93063	SI	
+C1-ETH-hora-17h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=17h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0869149	-1.66954	1.52385	0.822556	0.915849	SI	
+C1-ETH-hora-18h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=18h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0434683	-1.69907	1.61587	0.848195	0.959128	SI	
+C1-ETH-hora-19h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=19h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.0331833	-1.71198	1.6721	0.869896	0.969571	SI	
+C1-ETH-hora-20h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=20h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0320005	-1.67563	1.76017	0.880802	0.971018	SI	
+C1-ETH-hora-21h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=21h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.00445548	-2.11639	2.08874	1.0796	0.996707	SI	
+C1-ETH-hora-22h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=22h H=24h	DESARROLLO	2007	66	dif de medias (pb)	-0.022931	-2.05768	2.03071	1.05116	0.982596	SI	
+C1-ETH-hora-23h-H24	C1	direccion: media de ret de la celda = media global	ETH hora=23h H=24h	DESARROLLO	2007	66	dif de medias (pb)	0.0411148	-2.03915	2.13789	1.07012	0.969352	SI	
+C2-ETH-hora-00h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=00h H=24h	DESARROLLO	2008	66	ln(RV celda/RV global)	-0.000342819	-0.00330845	0.00295457	0.00157966	0.828192	SI	
+C2-ETH-hora-01h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=01h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	4.99523e-06	-0.00241467	0.00267768	0.00128646	0.996902	SI	
+C2-ETH-hora-02h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=02h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	-5.48129e-06	-0.00232983	0.00260865	0.00125583	0.996517	SI	
+C2-ETH-hora-03h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=03h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	-5.23884e-06	-0.00227414	0.00255667	0.00121535	0.996561	SI	
+C2-ETH-hora-04h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=04h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	-8.70678e-06	-0.00215852	0.00236958	0.00114604	0.993938	SI	
+C2-ETH-hora-05h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=05h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	-1.01463e-05	-0.00208166	0.00224477	0.00109229	0.992589	SI	
+C2-ETH-hora-06h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=06h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	-9.44707e-06	-0.00204307	0.00216854	0.00106205	0.992903	SI	
+C2-ETH-hora-07h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=07h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	6.54015e-06	-0.00195213	0.00211423	0.0010258	0.994913	SI	
+C2-ETH-hora-08h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=08h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.02733e-05	-0.00189899	0.00203846	0.000992511	0.991741	SI	
+C2-ETH-hora-09h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=09h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.20172e-05	-0.00188621	0.00196703	0.000965785	0.990072	SI	
+C2-ETH-hora-10h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=10h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.14076e-05	-0.00182411	0.00189652	0.000939892	0.981828	SI	
+C2-ETH-hora-11h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=11h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.07673e-05	-0.00172428	0.00177417	0.000872603	0.981013	SI	
+C2-ETH-hora-12h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=12h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.28206e-06	-0.00126613	0.00125637	0.000637496	0.997144	SI	
+C2-ETH-hora-13h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=13h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	-1.80916e-07	-0.00114561	0.00108587	0.000557027	0.999741	SI	
+C2-ETH-hora-14h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=14h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	3.17944e-06	-0.00170935	0.00152539	0.000804767	0.996848	SI	
+C2-ETH-hora-15h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=15h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	1.45443e-05	-0.00212836	0.00192136	0.00101116	0.988524	SI	
+C2-ETH-hora-16h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=16h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.87743e-05	-0.00237301	0.00223217	0.00114771	0.979998	SI	
+C2-ETH-hora-17h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=17h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	3.15121e-05	-0.00259858	0.00239497	0.0012606	0.980057	SI	
+C2-ETH-hora-18h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=18h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	3.06639e-05	-0.00276122	0.00256512	0.00134278	0.981781	SI	
+C2-ETH-hora-19h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=19h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	3.50743e-05	-0.00286028	0.00273438	0.00139861	0.979993	SI	
+C2-ETH-hora-20h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=20h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	4.15419e-05	-0.00300099	0.00289263	0.00149242	0.977794	SI	
+C2-ETH-hora-21h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=21h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	4.68582e-05	-0.00312815	0.0030046	0.00155429	0.975949	SI	
+C2-ETH-hora-22h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=22h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	4.41836e-05	-0.00329596	0.00309903	0.00162186	0.978266	SI	
+C2-ETH-hora-23h-H24	C2	magnitud: RV media de la celda = RV media global	ETH hora=23h H=24h	DESARROLLO	2007	66	ln(RV celda/RV global)	2.75113e-05	-0.003406	0.00319596	0.00168069	0.98694	SI	
+C1-ETH-dia-lun-H4	C1	direccion: media de ret de la celda = media global	ETH dia=lun H=4h	DESARROLLO	1721	66	dif de medias (pb)	4.26524	-3.61122	12.7613	4.21839	0.311966	SI	
+C1-ETH-dia-mar-H4	C1	direccion: media de ret de la celda = media global	ETH dia=mar H=4h	DESARROLLO	1716	66	dif de medias (pb)	-3.52072	-10.9039	3.84407	3.74907	0.347683	SI	
+C1-ETH-dia-mie-H4	C1	direccion: media de ret de la celda = media global	ETH dia=mie H=4h	DESARROLLO	1722	66	dif de medias (pb)	5.57002	-2.2912	13.3654	3.99699	0.163452	SI	
+C1-ETH-dia-jue-H4	C1	direccion: media de ret de la celda = media global	ETH dia=jue H=4h	DESARROLLO	1722	66	dif de medias (pb)	-5.24063	-13.4891	2.55975	4.07848	0.19881	SI	
+C1-ETH-dia-vie-H4	C1	direccion: media de ret de la celda = media global	ETH dia=vie H=4h	DESARROLLO	1722	66	dif de medias (pb)	-1.29611	-9.11698	6.66834	4.00658	0.746321	SI	
+C1-ETH-dia-sab-H4	C1	direccion: media de ret de la celda = media global	ETH dia=sab H=4h	DESARROLLO	1722	66	dif de medias (pb)	2.42368	-3.05384	7.6269	2.72529	0.373825	SI	
+C1-ETH-dia-dom-H4	C1	direccion: media de ret de la celda = media global	ETH dia=dom H=4h	DESARROLLO	1722	66	dif de medias (pb)	-2.21127	-9.8686	5.59447	3.97763	0.578262	SI	
+C2-ETH-dia-lun-H4	C2	magnitud: RV media de la celda = RV media global	ETH dia=lun H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.0773824	-0.103762	0.258796	0.0934592	0.407681	SI	
+C2-ETH-dia-mar-H4	C2	magnitud: RV media de la celda = RV media global	ETH dia=mar H=4h	DESARROLLO	1716	66	ln(RV celda/RV global)	0.00507764	-0.210344	0.229764	0.114463	0.964617	SI	
+C2-ETH-dia-mie-H4	C2	magnitud: RV media de la celda = RV media global	ETH dia=mie H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.340586	-0.067159	0.709398	0.222328	0.125546	SI	
+C2-ETH-dia-jue-H4	C2	magnitud: RV media de la celda = RV media global	ETH dia=jue H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.0630804	-0.0761709	0.210836	0.0738838	0.393228	SI	
+C2-ETH-dia-vie-H4	C2	magnitud: RV media de la celda = RV media global	ETH dia=vie H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	0.0886694	-0.170144	0.389593	0.152055	0.5598	SI	
+C2-ETH-dia-sab-H4	C2	magnitud: RV media de la celda = RV media global	ETH dia=sab H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	-0.485135	-0.637976	-0.315372	0.0822915	3.7394e-09	SI	
+C2-ETH-dia-dom-H4	C2	magnitud: RV media de la celda = RV media global	ETH dia=dom H=4h	DESARROLLO	1722	66	ln(RV celda/RV global)	-0.307537	-0.432509	-0.171698	0.0668635	4.23549e-06	SI	
+C1-ETH-dia-lun-H12	C1	direccion: media de ret de la celda = media global	ETH dia=lun H=12h	DESARROLLO	573	66	dif de medias (pb)	12.4714	-11.0779	38.0342	12.6002	0.322285	SI	
+C1-ETH-dia-mar-H12	C1	direccion: media de ret de la celda = media global	ETH dia=mar H=12h	DESARROLLO	572	66	dif de medias (pb)	-10.5057	-32.6932	11.5794	11.2522	0.35048	SI	
+C1-ETH-dia-mie-H12	C1	direccion: media de ret de la celda = media global	ETH dia=mie H=12h	DESARROLLO	574	66	dif de medias (pb)	16.7665	-6.79081	40.1959	11.9883	0.16194	SI	
+C1-ETH-dia-jue-H12	C1	direccion: media de ret de la celda = media global	ETH dia=jue H=12h	DESARROLLO	574	66	dif de medias (pb)	-15.6654	-40.3793	7.73396	12.2252	0.200052	SI	
+C1-ETH-dia-vie-H12	C1	direccion: media de ret de la celda = media global	ETH dia=vie H=12h	DESARROLLO	574	66	dif de medias (pb)	-3.83184	-27.289	20.0441	12.018	0.749846	SI	
+C1-ETH-dia-sab-H12	C1	direccion: media de ret de la celda = media global	ETH dia=sab H=12h	DESARROLLO	574	66	dif de medias (pb)	7.32751	-9.09006	22.9387	8.1709	0.369836	SI	
+C1-ETH-dia-dom-H12	C1	direccion: media de ret de la celda = media global	ETH dia=dom H=12h	DESARROLLO	574	66	dif de medias (pb)	-6.57733	-29.5497	16.8499	11.9333	0.581514	SI	
+C2-ETH-dia-lun-H12	C2	magnitud: RV media de la celda = RV media global	ETH dia=lun H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.0773825	-0.103762	0.258796	0.0934592	0.407681	SI	
+C2-ETH-dia-mar-H12	C2	magnitud: RV media de la celda = RV media global	ETH dia=mar H=12h	DESARROLLO	572	66	ln(RV celda/RV global)	0.00507773	-0.210344	0.229764	0.114463	0.964616	SI	
+C2-ETH-dia-mie-H12	C2	magnitud: RV media de la celda = RV media global	ETH dia=mie H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.340585	-0.0671601	0.709397	0.222328	0.125546	SI	
+C2-ETH-dia-jue-H12	C2	magnitud: RV media de la celda = RV media global	ETH dia=jue H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.0630805	-0.0761707	0.210836	0.0738838	0.393227	SI	
+C2-ETH-dia-vie-H12	C2	magnitud: RV media de la celda = RV media global	ETH dia=vie H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	0.0886695	-0.170144	0.389593	0.152055	0.5598	SI	
+C2-ETH-dia-sab-H12	C2	magnitud: RV media de la celda = RV media global	ETH dia=sab H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	-0.485135	-0.637976	-0.315371	0.0822915	3.73945e-09	SI	
+C2-ETH-dia-dom-H12	C2	magnitud: RV media de la celda = RV media global	ETH dia=dom H=12h	DESARROLLO	574	66	ln(RV celda/RV global)	-0.307537	-0.432509	-0.171698	0.0668635	4.23553e-06	SI	
+C1-ETH-dia-lun-H24	C1	direccion: media de ret de la celda = media global	ETH dia=lun H=24h	DESARROLLO	286	66	dif de medias (pb)	25.5172	-21.8132	76.6933	25.3696	0.314503	SI	
+C1-ETH-dia-mar-H24	C1	direccion: media de ret de la celda = media global	ETH dia=mar H=24h	DESARROLLO	286	66	dif de medias (pb)	-21.0996	-65.4039	23.0687	22.4969	0.348301	SI	
+C1-ETH-dia-mie-H24	C1	direccion: media de ret de la celda = media global	ETH dia=mie H=24h	DESARROLLO	287	66	dif de medias (pb)	33.4449	-13.6971	80.2629	23.9804	0.163113	SI	
+C1-ETH-dia-jue-H24	C1	direccion: media de ret de la celda = media global	ETH dia=jue H=24h	DESARROLLO	287	66	dif de medias (pb)	-31.4191	-80.8823	15.3883	24.4659	0.199072	SI	
+C1-ETH-dia-vie-H24	C1	direccion: media de ret de la celda = media global	ETH dia=vie H=24h	DESARROLLO	287	66	dif de medias (pb)	-7.75191	-54.6785	40.01	24.039	0.747095	SI	
+C1-ETH-dia-sab-H24	C1	direccion: media de ret de la celda = media global	ETH dia=sab H=24h	DESARROLLO	287	66	dif de medias (pb)	14.5668	-18.2959	45.7936	16.3493	0.372942	SI	
+C1-ETH-dia-dom-H24	C1	direccion: media de ret de la celda = media global	ETH dia=dom H=24h	DESARROLLO	287	66	dif de medias (pb)	-13.2429	-59.1881	33.568	23.8663	0.578978	SI	
+C2-ETH-dia-lun-H24	C2	magnitud: RV media de la celda = RV media global	ETH dia=lun H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.0773825	-0.103762	0.258796	0.0934592	0.407681	SI	
+C2-ETH-dia-mar-H24	C2	magnitud: RV media de la celda = RV media global	ETH dia=mar H=24h	DESARROLLO	286	66	ln(RV celda/RV global)	0.00507768	-0.210344	0.229764	0.114463	0.964617	SI	
+C2-ETH-dia-mie-H24	C2	magnitud: RV media de la celda = RV media global	ETH dia=mie H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.340586	-0.0671594	0.709398	0.222328	0.125546	SI	
+C2-ETH-dia-jue-H24	C2	magnitud: RV media de la celda = RV media global	ETH dia=jue H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.0630804	-0.0761708	0.210836	0.0738838	0.393228	SI	
+C2-ETH-dia-vie-H24	C2	magnitud: RV media de la celda = RV media global	ETH dia=vie H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	0.0886694	-0.170144	0.389593	0.152055	0.5598	SI	
+C2-ETH-dia-sab-H24	C2	magnitud: RV media de la celda = RV media global	ETH dia=sab H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	-0.485135	-0.637976	-0.315372	0.0822915	3.73942e-09	SI	
+C2-ETH-dia-dom-H24	C2	magnitud: RV media de la celda = RV media global	ETH dia=dom H=24h	DESARROLLO	287	66	ln(RV celda/RV global)	-0.307537	-0.432509	-0.171698	0.0668635	4.2355e-06	SI	
+C3-ETH-V1-H4	C3	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V1 hora H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0242088	0.0082455	0.0430341	0.0089208	0.00665269	SI	QLIKE base=0.4396; mejora relativa=5.51% [1.96;9.09]; g min=0.666 max=1.689; n_ent=32901
+C3-ETH-V3-H4	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V3 tercil vol H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0288853	0.0186338	0.0402302	0.00549289	1.45107e-07	SI	QLIKE base=0.4396; mejora relativa=6.57% [4.37;8.93]; g min=0.898 max=1.363; n_ent=32901
+C3-ETH-V4-H4	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V4 hora x tercil H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0537204	0.0309243	0.0773056	0.0119009	6.36213e-06	SI	QLIKE base=0.4396; mejora relativa=12.22% [7.36;16.43]; g min=0.592 max=2.201; n_ent=32901
+C3-ETH-V1-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V1 hora H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.00586572	-0.00313452	0.0149388	0.00460121	0.202373	SI	QLIKE base=0.3782; mejora relativa=1.55% [-0.83;3.88]; g min=0.779 max=1.221; n_ent=32893
+C3-ETH-V3-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V3 tercil vol H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.0486944	0.0333119	0.0652883	0.00815106	2.31502e-09	SI	QLIKE base=0.3782; mejora relativa=12.88% [8.84;16.99]; g min=0.877 max=1.447; n_ent=32893
+C3-ETH-V4-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V4 hora x tercil H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.0559109	0.0376477	0.0751812	0.00956048	4.97141e-09	SI	QLIKE base=0.3782; mejora relativa=14.78% [10.04;19.61]; g min=0.642 max=1.795; n_ent=32893
+C3-ETH-V1-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V1 hora H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	7.64994e-07	-4.697e-07	2.0156e-06	6.36191e-07	0.229186	SI	QLIKE base=0.4019; mejora relativa=0.00% [-0.00;0.00]; g min=0.999 max=1.000; n_ent=32881
+C3-ETH-V3-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V3 tercil vol H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	0.0853487	0.0597247	0.112978	0.0135692	3.17682e-10	SI	QLIKE base=0.4019; mejora relativa=21.24% [15.41;26.59]; g min=0.859 max=1.527; n_ent=32881
+C3-ETH-V4-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	ETH V4 hora x tercil H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	0.0855134	0.0598172	0.113011	0.0135623	2.87765e-10	SI	QLIKE base=0.4019; mejora relativa=21.28% [15.49;26.59]; g min=0.845 max=1.598; n_ent=32881
+D1-ETH-volatilidad-BAJO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	ETH volatilidad BAJO	DESARROLLO	16961	64	exceso de permanencia a 24 h	0.273998	0.236867	0.310829	0.0188983	1.23825e-47	SI	
+D1-ETH-volatilidad-MEDIO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	ETH volatilidad MEDIO	DESARROLLO	13621	64	exceso de permanencia a 24 h	0.105822	0.0813884	0.131304	0.0127566	1.08155e-16	SI	
+D1-ETH-volatilidad-ALTO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	ETH volatilidad ALTO	DESARROLLO	15426	64	exceso de permanencia a 24 h	0.312059	0.275547	0.346514	0.0179693	1.4865e-67	SI	
+D1-ETH-tendencia24-BAJA	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	ETH tendencia24 BAJA	DESARROLLO	5570	66	exceso de permanencia a 24 h	0.00225874	-0.0217621	0.0256993	0.0122114	0.853252	SI	
+D1-ETH-tendencia24-LATERAL	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	ETH tendencia24 LATERAL	DESARROLLO	34837	66	exceso de permanencia a 24 h	-0.00252761	-0.00956026	0.00443389	0.00355435	0.477003	SI	
+D1-ETH-tendencia24-ALZA	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	ETH tendencia24 ALZA	DESARROLLO	7737	66	exceso de permanencia a 24 h	-0.00793299	-0.0283418	0.0126845	0.0105345	0.451422	SI	
+D2-ETH-H4-e1	D2	magnitud posterior por regimen: estadistico = 0	ETH H=4h ln(RV post ALTO/RV post BAJO)	DESARROLLO	32403	64	ln(RV post ALTO/RV post BAJO)	1.37535	0.933278	1.7843	0.224169	8.49884e-10	SI	
+D2-ETH-H4-e2	D2	magnitud posterior por regimen: estadistico = 0	ETH H=4h ln(RV post/base) en ALTO	DESARROLLO	15426	64	ln(RV post/base) en ALTO	-0.112038	-0.185169	-0.0690223	0.0302259	0.000209985	SI	
+D2-ETH-H4-e3	D2	magnitud posterior por regimen: estadistico = 0	ETH H=4h ln(RV post/base) en BAJO	DESARROLLO	16977	64	ln(RV post/base) en BAJO	0.319	0.25061	0.40201	0.0385808	1.35808e-16	SI	
+D2-ETH-H4-e4	D2	magnitud posterior por regimen: estadistico = 0	ETH H=4h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	46029	64	ln(RV post/base) |Z24|>1 menos LATERAL	0.603986	0.243049	1.03504	0.226696	0.00771478	SI	
+D2-ETH-H12-e1	D2	magnitud posterior por regimen: estadistico = 0	ETH H=12h ln(RV post ALTO/RV post BAJO)	DESARROLLO	32400	64	ln(RV post ALTO/RV post BAJO)	1.28393	0.828717	1.70066	0.228973	2.05447e-08	SI	
+D2-ETH-H12-e2	D2	magnitud posterior por regimen: estadistico = 0	ETH H=12h ln(RV post/base) en ALTO	DESARROLLO	15426	64	ln(RV post/base) en ALTO	-0.139103	-0.228272	-0.0875523	0.0364481	0.00013537	SI	
+D2-ETH-H12-e3	D2	magnitud posterior por regimen: estadistico = 0	ETH H=12h ln(RV post/base) en BAJO	DESARROLLO	16974	64	ln(RV post/base) en BAJO	0.383355	0.297362	0.496363	0.0511708	6.80002e-14	SI	
+D2-ETH-H12-e4	D2	magnitud posterior por regimen: estadistico = 0	ETH H=12h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	46021	64	ln(RV post/base) |Z24|>1 menos LATERAL	0.472552	0.181849	0.809524	0.177464	0.00774925	SI	
+D2-ETH-H24-e1	D2	magnitud posterior por regimen: estadistico = 0	ETH H=24h ln(RV post ALTO/RV post BAJO)	DESARROLLO	32388	64	ln(RV post ALTO/RV post BAJO)	1.19288	0.722281	1.615	0.234441	3.6146e-07	SI	
+D2-ETH-H24-e2	D2	magnitud posterior por regimen: estadistico = 0	ETH H=24h ln(RV post/base) en ALTO	DESARROLLO	15426	64	ln(RV post/base) en ALTO	-0.165998	-0.27177	-0.105364	0.0433631	0.000129135	SI	
+D2-ETH-H24-e3	D2	magnitud posterior por regimen: estadistico = 0	ETH H=24h ln(RV post/base) en BAJO	DESARROLLO	16962	64	ln(RV post/base) en BAJO	0.447403	0.352113	0.571299	0.0564364	2.23498e-15	SI	
+D2-ETH-H24-e4	D2	magnitud posterior por regimen: estadistico = 0	ETH H=24h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	46009	64	ln(RV post/base) |Z24|>1 menos LATERAL	0.307073	0.124725	0.496459	0.100287	0.00219912	SI	
+D3-ETH-H4-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=4h N=24 ret post en ALZA menos global (pb)	DESARROLLO	7744	66	ret post en ALZA menos global (pb)	4.39294	-0.44145	9.18666	2.47263	0.0756296	SI	
+D3-ETH-H4-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=4h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5570	66	ret post en BAJA menos global (pb)	-1.45111	-9.4584	6.83915	4.16548	0.727566	SI	
+D3-ETH-H4-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=4h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	13314	66	ret post ALZA menos BAJA (pb)	5.84405	-5.11324	16.4065	5.52844	0.290471	SI	
+D3-ETH-H4-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=4h N=72 ret post en ALZA menos global (pb)	DESARROLLO	8382	66	ret post en ALZA menos global (pb)	9.63102	4.72194	14.5179	2.50328	0.000119393	SI	
+D3-ETH-H4-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=4h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5337	66	ret post en BAJA menos global (pb)	-8.53844	-15.5999	-0.383123	3.87404	0.0275234	SI	
+D3-ETH-H4-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=4h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	13719	66	ret post ALZA menos BAJA (pb)	18.1695	8.06394	27.1663	4.84243	0.000175332	SI	
+D3-ETH-H12-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=12h N=24 ret post en ALZA menos global (pb)	DESARROLLO	7744	66	ret post en ALZA menos global (pb)	11.8484	-1.6517	24.906	6.77093	0.0801364	SI	
+D3-ETH-H12-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=12h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5570	66	ret post en BAJA menos global (pb)	-4.48095	-25.7825	17.463	11.0729	0.685716	SI	
+D3-ETH-H12-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=12h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	13314	66	ret post ALZA menos BAJA (pb)	16.3294	-13.9823	45.2446	15.2545	0.284412	SI	
+D3-ETH-H12-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=12h N=72 ret post en ALZA menos global (pb)	DESARROLLO	8381	66	ret post en ALZA menos global (pb)	21.3029	6.34735	35.4094	7.38977	0.00394219	SI	
+D3-ETH-H12-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=12h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5337	66	ret post en BAJA menos global (pb)	-20.1598	-41.8861	3.68057	11.5699	0.0814318	SI	
+D3-ETH-H12-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=12h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	13718	66	ret post ALZA menos BAJA (pb)	41.4627	11.6951	68.8298	14.4124	0.00401627	SI	
+D3-ETH-H24-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=24h N=24 ret post en ALZA menos global (pb)	DESARROLLO	7737	66	ret post en ALZA menos global (pb)	23.1604	1.70417	43.4331	10.6697	0.0299562	SI	
+D3-ETH-H24-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=24h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5570	66	ret post en BAJA menos global (pb)	-8.27662	-41.4016	27.5599	17.753	0.641065	SI	
+D3-ETH-H24-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=24h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	13307	66	ret post ALZA menos BAJA (pb)	31.437	-17.575	76.6353	24.2378	0.194622	SI	
+D3-ETH-H24-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=24h N=72 ret post en ALZA menos global (pb)	DESARROLLO	8379	66	ret post en ALZA menos global (pb)	38.1187	12.2263	61.9348	12.6179	0.00251932	SI	
+D3-ETH-H24-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=24h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5337	66	ret post en BAJA menos global (pb)	-41.0667	-81.5887	4.44921	21.9891	0.0618192	SI	
+D3-ETH-H24-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	ETH H=24h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	13716	66	ret post ALZA menos BAJA (pb)	79.1854	24.5703	128.581	26.232	0.00253896	SI	
+C2-SOL-hora-00h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=00h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	0.30185	0.202068	0.423504	0.0575279	1.54581e-07	SI	
+C2-SOL-hora-01h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=01h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.0471071	-0.154109	0.0597434	0.055078	0.392396	SI	
+C2-SOL-hora-02h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=02h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.172897	-0.295289	-0.0490647	0.0638416	0.00676435	SI	
+C2-SOL-hora-03h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=03h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.181132	-0.351331	-0.0268272	0.0826804	0.0284702	SI	
+C2-SOL-hora-04h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=04h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.180243	-0.391826	0.0741422	0.122037	0.139687	SI	
+C2-SOL-hora-05h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=05h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.307803	-0.418833	-0.184026	0.0596158	2.4288e-07	SI	
+C2-SOL-hora-06h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=06h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.302517	-0.396204	-0.214521	0.0463654	6.81689e-11	SI	
+C2-SOL-hora-07h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=07h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.171303	-0.384527	0.128646	0.13989	0.220742	SI	
+C2-SOL-hora-08h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=08h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.0911673	-0.227207	0.0406153	0.0692151	0.187785	SI	
+C2-SOL-hora-09h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=09h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.252814	-0.324258	-0.195943	0.0327693	1.21008e-14	SI	
+C2-SOL-hora-10h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=10h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.117122	-0.302644	0.0841989	0.102594	0.253618	SI	
+C2-SOL-hora-11h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=11h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.271411	-0.393529	-0.173796	0.0563215	1.44307e-06	SI	
+C2-SOL-hora-12h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=12h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.330294	0.0455682	0.579941	0.138205	0.0168535	SI	
+C2-SOL-hora-13h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=13h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.211346	0.0839583	0.341774	0.0669966	0.00160728	SI	
+C2-SOL-hora-14h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=14h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.276253	0.201435	0.364448	0.0412571	2.14388e-11	SI	
+C2-SOL-hora-15h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=15h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.302026	0.158608	0.49922	0.0896756	0.0007572	SI	
+C2-SOL-hora-16h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=16h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.22162	0.165452	0.279389	0.0290963	2.60095e-14	SI	
+C2-SOL-hora-17h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=17h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0347976	-0.0519361	0.116423	0.043148	0.419972	SI	
+C2-SOL-hora-18h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=18h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0928277	-0.0834236	0.276131	0.0962517	0.334832	SI	
+C2-SOL-hora-19h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=19h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0226382	-0.155719	0.229115	0.105012	0.829317	SI	
+C2-SOL-hora-20h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=20h H=1h	DESARROLLO	1745	58	ln(RV celda/RV global)	0.0485171	-0.0740866	0.175951	0.0649793	0.455272	SI	
+C2-SOL-hora-21h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=21h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0227141	-0.104374	0.155151	0.0659765	0.730638	SI	
+C2-SOL-hora-22h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=22h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0107045	-0.175652	0.253216	0.11373	0.925012	SI	
+C2-SOL-hora-23h-H1	C2	magnitud: RV media de la celda = RV media global	SOL hora=23h H=1h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.300831	-0.391491	-0.204381	0.0478922	3.35501e-10	SI	
+C1-SOL-hora-00h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=00h H=4h	DESARROLLO	1745	58	dif de medias (pb)	-3.96755	-15.0969	7.02281	5.59307	0.478095	SI	
+C1-SOL-hora-01h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=01h H=4h	DESARROLLO	1745	58	dif de medias (pb)	-4.67669	-15.4891	5.48178	5.35225	0.382238	SI	
+C1-SOL-hora-02h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=02h H=4h	DESARROLLO	1745	58	dif de medias (pb)	0.0217807	-10.3329	9.44153	5.00836	0.99653	SI	
+C1-SOL-hora-03h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=03h H=4h	DESARROLLO	1745	58	dif de medias (pb)	6.98004	-3.71652	17.8061	5.46151	0.201234	SI	
+C1-SOL-hora-04h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=04h H=4h	DESARROLLO	1745	58	dif de medias (pb)	8.85213	-0.618459	18.7528	4.99644	0.0764464	SI	
+C1-SOL-hora-05h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=05h H=4h	DESARROLLO	1745	58	dif de medias (pb)	7.33598	-2.09364	17.1818	4.96537	0.139561	SI	
+C1-SOL-hora-06h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=06h H=4h	DESARROLLO	1745	58	dif de medias (pb)	3.79652	-4.46352	11.5095	4.03441	0.346687	SI	
+C1-SOL-hora-07h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=07h H=4h	DESARROLLO	1746	58	dif de medias (pb)	4.83713	-4.66388	14.3231	4.8269	0.316287	SI	
+C1-SOL-hora-08h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=08h H=4h	DESARROLLO	1746	58	dif de medias (pb)	5.14717	-5.54949	15.0078	5.26722	0.328466	SI	
+C1-SOL-hora-09h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=09h H=4h	DESARROLLO	1746	58	dif de medias (pb)	4.48555	-7.66989	16.6452	6.17752	0.467772	SI	
+C1-SOL-hora-10h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=10h H=4h	DESARROLLO	1746	58	dif de medias (pb)	4.62728	-5.32667	15.0141	5.20851	0.374322	SI	
+C1-SOL-hora-11h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=11h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-4.27391	-14.7578	5.89486	5.26164	0.416633	SI	
+C1-SOL-hora-12h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=12h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-1.75338	-11.753	8.5542	5.12629	0.732323	SI	
+C1-SOL-hora-13h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=13h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-5.71728	-18.2664	7.10963	6.48319	0.377851	SI	
+C1-SOL-hora-14h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=14h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-5.4219	-16.7394	5.53392	5.69037	0.34068	SI	
+C1-SOL-hora-15h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=15h H=4h	DESARROLLO	1746	58	dif de medias (pb)	1.1285	-11.5001	14.2107	6.54341	0.863074	SI	
+C1-SOL-hora-16h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=16h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-5.12504	-16.54	6.87619	5.98217	0.391599	SI	
+C1-SOL-hora-17h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=17h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-2.8971	-14.0869	7.99612	5.63886	0.60741	SI	
+C1-SOL-hora-18h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=18h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-2.26717	-10.7796	6.29658	4.33782	0.601216	SI	
+C1-SOL-hora-19h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=19h H=4h	DESARROLLO	1746	58	dif de medias (pb)	-4.33554	-13.3922	4.48646	4.55209	0.34088	SI	
+C1-SOL-hora-20h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=20h H=4h	DESARROLLO	1743	58	dif de medias (pb)	-3.47111	-12.5767	5.68431	4.65014	0.455394	SI	
+C1-SOL-hora-21h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=21h H=4h	DESARROLLO	1743	58	dif de medias (pb)	1.32079	-10.6042	13.4436	6.13262	0.829477	SI	
+C1-SOL-hora-22h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=22h H=4h	DESARROLLO	1743	58	dif de medias (pb)	-0.669968	-12.6885	11.1501	6.04977	0.91182	SI	
+C1-SOL-hora-23h-H4	C1	direccion: media de ret de la celda = media global	SOL hora=23h H=4h	DESARROLLO	1743	58	dif de medias (pb)	-3.95735	-16.1998	7.88361	6.13954	0.519207	SI	
+C2-SOL-hora-00h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=00h H=4h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.00438019	-0.0810068	0.078485	0.0412049	0.915342	SI	
+C2-SOL-hora-01h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=01h H=4h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.143539	-0.227033	-0.048934	0.045439	0.00158348	SI	
+C2-SOL-hora-02h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=02h H=4h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.208813	-0.294187	-0.113676	0.0465673	7.32202e-06	SI	
+C2-SOL-hora-03h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=03h H=4h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.240829	-0.323264	-0.1541	0.0436801	3.51845e-08	SI	
+C2-SOL-hora-04h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=04h H=4h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.238839	-0.33657	-0.1254	0.0538627	9.24021e-06	SI	
+C2-SOL-hora-05h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=05h H=4h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.216047	-0.295224	-0.125543	0.0433288	6.15682e-07	SI	
+C2-SOL-hora-06h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=06h H=4h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.203722	-0.279776	-0.122878	0.0394319	2.38605e-07	SI	
+C2-SOL-hora-07h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=07h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.156028	-0.247073	-0.0655173	0.0465757	0.000808129	SI	
+C2-SOL-hora-08h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=08h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.179789	-0.265099	-0.0976425	0.0426578	2.50129e-05	SI	
+C2-SOL-hora-09h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=09h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.0459462	-0.181572	0.0769854	0.0670343	0.493083	SI	
+C2-SOL-hora-10h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=10h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0674657	-0.0753053	0.196002	0.0705153	0.338692	SI	
+C2-SOL-hora-11h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=11h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.162957	0.0531456	0.27397	0.0567155	0.00406286	SI	
+C2-SOL-hora-12h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=12h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.281098	0.187799	0.375665	0.0483096	5.93153e-09	SI	
+C2-SOL-hora-13h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=13h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.253678	0.195484	0.322661	0.0320551	2.49608e-15	SI	
+C2-SOL-hora-14h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=14h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.214116	0.156669	0.284937	0.0326616	5.54207e-11	SI	
+C2-SOL-hora-15h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=15h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.168502	0.106304	0.234545	0.0325859	2.32808e-07	SI	
+C2-SOL-hora-16h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=16h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0963034	0.0158331	0.189224	0.0461063	0.0367324	SI	
+C2-SOL-hora-17h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=17h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0500646	-0.0539932	0.168799	0.0598089	0.40255	SI	
+C2-SOL-hora-18h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=18h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0471026	-0.0749114	0.18733	0.0702574	0.502585	SI	
+C2-SOL-hora-19h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=19h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0262508	-0.0763894	0.130709	0.0530958	0.62102	SI	
+C2-SOL-hora-20h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=20h H=4h	DESARROLLO	1746	58	ln(RV celda/RV global)	-0.0450874	-0.120054	0.0434328	0.0411603	0.273337	SI	
+C2-SOL-hora-21h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=21h H=4h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.031764	-0.036933	0.118559	0.0394333	0.420524	SI	
+C2-SOL-hora-22h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=22h H=4h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.0146812	-0.071174	0.111529	0.0467394	0.753439	SI	
+C2-SOL-hora-23h-H4	C2	magnitud: RV media de la celda = RV media global	SOL hora=23h H=4h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.0281042	-0.111372	0.0592692	0.0439973	0.522972	SI	
+C1-SOL-hora-00h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=00h H=12h	DESARROLLO	1745	58	dif de medias (pb)	10.1525	-3.27147	23.5434	6.92383	0.142562	SI	
+C1-SOL-hora-01h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=01h H=12h	DESARROLLO	1745	58	dif de medias (pb)	7.04549	-7.368	21.6887	7.43263	0.343173	SI	
+C1-SOL-hora-02h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=02h H=12h	DESARROLLO	1745	58	dif de medias (pb)	8.28256	-5.70479	22.372	7.17317	0.248231	SI	
+C1-SOL-hora-03h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=03h H=12h	DESARROLLO	1745	58	dif de medias (pb)	7.42396	-8.03719	22.2252	7.68576	0.334076	SI	
+C1-SOL-hora-04h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=04h H=12h	DESARROLLO	1745	58	dif de medias (pb)	12.3584	0.211532	25.1468	6.35961	0.0519842	SI	
+C1-SOL-hora-05h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=05h H=12h	DESARROLLO	1745	58	dif de medias (pb)	6.17794	-6.2297	19.4509	6.56468	0.346659	SI	
+C1-SOL-hora-06h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=06h H=12h	DESARROLLO	1745	58	dif de medias (pb)	3.04997	-8.86668	15.3868	6.2859	0.627529	SI	
+C1-SOL-hora-07h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=07h H=12h	DESARROLLO	1746	58	dif de medias (pb)	1.82196	-12.299	16.4457	7.31673	0.803351	SI	
+C1-SOL-hora-08h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=08h H=12h	DESARROLLO	1746	58	dif de medias (pb)	-1.601	-15.4153	13.0788	7.27306	0.825771	SI	
+C1-SOL-hora-09h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=09h H=12h	DESARROLLO	1746	58	dif de medias (pb)	-3.99858	-17.2805	9.56353	6.80847	0.557006	SI	
+C1-SOL-hora-10h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=10h H=12h	DESARROLLO	1746	58	dif de medias (pb)	-2.93155	-15.2485	9.68825	6.35169	0.644412	SI	
+C1-SOL-hora-11h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=11h H=12h	DESARROLLO	1746	58	dif de medias (pb)	-7.3507	-18.7747	4.18179	5.88091	0.211327	SI	
+C1-SOL-hora-12h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=12h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-10.3217	-22.9271	2.49101	6.53481	0.114223	SI	
+C1-SOL-hora-13h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=13h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-7.25683	-21.9933	7.37134	7.47442	0.331604	SI	
+C1-SOL-hora-14h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=14h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-8.48028	-22.227	5.30876	7.00611	0.226121	SI	
+C1-SOL-hora-15h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=15h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-7.34779	-21.8643	7.96474	7.57358	0.331953	SI	
+C1-SOL-hora-16h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=16h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-12.2223	-24.6735	-0.346958	6.21592	0.0492644	SI	
+C1-SOL-hora-17h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=17h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-6.24449	-19.3215	6.12117	6.52333	0.338438	SI	
+C1-SOL-hora-18h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=18h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-3.06904	-15.2308	8.73936	6.22671	0.622095	SI	
+C1-SOL-hora-19h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=19h H=12h	DESARROLLO	1743	58	dif de medias (pb)	-1.6441	-16.1026	12.2881	7.26132	0.820875	SI	
+C1-SOL-hora-20h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=20h H=12h	DESARROLLO	1743	58	dif de medias (pb)	1.49512	-13.0868	15.192	7.23369	0.836254	SI	
+C1-SOL-hora-21h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=21h H=12h	DESARROLLO	1743	58	dif de medias (pb)	4.08099	-9.21234	16.9834	6.6312	0.538276	SI	
+C1-SOL-hora-22h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=22h H=12h	DESARROLLO	1743	58	dif de medias (pb)	3.07499	-9.39493	15.3395	6.30262	0.625627	SI	
+C1-SOL-hora-23h-H12	C1	direccion: media de ret de la celda = media global	SOL hora=23h H=12h	DESARROLLO	1743	58	dif de medias (pb)	7.46615	-3.87253	18.7169	5.76109	0.194989	SI	
+C2-SOL-hora-00h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=00h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.136914	-0.187539	-0.0842044	0.0263551	2.04766e-07	SI	
+C2-SOL-hora-01h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=01h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.133192	-0.183333	-0.0898715	0.0239017	2.51142e-08	SI	
+C2-SOL-hora-02h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=02h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.106828	-0.162047	-0.0593278	0.0266553	6.12988e-05	SI	
+C2-SOL-hora-03h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=03h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.0636552	-0.111616	-0.0207284	0.0233685	0.00645015	SI	
+C2-SOL-hora-04h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=04h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.0187126	-0.0655262	0.023996	0.0230139	0.41616	SI	
+C2-SOL-hora-05h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=05h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	0.0157819	-0.0253806	0.0538875	0.0203093	0.437113	SI	
+C2-SOL-hora-06h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=06h H=12h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0415417	-0.000318208	0.0814177	0.0209342	0.0472115	SI	
+C2-SOL-hora-07h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=07h H=12h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0696615	0.0306985	0.105256	0.0191629	0.00027773	SI	
+C2-SOL-hora-08h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=08h H=12h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0835876	0.0349688	0.121509	0.0220573	0.000150915	SI	
+C2-SOL-hora-09h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=09h H=12h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.0939799	0.0473318	0.129583	0.0210055	7.67453e-06	SI	
+C2-SOL-hora-10h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=10h H=12h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.112501	0.0663138	0.148926	0.0211124	9.89313e-08	SI	
+C2-SOL-hora-11h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=11h H=12h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.121495	0.0795769	0.157842	0.019882	9.91299e-10	SI	
+C2-SOL-hora-12h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=12h H=12h	DESARROLLO	1746	58	ln(RV celda/RV global)	0.119862	0.0769986	0.15788	0.0204841	4.87225e-09	SI	
+C2-SOL-hora-13h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=13h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	0.117239	0.0820488	0.155118	0.018665	3.35914e-10	SI	
+C2-SOL-hora-14h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=14h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.0957192	0.0548971	0.138911	0.0217966	1.12589e-05	SI	
+C2-SOL-hora-15h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=15h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.0592426	0.0193242	0.100033	0.0207451	0.00429361	SI	
+C2-SOL-hora-16h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=16h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.017911	-0.0250526	0.0611567	0.0222205	0.42021	SI	
+C2-SOL-hora-17h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=17h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.0163684	-0.05761	0.0245627	0.0210082	0.435897	SI	
+C2-SOL-hora-18h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=18h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.0421885	-0.0876454	0.00149127	0.0228257	0.0645607	SI	
+C2-SOL-hora-19h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=19h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.0738813	-0.116734	-0.030671	0.0220985	0.000827955	SI	
+C2-SOL-hora-20h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=20h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.0904342	-0.137587	-0.0355624	0.0260399	0.000514846	SI	
+C2-SOL-hora-21h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=21h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.103473	-0.148709	-0.0494702	0.0253658	4.51883e-05	SI	
+C2-SOL-hora-22h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=22h H=12h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.126765	-0.175161	-0.0710703	0.0266488	1.96615e-06	SI	
+C2-SOL-hora-23h-H12	C2	magnitud: RV media de la celda = RV media global	SOL hora=23h H=12h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.138838	-0.187956	-0.0870823	0.0256159	5.95968e-08	SI	
+C1-SOL-hora-00h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=00h H=24h	DESARROLLO	1742	58	dif de medias (pb)	0.00766063	-3.52841	3.65018	1.80936	0.996622	SI	
+C1-SOL-hora-01h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=01h H=24h	DESARROLLO	1742	58	dif de medias (pb)	-0.127693	-2.83114	2.74902	1.40565	0.927617	SI	
+C1-SOL-hora-02h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=02h H=24h	DESARROLLO	1742	58	dif de medias (pb)	0.223369	-2.29299	2.81458	1.29979	0.863555	SI	
+C1-SOL-hora-03h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=03h H=24h	DESARROLLO	1742	58	dif de medias (pb)	0.0739662	-2.24929	2.43878	1.19114	0.950486	SI	
+C1-SOL-hora-04h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=04h H=24h	DESARROLLO	1742	58	dif de medias (pb)	0.00956887	-2.15994	2.13435	1.09272	0.993013	SI	
+C1-SOL-hora-05h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=05h H=24h	DESARROLLO	1742	58	dif de medias (pb)	-0.188275	-2.58523	2.16763	1.2187	0.877224	SI	
+C1-SOL-hora-06h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=06h H=24h	DESARROLLO	1742	58	dif de medias (pb)	-0.167293	-2.48624	2.17476	1.18816	0.888027	SI	
+C1-SOL-hora-07h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=07h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.0491395	-2.47346	2.5022	1.27459	0.969247	SI	
+C1-SOL-hora-08h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=08h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.272278	-2.74497	2.28662	1.27387	0.830749	SI	
+C1-SOL-hora-09h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=09h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.269857	-2.51959	1.95814	1.13861	0.812652	SI	
+C1-SOL-hora-10h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=10h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.123844	-2.47634	2.2536	1.20791	0.918338	SI	
+C1-SOL-hora-11h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=11h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.269043	-2.33677	1.72861	1.03884	0.795648	SI	
+C1-SOL-hora-12h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=12h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.197968	-1.91018	1.54558	0.885218	0.823039	SI	
+C1-SOL-hora-13h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=13h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.2512	-1.99319	1.44358	0.881412	0.775646	SI	
+C1-SOL-hora-14h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=14h H=24h	DESARROLLO	1743	58	dif de medias (pb)	-0.464719	-2.10745	1.1335	0.821097	0.571412	SI	
+C1-SOL-hora-15h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=15h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.0314863	-1.99654	2.0587	1.03396	0.975706	SI	
+C1-SOL-hora-16h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=16h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.221928	-2.22252	2.62172	1.2244	0.856168	SI	
+C1-SOL-hora-17h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=17h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.232966	-2.69146	3.0242	1.44233	0.871683	SI	
+C1-SOL-hora-18h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=18h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.159142	-3.30481	3.46645	1.72081	0.926316	SI	
+C1-SOL-hora-19h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=19h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.147078	-3.62405	3.88266	1.89583	0.938163	SI	
+C1-SOL-hora-20h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=20h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.198959	-3.27282	3.51693	1.74998	0.909482	SI	
+C1-SOL-hora-21h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=21h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.322647	-3.26045	3.87061	1.81501	0.858907	SI	
+C1-SOL-hora-22h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=22h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.290533	-3.32835	3.88701	1.8355	0.874232	SI	
+C1-SOL-hora-23h-H24	C1	direccion: media de ret de la celda = media global	SOL hora=23h H=24h	DESARROLLO	1743	58	dif de medias (pb)	0.461908	-3.3899	4.39775	1.9701	0.814628	SI	
+C2-SOL-hora-00h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=00h H=24h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.000356362	-0.00278342	0.00227037	0.00127934	0.780589	SI	
+C2-SOL-hora-01h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=01h H=24h	DESARROLLO	1744	58	ln(RV celda/RV global)	2.09989e-05	-0.00185582	0.00205905	0.000997288	0.983201	SI	
+C2-SOL-hora-02h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=02h H=24h	DESARROLLO	1744	58	ln(RV celda/RV global)	1.29233e-05	-0.00150271	0.00174621	0.000824398	0.987493	SI	
+C2-SOL-hora-03h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=03h H=24h	DESARROLLO	1742	58	ln(RV celda/RV global)	-0.000177804	-0.00166856	0.0013442	0.000761307	0.815334	SI	
+C2-SOL-hora-04h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=04h H=24h	DESARROLLO	1742	58	ln(RV celda/RV global)	-0.00018488	-0.00159702	0.00123353	0.000712612	0.795296	SI	
+C2-SOL-hora-05h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=05h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.000603704	-0.00105175	0.00272382	0.000965795	0.531915	SI	
+C2-SOL-hora-06h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=06h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.000553493	-0.000990101	0.00252087	0.000898657	0.537953	SI	
+C2-SOL-hora-07h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=07h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.00049141	-0.000996365	0.00232622	0.000844462	0.56062	SI	
+C2-SOL-hora-08h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=08h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.000401178	-0.000933832	0.00199839	0.000741355	0.58841	SI	
+C2-SOL-hora-09h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=09h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.000203739	-0.000912837	0.00138021	0.000582472	0.726502	SI	
+C2-SOL-hora-10h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=10h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	0.000109556	-0.000907162	0.00116178	0.000524848	0.834652	SI	
+C2-SOL-hora-11h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=11h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-8.07941e-05	-0.00118603	0.000933372	0.000535466	0.880066	SI	
+C2-SOL-hora-12h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=12h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.000167694	-0.00117138	0.000723704	0.000480671	0.727184	SI	
+C2-SOL-hora-13h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=13h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.000162952	-0.00127451	0.000787654	0.000526036	0.756734	SI	
+C2-SOL-hora-14h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=14h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.000224477	-0.00150789	0.000798453	0.000586194	0.701764	SI	
+C2-SOL-hora-15h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=15h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.00012761	-0.00142776	0.000897333	0.00058455	0.827192	SI	
+C2-SOL-hora-16h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=16h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-2.2046e-05	-0.0014389	0.00109695	0.00064244	0.972625	SI	
+C2-SOL-hora-17h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=17h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	2.04015e-05	-0.00131094	0.00114188	0.00062759	0.974067	SI	
+C2-SOL-hora-18h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=18h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	1.57427e-05	-0.00126915	0.00120399	0.000630764	0.980088	SI	
+C2-SOL-hora-19h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=19h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	1.55092e-05	-0.00227689	0.00218077	0.00112973	0.989047	SI	
+C2-SOL-hora-20h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=20h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.000103314	-0.00296641	0.00261386	0.00140361	0.941324	SI	
+C2-SOL-hora-21h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=21h H=24h	DESARROLLO	1743	58	ln(RV celda/RV global)	-0.000137222	-0.00334974	0.00296905	0.00159672	0.931514	SI	
+C2-SOL-hora-22h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=22h H=24h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.00035172	-0.00397435	0.00328778	0.0018087	0.845816	SI	
+C2-SOL-hora-23h-H24	C2	magnitud: RV media de la celda = RV media global	SOL hora=23h H=24h	DESARROLLO	1745	58	ln(RV celda/RV global)	-0.000351656	-0.00403789	0.00329	0.00186415	0.850373	SI	
+C1-SOL-dia-lun-H4	C1	direccion: media de ret de la celda = media global	SOL dia=lun H=4h	DESARROLLO	1497	58	dif de medias (pb)	-4.27916	-17.2114	8.69354	6.62379	0.51826	SI	
+C1-SOL-dia-mar-H4	C1	direccion: media de ret de la celda = media global	SOL dia=mar H=4h	DESARROLLO	1500	58	dif de medias (pb)	-5.22687	-15.7648	4.86215	5.27892	0.322106	SI	
+C1-SOL-dia-mie-H4	C1	direccion: media de ret de la celda = media global	SOL dia=mie H=4h	DESARROLLO	1500	58	dif de medias (pb)	-3.61036	-18.319	11.1786	7.57179	0.633492	SI	
+C1-SOL-dia-jue-H4	C1	direccion: media de ret de la celda = media global	SOL dia=jue H=4h	DESARROLLO	1499	58	dif de medias (pb)	-0.173529	-12.3513	12.8131	6.39497	0.978352	SI	
+C1-SOL-dia-vie-H4	C1	direccion: media de ret de la celda = media global	SOL dia=vie H=4h	DESARROLLO	1493	58	dif de medias (pb)	3.46756	-9.24065	16.6795	6.63819	0.601416	SI	
+C1-SOL-dia-sab-H4	C1	direccion: media de ret de la celda = media global	SOL dia=sab H=4h	DESARROLLO	1488	58	dif de medias (pb)	6.87333	-3.05839	15.3687	4.70023	0.143648	SI	
+C1-SOL-dia-dom-H4	C1	direccion: media de ret de la celda = media global	SOL dia=dom H=4h	DESARROLLO	1494	58	dif de medias (pb)	3.02362	-7.67616	14.5198	5.59662	0.589019	SI	
+C2-SOL-dia-lun-H4	C2	magnitud: RV media de la celda = RV media global	SOL dia=lun H=4h	DESARROLLO	1498	58	ln(RV celda/RV global)	0.0234483	-0.121693	0.167725	0.0734348	0.749493	SI	
+C2-SOL-dia-mar-H4	C2	magnitud: RV media de la celda = RV media global	SOL dia=mar H=4h	DESARROLLO	1500	58	ln(RV celda/RV global)	0.0843688	-0.071548	0.25641	0.084103	0.315784	SI	
+C2-SOL-dia-mie-H4	C2	magnitud: RV media de la celda = RV media global	SOL dia=mie H=4h	DESARROLLO	1500	58	ln(RV celda/RV global)	0.301675	0.0470601	0.515044	0.120889	0.0125786	SI	
+C2-SOL-dia-jue-H4	C2	magnitud: RV media de la celda = RV media global	SOL dia=jue H=4h	DESARROLLO	1500	58	ln(RV celda/RV global)	0.0958397	-0.0532095	0.237741	0.0748931	0.200655	SI	
+C2-SOL-dia-vie-H4	C2	magnitud: RV media de la celda = RV media global	SOL dia=vie H=4h	DESARROLLO	1494	58	ln(RV celda/RV global)	-0.0592261	-0.188389	0.0717504	0.0664821	0.373005	SI	
+C2-SOL-dia-sab-H4	C2	magnitud: RV media de la celda = RV media global	SOL dia=sab H=4h	DESARROLLO	1488	58	ln(RV celda/RV global)	-0.29637	-0.531712	-0.0803285	0.115519	0.0103011	SI	
+C2-SOL-dia-dom-H4	C2	magnitud: RV media de la celda = RV media global	SOL dia=dom H=4h	DESARROLLO	1494	58	ln(RV celda/RV global)	-0.292669	-0.529098	-0.106498	0.10908	0.00729504	SI	
+C1-SOL-dia-lun-H12	C1	direccion: media de ret de la celda = media global	SOL dia=lun H=12h	DESARROLLO	498	58	dif de medias (pb)	-13.8129	-52.4517	24.7208	19.8049	0.485522	SI	
+C1-SOL-dia-mar-H12	C1	direccion: media de ret de la celda = media global	SOL dia=mar H=12h	DESARROLLO	500	58	dif de medias (pb)	-15.629	-47.2389	14.7554	15.8344	0.323628	SI	
+C1-SOL-dia-mie-H12	C1	direccion: media de ret de la celda = media global	SOL dia=mie H=12h	DESARROLLO	500	58	dif de medias (pb)	-10.7795	-54.8354	33.5919	22.6844	0.634648	SI	
+C1-SOL-dia-jue-H12	C1	direccion: media de ret de la celda = media global	SOL dia=jue H=12h	DESARROLLO	499	58	dif de medias (pb)	0.226749	-36.4125	39.0772	19.1596	0.990557	SI	
+C1-SOL-dia-vie-H12	C1	direccion: media de ret de la celda = media global	SOL dia=vie H=12h	DESARROLLO	497	58	dif de medias (pb)	10.4102	-27.8035	50.1589	19.9557	0.601903	SI	
+C1-SOL-dia-sab-H12	C1	direccion: media de ret de la celda = media global	SOL dia=sab H=12h	DESARROLLO	496	58	dif de medias (pb)	20.6716	-9.10125	46.0465	14.1006	0.142645	SI	
+C1-SOL-dia-dom-H12	C1	direccion: media de ret de la celda = media global	SOL dia=dom H=12h	DESARROLLO	498	58	dif de medias (pb)	9.12242	-22.968	43.5682	16.8157	0.587478	SI	
+C2-SOL-dia-lun-H12	C2	magnitud: RV media de la celda = RV media global	SOL dia=lun H=12h	DESARROLLO	499	58	ln(RV celda/RV global)	0.0208143	-0.124376	0.164604	0.073474	0.776956	SI	
+C2-SOL-dia-mar-H12	C2	magnitud: RV media de la celda = RV media global	SOL dia=mar H=12h	DESARROLLO	500	58	ln(RV celda/RV global)	0.0848242	-0.0712418	0.257102	0.0841011	0.313168	SI	
+C2-SOL-dia-mie-H12	C2	magnitud: RV media de la celda = RV media global	SOL dia=mie H=12h	DESARROLLO	500	58	ln(RV celda/RV global)	0.302129	0.0471515	0.515272	0.120852	0.0124194	SI	
+C2-SOL-dia-jue-H12	C2	magnitud: RV media de la celda = RV media global	SOL dia=jue H=12h	DESARROLLO	500	58	ln(RV celda/RV global)	0.0962933	-0.0526469	0.238278	0.074897	0.198556	SI	
+C2-SOL-dia-vie-H12	C2	magnitud: RV media de la celda = RV media global	SOL dia=vie H=12h	DESARROLLO	498	58	ln(RV celda/RV global)	-0.0587725	-0.188195	0.0720621	0.0665442	0.377123	SI	
+C2-SOL-dia-sab-H12	C2	magnitud: RV media de la celda = RV media global	SOL dia=sab H=12h	DESARROLLO	496	58	ln(RV celda/RV global)	-0.295917	-0.530881	-0.0801112	0.115527	0.0104235	SI	
+C2-SOL-dia-dom-H12	C2	magnitud: RV media de la celda = RV media global	SOL dia=dom H=12h	DESARROLLO	498	58	ln(RV celda/RV global)	-0.292219	-0.528293	-0.105904	0.109054	0.00737112	SI	
+C1-SOL-dia-lun-H24	C1	direccion: media de ret de la celda = media global	SOL dia=lun H=24h	DESARROLLO	248	58	dif de medias (pb)	-25.5535	-103.221	52.3065	39.7669	0.520495	SI	
+C1-SOL-dia-mar-H24	C1	direccion: media de ret de la celda = media global	SOL dia=mar H=24h	DESARROLLO	250	58	dif de medias (pb)	-31.3022	-94.6055	29.4001	31.7062	0.323516	SI	
+C1-SOL-dia-mie-H24	C1	direccion: media de ret de la celda = media global	SOL dia=mie H=24h	DESARROLLO	250	58	dif de medias (pb)	-21.6032	-109.789	67.3114	45.4615	0.634647	SI	
+C1-SOL-dia-jue-H24	C1	direccion: media de ret de la celda = media global	SOL dia=jue H=24h	DESARROLLO	249	58	dif de medias (pb)	-1.61373	-74.8851	76.428	38.4557	0.966528	SI	
+C1-SOL-dia-vie-H24	C1	direccion: media de ret de la celda = media global	SOL dia=vie H=24h	DESARROLLO	248	58	dif de medias (pb)	20.9327	-55.2676	100.437	39.9284	0.600101	SI	
+C1-SOL-dia-sab-H24	C1	direccion: media de ret de la celda = media global	SOL dia=sab H=24h	DESARROLLO	248	58	dif de medias (pb)	41.299	-18.4291	92.2542	28.2344	0.143545	SI	
+C1-SOL-dia-dom-H24	C1	direccion: media de ret de la celda = media global	SOL dia=dom H=24h	DESARROLLO	249	58	dif de medias (pb)	18.2007	-45.9844	87.2349	33.5866	0.587885	SI	
+C2-SOL-dia-lun-H24	C2	magnitud: RV media de la celda = RV media global	SOL dia=lun H=24h	DESARROLLO	249	58	ln(RV celda/RV global)	0.0193228	-0.125952	0.16378	0.0735883	0.792875	SI	
+C2-SOL-dia-mar-H24	C2	magnitud: RV media de la celda = RV media global	SOL dia=mar H=24h	DESARROLLO	250	58	ln(RV celda/RV global)	0.0850863	-0.0709964	0.257218	0.0841053	0.311699	SI	
+C2-SOL-dia-mie-H24	C2	magnitud: RV media de la celda = RV media global	SOL dia=mie H=24h	DESARROLLO	250	58	ln(RV celda/RV global)	0.30239	0.0475122	0.5153	0.120816	0.0123179	SI	
+C2-SOL-dia-jue-H24	C2	magnitud: RV media de la celda = RV media global	SOL dia=jue H=24h	DESARROLLO	250	58	ln(RV celda/RV global)	0.0965546	-0.0524132	0.238558	0.0748963	0.197336	SI	
+C2-SOL-dia-vie-H24	C2	magnitud: RV media de la celda = RV media global	SOL dia=vie H=24h	DESARROLLO	249	58	ln(RV celda/RV global)	-0.0585112	-0.188195	0.072504	0.0665963	0.379621	SI	
+C2-SOL-dia-sab-H24	C2	magnitud: RV media de la celda = RV media global	SOL dia=sab H=24h	DESARROLLO	248	58	ln(RV celda/RV global)	-0.295656	-0.530728	-0.0797086	0.115542	0.0105015	SI	
+C2-SOL-dia-dom-H24	C2	magnitud: RV media de la celda = RV media global	SOL dia=dom H=24h	DESARROLLO	249	58	ln(RV celda/RV global)	-0.29196	-0.527978	-0.105515	0.109037	0.00741491	SI	
+C3-SOL-V1-H4	C3	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V1 hora H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0295879	0.0210672	0.0390694	0.00464345	1.86617e-10	SI	QLIKE base=0.3445; mejora relativa=8.59% [6.76;10.61]; g min=0.786 max=1.297; n_ent=26966
+C3-SOL-V3-H4	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V3 tercil vol H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0224134	0.0116435	0.0370184	0.00654153	0.000611808	SI	QLIKE base=0.3445; mejora relativa=6.51% [3.87;9.37]; g min=0.924 max=1.351; n_ent=26966
+C3-SOL-V4-H4	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V4 hora x tercil H=4h	seleccion (entrena en ajuste)	13125	18	mejora de QLIKE (base - variante)	0.0433623	0.028271	0.0613072	0.00849047	3.27021e-07	SI	QLIKE base=0.3445; mejora relativa=12.59% [9.38;15.58]; g min=0.730 max=1.661; n_ent=26966
+C3-SOL-V1-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V1 hora H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.010924	0.00651587	0.0161339	0.00246926	9.68915e-06	SI	QLIKE base=0.2973; mejora relativa=3.67% [2.44;4.86]; g min=0.877 max=1.117; n_ent=26944
+C3-SOL-V3-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V3 tercil vol H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.0379956	0.0214373	0.0606774	0.0101208	0.000173898	SI	QLIKE base=0.2973; mejora relativa=12.78% [8.53;17.04]; g min=0.904 max=1.404; n_ent=26944
+C3-SOL-V4-H12	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V4 hora x tercil H=12h	seleccion (entrena en ajuste)	13117	18	mejora de QLIKE (base - variante)	0.0436469	0.02527	0.0682385	0.0110453	7.76219e-05	SI	QLIKE base=0.2973; mejora relativa=14.68% [9.95;19.32]; g min=0.782 max=1.536; n_ent=26944
+C3-SOL-V1-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V1 hora H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	-6.63417e-07	-5.97058e-06	3.94434e-06	2.53995e-06	0.793944	SI	QLIKE base=0.3074; mejora relativa=-0.00% [-0.00;0.00]; g min=0.996 max=0.999; n_ent=26910
+C3-SOL-V3-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V3 tercil vol H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	0.0629982	0.0360926	0.0973444	0.0155643	5.17453e-05	SI	QLIKE base=0.3074; mejora relativa=20.49% [14.33;25.56]; g min=0.877 max=1.463; n_ent=26910
+C3-SOL-V4-H24	C3-sec	la calibracion por celda reduce el QLIKE de la sigma base (RV 24 h previas)	SOL V4 hora x tercil H=24h	seleccion (entrena en ajuste)	13105	18	mejora de QLIKE (base - variante)	0.062581	0.0353837	0.0971271	0.0157191	6.85704e-05	SI	QLIKE base=0.3074; mejora relativa=20.36% [14.01;25.49]; g min=0.847 max=1.551; n_ent=26910
+D1-SOL-volatilidad-BAJO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	SOL volatilidad BAJO	DESARROLLO	15045	56	exceso de permanencia a 24 h	0.263904	0.223532	0.303518	0.0205169	7.29407e-38	SI	
+D1-SOL-volatilidad-MEDIO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	SOL volatilidad MEDIO	DESARROLLO	12409	56	exceso de permanencia a 24 h	0.0982332	0.0706401	0.127069	0.0145579	1.50157e-11	SI	
+D1-SOL-volatilidad-ALTO	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	SOL volatilidad ALTO	DESARROLLO	12583	56	exceso de permanencia a 24 h	0.331349	0.293263	0.366778	0.0187417	6.00067e-70	SI	
+D1-SOL-tendencia24-BAJA	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	SOL tendencia24 BAJA	DESARROLLO	5625	58	exceso de permanencia a 24 h	-0.0211209	-0.0444452	0.00347657	0.0121834	0.0829921	SI	
+D1-SOL-tendencia24-LATERAL	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	SOL tendencia24 LATERAL	DESARROLLO	29821	58	exceso de permanencia a 24 h	-0.0113302	-0.0187475	-0.0038528	0.00381003	0.00294153	SI	
+D1-SOL-tendencia24-ALZA	D1	P(mismo estado a 24 h | estado) = frecuencia incondicional	SOL tendencia24 ALZA	DESARROLLO	6307	58	exceso de permanencia a 24 h	-0.018821	-0.0431692	0.006603	0.0126685	0.13737	SI	
+D2-SOL-H4-e1	D2	magnitud posterior por regimen: estadistico = 0	SOL H=4h ln(RV post ALTO/RV post BAJO)	DESARROLLO	27680	56	ln(RV post ALTO/RV post BAJO)	1.56164	1.21366	1.86566	0.16636	6.16639e-21	SI	
+D2-SOL-H4-e2	D2	magnitud posterior por regimen: estadistico = 0	SOL H=4h ln(RV post/base) en ALTO	DESARROLLO	12619	56	ln(RV post/base) en ALTO	-0.0928264	-0.148392	-0.0591096	0.0231584	6.11518e-05	SI	
+D2-SOL-H4-e3	D2	magnitud posterior por regimen: estadistico = 0	SOL H=4h ln(RV post/base) en BAJO	DESARROLLO	15061	56	ln(RV post/base) en BAJO	0.290815	0.221107	0.394508	0.0449795	1.00967e-10	SI	
+D2-SOL-H4-e4	D2	magnitud posterior por regimen: estadistico = 0	SOL H=4h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	40090	56	ln(RV post/base) |Z24|>1 menos LATERAL	0.421464	0.278402	0.56781	0.0742345	1.36701e-08	SI	
+D2-SOL-H12-e1	D2	magnitud posterior por regimen: estadistico = 0	SOL H=12h ln(RV post ALTO/RV post BAJO)	DESARROLLO	27661	56	ln(RV post ALTO/RV post BAJO)	1.49586	1.14636	1.79822	0.16556	1.63801e-19	SI	
+D2-SOL-H12-e2	D2	magnitud posterior por regimen: estadistico = 0	SOL H=12h ln(RV post/base) en ALTO	DESARROLLO	12603	56	ln(RV post/base) en ALTO	-0.116986	-0.181955	-0.0766416	0.0272972	1.82205e-05	SI	
+D2-SOL-H12-e3	D2	magnitud posterior por regimen: estadistico = 0	SOL H=12h ln(RV post/base) en BAJO	DESARROLLO	15058	56	ln(RV post/base) en BAJO	0.332919	0.264238	0.419963	0.0398302	6.3552e-17	SI	
+D2-SOL-H12-e4	D2	magnitud posterior por regimen: estadistico = 0	SOL H=12h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	40068	56	ln(RV post/base) |Z24|>1 menos LATERAL	0.344452	0.204224	0.479562	0.0710528	1.24822e-06	SI	
+D2-SOL-H24-e1	D2	magnitud posterior por regimen: estadistico = 0	SOL H=24h ln(RV post ALTO/RV post BAJO)	DESARROLLO	27627	56	ln(RV post ALTO/RV post BAJO)	1.41343	1.05705	1.71898	0.168549	5.03393e-17	SI	
+D2-SOL-H24-e2	D2	magnitud posterior por regimen: estadistico = 0	SOL H=24h ln(RV post/base) en ALTO	DESARROLLO	12581	56	ln(RV post/base) en ALTO	-0.150158	-0.229296	-0.100785	0.0328755	4.93651e-06	SI	
+D2-SOL-H24-e3	D2	magnitud posterior por regimen: estadistico = 0	SOL H=24h ln(RV post/base) en BAJO	DESARROLLO	15046	56	ln(RV post/base) en BAJO	0.382309	0.3104	0.468076	0.0401522	1.70684e-21	SI	
+D2-SOL-H24-e4	D2	magnitud posterior por regimen: estadistico = 0	SOL H=24h ln(RV post/base) |Z24|>1 menos LATERAL	DESARROLLO	40034	56	ln(RV post/base) |Z24|>1 menos LATERAL	0.275752	0.13851	0.405931	0.0684745	5.64755e-05	SI	
+D3-SOL-H4-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=4h N=24 ret post en ALZA menos global (pb)	DESARROLLO	6330	58	ret post en ALZA menos global (pb)	3.01649	-7.0739	12.7434	5.07032	0.551891	SI	
+D3-SOL-H4-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=4h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5625	58	ret post en BAJA menos global (pb)	3.1576	-4.70401	12.0796	4.29938	0.462686	SI	
+D3-SOL-H4-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=4h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	11955	58	ret post ALZA menos BAJA (pb)	-0.141116	-15.2536	13.8908	7.34473	0.984671	SI	
+D3-SOL-H4-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=4h N=72 ret post en ALZA menos global (pb)	DESARROLLO	6479	58	ret post en ALZA menos global (pb)	3.45635	-8.03167	13.4285	5.52317	0.531452	SI	
+D3-SOL-H4-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=4h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5469	58	ret post en BAJA menos global (pb)	-6.78483	-18.7237	6.74575	6.50292	0.296786	SI	
+D3-SOL-H4-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=4h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	11948	58	ret post ALZA menos BAJA (pb)	10.2412	-8.00635	26.5163	8.90785	0.250276	SI	
+D3-SOL-H12-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=12h N=24 ret post en ALZA menos global (pb)	DESARROLLO	6321	58	ret post en ALZA menos global (pb)	-1.13647	-26.7017	23.565	12.8273	0.929402	SI	
+D3-SOL-H12-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=12h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5625	58	ret post en BAJA menos global (pb)	3.58339	-19.3976	28.8671	12.3511	0.771719	SI	
+D3-SOL-H12-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=12h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	11946	58	ret post ALZA menos BAJA (pb)	-4.71986	-44.1364	33.4307	19.9072	0.812584	SI	
+D3-SOL-H12-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=12h N=72 ret post en ALZA menos global (pb)	DESARROLLO	6466	58	ret post en ALZA menos global (pb)	8.87096	-19.0827	34.5447	13.7665	0.519324	SI	
+D3-SOL-H12-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=12h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5469	58	ret post en BAJA menos global (pb)	-17.0705	-51.2266	21.9175	18.6928	0.361129	SI	
+D3-SOL-H12-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=12h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	11935	58	ret post ALZA menos BAJA (pb)	25.9415	-24.1303	70.5281	24.3382	0.28648	SI	
+D3-SOL-H24-N24-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=24h N=24 ret post en ALZA menos global (pb)	DESARROLLO	6307	58	ret post en ALZA menos global (pb)	-3.9353	-45.5215	36.3964	20.9295	0.850856	SI	
+D3-SOL-H24-N24-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=24h N=24 ret post en BAJA menos global (pb)	DESARROLLO	5625	58	ret post en BAJA menos global (pb)	-2.83898	-45.9688	42.6757	22.315	0.898764	SI	
+D3-SOL-H24-N24-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=24h N=24 ret post ALZA menos BAJA (pb)	DESARROLLO	11932	58	ret post ALZA menos BAJA (pb)	-1.09632	-71.8218	66.0201	35.2138	0.975163	SI	
+D3-SOL-H24-N72-e1	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=24h N=72 ret post en ALZA menos global (pb)	DESARROLLO	6443	58	ret post en ALZA menos global (pb)	10.7439	-41.496	57.0705	25.283	0.670876	SI	
+D3-SOL-H24-N72-e2	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=24h N=72 ret post en BAJA menos global (pb)	DESARROLLO	5469	58	ret post en BAJA menos global (pb)	-24.1147	-87.4105	49.6329	35.0464	0.491403	SI	
+D3-SOL-H24-N72-e3	D3	direccion posterior por tendencia (descriptor): estadistico = 0	SOL H=24h N=72 ret post ALZA menos BAJA (pb)	DESARROLLO	11912	58	ret post ALZA menos BAJA (pb)	34.8586	-61.1732	119.136	46.0619	0.449183	SI	

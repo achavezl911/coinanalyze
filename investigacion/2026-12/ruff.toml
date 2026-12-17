@@ -1,0 +1,8 @@
+# Codigo de investigacion congelado por hash (evalua.py, t46.py, lib_medidas.py y los guiones preregistrados de cada modulo):
+# no se reformatea despues de medir, porque cambiaria los sha256 de CONGELADO.sha256 y PREREGISTROS.tsv.
+# Aqui el lint solo exige errores reales (sintaxis y nombres sin definir); el estilo del resto del repo no se aplica.
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

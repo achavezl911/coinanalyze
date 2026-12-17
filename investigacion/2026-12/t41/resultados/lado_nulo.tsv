@@ -1,0 +1,12 @@
+bolsa	mercado	simbolo	mes	ejec_ge50k	ejec_ge50k_lado_nulo	pct_usd_nulo	horas_del_mes	horas_sin_delta
+okx	perpetuo	BTC	2021-09	721	721	100	8	8
+okx	perpetuo	BTC	2021-10	235288	234009	99.4874	744	731
+okx	perpetuo	BTC	2022-12	48857	1645	3.31998	744	22
+okx	perpetuo	ETH	2021-09	738	738	100	8	8
+okx	perpetuo	ETH	2021-10	184409	183169	99.3239	744	731
+okx	perpetuo	ETH	2022-12	107031	3146	2.6728	744	22
+okx	perpetuo	SOL	2021-09	22	22	100	8	8
+okx	perpetuo	SOL	2021-10	5640	5621	99.7093	744	731
+okx	perpetuo	SOL	2022-12	153	1	0.560318	744	22
+okx	spot	BTC	2022-12	1810	17	0.630863	744	22
+okx	spot	ETH	2022-12	1132	19	1.72899	744	22

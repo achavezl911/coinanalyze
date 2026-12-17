@@ -1,0 +1,129 @@
+id	modulo	familia	hipotesis	variante	muestra	n_efectivo	estadistico	valor	ic95_inf	ic95_sup	p_bruta	p_holm	decision	preregistrada	nota
+M1-001	m1	F1	HARln gana a ayer en QLIKE	BTC HARln-ayer	ajuste	1066 dias / 36 bloques	dif media QLIKE	-0.115706	-0.195748	-0.0466694	0.0007999	0.005599	PASA	SI	
+M1-002	m1	F1	HARln gana a EWMAln en QLIKE	BTC HARln-EWMAln	ajuste	1066 dias / 36 bloques	dif media QLIKE	-0.137037	-0.245444	-0.0459417	0.0007999	0.005599	PASA	SI	
+M1-003	m1	F1	HARln gana a ayer en EAvar	BTC HARln-ayer	ajuste	1066 dias / 36 bloques	dif media EAvar	-0.000189864	-0.00031931	-9.94172e-05	0.0002	0.0048	PASA	SI	
+M1-004	m1	F1	HARln gana a EWMAln en EAvar	BTC HARln-EWMAln	ajuste	1066 dias / 36 bloques	dif media EAvar	-6.3846e-05	-0.000109939	-2.46135e-05	0.0002	0.0048	PASA	SI	
+M1-005	m1	F1	HARln gana a ayer en QLIKE	BTC HARln-ayer	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.128489	-0.168944	-0.0913005	0.0002	0.0048	PASA	SI	
+M1-006	m1	F1	HARln gana a EWMAln en QLIKE	BTC HARln-EWMAln	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.104938	-0.144023	-0.0678297	0.0002	0.0048	PASA	SI	
+M1-007	m1	F1	HARln gana a ayer en EAvar	BTC HARln-ayer	seleccion	547 dias / 18 bloques	dif media EAvar	-0.000114779	-0.000165518	-7.37294e-05	0.0002	0.0048	PASA	SI	
+M1-008	m1	F1	HARln gana a EWMAln en EAvar	BTC HARln-EWMAln	seleccion	547 dias / 18 bloques	dif media EAvar	-3.84728e-05	-5.80639e-05	-2.03219e-05	0.0002	0.0048	PASA	SI	
+M1-009	m1	F1	HARln gana a ayer en QLIKE	BTC HARln-ayer	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.145145	-0.194232	-0.0958562	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-010	m1	F1	HARln gana a EWMAln en QLIKE	BTC HARln-EWMAln	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.133916	-0.214667	-0.0636181	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-011	m1	F1	HARln gana a ayer en EAvar	BTC HARln-ayer	SELLADO	533 dias / 18 bloques	dif media EAvar	-3.97133e-05	-8.90416e-05	8.25506e-06	0.09719		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-012	m1	F1	HARln gana a EWMAln en EAvar	BTC HARln-EWMAln	SELLADO	533 dias / 18 bloques	dif media EAvar	-3.50386e-05	-5.5798e-05	-1.87016e-05	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-013	m1	F2	HARlnJ frente a HARln en QLIKE	BTC HARlnJ-HARln	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0309927	-0.0479631	-0.0147557	0.0002	0.0018	RECHAZA H0	SI	
+M1-014	m1	F2	HARlin frente a HARlnJ en QLIKE	BTC HARlin-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	0.0663133	0.0381214	0.0968673	0.0002	0.0018	RECHAZA H0	SI	
+M1-015	m1	F2	EWMArv frente a HARlnJ en QLIKE	BTC EWMArv-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	0.0873926	0.0543328	0.12402	0.0002	0.0018	RECHAZA H0	SI	
+M1-016	m1	F3	a: sesgo(HARln)-1 > 0	BTC HARln	SELLADO	533 dias / 18 bloques	media(RV/f)-1	0.289454	0.163277	0.451542	0.0002	0.0018	PASA	SI	
+M1-017	m1	F3	b: Jensen acerca el sesgo a 1	BTC HARln vs HARlnJ	SELLADO	533 dias / 18 bloques	|sesgo V1-1|-|sesgo V2-1|	0.285315	0.0616587	0.33035	0.005199	0.0208	PASA	SI	
+M1-018	m1	F3	c: Jensen mejora QLIKE	BTC HARlnJ-HARln	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.035195	-0.0720112	-0.00651203	0.007999	0.024	PASA	SI	
+M1-019	m1	F3	descriptivo: sesgo en sellado	BTC HARln	SELLADO	533 dias / 18 bloques	media(RV/f)	1.28945	1.16328	1.45154	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-020	m1	F2	descriptivo: sesgo en seleccion	BTC HARln	seleccion	547 dias / 18 bloques	media(RV/f)	1.27121	1.19902	1.34637	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-021	m1	F3	descriptivo: sesgo en sellado	BTC HARlnJ	SELLADO	533 dias / 18 bloques	media(RV/f)	0.995861	0.898301	1.12145	0.8725		DESCRIPTIVO (no decide)	SI	
+M1-022	m1	F2	descriptivo: sesgo en seleccion	BTC HARlnJ	seleccion	547 dias / 18 bloques	media(RV/f)	0.984749	0.928442	1.04343	0.6103		DESCRIPTIVO (no decide)	SI	
+M1-023	m1	F3	descriptivo: sesgo en sellado	BTC HARlin	SELLADO	533 dias / 18 bloques	media(RV/f)	0.688436	0.581122	0.808758	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-024	m1	F2	descriptivo: sesgo en seleccion	BTC HARlin	seleccion	547 dias / 18 bloques	media(RV/f)	0.738539	0.6636	0.814665	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-025	m1	F3	descriptivo: sesgo en sellado	BTC ayer	SELLADO	533 dias / 18 bloques	media(RV/f)	1.46956	1.35328	1.61222	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-026	m1	F2	descriptivo: sesgo en seleccion	BTC ayer	seleccion	547 dias / 18 bloques	media(RV/f)	1.42991	1.34905	1.51633	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-027	m1	F3	descriptivo: sesgo en sellado	BTC EWMAln	SELLADO	533 dias / 18 bloques	media(RV/f)	1.48642	1.26214	1.75439	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-028	m1	F2	descriptivo: sesgo en seleccion	BTC EWMAln	seleccion	547 dias / 18 bloques	media(RV/f)	1.39665	1.28562	1.51072	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-029	m1	F3	descriptivo: sesgo en sellado	BTC EWMArv	SELLADO	533 dias / 18 bloques	media(RV/f)	1.123	0.94748	1.33759	0.2048		DESCRIPTIVO (no decide)	SI	
+M1-030	m1	F2	descriptivo: sesgo en seleccion	BTC EWMArv	seleccion	547 dias / 18 bloques	media(RV/f)	1.02686	0.932114	1.12354	0.5815		DESCRIPTIVO (no decide)	SI	
+M1-031	m1	F1	HARln gana a ayer en QLIKE	ETH HARln-ayer	ajuste	1066 dias / 36 bloques	dif media QLIKE	-0.0722998	-0.14465	0.00691502	0.06859	0.114	NO PASA	SI	
+M1-032	m1	F1	HARln gana a EWMAln en QLIKE	ETH HARln-EWMAln	ajuste	1066 dias / 36 bloques	dif media QLIKE	-0.137493	-0.265059	-0.04422	0.0007999	0.005599	PASA	SI	
+M1-033	m1	F1	HARln gana a ayer en EAvar	ETH HARln-ayer	ajuste	1066 dias / 36 bloques	dif media EAvar	-0.000427879	-0.000976959	-0.000121598	0.0002	0.0048	PASA	SI	
+M1-034	m1	F1	HARln gana a EWMAln en EAvar	ETH HARln-EWMAln	ajuste	1066 dias / 36 bloques	dif media EAvar	-0.000140873	-0.000228586	-6.97194e-05	0.0002	0.0048	PASA	SI	
+M1-035	m1	F1	HARln gana a ayer en QLIKE	ETH HARln-ayer	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0910962	-0.132459	-0.0512463	0.0002	0.0048	PASA	SI	
+M1-036	m1	F1	HARln gana a EWMAln en QLIKE	ETH HARln-EWMAln	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0977756	-0.146059	-0.0565077	0.0002	0.0048	PASA	SI	
+M1-037	m1	F1	HARln gana a ayer en EAvar	ETH HARln-ayer	seleccion	547 dias / 18 bloques	dif media EAvar	-0.000218059	-0.000297651	-0.000149188	0.0002	0.0048	PASA	SI	
+M1-038	m1	F1	HARln gana a EWMAln en EAvar	ETH HARln-EWMAln	seleccion	547 dias / 18 bloques	dif media EAvar	-8.1741e-05	-0.0001138	-4.9652e-05	0.0002	0.0048	PASA	SI	
+M1-039	m1	F1	HARln gana a ayer en QLIKE	ETH HARln-ayer	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.130277	-0.179092	-0.083877	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-040	m1	F1	HARln gana a EWMAln en QLIKE	ETH HARln-EWMAln	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.0907373	-0.147651	-0.0408773	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-041	m1	F1	HARln gana a ayer en EAvar	ETH HARln-ayer	SELLADO	533 dias / 18 bloques	dif media EAvar	-8.25449e-05	-0.00015035	-2.39247e-05	0.004		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-042	m1	F1	HARln gana a EWMAln en EAvar	ETH HARln-EWMAln	SELLADO	533 dias / 18 bloques	dif media EAvar	-6.05888e-05	-9.88947e-05	-2.96523e-05	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-043	m1	F2	HARlnJ frente a HARln en QLIKE	ETH HARlnJ-HARln	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0363173	-0.0505564	-0.0235546	0.0002	0.0018	RECHAZA H0	SI	
+M1-044	m1	F2	HARlin frente a HARlnJ en QLIKE	ETH HARlin-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	0.0882132	0.0565523	0.124144	0.0002	0.0018	RECHAZA H0	SI	
+M1-045	m1	F2	EWMArv frente a HARlnJ en QLIKE	ETH EWMArv-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	0.0906112	0.04931	0.142719	0.0002	0.0018	RECHAZA H0	SI	
+M1-046	m1	F3	a: sesgo(HARln)-1 > 0	ETH HARln	SELLADO	533 dias / 18 bloques	media(RV/f)-1	0.261027	0.162539	0.372566	0.0002	0.0018	PASA	SI	
+M1-047	m1	F3	b: Jensen acerca el sesgo a 1	ETH HARln vs HARlnJ	SELLADO	533 dias / 18 bloques	|sesgo V1-1|-|sesgo V2-1|	0.249424	0.0947322	0.271126	0.0007999	0.0048	PASA	SI	
+M1-048	m1	F3	c: Jensen mejora QLIKE	ETH HARlnJ-HARln	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.0289855	-0.0509333	-0.00951292	0.0014	0.006999	PASA	SI	
+M1-049	m1	F3	descriptivo: sesgo en sellado	ETH HARln	SELLADO	533 dias / 18 bloques	media(RV/f)	1.26103	1.16254	1.37257	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-050	m1	F2	descriptivo: sesgo en seleccion	ETH HARln	seleccion	547 dias / 18 bloques	media(RV/f)	1.2989	1.23356	1.37187	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-051	m1	F3	descriptivo: sesgo en sellado	ETH HARlnJ	SELLADO	533 dias / 18 bloques	media(RV/f)	1.0116	0.932251	1.10134	0.8159		DESCRIPTIVO (no decide)	SI	
+M1-052	m1	F2	descriptivo: sesgo en seleccion	ETH HARlnJ	seleccion	547 dias / 18 bloques	media(RV/f)	1.04517	0.992389	1.10399	0.1032		DESCRIPTIVO (no decide)	SI	
+M1-053	m1	F3	descriptivo: sesgo en sellado	ETH HARlin	SELLADO	533 dias / 18 bloques	media(RV/f)	0.69607	0.606903	0.791132	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-054	m1	F2	descriptivo: sesgo en seleccion	ETH HARlin	seleccion	547 dias / 18 bloques	media(RV/f)	0.738457	0.657124	0.823002	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-055	m1	F3	descriptivo: sesgo en sellado	ETH ayer	SELLADO	533 dias / 18 bloques	media(RV/f)	1.41583	1.30348	1.53746	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-056	m1	F2	descriptivo: sesgo en seleccion	ETH ayer	seleccion	547 dias / 18 bloques	media(RV/f)	1.40191	1.32543	1.48324	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-057	m1	F3	descriptivo: sesgo en sellado	ETH EWMAln	SELLADO	533 dias / 18 bloques	media(RV/f)	1.38085	1.21032	1.56371	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-058	m1	F2	descriptivo: sesgo en seleccion	ETH EWMAln	seleccion	547 dias / 18 bloques	media(RV/f)	1.4148	1.3031	1.53738	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-059	m1	F3	descriptivo: sesgo en sellado	ETH EWMArv	SELLADO	533 dias / 18 bloques	media(RV/f)	1.04561	0.921789	1.17622	0.4886		DESCRIPTIVO (no decide)	SI	
+M1-060	m1	F2	descriptivo: sesgo en seleccion	ETH EWMArv	seleccion	547 dias / 18 bloques	media(RV/f)	1.06675	0.968251	1.16955	0.187		DESCRIPTIVO (no decide)	SI	
+M1-061	m1	F1	HARln gana a ayer en QLIKE	SOL HARln-ayer	ajuste	803 dias / 27 bloques	dif media QLIKE	-0.0647221	-0.125902	-0.0146259	0.009399	0.0376	PASA	SI	
+M1-062	m1	F1	HARln gana a EWMAln en QLIKE	SOL HARln-EWMAln	ajuste	803 dias / 27 bloques	dif media QLIKE	-0.341039	-0.731892	-0.0860156	0.0002	0.0048	PASA	SI	
+M1-063	m1	F1	HARln gana a ayer en EAvar	SOL HARln-ayer	ajuste	803 dias / 27 bloques	dif media EAvar	-0.000393684	-0.000690629	-0.00016965	0.0002	0.0048	PASA	SI	
+M1-064	m1	F1	HARln gana a EWMAln en EAvar	SOL HARln-EWMAln	ajuste	803 dias / 27 bloques	dif media EAvar	-0.000282333	-0.000593326	-2.42957e-05	0.0302	0.09059	NO PASA	SI	
+M1-065	m1	F1	HARln gana a ayer en QLIKE	SOL HARln-ayer	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0743078	-0.110889	-0.0423187	0.0002	0.0048	PASA	SI	
+M1-066	m1	F1	HARln gana a EWMAln en QLIKE	SOL HARln-EWMAln	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0875458	-0.148895	-0.0347459	0.0004	0.0048	PASA	SI	
+M1-067	m1	F1	HARln gana a ayer en EAvar	SOL HARln-ayer	seleccion	547 dias / 18 bloques	dif media EAvar	-0.000345297	-0.000492128	-0.000211046	0.0002	0.0048	PASA	SI	
+M1-068	m1	F1	HARln gana a EWMAln en EAvar	SOL HARln-EWMAln	seleccion	547 dias / 18 bloques	dif media EAvar	-0.000104438	-0.000217174	3.38377e-06	0.05699	0.114	NO PASA	SI	
+M1-069	m1	F1	HARln gana a ayer en QLIKE	SOL HARln-ayer	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.0838038	-0.125559	-0.0478638	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-070	m1	F1	HARln gana a EWMAln en QLIKE	SOL HARln-EWMAln	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.138774	-0.241558	-0.0532726	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-071	m1	F1	HARln gana a ayer en EAvar	SOL HARln-ayer	SELLADO	533 dias / 18 bloques	dif media EAvar	-0.000252884	-0.000589131	-6.8458e-05	0.0002		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-072	m1	F1	HARln gana a EWMAln en EAvar	SOL HARln-EWMAln	SELLADO	533 dias / 18 bloques	dif media EAvar	-4.64968e-05	-8.35728e-05	-1.24492e-05	0.005799		DESCRIPTIVO (no decide)	SI	sellado ya mirado por #33/#34a: descriptivo
+M1-073	m1	F2	HARlnJ frente a HARln en QLIKE	SOL HARlnJ-HARln	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0169222	-0.030431	-0.00399403	0.008599	0.008599	RECHAZA H0	SI	
+M1-074	m1	F2	HARlin frente a HARlnJ en QLIKE	SOL HARlin-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	0.0698402	0.0374663	0.103945	0.0002	0.0018	RECHAZA H0	SI	
+M1-075	m1	F2	EWMArv frente a HARlnJ en QLIKE	SOL EWMArv-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	0.0838814	0.034663	0.13963	0.0004	0.0018	RECHAZA H0	SI	
+M1-076	m1	F3	a: sesgo(HARln)-1 > 0	SOL HARln	SELLADO	533 dias / 18 bloques	media(RV/f)-1	0.262733	0.0717798	0.576873	0.0002	0.0018	PASA	SI	
+M1-077	m1	F3	b: Jensen acerca el sesgo a 1	SOL HARln vs HARlnJ	SELLADO	533 dias / 18 bloques	|sesgo V1-1|-|sesgo V2-1|	0.224485	-0.0479129	0.278807	0.1614	0.3228	NO PASA	SI	
+M1-078	m1	F3	c: Jensen mejora QLIKE	SOL HARlnJ-HARln	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.0282808	-0.0832196	0.00531667	0.189	0.3228	NO PASA	SI	
+M1-079	m1	F3	descriptivo: sesgo en sellado	SOL HARln	SELLADO	533 dias / 18 bloques	media(RV/f)	1.26273	1.07178	1.57687	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-080	m1	F2	descriptivo: sesgo en seleccion	SOL HARln	seleccion	547 dias / 18 bloques	media(RV/f)	1.19686	1.1236	1.27342	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-081	m1	F3	descriptivo: sesgo en sellado	SOL HARlnJ	SELLADO	533 dias / 18 bloques	media(RV/f)	1.03825	0.880482	1.29768	0.7819		DESCRIPTIVO (no decide)	SI	
+M1-082	m1	F2	descriptivo: sesgo en seleccion	SOL HARlnJ	seleccion	547 dias / 18 bloques	media(RV/f)	0.985189	0.924503	1.04848	0.6491		DESCRIPTIVO (no decide)	SI	
+M1-083	m1	F3	descriptivo: sesgo en sellado	SOL HARlin	SELLADO	533 dias / 18 bloques	media(RV/f)	0.635199	0.504958	0.826304	0.0012		DESCRIPTIVO (no decide)	SI	
+M1-084	m1	F2	descriptivo: sesgo en seleccion	SOL HARlin	seleccion	547 dias / 18 bloques	media(RV/f)	0.705513	0.632067	0.780128	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-085	m1	F3	descriptivo: sesgo en sellado	SOL ayer	SELLADO	533 dias / 18 bloques	media(RV/f)	1.41833	1.23057	1.7242	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-086	m1	F2	descriptivo: sesgo en seleccion	SOL ayer	seleccion	547 dias / 18 bloques	media(RV/f)	1.32382	1.23529	1.42284	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-087	m1	F3	descriptivo: sesgo en sellado	SOL EWMAln	SELLADO	533 dias / 18 bloques	media(RV/f)	1.47643	1.1802	1.88536	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-088	m1	F2	descriptivo: sesgo en seleccion	SOL EWMAln	seleccion	547 dias / 18 bloques	media(RV/f)	1.31622	1.20932	1.43082	0.0002		DESCRIPTIVO (no decide)	SI	
+M1-089	m1	F3	descriptivo: sesgo en sellado	SOL EWMArv	SELLADO	533 dias / 18 bloques	media(RV/f)	1.13823	0.908436	1.45625	0.3362		DESCRIPTIVO (no decide)	SI	
+M1-090	m1	F2	descriptivo: sesgo en seleccion	SOL EWMArv	seleccion	547 dias / 18 bloques	media(RV/f)	1.00556	0.912394	1.10172	0.9097		DESCRIPTIVO (no decide)	SI	
+M1-091	m1	F4	H4a: media ln(RV5 cinta A/RV5 BV) = 0	BTC	todos los tramos hasta 2026-11-12	2482 dias / 83 bloques	media ln cociente	-0.000133266	-0.000341412	3.12629e-05	0.1242	0.4968	NO RECHAZA H0	SI	dias con |ln cociente|>0,01: 12; >0,10: 2; dias A no validos: 26
+M1-092	m1	F4	H4b: con cinta A, HARlnJ gana a ayer en QLIKE	BTC HARlnJ-ayer	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.183082	-0.246375	-0.126957	0.0002	0.003	PASA	SI	con BV en los mismos dias: -0.1832 [-0.2464,-0.1272]
+M1-093	m1	F4	H4b: con cinta A, HARlnJ gana a EWMAln en QLIKE	BTC HARlnJ-EWMAln	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.146558	-0.25935	-0.0521355	0.0002	0.003	PASA	SI	con BV en los mismos dias: -0.1466 [-0.2592,-0.0523]
+M1-094	m1	F4	H4c: media ln(sigma cinta/sigma BV) = 0	BTC HARlnJ	SELLADO hasta 2026-11-12	500 dias / 17 bloques	media ln cociente de sigma	0.00108649	0.000933662	0.00122315	0.0002	0.003	RECHAZA H0	SI	p5 -0.0001 p95 +0.0022 max abs 0.0029; todos los tramos: media +0.00140 max abs 0.4064
+M1-095	m1	F4	H4d: regresores RV1 (BV) mejoran QLIKE de HARlnJ sobre RV5	BTC HARlnJ(x=RV1)-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.00139907	-0.00766833	0.00492826	0.6531		DESCRIPTIVO (no decide)	SI	seleccion: al lado, no entra en Holm
+M1-096	m1	F4	H4d: regresores RV1 (BV) mejoran QLIKE de HARlnJ sobre RV5	BTC HARlnJ(x=RV1)-HARlnJ	SELLADO	533 dias / 18 bloques	dif media QLIKE	0.00211837	-0.00483064	0.0113379	0.6653	1	NO PASA	SI	
+M1-097	m1	F4	H4a: media ln(RV5 cinta A/RV5 BV) = 0	ETH	todos los tramos hasta 2026-11-12	2501 dias / 83 bloques	media ln cociente	-0.000120573	-0.00022715	-3.66196e-05	0.0002	0.003	RECHAZA H0	SI	dias con |ln cociente|>0,01: 6; >0,10: 0; dias A no validos: 7
+M1-098	m1	F4	H4b: con cinta A, HARlnJ gana a ayer en QLIKE	ETH HARlnJ-ayer	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.158735	-0.223605	-0.104827	0.0002	0.003	PASA	SI	con BV en los mismos dias: -0.1587 [-0.2236,-0.1048]
+M1-099	m1	F4	H4b: con cinta A, HARlnJ gana a EWMAln en QLIKE	ETH HARlnJ-EWMAln	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.114892	-0.192748	-0.0465726	0.0002	0.003	PASA	SI	con BV en los mismos dias: -0.1149 [-0.1927,-0.0466]
+M1-100	m1	F4	H4c: media ln(sigma cinta/sigma BV) = 0	ETH HARlnJ	SELLADO hasta 2026-11-12	500 dias / 17 bloques	media ln cociente de sigma	6.0101e-05	3.63761e-05	8.35918e-05	0.0002	0.003	RECHAZA H0	SI	p5 -0.0005 p95 +0.0005 max abs 0.0014; todos los tramos: media -0.00027 max abs 0.2974
+M1-101	m1	F4	H4d: regresores RV1 (BV) mejoran QLIKE de HARlnJ sobre RV5	ETH HARlnJ(x=RV1)-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.0067551	-0.0169759	0.00252228	0.1702		DESCRIPTIVO (no decide)	SI	seleccion: al lado, no entra en Holm
+M1-102	m1	F4	H4d: regresores RV1 (BV) mejoran QLIKE de HARlnJ sobre RV5	ETH HARlnJ(x=RV1)-HARlnJ	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.00152769	-0.00688668	0.00362681	0.5829	1	NO PASA	SI	
+M1-103	m1	F4	H4a: media ln(RV5 cinta A/RV5 BV) = 0	SOL	todos los tramos hasta 2026-11-12	2238 dias / 75 bloques	media ln cociente	-0.000134424	-0.000304214	-9.36264e-06	0.0212	0.1272	NO RECHAZA H0	SI	dias con |ln cociente|>0,01: 7; >0,10: 1; dias A no validos: 7
+M1-104	m1	F4	H4b: con cinta A, HARlnJ gana a ayer en QLIKE	SOL HARlnJ-ayer	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.111506	-0.18361	-0.0549803	0.0002	0.003	PASA	SI	con BV en los mismos dias: -0.1115 [-0.1835,-0.0550]
+M1-105	m1	F4	H4b: con cinta A, HARlnJ gana a EWMAln en QLIKE	SOL HARlnJ-EWMAln	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.15953	-0.308595	-0.038554	0.0007999	0.005599	PASA	SI	con BV en los mismos dias: -0.1595 [-0.3083,-0.0387]
+M1-106	m1	F4	H4c: media ln(sigma cinta/sigma BV) = 0	SOL HARlnJ	SELLADO hasta 2026-11-12	500 dias / 17 bloques	media ln cociente de sigma	7.81153e-05	-8.56385e-05	0.000240714	0.3488	1	NO RECHAZA H0	SI	p5 -0.0018 p95 +0.0016 max abs 0.0069; todos los tramos: media -0.00040 max abs 0.3539
+M1-107	m1	F4	H4d: regresores RV1 (BV) mejoran QLIKE de HARlnJ sobre RV5	SOL HARlnJ(x=RV1)-HARlnJ	seleccion	547 dias / 18 bloques	dif media QLIKE	-0.00422592	-0.0115446	0.00184725	0.2092		DESCRIPTIVO (no decide)	SI	seleccion: al lado, no entra en Holm
+M1-108	m1	F4	H4d: regresores RV1 (BV) mejoran QLIKE de HARlnJ sobre RV5	SOL HARlnJ(x=RV1)-HARlnJ	SELLADO	533 dias / 18 bloques	dif media QLIKE	-0.00360275	-0.00822723	0.000406136	0.08659	0.433	NO PASA	SI	
+M1-109	m1	F4	descriptivo Bybit: HARlnJ-ayer en QLIKE (cadena Bybit)	BTC	seleccion hasta 2026-11-12	547 dias / 18 bloques	dif media QLIKE	-0.163966	-0.212381	-0.12011	0.0002		DESCRIPTIVO (no decide)	SI	corr ln RV con BV 0.9998; media ln(RV bybit/BV) +0.0077
+M1-110	m1	F4	descriptivo Bybit: HARlnJ-ayer en QLIKE (cadena Bybit)	BTC	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.182423	-0.245352	-0.12626	0.0002		DESCRIPTIVO (no decide)	SI	corr ln RV con BV 0.9999; media ln(RV bybit/BV) +0.0059
+M1-111	m1	F4	descriptivo Bybit: HARlnJ-ayer en QLIKE (cadena Bybit)	ETH	seleccion hasta 2026-11-12	547 dias / 18 bloques	dif media QLIKE	-0.126546	-0.168679	-0.0865167	0.0002		DESCRIPTIVO (no decide)	SI	corr ln RV con BV 0.9998; media ln(RV bybit/BV) +0.0168
+M1-112	m1	F4	descriptivo Bybit: HARlnJ-ayer en QLIKE (cadena Bybit)	ETH	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.156748	-0.220503	-0.103722	0.0002		DESCRIPTIVO (no decide)	SI	corr ln RV con BV 0.9999; media ln(RV bybit/BV) +0.0102
+M1-113	m1	F4	descriptivo Bybit: HARlnJ-ayer en QLIKE (cadena Bybit)	SOL	seleccion hasta 2026-11-12	547 dias / 18 bloques	dif media QLIKE	-0.0929091	-0.139041	-0.0525615	0.0002		DESCRIPTIVO (no decide)	SI	corr ln RV con BV 0.9996; media ln(RV bybit/BV) +0.0125
+M1-114	m1	F4	descriptivo Bybit: HARlnJ-ayer en QLIKE (cadena Bybit)	SOL	SELLADO hasta 2026-11-12	500 dias / 17 bloques	dif media QLIKE	-0.103462	-0.165415	-0.0530654	0.0002		DESCRIPTIVO (no decide)	SI	corr ln RV con BV 0.9997; media ln(RV bybit/BV) +0.0044
+M1-115	m1	F5	H5a: efecto muestra, d(corto,RV15)-d(largo,RV15) > 0	BTC	2021-02-01..2025-06-20	1600 dias / 32 bloques	dif de MAE ln (HAR corto - HAR largo)	0.0361869	0.0261257	0.0469103	0.0002	0.0005999	PASA	SI	
+M1-116	m1	F5	H5b: efecto RV 15 min, d(corto,RV15)-d(corto,RV5) != 0	BTC	2021-02-01..2025-06-20	1600 dias / 32 bloques	dif de d	-0.0183594	-0.0258505	-0.0107649	0.0002	0.0005999	RECHAZA H0	SI	
+M1-117	m1	F5	H5c: d(corto,RV15) != 0	BTC	2021-02-01..2025-06-20	1600 dias / 32 bloques	d = MAE ln HAR - MAE ln ayer	-0.0800598	-0.0983871	-0.0613476	0.0002	0.0005999	RECHAZA H0	SI	DE entre ventanas 0.0550; % ventanas d>0 9; percentil del +0,020: 97; periodo #32 emulado d=+0.0379
+M1-118	m1	F5	descriptivo: d(largo RV15)	BTC	2021-02-01..2025-06-20	1600 dias / 32 bloques	d = MAE ln HAR - MAE ln ayer	-0.116247	-0.133704	-0.09896	0.0002		DESCRIPTIVO (no decide)	SI	DE entre ventanas 0.0508; % ventanas d>0 3; percentil del +0,020: 100
+M1-119	m1	F5	descriptivo: d(corto RV5)	BTC	2021-02-01..2025-06-20	1600 dias / 32 bloques	d = MAE ln HAR - MAE ln ayer	-0.0617005	-0.0775575	-0.0455582	0.0002		DESCRIPTIVO (no decide)	SI	DE entre ventanas 0.0470; % ventanas d>0 12; percentil del +0,020: 97
+M1-120	m1	F5	descriptivo: d(largo RV5)	BTC	2021-02-01..2025-06-20	1600 dias / 32 bloques	d = MAE ln HAR - MAE ln ayer	-0.100798	-0.116067	-0.0862329	0.0002		DESCRIPTIVO (no decide)	SI	DE entre ventanas 0.0434; % ventanas d>0 0; percentil del +0,020: 100
+M1-121	m1	descartadas	HAR con saltos / semivarianzas	-	-	0	-						DESCARTADA sin medir	SI	no medida
+M1-122	m1	descartadas	HAR-Q	-	-	0	-						DESCARTADA sin medir	SI	no medida
+M1-123	m1	descartadas	HAR por minimos cuadrados ponderados	-	-	0	-						DESCARTADA sin medir	SI	no medida
+M1-124	m1	descartadas	GARCH realizado	-	-	0	-						DESCARTADA sin medir	SI	no medida
+M1-125	m1	descartadas	rejilla de lambdas de EWMA	-	-	0	-						DESCARTADA sin medir	SI	no medida: solo 0,9 (ln) y 0,94 (RV)
+M1-126	m1	descartadas	horizontes > 1 dia	-	-	0	-						DESCARTADA sin medir	SI	pertenece a M2
+M1-127	m1	descartadas	kernels realizados / subsampling de RV1	-	-	0	-						DESCARTADA sin medir	SI	no medida
+M1-128	m1	descartadas	DVOL como regresor	-	-	0	-						DESCARTADA sin medir	SI	EXCLUIDA por R6

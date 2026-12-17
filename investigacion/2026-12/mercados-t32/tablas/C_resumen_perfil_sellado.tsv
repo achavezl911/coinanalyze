@@ -1,0 +1,31 @@
+simbolo	H	muestra	horas_de	h_max	h_min	cociente_rv	inf	sup
+BTC	1	SELLADO	la misma muestra (sesgo al alza)	14	5	3.49377	2.95118	4.26173
+BTC	1	SELLADO	DESARROLLO (fuera de muestra)	13	7	2.40504	1.80287	3.29077
+BTC	4	SELLADO	la misma muestra (sesgo al alza)	13	4	2.75427	2.35947	3.33261
+BTC	4	SELLADO	DESARROLLO (fuera de muestra)	12	4	2.67705	2.33985	3.16136
+ETH	1	SELLADO	la misma muestra (sesgo al alza)	14	10	3.72456	2.83714	4.6822
+ETH	1	SELLADO	DESARROLLO (fuera de muestra)	13	5	2.39136	1.85887	3.1598
+ETH	4	SELLADO	la misma muestra (sesgo al alza)	13	4	2.71963	2.32388	3.28446
+ETH	4	SELLADO	DESARROLLO (fuera de muestra)	12	4	2.60991	2.2368	3.13485
+SOL	1	SELLADO	la misma muestra (sesgo al alza)	21	10	6.40368	1.22522	16.9611
+SOL	1	SELLADO	DESARROLLO (fuera de muestra)	12	5	1.40119	0.988195	1.96452
+SOL	4	SELLADO	la misma muestra (sesgo al alza)	21	8	2.74017	1.38425	4.79149
+SOL	4	SELLADO	DESARROLLO (fuera de muestra)	12	3	2.05227	1.7627	2.38524
+BTC	1	ajuste vs SELLADO	correlacion del perfil horario (24 valores)			0.809093	NA	NA
+BTC	1	seleccion vs SELLADO	correlacion del perfil horario (24 valores)			0.885522	NA	NA
+BTC	1	DESARROLLO vs SELLADO	correlacion del perfil horario (24 valores)			0.869295	NA	NA
+BTC	4	ajuste vs SELLADO	correlacion del perfil horario (24 valores)			0.919107	NA	NA
+BTC	4	seleccion vs SELLADO	correlacion del perfil horario (24 valores)			0.96433	NA	NA
+BTC	4	DESARROLLO vs SELLADO	correlacion del perfil horario (24 valores)			0.953361	NA	NA
+ETH	1	ajuste vs SELLADO	correlacion del perfil horario (24 valores)			0.733351	NA	NA
+ETH	1	seleccion vs SELLADO	correlacion del perfil horario (24 valores)			0.901183	NA	NA
+ETH	1	DESARROLLO vs SELLADO	correlacion del perfil horario (24 valores)			0.807325	NA	NA
+ETH	4	ajuste vs SELLADO	correlacion del perfil horario (24 valores)			0.853526	NA	NA
+ETH	4	seleccion vs SELLADO	correlacion del perfil horario (24 valores)			0.960714	NA	NA
+ETH	4	DESARROLLO vs SELLADO	correlacion del perfil horario (24 valores)			0.899962	NA	NA
+SOL	1	ajuste vs SELLADO	correlacion del perfil horario (24 valores)			0.577004	NA	NA
+SOL	1	seleccion vs SELLADO	correlacion del perfil horario (24 valores)			0.761553	NA	NA
+SOL	1	DESARROLLO vs SELLADO	correlacion del perfil horario (24 valores)			0.638735	NA	NA
+SOL	4	ajuste vs SELLADO	correlacion del perfil horario (24 valores)			0.732431	NA	NA
+SOL	4	seleccion vs SELLADO	correlacion del perfil horario (24 valores)			0.838805	NA	NA
+SOL	4	DESARROLLO vs SELLADO	correlacion del perfil horario (24 valores)			0.76565	NA	NA
