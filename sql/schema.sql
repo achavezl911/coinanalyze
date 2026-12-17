@@ -4031,6 +4031,22 @@ BEGIN
 END
 $$;
 
+-- T20 >>>
+-- T20 · uso de las rutas MARCADAS (app/rutas_marcadas.py): llamadas por (ruta, dia UTC, clase de cliente), volcado
+-- desde la memoria de cada proceso de la API como mucho una vez por minuto con un UPSERT que SUMA. Sin IP, sin
+-- cabeceras, sin nada del cliente salvo su clase. Como mucho 8 rutas x 3 clases = 24 filas por dia: sin particiones
+-- y sin poda, como ratio_posiciones_grandes (T41 PR-4).
+CREATE TABLE IF NOT EXISTS rutas_marcadas_uso (
+    ruta text NOT NULL,
+    dia date NOT NULL,
+    clase text NOT NULL CHECK (clase IN ('sonda', 'navegador', 'otro')),
+    llamadas bigint NOT NULL CHECK (llamadas >= 1),
+    primera_ts timestamptz NOT NULL,
+    ultima_ts timestamptz NOT NULL CHECK (ultima_ts >= primera_ts),
+    PRIMARY KEY (ruta, dia, clase)
+);
+-- <<< T20
+
 COMMIT;
 
 
