@@ -47,5 +47,41 @@ async def main(modo: str, arbol: str, dsn: str, entrada: str, salida: str) -> No
         json.dump(resultado, f)
 
 
+def volcador(arbol: str, dsn: str, claves: list, rondas: int, barrera, cola) -> None:
+    """Destino de multiprocessing (spawn) para la prueba (e): `rondas` veces anota cada (ruta, user_agent) de `claves`
+    en ESE orden, espera a los demas procesos en la barrera y vuelca a la vez que ellos.
+    Pone en la cola {"anotadas", "volcadas", "perdidos": [mensajes del log]}."""
+    sys.path.insert(0, arbol)
+    import logging
+
+    import asyncpg
+
+    from app import rutas_marcadas as rm
+
+    perdidos: list[str] = []
+
+    class Apunta(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            perdidos.append(record.getMessage())
+
+    rm.LOGGER.addHandler(Apunta())
+
+    async def corre() -> dict:
+        pool = await asyncpg.create_pool(dsn, min_size=1, max_size=1)
+        anotadas = volcadas = 0
+        try:
+            for _ in range(rondas):
+                for ruta, ua in claves:
+                    rm.anota(ruta, ua)
+                    anotadas += 1
+                barrera.wait(timeout=120)
+                volcadas += await rm.vuelca(pool)
+        finally:
+            await pool.close()
+        return {"anotadas": anotadas, "volcadas": volcadas, "perdidos": perdidos}
+
+    cola.put(asyncio.run(corre()))
+
+
 if __name__ == "__main__":
     asyncio.run(main(*sys.argv[1:6]))

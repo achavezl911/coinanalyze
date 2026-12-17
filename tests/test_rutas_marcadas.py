@@ -4,7 +4,8 @@ uso se cuenta en memoria y se vuelca a rutas_marcadas_uso (sql/schema.sql, bloqu
 (a) cuerpo, codigo y cabeceras identicos a main (el arbol de main en otro proceso, misma base, mismas peticiones)
     mas la cabecera con su clase; una ruta no marcada no la lleva. (b) 1.000 llamadas en 3 clases y 2 rutas desde dos
     procesos que vuelcan a la vez: la tabla suma exacto. (c) Postgres caido en el volcado: la ruta responde 200 y el
-    log lo dice. (d) la tabla no tiene donde guardar una IP ni un User-Agent.
+    log lo dice. (d) la tabla no tiene donde guardar una IP ni un User-Agent. (e) 2 y 4 procesos vuelcan A LA VEZ
+    las mismas claves en orden de insercion opuesto: ningun interbloqueo, la tabla suma exacto.
 Los caminos salen de MARCADAS y del router montado, no se escriben aqui."""
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import multiprocessing
 import os
 import subprocess
 import sys
@@ -31,6 +33,7 @@ import app.api as api
 RAIZ = Path(__file__).resolve().parents[1]
 HIJO = Path(__file__).resolve().parent / "rutas_marcadas_hijo.py"
 sys.path.insert(0, str(RAIZ / "tools"))
+import rutas_marcadas_hijo as hijo  # noqa: E402 - tests/ va en sys.path (rootdir)
 from contrato_rutas import rutas_montadas  # noqa: E402
 
 VENTANA = {"desde": "2026-12-10T12:00:00Z", "hasta": "2026-12-10T12:15:00Z"}  # 15 min: no cae en bordes de 60
@@ -291,3 +294,44 @@ async def test_d_sin_ip_ni_user_agent():
     assert {rm.clase_de(u) for u in UA.values()} == set(UA) and rm.clase_de(None) == "otro"
     assert [rm.clase_de(u) for u in UA.values()] == list(UA)
     assert rm.clase_de("Python-urllib/3.13") == "sonda"
+
+
+# ---- (e) volcados A LA VEZ, mismas claves en orden opuesto: sin interbloqueo -----------------------------------------
+RONDAS_E = 50
+
+
+async def _sql(dsn: str, sentencia: str):
+    conn = await asyncpg.connect(dsn)
+    try:
+        return await conn.fetchval(sentencia)
+    finally:
+        await conn.close()
+
+
+@pytest.mark.parametrize("procesos", [2, 4])
+def test_e_volcados_a_la_vez_sin_interbloqueo(procesos):
+    """Cada ronda, cada proceso anota las 24 claves (8 rutas x 3 clases, el mismo dia) y TODOS vuelcan a la vez
+    (barrera); los pares en un orden de insercion y los impares en el opuesto. Ningun volcado se pierde."""
+    rm = _rm()
+    dsn = _dsn()
+    claves = [(r, UA[k]) for r in rm.MARCADAS for k in UA]
+    assert len(claves) == 24
+    asyncio.run(_sql(dsn, "DELETE FROM rutas_marcadas_uso"))
+    ctx = multiprocessing.get_context("spawn")
+    barrera, cola = ctx.Barrier(procesos), ctx.Queue()
+    hijos = [ctx.Process(target=hijo.volcador, args=(str(RAIZ), dsn, claves[::-1] if i % 2 else claves, RONDAS_E,
+                                                     barrera, cola)) for i in range(procesos)]
+    for p in hijos:
+        p.start()
+    try:
+        salidas = [cola.get(timeout=600) for _ in hijos]
+    finally:
+        for p in hijos:
+            p.join(timeout=60)
+    assert [p.exitcode for p in hijos] == [0] * procesos
+    perdidos = [m for s in salidas for m in s["perdidos"]]
+    interbloqueos = sum("DeadlockDetectedError" in m for m in perdidos)
+    assert perdidos == [], f"{len(perdidos)} volcados perdidos de {procesos * RONDAS_E}, {interbloqueos} por interbloqueo"
+    esperado = procesos * RONDAS_E * len(claves)
+    assert sum(s["anotadas"] for s in salidas) == sum(s["volcadas"] for s in salidas) == esperado
+    assert asyncio.run(_sql(dsn, "SELECT sum(llamadas)::int FROM rutas_marcadas_uso")) == esperado

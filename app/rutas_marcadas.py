@@ -6,8 +6,15 @@ de los 30 dias solo si nadie las uso. /metrics NO se marca: la pide el smoke del
 
 EL USO, SIN COSTE EN CALIENTE. anota() suma 1 en un dict de este proceso, sin E/S. vigila() vuelca ese dict a
 rutas_marcadas_uso (sql/schema.sql, bloque T20) como mucho una vez por minuto, con un UPSERT que SUMA: varios
-procesos o workers no se pisan. Si el volcado falla, ese minuto se pierde y se apunta en el log
-(rutas_marcadas: volcado perdido); la ruta nunca falla por esto.
+procesos o workers no se pisan: cada volcado escribe sus filas en UNA transaccion y en un orden total fijo
+(dia, ruta, clase), asi que dos volcados a la vez toman los candados de fila en el mismo orden y no se interbloquean.
+Si el volcado falla, ese minuto se pierde y se apunta en el log (rutas_marcadas: volcado perdido); la ruta nunca
+falla por esto.
+
+QUE CUENTA: la peticion a una ruta marcada que pasa el control del middleware (app/api.py, response_headers), responda
+lo que responda la ruta: un 4xx de la ruta (422 por parametros, 404) SI cuenta, igual que un 5xx. La que el
+middleware rechaza antes NO cuenta: sin token o con token malo (403), origen fuera de los CIDR (403) o
+API_INTERNAL_TOKEN sin configurar (503).
 
 LA CLASE DEL CLIENTE, por el principio del User-Agent (nunca se guarda el User-Agent, ni la IP, ni otra cabecera):
   sonda      curl/ (harness/bin/api, K20-cincoxx.sh, capta-healthz, scripts/smoke_test.sh) o Python-urllib/
@@ -88,10 +95,12 @@ async def vuelca(pool: Any) -> int:
     lote, _cuenta = _cuenta, {}
     if not lote:
         return 0
-    filas = [(r, d, k, n, p, u) for (r, d, k), (n, p, u) in lote.items()]
+    # orden total fijo (dia, ruta, clase) y una transaccion: sin el, dos procesos que vuelcan a la vez las mismas
+    # claves en orden distinto se interbloquean (DeadlockDetectedError) y uno pierde su minuto
+    filas = sorted(((r, d, k, n, p, u) for (r, d, k), (n, p, u) in lote.items()), key=lambda f: (f[1], f[0], f[2]))
     total = sum(f[3] for f in filas)
     try:
-        async with pool.acquire() as conn:
+        async with pool.acquire() as conn, conn.transaction():
             await conn.executemany(UPSERT, filas)
     except Exception as exc:  # noqa: BLE001 - se pierde el minuto, nunca la ruta
         LOGGER.warning("rutas_marcadas: volcado perdido (%d llamadas en %d filas): %s", total, len(filas),
