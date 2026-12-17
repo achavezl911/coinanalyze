@@ -1,0 +1,14 @@
+# FASE 2 · PR 32 (T18b) · verify cada noche a las 06:20Z (00:20 CDMX). verify tardo 40-48 min (12-07, 11-27) y puede
+# esperar 30 min a un despliegue: 06:20-08:50 como mucho. Horas UTC que evita: copia de 140 09:15-09:25 (25-50 min);
+# 23:00-23:50 prohibida; copias fuera del nodo 01:45 y 13:45; lecturas de 140 a las 00:07, 00:40 y 00:50; K01b domingo
+# 19:30 (73 min). Sin Persistent: si 143 estaba apagado, NO corre al arrancar (caeria en cualquiera de esas horas);
+# la noche que falte la dice la clave verify_noche del vigia (27 h).
+[Unit]
+Description=Coinalyze: verify cada noche a las 06:20Z
+
+[Timer]
+OnCalendar=*-*-* 06:20:00 UTC
+Unit=coinalyze-verify-noche.service
+
+[Install]
+WantedBy=timers.target
