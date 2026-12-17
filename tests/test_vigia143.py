@@ -6,10 +6,17 @@ token plantado que no debe salir en nada de lo que el vigia escribe. Sin red de 
 
 from __future__ import annotations
 
+import hashlib
 import http.server
 import importlib.util
 import json
+import os
+import resource
+import shutil
+import subprocess
+import sys
 import threading
+import zlib
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -243,3 +250,338 @@ def test_g_sin_fichero_sin_juzgar(tmp_path, capsys):
     (tmp_path / "copia-fuera.tsv").write_text("\n".join(_reg((timedelta(days=5), "OK"))) + "\n")
     assert v.main([*base, "--copia-fuera", str(tmp_path / "copia-fuera.tsv")], AHORA, {}) == 0
     assert "MAL fuera_nodo: la ultima copia verificada fuera del nodo" in capsys.readouterr().out
+
+
+# ---- FASE 2 · PR 32 (T18b): la clave verify_noche, sobre harness/estado/noche con el formato de tools/verify_noche.py ----
+_vn_spec = importlib.util.spec_from_file_location("verify_noche", ROOT / "tools/verify_noche.py")
+vn = importlib.util.module_from_spec(_vn_spec)
+_vn_spec.loader.exec_module(vn)
+
+
+def _noche(d: Path, *tablas: tuple[str, timedelta, object]) -> Path:
+    d.mkdir(exist_ok=True)
+    for nombre, hace, rc in tablas:
+        fin = AHORA - hace
+        cab = {"fecha": f"{fin:%Y-%m-%d}", "fin": f"{fin:%Y-%m-%dT%H:%M:%SZ}", "rc": rc}
+        (d / nombre).write_text(vn.tabla(cab, "FALTA", b"", b""), encoding="utf-8")
+    return d
+
+
+def _juzga(d: Path) -> tuple[dict, dict]:
+    return v.verify_noche(AHORA, *v.lee_noche(d))
+
+
+def test_f_verify_noche_27_h_rc_y_sin_tablas(tmp_path):
+    casi = timedelta(hours=26, minutes=59)
+    assert _juzga(_noche(tmp_path / "a", ("verify-2026-12-06.tsv", casi, 1))) == ({}, {})
+    p, sj = _juzga(_noche(tmp_path / "b", ("verify-2026-12-06.tsv", timedelta(hours=27, minutes=1), 0)))
+    assert list(p) == ["verify_noche"] and p["verify_noche"].startswith("verify_noche: ") and sj == {}
+    assert "hace 27.0 h" in p["verify_noche"]
+    p, _ = _juzga(_noche(tmp_path / "c", ("verify-2026-12-07.tsv", timedelta(hours=1), 124)))
+    assert "rc=124" in p["verify_noche"]
+    p, _ = _juzga(_noche(tmp_path / "c2", ("verify-2026-12-07.tsv", timedelta(hours=1), "ARBOL")))
+    assert "rc=ARBOL" in p["verify_noche"]
+    # la ULTIMA en acabar manda: la -HHMM de hoy con rc 0 tapa la de ayer con 124
+    d = _noche(tmp_path / "e", ("verify-2026-12-06.tsv", timedelta(hours=26), 124),
+               ("verify-2026-12-07-0700.tsv", timedelta(hours=4), 0))
+    assert _juzga(d) == ({}, {})
+    # directorio vacio o sin directorio: sin juzgar
+    (tmp_path / "vacio").mkdir()
+    p, sj = _juzga(tmp_path / "vacio")
+    assert p == {} and "ninguna tabla" in sj["verify_noche"]
+    p, sj = _juzga(tmp_path / "no-existe")
+    assert p == {} and "no existe" in sj["verify_noche"]
+    # un .parcial (corrida a medias, o la tabla antes del os.replace) no cuenta, por nueva que sea
+    d = _noche(tmp_path / "f", ("verify-2026-12-05.tsv", timedelta(hours=40), 1),
+               ("verify-2026-12-07.tsv.parcial", timedelta(hours=1), 1), ("verify-2026-12-07.out.parcial", timedelta(0), 1))
+    assert "hace 40.0 h" in _juzga(d)[0]["verify_noche"]
+    p, sj = _juzga(_noche(tmp_path / "g", ("verify-2026-12-07.tsv.parcial", timedelta(0), 1)))
+    assert p == {} and "ninguna tabla" in sj["verify_noche"]
+
+
+def test_f_verify_noche_en_la_pasada(tmp_path, capsys):
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(serie((60, 0, "ok"))))
+    base = ["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+            "--copia-fuera", str(tmp_path / "no-existe.tsv")]
+    assert v.main([*base, "--noche", str(tmp_path / "no-hay")], AHORA, {}) == 0
+    assert "SIN_JUZGAR verify_noche: harness/estado/noche no existe" in capsys.readouterr().out
+    d = _noche(tmp_path / "noche", ("verify-2026-12-06.tsv", timedelta(hours=28), 1))
+    assert v.main([*base, "--noche", str(d)], AHORA, {}) == 0
+    assert "MAL verify_noche: la ultima tabla de verify (verify-2026-12-06.tsv)" in capsys.readouterr().out
+    assert str(v.NOCHE) == "/srv/coinanalyze/harness/estado/noche" and v.UMBRALES["verify_noche"] == timedelta(hours=27)
+    # sin tools/verify_noche.py al lado: lo dice asi, no como «no existe el directorio»
+    solo = tmp_path / "solo"
+    solo.mkdir()
+    shutil.copy(ROOT / "tools/vigia143.py", solo / "vigia143.py")
+    shutil.copy(ROOT / "tools/copia_fuera.py", solo / "copia_fuera.py")
+    sp = importlib.util.spec_from_file_location("vigia_solo", solo / "vigia143.py")
+    vs = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(vs)
+    assert vs.main([*base, "--noche", str(d)], AHORA, {}) == 0
+    assert "SIN_JUZGAR verify_noche: no puedo leer" in capsys.readouterr().out
+
+
+# ---- PR 32 R1 (T18b, remate): la constancia de root de un rc=ARBOL (D2) y la copia vieja (E3) ----
+def test_r3_c_el_vigia_mira_tambien_la_constancia_de_root(tmp_path, capsys):
+    h = _noche(tmp_path / "h", ("verify-2026-12-06.tsv", timedelta(hours=20), 1))
+    r = _noche(tmp_path / "r", ("verify-2026-12-07.tsv", timedelta(hours=2), "ARBOL"))
+    p, sj = v.verify_noche(AHORA, *v.lee_noche(h, r))
+    assert "rc=ARBOL" in p["verify_noche"] and sj == {}
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(serie((60, 0, "ok"))))
+    base = ["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+            "--copia-fuera", str(tmp_path / "no-existe.tsv")]
+    assert v.main([*base, "--noche", str(tmp_path / "no-hay"), "--noche-root", str(r)], AHORA, {}) == 0
+    assert "MAL verify_noche: la corrida de verify-2026-12-07.tsv acabo con rc=ARBOL" in capsys.readouterr().out
+    assert v.main([*base, "--noche", str(tmp_path / "no-hay"), "--noche-root", str(tmp_path / "ni")], AHORA, {}) == 0
+    assert "SIN_JUZGAR verify_noche: harness/estado/noche no existe, ni la constancia" in capsys.readouterr().out
+    assert v.NOCHE_ROOT == vn.CONSTANCIA == Path("/var/lib/coinalyze-verify-noche")
+
+
+# ---- PR 32 R2 (T18b) · O3: copia_vieja es «la copia no es la punta de repo/ y esa punta tiene mas de 3 d» ----
+def _punta(d: Path, hace: timedelta) -> str:
+    """repo/ de devops con HEAD = un commit de hace `hace` (fecha de commit). -> su sha."""
+    t = f"@{int((AHORA - hace).timestamp())} +0000"
+    entorno = {**os.environ, "GIT_COMMITTER_DATE": t, "GIT_AUTHOR_DATE": t}
+    for orden in (["init", "-q", "-b", "main", str(d)],
+                  ["-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "m"]):
+        subprocess.run(["git", *orden], check=True, capture_output=True, env=entorno)
+    return subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
+def _noche_con(d: Path, head: str) -> Path:
+    d.mkdir()
+    fin = AHORA - timedelta(hours=1)
+    cab = {"fecha": f"{fin:%Y-%m-%d}", "fin": f"{fin:%Y-%m-%dT%H:%M:%SZ}", "rc": 1, "head": head,
+           "head_fecha": f"{AHORA - timedelta(days=20):%Y-%m-%dT%H:%M:%SZ}"}
+    (d / "verify-2026-12-07.tsv").write_text(vn.tabla(cab, "ok rc=1", b"", b""), encoding="utf-8")
+    return d
+
+
+def test_r4_e_copia_vieja_es_copia_distinta_de_la_punta_de_mas_de_3_dias(tmp_path, capsys):
+    def juzga(nombre: str, hace: timedelta, igual: bool) -> tuple[dict, dict]:
+        sha = _punta(tmp_path / f"repo-{nombre}", hace)
+        d = _noche_con(tmp_path / f"noche-{nombre}", sha if igual else "a" * 40)
+        return v.verify_noche(AHORA, *v.lee_noche(d), punta=v.lee_punta(tmp_path / f"repo-{nombre}"))
+
+    # main quieto 20 dias y la copia al dia: nada (antes, MAL cada dia)
+    assert juzga("igual", timedelta(days=20), True) == ({}, {})
+    p, sj = juzga("vieja", timedelta(days=3, hours=1), False)
+    assert list(p) == ["copia_vieja"] and sj == {}, p
+    assert "aaaaaaaaaaaa" in p["copia_vieja"] and "hace 3.0 d (tope 3 d)" in p["copia_vieja"]
+    assert juzga("nueva", timedelta(days=2), False) == ({}, {})
+    assert v.UMBRALES["copia_vieja"] == timedelta(days=3) and str(v.REPO) == "/srv/coinanalyze/repo"
+    # sin poder leer la punta: sin juzgar (ni MAL ni «resuelto»)
+    p, sj = v.verify_noche(AHORA, *v.lee_noche(tmp_path / "noche-vieja"), punta=v.lee_punta(tmp_path / "no-hay"))
+    assert p == {} and sj["copia_vieja"].startswith("no puedo leer la punta de")
+    # en la pasada, con --repo
+    (tmp_path / "serie.jsonl").write_bytes(b"\n".join(serie((60, 0, "ok"))))
+    assert v.main(["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+                   "--copia-fuera", str(tmp_path / "no-existe.tsv"), "--noche", str(tmp_path / "noche-vieja"),
+                   "--noche-root", str(tmp_path / "ni"), "--repo", str(tmp_path / "repo-vieja")], AHORA, {}) == 0
+    assert "MAL copia_vieja: verify corrio con la copia aaaaaaaaaaaa" in capsys.readouterr().out
+
+
+# ---- PR 32 R3 (T18b) · D1: un HEAD enorme o raro en repo/ no tumba la pasada (lee_punta con topes) ----
+def _objeto(gd: Path, tipo: str, cabeza: bytes, relleno: int = 0) -> str:
+    """Un objeto suelto escrito a mano (cabeza + relleno «a», por trozos: 150 MB ocupan ~150 KB). -> su sha."""
+    h, z = hashlib.sha1(), zlib.compressobj()
+    trozos = [f"{tipo} {len(cabeza) + relleno}\0".encode(), cabeza]
+    trozos += [b"a" * min(1 << 20, relleno - i) for i in range(0, relleno, 1 << 20)]
+    datos = b""
+    for t in trozos:
+        h.update(t)
+        datos += z.compress(t)
+    sha = h.hexdigest()
+    (gd / "objects" / sha[:2]).mkdir(exist_ok=True)
+    (gd / "objects" / sha[:2] / sha[2:]).write_bytes(datos + z.flush())
+    return sha
+
+
+def _commit(hace: timedelta, ts: str | None = None) -> bytes:
+    ts = ts or str(int((AHORA - hace).timestamp()))
+    return (f"tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\nauthor t <t@t> {ts} +0000\ncommitter t <t@t> {ts} +0000"
+            "\n\n").encode()
+
+
+def _head(repo: Path, sha: str) -> Path:
+    (repo / ".git/refs/heads/main").write_text(sha + "\n")
+    return repo
+
+
+def _pasada_topada(tmp_path: Path, repo: Path) -> subprocess.CompletedProcess:
+    """El vigia entero como proceso, con 256 MiB de memoria (lo que MemoryMax=256M da a la unidad en 143)."""
+    def tope():
+        resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 256 << 20))
+    (tmp_path / "serie.jsonl").write_bytes(b"")
+    noche = _noche_con(tmp_path / "noche", "a" * 40)
+    return subprocess.run([sys.executable, "-I", str(ROOT / "tools/vigia143.py"), "--seco",
+                           "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+                           "--copia-fuera", str(tmp_path / "no-existe.tsv"), "--noche", str(noche),
+                           "--noche-root", str(tmp_path / "ni"), "--repo", str(repo)],
+                          capture_output=True, text=True, timeout=300, preexec_fn=tope, check=False)
+
+
+def test_r5_a_head_de_150_mb_bajo_256_mib_sin_juzgar_y_la_pasada_sale(tmp_path):
+    repo = tmp_path / "repo"
+    _punta(repo, timedelta(days=20))
+    _head(repo, _objeto(repo / ".git", "commit", _commit(timedelta(days=20)), 150 << 20))
+    assert sum(f.stat().st_size for f in (repo / ".git/objects").rglob("*") if f.is_file()) < 1 << 20
+    r = _pasada_topada(tmp_path, repo)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "vigia143 " in r.stdout and "MAL captura_parada" in r.stdout and "MAL verify_noche" in r.stdout
+    assert (f"SIN_JUZGAR copia_vieja: no puedo leer la punta de {repo}: HEAD es un commit de "
+            f"{len(_commit(timedelta(days=20))) + (150 << 20)} B") in r.stdout
+    # con el mismo tope, una punta normal de 20 d se juzga (MAL): el tope no deja ciega a copia_vieja
+    _punta(tmp_path / "sana", timedelta(days=20))
+    (tmp_path / "p2").mkdir()
+    r = _pasada_topada(tmp_path / "p2", tmp_path / "sana")
+    assert r.returncode == 0 and "MAL copia_vieja: verify corrio con la copia aaaaaaaaaaaa" in r.stdout, r.stdout
+
+
+def test_r5_b_head_que_no_es_un_commit_de_64_kib_sin_juzgar(tmp_path):
+    repo = tmp_path / "repo"
+    _punta(repo, timedelta(days=20))
+    gd = repo / ".git"
+    blob = _objeto(gd, "blob", b"hola\n")
+    commit = _objeto(gd, "commit", _commit(timedelta(days=20)))
+    tag_a = {o: _objeto(gd, "tag", f"object {s}\ntype {o}\ntag t\ntagger t <t@t> 0 +0000\n\nm\n".encode())
+             for o, s in (("blob", blob), ("commit", commit))}
+    for sha, tipo in ((blob, "blob"), (tag_a["blob"], "tag"), (tag_a["commit"], "tag")):
+        assert v.lee_punta(_head(repo, sha)) == (f"no puedo leer la punta de {repo}: HEAD es un {tipo} de "
+                                                 f"{_tam(gd, sha)} B (solo se lee un commit de <= 64 KiB)")
+    # 64 KiB justos se leen; uno mas, no
+    justo = _objeto(gd, "commit", _commit(timedelta(days=20)), 65536 - len(_commit(timedelta(days=20))))
+    assert v.lee_punta(_head(repo, justo)) == (justo, AHORA - timedelta(days=20))
+    uno_mas = _objeto(gd, "commit", _commit(timedelta(days=20)), 65537 - len(_commit(timedelta(days=20))))
+    assert "HEAD es un commit de 65537 B" in v.lee_punta(_head(repo, uno_mas))
+    # una fecha imposible (OverflowError al convertirla): sin_juzgar, y la pasada sale con sus lineas
+    _head(repo, _objeto(gd, "commit", _commit(timedelta(0), "9" * 30)))
+    assert v.lee_punta(repo) == f"no puedo leer la punta de {repo} (OverflowError)"
+    r = _pasada_topada(tmp_path, repo)
+    assert r.returncode == 0 and "MAL captura_parada" in r.stdout and "(OverflowError)" in r.stdout, r.stderr[-2000:]
+
+
+def _tam(gd: Path, sha: str) -> int:
+    return len(zlib.decompress((gd / "objects" / sha[:2] / sha[2:]).read_bytes()).split(b"\0", 1)[1])
+
+
+def test_r5_c_lo_de_fuera_de_repo_no_se_sigue(tmp_path):
+    otro = tmp_path / "otro"
+    sha = _punta(otro, timedelta(days=20))
+    assert v.lee_punta(otro) == (sha, AHORA - timedelta(days=20))  # control: el repo de verdad se lee
+    fuera = ": .git o .git/objects no son directorios, o hay commondir u objects/info/alternates (fuera de repo/)"
+    # alternates: repo/ sin el objeto, que esta en otro/
+    a = tmp_path / "alt"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(a)], check=True, capture_output=True)
+    (a / ".git/objects/info/alternates").write_text(f"{otro / '.git/objects'}\n")
+    assert v.lee_punta(_head(a, sha)) == f"no puedo leer la punta de {a}{fuera}"
+    # .git fichero con gitdir:, .git enlace, commondir y objects enlace
+    g = tmp_path / "gitdir"
+    g.mkdir()
+    (g / ".git").write_text(f"gitdir: {otro / '.git'}\n")
+    e = tmp_path / "enlace"
+    e.mkdir()
+    (e / ".git").symlink_to(otro / ".git")
+    c = tmp_path / "common"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(c)], check=True, capture_output=True)
+    (c / ".git/commondir").write_text(f"{otro / '.git'}\n")
+    o = tmp_path / "objetos"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(o)], check=True, capture_output=True)
+    shutil.rmtree(o / ".git/objects")
+    (o / ".git/objects").symlink_to(otro / ".git/objects")
+    _head(o, sha)
+    for r in (g, e, c, o):
+        assert v.lee_punta(r) == f"no puedo leer la punta de {r}{fuera}", r
+
+
+# ---- PR 32 R4 (T18b) · D2: un .git/config de devops no hace que git ejecute nada (clon parcial, ssh, ext::, include) ----
+def _devops(tmp_path: Path) -> tuple[Path, Path]:
+    """El «programa de devops»: deja una linea en `marcas` cada vez que corre. -> (programa, marcas)."""
+    prog, marcas = tmp_path / "devops.sh", tmp_path / "marcas"
+    prog.write_text(f'#!/bin/sh\necho "$0 $*" >> {marcas}\nexit 1\n')
+    prog.chmod(0o755)
+    return prog, marcas
+
+
+def _n(marcas: Path) -> int:
+    return len(marcas.read_text().splitlines()) if marcas.exists() else 0
+
+
+_PARCIAL = [("core.repositoryformatversion", "1"), ("extensions.partialclone", "origin"), ("remote.origin.promisor", "true")]
+
+
+def _repo_con(d: Path, cfg: list[tuple[str, str]], head: str | None = "1" * 40) -> Path:
+    """repo/ con esa .git/config y HEAD a un sha que no existe (o, con head=None, a un commit valido)."""
+    if head is None:
+        _punta(d, timedelta(days=20))
+    else:
+        subprocess.run(["git", "init", "-q", "-b", "main", str(d)], check=True, capture_output=True)
+    for k, val in cfg:
+        subprocess.run(["git", "-C", str(d), "config", k, val], check=True, capture_output=True)
+    return _head(d, head) if head else d
+
+
+def _cat_file(repo: Path, capas: bool) -> None:
+    """El cat-file de HEAD con las capas de lee_punta (sin pasar por _config_rara) o con las de antes de R4."""
+    base = v._git_base(repo / ".git") if capas else ["git", "-c", "core.fsmonitor=false", f"--git-dir={repo / '.git'}"]
+    entorno = v._GIT_ENV if capas else {k: x for k, x in v._GIT_ENV.items() if k in ("PATH", "HOME", "GIT_CONFIG_NOSYSTEM")}
+    subprocess.run([*base, "cat-file", "--batch-check"], input=b"HEAD\n", capture_output=True, env=entorno, cwd="/",
+                   timeout=60, check=False)
+
+
+def _sin_ejecutar(tmp_path: Path, repo: Path, marcas: Path) -> None:
+    sj = v.lee_punta(repo)
+    assert _n(marcas) == 0, marcas.read_text()
+    assert isinstance(sj, str) and sj.startswith(f"no puedo leer la punta de {repo}"), sj
+    (tmp_path / "pasada").mkdir()
+    r = _pasada_topada(tmp_path / "pasada", repo)
+    assert _n(marcas) == 0 and r.returncode == 0, r.stderr[-2000:]
+    assert "MAL captura_parada" in r.stdout and f"SIN_JUZGAR copia_vieja: no puedo leer la punta de {repo}" in r.stdout
+    # capa (a) sola (devops cambia .git/config DESPUES de _config_rara): 0; control, sin capas: el programa corre
+    _cat_file(repo, True)
+    assert _n(marcas) == 0
+    _cat_file(repo, False)
+    assert _n(marcas) >= 1
+
+
+def test_r6_a_clon_parcial_con_uploadpack_y_head_inexistente_no_ejecuta_nada(tmp_path):
+    prog, marcas = _devops(tmp_path)
+    _punta(tmp_path / "otro", timedelta(days=20))
+    repo = _repo_con(tmp_path / "repo", [*_PARCIAL, ("remote.origin.url", str(tmp_path / "otro")),
+                                         ("remote.origin.uploadpack", str(prog))])
+    _sin_ejecutar(tmp_path, repo, marcas)
+
+
+@pytest.mark.parametrize("via", ["ssh", "ext"])
+def test_r6_b_clon_parcial_por_ssh_y_por_ext_no_ejecuta_nada(tmp_path, via):
+    prog, marcas = _devops(tmp_path)
+    cfg = ([("remote.origin.url", "ssh://h/x"), ("core.sshCommand", str(prog))] if via == "ssh" else
+           [("remote.origin.url", f"ext::{prog} %S"), ("protocol.ext.allow", "always")])
+    _sin_ejecutar(tmp_path, _repo_con(tmp_path / "repo", [*_PARCIAL, *cfg]), marcas)
+
+
+def test_r6_c_config_de_clon_parcial_con_head_valido_sin_juzgar(tmp_path):
+    rara = ": .git/config declara un clon parcial o promisor, extensions, include o repositoryformatversion distinto de 0"
+    assert isinstance(v.lee_punta(_repo_con(tmp_path / "sano", [], head=None)), tuple)  # control: se lee
+    for i, cfg in enumerate((_PARCIAL, [("extensions.partialclone", "origin")], [("remote.x.promisor", "true")],
+                             [("remote.x.partialclonefilter", "blob:none")], [("core.repositoryformatversion", "1")],
+                             [("extensions.worktreeConfig", "true")], [("includeIf.gitdir:/.path", "/dev/null")])):
+        r = _repo_con(tmp_path / f"r{i}", cfg, head=None)
+        assert v.lee_punta(r) == f"no puedo leer la punta de {r}{rara} (o no se lee)", cfg
+
+
+def test_r6_d_include_con_uploadpack_o_fsmonitor_no_ejecuta_nada(tmp_path):
+    prog, marcas = _devops(tmp_path)
+    _punta(tmp_path / "otro", timedelta(days=20))
+    inc = tmp_path / "inc.cfg"
+    inc.write_text(f'[core]\n\trepositoryformatversion = 1\n[extensions]\n\tpartialclone = origin\n[remote "origin"]\n'
+                   f"\tpromisor = true\n\turl = {tmp_path / 'otro'}\n\tuploadpack = {prog}\n")
+    _sin_ejecutar(tmp_path, _repo_con(tmp_path / "repo", [("include.path", str(inc))]), marcas)
+    n = _n(marcas)  # las del control sin capas
+    fsm = tmp_path / "fsm.cfg"
+    fsm.write_text(f"[core]\n\tfsmonitor = {prog}\n")
+    r = _repo_con(tmp_path / "fsm", [("include.path", str(fsm))], head=None)
+    assert isinstance(v.lee_punta(r), str)
+    _cat_file(r, True)
+    assert _n(marcas) == n

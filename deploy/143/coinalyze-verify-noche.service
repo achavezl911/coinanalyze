@@ -1,0 +1,40 @@
+# FASE 2 · PR 32 (T18b) · verify CADA NOCHE, como root, desde la COPIA CONGELADA DE ROOT (/opt/coinalyze-143/<sha>: clon
+# propio de root comprobado contra origin/main y su .venv, construido por root; deploy/143/instala.sh), NUNCA desde el
+# arbol ni el .venv de devops. Una tabla por noche en /srv/coinanalyze/harness/estado/noche/ (tools/verify_noche.py,
+# contrato en su cabecera); la juzga la clave verify_noche del vigia de 143.
+#
+# EL ESPACIO DE MONTAJE ES SOLO DE ESTE SERVICIO. Los checks fijan B=/srv/coinanalyze/harness, y harness/bin y
+# harness/checks son ENLACES a /srv/coinanalyze/repo/harness/...; muchos corren /srv/coinanalyze/repo/.venv. Aqui:
+#   · /srv/coinanalyze es un tmpfs de root. NO basta con montar la copia sobre repo/: /srv/coinanalyze es de devops, y
+#     un `mv repo repo.x; mkdir repo` durante la corrida dejaria al servicio viendo el repo/ nuevo (medido con espacios
+#     de usuario). Con el tmpfs, lo que devops renombre en su /srv/coinanalyze no llega aqui.
+#   · harness/ (de root) entra tal cual y con escritura: verify y los checks escriben en harness/estado/.
+#   · repo/ es la copia congelada, de solo lectura: los B=, los enlaces y el .venv resuelven a la copia de root.
+#   · lo demas de /srv/coinanalyze (datos: CAMBIOS.md, evidencia/, espejo-*.sql.gz) entra de solo lectura en
+#     /run/coinalyze-verify-noche/srv y verify_noche.py enlaza en el tmpfs SOLO los nombres de su lista DATOS.
+#   · el cwd es /run/coinalyze-verify-noche-vacio (de root, vacio): los checks corren `python3 -c` sin cd y, con -c, el cwd
+#     es sys.path[0]; un json.py de devops en el cwd se importaria como root. PYTHONSAFEPATH=1 lo cierra tambien.
+#   · el cerrojo, en /run/coinalyze-verify-noche (de root; /run/lock es 1777 y devops lo tomaria cada noche).
+#   · rc=ARBOL (no corre): la tabla va a /var/lib/coinalyze-verify-noche (de root), nunca a un harness/ que sea de otro.
+# verify_noche.py comprueba todo eso antes de correr (si no, rc=ARBOL y no corre). La instala el OPERADOR con instala.sh.
+[Unit]
+Description=Coinalyze: verify cada noche, como root, desde la copia congelada de root
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RuntimeDirectory=coinalyze-verify-noche coinalyze-verify-noche-vacio
+RuntimeDirectoryMode=0755
+StateDirectory=coinalyze-verify-noche
+StateDirectoryMode=0755
+WorkingDirectory=/run/coinalyze-verify-noche-vacio
+Environment=HOME=/root
+Environment=PYTHONSAFEPATH=1
+TemporaryFileSystem=/srv/coinanalyze:mode=0755
+BindPaths=/srv/coinanalyze/harness
+BindReadOnlyPaths=/opt/coinalyze-143/current:/srv/coinanalyze/repo
+BindReadOnlyPaths=/srv/coinanalyze:/run/coinalyze-verify-noche/srv
+ExecStart=/usr/bin/python3 -I /opt/coinalyze-143/current/tools/verify_noche.py
+# 30 min de espera como mucho + tope de verify 2 h + margen. Sin Nice: la duracion es parte de lo que se mide.
+TimeoutStartSec=2h45min
