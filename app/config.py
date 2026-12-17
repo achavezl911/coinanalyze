@@ -121,21 +121,21 @@ MARKET_SYMBOL_CATALOG = load_market_catalog(MARKET_SYMBOL_CATALOG_FILE or None)
 SUPPORTED_SYMBOLS = tuple(item.symbol for item in MARKET_SYMBOL_CATALOG)
 WS_SYMBOL_MAP = {item.symbol: item.base_asset for item in MARKET_SYMBOL_CATALOG}
 # T19 · UN CONVENIO DE SIMBOLO: toda ruta acepta el simbolo canonico (BTCUSDT_PERP.A) y el activo (BTC), en mayusculas o
-# minusculas, y los lleva a la misma fila del catalogo. Lo que no esta da None: cada ruta lo rechaza con su error de hoy.
-SIMBOLO_POR_NOMBRE = {
-    nombre.upper(): item.symbol for item in MARKET_SYMBOL_CATALOG for nombre in (item.symbol, item.base_asset)
-}
-
-
-def simbolo_canonico(nombre: str) -> str | None:
-    return SIMBOLO_POR_NOMBRE.get(nombre.upper())
+# minusculas, y los lleva a la misma fila del catalogo: al simbolo (app/rutas/comun.py validate_symbol) o, en las que
+# leen por activo (orderflow, libro, derivados), al activo (activo_pedido). Lo que no esta pasa tal cual (en mayusculas)
+# y cada ruta lo rechaza con su error de hoy. Se leen con .get(x, x): K20-rellena sabe seguirlo.
+SIMBOLO_POR_NOMBRE: dict[str, str] = {}
+ACTIVO_POR_NOMBRE: dict[str, str] = {}
+for _item in MARKET_SYMBOL_CATALOG:
+    for _nombre in (_item.symbol, _item.base_asset):
+        SIMBOLO_POR_NOMBRE[_nombre.upper()] = _item.symbol
+        ACTIVO_POR_NOMBRE[_nombre.upper()] = _item.base_asset
+del _item, _nombre
 
 
 def activo_pedido(nombre: str) -> str:
-    """Para las rutas que leen por ACTIVO (orderflow, libro, derivados): el activo del simbolo pedido; lo desconocido
-    pasa tal cual, para que la lectura lo rechace con el mismo error de hoy."""
-    canonico = simbolo_canonico(nombre)
-    return WS_SYMBOL_MAP[canonico] if canonico else nombre
+    pedido = nombre.upper()
+    return ACTIVO_POR_NOMBRE.get(pedido, pedido)
 
 BYBIT_SYMBOL_MAP = {item.symbol: item.bybit_oi_symbol for item in MARKET_SYMBOL_CATALOG}
 SPOT_PAIR_MAP = {item.base_asset: item.spot_pair for item in MARKET_SYMBOL_CATALOG}

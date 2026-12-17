@@ -15,7 +15,7 @@ import asyncpg
 from fastapi import HTTPException, Request
 
 from app import orderflow_lectura
-from app.config import SUPPORTED_SYMBOLS, activo_pedido, get_settings, simbolo_canonico
+from app.config import SIMBOLO_POR_NOMBRE, SUPPORTED_SYMBOLS, activo_pedido, get_settings
 from app.data_gaps import GapRequirement, blocking_requirement_keys
 from app.interpretation import daily_flow_read
 from app.scalp_logic import as_float
@@ -24,8 +24,9 @@ SETTINGS = get_settings()
 
 
 def validate_symbol(symbol: str) -> str:
-    """El simbolo canonico de lo pedido (T19: el canonico o el activo, app/config.py simbolo_canonico)."""
-    canonico = simbolo_canonico(symbol)
+    """El simbolo canonico de lo pedido (T19: el canonico o el activo, app/config.py SIMBOLO_POR_NOMBRE)."""
+    pedido = symbol.upper()
+    canonico = SIMBOLO_POR_NOMBRE.get(pedido, pedido)
     if canonico not in SETTINGS.SYMBOLS or canonico not in SUPPORTED_SYMBOLS:
         raise HTTPException(status_code=404, detail="Unknown symbol")
     return canonico
