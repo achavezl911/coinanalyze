@@ -9,7 +9,7 @@ import asyncpg
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import orderflow_lectura
-from app.rutas.comun import _orderflow
+from app.rutas.comun import _orderflow, ventana_por_defecto
 
 router = APIRouter()
 
@@ -33,6 +33,7 @@ async def orderflow_footprint(
     venues: str | None = None,
     unidad: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     # REMATE 3 (148): ETH 1d dio «HTTP 500» (medido por el operador el 2026-11-03): la consulta paso del statement_timeout
     # de 20 s (app/db.py) y asyncpg la cancelo. Un tiempo agotado no es un fallo del servidor: 503 con su porque.
     try:
@@ -54,6 +55,7 @@ async def orderflow_perfil(
     venues: str | None = None,
     unidad: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "paso", "venues", "unidad"), orderflow_lectura.perfil,
         symbol=symbol, desde=desde, hasta=hasta, paso=paso, venues=venues, unidad=unidad,
@@ -84,6 +86,7 @@ async def orderflow_grandes(
     venues: str | None = None,
     limit: Annotated[int, Query(ge=1, le=5000)] = 500,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "venues", "limit"), orderflow_lectura.grandes,
         symbol=symbol, desde=desde, hasta=hasta, venues=venues, limit=limit,
@@ -98,6 +101,7 @@ async def orderflow_cobertura(
     hasta: str | None = None,
     venues: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "venues"), orderflow_lectura.cobertura,
         symbol=symbol, desde=desde, hasta=hasta, venues=venues,
@@ -117,6 +121,7 @@ async def orderflow_sesiones(
     venues: str | None = None,
     unidad: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "sesion", "paso", "venues", "unidad"), orderflow_lectura.sesiones,
         symbol=symbol, desde=desde, hasta=hasta, sesion=sesion, paso=paso, venues=venues, unidad=unidad,
@@ -133,6 +138,7 @@ async def orderflow_tpo(
     paso: str | None = None,
     venues: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "sesion", "paso", "venues"), orderflow_lectura.tpo,
         symbol=symbol, desde=desde, hasta=hasta, sesion=sesion, paso=paso, venues=venues,
@@ -149,6 +155,7 @@ async def orderflow_vwap(
     sesion: str | None = None,
     venues: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "marco", "sesion", "venues"), orderflow_lectura.vwap,
         symbol=symbol, desde=desde, hasta=hasta, marco=marco, sesion=sesion, venues=venues,
@@ -166,6 +173,7 @@ async def orderflow_indicadores(
     hasta: str | None = None,
     marco: str = "1m",
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "marco"), orderflow_lectura.indicadores,
         symbol=symbol, desde=desde, hasta=hasta, marco=marco,
@@ -204,6 +212,7 @@ async def orderflow_grandes_zona(
     hasta: str | None = None,
     paso: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "paso"), orderflow_lectura.grandes_zona,
         symbol=symbol, desde=desde, hasta=hasta, paso=paso,
@@ -232,6 +241,7 @@ async def orderflow_grandes_capa(
     paso: str | None = None,
     venues: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     try:
         return await _orderflow(
             request, ("symbol", "desde", "hasta", "marco", "paso", "venues"), orderflow_lectura.grandes_capa,

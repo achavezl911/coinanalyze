@@ -124,16 +124,16 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 | `scalp.wall_down_pct` | literal en app/scalp_logic.py:882 |
 | `scalp.wall_up_pct` | literal en app/scalp_logic.py:881 |
 | `scalp_persistence` | literal en app/rutas/contexto.py:681 |
-| `scalp_persistence.as_of` | literal en app/rutas/comun.py:456 |
-| `scalp_persistence.available` | literal en app/rutas/comun.py:447 |
-| `scalp_persistence.dias` | literal en app/rutas/comun.py:455 |
-| `scalp_persistence.episodios` | literal en app/rutas/comun.py:451 |
-| `scalp_persistence.etiqueta` | literal en app/rutas/comun.py:457 |
-| `scalp_persistence.maximo_min` | literal en app/rutas/comun.py:450 |
-| `scalp_persistence.mediana_min` | literal en app/rutas/comun.py:448 |
-| `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:452 |
-| `scalp_persistence.p90_min` | literal en app/rutas/comun.py:449 |
-| `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:453 |
+| `scalp_persistence.as_of` | literal en app/rutas/comun.py:474 |
+| `scalp_persistence.available` | literal en app/rutas/comun.py:465 |
+| `scalp_persistence.dias` | literal en app/rutas/comun.py:473 |
+| `scalp_persistence.episodios` | literal en app/rutas/comun.py:469 |
+| `scalp_persistence.etiqueta` | literal en app/rutas/comun.py:475 |
+| `scalp_persistence.maximo_min` | literal en app/rutas/comun.py:468 |
+| `scalp_persistence.mediana_min` | literal en app/rutas/comun.py:466 |
+| `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:470 |
+| `scalp_persistence.p90_min` | literal en app/rutas/comun.py:467 |
+| `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:471 |
 | `setup` | literal en app/rutas/contexto.py:684 |
 | `setup.daily_flow_source` | literal en app/interpretation.py:201 |
 | `setup.daily_slope` | literal en app/interpretation.py:200 |
@@ -257,9 +257,9 @@ Llamadas directas del handler:
 
 - `app.interpretation.cvd_swing_read` — `app/interpretation.py:578`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:203`
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:176`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:421`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:439`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.contexto.signal_base_rate` — `app/rutas/contexto.py:536`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
@@ -280,7 +280,7 @@ Llamadas directas del handler:
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:99`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:595`
@@ -317,7 +317,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

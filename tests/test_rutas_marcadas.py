@@ -83,12 +83,14 @@ def _espera(p: subprocess.Popen):
 
 
 def _arbol_main(tmp: Path) -> Path:
-    """El arbol de main: RUTAS_MARCADAS_MAIN (un commit) o la base de la rama (merge-base con origin/main)."""
+    """El arbol de main SIN las rutas marcadas: RUTAS_MARCADAS_MAIN (un commit) o el padre del commit que trajo
+    app/rutas_marcadas.py (con T20 ya en main, la merge-base con origin/main ya lleva la cabecera)."""
     ref = os.environ.get("RUTAS_MARCADAS_MAIN")
     try:
         if not ref:
-            ref = subprocess.run(["git", "-C", str(RAIZ), "merge-base", "HEAD", "origin/main"], capture_output=True,
-                                 text=True, check=True, timeout=60).stdout.strip()
+            ref = subprocess.run(["git", "-C", str(RAIZ), "log", "-1", "--format=%H", "--diff-filter=A", "HEAD", "--",
+                                  "app/rutas_marcadas.py"], capture_output=True, text=True, check=True,
+                                 timeout=60).stdout.strip() + "^"
         tar = subprocess.run(["git", "-C", str(RAIZ), "archive", ref], capture_output=True, check=True,
                              timeout=300).stdout
     except (OSError, subprocess.SubprocessError) as exc:

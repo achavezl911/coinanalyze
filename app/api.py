@@ -144,8 +144,10 @@ async def response_headers(request: Request, call_next):
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_error(_: Request, __: RequestValidationError) -> JSONResponse:
-    return JSONResponse(status_code=422, content={"error": "Invalid parameters"})
+async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # T19: el 422 nombra el parametro obligatorio que falta
+    faltan = [str(e["loc"][-1]) for e in exc.errors() if e.get("type") == "missing" and e.get("loc")]
+    return JSONResponse(status_code=422, content={"error": "Invalid parameters", **({"faltan": faltan} if faltan else {})})
 
 
 # Fase 2, PR 25 (T16b) · las series de mercado (velas, cvd, oi, liquidaciones, whale): viven en app/rutas/series.py.

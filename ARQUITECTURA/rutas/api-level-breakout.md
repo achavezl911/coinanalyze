@@ -63,7 +63,7 @@ Llamadas directas del handler:
 - `app.breakout.find_attempts` — `app/breakout.py:90`
 - `app.breakout.wilson_ci` — `app/breakout.py:46`
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 
 </details>
 
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:320` | el propio handler |
 
 ## Superficie · quien la consume (medido)

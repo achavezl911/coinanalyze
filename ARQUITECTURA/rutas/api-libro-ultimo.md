@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_ultimo` · `app/rutas/libro.py:92` (cuerpo hasta la 105) · decorador en la linea 91.
+Handler `libro_ultimo` · `app/rutas/libro.py:117` (cuerpo hasta la 131) · decorador en la linea 116.
 
 ## Parametros de entrada
 
@@ -22,7 +22,7 @@ Handler `libro_ultimo` · `app/rutas/libro.py:92` (cuerpo hasta la 105) · decor
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/libro.py:105 |
+| `as_of` | literal en app/rutas/libro.py:131 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,14 +43,15 @@ LEE:
 
 ## Funciones que la componen
 
-13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
+- `app.config.activo_pedido` — `app/config.py:136`
 - `app.libro_lectura.ultimo` — `app/libro_lectura.py:600`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
@@ -81,8 +82,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
-| 422 | — | `app/rutas/libro.py:104` | el propio handler |
+| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
+| 422 | — | `app/rutas/libro.py:130` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -93,7 +94,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K110-control.bash:178`, `harness/checks/K110-control.bash:182` | `harness/checks/K110-libro.py:561`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
-| **herramientas** | `tools/compara_rutas.py:120` | — |
+| **herramientas** | `tools/compara_rutas.py:121` | — |
 | **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:695` _(+1)_ | — |
 
 **No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
@@ -134,6 +135,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
 | `app.libro_lectura._escalera` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.mensaje` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.parametros` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |

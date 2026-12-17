@@ -88,7 +88,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.entradas.vista.construir` — `app/entradas/vista.py:603`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (75)</summary>
@@ -183,8 +183,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

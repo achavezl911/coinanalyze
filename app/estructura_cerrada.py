@@ -8,7 +8,6 @@ from fastapi import HTTPException
 
 from app.config import WS_SYMBOL_MAP
 
-POR_ACTIVO = {activo: simbolo for simbolo, activo in WS_SYMBOL_MAP.items()}
 DURACION = {"15m": timedelta(minutes=15), "4h": timedelta(hours=4)}
 TOPE = timedelta(days=30)  # antiguedad maxima de la busqueda tras un hueco
 REGLA = {

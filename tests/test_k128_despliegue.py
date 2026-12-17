@@ -10,9 +10,17 @@ from pathlib import Path
 import pytest
 
 CHECK = Path(__file__).resolve().parents[1] / "harness/checks/K128-despliegue-sin-hueco.sh"
-TS = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
-PARCIAL = {"ts": TS.strftime("%Y-%m-%dT%H:%M:%SZ"), "camino": "parcial", "resultado": "ok",
-           "reiniciadas": ["coinalyze-api"]}
+
+
+def _ts() -> datetime:
+    """El despliegue de prueba, una hora antes de AHORA: se calcula en cada prueba, no al importar (T19 C4: con TS fijado
+    al importar, doc4-ventana caia si la suite tardaba mas de una hora en llegar a ella)."""
+    return datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+
+
+def _parcial(ts: datetime) -> dict:
+    return {"ts": ts.strftime("%Y-%m-%dT%H:%M:%SZ"), "camino": "parcial", "resultado": "ok",
+            "reiniciadas": ["coinalyze-api"]}
 
 # El doble ejecuta la consulta sobre las filas de prueba, todas con start_ts en UTC.
 SQL = """import json, os, sqlite3, sys
@@ -24,7 +32,9 @@ for fila in db.execute(sys.argv[1]):
 """
 
 
-def _k128(tmp_path, filas=(), doc=PARCIAL, caido="", reales=()):
+def _k128(tmp_path, filas=(), doc=None, caido="", reales=(), ts=None):
+    ts = ts or _ts()
+    doc = _parcial(ts) if doc is None else doc
     prod, sql = tmp_path / "prod", tmp_path / "prodsql"
     prod.write_text('#!/bin/sh\n[ "$*" = "cat /var/lib/coinalyze/ultimo-despliegue.json" ] || exit 3\necho "$DOC"\n')
     sql.write_text(f"#!{sys.executable}\n{SQL}")
@@ -32,7 +42,7 @@ def _k128(tmp_path, filas=(), doc=PARCIAL, caido="", reales=()):
         if canal.name == caido:
             canal.write_text("#!/bin/sh\nexit 7\n")
         canal.chmod(0o755)
-    datos = [(feed, "event_stream", venue, "perp", "SOL", (TS + timedelta(seconds=s)).isoformat(),
+    datos = [(feed, "event_stream", venue, "perp", "SOL", (ts + timedelta(seconds=s)).isoformat(),
               None, tipo, None) for feed, tipo, s, venue in filas]
     datos.extend(reales)
     env = dict(os.environ, K128_PROD=str(prod), K128_PRODSQL=str(sql), DOC=json.dumps(doc), FILAS=json.dumps(datos))
@@ -66,22 +76,24 @@ def test_incluye_los_extremos_y_agrupa_por_feed_y_evidencia(tmp_path, extremo):
 
 
 def test_solo_excluye_el_feed_reiniciado(tmp_path):
-    doc = dict(PARCIAL, reiniciadas=["coinalyze-api", "coinalyze-libro"])
+    ts = _ts()
+    doc = dict(_parcial(ts), reiniciadas=["coinalyze-api", "coinalyze-libro"])
     filas = _comun("libro")
-    rc, linea = _k128(tmp_path, filas, doc)
+    rc, linea = _k128(tmp_path, filas, doc, ts=ts)
     assert rc == 0 and "VERDE" in linea and "0 de fondo" in linea and "orderflow" in linea and "libro" not in linea
-    rc, linea = _k128(tmp_path, filas + _comun("orderflow"), doc)
+    rc, linea = _k128(tmp_path, filas + _comun("orderflow"), doc, ts=ts)
     assert rc == 1 and "orderflow|disconnect|3" in linea and "libro" not in linea, linea
 
 
 def test_fondo_real_del_13_de_diciembre(tmp_path):
     # Despliegue 19:45:33Z. Trasladamos la fila con él para que no caduque a los siete días.
-    desfase = TS - datetime.fromisoformat("2026-12-13T19:45:33Z")
+    ts = _ts()
+    desfase = ts - datetime.fromisoformat("2026-12-13T19:45:33Z")
     fila = ("orderflow", "event_stream", "bitget_usdt", "perp", "SOL",
             (datetime.fromisoformat("2026-12-13T19:56:00Z") + desfase).isoformat(),
             (datetime.fromisoformat("2026-12-13T19:59:00Z") + desfase).isoformat(),
             "disconnect", "minuto con 56 s de 60 cubiertos")
-    rc, linea = _k128(tmp_path, reales=[fila])
+    rc, linea = _k128(tmp_path, reales=[fila], ts=ts)
     assert rc == 0 and linea.startswith("VERDE") and "1 de fondo: bitget_usdt/orderflow" in linea
     assert "24 h" in linea and "orderflow=0" in linea
 
@@ -113,17 +125,22 @@ def test_sin_canal(tmp_path, canal):
     assert rc == 2 and linea.startswith("SIN JUZGAR") and canal in linea, linea
 
 
-@pytest.mark.parametrize(("doc", "motivo"), [
-    ({"ts": PARCIAL["ts"], "resultado": "ok"}, "camino"),
-    (dict(PARCIAL, camino="completo"), "completo"),
-    (dict(PARCIAL, resultado="revertido"), "revertido"),
-    (dict(PARCIAL, ts=(TS - timedelta(days=7)).isoformat()), "7"),
-    (dict(PARCIAL, ts=(TS + timedelta(minutes=45)).isoformat()), "ventana"),
-    (dict(PARCIAL, reiniciadas=None), "reiniciadas"),
-    (dict(PARCIAL, reiniciadas=["coinalyze-api", "coinalyze-libro", "coinalyze-orderflow"]), "ambos"),
-])
+CASOS_SIN_JUZGAR = [  # el documento, en funcion del instante del despliegue de prueba
+    (lambda ts: {"ts": _parcial(ts)["ts"], "resultado": "ok"}, "camino"),
+    (lambda ts: dict(_parcial(ts), camino="completo"), "completo"),
+    (lambda ts: dict(_parcial(ts), resultado="revertido"), "revertido"),
+    (lambda ts: dict(_parcial(ts), ts=(ts - timedelta(days=7)).isoformat()), "7"),
+    (lambda ts: dict(_parcial(ts), ts=(ts + timedelta(minutes=45)).isoformat()), "ventana"),
+    (lambda ts: dict(_parcial(ts), reiniciadas=None), "reiniciadas"),
+    (lambda ts: dict(_parcial(ts), reiniciadas=["coinalyze-api", "coinalyze-libro", "coinalyze-orderflow"]), "ambos"),
+]
+
+
+@pytest.mark.parametrize(("doc", "motivo"), CASOS_SIN_JUZGAR,
+                         ids=[f"doc{i}-{m}" for i, (_, m) in enumerate(CASOS_SIN_JUZGAR)])
 def test_sin_despliegue_juzgable(tmp_path, doc, motivo):
-    rc, linea = _k128(tmp_path, doc=doc)
+    ts = _ts()
+    rc, linea = _k128(tmp_path, doc=doc(ts), ts=ts)
     assert rc == 2 and linea.startswith("SIN JUZGAR") and motivo in linea, linea
 
 

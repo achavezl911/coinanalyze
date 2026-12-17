@@ -95,7 +95,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
-- `app.config.get_settings` — `app/config.py:349`
+- `app.config.get_settings` — `app/config.py:366`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -127,7 +127,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

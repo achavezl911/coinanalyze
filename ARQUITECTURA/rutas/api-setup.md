@@ -51,15 +51,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:203`
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:176`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -77,7 +77,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 404 | No data | `app/rutas/estructura.py:594` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -89,7 +89,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:173`, `harness/checks/K88-control.bash:174`, `harness/checks/K88-control.bash:495` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143` |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_t19_convenio_simbolo.py:71` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

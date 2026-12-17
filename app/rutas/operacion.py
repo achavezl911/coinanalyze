@@ -76,7 +76,7 @@ async def entradas(
         request, ("lado", "desde", "hasta", "version", "symbol", "limite", "foto")
     )
     if symbol is not None:
-        validate_symbol(symbol)
+        symbol = validate_symbol(symbol)
     async with request.app.state.pool.acquire() as conn:
         return await entradas_ruta.construir(
             conn, lado=lado, desde=desde, hasta=hasta, version=version, symbol=symbol,

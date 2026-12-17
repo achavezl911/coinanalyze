@@ -606,7 +606,7 @@ async def estructura_cerrada_endpoint(
     request: Request, symbol: str, tf: str = "15m,4h", n: Annotated[int, Query(ge=1, le=20)] = 3,
 ) -> dict[str, Any]:
     rechaza_parametros_desconocidos(request, ("symbol", "tf", "n"))
-    selected = validate_symbol(estructura_cerrada.POR_ACTIVO.get(symbol, symbol))
+    selected = validate_symbol(symbol)
     async with request.app.state.pool.acquire() as conn:
         ahora = await resolve_matrix_as_of(conn)
         return await estructura_cerrada.leer(conn, selected, tf, n, ahora)

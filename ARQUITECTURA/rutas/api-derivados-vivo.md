@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `derivados_vivo` · `app/derivados_lectura.py:42` (cuerpo hasta la 50) · decorador en la linea 41.
+Handler `derivados_vivo` · `app/derivados_lectura.py:43` (cuerpo hasta la 52) · decorador en la linea 42.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `derivados_vivo` · `app/derivados_lectura.py:42` (cuerpo hasta la 50) �
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/derivados_lectura.py:50 |
-| `venues` | literal en app/derivados_lectura.py:50 |
-| `venues.edad_s` | literal en app/derivados_lectura.py:37 |
-| `venues.estado` | literal en app/derivados_lectura.py:37 |
-| `venues.venue` | literal en app/derivados_lectura.py:37 |
-| `viejo_s` | literal en app/derivados_lectura.py:50 |
+| `symbol` | literal en app/derivados_lectura.py:52 |
+| `venues` | literal en app/derivados_lectura.py:52 |
+| `venues.edad_s` | literal en app/derivados_lectura.py:38 |
+| `venues.estado` | literal en app/derivados_lectura.py:38 |
+| `venues.venue` | literal en app/derivados_lectura.py:38 |
+| `viejo_s` | literal en app/derivados_lectura.py:52 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -44,16 +44,17 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-2 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+3 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.derivados_lectura.venue` — `app/derivados_lectura.py:34`
+- `app.config.activo_pedido` — `app/config.py:136`
+- `app.derivados_lectura.venue` — `app/derivados_lectura.py:35`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.derivados_lectura._texto` — `app/derivados_lectura.py:26`
+- `app.derivados_lectura._texto` — `app/derivados_lectura.py:27`
 
 </details>
 
@@ -75,8 +76,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/derivados_lectura.py:45` | el propio handler |
-| 422 | — | `app/derivados_lectura.py:47` | el propio handler |
+| 422 | — | `app/derivados_lectura.py:46` | el propio handler |
+| 422 | — | `app/derivados_lectura.py:49` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -87,7 +88,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K20-cincoxx.sh:65`, `harness/checks/K20-rellena.py:99` |
-| **herramientas** | `tools/compara_rutas.py:111`, `tools/dato_sintetico.py:90` | — |
+| **herramientas** | `tools/compara_rutas.py:112`, `tools/dato_sintetico.py:90` | — |
 | **tests** | `tests/test_compara_rutas.py:58`, `tests/test_derivados_vivo.py:319`, `tests/test_derivados_vivo.py:327`, `tests/test_derivados_vivo.py:332` _(+1)_ | `tests/test_k20_barrido.py:8` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
@@ -126,6 +127,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
+| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
 | `app.derivados_lectura._texto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.derivados_vivo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.venue` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |

@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
+from app.config import activo_pedido
 from app.derivados import ACTIVOS, VENUES, VIEJO_S
 
 router = APIRouter()
@@ -43,6 +44,7 @@ async def derivados_vivo(request: Request, symbol: str) -> dict[str, Any]:
     desconocidos = sorted(set(request.query_params) - {"symbol"})
     if desconocidos:
         raise HTTPException(status_code=422, detail=f"parametros desconocidos: {', '.join(desconocidos)}")
+    symbol = activo_pedido(symbol)  # T19: tambien el simbolo canonico
     if symbol not in ACTIVOS:
         raise HTTPException(status_code=422, detail=f"symbol: uno de {', '.join(ACTIVOS)}")
     async with request.app.state.pool.acquire() as conn:

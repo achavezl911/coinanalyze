@@ -309,7 +309,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/estructura.py:111` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:115` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:119` | el propio handler |

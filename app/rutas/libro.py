@@ -4,13 +4,22 @@ websocket: su puerta esta alli). app/api.py las monta con include_router."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import libro_lectura, orderflow_lectura
-from app.rutas.comun import SETTINGS, _orderflow, _utc_iso, rechaza_parametros_desconocidos
+from app.config import activo_pedido
+from app.libro import FOTO_S, VENUES
+from app.rutas.comun import (
+    SETTINGS,
+    VENTANA_POR_DEFECTO,
+    _orderflow,
+    _utc_iso,
+    rechaza_parametros_desconocidos,
+    ventana_por_defecto,
+)
 
 router = APIRouter()
 
@@ -23,16 +32,30 @@ async def libro_referencia(request: Request) -> dict[str, Any]:
     return await _orderflow(request, (), libro_lectura.referencia)
 
 
+def cada_para(venues: str | None, ventana: timedelta) -> int:
+    """El menor multiplo de FOTO_S con el que la ventana cabe en el tope de fotos (venues x instantes): la regla del
+    panel (static/libro/libro-calculo.js, cadaPara)."""
+    n = len([v for v in venues.split(",") if v.strip()]) if venues else len(VENUES)
+    cada = FOTO_S
+    while max(n, 1) * -(-int(ventana.total_seconds()) // cada) > libro_lectura.TOPE_FOTOS:
+        cada += FOTO_S
+    return cada
+
+
 @router.get("/api/libro/fotos")
 async def libro_fotos(
     request: Request,
-    symbol: str,
+    symbol: str = "BTC",
     desde: str | None = None,
     hasta: str | None = None,
     venues: str | None = None,
     paso: str | None = None,
     cada: Annotated[int | None, Query(ge=1, le=86400)] = None,
 ) -> dict[str, Any]:
+    # T19 (C3): sin parametros, BTC, la ultima hora cerrada y el cada con que cabe en el tope de fotos
+    if desde is None and hasta is None and cada is None:
+        cada = cada_para(venues, VENTANA_POR_DEFECTO)
+    desde, hasta = ventana_por_defecto(desde, hasta)
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "venues", "paso", "cada"), libro_lectura.fotos,
         symbol=symbol, desde=desde, hasta=hasta, venues=venues, paso=paso, cada=cada,
@@ -50,6 +73,7 @@ async def libro_mapa(
     venues: str | None = None,
     estadistica: str = "media",
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "marco", "paso", "venues", "estadistica"), libro_lectura.mapa,
         symbol=symbol, desde=desde, hasta=hasta, marco=marco, paso=paso, venues=venues, estadistica=estadistica,
@@ -79,6 +103,7 @@ async def libro_cobertura(
     hasta: str | None = None,
     venues: str | None = None,
 ) -> dict[str, Any]:
+    desde, hasta = ventana_por_defecto(desde, hasta)  # T19
     return await _orderflow(
         request, ("symbol", "desde", "hasta", "venues"), libro_lectura.cobertura,
         symbol=symbol, desde=desde, hasta=hasta, venues=venues,
@@ -97,6 +122,7 @@ async def libro_ultimo(
     niveles: str | None = None,
 ) -> dict[str, Any]:
     rechaza_parametros_desconocidos(request, ("symbol", "venues", "paso", "niveles"))
+    symbol = activo_pedido(symbol)  # T19: tambien el simbolo canonico
     q = {k: v for k, v in (("symbol", symbol), ("venues", venues), ("paso", paso), ("niveles", niveles)) if v}
     try:
         respuesta = await libro_lectura.ultimo(request.app.state.pool, SETTINGS.pg_dsn, q)

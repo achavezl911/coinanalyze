@@ -2,17 +2,18 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-1 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+2 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`get_settings`](#get-settings) | 349 | 3 | **0** | 54 ↑ | **3** |
+| [`get_settings`](#get-settings) | 366 | 3 | **0** | 54 ↑ | **3** |
+| [`activo_pedido`](#activo-pedido) | 136 | 24 | **0** | 0 | **24** |
 
 ## get_settings
 
-`app/config.py:349` · clave completa `app.config.get_settings`
+`app/config.py:366` · clave completa `app.config.get_settings`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 54** (mas ancha)
 
@@ -169,4 +170,50 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/metrics`](../rutas/metrics.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 28 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## activo_pedido
+
+`app/config.py:136` · clave completa `app.config.activo_pedido`
+
+**Radio exacto: 24 rutas** de 104 · **cota superior: 24** (igual al exacto)
+
+### Por llamada — 24 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/derivados/vivo`](../rutas/api-derivados-vivo.md)
+- [`/api/flujo/neto`](../rutas/api-flujo-neto.md)
+- [`/api/libro/cobertura`](../rutas/api-libro-cobertura.md)
+- [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
+- [`/api/libro/honda`](../rutas/api-libro-honda.md)
+- [`/api/libro/mapa`](../rutas/api-libro-mapa.md)
+- [`/api/libro/referencia`](../rutas/api-libro-referencia.md)
+- [`/api/libro/ultimo`](../rutas/api-libro-ultimo.md)
+- [`/api/orderflow/cinta`](../rutas/api-orderflow-cinta.md)
+- [`/api/orderflow/cobertura`](../rutas/api-orderflow-cobertura.md)
+- [`/api/orderflow/footprint`](../rutas/api-orderflow-footprint.md)
+- [`/api/orderflow/grandes`](../rutas/api-orderflow-grandes.md)
+- [`/api/orderflow/grandes-ahora`](../rutas/api-orderflow-grandes-ahora.md)
+- [`/api/orderflow/grandes-capa`](../rutas/api-orderflow-grandes-capa.md)
+- [`/api/orderflow/grandes-spot`](../rutas/api-orderflow-grandes-spot.md)
+- [`/api/orderflow/grandes-zona`](../rutas/api-orderflow-grandes-zona.md)
+- [`/api/orderflow/indicadores`](../rutas/api-orderflow-indicadores.md)
+- [`/api/orderflow/ordenes`](../rutas/api-orderflow-ordenes.md)
+- [`/api/orderflow/perfil`](../rutas/api-orderflow-perfil.md)
+- [`/api/orderflow/referencia`](../rutas/api-orderflow-referencia.md)
+- [`/api/orderflow/sesiones`](../rutas/api-orderflow-sesiones.md)
+- [`/api/orderflow/tamanos`](../rutas/api-orderflow-tamanos.md)
+- [`/api/orderflow/tpo`](../rutas/api-orderflow-tpo.md)
+- [`/api/orderflow/vwap`](../rutas/api-orderflow-vwap.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 25 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

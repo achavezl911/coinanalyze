@@ -81,8 +81,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:176`
-- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
+- `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
@@ -100,7 +100,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 404 | No data | `app/rutas/contexto.py:75` | el propio handler |
 
 ## Superficie · quien la consume (medido)
@@ -112,8 +112,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K31-cubos.py:112` |
+| **tests** | — | `tests/test_t19_convenio_simbolo.py:71` |
 
-**Nadie la llama.** Sus 1 rastros son todos MENCION -comentario,
+**Nadie la llama.** Sus 2 rastros son todos MENCION -comentario,
 docstring o documento-. Es la forma del patron que en esta casa se ha repetido
 nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
 
