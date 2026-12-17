@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`vigila`](#vigila) | 103 | 0 | **0** | 14 ↑ | **0** |
-| [`vuelca`](#vuelca) | 85 | 0 | **0** | 14 ↑ | **0** |
+| [`vigila`](#vigila) | 112 | 0 | **0** | 14 ↑ | **0** |
+| [`vuelca`](#vuelca) | 92 | 0 | **0** | 14 ↑ | **0** |
 
 ## vigila
 
-`app/rutas_marcadas.py:103` · clave completa `app.rutas_marcadas.vigila`
+`app/rutas_marcadas.py:112` · clave completa `app.rutas_marcadas.vigila`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 14** (mas ancha)
 
@@ -78,7 +78,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vuelca
 
-`app/rutas_marcadas.py:85` · clave completa `app.rutas_marcadas.vuelca`
+`app/rutas_marcadas.py:92` · clave completa `app.rutas_marcadas.vuelca`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 14** (mas ancha)
 

@@ -33483,7 +33483,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/rutas_marcadas.py:103",
+        "sitio": "app/rutas_marcadas.py:112",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -33536,7 +33536,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/rutas_marcadas.py:85",
+        "sitio": "app/rutas_marcadas.py:92",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -49527,7 +49527,7 @@
             "tests/test_guardian.py:412",
             "tests/test_ingest_health.py:238",
             "tests/test_k20_verdad.py:94",
-            "tests/test_rutas_marcadas.py:40",
+            "tests/test_rutas_marcadas.py:43",
             "tests/test_rutas_operacion.py:3",
             "tests/test_smoke_arranque.py:1"
           ]
@@ -66345,7 +66345,7 @@
         {
           "funcion": "app.rutas_marcadas.vuelca",
           "origen": "constante UPSERT",
-          "sitio": "app/rutas_marcadas.py:53",
+          "sitio": "app/rutas_marcadas.py:60",
           "verbo": "INSERT"
         }
       ],
