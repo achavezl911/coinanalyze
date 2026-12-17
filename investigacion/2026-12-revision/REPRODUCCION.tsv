@@ -1,0 +1,380 @@
+consulta	cifra	original	replica	diferencia	N_efectivo	causa
+32	spot 15m IC	-0.025	NA	NA	NA	R6. Predicción direccional excluida
+32	spot 15m IC li	-0.037	NA	NA	NA	R6. Predicción direccional excluida
+32	spot 15m IC ls	-0.01	NA	NA	NA	R6. Predicción direccional excluida
+32	spot 15m acierto %	48.9	NA	NA	NA	R6. Predicción direccional excluida
+32	spot 15m bruto	-0.1	NA	NA	NA	R6. Predicción direccional excluida
+32	spot 15m neto	-11.1	NA	NA	NA	R6. Predicción direccional excluida
+32	spot 1h IC	-0.028	NA	NA	NA	R6. Predicción direccional excluida
+32	spot 1h neto	-13.4	NA	NA	NA	R6. Predicción direccional excluida
+32	dOI 15m IC	0.009	NA	NA	NA	R6. Predicción direccional excluida
+32	dOI 1h IC	0.001	NA	NA	NA	R6. Predicción direccional excluida
+32	dOI 1h neto	-12.4	NA	NA	NA	R6. Predicción direccional excluida
+32	cortos 15m IC	-0.03	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32	cortos 1h IC	-0.03	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32	cortos 1h bruto	6.8	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32	cortos 1h neto	-4.2	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32	spot 15m casos	1547	1527	-20	1527	Parcial. El corte no contiene el día final completo
+32	largos 1h casos	316	293	-23	293	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32	cortos 1h casos	249	202	-47	202	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32	momentum 15m IC	-0.031	-0.032	-0.001	11220	Parcial. El corte no contiene el día final completo
+32	momentum 15m bruto	0.4	0.3	-0.1	2350	Parcial. El corte no contiene el día final completo
+32	momentum 60m IC	-0.035	-0.036	-0.001	11214	Parcial. El corte no contiene el día final completo
+32	momentum 60m bruto	-0.6	-0.8	-0.2	2348	Parcial. El corte no contiene el día final completo
+32	momentum 60m neto	-11.6	-11.8	-0.2	2348	Parcial. El corte no contiene el día final completo
+32	largos 15m IC	0	0.002	0.002	9827	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32	largos 60m bruto	5.4	4.1	-1.3	293	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32	largos 60m neto	-5.6	-6.9	-1.3	293	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32	días con z y etiqueta momentum 15m	118	117	-1	11220	20 agosto a 14 diciembre. Falta 15 diciembre
+32	días con 96 ternas de precio	118	118	0	11421	Otra definición. 27 octubre incompleto y 15 diciembre parcial
+32	OLS días posibles con 5 series	73	71	-2	5986	Calendario a 1h con ausencias excluidas y sin último día
+32	OLS R2 15m %	-0.29	NA	NA	NA	R6. Predicción direccional excluida
+32	OLS R2 1h %	-0.49	NA	NA	NA	R6. Predicción direccional excluida
+32	OLS acierto %	50	NA	NA	NA	R6. Predicción direccional excluida
+32	OLS neto decil 15m	-13	NA	NA	NA	R6. Predicción direccional excluida
+32	OLS neto decil 1h	-15.4	NA	NA	NA	R6. Predicción direccional excluida
+32	OLS R2 15m % redondeado	-0.3	NA	NA	NA	R6. Predicción direccional excluida
+32	OLS R2 1h % redondeado	-0.5	NA	NA	NA	R6. Predicción direccional excluida
+32	OLS neto redondeado	-15	NA	NA	NA	R6. Predicción direccional excluida
+32	MAE log días	50	49.0	-1	49	Parcial. El corte no contiene el día final completo
+32	MAE log HAR	0.786	0.795	0.009	49	Parcial. El corte no contiene el día final completo
+32	MAE log ayer	0.766	0.771	0.005	49	Parcial. El corte no contiene el día final completo
+32	MAE log EWMA	0.793	0.803	0.01	49	Parcial. El corte no contiene el día final completo
+32	sigma pb 15m	28.8	28.7	-0.1	11421	Parcial. El corte no contiene el día final completo
+32	sigma pb 60m	56.7	56.5	-0.2	11415	Parcial. El corte no contiene el día final completo
+32-R1	venues	9	9	0	45879	Coincide a precisión publicada
+32-R1	minutos	47600	45879	-1721	45879	Ventana distinta o redondeo. Ver COBERTURA
+32-R1	esperados	51100	49330	-1770	45879	Ventana distinta o redondeo. Ver COBERTURA
+32-R1	saltos >1h	5	5	0	45879	Coincide a precisión publicada
+32-R1	máx h	34.6	34.6	0	45879	Coincide a precisión publicada
+32-R1	1min máx h	13.3	13.28	-0.02	170057	Ventana distinta o redondeo. Ver COBERTURA
+32-R1	5min máx min	95	95	0	41455	Coincide a precisión publicada
+32-R1	5min días de calendario	146	146	0	41455	Coincide a precisión publicada
+32-R1	liq vivo salto h dos bolsas	34.7	34.58	-0.12	402144	Ventana distinta o redondeo. Ver COBERTURA
+32-R1	liq vivo saltos >6h	1	1	0	402144	Coincide a precisión publicada
+32-R1	futuros 1min	12-09 05:41	12-09 19:25	NA	NA	Ventana retenida en el corte local
+32-R1	retención visible futuros días	7	5.197	-1.803	NA	Ventana retenida en el corte local
+32-R1	flujo minuto	11-10 18:00	11-10 18:00	NA	NA	Coincide a precisión publicada
+32-R1	ohlcv 1min	08-18	08-18	NA	NA	Coincide a precisión publicada
+32-R1	ohlcv 5min	07-23	07-23	NA	NA	Coincide a precisión publicada
+32-R1	ohlcv 4h	2025-11-10	2026-07-18	NA	NA	Ventana retenida en el corte local
+32-R1	ohlcv diario	2024-08-05	2026-07-18	NA	NA	Ventana retenida en el corte local
+32-R1	liq vivo	11-09	11-09	NA	NA	Coincide a precisión publicada
+32-R1	liq, OI y spot	08-18	08-18	NA	NA	Coincide a precisión publicada
+32-R1	cobertura	10-17	10-17	NA	NA	Coincide a precisión publicada
+32-R1	libro minuto	12-12	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	foto	12-13	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	snapshot	12-15 23:40	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	derivados vivo	12-15	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	futuros vivo	12-15 17:40	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	celda	11-16	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	celda hora	11-15	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	archivo	10-18	NA	NA	NA	Serie fuera del manifiesto local
+32-R1	BTC delta corr	0.958	0.956269	-0.001731	45858	Solo minutos comunes, fin anterior
+32-R1	BTC delta iguales %	99.3	99.2935	-0.0065	45858	Solo minutos comunes, fin anterior
+32-R1	BTC delta error volumen %	1.7	1.9086	0.2086	45858	Solo minutos comunes, fin anterior
+32-R1	ETH delta corr	0.977	0.97654	-0.00046	45859	Solo minutos comunes, fin anterior
+32-R1	ETH delta iguales %	99.3	99.2848	-0.0152	45859	Solo minutos comunes, fin anterior
+32-R1	ETH delta error volumen %	1.7	1.9179	0.2179	45859	Solo minutos comunes, fin anterior
+32-R1	SOL delta corr	0.979	0.982677	0.003677	45859	Solo minutos comunes, fin anterior
+32-R1	SOL delta iguales %	99.3	99.2848	-0.0152	45859	Solo minutos comunes, fin anterior
+32-R1	SOL delta error volumen %	1.7	2.0281	0.3281	45859	Solo minutos comunes, fin anterior
+32-R1	alineación -1 min	0.159	0.159	0	10065	Coincide a precisión publicada
+32-R1	alineación 0 min	0.314	0.314	0	10065	Coincide a precisión publicada
+32-R1	alineación 1 min	0.015	0.015	0	10065	Coincide a precisión publicada
+32-R1	H1 A+S	-0.03	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H1 A+S li	-0.058	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H1 A+S ls	-0.009	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H1 G	0.013	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H1 G li	-0.022	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H1 G ls	0.046	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 ++ A+S	1.4	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 ++ A+S li	-9.1	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 ++ A+S ls	12.1	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 -- A+S	4.2	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 -- A+S li	-4.4	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 -- A+S ls	14.1	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 N ++ A+S	243	243	0	243	Coincide a precisión publicada
+32-R1	H2 N +- A+S	17	17	0	17	Coincide a precisión publicada
+32-R1	H2 N -+ A+S	24	24	0	24	Coincide a precisión publicada
+32-R1	H2 N -- A+S	271	271	0	271	Coincide a precisión publicada
+32-R1	H2 ++ G	-21.8	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 ++ G li	-59	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 ++ G ls	23	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 -- G	-17.7	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 -- G li	-36	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 -- G ls	22	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H2 N ++ G	NA	45	NA	45	N local sin medir dirección
+32-R1	H2 N +- G	NA	6	NA	6	N local sin medir dirección
+32-R1	H2 N -+ G	NA	7	NA	7	N local sin medir dirección
+32-R1	H2 N -- G	NA	48	NA	48	N local sin medir dirección
+32-R1	H3 retorno A+S p todas	<0.01	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H3 signo dOI mbit	1.33	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H3 signo dOI p	<0.005	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H3 signo futuros p	0.045	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H3 signo G p	0.37..0.93	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H3 par signo p A+S	0.085	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	H3 par signo p G	0.93	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	días A+S	96	96	0	9213	Coincide a precisión publicada
+32-R1	H3 |ret| p spot A+S	<0.005	0.0	NA	8649	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p futuros A+S	<0.005	0.0	NA	9210	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p dOI A+S	<0.005	0.0	NA	8972	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p liq_l A+S	<0.005	0.03	NA	2625	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p liq_c A+S	<0.005	0.03	NA	2625	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p spot x fut A+S	<0.005	0.0	NA	8649	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H6 A+S p50 evento	36.7	36.7	0	435	Coincide a precisión publicada
+32-R1	H6 A+S p50 control	28.1	28.1	0	435	Coincide a precisión publicada
+32-R1	H6 A+S p90 evento	126.9	126.9	0	435	Coincide a precisión publicada
+32-R1	H6 A+S p90 control	87.4	87.4	0	435	Coincide a precisión publicada
+32-R1	H4 A+S N	224	82	-142	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S días con evento	86	53	-33	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S r4	6.3	-1.9	-8.2	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S r4 li	-10.1	-23.6	-13.5	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S r4 ls	23.8	20.4	-3.4	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S r4 control	-3.4	-3	0.4	2278	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S TP	29	30.5	1.5	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S TP li	23.5	21.3	-2.2	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S TP ls	34.6	40.2	5.6	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S TP control	27	28.3	1.3	2278	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S SL	37.1	48.8	11.7	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S SL control	29.1	31	1.9	2278	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 A+S neto	-4.7	-12.9	-8.2	82	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H5 N A+S	222	41	-181	41	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior sin medir resultado
+32-R1	días G	24	23	-1	2208	Parcial. El corte no contiene el día final completo
+32-R1	H3 |ret| p spot G	<0.005	0.0	NA	2203	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p futuros G	<0.005	0.0	NA	2204	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p dOI G	<0.005	0.0	NA	2204	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p liq_l G	<0.005	0.035	NA	1204	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p liq_c G	>=0.005	0.335	NA	1204	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H3 |ret| p spot x fut G	<0.005	0.0	NA	2203	200 desplazamientos. Cero excedencias no implica p nula. R5 y fin distinto
+32-R1	H6 G p50 evento	57.4	58.7	1.3	86	Parcial. El corte no contiene el día final completo
+32-R1	H6 G p50 control	59.8	62.3	2.5	86	Parcial. El corte no contiene el día final completo
+32-R1	H6 G p90 evento	168.3	168.3	0	86	Coincide a precisión publicada
+32-R1	H6 G p90 control	207.6	208.8	1.2	86	Parcial. El corte no contiene el día final completo
+32-R1	H4 G N	49	24	-25	24	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 G r4	-28.7	-65.3	-36.6	24	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 G TP	24.5	25	0.5	24	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H4 G TP control	29.8	31.5	1.7	542	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior
+32-R1	H5 N G	58	35	-23	35	Parcial. R5 sin rellenar ausencias de liquidaciones y corte anterior sin medir resultado
+32-R1	H5 r4	-8.3	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 r4 li	-22.8	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 r4 ls	6.5	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 r4 control	3.2	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 TP	28.4	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 TP control	30.7	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 neto	-19.3	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 TP G	34.5	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 TP li G	22.4	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 TP ls G	45.8	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+32-R1	H5 TP control G	22.1	NA	NA	NA	R6. Cortos tras liquidaciones archivados
+33	noviembre minutos	43200	43200	0	43200	Coincide a precisión publicada
+33	noviembre local	42717	42717	0	42717	Coincide a precisión publicada
+33	noviembre cierre %	100	99.98127	-0.01873	42717	Tolerancia original sin especificar, absoluta 1e-7 en réplica
+33	noviembre volumen %	99.3	86.28883	-13.01117	42717	Tolerancia original sin especificar, absoluta 1e-7 en réplica
+33	noviembre compra %	99.4	92.85296	-6.54704	42717	Tolerancia original sin especificar, absoluta 1e-7 en réplica
+33	días	2541	2541.0	0	2541	Coincide a precisión publicada
+33	A N	1066	1066.0	0	1066	Coincide a precisión publicada
+33	A meses	36	36.0	0	1066	Coincide a precisión publicada
+33	A HAR	0.524	0.524	0	1066	Coincide a precisión publicada
+33	A ayer	0.618	0.618	0	1066	Coincide a precisión publicada
+33	A EWMA	0.583	0.583	0	1066	Coincide a precisión publicada
+33	A HAR-ayer	-0.094	-0.094	0	1066	Coincide a precisión publicada
+33	A HAR-ayer li	-0.11	-0.11	0	1066	Coincide a precisión publicada
+33	A HAR-ayer ls	-0.078	-0.078	0	1066	Coincide a precisión publicada
+33	A HAR-EWMA	-0.059	-0.059	0	1066	Coincide a precisión publicada
+33	A HAR-EWMA li	-0.078	-0.078	0	1066	Coincide a precisión publicada
+33	A HAR-EWMA ls	-0.04	-0.04	0	1066	Coincide a precisión publicada
+33	S N	547	547.0	0	547	Coincide a precisión publicada
+33	S meses	18	18.0	0	547	Coincide a precisión publicada
+33	S HAR	0.551	0.551	0	547	Coincide a precisión publicada
+33	S ayer	0.665	0.665	0	547	Coincide a precisión publicada
+33	S EWMA	0.618	0.618	0	547	Coincide a precisión publicada
+33	S HAR-ayer	-0.114	-0.114	0	547	Coincide a precisión publicada
+33	S HAR-ayer li	-0.134	-0.134	0	547	Coincide a precisión publicada
+33	S HAR-ayer ls	-0.092	-0.092	0	547	Coincide a precisión publicada
+33	S HAR-EWMA	-0.067	-0.067	0	547	Coincide a precisión publicada
+33	S HAR-EWMA li	-0.088	-0.088	0	547	Coincide a precisión publicada
+33	S HAR-EWMA ls	-0.045	-0.045	0	547	Coincide a precisión publicada
+33	G N	533	533.0	0	533	Coincide a precisión publicada
+33	G meses	18	18.0	0	533	Coincide a precisión publicada
+33	G HAR	0.531	0.531	0	533	Coincide a precisión publicada
+33	G ayer	0.646	0.646	0	533	Coincide a precisión publicada
+33	G EWMA	0.612	0.612	0	533	Coincide a precisión publicada
+33	G HAR-ayer	-0.115	-0.115	0	533	Coincide a precisión publicada
+33	G HAR-ayer li	-0.146	-0.146	0	533	Coincide a precisión publicada
+33	G HAR-ayer ls	-0.078	-0.078	0	533	Coincide a precisión publicada
+33	G HAR-EWMA	-0.081	-0.081	0	533	Coincide a precisión publicada
+33	G HAR-EWMA li	-0.107	-0.107	0	533	Coincide a precisión publicada
+33	G HAR-EWMA ls	-0.052	-0.052	0	533	Coincide a precisión publicada
+34a	A BTC HAR	0.524	0.524	0	1066	Coincide a precisión publicada
+34a	A BTC GARCH	0.677	0.677	0	1066	Coincide a precisión publicada
+34a	A BTC GJR	0.699	0.699	0	1066	Coincide a precisión publicada
+34a	S BTC HAR	0.551	0.551	0	547	Coincide a precisión publicada
+34a	S BTC GARCH	0.609	0.609	0	547	Coincide a precisión publicada
+34a	S BTC GJR	0.599	0.599	0	547	Coincide a precisión publicada
+34a	G BTC HAR	0.531	0.531	0	533	Coincide a precisión publicada
+34a	G BTC GARCH	0.606	0.606	0	533	Coincide a precisión publicada
+34a	G BTC GJR	0.606	0.606	0	533	Coincide a precisión publicada
+34a	G BTC HAR-GARCH	-0.075	-0.075	0	533	Coincide a precisión publicada
+34a	G BTC HAR-GARCH li	-0.115	-0.115	0	533	Coincide a precisión publicada
+34a	G BTC HAR-GARCH ls	-0.041	-0.041	0	533	Coincide a precisión publicada
+34a	G BTC HAR-GJR	-0.074	-0.074	0	533	Coincide a precisión publicada
+34a	G BTC HAR-GJR li	-0.132	-0.132	0	533	Coincide a precisión publicada
+34a	G BTC HAR-GJR ls	-0.034	-0.034	0	533	Coincide a precisión publicada
+34a	a GARCH	0.1	0.1	0	NA	Redondeado, ajuste mensual final
+34a	b GARCH	0.87	0.87	0	NA	Redondeado, ajuste mensual final
+34a	a GJR	0.06	0.06	0	NA	Redondeado, ajuste mensual final
+34a	b GJR	0.86	0.86	0	NA	Redondeado, ajuste mensual final
+34a	g GJR	0.08	0.08	0	NA	Redondeado, ajuste mensual final
+34a	G ETH HAR	0.505	0.505	0	533	Coincide a precisión publicada
+34a	G ETH ayer	0.601	0.601	0	533	Coincide a precisión publicada
+34a	G ETH EWMA	0.572	0.572	0	533	Coincide a precisión publicada
+34a	G ETH HAR-ayer	-0.096	-0.096	0	533	Coincide a precisión publicada
+34a	G ETH HAR-ayer li	-0.128	-0.128	0	533	Coincide a precisión publicada
+34a	G ETH HAR-ayer ls	-0.066	-0.066	0	533	Coincide a precisión publicada
+34a	G SOL HAR	0.47	0.47	0	533	Coincide a precisión publicada
+34a	G SOL ayer	0.542	0.542	0	533	Coincide a precisión publicada
+34a	G SOL EWMA	0.527	0.527	0	533	Coincide a precisión publicada
+34a	G SOL HAR-ayer	-0.072	-0.072	0	533	Coincide a precisión publicada
+34a	G SOL HAR-ayer li	-0.096	-0.096	0	533	Coincide a precisión publicada
+34a	G SOL HAR-ayer ls	-0.049	-0.049	0	533	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/aju	-1	-1.0	0	3198	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/aju li	-6	-6.0	0	3198	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/aju ls	4	4.0	0	3198	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/sel	6	6.0	0	1641	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/sel li	-2	-2.0	0	1641	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/sel ls	15	15.0	0	1641	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/SEL	2	2.0	0	1598	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/SEL li	-3	-3.0	0	1598	Coincide a precisión publicada
+34b	BTC bajo-alto pp 8h/SEL ls	7	7.0	0	1598	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/aju	7	7.0	0	1066	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/aju li	0	0.0	0	1066	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/aju ls	16	16.0	0	1066	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/sel	8	8.0	0	547	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/sel li	1	1.0	0	547	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/sel ls	16	16.0	0	547	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/SEL	8	8.0	0	532	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/SEL li	1	1.0	0	532	Coincide a precisión publicada
+34b	BTC bajo-alto pp 1d/SEL ls	15	15.0	0	532	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/aju	15	15.0	0	356	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/aju li	5	5.0	0	356	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/aju ls	27	27.0	0	356	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/sel	26	26.0	0	182	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/sel li	12	12.0	0	182	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/sel ls	43	43.0	0	182	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/SEL	5	5.0	0	177	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/SEL li	-9	-9.0	0	177	Coincide a precisión publicada
+34b	BTC bajo-alto pp 3d/SEL ls	27	27.0	0	177	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/aju	22	22.0	0	119	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/aju li	3	3.0	0	119	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/aju ls	43	43.0	0	119	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/sel	33	33.0	0	61	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/sel li	7	7.0	0	61	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/sel ls	59	59.0	0	61	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/SEL	13	13.0	0	58	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/SEL li	-17	-17.0	0	58	Coincide a precisión publicada
+34b	BTC bajo-alto pp 9d/SEL ls	42	42.0	0	58	Coincide a precisión publicada
+34b	SOL bajo-alto pp 9d G	33	33.0	0	58	Coincide a precisión publicada
+34b	SOL bajo-alto pp 9d G li	3	3.0	0	58	Coincide a precisión publicada
+34b	SOL bajo-alto pp 9d G ls	66	66.0	0	58	Coincide a precisión publicada
+34b	G BTC 8h N	1598	1598	0	1598	Coincide a precisión publicada
+34b	G BTC 8h L TP %	25	25.0	0	1598	Coincide a precisión publicada
+34b	G BTC 8h L TP li %	23	23.0	0	1598	Coincide a precisión publicada
+34b	G BTC 8h L TP ls %	27	27.0	0	1598	Coincide a precisión publicada
+34b	G BTC 8h L SL %	28	28.0	0	1598	Coincide a precisión publicada
+34b	G BTC 8h C TP %	28	28.0	0	1598	Coincide a precisión publicada
+34b	G BTC 8h C TP li %	26	26.0	0	1598	Coincide a precisión publicada
+34b	G BTC 8h C TP ls %	31	31.0	0	1598	Coincide a precisión publicada
+34b	G BTC 8h C SL %	25	25.0	0	1598	Coincide a precisión publicada
+34b	simulación 8h TP1	31..34	31.0	NA	8333	Referencia posterior, rango publicado y redondeo
+34b	simulación 8h SL1	28..30	30.0	NA	8333	Referencia posterior, rango publicado y redondeo
+34b	simulación 8h toca	61	61.0	0	8333	Referencia posterior, rango publicado y redondeo
+34b	simulación 8h TP2	5	5.0	0	8333	Referencia posterior, rango publicado y redondeo
+34b	simulación 8h SL2	27..30	30.0	NA	8333	Referencia posterior, rango publicado y redondeo
+34b	G BTC 1d N	532	532	0	532	Coincide a precisión publicada
+34b	G BTC 1d L TP %	28	28.0	0	532	Coincide a precisión publicada
+34b	G BTC 1d L TP li %	23	23.0	0	532	Coincide a precisión publicada
+34b	G BTC 1d L TP ls %	32	32.0	0	532	Coincide a precisión publicada
+34b	G BTC 1d L SL %	32	32.0	0	532	Coincide a precisión publicada
+34b	G BTC 1d C TP %	32	32.0	0	532	Coincide a precisión publicada
+34b	G BTC 1d C SL %	28	28.0	0	532	Coincide a precisión publicada
+34b	simulación 1d TP1	31..34	32.0	NA	2777	Referencia posterior, rango publicado y redondeo
+34b	simulación 1d SL1	28..30	29.0	NA	2777	Referencia posterior, rango publicado y redondeo
+34b	simulación 1d toca	61	61.0	0	2777	Referencia posterior, rango publicado y redondeo
+34b	simulación 1d TP2	5	5.0	0	2777	Referencia posterior, rango publicado y redondeo
+34b	simulación 1d SL2	27..30	29.0	NA	2777	Referencia posterior, rango publicado y redondeo
+34b	G BTC 3d N	177	177	0	177	Coincide a precisión publicada
+34b	G BTC 3d L TP %	31	31.0	0	177	Coincide a precisión publicada
+34b	G BTC 3d L TP li %	24	24.0	0	177	Coincide a precisión publicada
+34b	G BTC 3d L TP ls %	37	37.0	0	177	Coincide a precisión publicada
+34b	G BTC 3d L SL %	30	30.0	0	177	Coincide a precisión publicada
+34b	simulación 3d TP1	31..34	33.0	NA	925	Referencia posterior, rango publicado y redondeo
+34b	simulación 3d SL1	28..30	29.0	NA	925	Referencia posterior, rango publicado y redondeo
+34b	simulación 3d toca	61	62.0	1	925	Referencia posterior, rango publicado y redondeo
+34b	simulación 3d TP2	5	5.0	0	925	Referencia posterior, rango publicado y redondeo
+34b	simulación 3d SL2	27..30	29.0	NA	925	Referencia posterior, rango publicado y redondeo
+34b	G BTC 9d N	58	58	0	58	Coincide a precisión publicada
+34b	G BTC 9d L TP %	22	22.0	0	58	Coincide a precisión publicada
+34b	G BTC 9d L TP li %	12	12.0	0	58	Coincide a precisión publicada
+34b	G BTC 9d L TP ls %	32	32.0	0	58	Coincide a precisión publicada
+34b	G BTC 9d L SL %	36	36.0	0	58	Coincide a precisión publicada
+34b	G BTC 9d C TP %	36	36.0	0	58	Coincide a precisión publicada
+34b	G BTC 9d C TP li %	22	22.0	0	58	Coincide a precisión publicada
+34b	G BTC 9d C TP ls %	51	51.0	0	58	Coincide a precisión publicada
+34b	G BTC 9d C SL %	22	22.0	0	58	Coincide a precisión publicada
+34b	simulación 9d TP1	31..34	34.0	NA	600	Referencia posterior, rango publicado y redondeo
+34b	simulación 9d SL1	28..30	28.0	NA	600	Referencia posterior, rango publicado y redondeo
+34b	simulación 9d toca	61	62.0	1	600	Referencia posterior, rango publicado y redondeo
+34b	simulación 9d TP2	5	5.0	0	600	Referencia posterior, rango publicado y redondeo
+34b	simulación 9d SL2	27..30	27.0	NA	600	Referencia posterior, rango publicado y redondeo
+34b	MFE p50	0.5..0.8	0.49..0.81	NA	12 celdas	Rango sobre celdas BTC, antes de redondear
+34b	MFE p90	1.7..2.0	1.68..1.96	NA	12 celdas	Rango sobre celdas BTC, antes de redondear
+34b	MAE p50	-0.8..-0.6	-0.81..-0.57	NA	12 celdas	Rango sobre celdas BTC, antes de redondear
+34b	MAE p10	-2.6..-1.8	-2.57..-1.78	NA	12 celdas	Rango sobre celdas BTC, antes de redondear
+34b	TP 2:1 BTC G	5..12	5.0..12.0	NA	8 celdas	Rango sobre celdas
+34b	SL 2:1 BTC G	22..38	22.0..38.0	NA	8 celdas	Rango sobre celdas
+34c	horas	60984	60984	0	60984	Coincide a precisión publicada
+34c	retorno 1h A IC	-0.058	-0.058	0	34563	Coincide a precisión publicada
+34c	retorno 1h A bruto	1.1	1.1	0	6413	Coincide a precisión publicada
+34c	retorno 1h A neto	-9.9	-9.9	0	6413	Coincide a precisión publicada
+34c	cuentas 1h A IC	-0.018	-0.018	0	27693	Coincide a precisión publicada
+34c	retorno 4h A IC	-0.035	-0.035	0	34563	Coincide a precisión publicada
+34c	retorno 4h A neto	-9.4	-9.4	0	6413	Coincide a precisión publicada
+34c	cuentas 4h A IC	-0.031	-0.031	0	27693	Coincide a precisión publicada
+34c	cuentas 4h A bruto	11.2	11.2	0	13015	Coincide a precisión publicada
+34c	cuentas 4h A neto	0.2	0.2	0	13015	Coincide a precisión publicada
+34c	delta IC A	-0.04	NA	NA	NA	R6. Predicción direccional excluida
+34c	delta neto A	-9.9	NA	NA	NA	R6. Predicción direccional excluida
+34c	dOI IC A	-0.009	NA	NA	NA	R6. Predicción direccional excluida
+34c	funding 1h IC A	~0	NA	NA	NA	R6. Predicción direccional excluida
+34c	retorno 1h S IC	-0.067	-0.067	0	13128	Coincide a precisión publicada
+34c	retorno 1h S bruto	2.8	2.8	0	2598	Coincide a precisión publicada
+34c	retorno 1h S neto	-8.2	-8.2	0	2598	Coincide a precisión publicada
+34c	cuentas 1h S IC	~0	0.003	NA	13117	Original aproximado
+34c	retorno 4h S IC	-0.043	-0.043	0	13128	Coincide a precisión publicada
+34c	retorno 4h S neto	-5.3	-5.3	0	2598	Coincide a precisión publicada
+34c	cuentas 4h S IC	~0	0.003	NA	13117	Original aproximado
+34c	delta IC S	-0.042	NA	NA	NA	R6. Predicción direccional excluida
+34c	delta neto S	-10.4	NA	NA	NA	R6. Predicción direccional excluida
+34c	dOI IC S	-0.001	NA	NA	NA	R6. Predicción direccional excluida
+34c	funding 1h IC S	~0	NA	NA	NA	R6. Predicción direccional excluida
+34c	retorno 1h G IC	-0.028	-0.028	0	12790	Coincide a precisión publicada
+34c	retorno 1h G bruto	-0.6	-0.6	0	2664	Coincide a precisión publicada
+34c	retorno 1h G neto	-11.6	-11.6	0	2664	Coincide a precisión publicada
+34c	retorno 1h G IC li	-0.048	-0.0464	0.0016	12790	10.000 mensuales, semilla nueva
+34c	retorno 1h G IC ls	-0.006	-0.0079	-0.0019	12790	10.000 mensuales, semilla nueva
+34c	cuentas 1h G IC	~0	-0.002	NA	12789	Original aproximado
+34c	retorno 4h G IC	-0.023	-0.023	0	12788	Coincide a precisión publicada
+34c	retorno 4h G neto	-11.9	-11.9	0	2664	Coincide a precisión publicada
+34c	cuentas 4h G IC	~0	0.001	NA	12787	Original aproximado
+34c	delta IC G	-0.013	NA	NA	NA	R6. Predicción direccional excluida
+34c	delta neto G	-12.3	NA	NA	NA	R6. Predicción direccional excluida
+34c	dOI IC G	-0.001	NA	NA	NA	R6. Predicción direccional excluida
+34c	funding 1h IC G	~0	NA	NA	NA	R6. Predicción direccional excluida
+34c	delta IC G li	-0.03	NA	NA	NA	R6. Predicción direccional excluida
+34c	delta IC G ls	0.006	NA	NA	NA	R6. Predicción direccional excluida
+34c	funding 4h A IC	-0.022	NA	NA	NA	R6. Predicción direccional excluida
+32-R1	BTC error volumen % como d2.sql	1.7	1.6889	-0.0111	45858	Denominador de todas las velas, incluidos minutos sin par
+32-R1	ETH error volumen % como d2.sql	1.7	1.7017	0.0017	45859	Denominador de todas las velas, incluidos minutos sin par
+32-R1	SOL error volumen % como d2.sql	1.7	1.8098	0.1098	45859	Denominador de todas las velas, incluidos minutos sin par
+32	días efectivos con spot y etiqueta 15m	118	116	-2	10880	Tras calentamiento y sin 17 noviembre. Faltan 15 y 16 diciembre
