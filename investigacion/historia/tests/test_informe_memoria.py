@@ -106,7 +106,7 @@ def _bybit(raiz: Path, ext: Path, liq: bytes) -> list[str]:
 def test_fuente_vacia_no_es_error(tmp_path, capsys):
     raiz, ext, sal, corte = tmp_path / 'h', tmp_path / 'e', tmp_path / 'd', tmp_path / 'corte'
     vacia = ext / 'liq' / 'bybit_liquidations_2020_06_01_BTCUSDT.csv.gz'
-    arg = _bybit(raiz, ext, gzip.compress(b''))  # como Tardis para Bybit 2020: un gz de 20 bytes sin nada
+    arg = _bybit(raiz, ext, gzip.compress(b''))  # como la fuente de liquidaciones para Bybit 2020: un gz de 20 bytes sin nada
     verificar.verifica(raiz, sal / '_control', procesos=1)
     rc = derivar.main(['--salida', str(sal), '--control', str(sal / '_control'), '--liquidaciones', str(ext / 'liq'),
                        '--serie', 'bybit/perpetuo', '--simbolo', 'BTC', '--procesos', '1', *arg])

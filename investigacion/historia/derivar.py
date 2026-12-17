@@ -128,7 +128,7 @@ def _lee_csv_zip(ruta: Path, vacias: list | None = None) -> pa.Table | None:
 def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidaciones: Path | None,
              vacias: list | None = None):
     """OI, funding y liquidaciones del mes, como tablas (t_us, valores...) para colocar en las velas.
-    Un fichero vacio (Tardis da gz sin nada para Bybit 2020) no es error: no aporta datos y va a vacias."""
+    Un fichero vacio (el proveedor de liquidaciones da gz sin nada para Bybit 2020) no es error: no aporta datos y va a vacias."""
     oi = fu = liq = None
     dias_liq = []
     if mercado != 'perpetuo' or externo is None:

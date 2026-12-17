@@ -5,13 +5,14 @@
 # y derivar salta las tareas con marca _hecho; relanzar el mismo comando sigue donde se quedo.
 # Solo lee /datos/historia, /datos/externo y PREVIA.
 #   uso: bash investigacion/historia/corre.sh [DESDE=2020-01] [HASTA=2026-11]
-#   entorno: PROCESOS (6), SALIDA (/datos/derivados/v2), PY (/opt/investigacion/venv/bin/python),
+#   entorno: LIQ (obligatorio: directorio de las liquidaciones por evento), PROCESOS (6), SALIDA (/datos/derivados/v2), PY (/opt/investigacion/venv/bin/python),
 #            PREVIA (/datos/derivados/v1/_control/verificacion.tsv; vacio = no se usa),
 #            VERIFICA_FILTRO (regex; vacio = todo el manifiesto; lo no verificado queda como hueco)
 set -u -o pipefail
 DESDE=${1:-2020-01}; HASTA=${2:-2026-11}
 PROCESOS=${PROCESOS:-6}; SALIDA=${SALIDA:-/datos/derivados/v2}; PY=${PY:-/opt/investigacion/venv/bin/python}
-EXTERNO=/datos/externo; LIQ=$EXTERNO/tardis-gratis
+EXTERNO=/datos/externo
+[ -n "${LIQ:-}" ] || { echo "falta LIQ: directorio de las liquidaciones por evento (LIQ=<dir> bash $0 ...)" >&2; exit 2; }
 PREVIA=${PREVIA-/datos/derivados/v1/_control/verificacion.tsv}
 RAIZ_REPO=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$SALIDA/_registro" "$SALIDA/_control"
