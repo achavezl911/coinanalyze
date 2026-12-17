@@ -294,8 +294,9 @@ def _tope_git() -> None:
 def lee_punta(repo: pathlib.Path) -> tuple[str, datetime] | str:
     """(sha, fecha del commit) de HEAD de repo/, el arbol de devops, como DATO: solo decide copia_vieja. Plumbing
     (cat-file) con --git-dir (sin buscar hacia arriba), sin config de sistema ni global, safe.directory,
-    core.hooksPath=/dev/null y core.fsmonitor=false; nada de repo/ se ejecuta. Solo dentro de repo/: .git y
-    .git/objects directorios de verdad, sin commondir ni objects/info/alternates. HEAD sin pelar: tiene que ser un
+    core.hooksPath=/dev/null, core.fsmonitor=false, sin transportes ni fetch perezoso (_GIT_ENV, _git_base); nada de
+    repo/ se ejecuta. Solo dentro de repo/: .git y .git/objects directorios de verdad, sin commondir ni
+    objects/info/alternates, y una .git/config sin clon parcial (_config_rara). HEAD sin pelar: tiene que ser un
     commit de <= 64 KiB ANTES de leerlo; cada git con 128 MiB y entre todos 30 s. Cualquier fallo -> el motivo
     (sin_juzgar): el resto de la pasada sigue."""
     no = f"no puedo leer la punta de {repo}"
@@ -305,24 +306,49 @@ def lee_punta(repo: pathlib.Path) -> tuple[str, datetime] | str:
         return f"{no} ({type(e).__name__})"
 
 
+# Cada git de lee_punta. .git/config es de devops: nada de esto depende de el (la linea de orden y el entorno ganan).
+# Ningun transporte (GIT_ALLOW_PROTOCOL vacio gana tambien a un protocol.<x>.allow del repo; protocol.allow=never
+# solo, no) ni fetch perezoso de un promisor: ni upload-pack, ni ssh, ni ext::, ni credential.helper o askPass.
+_GIT_ENV = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+            "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}
+
+
+def _git_base(gd: pathlib.Path) -> list[str]:
+    return ["git", "--no-pager", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+            "-c", "protocol.allow=never", "-c", "core.sshCommand=false", "-c", "credential.helper=", "-c", "core.askPass=",
+            "-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=64m", f"--git-dir={gd}"]
+
+
+def _config_rara(lista: bytes) -> bool:
+    """`git config --null --list` de .git/config SIN sus include: clon parcial o promisor, cualquier extensions.* (en v0
+    git aun honra partialclone y worktreeConfig), un include (esconderia lo anterior) o repositoryformatversion != 0."""
+    for e in lista.split(b"\0"):
+        k, _, val = e.partition(b"\n")
+        if ((k == b"core.repositoryformatversion" and val.strip() != b"0") or k.startswith(b"extensions.")
+                or k == b"include.path" or (k.startswith(b"includeif.") and k.endswith(b".path"))
+                or (k.startswith(b"remote.") and k.endswith((b".promisor", b".partialclonefilter")))):
+            return True
+    return False
+
+
 def _lee_punta(repo: pathlib.Path, no: str) -> tuple[str, datetime] | str:
     gd = repo / ".git"
     if (not stat.S_ISDIR(os.lstat(gd).st_mode) or not stat.S_ISDIR(os.lstat(gd / "objects").st_mode)
             or os.path.lexists(gd / "commondir") or os.path.lexists(gd / "objects/info/alternates")):
         return f"{no}: .git o .git/objects no son directorios, o hay commondir u objects/info/alternates (fuera de repo/)"
-    env = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
-           "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
-    base = ["git", "--no-pager", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-            "-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=64m", f"--git-dir={gd}"]
-    fin = time.monotonic() + _TOPE_S
+    base, fin = _git_base(gd), time.monotonic() + _TOPE_S
 
     def git(*args: str, entrada: bytes = b"") -> bytes | None:
         with tempfile.TemporaryFile() as f:
-            r = subprocess.run([*base, *args], input=entrada, stdout=f, stderr=subprocess.DEVNULL, env=env, cwd="/",
+            r = subprocess.run([*base, *args], input=entrada, stdout=f, stderr=subprocess.DEVNULL, env=_GIT_ENV, cwd="/",
                                timeout=max(fin - time.monotonic(), 0.1), check=False, preexec_fn=_tope_git)
             f.seek(0)
             return f.read(_TOPE_COMMIT + 2) if r.returncode == 0 else None
 
+    cfg = git("config", "--file", str(gd / "config"), "--no-includes", "--null", "--list")
+    if cfg is None or len(cfg) > _TOPE_COMMIT or _config_rara(cfg):
+        return (f"{no}: .git/config declara un clon parcial o promisor, extensions, include o "
+                "repositoryformatversion distinto de 0 (o no se lee)")
     m = re.fullmatch(rb"([0-9a-f]{40}) (\S+) (\d+)\n",
                      git("cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)", entrada=b"HEAD\n") or b"")
     if not m:

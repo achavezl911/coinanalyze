@@ -493,3 +493,95 @@ def test_r5_c_lo_de_fuera_de_repo_no_se_sigue(tmp_path):
     _head(o, sha)
     for r in (g, e, c, o):
         assert v.lee_punta(r) == f"no puedo leer la punta de {r}{fuera}", r
+
+
+# ---- PR 32 R4 (T18b) · D2: un .git/config de devops no hace que git ejecute nada (clon parcial, ssh, ext::, include) ----
+def _devops(tmp_path: Path) -> tuple[Path, Path]:
+    """El «programa de devops»: deja una linea en `marcas` cada vez que corre. -> (programa, marcas)."""
+    prog, marcas = tmp_path / "devops.sh", tmp_path / "marcas"
+    prog.write_text(f'#!/bin/sh\necho "$0 $*" >> {marcas}\nexit 1\n')
+    prog.chmod(0o755)
+    return prog, marcas
+
+
+def _n(marcas: Path) -> int:
+    return len(marcas.read_text().splitlines()) if marcas.exists() else 0
+
+
+_PARCIAL = [("core.repositoryformatversion", "1"), ("extensions.partialclone", "origin"), ("remote.origin.promisor", "true")]
+
+
+def _repo_con(d: Path, cfg: list[tuple[str, str]], head: str | None = "1" * 40) -> Path:
+    """repo/ con esa .git/config y HEAD a un sha que no existe (o, con head=None, a un commit valido)."""
+    if head is None:
+        _punta(d, timedelta(days=20))
+    else:
+        subprocess.run(["git", "init", "-q", "-b", "main", str(d)], check=True, capture_output=True)
+    for k, val in cfg:
+        subprocess.run(["git", "-C", str(d), "config", k, val], check=True, capture_output=True)
+    return _head(d, head) if head else d
+
+
+def _cat_file(repo: Path, capas: bool) -> None:
+    """El cat-file de HEAD con las capas de lee_punta (sin pasar por _config_rara) o con las de antes de R4."""
+    base = v._git_base(repo / ".git") if capas else ["git", "-c", "core.fsmonitor=false", f"--git-dir={repo / '.git'}"]
+    entorno = v._GIT_ENV if capas else {k: x for k, x in v._GIT_ENV.items() if k in ("PATH", "HOME", "GIT_CONFIG_NOSYSTEM")}
+    subprocess.run([*base, "cat-file", "--batch-check"], input=b"HEAD\n", capture_output=True, env=entorno, cwd="/",
+                   timeout=60, check=False)
+
+
+def _sin_ejecutar(tmp_path: Path, repo: Path, marcas: Path) -> None:
+    sj = v.lee_punta(repo)
+    assert _n(marcas) == 0, marcas.read_text()
+    assert isinstance(sj, str) and sj.startswith(f"no puedo leer la punta de {repo}"), sj
+    (tmp_path / "pasada").mkdir()
+    r = _pasada_topada(tmp_path / "pasada", repo)
+    assert _n(marcas) == 0 and r.returncode == 0, r.stderr[-2000:]
+    assert "MAL captura_parada" in r.stdout and f"SIN_JUZGAR copia_vieja: no puedo leer la punta de {repo}" in r.stdout
+    # capa (a) sola (devops cambia .git/config DESPUES de _config_rara): 0; control, sin capas: el programa corre
+    _cat_file(repo, True)
+    assert _n(marcas) == 0
+    _cat_file(repo, False)
+    assert _n(marcas) >= 1
+
+
+def test_r6_a_clon_parcial_con_uploadpack_y_head_inexistente_no_ejecuta_nada(tmp_path):
+    prog, marcas = _devops(tmp_path)
+    _punta(tmp_path / "otro", timedelta(days=20))
+    repo = _repo_con(tmp_path / "repo", [*_PARCIAL, ("remote.origin.url", str(tmp_path / "otro")),
+                                         ("remote.origin.uploadpack", str(prog))])
+    _sin_ejecutar(tmp_path, repo, marcas)
+
+
+@pytest.mark.parametrize("via", ["ssh", "ext"])
+def test_r6_b_clon_parcial_por_ssh_y_por_ext_no_ejecuta_nada(tmp_path, via):
+    prog, marcas = _devops(tmp_path)
+    cfg = ([("remote.origin.url", "ssh://h/x"), ("core.sshCommand", str(prog))] if via == "ssh" else
+           [("remote.origin.url", f"ext::{prog} %S"), ("protocol.ext.allow", "always")])
+    _sin_ejecutar(tmp_path, _repo_con(tmp_path / "repo", [*_PARCIAL, *cfg]), marcas)
+
+
+def test_r6_c_config_de_clon_parcial_con_head_valido_sin_juzgar(tmp_path):
+    rara = ": .git/config declara un clon parcial o promisor, extensions, include o repositoryformatversion distinto de 0"
+    assert isinstance(v.lee_punta(_repo_con(tmp_path / "sano", [], head=None)), tuple)  # control: se lee
+    for i, cfg in enumerate((_PARCIAL, [("extensions.partialclone", "origin")], [("remote.x.promisor", "true")],
+                             [("remote.x.partialclonefilter", "blob:none")], [("core.repositoryformatversion", "1")],
+                             [("extensions.worktreeConfig", "true")], [("includeIf.gitdir:/.path", "/dev/null")])):
+        r = _repo_con(tmp_path / f"r{i}", cfg, head=None)
+        assert v.lee_punta(r) == f"no puedo leer la punta de {r}{rara} (o no se lee)", cfg
+
+
+def test_r6_d_include_con_uploadpack_o_fsmonitor_no_ejecuta_nada(tmp_path):
+    prog, marcas = _devops(tmp_path)
+    _punta(tmp_path / "otro", timedelta(days=20))
+    inc = tmp_path / "inc.cfg"
+    inc.write_text(f'[core]\n\trepositoryformatversion = 1\n[extensions]\n\tpartialclone = origin\n[remote "origin"]\n'
+                   f"\tpromisor = true\n\turl = {tmp_path / 'otro'}\n\tuploadpack = {prog}\n")
+    _sin_ejecutar(tmp_path, _repo_con(tmp_path / "repo", [("include.path", str(inc))]), marcas)
+    n = _n(marcas)  # las del control sin capas
+    fsm = tmp_path / "fsm.cfg"
+    fsm.write_text(f"[core]\n\tfsmonitor = {prog}\n")
+    r = _repo_con(tmp_path / "fsm", [("include.path", str(fsm))], head=None)
+    assert isinstance(v.lee_punta(r), str)
+    _cat_file(r, True)
+    assert _n(marcas) == n
