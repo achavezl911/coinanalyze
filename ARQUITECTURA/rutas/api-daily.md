@@ -22,18 +22,18 @@ Handler `daily` · `app/rutas/estructura.py:503` (cuerpo hasta la 585) · decora
 
 | campo | de donde sale |
 |---|---|
-| `coverage_note` | literal en app/rutas/comun.py:309 |
+| `coverage_note` | literal en app/rutas/comun.py:327 |
 | `data_gaps` | asignado en app/rutas/estructura.py:568 |
-| `knowledge_time_replay` | literal en app/rutas/comun.py:306 |
-| `projection_latest_session_date` | literal en app/rutas/comun.py:302 |
-| `quick_read` | literal en app/rutas/comun.py:307 |
-| `rows` | literal en app/rutas/comun.py:298 |
-| `sources` | literal en app/rutas/comun.py:308 |
-| `streak` | literal en app/rutas/comun.py:296 |
-| `streak_source` | literal en app/rutas/comun.py:297 |
-| `symbol` | literal en app/rutas/comun.py:295 |
-| `temporal_semantics` | literal en app/rutas/comun.py:305 |
-| `through_session_date` | literal en app/rutas/comun.py:299 |
+| `knowledge_time_replay` | literal en app/rutas/comun.py:324 |
+| `projection_latest_session_date` | literal en app/rutas/comun.py:320 |
+| `quick_read` | literal en app/rutas/comun.py:325 |
+| `rows` | literal en app/rutas/comun.py:316 |
+| `sources` | literal en app/rutas/comun.py:326 |
+| `streak` | literal en app/rutas/comun.py:314 |
+| `streak_source` | literal en app/rutas/comun.py:315 |
+| `symbol` | literal en app/rutas/comun.py:313 |
+| `temporal_semantics` | literal en app/rutas/comun.py:323 |
+| `through_session_date` | literal en app/rutas/comun.py:317 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -79,8 +79,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:203`
-- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:36`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
+- `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.estructura._session_window` — `app/rutas/estructura.py:67`
 
@@ -92,7 +92,7 @@ Llamadas directas del handler:
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.metrics.session_bounds` — `app/metrics.py:64`
-- `app.rutas.comun.records` — `app/rutas/comun.py:32`
+- `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -118,7 +118,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:511` | el propio handler |
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

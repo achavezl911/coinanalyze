@@ -57,7 +57,7 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
 - `app.interpretation.number` — `app/interpretation.py:10`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.zones._atr_abs` — `app/zones.py:545`
 - `app.zones._edge_episodes` — `app/zones.py:525`
 - `app.zones._ols_slope` — `app/zones.py:497`
@@ -80,7 +80,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | low must be below high | `app/rutas/estructura.py:292` | el propio handler |
 | 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:294` | el propio handler |
 | 422 | start_date and end_date must come together | `app/rutas/estructura.py:296` | el propio handler |

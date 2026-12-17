@@ -18,7 +18,7 @@ Handler `orderflow_referencia` · `app/rutas/orderflow.py:18` (cuerpo hasta la 1
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:173 |
+| `as_of` | literal en app/rutas/comun.py:178 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -34,17 +34,18 @@ _ninguna consulta SQL literal en el cierre de esta ruta._
 
 ## Funciones que la componen
 
-3 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+4 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:164`
+- `app.rutas.comun._orderflow` — `app/rutas/comun.py:167`
 
-<details><summary>Alcanzables de forma indirecta (2)</summary>
+<details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:140`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
+- `app.config.activo_pedido` — `app/config.py:136`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
 </details>
 
@@ -52,8 +53,8 @@ Llamadas directas del handler:
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:172` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:177` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -63,7 +64,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **herramientas** | `tools/compara_rutas.py:118` | — |
+| **herramientas** | `tools/compara_rutas.py:119` | — |
 | **tests** | `tests/test_compara_rutas.py:696`, `tests/test_posicion.py:246` | — |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
@@ -104,6 +105,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.orderflow.orderflow_referencia` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-orderflow.md) |
 

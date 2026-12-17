@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`leer`](#leer) | 21 | 1 | **0** | 0 | **1** |
+| [`leer`](#leer) | 20 | 1 | **0** | 0 | **1** |
 
 ## leer
 
-`app/estructura_cerrada.py:21` · clave completa `app.estructura_cerrada.leer`
+`app/estructura_cerrada.py:20` · clave completa `app.estructura_cerrada.leer`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 

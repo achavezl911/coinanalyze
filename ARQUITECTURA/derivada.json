@@ -983,10 +983,15 @@
       "linea": 88,
       "sitio": "`app/carry.py:88`"
     },
+    "app.config.activo_pedido": {
+      "fichero": "app/config.py",
+      "linea": 136,
+      "sitio": "`app/config.py:136`"
+    },
     "app.config.get_settings": {
       "fichero": "app/config.py",
-      "linea": 349,
-      "sitio": "`app/config.py:349`"
+      "linea": 366,
+      "sitio": "`app/config.py:366`"
     },
     "app.data_gaps._aware_utc": {
       "fichero": "app/data_gaps.py",
@@ -1090,18 +1095,18 @@
     },
     "app.derivados_lectura._texto": {
       "fichero": "app/derivados_lectura.py",
-      "linea": 26,
-      "sitio": "`app/derivados_lectura.py:26`"
+      "linea": 27,
+      "sitio": "`app/derivados_lectura.py:27`"
     },
     "app.derivados_lectura.derivados_vivo": {
       "fichero": "app/derivados_lectura.py",
-      "linea": 42,
-      "sitio": "`app/derivados_lectura.py:42`"
+      "linea": 43,
+      "sitio": "`app/derivados_lectura.py:43`"
     },
     "app.derivados_lectura.venue": {
       "fichero": "app/derivados_lectura.py",
-      "linea": 34,
-      "sitio": "`app/derivados_lectura.py:34`"
+      "linea": 35,
+      "sitio": "`app/derivados_lectura.py:35`"
     },
     "app.entradas.papel._pendiente": {
       "fichero": "app/entradas/papel.py",
@@ -1485,8 +1490,8 @@
     },
     "app.estructura_cerrada.leer": {
       "fichero": "app/estructura_cerrada.py",
-      "linea": 21,
-      "sitio": "`app/estructura_cerrada.py:21`"
+      "linea": 20,
+      "sitio": "`app/estructura_cerrada.py:20`"
     },
     "app.external_macro._direction": {
       "fichero": "app/external_macro.py",
@@ -1745,48 +1750,48 @@
     },
     "app.rutas.comun._orderflow": {
       "fichero": "app/rutas/comun.py",
-      "linea": 164,
-      "sitio": "`app/rutas/comun.py:164`"
+      "linea": 167,
+      "sitio": "`app/rutas/comun.py:167`"
     },
     "app.rutas.comun._utc_iso": {
       "fichero": "app/rutas/comun.py",
-      "linea": 140,
-      "sitio": "`app/rutas/comun.py:140`"
+      "linea": 143,
+      "sitio": "`app/rutas/comun.py:143`"
     },
     "app.rutas.comun.daily_data": {
       "fichero": "app/rutas/comun.py",
-      "linea": 203,
-      "sitio": "`app/rutas/comun.py:203`"
+      "linea": 221,
+      "sitio": "`app/rutas/comun.py:221`"
     },
     "app.rutas.comun.declara_ventana": {
       "fichero": "app/rutas/comun.py",
-      "linea": 351,
-      "sitio": "`app/rutas/comun.py:351`"
+      "linea": 369,
+      "sitio": "`app/rutas/comun.py:369`"
     },
     "app.rutas.comun.latest_snapshot": {
       "fichero": "app/rutas/comun.py",
-      "linea": 176,
-      "sitio": "`app/rutas/comun.py:176`"
+      "linea": 194,
+      "sitio": "`app/rutas/comun.py:194`"
     },
     "app.rutas.comun.mask_gapped_series_rows": {
       "fichero": "app/rutas/comun.py",
-      "linea": 36,
-      "sitio": "`app/rutas/comun.py:36`"
+      "linea": 39,
+      "sitio": "`app/rutas/comun.py:39`"
     },
     "app.rutas.comun.rechaza_parametros_desconocidos": {
       "fichero": "app/rutas/comun.py",
-      "linea": 147,
-      "sitio": "`app/rutas/comun.py:147`"
+      "linea": 150,
+      "sitio": "`app/rutas/comun.py:150`"
     },
     "app.rutas.comun.records": {
       "fichero": "app/rutas/comun.py",
-      "linea": 32,
-      "sitio": "`app/rutas/comun.py:32`"
+      "linea": 35,
+      "sitio": "`app/rutas/comun.py:35`"
     },
     "app.rutas.comun.scalp_persistence": {
       "fichero": "app/rutas/comun.py",
-      "linea": 421,
-      "sitio": "`app/rutas/comun.py:421`"
+      "linea": 439,
+      "sitio": "`app/rutas/comun.py:439`"
     },
     "app.rutas.comun.validate_symbol": {
       "fichero": "app/rutas/comun.py",
@@ -1795,8 +1800,13 @@
     },
     "app.rutas.comun.ventana_pedida": {
       "fichero": "app/rutas/comun.py",
-      "linea": 318,
-      "sitio": "`app/rutas/comun.py:318`"
+      "linea": 336,
+      "sitio": "`app/rutas/comun.py:336`"
+    },
+    "app.rutas.comun.ventana_por_defecto": {
+      "fichero": "app/rutas/comun.py",
+      "linea": 184,
+      "sitio": "`app/rutas/comun.py:184`"
     },
     "app.rutas.contexto.carry_matriz": {
       "fichero": "app/rutas/contexto.py",
@@ -2018,35 +2028,40 @@
       "linea": 249,
       "sitio": "`app/rutas/estructura.py:249`"
     },
+    "app.rutas.libro.cada_para": {
+      "fichero": "app/rutas/libro.py",
+      "linea": 35,
+      "sitio": "`app/rutas/libro.py:35`"
+    },
     "app.rutas.libro.libro_cobertura": {
       "fichero": "app/rutas/libro.py",
-      "linea": 75,
-      "sitio": "`app/rutas/libro.py:75`"
+      "linea": 99,
+      "sitio": "`app/rutas/libro.py:99`"
     },
     "app.rutas.libro.libro_fotos": {
       "fichero": "app/rutas/libro.py",
-      "linea": 27,
-      "sitio": "`app/rutas/libro.py:27`"
+      "linea": 46,
+      "sitio": "`app/rutas/libro.py:46`"
     },
     "app.rutas.libro.libro_honda": {
       "fichero": "app/rutas/libro.py",
-      "linea": 61,
-      "sitio": "`app/rutas/libro.py:61`"
+      "linea": 85,
+      "sitio": "`app/rutas/libro.py:85`"
     },
     "app.rutas.libro.libro_mapa": {
       "fichero": "app/rutas/libro.py",
-      "linea": 43,
-      "sitio": "`app/rutas/libro.py:43`"
+      "linea": 66,
+      "sitio": "`app/rutas/libro.py:66`"
     },
     "app.rutas.libro.libro_referencia": {
       "fichero": "app/rutas/libro.py",
-      "linea": 22,
-      "sitio": "`app/rutas/libro.py:22`"
+      "linea": 31,
+      "sitio": "`app/rutas/libro.py:31`"
     },
     "app.rutas.libro.libro_ultimo": {
       "fichero": "app/rutas/libro.py",
-      "linea": 92,
-      "sitio": "`app/rutas/libro.py:92`"
+      "linea": 117,
+      "sitio": "`app/rutas/libro.py:117`"
     },
     "app.rutas.operacion._parse_heartbeat_detail": {
       "fichero": "app/rutas/operacion.py",
@@ -2125,13 +2140,13 @@
     },
     "app.rutas.orderflow.orderflow_cinta": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 64,
-      "sitio": "`app/rutas/orderflow.py:64`"
+      "linea": 66,
+      "sitio": "`app/rutas/orderflow.py:66`"
     },
     "app.rutas.orderflow.orderflow_cobertura": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 94,
-      "sitio": "`app/rutas/orderflow.py:94`"
+      "linea": 97,
+      "sitio": "`app/rutas/orderflow.py:97`"
     },
     "app.rutas.orderflow.orderflow_footprint": {
       "fichero": "app/rutas/orderflow.py",
@@ -2140,43 +2155,43 @@
     },
     "app.rutas.orderflow.orderflow_grandes": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 79,
-      "sitio": "`app/rutas/orderflow.py:79`"
+      "linea": 81,
+      "sitio": "`app/rutas/orderflow.py:81`"
     },
     "app.rutas.orderflow.orderflow_grandes_ahora": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 195,
-      "sitio": "`app/rutas/orderflow.py:195`"
+      "linea": 203,
+      "sitio": "`app/rutas/orderflow.py:203`"
     },
     "app.rutas.orderflow.orderflow_grandes_capa": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 226,
-      "sitio": "`app/rutas/orderflow.py:226`"
+      "linea": 235,
+      "sitio": "`app/rutas/orderflow.py:235`"
     },
     "app.rutas.orderflow.orderflow_grandes_spot": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 219,
-      "sitio": "`app/rutas/orderflow.py:219`"
+      "linea": 228,
+      "sitio": "`app/rutas/orderflow.py:228`"
     },
     "app.rutas.orderflow.orderflow_grandes_zona": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 200,
-      "sitio": "`app/rutas/orderflow.py:200`"
+      "linea": 208,
+      "sitio": "`app/rutas/orderflow.py:208`"
     },
     "app.rutas.orderflow.orderflow_indicadores": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 162,
-      "sitio": "`app/rutas/orderflow.py:162`"
+      "linea": 169,
+      "sitio": "`app/rutas/orderflow.py:169`"
     },
     "app.rutas.orderflow.orderflow_ordenes": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 176,
-      "sitio": "`app/rutas/orderflow.py:176`"
+      "linea": 184,
+      "sitio": "`app/rutas/orderflow.py:184`"
     },
     "app.rutas.orderflow.orderflow_perfil": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 48,
-      "sitio": "`app/rutas/orderflow.py:48`"
+      "linea": 49,
+      "sitio": "`app/rutas/orderflow.py:49`"
     },
     "app.rutas.orderflow.orderflow_referencia": {
       "fichero": "app/rutas/orderflow.py",
@@ -2185,23 +2200,23 @@
     },
     "app.rutas.orderflow.orderflow_sesiones": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 110,
-      "sitio": "`app/rutas/orderflow.py:110`"
+      "linea": 114,
+      "sitio": "`app/rutas/orderflow.py:114`"
     },
     "app.rutas.orderflow.orderflow_tamanos": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 214,
-      "sitio": "`app/rutas/orderflow.py:214`"
+      "linea": 223,
+      "sitio": "`app/rutas/orderflow.py:223`"
     },
     "app.rutas.orderflow.orderflow_tpo": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 127,
-      "sitio": "`app/rutas/orderflow.py:127`"
+      "linea": 132,
+      "sitio": "`app/rutas/orderflow.py:132`"
     },
     "app.rutas.orderflow.orderflow_vwap": {
       "fichero": "app/rutas/orderflow.py",
-      "linea": 143,
-      "sitio": "`app/rutas/orderflow.py:143`"
+      "linea": 149,
+      "sitio": "`app/rutas/orderflow.py:149`"
     },
     "app.rutas.paginas.espacio": {
       "fichero": "app/rutas/paginas.py",
@@ -5780,6 +5795,70 @@
         "total": 14,
         "total_exacto": 0
       },
+      "app.config.activo_pedido": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.derivados_lectura.derivados_vivo",
+          "app.rutas.comun._orderflow",
+          "app.rutas.contexto.flujo_neto_ruta",
+          "app.rutas.libro.libro_cobertura",
+          "app.rutas.libro.libro_fotos",
+          "app.rutas.libro.libro_honda",
+          "app.rutas.libro.libro_mapa",
+          "app.rutas.libro.libro_referencia",
+          "app.rutas.libro.libro_ultimo",
+          "app.rutas.orderflow.orderflow_cinta",
+          "app.rutas.orderflow.orderflow_cobertura",
+          "app.rutas.orderflow.orderflow_footprint",
+          "app.rutas.orderflow.orderflow_grandes",
+          "app.rutas.orderflow.orderflow_grandes_ahora",
+          "app.rutas.orderflow.orderflow_grandes_capa",
+          "app.rutas.orderflow.orderflow_grandes_spot",
+          "app.rutas.orderflow.orderflow_grandes_zona",
+          "app.rutas.orderflow.orderflow_indicadores",
+          "app.rutas.orderflow.orderflow_ordenes",
+          "app.rutas.orderflow.orderflow_perfil",
+          "app.rutas.orderflow.orderflow_referencia",
+          "app.rutas.orderflow.orderflow_sesiones",
+          "app.rutas.orderflow.orderflow_tamanos",
+          "app.rutas.orderflow.orderflow_tpo",
+          "app.rutas.orderflow.orderflow_vwap"
+        ],
+        "por_llamada": [
+          "/api/derivados/vivo",
+          "/api/flujo/neto",
+          "/api/libro/cobertura",
+          "/api/libro/fotos",
+          "/api/libro/honda",
+          "/api/libro/mapa",
+          "/api/libro/referencia",
+          "/api/libro/ultimo",
+          "/api/orderflow/cinta",
+          "/api/orderflow/cobertura",
+          "/api/orderflow/footprint",
+          "/api/orderflow/grandes",
+          "/api/orderflow/grandes-ahora",
+          "/api/orderflow/grandes-capa",
+          "/api/orderflow/grandes-spot",
+          "/api/orderflow/grandes-zona",
+          "/api/orderflow/indicadores",
+          "/api/orderflow/ordenes",
+          "/api/orderflow/perfil",
+          "/api/orderflow/referencia",
+          "/api/orderflow/sesiones",
+          "/api/orderflow/tamanos",
+          "/api/orderflow/tpo",
+          "/api/orderflow/vwap"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/config.py:136",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 24,
+        "total_exacto": 24
+      },
       "app.config.get_settings": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -5874,7 +5953,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/config.py:349",
+        "sitio": "app/config.py:366",
         "solo_por_tabla": [
           "/api/cross-asset",
           "/api/cvd",
@@ -19641,7 +19720,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/derivados_lectura.py:26",
+        "sitio": "app/derivados_lectura.py:27",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -19656,7 +19735,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/derivados_lectura.py:42",
+        "sitio": "app/derivados_lectura.py:43",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -19673,7 +19752,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/derivados_lectura.py:34",
+        "sitio": "app/derivados_lectura.py:35",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23233,7 +23312,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/estructura_cerrada.py:21",
+        "sitio": "app/estructura_cerrada.py:20",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -30990,7 +31069,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:164",
+        "sitio": "app/rutas/comun.py:167",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31001,6 +31080,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.rutas.comun._orderflow",
+          "app.rutas.comun.ventana_por_defecto",
           "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.estructura.level_breakout_endpoint",
           "app.rutas.estructura.range_validate_endpoint",
@@ -31071,7 +31151,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:140",
+        "sitio": "app/rutas/comun.py:143",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31092,7 +31172,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:203",
+        "sitio": "app/rutas/comun.py:221",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31113,7 +31193,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:351",
+        "sitio": "app/rutas/comun.py:369",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31134,7 +31214,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:176",
+        "sitio": "app/rutas/comun.py:194",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31163,7 +31243,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:36",
+        "sitio": "app/rutas/comun.py:39",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31247,7 +31327,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:147",
+        "sitio": "app/rutas/comun.py:150",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31323,7 +31403,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:32",
+        "sitio": "app/rutas/comun.py:35",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -31354,7 +31434,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:421",
+        "sitio": "app/rutas/comun.py:439",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31526,12 +31606,53 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:318",
+        "sitio": "app/rutas/comun.py:336",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 4,
         "total_exacto": 4
+      },
+      "app.rutas.comun.ventana_por_defecto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.libro.libro_cobertura",
+          "app.rutas.libro.libro_fotos",
+          "app.rutas.libro.libro_mapa",
+          "app.rutas.orderflow.orderflow_cobertura",
+          "app.rutas.orderflow.orderflow_footprint",
+          "app.rutas.orderflow.orderflow_grandes",
+          "app.rutas.orderflow.orderflow_grandes_capa",
+          "app.rutas.orderflow.orderflow_grandes_zona",
+          "app.rutas.orderflow.orderflow_indicadores",
+          "app.rutas.orderflow.orderflow_perfil",
+          "app.rutas.orderflow.orderflow_sesiones",
+          "app.rutas.orderflow.orderflow_tpo",
+          "app.rutas.orderflow.orderflow_vwap"
+        ],
+        "por_llamada": [
+          "/api/libro/cobertura",
+          "/api/libro/fotos",
+          "/api/libro/mapa",
+          "/api/orderflow/cobertura",
+          "/api/orderflow/footprint",
+          "/api/orderflow/grandes",
+          "/api/orderflow/grandes-capa",
+          "/api/orderflow/grandes-zona",
+          "/api/orderflow/indicadores",
+          "/api/orderflow/perfil",
+          "/api/orderflow/sesiones",
+          "/api/orderflow/tpo",
+          "/api/orderflow/vwap"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/comun.py:184",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 13,
+        "total_exacto": 13
       },
       "app.rutas.contexto.carry_matriz": {
         "cota_mas_ancha_que_k0": false,
@@ -32205,6 +32326,23 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.rutas.libro.cada_para": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.libro.libro_fotos"
+        ],
+        "por_llamada": [
+          "/api/libro/fotos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/libro.py:35",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.rutas.libro.libro_cobertura": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -32213,7 +32351,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:75",
+        "sitio": "app/rutas/libro.py:99",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32228,7 +32366,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:27",
+        "sitio": "app/rutas/libro.py:46",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32243,7 +32381,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:61",
+        "sitio": "app/rutas/libro.py:85",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32258,7 +32396,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:43",
+        "sitio": "app/rutas/libro.py:66",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32273,7 +32411,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:22",
+        "sitio": "app/rutas/libro.py:31",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32288,7 +32426,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:92",
+        "sitio": "app/rutas/libro.py:117",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32600,7 +32738,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:64",
+        "sitio": "app/rutas/orderflow.py:66",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32615,7 +32753,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:94",
+        "sitio": "app/rutas/orderflow.py:97",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32645,7 +32783,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:79",
+        "sitio": "app/rutas/orderflow.py:81",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32660,7 +32798,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:195",
+        "sitio": "app/rutas/orderflow.py:203",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32675,7 +32813,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:226",
+        "sitio": "app/rutas/orderflow.py:235",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32690,7 +32828,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:219",
+        "sitio": "app/rutas/orderflow.py:228",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32705,7 +32843,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:200",
+        "sitio": "app/rutas/orderflow.py:208",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32720,7 +32858,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:162",
+        "sitio": "app/rutas/orderflow.py:169",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32735,7 +32873,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:176",
+        "sitio": "app/rutas/orderflow.py:184",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32750,7 +32888,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:48",
+        "sitio": "app/rutas/orderflow.py:49",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32780,7 +32918,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:110",
+        "sitio": "app/rutas/orderflow.py:114",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32795,7 +32933,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:214",
+        "sitio": "app/rutas/orderflow.py:223",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32810,7 +32948,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:127",
+        "sitio": "app/rutas/orderflow.py:132",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32825,7 +32963,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/orderflow.py:143",
+        "sitio": "app/rutas/orderflow.py:149",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44082,7 +44220,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 492,
+    "funciones_alcanzables": 495,
     "rutas": 104,
     "rutas_con_campos": 94,
     "rutas_sin_campos": 10,
@@ -44571,7 +44709,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -45190,7 +45328,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -45384,7 +45522,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:116"
+            "tools/compara_rutas.py:117"
           ],
           "menciones": []
         },
@@ -45464,7 +45602,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -45615,7 +45753,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         }
       ],
@@ -45634,7 +45772,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:110",
+            "tools/compara_rutas.py:111",
             "tools/dato_sintetico.py:64"
           ],
           "menciones": []
@@ -45758,7 +45896,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -45873,7 +46011,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -46008,7 +46146,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -46214,7 +46352,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -46350,7 +46488,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -46536,7 +46674,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -46662,18 +46800,18 @@
     {
       "camino": "/api/daily",
       "campos": {
-        "coverage_note": "literal en app/rutas/comun.py:309",
+        "coverage_note": "literal en app/rutas/comun.py:327",
         "data_gaps": "asignado en app/rutas/estructura.py:568",
-        "knowledge_time_replay": "literal en app/rutas/comun.py:306",
-        "projection_latest_session_date": "literal en app/rutas/comun.py:302",
-        "quick_read": "literal en app/rutas/comun.py:307",
-        "rows": "literal en app/rutas/comun.py:298",
-        "sources": "literal en app/rutas/comun.py:308",
-        "streak": "literal en app/rutas/comun.py:296",
-        "streak_source": "literal en app/rutas/comun.py:297",
-        "symbol": "literal en app/rutas/comun.py:295",
-        "temporal_semantics": "literal en app/rutas/comun.py:305",
-        "through_session_date": "literal en app/rutas/comun.py:299"
+        "knowledge_time_replay": "literal en app/rutas/comun.py:324",
+        "projection_latest_session_date": "literal en app/rutas/comun.py:320",
+        "quick_read": "literal en app/rutas/comun.py:325",
+        "rows": "literal en app/rutas/comun.py:316",
+        "sources": "literal en app/rutas/comun.py:326",
+        "streak": "literal en app/rutas/comun.py:314",
+        "streak_source": "literal en app/rutas/comun.py:315",
+        "symbol": "literal en app/rutas/comun.py:313",
+        "temporal_semantics": "literal en app/rutas/comun.py:323",
+        "through_session_date": "literal en app/rutas/comun.py:317"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -46716,7 +46854,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -46974,16 +47112,16 @@
         "scalp.wall_down_pct": "literal en app/scalp_logic.py:882",
         "scalp.wall_up_pct": "literal en app/scalp_logic.py:881",
         "scalp_persistence": "literal en app/rutas/contexto.py:681",
-        "scalp_persistence.as_of": "literal en app/rutas/comun.py:456",
-        "scalp_persistence.available": "literal en app/rutas/comun.py:447",
-        "scalp_persistence.dias": "literal en app/rutas/comun.py:455",
-        "scalp_persistence.episodios": "literal en app/rutas/comun.py:451",
-        "scalp_persistence.etiqueta": "literal en app/rutas/comun.py:457",
-        "scalp_persistence.maximo_min": "literal en app/rutas/comun.py:450",
-        "scalp_persistence.mediana_min": "literal en app/rutas/comun.py:448",
-        "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:452",
-        "scalp_persistence.p90_min": "literal en app/rutas/comun.py:449",
-        "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:453",
+        "scalp_persistence.as_of": "literal en app/rutas/comun.py:474",
+        "scalp_persistence.available": "literal en app/rutas/comun.py:465",
+        "scalp_persistence.dias": "literal en app/rutas/comun.py:473",
+        "scalp_persistence.episodios": "literal en app/rutas/comun.py:469",
+        "scalp_persistence.etiqueta": "literal en app/rutas/comun.py:475",
+        "scalp_persistence.maximo_min": "literal en app/rutas/comun.py:468",
+        "scalp_persistence.mediana_min": "literal en app/rutas/comun.py:466",
+        "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:470",
+        "scalp_persistence.p90_min": "literal en app/rutas/comun.py:467",
+        "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:471",
         "setup": "literal en app/rutas/contexto.py:684",
         "setup.daily_flow_source": "literal en app/interpretation.py:201",
         "setup.daily_slope": "literal en app/interpretation.py:200",
@@ -47132,7 +47270,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -47325,7 +47463,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -47466,37 +47604,37 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:335",
+          "donde": "app/rutas/comun.py:353",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:338",
+          "donde": "app/rutas/comun.py:356",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:343",
+          "donde": "app/rutas/comun.py:361",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:345",
+          "donde": "app/rutas/comun.py:363",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:347",
+          "donde": "app/rutas/comun.py:365",
           "propio": false
         },
         {
@@ -47634,15 +47772,16 @@
     {
       "camino": "/api/derivados/vivo",
       "campos": {
-        "symbol": "literal en app/derivados_lectura.py:50",
-        "venues": "literal en app/derivados_lectura.py:50",
-        "venues.edad_s": "literal en app/derivados_lectura.py:37",
-        "venues.estado": "literal en app/derivados_lectura.py:37",
-        "venues.venue": "literal en app/derivados_lectura.py:37",
-        "viejo_s": "literal en app/derivados_lectura.py:50"
+        "symbol": "literal en app/derivados_lectura.py:52",
+        "venues": "literal en app/derivados_lectura.py:52",
+        "venues.edad_s": "literal en app/derivados_lectura.py:38",
+        "venues.estado": "literal en app/derivados_lectura.py:38",
+        "venues.venue": "literal en app/derivados_lectura.py:38",
+        "viejo_s": "literal en app/derivados_lectura.py:52"
       },
       "campos_pendientes": [],
       "cierre": [
+        "app.config.activo_pedido",
         "app.derivados_lectura._texto",
         "app.derivados_lectura.venue"
       ],
@@ -47654,13 +47793,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/derivados_lectura.py:45",
+          "donde": "app/derivados_lectura.py:46",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/derivados_lectura.py:47",
+          "donde": "app/derivados_lectura.py:49",
           "propio": true
         }
       ],
@@ -47674,7 +47813,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:111",
+            "tools/compara_rutas.py:112",
             "tools/dato_sintetico.py:90"
           ],
           "menciones": []
@@ -47711,20 +47850,21 @@
         "fichero": "declarada/api-derivados-vivo.md",
         "secciones": []
       },
-      "decorador_linea": 41,
+      "decorador_linea": 42,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/derivados_lectura.py",
-      "fin": 50,
+      "fin": 52,
       "forma": [
         "objeto"
       ],
       "handler": "app.derivados_lectura.derivados_vivo",
       "impacto_del_handler": 1,
-      "linea": 42,
+      "linea": 43,
       "llama_directo": [
+        "app.config.activo_pedido",
         "app.derivados_lectura.venue"
       ],
       "llama_fuera": [
@@ -47964,7 +48104,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -48190,7 +48330,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -48412,13 +48552,13 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         }
       ],
@@ -48453,7 +48593,7 @@
             "tools/dato_sintetico.py:87"
           ],
           "menciones": [
-            "tools/compara_rutas.py:305",
+            "tools/compara_rutas.py:306",
             "tools/dato_sintetico.py:49",
             "tools/dato_sintetico.py:460"
           ]
@@ -48605,8 +48745,8 @@
     {
       "camino": "/api/estructura/cerrada",
       "campos": {
-        "symbol": "literal en app/estructura_cerrada.py:87",
-        "tf": "literal en app/estructura_cerrada.py:87"
+        "symbol": "literal en app/estructura_cerrada.py:86",
+        "tf": "literal en app/estructura_cerrada.py:86"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -48624,19 +48764,19 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "Marcos admitidos: 15m,4h",
-          "donde": "app/estructura_cerrada.py:26",
+          "donde": "app/estructura_cerrada.py:25",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         }
       ],
@@ -48699,7 +48839,6 @@
       ],
       "llama_fuera": [
         "Query",
-        "estructura_cerrada.POR_ACTIVO.get",
         "request.app.state.pool.acquire"
       ],
       "metodos": [
@@ -48860,7 +48999,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -49029,37 +49168,37 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:335",
+          "donde": "app/rutas/comun.py:353",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:338",
+          "donde": "app/rutas/comun.py:356",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:343",
+          "donde": "app/rutas/comun.py:361",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:345",
+          "donde": "app/rutas/comun.py:363",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:347",
+          "donde": "app/rutas/comun.py:365",
           "propio": false
         },
         {
@@ -49177,17 +49316,19 @@
     {
       "camino": "/api/flujo/neto",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -49198,20 +49339,20 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:111"
+            "tools/compara_rutas.py:112"
           ],
           "menciones": []
         },
@@ -49337,7 +49478,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -49873,7 +50014,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -50164,7 +50305,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -50292,17 +50433,20 @@
     {
       "camino": "/api/libro/cobertura",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -50313,13 +50457,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -50362,21 +50506,22 @@
         "fichero": "declarada/api-libro-cobertura.md",
         "secciones": []
       },
-      "decorador_linea": 74,
+      "decorador_linea": 98,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 85,
+      "fin": 110,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_cobertura",
       "impacto_del_handler": 1,
-      "linea": 75,
+      "linea": 99,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -50427,17 +50572,21 @@
     {
       "camino": "/api/libro/fotos",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto",
+        "app.rutas.libro.cada_para"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -50448,13 +50597,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -50477,7 +50626,7 @@
         "herramientas": {
           "llamadas": [
             "tools/compara_rutas.py:100",
-            "tools/compara_rutas.py:110"
+            "tools/compara_rutas.py:111"
           ],
           "menciones": []
         },
@@ -50487,13 +50636,15 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_libro.py:673"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_t19_convenio_simbolo.py:8"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 6,
-        "n_menciones": 8,
+        "n_menciones": 9,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -50509,21 +50660,23 @@
         "fichero": "declarada/api-libro-fotos.md",
         "secciones": []
       },
-      "decorador_linea": 26,
+      "decorador_linea": 45,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['cada', 'desde', 'hasta', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 39,
+      "fin": 62,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_fotos",
       "impacto_del_handler": 1,
-      "linea": 27,
+      "linea": 46,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto",
+        "app.rutas.libro.cada_para"
       ],
       "llama_fuera": [
         "Query"
@@ -50540,10 +50693,10 @@
           "tipo": "Request"
         },
         {
-          "defecto": null,
+          "defecto": "'BTC'",
           "lo_inyecta_el_framework": false,
           "nombre": "symbol",
-          "obligatorio": true,
+          "obligatorio": false,
           "tipo": "str"
         },
         {
@@ -50590,17 +50743,19 @@
     {
       "camino": "/api/libro/honda",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -50611,13 +50766,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -50656,19 +50811,19 @@
         "fichero": "declarada/api-libro-honda.md",
         "secciones": []
       },
-      "decorador_linea": 60,
+      "decorador_linea": 84,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 71,
+      "fin": 95,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_honda",
       "impacto_del_handler": 1,
-      "linea": 61,
+      "linea": 85,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -50721,17 +50876,20 @@
     {
       "camino": "/api/libro/mapa",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -50742,13 +50900,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -50790,21 +50948,22 @@
         "fichero": "declarada/api-libro-mapa.md",
         "secciones": []
       },
-      "decorador_linea": 42,
+      "decorador_linea": 65,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'estadistica', 'hasta', 'marco', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 56,
+      "fin": 80,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_mapa",
       "impacto_del_handler": 1,
-      "linea": 43,
+      "linea": 66,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -50876,17 +51035,19 @@
     {
       "camino": "/api/libro/referencia",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -50897,20 +51058,20 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:119"
+            "tools/compara_rutas.py:120"
           ],
           "menciones": []
         },
@@ -50940,19 +51101,19 @@
         "fichero": "declarada/api-libro-referencia.md",
         "secciones": []
       },
-      "decorador_linea": 21,
+      "decorador_linea": 30,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 23,
+      "fin": 32,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_referencia",
       "impacto_del_handler": 1,
-      "linea": 22,
+      "linea": 31,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -50977,12 +51138,13 @@
     {
       "camino": "/api/libro/ultimo",
       "campos": {
-        "as_of": "literal en app/rutas/libro.py:105"
+        "as_of": "literal en app/rutas/libro.py:131"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.libro_lectura._escalera",
         "app.libro_lectura.mensaje",
         "app.libro_lectura.parametros",
@@ -51016,13 +51178,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/libro.py:104",
+          "donde": "app/rutas/libro.py:130",
           "propio": true
         }
       ],
@@ -51040,7 +51202,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:120"
+            "tools/compara_rutas.py:121"
           ],
           "menciones": []
         },
@@ -51074,20 +51236,21 @@
         "fichero": "declarada/api-libro-ultimo.md",
         "secciones": []
       },
-      "decorador_linea": 91,
+      "decorador_linea": 116,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['niveles', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 105,
+      "fin": 131,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_ultimo",
       "impacto_del_handler": 1,
-      "linea": 92,
+      "linea": 117,
       "llama_directo": [
+        "app.config.activo_pedido",
         "app.libro_lectura.ultimo",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
@@ -51197,7 +51360,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -51378,7 +51541,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -51537,7 +51700,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -51672,7 +51835,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -51796,7 +51959,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -52010,7 +52173,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -52343,13 +52506,13 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         }
       ],
@@ -52512,7 +52675,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -52734,7 +52897,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -52926,7 +53089,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -53023,17 +53186,19 @@
     {
       "camino": "/api/orderflow/cinta",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53044,13 +53209,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -53095,19 +53260,19 @@
         "fichero": "declarada/api-orderflow-cinta.md",
         "secciones": []
       },
-      "decorador_linea": 63,
+      "decorador_linea": 65,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 75,
+      "fin": 77,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_cinta",
       "impacto_del_handler": 1,
-      "linea": 64,
+      "linea": 66,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -53169,17 +53334,20 @@
     {
       "camino": "/api/orderflow/cobertura",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53190,13 +53358,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -53227,21 +53395,22 @@
         "fichero": "declarada/api-orderflow-cobertura.md",
         "secciones": []
       },
-      "decorador_linea": 93,
+      "decorador_linea": 96,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 104,
+      "fin": 108,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_cobertura",
       "impacto_del_handler": 1,
-      "linea": 94,
+      "linea": 97,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -53292,17 +53461,20 @@
     {
       "camino": "/api/orderflow/footprint",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53313,19 +53485,19 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         },
         {
           "codigo": 503,
           "detalle": null,
-          "donde": "app/rutas/orderflow.py:44",
+          "donde": "app/rutas/orderflow.py:45",
           "propio": true
         }
       ],
@@ -53396,7 +53568,7 @@
         "por": "parametros ['desde', 'hasta', 'marco', 'paso', 'symbol', 'unidad', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 44,
+      "fin": 45,
       "forma": [
         "objeto"
       ],
@@ -53404,7 +53576,8 @@
       "impacto_del_handler": 1,
       "linea": 26,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [
         "HTTPException"
@@ -53478,17 +53651,20 @@
     {
       "camino": "/api/orderflow/grandes",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53499,13 +53675,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -53542,21 +53718,22 @@
         "fichero": "declarada/api-orderflow-grandes.md",
         "secciones": []
       },
-      "decorador_linea": 78,
+      "decorador_linea": 80,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 90,
+      "fin": 93,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_grandes",
       "impacto_del_handler": 1,
-      "linea": 79,
+      "linea": 81,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [
         "Query"
@@ -53616,17 +53793,19 @@
     {
       "camino": "/api/orderflow/grandes-ahora",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53637,13 +53816,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -53674,19 +53853,19 @@
         "fichero": "declarada/api-orderflow-grandes-ahora.md",
         "secciones": []
       },
-      "decorador_linea": 194,
+      "decorador_linea": 202,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 196,
+      "fin": 204,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_grandes_ahora",
       "impacto_del_handler": 1,
-      "linea": 195,
+      "linea": 203,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -53718,17 +53897,20 @@
     {
       "camino": "/api/orderflow/grandes-capa",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53739,19 +53921,19 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         },
         {
           "codigo": 503,
           "detalle": null,
-          "donde": "app/rutas/orderflow.py:241",
+          "donde": "app/rutas/orderflow.py:251",
           "propio": true
         }
       ],
@@ -53788,21 +53970,22 @@
         "fichero": "declarada/api-orderflow-grandes-capa.md",
         "secciones": []
       },
-      "decorador_linea": 225,
+      "decorador_linea": 234,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'marco', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 241,
+      "fin": 251,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_grandes_capa",
       "impacto_del_handler": 1,
-      "linea": 226,
+      "linea": 235,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [
         "HTTPException"
@@ -53869,17 +54052,19 @@
     {
       "camino": "/api/orderflow/grandes-spot",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53890,13 +54075,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -53920,19 +54105,19 @@
         "fichero": "declarada/api-orderflow-grandes-spot.md",
         "secciones": []
       },
-      "decorador_linea": 218,
+      "decorador_linea": 227,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['horas', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 220,
+      "fin": 229,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_grandes_spot",
       "impacto_del_handler": 1,
-      "linea": 219,
+      "linea": 228,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -53971,17 +54156,20 @@
     {
       "camino": "/api/orderflow/grandes-zona",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -53992,13 +54180,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -54043,21 +54231,22 @@
         "fichero": "declarada/api-orderflow-grandes-zona.md",
         "secciones": []
       },
-      "decorador_linea": 199,
+      "decorador_linea": 207,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'paso', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 210,
+      "fin": 219,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_grandes_zona",
       "impacto_del_handler": 1,
-      "linea": 200,
+      "linea": 208,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -54108,17 +54297,20 @@
     {
       "camino": "/api/orderflow/indicadores",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -54129,13 +54321,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -54190,21 +54382,22 @@
         "fichero": "declarada/api-orderflow-indicadores.md",
         "secciones": []
       },
-      "decorador_linea": 161,
+      "decorador_linea": 168,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'marco', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 172,
+      "fin": 180,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_indicadores",
       "impacto_del_handler": 1,
-      "linea": 162,
+      "linea": 169,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -54255,17 +54448,19 @@
     {
       "camino": "/api/orderflow/ordenes",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -54276,13 +54471,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -54320,19 +54515,19 @@
         "fichero": "declarada/api-orderflow-ordenes.md",
         "secciones": []
       },
-      "decorador_linea": 175,
+      "decorador_linea": 183,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 188,
+      "fin": 196,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_ordenes",
       "impacto_del_handler": 1,
-      "linea": 176,
+      "linea": 184,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -54401,17 +54596,20 @@
     {
       "camino": "/api/orderflow/perfil",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -54422,13 +54620,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -54481,21 +54679,22 @@
         "fichero": "declarada/api-orderflow-perfil.md",
         "secciones": []
       },
-      "decorador_linea": 47,
+      "decorador_linea": 48,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'paso', 'symbol', 'unidad', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 60,
+      "fin": 62,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_perfil",
       "impacto_del_handler": 1,
-      "linea": 48,
+      "linea": 49,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -54560,17 +54759,19 @@
     {
       "camino": "/api/orderflow/referencia",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -54581,20 +54782,20 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:118"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -54662,17 +54863,20 @@
     {
       "camino": "/api/orderflow/sesiones",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -54683,13 +54887,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -54735,21 +54939,22 @@
         "fichero": "declarada/api-orderflow-sesiones.md",
         "secciones": []
       },
-      "decorador_linea": 109,
+      "decorador_linea": 113,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'paso', 'sesion', 'symbol', 'unidad', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 123,
+      "fin": 128,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_sesiones",
       "impacto_del_handler": 1,
-      "linea": 110,
+      "linea": 114,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -54821,17 +55026,19 @@
     {
       "camino": "/api/orderflow/tamanos",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -54842,13 +55049,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -54872,19 +55079,19 @@
         "fichero": "declarada/api-orderflow-tamanos.md",
         "secciones": []
       },
-      "decorador_linea": 213,
+      "decorador_linea": 222,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['dias', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 215,
+      "fin": 224,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_tamanos",
       "impacto_del_handler": 1,
-      "linea": 214,
+      "linea": 223,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -54923,17 +55130,20 @@
     {
       "camino": "/api/orderflow/tpo",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -54944,13 +55154,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -54996,21 +55206,22 @@
         "fichero": "declarada/api-orderflow-tpo.md",
         "secciones": []
       },
-      "decorador_linea": 126,
+      "decorador_linea": 131,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'paso', 'sesion', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 139,
+      "fin": 145,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_tpo",
       "impacto_del_handler": 1,
-      "linea": 127,
+      "linea": 132,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -55075,17 +55286,20 @@
     {
       "camino": "/api/orderflow/vwap",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:173"
+        "as_of": "literal en app/rutas/comun.py:178"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.config.activo_pedido",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "cierre_indirecto": [
+        "app.config.activo_pedido",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
@@ -55096,13 +55310,13 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:172",
+          "donde": "app/rutas/comun.py:177",
           "propio": false
         }
       ],
@@ -55147,21 +55361,22 @@
         "fichero": "declarada/api-orderflow-vwap.md",
         "secciones": []
       },
-      "decorador_linea": 142,
+      "decorador_linea": 148,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'marco', 'sesion', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/orderflow.py",
-      "fin": 155,
+      "fin": 162,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.orderflow.orderflow_vwap",
       "impacto_del_handler": 1,
-      "linea": 143,
+      "linea": 149,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun.ventana_por_defecto"
       ],
       "llama_fuera": [],
       "metodos": [
@@ -55299,7 +55514,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -55441,7 +55656,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         }
       ],
@@ -55564,7 +55779,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -55696,7 +55911,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -55861,7 +56076,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -56110,7 +56325,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -56273,7 +56488,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -56528,43 +56743,43 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:335",
+          "donde": "app/rutas/comun.py:353",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:338",
+          "donde": "app/rutas/comun.py:356",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:343",
+          "donde": "app/rutas/comun.py:361",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:345",
+          "donde": "app/rutas/comun.py:363",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:347",
+          "donde": "app/rutas/comun.py:365",
           "propio": false
         }
       ],
@@ -56728,7 +56943,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -56834,7 +57049,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -56991,7 +57206,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -57111,7 +57326,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -57263,7 +57478,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -57472,7 +57687,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -57692,7 +57907,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -57837,7 +58052,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -57951,7 +58166,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -58088,7 +58303,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -58339,7 +58554,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -58462,7 +58677,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -58487,14 +58702,15 @@
             "tests/js/mesa_f12a.test.js:136"
           ],
           "menciones": [
-            "tests/test_k20_barrido.py:143"
+            "tests/test_k20_barrido.py:143",
+            "tests/test_t19_convenio_simbolo.py:71"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 1,
-        "n_menciones": 5,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -58591,13 +58807,13 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
@@ -58806,13 +59022,13 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
@@ -59003,13 +59219,13 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
@@ -59209,13 +59425,13 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
@@ -59409,13 +59625,13 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:156",
+          "donde": "app/rutas/comun.py:159",
           "propio": false
         },
         {
@@ -59651,7 +59867,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -59667,12 +59883,18 @@
           "menciones": [
             "harness/checks/K31-cubos.py:112"
           ]
+        },
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_t19_convenio_simbolo.py:71"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 0,
-        "n_menciones": 1,
+        "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": true
       },
@@ -59892,7 +60114,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -60031,7 +60253,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -60248,7 +60470,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -60389,7 +60611,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -60530,7 +60752,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -60681,7 +60903,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -60846,7 +61068,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -60973,7 +61195,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -61094,7 +61316,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
@@ -61287,7 +61509,7 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         }
       ],
@@ -61442,37 +61664,37 @@
         {
           "codigo": 404,
           "detalle": "Unknown symbol",
-          "donde": "app/rutas/comun.py:28",
+          "donde": "app/rutas/comun.py:31",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:335",
+          "donde": "app/rutas/comun.py:353",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:338",
+          "donde": "app/rutas/comun.py:356",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:343",
+          "donde": "app/rutas/comun.py:361",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:345",
+          "donde": "app/rutas/comun.py:363",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:347",
+          "donde": "app/rutas/comun.py:365",
           "propio": false
         },
         {
@@ -61658,7 +61880,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:115"
+            "tools/compara_rutas.py:116"
           ],
           "menciones": []
         },
@@ -61826,7 +62048,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:115"
+            "tools/compara_rutas.py:116"
           ],
           "menciones": []
         },
@@ -61974,7 +62196,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:115"
+            "tools/compara_rutas.py:116"
           ],
           "menciones": []
         },
@@ -62126,7 +62348,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:115"
+            "tools/compara_rutas.py:116"
           ],
           "menciones": []
         },
@@ -62219,7 +62441,7 @@
         "herramientas": {
           "llamadas": [],
           "menciones": [
-            "tools/compara_rutas.py:219"
+            "tools/compara_rutas.py:220"
           ]
         },
         "tests": {
@@ -62349,7 +62571,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:115"
+            "tools/compara_rutas.py:116"
           ],
           "menciones": []
         },
@@ -62549,7 +62771,7 @@
         {
           "funcion": "app.rutas.comun.daily_data",
           "origen": "literal",
-          "sitio": "app/rutas/comun.py:211"
+          "sitio": "app/rutas/comun.py:229"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -62915,7 +63137,7 @@
         {
           "funcion": "app.derivados_lectura.derivados_vivo",
           "origen": "constante ULTIMO_SQL",
-          "sitio": "app/derivados_lectura.py:17"
+          "sitio": "app/derivados_lectura.py:18"
         }
       ],
       "leida_por": [
@@ -63719,7 +63941,7 @@
         {
           "funcion": "app.rutas.comun.latest_snapshot",
           "origen": "literal",
-          "sitio": "app/rutas/comun.py:178"
+          "sitio": "app/rutas/comun.py:196"
         },
         {
           "funcion": "app.rutas.contexto.snapshot",
@@ -63871,12 +64093,12 @@
         {
           "funcion": "app.estructura_cerrada.leer",
           "origen": "literal",
-          "sitio": "app/estructura_cerrada.py:39"
+          "sitio": "app/estructura_cerrada.py:38"
         },
         {
           "funcion": "app.estructura_cerrada.leer",
           "origen": "literal",
-          "sitio": "app/estructura_cerrada.py:60"
+          "sitio": "app/estructura_cerrada.py:59"
         },
         {
           "funcion": "app.posicion.excursion",
@@ -64667,7 +64889,7 @@
         {
           "funcion": "app.rutas.comun.scalp_persistence",
           "origen": "constante PERSISTENCIA_SQL",
-          "sitio": "app/rutas/comun.py:397"
+          "sitio": "app/rutas/comun.py:415"
         },
         {
           "funcion": "app.rutas.contexto.signal_base_rate",

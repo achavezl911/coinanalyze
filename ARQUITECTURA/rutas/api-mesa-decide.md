@@ -97,7 +97,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.build_mesa_decide` — `app/ai_context.py:1567`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:421`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:439`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (56)</summary>
@@ -176,7 +176,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/operacion.py:444` | el propio handler |
 
 ## Superficie · quien la consume (medido)

@@ -2,23 +2,24 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-11 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+12 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`validate_symbol`](#validate-symbol) | 26 | 67 | **0** | 0 | **67** |
-| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 147 | 34 | **0** | 0 | **34** |
-| [`_utc_iso`](#-utc-iso) | 140 | 32 | **0** | 0 | **32** |
-| [`records`](#records) | 32 | 22 | **0** | 14 ↑ | **22** |
-| [`_orderflow`](#-orderflow) | 164 | 22 | **0** | 0 | **22** |
-| [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 36 | 7 | **0** | 0 | **7** |
-| [`ventana_pedida`](#ventana-pedida) | 318 | 4 | **0** | 0 | **4** |
-| [`daily_data`](#daily-data) | 203 | 3 | **0** | 0 | **3** |
-| [`declara_ventana`](#declara-ventana) | 351 | 3 | **0** | 0 | **3** |
-| [`latest_snapshot`](#latest-snapshot) | 176 | 3 | **0** | 0 | **3** |
-| [`scalp_persistence`](#scalp-persistence) | 421 | 2 | **0** | 0 | **2** |
+| [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 150 | 34 | **0** | 0 | **34** |
+| [`_utc_iso`](#-utc-iso) | 143 | 32 | **0** | 0 | **32** |
+| [`records`](#records) | 35 | 22 | **0** | 14 ↑ | **22** |
+| [`_orderflow`](#-orderflow) | 167 | 22 | **0** | 0 | **22** |
+| [`ventana_por_defecto`](#ventana-por-defecto) | 184 | 13 | **0** | 0 | **13** |
+| [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 39 | 7 | **0** | 0 | **7** |
+| [`ventana_pedida`](#ventana-pedida) | 336 | 4 | **0** | 0 | **4** |
+| [`daily_data`](#daily-data) | 221 | 3 | **0** | 0 | **3** |
+| [`declara_ventana`](#declara-ventana) | 369 | 3 | **0** | 0 | **3** |
+| [`latest_snapshot`](#latest-snapshot) | 194 | 3 | **0** | 0 | **3** |
+| [`scalp_persistence`](#scalp-persistence) | 439 | 2 | **0** | 0 | **2** |
 
 ## validate_symbol
 
@@ -111,7 +112,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## rechaza_parametros_desconocidos
 
-`app/rutas/comun.py:147` · clave completa `app.rutas.comun.rechaza_parametros_desconocidos`
+`app/rutas/comun.py:150` · clave completa `app.rutas.comun.rechaza_parametros_desconocidos`
 
 **Radio exacto: 34 rutas** de 104 · **cota superior: 34** (igual al exacto)
 
@@ -167,7 +168,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _utc_iso
 
-`app/rutas/comun.py:140` · clave completa `app.rutas.comun._utc_iso`
+`app/rutas/comun.py:143` · clave completa `app.rutas.comun._utc_iso`
 
 **Radio exacto: 32 rutas** de 104 · **cota superior: 32** (igual al exacto)
 
@@ -217,11 +218,11 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 34 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 35 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## records
 
-`app/rutas/comun.py:32` · clave completa `app.rutas.comun.records`
+`app/rutas/comun.py:35` · clave completa `app.rutas.comun.records`
 
 **Radio exacto: 22 rutas** de 104 · **cota superior: 29** (mas ancha)
 
@@ -299,7 +300,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _orderflow
 
-`app/rutas/comun.py:164` · clave completa `app.rutas.comun._orderflow`
+`app/rutas/comun.py:167` · clave completa `app.rutas.comun._orderflow`
 
 **Radio exacto: 22 rutas** de 104 · **cota superior: 22** (igual al exacto)
 
@@ -341,9 +342,44 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 22 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## ventana_por_defecto
+
+`app/rutas/comun.py:184` · clave completa `app.rutas.comun.ventana_por_defecto`
+
+**Radio exacto: 13 rutas** de 104 · **cota superior: 13** (igual al exacto)
+
+### Por llamada — 13 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/libro/cobertura`](../rutas/api-libro-cobertura.md)
+- [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
+- [`/api/libro/mapa`](../rutas/api-libro-mapa.md)
+- [`/api/orderflow/cobertura`](../rutas/api-orderflow-cobertura.md)
+- [`/api/orderflow/footprint`](../rutas/api-orderflow-footprint.md)
+- [`/api/orderflow/grandes`](../rutas/api-orderflow-grandes.md)
+- [`/api/orderflow/grandes-capa`](../rutas/api-orderflow-grandes-capa.md)
+- [`/api/orderflow/grandes-zona`](../rutas/api-orderflow-grandes-zona.md)
+- [`/api/orderflow/indicadores`](../rutas/api-orderflow-indicadores.md)
+- [`/api/orderflow/perfil`](../rutas/api-orderflow-perfil.md)
+- [`/api/orderflow/sesiones`](../rutas/api-orderflow-sesiones.md)
+- [`/api/orderflow/tpo`](../rutas/api-orderflow-tpo.md)
+- [`/api/orderflow/vwap`](../rutas/api-orderflow-vwap.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 13 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## mask_gapped_series_rows
 
-`app/rutas/comun.py:36` · clave completa `app.rutas.comun.mask_gapped_series_rows`
+`app/rutas/comun.py:39` · clave completa `app.rutas.comun.mask_gapped_series_rows`
 
 **Radio exacto: 7 rutas** de 104 · **cota superior: 7** (igual al exacto)
 
@@ -372,7 +408,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ventana_pedida
 
-`app/rutas/comun.py:318` · clave completa `app.rutas.comun.ventana_pedida`
+`app/rutas/comun.py:336` · clave completa `app.rutas.comun.ventana_pedida`
 
 **Radio exacto: 4 rutas** de 104 · **cota superior: 4** (igual al exacto)
 
@@ -398,7 +434,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## daily_data
 
-`app/rutas/comun.py:203` · clave completa `app.rutas.comun.daily_data`
+`app/rutas/comun.py:221` · clave completa `app.rutas.comun.daily_data`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -423,7 +459,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## declara_ventana
 
-`app/rutas/comun.py:351` · clave completa `app.rutas.comun.declara_ventana`
+`app/rutas/comun.py:369` · clave completa `app.rutas.comun.declara_ventana`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -448,7 +484,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## latest_snapshot
 
-`app/rutas/comun.py:176` · clave completa `app.rutas.comun.latest_snapshot`
+`app/rutas/comun.py:194` · clave completa `app.rutas.comun.latest_snapshot`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -473,7 +509,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_persistence
 
-`app/rutas/comun.py:421` · clave completa `app.rutas.comun.scalp_persistence`
+`app/rutas/comun.py:439` · clave completa `app.rutas.comun.scalp_persistence`
 
 **Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 

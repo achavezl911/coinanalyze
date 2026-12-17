@@ -105,7 +105,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.entradas.ruta.construir` — `app/entradas/ruta.py:207`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (47)</summary>
@@ -173,8 +173,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -185,7 +185,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K106-banco.py:52`, `harness/checks/K107-control.bash:73`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:35`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:37` _(+2)_ | `harness/checks/K107-control.bash:9`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:5`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:11`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:13` _(+3)_ |
-| **herramientas** | `tools/dato_sintetico.py:71`, `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74` _(+3)_ | `tools/compara_rutas.py:305`, `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:460` |
+| **herramientas** | `tools/dato_sintetico.py:71`, `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74` _(+3)_ | `tools/compara_rutas.py:306`, `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:460` |
 | **readme** | — | `README.md:55`, `README.md:88` |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:139`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:167` _(+3)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:614`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+2)_ |
 

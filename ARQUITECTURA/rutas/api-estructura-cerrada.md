@@ -21,8 +21,8 @@ Handler `estructura_cerrada_endpoint` · `app/rutas/estructura.py:605` (cuerpo h
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/estructura_cerrada.py:87 |
-| `tf` | literal en app/estructura_cerrada.py:87 |
+| `symbol` | literal en app/estructura_cerrada.py:86 |
+| `tf` | literal en app/estructura_cerrada.py:86 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -45,8 +45,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:21`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:147`
+- `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:20`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 
@@ -56,12 +56,11 @@ Llamadas directas del handler:
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (3)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (2)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `Query`
-- `estructura_cerrada.POR_ACTIVO.get`
 - `request.app.state.pool.acquire`
 
 </details>
@@ -70,9 +69,9 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:28` | una funcion de su cierre |
-| 422 | Marcos admitidos: 15m,4h | `app/estructura_cerrada.py:26` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:156` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 422 | Marcos admitidos: 15m,4h | `app/estructura_cerrada.py:25` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

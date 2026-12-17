@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_texto`](#-texto) | 26 | 1 | **0** | 0 | **1** |
-| [`derivados_vivo`](#derivados-vivo) | 42 | 1 | **0** | 0 | **1** |
-| [`venue`](#venue) | 34 | 1 | **0** | 0 | **1** |
+| [`_texto`](#-texto) | 27 | 1 | **0** | 0 | **1** |
+| [`derivados_vivo`](#derivados-vivo) | 43 | 1 | **0** | 0 | **1** |
+| [`venue`](#venue) | 35 | 1 | **0** | 0 | **1** |
 
 ## _texto
 
-`app/derivados_lectura.py:26` · clave completa `app.derivados_lectura._texto`
+`app/derivados_lectura.py:27` · clave completa `app.derivados_lectura._texto`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -37,7 +37,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## derivados_vivo
 
-`app/derivados_lectura.py:42` · clave completa `app.derivados_lectura.derivados_vivo`
+`app/derivados_lectura.py:43` · clave completa `app.derivados_lectura.derivados_vivo`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -60,7 +60,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## venue
 
-`app/derivados_lectura.py:34` · clave completa `app.derivados_lectura.venue`
+`app/derivados_lectura.py:35` · clave completa `app.derivados_lectura.venue`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
