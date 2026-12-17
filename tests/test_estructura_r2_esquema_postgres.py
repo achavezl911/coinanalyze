@@ -44,6 +44,8 @@ MAIN_SQL = re.sub(r"-- T41PR2 >>>\n.*?-- <<< T41PR2\n\n", "", MAIN_SQL, flags=re
 MAIN_SQL = re.sub(r"-- T14A >>>\n.*?-- <<< T14A\n", "", MAIN_SQL, flags=re.S)
 # Y sin los derivados en vivo (T30a): igual que N1.
 MAIN_SQL = re.sub(r"-- T30A >>>\n.*?-- <<< T30A\n\n", "", MAIN_SQL, flags=re.S).replace("        'derivados_vivo',\n", "")
+# Y sin el uso de las rutas marcadas (T20): no particionada, solo su bloque.
+MAIN_SQL = re.sub(r"-- T20 >>>\n.*?-- <<< T20\n\n", "", MAIN_SQL, flags=re.S)
 # PR 28: b460c4c aun creaba los tres indices de senales.
 INDICES_ANTERIORES = {
     "signal_outcome_horizon_status_idx": """SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_horizon_status_idx

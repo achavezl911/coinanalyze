@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 840 funciones con radio, 371 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 842 funciones con radio, 373 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **108** de las 840 escriben alguna tabla
+Solo **109** de las 842 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-840 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+842 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -800,6 +800,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.opciones_oi.vuelta`](impacto/app-opciones_oi.md) | `app/opciones_oi.py:202` | 0 | **0** | 14 ↑ | **0** |
 | [`app.ratio_posiciones.vuelta`](impacto/app-ratio_posiciones.md) | `app/ratio_posiciones.py:199` | 0 | **0** | 14 ↑ | **0** |
 | [`app.ratio_posiciones.vuelta_segura`](impacto/app-ratio_posiciones.md) | `app/ratio_posiciones.py:284` | 0 | **0** | 14 ↑ | **0** |
+| [`app.rutas_marcadas.vigila`](impacto/app-rutas_marcadas.md) | `app/rutas_marcadas.py:112` | 0 | **0** | 14 ↑ | **0** |
+| [`app.rutas_marcadas.vuelca`](impacto/app-rutas_marcadas.md) | `app/rutas_marcadas.py:92` | 0 | **0** | 14 ↑ | **0** |
 | [`app.scalp_collector.persist_liquidation_event_loss`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:648` | 0 | **0** | 14 ↑ | **0** |
 | [`app.scalp_collector.reconecta_liquidaciones`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1694` | 0 | **0** | 14 ↑ | **0** |
 | [`app.sharding.assigned_symbols`](impacto/app-sharding.md) | `app/sharding.py:13` | 0 | **0** | 13 ↑ | **0** |

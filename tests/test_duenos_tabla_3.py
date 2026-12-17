@@ -86,7 +86,8 @@ def test_a_k130_un_modulo_por_tabla():
     assert p.returncode == 0, p.stdout + p.stderr
     # 70 en la rama; 73 en el lote 4: main (lote 3) trae +3 pares (derivados_vivo, libro_minuto y r de restaura.sh)
     # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado, no dueno) -> 95
-    assert " pares=95 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
+    # T20: +1, rutas_marcadas_uso de app/rutas_marcadas.py -> 96
+    assert " pares=96 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 5, dura
     # lote 5: los generadores de prueba declarados (K130-generadores-prueba.tsv) no son dueno, igual que en K130
     generadores = {g[0] for g in _filas(RAIZ, "harness/checks/K130-generadores-prueba.tsv")}
@@ -96,7 +97,8 @@ def test_a_k130_un_modulo_por_tabla():
     for f in filas:
         if f[0] != "sin_resolver" and f[1] != "excusa":
             modulos[f[0]].append(f[1:])
-    assert len(modulos) == 73 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
+    # T20: +1 tabla, rutas_marcadas_uso (app/rutas_marcadas.py) -> 74
+    assert len(modulos) == 74 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
     assert {t: modulos[t] for t in TABLAS} == {
         "market_feed_health": [["app/datos/market_feed_health.py", "4"]],
         "market_feed_health_shard": [["app/datos/market_feed_health.py", "2"]],

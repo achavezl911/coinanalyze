@@ -136,6 +136,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-candidata",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },
@@ -202,6 +203,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-candidata",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },
@@ -229,6 +231,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-reservada",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },
@@ -886,6 +889,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-reservada",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },
@@ -1978,6 +1982,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-reservada",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },
@@ -2569,6 +2574,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-candidata",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },
@@ -2918,6 +2924,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-reservada",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },
@@ -4138,6 +4145,7 @@
    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
    "permissions-policy": "camera=(), microphone=(), geolocation=()",
    "referrer-policy": "no-referrer",
+   "x-coinalyze-ruta": "marcada-reservada",
    "x-content-type-options": "nosniff",
    "x-frame-options": "DENY"
   },

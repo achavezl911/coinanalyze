@@ -75,6 +75,7 @@ pipeline_heartbeat	app/db.py	3
 predicted_funding_rate	app/datos/predicted_funding_rate.py	2
 r	guion tools/archivo/restaura.sh	1
 ratio_posiciones_grandes	app/ratio_posiciones.py	1
+rutas_marcadas_uso	app/rutas_marcadas.py	1
 scalp_signal_snapshot	app/scalp_collector.py	1
 scalp_signal_snapshot	tools/dato_sintetico.py	1
 service_ownership	app/db.py	1

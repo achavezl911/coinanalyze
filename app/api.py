@@ -14,7 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import derivados_lectura, libro_lectura
+from app import derivados_lectura, libro_lectura, rutas_marcadas
 from app.db import (
     create_pool,
     heartbeat,
@@ -61,12 +61,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with pool.acquire() as conn:
         await heartbeat(conn, "api")
     asienta = asyncio.create_task(_asienta_resultados(pool))
+    marcadas = asyncio.create_task(rutas_marcadas.vigila(pool))  # T20: el uso de las rutas marcadas
     try:
         yield
     finally:
-        asienta.cancel()
-        with suppress(asyncio.CancelledError):
-            await asienta
+        for tarea in (asienta, marcadas):
+            tarea.cancel()
+            with suppress(asyncio.CancelledError):
+                await tarea
         await pool.close()
 
 
@@ -115,7 +117,12 @@ async def response_headers(request: Request, call_next):
             return JSONResponse(status_code=403, content={"error": "Forbidden source address"})
         if not valid_internal_token(request):
             return JSONResponse(status_code=403, content={"error": "Forbidden"})
+    marca = rutas_marcadas.MARCADAS.get(request.url.path)  # T20: la ruta marcada se cuenta y lo dice
+    if marca:
+        rutas_marcadas.anota(request.url.path, request.headers.get("user-agent"))
     response = await call_next(request)
+    if marca:
+        response.headers[rutas_marcadas.CABECERA] = f"marcada-{marca}"
     # OF-6b: SOLO /flujo se deja enmarcar, y solo por el mismo origen (los marcos de /espacio); todo lo demas, nadie
     enmarcable = request.url.path == "/flujo"
     ancestros = "'self'" if enmarcable else "'none'"

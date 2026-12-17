@@ -97,6 +97,7 @@
     "pipeline_heartbeat": "`sql/schema.sql:1479`, 5 columnas",
     "predicted_funding_rate": "`sql/schema.sql:261`, 7 columnas",
     "ratio_posiciones_grandes": "`sql/schema.sql:3348`, 7 columnas",
+    "rutas_marcadas_uso": "`sql/schema.sql:4039`, 6 columnas",
     "scalp_signal_snapshot": "`sql/schema.sql:487`, 16 columnas",
     "schema_migration": "`sql/schema.sql:1853`, 2 columnas",
     "service_ownership": "`sql/schema.sql:1491`, 5 columnas",
@@ -547,6 +548,13 @@
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
       "es_serie": true,
+      "por_alter": []
+    },
+    "rutas_marcadas_uso": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
       "por_alter": []
     },
     "scalp_signal_snapshot": {
@@ -33452,6 +33460,113 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.rutas_marcadas.vigila": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.api.lifespan"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas_marcadas.py:112",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ],
+          "rutas_marcadas_uso": [
+            "app.rutas_marcadas.vuelca"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 0
+      },
+      "app.rutas_marcadas.vuelca": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.api.lifespan",
+          "app.rutas_marcadas.vigila"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas_marcadas.py:92",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ],
+          "rutas_marcadas_uso": [
+            "app.rutas_marcadas.vuelca"
+          ]
+        },
+        "tablas_k0": [
+          "rutas_marcadas_uso"
+        ],
+        "total": 14,
+        "total_exacto": 0
+      },
       "app.scalp_collector._corre": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -43977,7 +44092,7 @@
     "sin_llamada": 13,
     "solo_mencion": 8,
     "tablas_alcanzadas": 37,
-    "tablas_catalogo": 74
+    "tablas_catalogo": 75
   },
   "rutas": [
     {
@@ -46446,7 +46561,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:227",
+            "tests/test_duenos_tabla_2.py:228",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
@@ -49412,6 +49527,7 @@
             "tests/test_guardian.py:412",
             "tests/test_ingest_health.py:238",
             "tests/test_k20_verdad.py:94",
+            "tests/test_rutas_marcadas.py:43",
             "tests/test_rutas_operacion.py:3",
             "tests/test_smoke_arranque.py:1"
           ]
@@ -49420,7 +49536,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 23,
-        "n_menciones": 20,
+        "n_menciones": 21,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -66223,6 +66339,17 @@
           "sitio": "app/ratio_posiciones.py:65"
         }
       ]
+    },
+    "rutas_marcadas_uso": {
+      "escritores": [
+        {
+          "funcion": "app.rutas_marcadas.vuelca",
+          "origen": "constante UPSERT",
+          "sitio": "app/rutas_marcadas.py:60",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores": []
     },
     "service_ownership": {
       "escritores": [
