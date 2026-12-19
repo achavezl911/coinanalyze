@@ -336,7 +336,7 @@ async def test_el_websocket_rechaza_con_su_porque_y_reparte_lo_ultimo(monkeypatc
 
 
 def test_el_websocket_mira_el_token_y_el_origen_porque_el_middleware_http_no_corre(monkeypatch):
-    monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=()))
+    monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("1.2.3.4/32",)))
     ws = lambda token: SimpleNamespace(headers={"X-Internal-Token": token}, client=SimpleNamespace(host="1.2.3.4"))  # noqa: E731
     assert api.websocket_prohibido(ws("t")) is None
     assert api.websocket_prohibido(ws("otro")) == "Forbidden"

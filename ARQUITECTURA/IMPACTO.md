@@ -277,7 +277,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.long_short_ratio.retencion`](impacto/app-datos-long_short_ratio.md) | `app/datos/long_short_ratio.py:30` | 0 | **3** | 57 ↑ | **3** |
 | [`app.datos.oi_bybit.retencion`](impacto/app-datos-oi_bybit.md) | `app/datos/oi_bybit.py:33` | 0 | **3** | 57 ↑ | **3** |
 | [`app.datos.predicted_funding_rate.retencion`](impacto/app-datos-predicted_funding_rate.md) | `app/datos/predicted_funding_rate.py:33` | 0 | **3** | 57 ↑ | **3** |
-| [`app.config.get_settings`](impacto/app-config.md) | `app/config.py:366` | 3 | **0** | 54 ↑ | **3** |
+| [`app.config.get_settings`](impacto/app-config.md) | `app/config.py:368` | 3 | **0** | 54 ↑ | **3** |
 | [`app.daily_agg.materialize_daily_verdict_outcomes`](impacto/app-daily_agg.md) | `app/daily_agg.py:536` | 0 | **3** | 50 ↑ | **3** |
 | [`app.daily_agg.persist_verdicts`](impacto/app-daily_agg.md) | `app/daily_agg.py:368` | 0 | **3** | 50 ↑ | **3** |
 | [`app.datos.long_short_ratio.upsert`](impacto/app-datos-long_short_ratio.md) | `app/datos/long_short_ratio.py:26` | 0 | **3** | 33 ↑ | **3** |

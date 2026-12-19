@@ -50,7 +50,7 @@ def _cabeceras(camino: str) -> dict[str, str]:
 @pytest.fixture(autouse=True)
 def _token(monkeypatch):
     # una /api pasa la puerta del token: la respuesta que importa es la que sale de call_next
-    monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=()))
+    monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
 
 
 def test_flujo_se_deja_enmarcar_solo_por_el_mismo_origen():

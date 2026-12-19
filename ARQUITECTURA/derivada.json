@@ -990,8 +990,8 @@
     },
     "app.config.get_settings": {
       "fichero": "app/config.py",
-      "linea": 366,
-      "sitio": "`app/config.py:366`"
+      "linea": 368,
+      "sitio": "`app/config.py:368`"
     },
     "app.data_gaps._aware_utc": {
       "fichero": "app/data_gaps.py",
@@ -5953,7 +5953,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/config.py:366",
+        "sitio": "app/config.py:368",
         "solo_por_tabla": [
           "/api/cross-asset",
           "/api/cvd",

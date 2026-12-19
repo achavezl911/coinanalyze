@@ -306,10 +306,10 @@ def _sirve(arbol: Path, reloj: str, urls: list[str]) -> dict[str, Any]:
     # router, con los nombres de SU modulo en ese momento: un parametro anotado `datetime` (/api/entradas, PR 27) se
     # resolveria contra el Reloj plantado y toda peticion daria 500. Una a un camino que no existe, ANTES de plantar,
     # las resuelve todas con el datetime de verdad (sin lifespan: no toca la base).
-    TestClient(api.app, base_url="http://127.0.0.1").get("/__compara_rutas_calienta__")
+    TestClient(api.app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)).get("/__compara_rutas_calienta__")
     _planta_datetime(instante)
     salida: dict[str, Any] = {}
-    with TestClient(api.app, base_url="http://127.0.0.1", raise_server_exceptions=False) as cliente:
+    with TestClient(api.app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000), raise_server_exceptions=False) as cliente:
         for url in urls:
             for _ in range(2):  # un modulo de app/ que se importa DURANTE la peticion trae su datetime sin plantar
                 antes = len(sys.modules)
@@ -330,7 +330,7 @@ def _entorno(dsn: str) -> dict[str, str]:
         "PG_HOST": q.get("host") or p.hostname or "127.0.0.1", "PG_PORT": str(q.get("port") or p.port or 5432),
         "PG_DB": p.path.lstrip("/"), "PG_USER": urllib.parse.unquote(p.username or ""),
         "PG_PASSWORD": urllib.parse.unquote(p.password or ""), "PG_POOL_MIN": "1", "PG_POOL_MAX": "4",
-        "API_INTERNAL_TOKEN": TOKEN, "API_INTERNAL_ALLOWED_CIDRS": "", "TRUSTED_HOSTS": "127.0.0.1",
+        "API_INTERNAL_TOKEN": TOKEN, "API_INTERNAL_ALLOWED_CIDRS": "127.0.0.1/32", "TRUSTED_HOSTS": "127.0.0.1",
         "PYTHONHASHSEED": "0",  # el orden de un set de textos (y de lo que se suma recorriendolo), el mismo en A y B
     })
     return entorno
