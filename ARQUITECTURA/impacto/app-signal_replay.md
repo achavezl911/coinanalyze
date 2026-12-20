@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`persist_signal_replay_frame`](#persist-signal-replay-frame) | 90 | 0 | **1** | 11 ↑ | **1** |
-| [`replay_context_as_of`](#replay-context-as-of) | 76 | 0 | **0** | 11 ↑ | **0** |
-| [`canonical_json_object`](#canonical-json-object) | 49 | 0 | **0** | 7 ↑ | **0** |
+| [`persist_signal_replay_frame`](#persist-signal-replay-frame) | 92 | 0 | **1** | 11 ↑ | **1** |
+| [`replay_context_as_of`](#replay-context-as-of) | 78 | 0 | **0** | 11 ↑ | **0** |
+| [`canonical_json_object`](#canonical-json-object) | 51 | 0 | **0** | 7 ↑ | **0** |
 
 ## persist_signal_replay_frame
 
-`app/signal_replay.py:90` · clave completa `app.signal_replay.persist_signal_replay_frame`
+`app/signal_replay.py:92` · clave completa `app.signal_replay.persist_signal_replay_frame`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -79,7 +79,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## replay_context_as_of
 
-`app/signal_replay.py:76` · clave completa `app.signal_replay.replay_context_as_of`
+`app/signal_replay.py:78` · clave completa `app.signal_replay.replay_context_as_of`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -141,7 +141,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## canonical_json_object
 
-`app/signal_replay.py:49` · clave completa `app.signal_replay.canonical_json_object`
+`app/signal_replay.py:51` · clave completa `app.signal_replay.canonical_json_object`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 7** (mas ancha)
 

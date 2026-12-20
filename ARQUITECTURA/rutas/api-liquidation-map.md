@@ -19,25 +19,25 @@ Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:289` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3867 |
-| `atr_1h` | literal en app/scalp_logic.py:3866 |
-| `available` | literal en app/scalp_logic.py:3863 |
-| `bucket_size` | literal en app/scalp_logic.py:3871 |
-| `buckets_total` | literal en app/scalp_logic.py:3876 |
-| `cumulative_within_band` | literal en app/scalp_logic.py:3884 |
-| `current_price` | literal en app/scalp_logic.py:3865 |
-| `feed_alive` | literal en app/scalp_logic.py:3880 |
-| `feed_reason` | literal en app/scalp_logic.py:3882 |
-| `feed_status` | literal en app/scalp_logic.py:3881 |
-| `levels` | literal en app/scalp_logic.py:3883 |
-| `levels_shown` | literal en app/scalp_logic.py:3877 |
-| `note` | literal en app/scalp_logic.py:3885 |
-| `symbol` | literal en app/scalp_logic.py:3862 |
-| `type` | literal en app/scalp_logic.py:3864 |
-| `window_end` | literal en app/scalp_logic.py:3869 |
-| `window_minutes` | literal en app/scalp_logic.py:3870 |
-| `window_notional` | literal en app/scalp_logic.py:3878 |
-| `window_start` | literal en app/scalp_logic.py:3868 |
+| `as_of` | literal en app/scalp_logic.py:3842 |
+| `atr_1h` | literal en app/scalp_logic.py:3841 |
+| `available` | literal en app/scalp_logic.py:3838 |
+| `bucket_size` | literal en app/scalp_logic.py:3846 |
+| `buckets_total` | literal en app/scalp_logic.py:3851 |
+| `cumulative_within_band` | literal en app/scalp_logic.py:3859 |
+| `current_price` | literal en app/scalp_logic.py:3840 |
+| `feed_alive` | literal en app/scalp_logic.py:3855 |
+| `feed_reason` | literal en app/scalp_logic.py:3857 |
+| `feed_status` | literal en app/scalp_logic.py:3856 |
+| `levels` | literal en app/scalp_logic.py:3858 |
+| `levels_shown` | literal en app/scalp_logic.py:3852 |
+| `note` | literal en app/scalp_logic.py:3860 |
+| `symbol` | literal en app/scalp_logic.py:3837 |
+| `type` | literal en app/scalp_logic.py:3839 |
+| `window_end` | literal en app/scalp_logic.py:3844 |
+| `window_minutes` | literal en app/scalp_logic.py:3845 |
+| `window_notional` | literal en app/scalp_logic.py:3853 |
+| `window_start` | literal en app/scalp_logic.py:3843 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -74,16 +74,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3786`
+- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3761`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4204`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:488`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3230`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4179`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1208`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3219`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:900`
 
 </details>
 

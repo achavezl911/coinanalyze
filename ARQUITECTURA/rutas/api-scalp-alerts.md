@@ -64,37 +64,38 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-26 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+27 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:252`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5892`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:330`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:573`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5867`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2571`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:263`
 
-<details><summary>Alcanzables de forma indirecta (20)</summary>
+<details><summary>Alcanzables de forma indirecta (21)</summary>
 
+- `app.frescura_realtime.basis_quality` — `app/frescura_realtime.py:39`
+- `app.frescura_realtime.realtime_leg_fresh` — `app/frescura_realtime.py:28`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:99`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:595`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:571`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:507`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:519`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:563`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:73`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:139`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:236`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:198`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:297`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:322`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:488`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:110`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:535`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:511`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2565`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:447`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:459`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:503`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:84`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:900`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:150`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:192`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:174`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:230`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:255`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
@@ -173,8 +174,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.frescura_realtime.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-frescura_realtime.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.frescura_realtime.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-frescura_realtime.md) |
 | `app.scalp_logic._closed_5m_oi_bounds` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._closed_window_move_pct` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._first_present` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
@@ -188,8 +190,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._coverage_status` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._utc_now` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.setups._sign` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-setups.md) |
-| `app.scalp_logic.market_impact` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 2 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 3 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

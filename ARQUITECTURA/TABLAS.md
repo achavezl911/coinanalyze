@@ -884,7 +884,7 @@ La escriben:
 
 La escriben:
 
-- `app.signal_replay.persist_signal_replay_frame` — **INSERT** en `app/signal_replay.py:111`
+- `app.signal_replay.persist_signal_replay_frame` — **INSERT** en `app/signal_replay.py:113`
 
 **Si cambia el contenido o el esquema de `signal_replay_frame`, estas 1 rutas lo notan:**
 

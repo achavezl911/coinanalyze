@@ -19,13 +19,13 @@ Handler `macro_context_endpoint` · `app/rutas/contexto.py:339` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:1989 |
-| `conditional_note` | literal en app/scalp_logic.py:1994 |
-| `metrics` | literal en app/scalp_logic.py:1992 |
-| `session_date` | literal en app/scalp_logic.py:1991 |
-| `sessions` | literal en app/scalp_logic.py:1990 |
-| `symbol` | literal en app/scalp_logic.py:1988 |
-| `tension` | literal en app/scalp_logic.py:1993 |
+| `as_of` | literal en app/scalp_logic.py:1964 |
+| `conditional_note` | literal en app/scalp_logic.py:1969 |
+| `metrics` | literal en app/scalp_logic.py:1967 |
+| `session_date` | literal en app/scalp_logic.py:1966 |
+| `sessions` | literal en app/scalp_logic.py:1965 |
+| `symbol` | literal en app/scalp_logic.py:1963 |
+| `tension` | literal en app/scalp_logic.py:1968 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,18 +47,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1938`
+- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1913`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1898`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1888`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
-- `app.scalp_logic._regime` — `app/scalp_logic.py:1869`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1873`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2565`
+- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1863`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1835`
+- `app.scalp_logic._regime` — `app/scalp_logic.py:1844`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:900`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2571`
 
 </details>
 

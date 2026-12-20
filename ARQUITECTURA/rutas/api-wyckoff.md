@@ -27,7 +27,7 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:328` (cuerpo hasta la 332
 | `method` | literal en app/wyckoff.py:506 |
 | `phase` | literal en app/wyckoff.py:484 |
 | `range` | literal en app/wyckoff.py:482 |
-| `symbol` | literal en app/scalp_logic.py:1707 |
+| `symbol` | literal en app/scalp_logic.py:1682 |
 | `trade_map` | literal en app/wyckoff.py:491 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
@@ -59,7 +59,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1684`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1659`
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 

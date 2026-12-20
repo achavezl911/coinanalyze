@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:496` (cuerpo hasta la 499) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1202 |
-| `as_of` | literal en app/scalp_logic.py:1200 |
-| `bias_method` | literal en app/scalp_logic.py:1207 |
-| `distinct_from` | literal en app/scalp_logic.py:1211 |
-| `layers` | literal en app/scalp_logic.py:1201 |
-| `symbol` | literal en app/scalp_logic.py:1199 |
+| `alignment` | literal en app/scalp_logic.py:1177 |
+| `as_of` | literal en app/scalp_logic.py:1175 |
+| `bias_method` | literal en app/scalp_logic.py:1182 |
+| `distinct_from` | literal en app/scalp_logic.py:1186 |
+| `layers` | literal en app/scalp_logic.py:1176 |
+| `symbol` | literal en app/scalp_logic.py:1174 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -67,19 +67,19 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1046`
+- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1021`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
-- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1026`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:941`
-- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:959`
-- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:994`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:940`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:950`
+- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1001`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2565`
+- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:916`
+- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:934`
+- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:969`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:900`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2571`
 
 </details>
 
