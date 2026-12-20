@@ -21,7 +21,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_session_agg`](#daily-session-agg) | 2 | 22 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 18 | 21 | 0 |
+| [`data_gap`](#data-gap) | 19 | 21 | 0 |
 | [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
@@ -270,24 +270,25 @@ La escriben:
 
 La escriben:
 
-- `app.datos.data_gap.marca_irrecuperable` — **UPDATE** en `app/datos/data_gap.py:102`
-- `app.datos.data_gap.apunta_fallo` — **UPDATE** en `app/datos/data_gap.py:110`
-- `app.datos.data_gap.marca_recuperado` — **UPDATE** en `app/datos/data_gap.py:117`
-- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:127`
-- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:142`
-- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:160`
-- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:179`
-- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:187`
-- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:196`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:234`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:234`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:267`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:267`
+- `app.datos.data_gap.cierra_partido` — **UPDATE** en `app/datos/data_gap.py:114`
+- `app.datos.data_gap.marca_irrecuperable` — **UPDATE** en `app/datos/data_gap.py:132`
+- `app.datos.data_gap.apunta_fallo` — **UPDATE** en `app/datos/data_gap.py:140`
+- `app.datos.data_gap.marca_recuperado` — **UPDATE** en `app/datos/data_gap.py:147`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:157`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:172`
+- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:190`
+- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:209`
+- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:217`
+- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:226`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:272`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:272`
 - `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:30`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:305`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:305`
 - `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:42`
 - `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:49`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:67`
-- `app.datos.data_gap.cierra_partido` — **UPDATE** en `app/datos/data_gap.py:84`
+- `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:87`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
 
