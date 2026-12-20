@@ -157,6 +157,30 @@ ORDERFLOW_HORA_MARGEN_S = 600
 # Constante y no variable de entorno: forma parte de la logica versionada de la senal.
 SCALP_VENTANA_3M_CUBOS_MIN = 24
 
+# Frescura de las patas realtime. Vivian en app/scalp_logic.py (que las reexporta): K132 congela su tamano.
+CLOCK_TOLERANCE_SECONDS = 0.5
+"""Margen para desajustes menores de reloj entre el exchange y este host.
+
+Medido: la edad de ambas patas ronda 5-9 s POSITIVOS, asi que un margen estrecho no
+produce falsos positivos. No se acepta
+como "muy fresco": una edad negativa nunca es una lectura valida.
+"""
+
+REALTIME_STALE_SECONDS = 30.0
+"""Edad maxima de un evento realtime antes de considerarlo no utilizable.
+
+Medido el 2026-08-06 sobre 2 h y los 6 feeds (fut/spot x BTC/ETH/SOL): el hueco entre
+buckets de 5 s tiene p99 de 5-10 s y maximo 20 s, y la edad del ultimo evento ronda 8-9 s.
+Nada en operacion normal pasa de 30 s, asi que cruzarlo es caida del collector, no calma.
+"""
+
+
+def realtime_leg_fresh(event_ms: float | None, now_ms: float | None) -> bool:
+    """La puerta de edad de basis_quality aplicada a UNA pata; sin evento o sin reloj, no esta fresca."""
+    if event_ms is None or now_ms is None:
+        return False
+    return -CLOCK_TOLERANCE_SECONDS <= (now_ms - event_ms) / 1000.0 <= REALTIME_STALE_SECONDS
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(

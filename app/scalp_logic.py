@@ -9,10 +9,13 @@ import asyncpg
 
 from app.breakout import breakout_read
 from app.config import (
+    CLOCK_TOLERANCE_SECONDS,
+    REALTIME_STALE_SECONDS,
     SCALP_VENTANA_3M_CUBOS_MIN,
     SPOT_HISTORY_MAP,
     WS_SYMBOL_MAP,
     get_settings,
+    realtime_leg_fresh,
 )
 from app.data_gaps import (
     GapRequirement,
@@ -20,12 +23,6 @@ from app.data_gaps import (
     blocking_requirement_keys,
     coverage_entry,
     expected_buckets,
-)
-from app.frescura_realtime import (
-    CLOCK_TOLERANCE_SECONDS,
-    REALTIME_STALE_SECONDS,
-    basis_quality,
-    realtime_leg_fresh,
 )
 from app.interpretation import (
     BARRIER_INTRADAY_TARGET_BARS,
@@ -189,6 +186,7 @@ async def load_baselines(
     rows = await conn.fetch(query, *args)
     return {str(row["window_label"]): dict(row) for row in rows}
 
+
 def classify_absorption(
     delta: float | None,
     price_move_pct: float | None,
@@ -225,6 +223,67 @@ def classify_absorption(
     if delta < 0 and move > 0:
         return 1.0, "Absorción fuerte de ventas"
     return 0.0, "Neutra"
+
+
+def basis_quality(
+    fut_px: float | None,
+    spot_px: float | None,
+    fut_event_ms: float | None,
+    spot_event_ms: float | None,
+    now_ms: float,
+) -> dict[str, Any]:
+    """Basis perp-spot con puerta de frescura: devuelve None cuando no se sostiene.
+
+    El basis se calculaba con el ultimo precio negociado de cada pata y SIN mirar el
+    reloj: si el feed de spot se caia, el dashboard seguia publicando un numero que en
+    realidad era la deriva del perp contra un precio congelado.
+
+    La puerta es la EDAD de cada pata, no el desfase entre ellas. Medido sobre 2 h de
+    buckets emparejados, el skew fut-spot esta acotado por la propia rejilla de 5 s
+    (p50 0.4-0.8 s, p99 3.4-4.3 s, maximo 4.8 s, ninguno por encima de 5 s): usarlo de
+    umbral marcaria como sospechoso el 6-19 % de las muestras sanas sin distinguir nada.
+    Lo que si rompe el basis es que una pata deje de actualizarse, y eso es edad.
+
+    El skew se reporta porque es gratis, pero no invalida.
+    """
+    fut_age = (now_ms - fut_event_ms) / 1000.0 if fut_event_ms else None
+    spot_age = (now_ms - spot_event_ms) / 1000.0 if spot_event_ms else None
+    out: dict[str, Any] = {
+        "basis_bps": None,
+        "fut_price": fut_px,
+        "spot_price": spot_px,
+        "fut_age_seconds": round(fut_age, 2) if fut_age is not None else None,
+        "spot_age_seconds": round(spot_age, 2) if spot_age is not None else None,
+        "skew_ms": (
+            round(abs(fut_event_ms - spot_event_ms))
+            if fut_event_ms and spot_event_ms
+            else None
+        ),
+        "stale_after_seconds": REALTIME_STALE_SECONDS,
+    }
+    if not fut_px or not spot_px or fut_age is None or spot_age is None:
+        out["status"] = "UNAVAILABLE"
+        out["reason"] = "falta una de las dos patas"
+        return out
+    # Una edad negativa es un evento con marca de tiempo en el futuro: reloj desincronizado
+    # o timestamp corrupto. No es "muy fresco", es un dato que no se puede situar.
+    if min(fut_age, spot_age) < -CLOCK_TOLERANCE_SECONDS:
+        out["status"] = "ERROR"
+        out["reason"] = (
+            f"timestamp futuro: fut {fut_age:.1f}s / spot {spot_age:.1f}s "
+            f"(tolerancia de reloj {CLOCK_TOLERANCE_SECONDS:.0f}s)"
+        )
+        return out
+    if max(fut_age, spot_age) > REALTIME_STALE_SECONDS:
+        out["status"] = "STALE"
+        out["reason"] = (
+            f"pata desfasada: fut {fut_age:.1f}s / spot {spot_age:.1f}s "
+            f"(limite {REALTIME_STALE_SECONDS:.0f}s)"
+        )
+        return out
+    out["basis_bps"] = (fut_px - spot_px) / spot_px * 10000
+    out["status"] = "VALID"
+    return out
 
 
 def scalp_bias_label(long_score: float, short_score: float) -> tuple[str, str]:
@@ -297,8 +356,7 @@ async def scalp_context(
             AND ts >= $8::timestamptz-interval '1 minute' AND ts <= $8
             AND last_event_ms <= (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::bigint
         ), fut_3m AS (
-          SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,SUM(buy_vol_usd+sell_vol_usd) AS volume,
-                 COUNT(DISTINCT ts)::int AS buckets,
+          SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,SUM(buy_vol_usd+sell_vol_usd) AS volume,COUNT(DISTINCT ts)::int AS buckets,
                  (array_agg(last_px ORDER BY ts ASC))[1] AS first_px,(array_agg(last_px ORDER BY ts DESC))[1] AS last_px
           FROM futures_trades_realtime
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2
@@ -381,8 +439,7 @@ async def scalp_context(
                spot_px.spot_event_ms AS spot_event_ms,
                (EXTRACT(EPOCH FROM $8::timestamptz)*1000)::float8 AS now_ms,
                fut_1m.delta AS fut_delta_1m,fut_1m.volume AS fut_volume_1m,fut_1m.trades AS fut_trades_1m,
-               fut_3m.delta AS fut_delta_3m,fut_3m.volume AS fut_volume_3m,fut_3m.first_px AS first_px_3m,fut_3m.last_px AS last_px_3m,
-               fut_3m.buckets AS fut_buckets_3m,
+               fut_3m.delta AS fut_delta_3m,fut_3m.volume AS fut_volume_3m,fut_3m.first_px AS first_px_3m,fut_3m.last_px AS last_px_3m,fut_3m.buckets AS fut_buckets_3m,
                spot_3m.delta AS spot_delta_3m,spot_3m.volume AS spot_volume_3m,
                book.spread_bps,book.imbalance_l1,book.imbalance_l5,book.imbalance_l10,book.wall_up_pct,book.wall_down_pct,
                CASE
@@ -431,12 +488,8 @@ async def scalp_context(
         cutoff,
     )
     ctx = dict(row) if row else {}
-    # El precio del resumen es el realtime de futuros solo si esa pata esta fresca (la puerta de
-    # basis_quality); si no, la ultima vela cerrada. Un precio de una pata caida votaba el VWAP.
-    fresh_fut = realtime_leg_fresh(
-        as_float(ctx.get("fut_event_ms")), as_float(ctx.get("now_ms"))
-    )
-    ctx["price"] = ctx.get("fut_price") if fresh_fut else ctx.get("ohlcv_price")
+    fresca = realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), as_float(ctx.get("now_ms")))
+    ctx["price"] = ctx.get("fut_price") if fresca else ctx.get("ohlcv_price")  # Z3-06
     # La puerta de absorcion del resumen mira la ventana de 3 m: su umbral sale de la
     # distribucion medida de ESA ventana, no de una constante compartida con 1 m y 4 h.
     baselines = await load_baselines(conn, symbol, as_of=cutoff)
@@ -590,20 +643,10 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     last_px_15m = as_float(ctx.get("last_px_15m"))
     bars_15m = ctx.get("bars_15m")
     vwap = as_float(ctx.get("session_vwap"))
-    # Pata combinada de futuros CAIDA: sin volumen en 3 min, o (con reloj) sin una operacion
-    # fresca segun la puerta de basis_quality. Entonces la senal no es accionable.
-    now_ms = as_float(ctx.get("now_ms"))
+    now_ms = as_float(ctx.get("now_ms"))  # pata de futuros caida: sin volumen 3 min o vieja
     fut_leg_down = not fut_volume_3m or (
-        now_ms is not None
-        and not realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms)
-    )
-    # Cubos de 5 s de la ventana de 3 min: sin la cobertura minima, el primer y el ultimo
-    # precio no miden un movimiento (tras una reconexion pueden ser la MISMA fila).
-    fut_buckets_3m = ctx.get("fut_buckets_3m")
-    window_3m_covered = (
-        isinstance(fut_buckets_3m, int) and fut_buckets_3m >= SCALP_VENTANA_3M_CUBOS_MIN
-    )
-    # Sin la pata fresca, su ultimo precio de 3 min es viejo: no sustituye al precio.
+        now_ms is not None and not realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms))
+    fut_buckets_3m = ctx.get("fut_buckets_3m") if isinstance(ctx.get("fut_buckets_3m"), int) else None
     price = _first_present(as_float(ctx.get("price")), None if fut_leg_down else last_px)
 
     # Liquidaciones: la SUMA es NULL tanto si no hubo eventos como si nadie estaba
@@ -613,25 +656,20 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     long_liq = _measured_event_sum(ctx.get("long_liq"), liq_measured)
     short_liq = _measured_event_sum(ctx.get("short_liq"), liq_measured)
 
-    # None, no 0.0: sin volumen de futuros no hay flujo normalizado que comparar ni votar.
-    fut_norm = (
-        fut_delta_1m / fut_volume_1m if fut_delta_1m is not None and fut_volume_1m else None
-    )
-    fut_norm3 = (
-        fut_delta_3m / fut_volume_3m if fut_delta_3m is not None and fut_volume_3m else None
-    )
-    # None, no 0.0: sin pata spot no hay nada contra lo que comparar los futuros.
+    fut_norm = fut_delta_1m / fut_volume_1m if fut_delta_1m is not None and fut_volume_1m else None
+    fut_norm3 = fut_delta_3m / fut_volume_3m if fut_delta_3m is not None and fut_volume_3m else None
+    flow = None if fut_norm is None or fut_norm3 is None else fut_norm * 0.65 + fut_norm3 * 0.35
+    # None, no 0.0: sin las DOS patas (spot y futuros con volumen) no hay divergencia que medir.
     spot_norm3 = (
         spot_delta_3m / spot_volume_3m
-        if spot_delta_3m is not None and spot_volume_3m
+        if spot_delta_3m is not None and spot_volume_3m and fut_norm3 is not None
         else None
     )
     # Sin precios de la ventana el movimiento es DESCONOCIDO. Un 0.0 inventado se lee como
     # "el precio aguanto" y dispara absorcion falsa. passive_flow ya lo hacia asi.
     price_move_3m = (
-        ((last_px - first_px) / first_px * 100)
-        if window_3m_covered and first_px and last_px
-        else None
+        ((last_px - first_px) / first_px * 100)  # con la ventana cubierta (cubos de 5 s)
+        if (fut_buckets_3m or 0) >= SCALP_VENTANA_3M_CUBOS_MIN and first_px and last_px else None
     )
     # Faltando CUALQUIERA de las dos lecturas de OI no hay variacion que medir. El `if oi_now
     # and oi_start else 0.0` anterior publicaba "OI plano" cada vez que el feed callaba, y ese
@@ -654,9 +692,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
 
     book_norm = ((imb_l5 - 0.5) * 2.0) if imb_l5 is not None else None
     spot_fut_divergence_norm = (
-        max(-1.0, min(1.0, (spot_norm3 - fut_norm3) / 2.0))
-        if spot_norm3 is not None and fut_norm3 is not None
-        else None
+        max(-1.0, min(1.0, (spot_norm3 - fut_norm3) / 2.0)) if spot_norm3 is not None else None
     )
     # Ventana medida y sin eventos = cero REAL (mercado en calma), y vota como neutral.
     # Ventana no medida = None y el componente queda fuera del peso.
@@ -765,12 +801,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     measured_weight = 0.0
     missing: list[str] = []
     for name, norm in [
-        (
-            "fut_delta",
-            (fut_norm * 0.65 + fut_norm3 * 0.35)
-            if fut_norm is not None and fut_norm3 is not None
-            else None,
-        ),
+        ("fut_delta", flow),
         ("spot_fut_divergence", spot_fut_divergence_norm),
         ("book", book_norm),
         ("absorption", absorption),
@@ -798,10 +829,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     if book_status != "ok":
         state, confidence = "No Trade", "baja"
     # Con menos de la mitad del peso medido el score no representa un balance de evidencia.
-    if coverage_pct < 50:
-        state, confidence = "Sin datos suficientes", "baja"
-    # Sin la pata combinada de futuros la senal de futuros no se sostiene, cubra lo que cubra.
-    if fut_leg_down:
+    if coverage_pct < 50 or fut_leg_down:  # pata de futuros caida: no accionable
         state, confidence = "Sin datos suficientes", "baja"
     # Los textos no rellenan huecos con ceros: lo que no se midio se dice N/D.
     div_txt = (
@@ -812,9 +840,8 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     liq_txt = f"{short_liq - long_liq:.0f}" if liq_measured else "N/D"
     reason = (
         ("pata de futuros caida, " if fut_leg_down else "")
-        + f"ΔFut1m {fut_txt}, div spot-fut {div_txt}, book {book_status}"
-        f"/L5 {l5_txt}, {absorption_label}, "
-        f"liq S-L {liq_txt}, evidencia {coverage_pct:.0f}%"
+        + f"ΔFut1m {fut_txt}, div spot-fut {div_txt}, book {book_status}/L5 {l5_txt}, "
+        f"{absorption_label}, liq S-L {liq_txt}, evidencia {coverage_pct:.0f}%"
     )
     return {
         "long_score": round(long_score, 1),
@@ -846,9 +873,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         "book_status": str(ctx.get("book_status") or "missing"),
         "book_lag_seconds": as_float(ctx.get("book_lag_seconds")),
         "price_move_3m_pct": price_move_3m,
-        "fut_leg_status": "caida" if fut_leg_down else "ok",
-        "fut_buckets_3m": fut_buckets_3m if isinstance(fut_buckets_3m, int) else None,
-        "fut_buckets_3m_min": SCALP_VENTANA_3M_CUBOS_MIN,
+        "fut_leg_status": "caida" if fut_leg_down else "ok", "fut_buckets_3m": fut_buckets_3m,
         "spread_bps": spread_bps,
         "imbalance_l1": as_float(ctx.get("imbalance_l1")),
         "imbalance_l5": imb_l5,
