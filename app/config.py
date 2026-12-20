@@ -150,6 +150,11 @@ LARGE_TRADE_THRESHOLD_MAP = {
 }
 # HORA_MARGEN de app/orderflow.py, en segundos: las horas de orderflow se suman y marcan cerradas hace al menos esto.
 ORDERFLOW_HORA_MARGEN_S = 600
+# Cubos de 5 s que necesita la ventana de 3 min del scalp (de 36) para medir movimiento y absorcion.
+# Valor ELEGIDO: dos tercios de la ventana. En la muestra de 140 (12-14, 12 h de domingo) el minimo por
+# ventana fue 34 en BTC/ETH y 22 en SOL, por debajo de 24 el 0,2 % de las de SOL (5 s sin operaciones).
+# Constante y no variable de entorno: forma parte de la logica versionada de la senal.
+SCALP_VENTANA_3M_CUBOS_MIN = 24
 
 
 class Settings(BaseSettings):

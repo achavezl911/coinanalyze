@@ -16,7 +16,7 @@ def test_default_options_are_version_isolated() -> None:
     options = RegimeAnalysisOptions()
     validate_regime_analysis_options(options)
 
-    assert options.logic_version == "scalp-summary-v1"
+    assert options.logic_version == "scalp-summary-v2"
     assert options.evidence_version == 1
     assert options.sampling_version == 1
     assert options.context_version == 1
@@ -37,7 +37,7 @@ def test_default_options_are_version_isolated() -> None:
         RegimeAnalysisOptions(components=("future_component",)),
         RegimeAnalysisOptions(sampling_modes=("future_mode",)),
         RegimeAnalysisOptions(min_group_n=0),
-        RegimeAnalysisOptions(logic_version="scalp-summary-v2"),
+        RegimeAnalysisOptions(logic_version="scalp-summary-v1"),
     ],
 )
 def test_invalid_options_fail_closed(options: RegimeAnalysisOptions) -> None:

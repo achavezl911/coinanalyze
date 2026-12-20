@@ -44,6 +44,9 @@ def ctx_completo(**overrides: object) -> dict[str, object]:
         "book_status": "ok",
         "spread_bps": 1.0,
         "now_ms": now.timestamp() * 1000,
+        # Pata de futuros viva (ultima operacion hace 5 s) y ventana de 3 min cubierta (36/36).
+        "fut_event_ms": now.timestamp() * 1000 - 5_000,
+        "fut_buckets_3m": 36,
         "liquidation_window_start": window_start,
         "liq_binance_status": "ok",
         "liq_binance_healthy_since": healthy_since,
