@@ -266,8 +266,14 @@ async def compute_session(
           price_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.price_low,daily_session_agg.price_low) ELSE EXCLUDED.price_low END,
           -- v2 never carries a legacy or stale event total without the current proof.
-          long_liq_usd=EXCLUDED.long_liq_usd,
-          short_liq_usd=EXCLUDED.short_liq_usd,
+          -- Los dos importes y los cuatro campos del certificado viajan juntos: una
+          -- observacion sin certificado no borra una fila que ya lo tiene; con el, sustituye.
+          long_liq_usd=CASE WHEN EXCLUDED.liquidation_coverage_version IS NULL
+              AND daily_session_agg.liquidation_coverage_version IS NOT NULL
+            THEN daily_session_agg.long_liq_usd ELSE EXCLUDED.long_liq_usd END,
+          short_liq_usd=CASE WHEN EXCLUDED.liquidation_coverage_version IS NULL
+              AND daily_session_agg.liquidation_coverage_version IS NOT NULL
+            THEN daily_session_agg.short_liq_usd ELSE EXCLUDED.short_liq_usd END,
           oi_high=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.oi_high,daily_session_agg.oi_high) ELSE EXCLUDED.oi_high END,
           oi_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
@@ -292,10 +298,19 @@ async def compute_session(
           funding_5m_samples=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN GREATEST(COALESCE(daily_session_agg.funding_5m_samples,0),EXCLUDED.funding_5m_samples)
             ELSE EXCLUDED.funding_5m_samples END,
-          liquidation_coverage_version=EXCLUDED.liquidation_coverage_version,
-          liquidation_observed_at=EXCLUDED.liquidation_observed_at,
-          liquidation_source_start_at=EXCLUDED.liquidation_source_start_at,
-          liquidation_source_cutoff_at=EXCLUDED.liquidation_source_cutoff_at,
+          liquidation_coverage_version=COALESCE(EXCLUDED.liquidation_coverage_version,
+            daily_session_agg.liquidation_coverage_version),
+          liquidation_observed_at=CASE WHEN EXCLUDED.liquidation_coverage_version IS NULL
+              AND daily_session_agg.liquidation_coverage_version IS NOT NULL
+            THEN daily_session_agg.liquidation_observed_at ELSE EXCLUDED.liquidation_observed_at END,
+          liquidation_source_start_at=CASE WHEN EXCLUDED.liquidation_coverage_version IS NULL
+              AND daily_session_agg.liquidation_coverage_version IS NOT NULL
+            THEN daily_session_agg.liquidation_source_start_at
+            ELSE EXCLUDED.liquidation_source_start_at END,
+          liquidation_source_cutoff_at=CASE WHEN EXCLUDED.liquidation_coverage_version IS NULL
+              AND daily_session_agg.liquidation_coverage_version IS NOT NULL
+            THEN daily_session_agg.liquidation_source_cutoff_at
+            ELSE EXCLUDED.liquidation_source_cutoff_at END,
           updated_at=clock_timestamp()
         """,
         session_date_value, symbol, cvd_spot, cvd_fut, inst_delta,
@@ -597,7 +612,8 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection) -> int:
         golpe todo lo que haya desde el 2026-07-23, que es justo lo que hay que salvar
         antes del 2026-10-21.
       · SE CURA SOLA. Si el rebarrido recupera 5min de un dia viejo, su resumen se rehace
-        en la siguiente pasada en vez de quedarse con la version pobre.
+        en la siguiente pasada en vez de quedarse con la version pobre. Y NO ENCOGE: una
+        pasada con menos muestras que la fila (dia a medio purgar) no la sustituye.
       · ES IDEMPOTENTE por construccion, no por cuidado del llamante.
     El coste es un GROUP BY sobre lo que quepa en la retencion: con 90 dias son ~78 k filas
     y 540 de salida. Es mas barato que ohlcv 'daily', que ya se guarda para siempre.
@@ -635,6 +651,9 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection) -> int:
               oi_low=EXCLUDED.oi_low, oi_close=EXCLUDED.oi_close,
               samples=EXCLUDED.samples, expected_samples=EXCLUDED.expected_samples,
               built_at=EXCLUDED.built_at
+            -- La purga horaria borra el 5min por ts: un dia a medio purgar tiene menos
+            -- muestras que su resumen y no lo sustituye. Mas o las mismas, si.
+            WHERE EXCLUDED.samples >= open_interest_daily.samples
             """,  # noqa: S608 - {tabla} sale de OI_DAILY_SOURCES, nunca del exterior
             fuente,
             OI_DAILY_EXPECTED_SAMPLES,
