@@ -6454,7 +6454,7 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/daily_agg.py:841",
+        "sitio": "app/daily_agg.py:860",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -6666,7 +6666,7 @@
           "/api/zone/analysis",
           "/metrics"
         ],
-        "sitio": "app/daily_agg.py:738",
+        "sitio": "app/daily_agg.py:757",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -6866,7 +6866,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:314",
+        "sitio": "app/daily_agg.py:329",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7188,7 +7188,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:913",
+        "sitio": "app/daily_agg.py:932",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7483,7 +7483,7 @@
           "/api/ai/context/bundle",
           "/api/verdicts"
         ],
-        "sitio": "app/daily_agg.py:536",
+        "sitio": "app/daily_agg.py:551",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7630,7 +7630,7 @@
           "/api/ai/context/bundle",
           "/api/verdicts"
         ],
-        "sitio": "app/daily_agg.py:368",
+        "sitio": "app/daily_agg.py:383",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7777,7 +7777,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:827",
+        "sitio": "app/daily_agg.py:846",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7932,7 +7932,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:768",
+        "sitio": "app/daily_agg.py:787",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8110,7 +8110,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:688",
+        "sitio": "app/daily_agg.py:707",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8251,7 +8251,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:591",
+        "sitio": "app/daily_agg.py:606",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8394,7 +8394,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:646",
+        "sitio": "app/daily_agg.py:665",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -62718,7 +62718,7 @@
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:758",
+          "sitio": "app/daily_agg.py:777",
           "verbo": "DELETE"
         }
       ],
@@ -62741,27 +62741,27 @@
         {
           "funcion": "app.daily_agg.backfill",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:327"
+          "sitio": "app/daily_agg.py:342"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "constante DAILY_ROWS_QUERY",
-          "sitio": "app/daily_agg.py:351"
+          "sitio": "app/daily_agg.py:366"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:379"
+          "sitio": "app/daily_agg.py:394"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:540"
+          "sitio": "app/daily_agg.py:555"
         },
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:758"
+          "sitio": "app/daily_agg.py:777"
         },
         {
           "funcion": "app.external_macro.external_macro_context",
@@ -62865,7 +62865,7 @@
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:540",
+          "sitio": "app/daily_agg.py:555",
           "verbo": "INSERT"
         }
       ],
@@ -62893,7 +62893,7 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:451",
+          "sitio": "app/daily_agg.py:466",
           "verbo": "INSERT"
         }
       ],
@@ -62906,7 +62906,7 @@
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:540"
+          "sitio": "app/daily_agg.py:555"
         },
         {
           "funcion": "app.rutas.estructura.verdicts",
@@ -63872,7 +63872,7 @@
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:894",
+          "sitio": "app/daily_agg.py:913",
           "verbo": "INSERT"
         }
       ],
@@ -63931,7 +63931,7 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:391"
+          "sitio": "app/daily_agg.py:406"
         },
         {
           "funcion": "app.datos.metrics_snapshot.retencion",
@@ -64033,17 +64033,17 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:431"
+          "sitio": "app/daily_agg.py:446"
         },
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:855"
+          "sitio": "app/daily_agg.py:874"
         },
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:855"
+          "sitio": "app/daily_agg.py:874"
         },
         {
           "funcion": "app.daily_agg.compute_session",
@@ -64884,7 +64884,7 @@
         {
           "funcion": "app.daily_agg.retencion_senales",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:698"
+          "sitio": "app/daily_agg.py:717"
         },
         {
           "funcion": "app.rutas.comun.scalp_persistence",
@@ -65846,13 +65846,13 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:492",
+          "sitio": "app/daily_agg.py:507",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:762",
+          "sitio": "app/daily_agg.py:781",
           "verbo": "DELETE"
         }
       ],
@@ -65860,7 +65860,7 @@
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:762"
+          "sitio": "app/daily_agg.py:781"
         }
       ]
     },
@@ -66090,13 +66090,13 @@
         {
           "funcion": "app.daily_agg.rollup_open_interest_daily",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:615",
+          "sitio": "app/daily_agg.py:631",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.daily_agg.rollup_open_interest_daily",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:615",
+          "sitio": "app/daily_agg.py:631",
           "verbo": "INSERT"
         }
       ],
@@ -66630,7 +66630,7 @@
         {
           "funcion": "app.daily_agg.retencion_senales",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:698"
+          "sitio": "app/daily_agg.py:717"
         },
         {
           "funcion": "app.signal_walk_forward.freeze_walk_forward_manifest",

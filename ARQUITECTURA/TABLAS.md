@@ -209,7 +209,7 @@ La escriben:
 La escriben:
 
 - `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:221`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:758`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:777`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 22 rutas lo notan:**
 
@@ -242,7 +242,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:540`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:555`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -256,7 +256,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:451`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:466`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -565,7 +565,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:894`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:913`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -954,7 +954,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1073`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:492`, `app/daily_agg.py:762`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:507`, `app/daily_agg.py:781`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:68`, `app/coinalyze.py:87`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
 - `libro_foto` — la escriben 1: `app/libro.py:802`
@@ -964,7 +964,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 2: `app/daily_agg.py:615`, `app/daily_agg.py:615`
+- `open_interest_daily` — la escriben 2: `app/daily_agg.py:631`, `app/daily_agg.py:631`
 - `orderflow_celda` — la escriben 4: `app/orderflow.py:827`, `app/orderflow.py:830`, `app/orderflow.py:928`, `app/orderflow.py:929`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1479`
 - `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1027`, `app/orderflow.py:1437`, `app/orderflow.py:837`, `app/orderflow.py:905`
