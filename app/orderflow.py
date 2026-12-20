@@ -284,46 +284,50 @@ DELETE FROM orderflow_orden_hecha d
 # (orderflow_tamano_hecha) y el umbral semanal con vigencia (orderflow_umbral). La orden M es la de PR-1 SIN suelo; su
 # escalon k: 2^(k/2) <= usd < 2^((k+1)/2), es decir k = floor(log2(usd^2)). El float da k salvo a 1e-9 de un borde;
 # ahi decide la comparacion EXACTA en numeric de usd^2 con 2^r (r entero: los bordes de k par son potencias de 2).
-DIA_ORIGEN = "timestamptz '2000-01-03 00:00:00+00'"  # un lunes: date_bin de 1 dia y de 7 dias caen en 00:00Z
 TAMANO_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_tamano', 0))"
 UMBRAL_CERROJO = "SELECT pg_advisory_xact_lock(hashtextextended('orderflow_umbral', 0))"
 # (activo, dia) por vuelta. P1 (tests/p1_orderflow_tamano.py) en la entrega; lo normal es 1 dia x 3 activos.
 TAMANOS_POR_VUELTA = 6
 NIVELES = {"grande": Decimal("0.10"), "muy_grande": Decimal("0.02")}
 DIAS_SEMANA = 7
-# Los dias de la cinta de un activo: desde el primero ENTERO que aun tiene (su min(ts) cae en 00:00Z o antes) hasta el
-# ultimo cerrado hace HORA_MARGEN. Sin cinta del activo no hay nada que sumar ni que dar por perdido.
-PRIMER_DIA = f"""LATERAL (SELECT date_bin(interval '24 hours', c.m - interval '1 microsecond', {DIA_ORIGEN})
-                          + interval '24 hours' AS p) p"""
-PENDIENTES_TAMANO_SQL = f"""
-WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
-SELECT h.ts, s.symbol
-  FROM t, unnest($2::text[]) AS s(symbol), {CINTA_MIN}, {PRIMER_DIA},
-       generate_series(p.p, date_bin(interval '24 hours', t.ahora - $3::interval, {DIA_ORIGEN}) - interval '24 hours',
-                       interval '24 hours') AS h(ts)
- WHERE c.m IS NOT NULL
-   AND NOT EXISTS (SELECT 1 FROM orderflow_tamano_hecha d
-                    WHERE d.symbol = s.symbol AND d.dia = (h.ts AT TIME ZONE 'UTC')::date)
- ORDER BY h.ts DESC, s.symbol
- LIMIT $4"""
-# Perdidos: los dias sin marca entre la PRIMERA marca del activo (T41-R1 C3: tambien los que caen entre dos marcas; o,
-# sin ninguna, el dia en que empieza la cinta: al desplegar, el que ya perdio sus primeras horas) y el primer dia entero
-# de la cinta. Se marcan una vez.
-PERDIDOS_TAMANO_SQL = f"""
-WITH t AS (SELECT coalesce($1::timestamptz, now()) AS ahora)
-INSERT INTO orderflow_tamano_hecha(dia, symbol, filas, perdida)
-SELECT (h.ts AT TIME ZONE 'UTC')::date, s.symbol, NULL, true
-  FROM t, unnest($2::text[]) AS s(symbol), {CINTA_MIN}, {PRIMER_DIA},
-       LATERAL (SELECT min(d.dia) AS u FROM orderflow_tamano_hecha d
-                 WHERE d.symbol = s.symbol AND d.dia < (p.p AT TIME ZONE 'UTC')::date) u,
-       generate_series(coalesce((u.u + 1)::timestamp AT TIME ZONE 'UTC', date_bin(interval '24 hours', c.m, {DIA_ORIGEN})),
-                       least(p.p, date_bin(interval '24 hours', t.ahora - $3::interval, {DIA_ORIGEN})) - interval '24 hours',
-                       interval '24 hours') AS h(ts)
- WHERE c.m IS NOT NULL
-   AND NOT EXISTS (SELECT 1 FROM orderflow_tamano_hecha d
-                    WHERE d.symbol = s.symbol AND d.dia = (h.ts AT TIME ZONE 'UTC')::date)
-ON CONFLICT (symbol, dia) DO NOTHING
-RETURNING symbol, dia"""
+# Dias UTC cerrados sin marca. Desde la primera marca se detectan tambien los huecos entre marcas.
+# Al arrancar, una hija creada de antemano no acredita que el activo ya se escuchara ese dia.
+PENDIENTES_TAMANO_SQL = """
+WITH activos AS (
+    SELECT a.symbol, min(d.dia) + 1 AS desde
+      FROM unnest($1::text[]) a(symbol)
+      LEFT JOIN orderflow_tamano_hecha d ON d.symbol = a.symbol AND d.dia < $3::date
+     GROUP BY a.symbol
+)
+SELECT a.symbol, h.ts
+  FROM activos a,
+       generate_series(least(a.desde, $2::date)::timestamp AT TIME ZONE 'UTC',
+                       ($3::date - 1)::timestamp AT TIME ZONE 'UTC', interval '24 hours') h(ts)
+ WHERE NOT EXISTS (SELECT 1 FROM orderflow_tamano_hecha d
+                    WHERE d.symbol = a.symbol AND d.dia = (h.ts AT TIME ZONE 'UTC')::date)
+   AND ((h.ts AT TIME ZONE 'UTC')::date >= a.desde
+        OR EXISTS (SELECT 1 FROM orderflow_cinta c
+                    WHERE c.symbol = a.symbol AND c.ts >= h.ts AND c.ts < h.ts + interval '24 hours')
+        OR EXISTS (SELECT 1 FROM orderflow_cobertura c
+                    WHERE c.symbol = a.symbol AND c.ts >= h.ts AND c.ts < h.ts + interval '24 hours')
+        OR EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.symbol = a.symbol
+                      AND g.status IN ('unresolved','unrecoverable')
+                      AND g.start_ts < h.ts + interval '24 hours' AND g.end_ts > h.ts))
+ ORDER BY h.ts DESC, a.symbol"""
+# El denominador es el dia entero incluso si faltan minutos. Exigir todos los venues impide que
+# desaparezca del minimo uno sin ninguna fila. tableoid identifica la hija leida antes y despues de sumar.
+DIA_TAMANO_SQL = """
+SELECT c.tableoid FROM orderflow_cinta c
+ WHERE c.symbol = $1 AND c.ts >= $2::timestamptz AND c.ts < $2::timestamptz + interval '24 hours'
+   AND (SELECT count(*) = cardinality($3::text[]) AND min(escuchados) >= 86400 * $4::numeric
+          FROM (SELECT venue, sum(segundos) AS escuchados FROM orderflow_cobertura
+                 WHERE symbol = $1 AND ts >= $2 AND ts < $2 + interval '24 hours'
+                   AND venue = ANY($3) AND definitivo
+                 GROUP BY venue) v)
+ LIMIT 1"""
+PERDIDOS_TAMANO_SQL = """
+INSERT INTO orderflow_tamano_hecha(symbol, dia, filas, perdida) VALUES ($1, $2, NULL, true)
+ON CONFLICT (symbol, dia) DO NOTHING"""
 TAMANO_HORA_SQL = f"""
 SELECT o.venue, o.compra, CASE WHEN abs(x.x - round(x.x)) > 1e-9 THEN floor(x.x)::int
                                WHEN round(x.x) >= 0 THEN round(x.x)::int
@@ -1594,34 +1598,77 @@ def umbral_de(escalones: dict[int, Decimal], fraccion: Decimal) -> int | None:
     return None  # inalcanzable: con todos los escalones el acumulado es el total
 
 
+async def _hija_cubierta(conn: asyncpg.Connection, activo: str, inicio: datetime, minimo: Decimal) -> int | None:
+    """Identificador de la hija con cinta del activo y escucha definitiva suficiente en cada venue."""
+    return await conn.fetchval(DIA_TAMANO_SQL, activo, inicio, list(VENUES_CELDA), minimo)
+
+
+async def _guarda_tamano(conn: asyncpg.Connection, activo: str, dia: date,
+                         suma: dict[tuple[str, bool, int], list] | None) -> int | None:
+    """Sustituye el histograma y su marca juntos, bajo TAMANO_CERROJO. None indica un dia perdido."""
+    await conn.execute("DELETE FROM orderflow_tamano WHERE symbol=$1 AND dia=$2", activo, dia)
+    if suma is None:
+        await conn.execute(PERDIDOS_TAMANO_SQL, activo, dia)
+        return None
+    claves = sorted(suma)
+    await conn.execute(INSERTA_TAMANO_SQL, dia, activo, [c[0] for c in claves], [c[1] for c in claves],
+                       [c[2] for c in claves], [suma[c][0] for c in claves], [suma[c][1] for c in claves])
+    await conn.execute(MARCA_TAMANO_SQL, activo, dia, len(claves))
+    return len(claves)
+
+
+async def _dias_tamano(
+    conn: asyncpg.Connection, ahora: datetime, cobertura_desde: datetime, minimo: Decimal,
+) -> tuple[list[tuple[str, datetime, int]], dict[str, list[date]]]:
+    """Bajo TAMANO_CERROJO. Marca las perdidas una sola vez y devuelve los dias que se pueden sumar."""
+    hasta = (ahora - HORA_MARGEN).date()
+    hijas = set(await hijas_diarias(conn, "orderflow_cinta"))
+    desde = min(hijas | {hasta - timedelta(days=1)})
+    pendientes = []
+    perdidos: dict[str, list[date]] = defaultdict(list)
+    for fila in await conn.fetch(PENDIENTES_TAMANO_SQL, list(ACTIVOS), desde, hasta):
+        activo, inicio = fila["symbol"], fila["ts"]
+        dia = inicio.astimezone(UTC).date()
+        if dia in hijas:
+            # Pasada la retencion se borran los minutos de 60 s. Ya no se puede juzgar la escucha.
+            if inicio < cobertura_desde:
+                LOGGER.error("orderflow_tamano_fuera_retencion symbol=%s dia=%s cobertura_desde=%s",
+                             activo, dia, cobertura_desde.isoformat())
+                continue
+            hija = await _hija_cubierta(conn, activo, inicio, minimo)
+            if hija is not None:
+                pendientes.append((activo, inicio, hija))
+                continue
+        await _guarda_tamano(conn, activo, dia, None)
+        perdidos[activo].append(dia)
+    return pendientes, perdidos
+
+
 async def suma_tamanos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: int,
                        ahora: datetime | None = None) -> list[tuple[str, date, float, int]]:
-    """T41 PR-2: primero marca perdidos (y lo dice) los dias que la cinta ya no tiene enteros; despues suma en
-    orderflow_tamano hasta `tope` (activo, dia CERRADO) sin marca, el mas reciente primero. Cada dia se lee en 24 trozos
-    de una hora (cada uno con su statement_timeout) que se suman aqui, y se escribe en UNA transaccion corta: DELETE +
-    INSERT del dia y la marca (idempotente). Si entre tanto la poda le quito horas a la cinta, no se escribe: el dia sale
-    perdido en la vuelta siguiente. Devuelve (activo, dia, segundos, filas); `ahora`, como en suma_horas."""
+    """Suma hasta `tope` pares (activo, dia cerrado) con hija y cobertura suficiente, el mas reciente primero.
+    Lee 24 trozos de una hora y escribe el histograma y su marca en una transaccion corta.
+    Devuelve (activo, dia, segundos, filas)."""
     hechas: list[tuple[str, date, float, int]] = []
+    s = get_settings()
+    minimo = s.ORDERFLOW_DIA_COBERTURA_MIN
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, own):
             await conn.execute(TAMANO_CERROJO)
-            perdidos = await conn.fetch(PERDIDOS_TAMANO_SQL, ahora, list(ACTIVOS), HORA_MARGEN)
-        por_activo: dict[str, list[date]] = defaultdict(list)
-        for fila in perdidos:
-            por_activo[fila["symbol"]].append(fila["dia"])
+            corte = (ahora or await conn.fetchval("SELECT now()")).astimezone(UTC)
+            cobertura_desde = corte - timedelta(days=s.ORDERFLOW_CELL_RETENTION_DAYS)
+            pendientes, por_activo = await _dias_tamano(conn, corte, cobertura_desde, minimo)
         for activo, dias in sorted(por_activo.items()):
             LOGGER.warning("orderflow_tamano_perdido symbol=%s dia=%s hasta=%s n=%d", activo,
                            min(dias).isoformat(), max(dias).isoformat(), len(dias))
-        pendientes = await conn.fetch(PENDIENTES_TAMANO_SQL, ahora, list(ACTIVOS), HORA_MARGEN, tope)
         caidos: set[str] = set()  # T41-R1 C2: como en suma_ordenes
-        for fila in pendientes:
-            activo, inicio = fila["symbol"], fila["ts"]
+        for activo, inicio, hija in pendientes[:tope]:
             if activo in caidos:
                 continue
             dia = inicio.astimezone(UTC).date()
             t = time.perf_counter()
             try:
-                claves = await _tamano_dia(conn, own, activo, inicio, dia)
+                claves = await _tamano_dia(conn, own, activo, inicio, dia, hija, minimo)
             except ServiceOwnershipLost:
                 raise
             except Exception:
@@ -1635,8 +1682,8 @@ async def suma_tamanos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: i
 
 
 async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, activo: str, inicio: datetime,
-                      dia: date) -> int | None:
-    """Un (activo, dia) de suma_tamanos: sus claves escritas, o None si la poda le quito horas entre tanto."""
+                      dia: date, hija: int, minimo: Decimal) -> int | None:
+    """Devuelve las claves escritas o None si otra vuelta ya marco el dia o la hija cambio."""
     suma: dict[tuple[str, bool, int], list] = defaultdict(lambda: [0, ZERO])
     for h in range(24):
         async with conn.transaction():
@@ -1646,18 +1693,15 @@ async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, ac
                 celda = suma[r["venue"], r["compra"], r["k"]]
                 celda[0] += r["n"]
                 celda[1] += r["usd"]
-    claves = sorted(suma)
     async with fenced_transaction(conn, own):
         await conn.execute(TAMANO_CERROJO)
-        primera = await conn.fetchval("SELECT min(ts) FROM orderflow_cinta WHERE symbol=$1", activo)
-        if primera is None or primera > inicio:
-            LOGGER.warning("orderflow_tamano_podado symbol=%s dia=%s", activo, dia.isoformat())
+        if await conn.fetchval("SELECT 1 FROM orderflow_tamano_hecha WHERE symbol=$1 AND dia=$2", activo, dia):
             return None
-        await conn.execute("DELETE FROM orderflow_tamano WHERE symbol=$1 AND dia=$2", activo, dia)
-        await conn.execute(INSERTA_TAMANO_SQL, dia, activo, [c[0] for c in claves], [c[1] for c in claves],
-                           [c[2] for c in claves], [suma[c][0] for c in claves], [suma[c][1] for c in claves])
-        await conn.execute(MARCA_TAMANO_SQL, activo, dia, len(claves))
-    return len(claves)
+        # Si la poda retiro la hija durante las 24 lecturas, la siguiente vuelta resolvera el dia.
+        if await _hija_cubierta(conn, activo, inicio, minimo) != hija:
+            LOGGER.warning("orderflow_tamano_dia_cambiado symbol=%s dia=%s", activo, dia.isoformat())
+            return None
+        return await _guarda_tamano(conn, activo, dia, suma)
 
 
 async def recalcula_umbrales(pool: asyncpg.Pool, own: ServiceOwnership | None,
