@@ -48,7 +48,7 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:232`
-- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1685`
+- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1710`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 

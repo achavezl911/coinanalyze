@@ -19,14 +19,14 @@ Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:377` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6454 |
-| `bias_method` | literal en app/scalp_logic.py:6463 |
-| `distinct_from` | literal en app/scalp_logic.py:6472 |
-| `medium_term_alignment` | literal en app/scalp_logic.py:6456 |
-| `note` | literal en app/scalp_logic.py:6457 |
-| `structure_method` | literal en app/scalp_logic.py:6468 |
-| `symbol` | literal en app/scalp_logic.py:6453 |
-| `timeframes` | literal en app/scalp_logic.py:6455 |
+| `as_of` | literal en app/scalp_logic.py:6479 |
+| `bias_method` | literal en app/scalp_logic.py:6488 |
+| `distinct_from` | literal en app/scalp_logic.py:6497 |
+| `medium_term_alignment` | literal en app/scalp_logic.py:6481 |
+| `note` | literal en app/scalp_logic.py:6482 |
+| `structure_method` | literal en app/scalp_logic.py:6493 |
+| `symbol` | literal en app/scalp_logic.py:6478 |
+| `timeframes` | literal en app/scalp_logic.py:6480 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -93,7 +93,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6310`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6335`
 
 <details><summary>Alcanzables de forma indirecta (21)</summary>
 
@@ -101,23 +101,23 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:940`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:950`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2565`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2598`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2628`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4435`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4405`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4417`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4616`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4532`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1208`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2351`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2337`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:900`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4784`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2571`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2835`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4460`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4430`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4442`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4641`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4557`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
 
 </details>
 

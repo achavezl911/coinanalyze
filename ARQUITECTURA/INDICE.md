@@ -20,7 +20,7 @@
 | `/api/cvd/divergence` | GET | 12 | 3 | 9 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 19 | 3 | 16 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 2 | 13 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 168 | 14 | 45 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/dashboard/state` | GET | 167 | 14 | 45 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 13 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
@@ -85,7 +85,7 @@
 | `/api/scalp/liquidations` | GET | 3 | 1 | 2 | [ficha](rutas/api-scalp-liquidations.md) |
 | `/api/scalp/orderbook` | GET | 7 | 1 | 3 | [ficha](rutas/api-scalp-orderbook.md) |
 | `/api/scalp/signals` | GET | 9 | 1 | 3 | [ficha](rutas/api-scalp-signals.md) |
-| `/api/scalp/summary` | GET | 70 | 8 | 25 | [ficha](rutas/api-scalp-summary.md) |
+| `/api/scalp/summary` | GET | 69 | 8 | 25 | [ficha](rutas/api-scalp-summary.md) |
 | `/api/setup` | GET | 8 | 2 | 8 | [ficha](rutas/api-setup.md) |
 | `/api/signals/execution` | GET | 10 | 2 | 4 | [ficha](rutas/api-signals-execution.md) |
 | `/api/signals/ledger` | GET | 11 | 1 | 4 | [ficha](rutas/api-signals-ledger.md) |

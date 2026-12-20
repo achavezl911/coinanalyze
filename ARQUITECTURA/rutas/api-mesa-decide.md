@@ -118,42 +118,42 @@ Llamadas directas del handler:
 - `app.ai_context.palabra_registrada` — `app/ai_context.py:1416`
 - `app.ai_context.palabra_sostenida` — `app/ai_context.py:1442`
 - `app.ai_context.quality_score` — `app/ai_context.py:615`
+- `app.config.realtime_leg_fresh` — `app/config.py:177`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
-- `app.frescura_realtime.basis_quality` — `app/frescura_realtime.py:39`
-- `app.frescura_realtime.realtime_leg_fresh` — `app/frescura_realtime.py:28`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:488`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:110`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:535`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:950`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:511`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2400`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2565`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:447`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:459`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:503`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1208`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2351`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2337`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:84`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:900`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1277`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:150`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:192`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:573`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:174`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1283`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2571`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:230`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:263`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:255`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2408`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:564`
+- `app.scalp_logic._dsr` — `app/scalp_logic.py:2425`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:81`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2433`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
@@ -238,9 +238,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.frescura_realtime.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-frescura_realtime.md) |
+| `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.frescura_realtime.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-frescura_realtime.md) |
+| `app.config.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-config.md) |
 | `app.scalp_logic._closed_5m_oi_bounds` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._closed_window_move_pct` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._first_present` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |

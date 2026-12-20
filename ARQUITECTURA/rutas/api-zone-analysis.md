@@ -56,13 +56,13 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:336`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:232`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1412`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1437`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
 
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:900`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
 - `app.zones._effort_result` — `app/zones.py:128`
