@@ -55,8 +55,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     p = _k130(RAIZ)
     assert p.returncode == 0, p.stdout + p.stderr
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines()]
-    # 19: los 17 de PR 21 y los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "19"]]
+    # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4)
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "20"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
