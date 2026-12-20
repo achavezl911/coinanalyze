@@ -80,6 +80,36 @@ CADENCIA_SQL = """
             WHERE id=$1 AND status='unresolved'
             """
 
+# present_in_table (L4): todos los buckets de la fila estan HOY en su tabla. Por id y con el estado que se leyo (status
+# y method): si otro proceso la cambio entre la lectura y esta escritura, no se pisa y la cierra la corrida siguiente.
+# La traza de quien la abrio o archivo, y cuando, queda en recovery_metadata->'previous'.
+EN_TABLA_SQL = """
+UPDATE data_gap d
+SET status='recovered',
+    resolved_at=clock_timestamp(), recovered_at=clock_timestamp(),
+    recovered_by='present_in_table',
+    recovery_attempts=d.recovery_attempts+1,
+    last_recovery_attempt_at=clock_timestamp(),
+    resolution_reason='all expected buckets are present in their table',
+    recovery_metadata=jsonb_build_object(
+        'method','present_in_table',
+        'proof_source',$4::text,
+        'proof_table',$5::text,
+        'checked_at',clock_timestamp(),
+        'previous',jsonb_build_object(
+            'status',d.status,
+            'detection_source',d.detection_source,
+            'detected_at',d.detected_at,
+            'resolved_at',d.resolved_at,
+            'resolution_reason',d.resolution_reason,
+            'recovery_metadata',d.recovery_metadata
+        )
+    )
+FROM unnest($1::bigint[], $2::text[], $3::text[]) AS e(id, status, method)
+WHERE d.id=e.id AND d.status=e.status AND d.recovery_metadata->>'method' IS NOT DISTINCT FROM e.method
+RETURNING d.id
+"""
+
 PARTIDO_SQL = """
         UPDATE data_gap
         SET status='unrecoverable',
@@ -224,6 +254,14 @@ async def archiva_ausencia_por_id(conn: asyncpg.Connection, gap_id: int, reason:
 async def recupera_por_cadencia(conn: asyncpg.Connection, gap_id: int, start: datetime, end: datetime,
                                 proof_source: str) -> str:
     return await conn.execute(CADENCIA_SQL, gap_id, start, end, proof_source)
+
+
+async def recupera_en_tabla(conn: asyncpg.Connection, esperadas: list[tuple[int, str, str | None]], proof_source: str,
+                            tabla: str) -> list[int]:
+    """(id, status, method) leidos -> recovered/present_in_table. Devuelve los ids que cambio."""
+    filas = await conn.fetch(EN_TABLA_SQL, [e[0] for e in esperadas], [e[1] for e in esperadas],
+                             [e[2] for e in esperadas], proof_source, tabla)
+    return [int(f["id"]) for f in filas]
 
 
 async def archiva_horizonte(conn: asyncpg.Connection, feed: str, exchange: str, market: str, symbol: str,

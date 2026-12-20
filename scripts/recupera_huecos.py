@@ -6,6 +6,8 @@ El repaso (resweep_cadence_gaps.py) se lanza a mano: un apagon de la ingesta de 
 huecos 'unresolved' que nadie pide hasta que el reloj de la fuente se los lleva (fable-f6, R2).
 
 QUE HACE, cada vez que lo lanza coinalyze-recupera.timer:
+  0. Cierra (recovered, present_in_table) toda fila que bloquea cuyos buckets estan todos en su tabla, haya guardado
+     algo esta corrida o no (L4: Z2-06, Z5-03). Ver `concilia`.
   1. Lee los huecos de cadencia sin resolver que aun estan dentro del horizonte de su fuente, y funde
      los de la misma identidad (dos detectores apuntan la misma ausencia como dos filas).
   2. Recorta cada hueco al horizonte y pide SOLO lo que falta en el almacen, en trozos cortados del
@@ -30,8 +32,11 @@ import asyncio
 import json
 import os
 import sys
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+import asyncpg
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -43,13 +48,14 @@ from app.data_gaps import (  # noqa: E402
     archive_beyond_source_horizon,
     archive_source_response_absence,
     close_partitioned_gap,
+    concilia_contra_tabla,
     expected_buckets,
     missing_cadence_windows,
     partition_runs,
     record_data_gap,
 )
 from app.db import create_pool  # noqa: E402
-from app.ingest import source_response_buckets  # noqa: E402
+from app.ingest import BARRIDO_CADENCIA, source_response_buckets  # noqa: E402
 from scripts.resweep_cadence_gaps import PLANS, _control, reconcilia_hueco_entero  # noqa: E402
 
 RECUPERA_DETECTION_SOURCE = "recupera_v1"
@@ -70,6 +76,13 @@ FRESCO = timedelta(minutes=10)
 LIMITE_PETICIONES = 60
 LATIDO = Path(os.environ.get("RECUPERA_LATIDO", "/var/lib/coinalyze-recupera/latido.json"))
 SALTO_PROOF = "recupera_huecos salto"
+# El conciliador contra la tabla (L4): en cada corrida, haya guardado o no, el horizonte entero; y la historia anterior
+# por tramos de 7 dias con un tope de 60 s por corrida, desde donde lo dejo la anterior (el cursor va en el latido).
+# Cuando la historia llega al borde del horizonte queda "completa" y las corridas siguientes solo miran el horizonte.
+HORIZONTE_CONCILIA = max(HORIZONTE.values())
+TRAMO_CONCILIA = timedelta(days=7)
+TOPE_CONCILIA_S = 60.0
+SERIES_CADENCIA = tuple((tabla, feed, exchange, interval) for tabla, feed, exchange, interval, _, _ in BARRIDO_CADENCIA)
 
 
 def _techo(t: datetime, cadence: timedelta) -> datetime:
@@ -162,8 +175,56 @@ async def _archiva_saltos(conn, plan, ident, devueltos: set[datetime], ini: date
     return archivadas
 
 
-async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = LIMITE_PETICIONES) -> dict:
+async def _tramo(conn, desde: datetime, hasta: datetime) -> dict | None:
+    """Un tramo del conciliador, entero o nada. Si otra conexion retiene una fila mas que el lock_timeout, None: el
+    tramo se aplaza a la corrida siguiente y esta sigue con lo suyo (L4-R2). Cualquier otro error sube."""
+    try:
+        async with conn.transaction():
+            return await concilia_contra_tabla(conn, series=SERIES_CADENCIA, desde=desde, hasta=hasta,
+                                               proof_source=RECUPERA_DETECTION_SOURCE)
+    except asyncpg.exceptions.LockNotAvailableError as e:
+        print(f"recupera_huecos: conciliacion ({desde.isoformat()}, {hasta.isoformat()}] aplazada: {e}", file=sys.stderr)
+        return None
+
+
+async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float = TOPE_CONCILIA_S) -> dict:
+    """El hueco contra la tabla (L4). ``historia`` es el cursor de la corrida anterior: None (nunca se recorrio),
+    un ISO (recorrida hasta ahi, por end_ts) o "completa". No pide nada a la fuente: va antes que las peticiones.
+    Un tramo aplazado por un candado para la conciliacion de esta corrida con el cursor ANTES de el y deja el aviso
+    "concilia_aplazada" en el resumen (y en el latido)."""
+    borde = ahora - HORIZONTE_CONCILIA
+    t0 = time.monotonic()
+    hecho = await _tramo(conn, borde, ahora + FRESCO)
+    if hecho is None:
+        return {"conciliados_en_tabla": 0, "miradas_en_tabla": 0, "historia_conciliada": historia,
+                "concilia_aplazada": "lock_timeout"}
+    miradas, cerradas = hecho["miradas"], hecho["cerradas"]
+    aviso = None
+    if historia != "completa":
+        cursor = datetime.fromisoformat(historia) if historia else None
+        if cursor is None:
+            primero = await conn.fetchval("SELECT min(end_ts) FROM data_gap WHERE feed_class='cadence'")
+            cursor = borde if primero is None or primero > borde else primero - timedelta(microseconds=1)
+        while cursor < borde:  # un tramo como minimo por corrida: el tope no deja la historia sin avanzar
+            fin = min(cursor + TRAMO_CONCILIA, borde)
+            hecho = await _tramo(conn, cursor, fin)
+            if hecho is None:
+                aviso = "lock_timeout"
+                break
+            miradas, cerradas, cursor = miradas + hecho["miradas"], cerradas + hecho["cerradas"], fin
+            if time.monotonic() - t0 > tope_s:
+                break
+        historia = "completa" if cursor >= borde else cursor.isoformat()
+    resumen = {"conciliados_en_tabla": cerradas, "miradas_en_tabla": miradas, "historia_conciliada": historia}
+    if aviso:
+        resumen["concilia_aplazada"] = aviso
+    return resumen
+
+
+async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = LIMITE_PETICIONES,
+                   historia: str | None = None) -> dict:
     resumen: dict = {"pedidas": 0, "filas": 0, "recuperados": 0, "archivados_salto": 0, "cortado_por_tope": False}
+    resumen.update(await concilia(conn, ahora=ahora, historia=historia))
     resumen.update(await cierra_padres_teselados(conn, permitidos))
     # Buckets que la fuente NO trae en una respuesta que SI trae otros: es su salto, no un pendiente nuestro. No se
     # archivan (eso pide la prueba del repaso), pero tampoco cuentan como recuperables para el reloj de la vigia.
@@ -448,6 +509,18 @@ def escribe_latido(path: Path, datos: dict) -> None:
     os.replace(tmp, path)
 
 
+def historia_del_latido(path: Path) -> str | None:
+    """El cursor del conciliador que dejo la corrida anterior; sin latido legible, None (se recorre otra vez entera:
+    cerrar es idempotente, solo cuesta tiempo)."""
+    try:
+        h = json.loads(Path(path).read_text(encoding="utf-8")).get("historia_conciliada")
+        if h != "completa" and datetime.fromisoformat(h).tzinfo is None:
+            return None
+        return h
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
 async def run(limite: int, opciones: dict | None = None) -> dict:
     settings = get_settings()
     pool = await create_pool(settings, application_name="coinalyze-recupera")
@@ -458,7 +531,8 @@ async def run(limite: int, opciones: dict | None = None) -> dict:
                 ahora = datetime.now(UTC)
                 permitidos = frozenset(settings.SYMBOLS)
                 if opciones is None:
-                    resumen = await recupera(conn, client, ahora=ahora, permitidos=permitidos, limite=limite)
+                    resumen = await recupera(conn, client, ahora=ahora, permitidos=permitidos, limite=limite,
+                                             historia=historia_del_latido(LATIDO))
                 elif opciones["seco"]:
                     # En seco ni pregunta a la fuente ni escribe: la transaccion de solo lectura lo garantiza.
                     async with conn.transaction(readonly=True):
