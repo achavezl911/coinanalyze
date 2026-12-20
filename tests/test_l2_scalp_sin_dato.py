@@ -432,3 +432,67 @@ async def test_rutas_y_bot_con_la_pata_caida(monkeypatch: pytest.MonkeyPatch) ->
     for tarea in bot_servicio.BLOQUES:
         texto = bot_servicio.mensaje(tarea, dec={}, ctx=sobre)
         assert '"scalp":' in texto
+
+
+# ---------------- L2-R1 · fut_price de la salida pasa la misma puerta de edad ----------------
+
+
+async def _rutas_con_futuros(desde_cubo: int) -> dict[str, Any]:
+    """Futuros con volumen en 3 min cuyo ultimo evento cae ~desde_cubo*5 s antes del reloj."""
+    conn, esquema = await _esquema()
+    pool = None
+    try:
+        ahora = await conn.fetchval("SELECT clock_timestamp()")
+        base = datetime.fromtimestamp(int(ahora.timestamp()) // 5 * 5, UTC) - CUBO
+        for k in range(desde_cubo, desde_cubo + 30):
+            await _futuros(conn, base - k * CUBO, px=100.0)
+        await _libro(conn, ahora, 0.2)
+        await _velas(conn, ahora, [99, 99, 99, 99])
+        pool = await asyncpg.create_pool(
+            _dsn(), min_size=1, max_size=4,
+            server_settings={"search_path": f'"{esquema}",public', "TimeZone": "UTC"},
+        )
+        respuestas: dict[str, Any] = {}
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(api, "SETTINGS",
+                       SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=()))
+            mp.setattr(api.app.state, "pool", pool, raising=False)
+            transporte = httpx.ASGITransport(app=api.app)
+            async with httpx.AsyncClient(transport=transporte, base_url="http://localhost") as c:
+                for ruta in ("scalp/summary", "scalp/execution-cost"):
+                    r = await c.get(f"/api/{ruta}", params={"symbol": SIMBOLO},
+                                    headers={"X-Internal-Token": "t"})
+                    assert r.status_code == 200, (ruta, r.text[:500])
+                    respuestas[ruta] = r.json()
+        return respuestas
+    finally:
+        if pool is not None:
+            await pool.close()
+        await _borra(conn, esquema)
+
+
+@pytest.mark.asyncio
+async def test_l2r1_fut_price_viejo_es_none_y_execution_cost_no_lo_usa_de_entrada() -> None:
+    # Ultimo evento de futuros hace >= 36 s (limite 30), con volumen dentro de los 3 min.
+    viejo = await _rutas_con_futuros(9)
+    assert viejo["scalp/summary"]["fut_leg_status"] == "caida"
+    assert viejo["scalp/summary"]["fut_price"] is None
+    evaluacion = viejo["scalp/execution-cost"]["assessment"]
+    assert evaluacion["inputs"]["entry"] is None
+    assert "entrada" in evaluacion["missing_inputs"]
+    assert evaluacion["status"] == "SIN EVALUAR"
+
+    # Pata fresca: el precio realtime sale y es la entrada por defecto, como antes.
+    fresco = await _rutas_con_futuros(1)
+    assert fresco["scalp/summary"]["fut_leg_status"] == "ok"
+    assert fresco["scalp/summary"]["fut_price"] == 100.0
+    evaluacion = fresco["scalp/execution-cost"]["assessment"]
+    assert evaluacion["inputs"]["entry"] == 100.0
+    assert "entrada" not in evaluacion["missing_inputs"]
+
+
+def test_l2r1_fut_price_de_la_salida_con_la_puerta_de_edad() -> None:
+    assert compute_scalp_summary(_ctx_puro())["fut_price"] == 100.2
+    ctx = _ctx_puro()
+    ctx["fut_event_ms"] = float(ctx["now_ms"]) - 40_000  # type: ignore[arg-type]
+    assert compute_scalp_summary(ctx)["fut_price"] is None

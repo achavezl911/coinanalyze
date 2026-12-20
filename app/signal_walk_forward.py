@@ -182,7 +182,7 @@ def validate_manifest_options(
     never accepted as a caller-supplied timestamp.
 
     Spec v1 keeps its exact historical validation, including checking
-    logic_version against the live SCALP_SIGNAL_LOGIC_VERSION. Spec v2 and
+    logic_version against the live SCALP_SIGNAL_LOGIC_VERSION (al congelar). Spec v2 and
     v3 instead require the exact PR25 supported prospective scientific
     version tuple -- including logic_version -- against the literal, frozen
     SPEC_V2_SUPPORTED_* constants: explicitly supplied, never inferred,
@@ -206,10 +206,10 @@ def validate_manifest_options(
     if not 1 <= options.min_group_n <= 1_000_000:
         raise ValueError("min_group_n must be between 1 and 1000000")
 
-    if (
-        options.spec_version == WALK_FORWARD_SPEC_VERSION
-        and options.logic_version != SCALP_SIGNAL_LOGIC_VERSION
-    ):
+    # Spec v1: la version viva se exige al CONGELAR; lo congelado se lee con la suya (L2-R1).
+    admitidas = (SCALP_SIGNAL_LOGIC_VERSION,) if require_declared_execution_cost else (
+        "scalp-summary-v1", "scalp-summary-v2", SCALP_SIGNAL_LOGIC_VERSION)
+    if options.spec_version == WALK_FORWARD_SPEC_VERSION and options.logic_version not in admitidas:
         raise ValueError(
             "unsupported walk-forward logic_version; register a version-specific kernel"
         )

@@ -865,7 +865,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         "expected_weight": expected_weight,
         "evidence_coverage_pct": coverage_pct,
         "missing_components": missing,
-        "fut_price": as_float(ctx.get("fut_price")),
+        "fut_price": as_float(ctx.get("fut_price")) if realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms) else None,  # Z3-06: vieja = None
         "spot_price": as_float(ctx.get("spot_price")),
         "basis_bps": basis["basis_bps"],
         "basis_status": basis["status"],
