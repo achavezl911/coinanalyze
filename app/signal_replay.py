@@ -12,7 +12,9 @@ import asyncpg
 
 from app.scalp_logic import compute_scalp_summary
 
-SCALP_SIGNAL_LOGIC_VERSION = "scalp-summary-v1"
+# v2: sin volumen de futuros no hay divergencia ni voto de flujo, la ventana de 3 min exige
+# cobertura, el precio realtime de futuros tiene tope de edad y la pata caida no es accionable.
+SCALP_SIGNAL_LOGIC_VERSION = "scalp-summary-v2"
 REPLAY_CONTEXT_VERSION = 1
 
 

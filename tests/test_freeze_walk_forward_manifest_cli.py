@@ -153,7 +153,7 @@ def test_legacy_invocation_resolves_spec_v1_defaults(dsn: str, tmp_path: Path) -
     manifest = json.loads(output.read_text(encoding="utf-8"))
     assert manifest["spec"]["spec_version"] == 1
     versions = manifest["spec"]["versions"]
-    assert versions["logic_version"] == "scalp-summary-v1"
+    assert versions["logic_version"] == "scalp-summary-v2"
     assert versions["evidence_version"] == 1
     assert versions["sampling_version"] == 1
     assert versions["context_version"] == 1

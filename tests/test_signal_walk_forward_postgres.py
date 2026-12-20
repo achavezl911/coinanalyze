@@ -16,6 +16,7 @@ from app.signal_replay import SCALP_SIGNAL_LOGIC_VERSION
 from app.signal_visibility import certify_final_outcomes, certify_research_bundles
 from app.signal_walk_forward import (
     EXECUTION_EXCHANGES,
+    SPEC_V2_SUPPORTED_LOGIC_VERSION,
     WALK_FORWARD_REPORT_VERSION_V2,
     WALK_FORWARD_SPEC_VERSION_V2,
     WalkForwardManifestOptions,
@@ -403,6 +404,7 @@ async def _insert_observation(
     reference_price: float = 100.0,
     created_at: datetime | None = None,
     evidence_version: int = 1,
+    logic_version: str = SCALP_SIGNAL_LOGIC_VERSION,
 ) -> int:
     row_created_at = created_at or observed_at
     return int(
@@ -422,7 +424,7 @@ async def _insert_observation(
               $1,date_trunc('minute',$1::timestamptz),$5,
               'BTCUSDT_PERP.A','scalp',
               true,false,
-              'scalp-summary-v1',$6,1,
+              $7,$6,1,
               'evaluable',$2,true,$3,'media','test',
               $4,'futures_realtime_combined',
               70,30,90,
@@ -438,6 +440,7 @@ async def _insert_observation(
             reference_price,
             row_created_at,
             evidence_version,
+            logic_version,
         )
     )
 
@@ -1540,8 +1543,13 @@ async def _insert_v6_bundle(
 ) -> int:
     """A complete (or deliberately incomplete) evidence_version=6 bundle."""
 
+    # Spec v2 sigue congelada en la cohorte de su tupla (scalp-summary-v1).
     observation_id = await _insert_observation(
-        conn, observed_at=observed_at, direction="long", evidence_version=6
+        conn,
+        observed_at=observed_at,
+        direction="long",
+        evidence_version=6,
+        logic_version=SPEC_V2_SUPPORTED_LOGIC_VERSION,
     )
     await _insert_frame(conn, observation_id, observed_at)
 
@@ -1611,7 +1619,7 @@ async def test_spec_v2_evaluate_walk_forward_gates_by_certificate_end_to_end(
         min_group_n=1,
         horizons=(15,),
         symbols=("BTCUSDT_PERP.A",),
-        logic_version=SCALP_SIGNAL_LOGIC_VERSION,
+        logic_version=SPEC_V2_SUPPORTED_LOGIC_VERSION,
         evidence_version=6,
         sampling_version=1,
         context_version=1,
