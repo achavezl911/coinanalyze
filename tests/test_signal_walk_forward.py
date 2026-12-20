@@ -1620,3 +1620,22 @@ def test_all_periodic_evaluated_includes_non_actionable_and_neutral_rows() -> No
     assert {row["direction"] for row in all_evaluated} == {"long", "short", "neutral", "unavailable"}
     # Every actionable row is itself part of the broader cohort (superset).
     assert all(row in all_evaluated for row in actionable_only)
+
+
+def test_l2r1_lectura_spec1_solo_admite_versiones_que_existieron() -> None:
+    """Al leer lo congelado no se exige la version viva, pero tampoco vale cualquiera."""
+
+    try:
+        validate_manifest_options(
+            WalkForwardManifestOptions(logic_version="scalp-summary-v1"),
+            require_declared_execution_cost=False,
+        )
+        rechazo = None
+    except ValueError as exc:
+        rechazo = str(exc)
+    assert rechazo is None, f"un manifiesto spec 1 congelado en v1 no se puede leer: {rechazo}"
+    with pytest.raises(ValueError, match="logic_version"):
+        validate_manifest_options(
+            WalkForwardManifestOptions(logic_version="scalp-summary-v9"),
+            require_declared_execution_cost=False,
+        )
