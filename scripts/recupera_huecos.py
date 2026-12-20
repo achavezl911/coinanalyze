@@ -36,6 +36,8 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import asyncpg
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter  # noqa: E402
@@ -173,14 +175,31 @@ async def _archiva_saltos(conn, plan, ident, devueltos: set[datetime], ini: date
     return archivadas
 
 
+async def _tramo(conn, desde: datetime, hasta: datetime) -> dict | None:
+    """Un tramo del conciliador, entero o nada. Si otra conexion retiene una fila mas que el lock_timeout, None: el
+    tramo se aplaza a la corrida siguiente y esta sigue con lo suyo (L4-R2). Cualquier otro error sube."""
+    try:
+        async with conn.transaction():
+            return await concilia_contra_tabla(conn, series=SERIES_CADENCIA, desde=desde, hasta=hasta,
+                                               proof_source=RECUPERA_DETECTION_SOURCE)
+    except asyncpg.exceptions.LockNotAvailableError as e:
+        print(f"recupera_huecos: conciliacion ({desde.isoformat()}, {hasta.isoformat()}] aplazada: {e}", file=sys.stderr)
+        return None
+
+
 async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float = TOPE_CONCILIA_S) -> dict:
     """El hueco contra la tabla (L4). ``historia`` es el cursor de la corrida anterior: None (nunca se recorrio),
-    un ISO (recorrida hasta ahi, por end_ts) o "completa". No pide nada a la fuente: va antes que las peticiones."""
+    un ISO (recorrida hasta ahi, por end_ts) o "completa". No pide nada a la fuente: va antes que las peticiones.
+    Un tramo aplazado por un candado para la conciliacion de esta corrida con el cursor ANTES de el y deja el aviso
+    "concilia_aplazada" en el resumen (y en el latido)."""
     borde = ahora - HORIZONTE_CONCILIA
     t0 = time.monotonic()
-    hecho = await concilia_contra_tabla(conn, series=SERIES_CADENCIA, desde=borde, hasta=ahora + FRESCO,
-                                        proof_source=RECUPERA_DETECTION_SOURCE)
+    hecho = await _tramo(conn, borde, ahora + FRESCO)
+    if hecho is None:
+        return {"conciliados_en_tabla": 0, "miradas_en_tabla": 0, "historia_conciliada": historia,
+                "concilia_aplazada": "lock_timeout"}
     miradas, cerradas = hecho["miradas"], hecho["cerradas"]
+    aviso = None
     if historia != "completa":
         cursor = datetime.fromisoformat(historia) if historia else None
         if cursor is None:
@@ -188,13 +207,18 @@ async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float
             cursor = borde if primero is None or primero > borde else primero - timedelta(microseconds=1)
         while cursor < borde:  # un tramo como minimo por corrida: el tope no deja la historia sin avanzar
             fin = min(cursor + TRAMO_CONCILIA, borde)
-            hecho = await concilia_contra_tabla(conn, series=SERIES_CADENCIA, desde=cursor, hasta=fin,
-                                                proof_source=RECUPERA_DETECTION_SOURCE)
+            hecho = await _tramo(conn, cursor, fin)
+            if hecho is None:
+                aviso = "lock_timeout"
+                break
             miradas, cerradas, cursor = miradas + hecho["miradas"], cerradas + hecho["cerradas"], fin
             if time.monotonic() - t0 > tope_s:
                 break
         historia = "completa" if cursor >= borde else cursor.isoformat()
-    return {"conciliados_en_tabla": cerradas, "miradas_en_tabla": miradas, "historia_conciliada": historia}
+    resumen = {"conciliados_en_tabla": cerradas, "miradas_en_tabla": miradas, "historia_conciliada": historia}
+    if aviso:
+        resumen["concilia_aplazada"] = aviso
+    return resumen
 
 
 async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = LIMITE_PETICIONES,

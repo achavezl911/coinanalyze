@@ -345,3 +345,93 @@ async def test_la_historia_se_recorre_por_tramos_y_despues_solo_el_horizonte(bas
     assert R.historia_del_latido(latido) is None
     latido.write_text(json.dumps({"historia_conciliada": "2026-12-01T00:00:00"}), encoding="utf-8")
     assert R.historia_del_latido(latido) is None  # sin zona no vale como cursor
+
+
+# ------------------------------------------------------------- L4-R2: un candado no tumba la corrida de recupera
+
+
+async def _retiene(schema: str, gid: int):
+    """(otra, recup): ``otra`` retiene la fila ``gid`` (FOR UPDATE, sin confirmar); ``recup`` lleva el lock_timeout
+    del pool (app/db.py)."""
+    ajustes = {"search_path": f'"{schema}", public', "timezone": "UTC"}
+    otra = await asyncpg.connect(_dsn(), server_settings=ajustes)
+    recup = await asyncpg.connect(_dsn(), server_settings={**ajustes, "lock_timeout": "3s"})
+    await otra.execute("BEGIN")
+    await otra.execute("SELECT 1 FROM data_gap WHERE id=$1 FOR UPDATE", gid)
+    return otra, recup
+
+
+@pytest.mark.asyncio
+async def test_r2_a_una_fila_retenida_no_tumba_la_corrida(base, tmp_path, capsys) -> None:
+    """Otra conexion retiene una fila cerrable mas que el lock_timeout: la corrida pide a la fuente, recupera lo suyo
+    y deja el aviso en el latido; la fila retenida no cambia y la corrida siguiente, sin candado, la cierra."""
+    c, schema = base
+    ahora = datetime(2026, 12, 20, 14, tzinfo=UTC)
+    t = ahora - timedelta(hours=3)
+    retenida = await _hueco(c, "ohlcv_1min", "1min", MIN, t, t + MIN, "detector")
+    await _vela(c, t)
+    t2 = t + timedelta(hours=1)
+    pedir = await _hueco(c, "ohlcv_1min", "1min", MIN, t2, t2 + 3 * MIN, "detector")
+    antes = await c.fetchrow(FILA, retenida)
+    otra, recup = await _retiene(schema, retenida)
+    fuente = _Fuente()
+    try:
+        try:
+            r = await _corrida(recup, ahora, fuente)
+        except asyncpg.exceptions.LockNotAvailableError as e:  # 21c762d: la corrida entera abortaba aqui
+            r = {"excepcion": repr(e)}
+        assert await c.fetchrow(FILA, retenida) == antes
+    finally:
+        await otra.close()
+        await recup.close()
+
+    assert r.get("concilia_aplazada") == "lock_timeout", r
+    assert len(fuente.pedidas) == r["pedidas"] == 1 and r["recuperados"] == 1 and r["conciliados_en_tabla"] == 0
+    assert await c.fetchval("SELECT status FROM data_gap WHERE id=$1", pedir) == "recovered"
+    latido = tmp_path / "latido.json"
+    R.escribe_latido(latido, r)
+    assert json.loads(latido.read_text(encoding="utf-8"))["concilia_aplazada"] == "lock_timeout"
+    assert "aplazada" in capsys.readouterr().err
+    assert await c.fetchrow(FILA, retenida) == antes
+
+    r2 = await _corrida(c, ahora + timedelta(minutes=30))
+
+    assert r2["conciliados_en_tabla"] == 1 and "concilia_aplazada" not in r2
+    assert await c.fetchval("SELECT status FROM data_gap WHERE id=$1", retenida) == "recovered"
+
+
+@pytest.mark.asyncio
+async def test_r2_a_el_cursor_de_la_historia_no_pasa_un_tramo_que_fallo(base) -> None:
+    c, schema = base
+    ahora = datetime(2026, 12, 20, 14, tzinfo=UTC)
+    viejo = ahora - timedelta(days=60)
+    gid = await _hueco(c, "ohlcv_1min", "1min", MIN, viejo, viejo + MIN, "detector")
+    await _vela(c, viejo)
+    historia = (viejo - timedelta(days=1)).isoformat()
+    otra, recup = await _retiene(schema, gid)
+    try:
+        r = await R.concilia(recup, ahora=ahora, historia=historia, tope_s=0)
+    finally:
+        await otra.close()
+        await recup.close()
+
+    assert r == {"conciliados_en_tabla": 0, "miradas_en_tabla": 0, "historia_conciliada": historia,
+                 "concilia_aplazada": "lock_timeout"}
+    r = await R.concilia(c, ahora=ahora, historia=historia, tope_s=0)
+    assert r["conciliados_en_tabla"] == 1 and r["historia_conciliada"] > historia
+    assert await c.fetchval("SELECT status FROM data_gap WHERE id=$1", gid) == "recovered"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [asyncpg.exceptions.DeadlockDetectedError, RuntimeError])
+async def test_r2_b_un_error_que_no_es_de_candado_sigue_propagandose(base, monkeypatch, error) -> None:
+    c, _ = base
+
+    async def falla(*_a, **_k):
+        raise error("prueba")
+
+    monkeypatch.setattr(R, "concilia_contra_tabla", falla)
+    fuente = _Fuente()
+    with pytest.raises(error):
+        await _corrida(c, datetime(2026, 12, 20, 14, tzinfo=UTC), fuente)
+    assert fuente.pedidas == []
