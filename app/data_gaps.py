@@ -670,6 +670,67 @@ async def reconcile_cadence_coverage(
     )
 
 
+# EL HUECO SE JUZGA CONTRA LA TABLA (L4: Z2-06, Z5-03). Una fila que bloquea y cuyos buckets estan TODOS hoy en su
+# tabla no le falta a nadie, se llegara como se llegara: la ingesta trajo el bucket tarde despues de archivar la
+# ausencia (Z2-06), o un recuperador guardo y se corto antes de conciliar (Z5-03). Solo 'unresolved' y la ausencia
+# en la fuente: los demas archivados (horizonte, particion, libro, orderflow) no se tocan aqui.
+_CANDIDATA_SQL = (
+    "g.feed_class='cadence' AND g.evidence_type='missing_interval'"
+    " AND (g.status='unresolved' OR (g.status='unrecoverable'"
+    " AND g.recovery_metadata->>'method'='source_response_absence'))"
+    " AND g.end_ts > $1 AND g.end_ts <= $2"
+)
+
+
+async def concilia_contra_tabla(
+    conn: asyncpg.Connection,
+    *,
+    series: Iterable[tuple[str, str, str, str]],
+    desde: datetime,
+    hasta: datetime,
+    proof_source: str,
+) -> dict[str, int]:
+    """Pasa a recovered/present_in_table las filas candidatas con ``end_ts`` en ``(desde, hasta]`` que tienen todos
+    sus buckets en su tabla. ``series`` son (tabla, feed, exchange, interval); solo se lee la tabla de las series que
+    tienen alguna candidata en el tramo. Devuelve cuantas filas miro y cuantas cerro."""
+    desde, hasta = _validated_window(desde, hasta)
+    tablas = {(feed, exchange, interval): tabla for tabla, feed, exchange, interval in series}
+    hay = await conn.fetch(
+        f"SELECT DISTINCT feed, exchange, granularity FROM data_gap g WHERE {_CANDIDATA_SQL}",  # noqa: S608 -- constante
+        desde, hasta,
+    )
+    miradas = cerradas = 0
+    for r in hay:
+        tabla = tablas.get((r["feed"], r["exchange"], r["granularity"]))
+        if tabla is None:
+            continue
+        if not tabla.isidentifier():
+            raise ValueError(f"tabla de cadencia invalida: {tabla!r}")
+        miradas += await conn.fetchval(
+            f"SELECT count(*) FROM data_gap g WHERE {_CANDIDATA_SQL}"  # noqa: S608 -- constante
+            " AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5",
+            desde, hasta, r["feed"], r["exchange"], r["granularity"],
+        )
+        # Un bucket por paso de expected_cadence en [start_ts, end_ts), la misma rejilla que reconcile_cadence_coverage.
+        completas = await conn.fetch(
+            f"""
+            SELECT g.id, g.status, g.recovery_metadata->>'method' AS method
+            FROM data_gap g
+            WHERE {_CANDIDATA_SQL} AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5
+              AND NOT EXISTS (
+                SELECT 1 FROM generate_series(g.start_ts, g.end_ts - interval '1 microsecond', g.expected_cadence) b(ts)
+                WHERE NOT EXISTS (SELECT 1 FROM {tabla} t WHERE t.symbol=g.symbol AND t.interval=$5 AND t.ts=b.ts))
+            ORDER BY g.id
+            """,  # noqa: S608 -- constante del modulo y tabla de una lista del llamador, comprobada arriba
+            desde, hasta, r["feed"], r["exchange"], r["granularity"],
+        )
+        if completas:
+            cerradas += len(await DG.recupera_en_tabla(
+                conn, [(int(c["id"]), c["status"], c["method"]) for c in completas], proof_source, tabla,
+            ))
+    return {"miradas": miradas, "cerradas": cerradas}
+
+
 def _filas(etiqueta: str) -> int:
     """Las filas que cuenta la etiqueta de la escritura («<verbo> <n>»); 0 si no trae recuento."""
     n = etiqueta.rsplit(" ", 1)[-1]
