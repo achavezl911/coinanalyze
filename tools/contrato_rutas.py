@@ -86,7 +86,7 @@ def _cabeceras(api, camino: str) -> dict[str, str]:
         return Response("x")
 
     antes = api.SETTINGS
-    api.SETTINGS = SimpleNamespace(API_INTERNAL_TOKEN="contrato", API_INTERNAL_ALLOWED_CIDRS=())
+    api.SETTINGS = SimpleNamespace(API_INTERNAL_TOKEN="contrato", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",))
     try:
         respuesta = asyncio.run(api.response_headers(Request(scope), detras))
     finally:

@@ -41,7 +41,7 @@ async def mesa(monkeypatch):
         pool = SimpleNamespace(acquire=lambda: nullcontext(conn))
         monkeypatch.setattr(api.app.state, "pool", pool, raising=False)
         ajustes = SimpleNamespace(
-            API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=(), SYMBOLS=("BTCUSDT_PERP.A",)
+            API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",), SYMBOLS=("BTCUSDT_PERP.A",)
         )
         monkeypatch.setattr(api, "SETTINGS", ajustes)
         monkeypatch.setattr(rutas_comun, "SETTINGS", ajustes)  # validate_symbol lee SYMBOLS de alli

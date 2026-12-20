@@ -93,7 +93,7 @@ def valid_internal_token(request: Request) -> bool:
 def client_ip_allowed(request: Request) -> bool:
     allowed_cidrs = tuple(SETTINGS.API_INTERNAL_ALLOWED_CIDRS or ())
     if not allowed_cidrs:
-        return True
+        return False
     host = request.client.host if request.client else ""
     if not host:
         return False

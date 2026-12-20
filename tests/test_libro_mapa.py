@@ -35,7 +35,7 @@ async def mapa(monkeypatch):
     try:
         await conn.execute("CREATE TEMP TABLE libro_foto (LIKE public.libro_foto INCLUDING ALL)")
         monkeypatch.setattr(api.app.state, "pool", SimpleNamespace(acquire=lambda: nullcontext(conn)), raising=False)
-        monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=()))
+        monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://localhost",
                                     headers={"X-Internal-Token": "t"}) as cliente:
             yield conn, cliente

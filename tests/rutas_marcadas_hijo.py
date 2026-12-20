@@ -25,7 +25,7 @@ async def main(modo: str, arbol: str, dsn: str, entrada: str, salida: str) -> No
     import app.api as api
 
     peticiones = json.loads(Path(entrada).read_text(encoding="utf-8"))
-    api.SETTINGS = SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=())
+    api.SETTINGS = SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",))
     pool = await asyncpg.create_pool(dsn, min_size=1, max_size=2)
     api.app.state.pool = pool
     try:

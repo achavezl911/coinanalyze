@@ -310,6 +310,8 @@ class Settings(BaseSettings):
     @field_validator("API_INTERNAL_ALLOWED_CIDRS")
     @classmethod
     def validate_internal_cidrs(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        if not value:
+            raise ValueError("API_INTERNAL_ALLOWED_CIDRS must contain at least one CIDR")
         for cidr in value:
             ip_network(cidr, strict=False)
         return value
