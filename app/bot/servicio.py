@@ -48,7 +48,8 @@ SECRETOS = ("ANTHROPIC_API_KEY", "BYBIT_API_KEY", "BYBIT_API_SECRET", "TELEGRAM_
 VEREDICTOS = ("A FAVOR", "EN CONTRA", "NO EVALUABLE")
 PARTE_HORA_UTC = calidad.PARTE_HORA_UTC  # 13: 07:00 en Ciudad de Mexico; vive en calidad, que cuenta los partes que tocaban
 # lo de bot_estado que solo el bot sabe y carga() recupera: sin cargar no se escribe encima (remate 9)
-GUARDADO = ("libro", "cierres_pendientes", "correcciones_pendientes", "clave_avisada", "estructura", "seguimiento")
+GUARDADO = ("libro", "cursor_cierres", "errores_cierres", "cierres_pendientes", "correcciones_pendientes",
+            "clave_avisada", "estructura", "seguimiento")
 UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegram avisa una vez al cruzar cada uno (R10)
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
 CLAVE_VALE_S = 7200  # sin una lectura buena de query-api en 2 h, «solo lectura» deja de valer (BOT-SEGURIDAD B4)
@@ -326,12 +327,12 @@ def errores_vigentes(errores: dict, ahora: datetime) -> str:
     """Los errores que ensenan /estado y el parte: los sin resolver, y los resueltos hace menos de una hora con «resuelto
     HH:MMZ». Uno resuelto hace mas de una hora no se ensena (remate 3, punto 14). Cada uno lo resuelve SU operacion al
     volver a ir bien (Bot.bien); el que no se repite en CADUCA_H horas sin que su operacion vuelva a correr (una tarea
-    que no se repite) CADUCA, y se dice «caducado» durante una hora (remate 4, R6). La configuracion no caduca: sigue
-    mal hasta que se arregla y se reinicia (remate 5)."""
+    que no se repite) CADUCA, y se dice «caducado» durante una hora (remate 4, R6). La configuracion y una lectura de cierres
+    pendiente no caducan: siguen mal hasta que se arreglan."""
     out = []
     for k, x in errores.items():
         r, nota = x.get("resuelto"), "resuelto"
-        if not r and x.get("op") != "configuracion" and \
+        if not r and x.get("op") not in ("configuracion", "closed-pnl") and \
                 (ahora - datetime.fromisoformat(x["ultima"].replace("Z", "+00:00"))).total_seconds() > CADUCA_H * 3600:
             r = (datetime.fromisoformat(x["ultima"].replace("Z", "+00:00")) + timedelta(hours=CADUCA_H)).strftime("%Y-%m-%dT%H:%M:%SZ")
             nota = f"sin repetirse en {CADUCA_H} h: caducado"
@@ -418,6 +419,7 @@ class Bot:
         self.tareas: set = set()  # lo que va fuera de los bucles (Opus): que el latido y las alertas no esperen
         self.turno = None  # la tarea de la ultima respuesta: la siguiente sale despues (en orden)
         self.clave_proxima = self.ops_leidas = 0.0
+        self.cursor_cierres: str | None = None  # pagina aun por registrar, incluso tras un reinicio
         self.clave_espera, self.clave_juzgada, self.tg_espera = 30.0, False, 0.0
         self.bybit_aviso: dict | None = None  # (R1 H1) el ACTIVO/APAGADO que Telegram aun no entrego
         self.sin_registrar: dict = {}  # dia -> USD pagados que la base no apunto: cuentan igual para el tope
@@ -552,6 +554,16 @@ class Bot:
             self.libro, avisos = vidas.Libro(), [f"no pude leer el estado guardado ({type(e).__name__}: {str(e)[:120]}): libro vacio"]
         for a in avisos:
             self.anota("ESTADO", a, "carga")
+        cursor = guardado.get("cursor_cierres") if isinstance(guardado, dict) else None
+        self.cursor_cierres = cursor if isinstance(cursor, str) and cursor else None
+        if self.cursor_cierres:
+            self.libro.sin_cierres = True
+        if self.libro.sin_cierres and isinstance(guardado, dict):
+            errores = guardado.get("errores_cierres", guardado.get("errores"))
+            for k, x in errores.items() if isinstance(errores, dict) else ():
+                if (isinstance(x, dict) and x.get("op") == "closed-pnl" and not x.get("resuelto")
+                        and isinstance(x.get("texto"), str) and isinstance(x.get("ultima"), str)):
+                    self.estado["errores"][k] = x
         pend = guardado.get("cierres_pendientes") if isinstance(guardado, dict) else None
         self.cierres_pendientes = {i: x for i, x in pend.items() if i in self.evaluadas and isinstance(x, dict) and "pnl" in x
                                    and "ordenes" in x and "nota" in x} if isinstance(pend, dict) else {}
@@ -602,7 +614,10 @@ class Bot:
         # (remate 9) sin cargar, lo que el bot lleva en memoria esta VACIO: el latido sale igual (su hora y sus errores, que
         # el vigia y K117 leen) y lo guardado se queda como estaba, para que la carga lo recupere identico. Si lo guardado no
         # es un objeto, entero: lo que no se entiende tampoco se pisa
-        propio = {"libro": self.libro.estado(), "cierres_pendientes": self.cierres_pendientes,
+        # Un latido sin cargar publica sus propios errores. Los de la pasada viajan protegidos con su cursor.
+        pendientes = {k: x for k, x in self.estado["errores"].items() if x.get("op") == "closed-pnl" and not x.get("resuelto")}
+        propio = {"libro": self.libro.estado(), "cursor_cierres": self.cursor_cierres, "errores_cierres": pendientes,
+                  "cierres_pendientes": self.cierres_pendientes,
                   "correcciones_pendientes": self.correcciones_pendientes, "clave_avisada": self.clave_avisada,
                   "estructura": self.estructura, "seguimiento": self.seguimiento}
         for k in GUARDADO:
@@ -876,11 +891,12 @@ class Bot:
         r: dict = {"presentes": {}, "notas": {}, "resultados": [], "firmes": {}, "suspensas": {}, "correcciones": [], "errores": []}
         try:
             self.libro.lee(ahora_ms, lista)
-            if self.libro.abiertas() or self.evaluadas or time.time() - self.ops_leidas > 900:
-                try:  # closed-pnl cada minuto con algo abierto o por puntuar
+            if self.libro.sin_cierres or self.libro.abiertas() or self.evaluadas or time.time() - self.ops_leidas > 900:
+                try:  # cada minuto con algo abierto, por puntuar o por descargar
                     await self.operaciones()
                 except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError, httpx.HTTPError) as e:
-                    self.anota(causa(e), f"closed-pnl: {type(e).__name__} {str(e)[:120]}", "closed-pnl")
+                    self.libro.sin_cierres = True
+                    self.anota(causa(e), f"closed-pnl: {type(e).__name__}", "closed-pnl")
             # fuera del bucle (remate 8, punto 9: el peor caso medido, 226 ms con 3 simbolos, paraba el latido y Telegram);
             # nada mas toca el libro mientras, y lo calculado entra junto con sus cierres pendientes, sin await entre medias
             cambios, r = await asyncio.to_thread(self.libro.calcula, ahora_ms)
@@ -1057,46 +1073,82 @@ class Bot:
             self.bien("registro crudo")
 
     async def operaciones(self) -> set:
-        """Las operaciones CERRADAS de Bybit a bot_operacion (una por orden), para BOT-3 y para puntuar. -> los simbolos
-        con alguna nueva. Las ya apuntadas no se vuelven a escribir, y se deja de paginar al llegar a ellas (se lee cada
-        minuto con algo abierto). ponytail: lo que closed-pnl devuelve por omision (la doc dice 7 dias; no contrastado),
-        hasta 10 paginas; el lado no se deduce aqui (bybit.lado_cierre, al puntuar)."""
-        self.ops_leidas, cursor, nuevas = time.time(), None, set()  # (las ya apuntadas: self.libro.ordenes)
-        self.libro.sin_cierres = True  # si falla, las lecturas de posiciones solas no consumen la ventana de tardias
-        for _ in range(10):
-            d = await self.bybit.get("/v5/position/closed-pnl", category="linear", limit=100, **({"cursor": cursor} if cursor else {}))
-            if bb.error(d):
-                self.anota("BYBIT", f"closed-pnl: {bb.error(d)}", "closed-pnl")
-                return nuevas
-            res, vista = d.get("result") or {}, False
-            for c in res.get("list") or []:
-                orden = str(c.get("orderId") or f"{c.get('symbol')}:{c.get('updatedTime')}")
-                num = lambda k, c=c: float(c[k]) if c.get(k) not in (None, "") else None  # noqa: E731
-                if orden in self.libro.ordenes:
-                    vista = True
-                    if orden in self.libro.importes:
-                        self.libro.completa(orden, num("closedPnl"))
-                    continue
-                await self.db.execute(
-                    "INSERT INTO bot_operacion (orden, symbol, cantidad, entrada, salida, pnl_usd, apalancamiento, cerrada, detalle)"
-                    " VALUES ($1, $2, $3, $4, $5, $6, $7, to_timestamp($8::bigint / 1000.0), $9::jsonb) ON CONFLICT DO NOTHING",
-                    orden, c.get("symbol"), num("closedSize"), num("avgEntryPrice"), num("avgExitPrice"), num("closedPnl"),
-                    num("leverage"), int(c.get("updatedTime") or c.get("createdTime") or 0), js(c))
-                self.libro.fila({"orden": orden, "symbol": c.get("symbol"), "b": vidas.hora_fila(c.get("createdTime"), c.get("updatedTime")),
-                                 "h": vidas.hora_fila(c.get("createdTime"), c.get("updatedTime"), tarde=True), "q": num("closedSize"), "e": num("avgEntryPrice"), "x": num("avgExitPrice"), "pnl": num("closedPnl")})
-                await self.en_crudo("fila", c.get("symbol"), {"orderId": orden, "closedSize": c.get("closedSize"),
-                                                              "avgEntryPrice": c.get("avgEntryPrice"), "createdTime": c.get("createdTime"),
-                                                              "updatedTime": c.get("updatedTime"), "fillCount": c.get("fillCount"),
-                                                              "local": int(time.time() * 1000)})
-                nuevas.add(c.get("symbol"))
-            cursor = res.get("nextPageCursor")
-            if vista or not cursor:
+        """Una pasada de closed-pnl, sin startTime (7 dias). Solo la pagina sin cursor la termina.
+        El cursor avanza DESPUES de registrar la pagina entera: si se interrumpe, repetirla es seguro.
+        El tope de diez paginas es por tic. Devuelve los simbolos con operaciones nuevas."""
+        nuevas, vistos = set(), set()
+        reanuda = self.libro.sin_cierres
+        self.libro.sin_cierres = True  # conserva la ventana de tardias mientras falten paginas
+        for pagina in range(10):
+            if pagina:
+                await self.latido()  # cursor y libro juntos antes de pedir la siguiente
+            cursor = self.cursor_cierres
+            try:
+                d = bb.objeto(await self.bybit.get("/v5/position/closed-pnl", category="linear", limit=100,
+                                                   **({"cursor": cursor} if cursor else {})))
+                if error := bb.error(d):
+                    if cursor and d.get("retCode") == 10001:  # cursor rechazado: repetir desde el principio
+                        self.cursor_cierres = None
+                    self.anota("BYBIT", f"closed-pnl: {error}", "closed-pnl")
+                    break
+                res = d.get("result")
+                if not isinstance(res, dict) or not isinstance(res.get("list"), list):
+                    raise ValueError("pagina sin lista")
+                siguiente = res.get("nextPageCursor")
+                if siguiente is not None and not isinstance(siguiente, str):
+                    raise ValueError("cursor ilegible")
+                await self._registra_cierres(res["list"], nuevas)
+            except (ValueError, TypeError, OverflowError):
+                self.anota("BYBIT", "closed-pnl: pagina ilegible", "closed-pnl")
                 break
-        self.libro.sin_cierres = False
-        self.bien("closed-pnl")
+            except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError, httpx.HTTPError) as e:
+                self.anota(causa(e), f"closed-pnl: {type(e).__name__}", "closed-pnl")
+                break
+            if siguiente in vistos:
+                self.cursor_cierres = None
+                self.anota("BYBIT", "closed-pnl: cursor repetido", "closed-pnl")
+                break
+            self.cursor_cierres = siguiente or None
+            if not siguiente:
+                self.libro.sin_cierres = False
+                self.ops_leidas = time.time()
+                self.bien("closed-pnl")
+                break
+            vistos.add(siguiente)
+        if reanuda or vistos or self.libro.sin_cierres:
+            await self.latido()  # tambien el error o el fin de la pasada pendiente
         if nuevas:
             log.info("bot_operacion: cerradas nuevas de %s", sorted(nuevas))
         return nuevas
+
+    async def _registra_cierres(self, filas: list, nuevas: set):
+        """Una orden conocida aun puede aportar su importe. Nunca indica el fin de la pasada."""
+        for c in filas:
+            if not isinstance(c, dict) or c.get("orderId") in (None, "") or not c.get("symbol"):
+                raise ValueError("cierre sin orden o simbolo")
+            orden = str(c["orderId"])
+            num = lambda k, c=c: float(c[k]) if c.get(k) not in (None, "") else None  # noqa: E731
+            if orden in self.libro.ordenes:
+                if orden in self.libro.importes:
+                    self.libro.completa(orden, num("closedPnl"))
+                continue
+            ms = int(c.get("updatedTime") or c.get("createdTime"))
+            if ms <= 0:
+                raise ValueError("cierre sin hora")
+            cantidad, entrada, salida, pnl = num("closedSize"), num("avgEntryPrice"), num("avgExitPrice"), num("closedPnl")
+            insertada = await self.db.execute(
+                "INSERT INTO bot_operacion (orden, symbol, cantidad, entrada, salida, pnl_usd, apalancamiento, cerrada, detalle)"
+                " VALUES ($1, $2, $3, $4, $5, $6, $7, to_timestamp($8::bigint / 1000.0), $9::jsonb) ON CONFLICT DO NOTHING",
+                orden, c["symbol"], cantidad, entrada, salida, pnl, num("leverage"), ms, js(c))
+            self.libro.fila({"orden": orden, "symbol": c["symbol"], "b": vidas.hora_fila(c.get("createdTime"), c.get("updatedTime")),
+                             "h": vidas.hora_fila(c.get("createdTime"), c.get("updatedTime"), tarde=True),
+                             "q": cantidad, "e": entrada, "x": salida, "pnl": pnl})
+            if insertada == "INSERT 0 1":
+                await self.en_crudo("fila", c["symbol"], {"orderId": orden, "closedSize": c.get("closedSize"),
+                                                           "avgEntryPrice": c.get("avgEntryPrice"), "createdTime": c.get("createdTime"),
+                                                           "updatedTime": c.get("updatedTime"), "fillCount": c.get("fillCount"),
+                                                           "local": int(time.time() * 1000)})
+                nuevas.add(c["symbol"])
 
     async def modo_margen(self, p: dict) -> dict:
         """MARGEN R1 (V-17): {"modo_margen", "modo_margen_motivo"} de la posicion (bybit.modo_margen). account/info se lee
