@@ -15,7 +15,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/metrics_snapshot.py:42` · clave completa `app.datos.metrics_snapshot.retencion`
 
-**Radio exacto: 9 rutas** de 104 · **cota superior: 57** (mas ancha)
+**Radio exacto: 9 rutas** de 105 · **cota superior: 57** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -186,7 +186,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/metrics_snapshot.py:37` · clave completa `app.datos.metrics_snapshot.inserta`
 
-**Radio exacto: 9 rutas** de 104 · **cota superior: 9** (igual al exacto)
+**Radio exacto: 9 rutas** de 105 · **cota superior: 9** (igual al exacto)
 
 ### Por llamada — 0 rutas
 

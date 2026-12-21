@@ -19,7 +19,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/market_feed_health.py:181` · clave completa `app.datos.market_feed_health.latido_agregado`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 27** (mas ancha)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -124,7 +124,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:175` · clave completa `app.datos.market_feed_health.latido_shard`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 27** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 27** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -219,7 +219,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:169` · clave completa `app.datos.market_feed_health.agregado`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -287,7 +287,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:146` · clave completa `app.datos.market_feed_health.conectado`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -354,7 +354,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:150` · clave completa `app.datos.market_feed_health.no_sano`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -421,7 +421,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/market_feed_health.py:156` · clave completa `app.datos.market_feed_health.shard`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 

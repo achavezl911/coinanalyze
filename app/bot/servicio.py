@@ -441,6 +441,7 @@ class Bot:
         # ESTRUCTURA R1: los avisos del bridge (app/bot/estructura.py), con BOT_ESTRUCTURA=apagado|sombra|enviar
         self.estructura_u, av = est.Umbrales.desde(e)
         self.estructura = self.estado["estructura"] = est.nuevo()
+        self.en_estructura = asyncio.Lock()
         # SEGUIMIENTO R1: con una posicion abierta, su activo en vivo (app/bot/seguimiento.py), BOT_SEGUIMIENTO=apagado|sombra|enviar
         self.seguimiento_c, sg = seg.Config.desde(e)
         self.seguimiento = self.estado["seguimiento"] = seg.nuevo()
@@ -481,11 +482,11 @@ class Bot:
         return t
 
     # ---------- registro ----------
-    async def evento(self, tipo: str, activo: str | None, minuto: int | None, enviada: bool, *, lado=None, clase=None, detalle=None):
+    async def evento(self, tipo: str, activo: str | None, minuto: int | None, enviada: bool, *, lado=None, clase=None, detalle=None, conn=None):
         """Al registro. Si la base no lo apunta se dice (CAUSA=BASE) y no tumba el bucle: quien llama ya marco en memoria
         lo que aviso, y no se repite (remate 3, bug 4)."""
         try:
-            await B.evento(self.db, tipo, activo, minuto, lado, clase, enviada, js(detalle or {}))
+            await B.evento(conn if conn is not None else self.db, tipo, activo, minuto, lado, clase, enviada, js(detalle or {}))
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             self.anota("BASE", f"no registro el evento {tipo}: {type(e).__name__} {str(e)[:120]}", f"registro {tipo}")
         else:
@@ -1658,16 +1659,68 @@ class Bot:
         if u.modo == "apagado":
             return
         generado, filas = est.paquete(await self.api(est.ruta(u)), u)
-        ahora, s = time.time(), self.estructura
+        await self._avisa_estructura(generado, filas)
+
+    async def tic_liquidaciones(self):
+        """La rafaga entre dos lecturas del contexto. Un fallo deja libre el siguiente tic."""
+        u = self.estructura_u
+        if u.modo == "apagado":
+            return
+        ruta = est.ruta_liquidaciones(u)
+        try:
+            async with asyncio.timeout(min(10, u.intervalo_liq * 0.8)):
+                carga = await self.api(ruta)
+        except LookupError:  # api ya anoto el fallo de red o HTTP
+            return
+        except (TimeoutError, ValueError) as e:
+            op = ruta.split("?")[0]
+            self.anota("API_140", f"{op}: {type(e).__name__}", op)
+            return
+        if not isinstance(carga, dict) or not isinstance(carga.get("symbols"), list):
+            return
+        await self._avisa_estructura(*est.paquete(carga, u, solo_liq=True))
+
+    @asynccontextmanager
+    async def _reserva_rafagas(self, filas, ahora):
+        """Una entrega puede incluir varios simbolos. Reservar el lote hasta registrar el resultado
+        evita que otra instancia repita la rafaga antes de que el latido guarde la marca."""
+        u = self.estructura_u
+        if not isinstance(self.db, (asyncpg.Pool, asyncpg.Connection)) or not est.pendientes(filas, u, self.estructura["t"], ahora):
+            yield self.db
+            return
+        conexion = self.db.acquire() if isinstance(self.db, asyncpg.Pool) else nullcontext(self.db)
+        async with conexion as db, db.transaction():
+            await db.execute("SELECT pg_advisory_xact_lock(hashtextextended('bot:liqburst', 0))")
+            marcas = await db.fetch(
+                "SELECT detalle->'liqburst' FROM bot_evento WHERE tipo='estructura' AND detalle ? 'liqburst'"
+                " AND ts >= now() - $1::float8 * interval '1 second'", u.enfriamiento)
+            t = self.estructura["t"]
+            for fila in marcas:
+                for k, instante in json.loads(fila[0]).items():
+                    t[k] = max(t.get(k, instante), instante)
+            yield db
+
+    async def _avisa_estructura(self, generado, filas):
+        # Las lecturas van en paralelo. La decision, el envio y su marca son indivisibles entre los dos tics.
+        async with self.en_estructura:
+            ahora = time.time()
+            async with self._reserva_rafagas(filas, ahora) as conn:
+                await self._entrega_estructura(generado, filas, ahora, conn)
+
+    async def _entrega_estructura(self, generado, filas, ahora, conn):
+        s, u = self.estructura, self.estructura_u
         texto = est.construye(generado, filas, s, u, ahora)
         if not texto:
             return est.registra(filas, s)
         enviada = await self.manda(texto) if u.modo == "enviar" else False
-        if enviada or u.modo == "sombra":  # el bridge marca solo si Telegram no fallo
-            est.marca(filas, s, u, ahora)
+        detalle = {"modo": u.modo, "generated_at": generado, "texto": texto}
+        # Solo se marca si se entrego o se simulo la entrega.
+        marcas = est.marca(filas, s, u, ahora) if enviada or u.modo == "sombra" else {}
+        if marcas:
+            detalle["liqburst"] = marcas
         s["avisos"] = [x for x in s["avisos"] if ahora - x[0] < 86400] + [[ahora, enviada]]
         log.info("ESTRUCTURA modo=%s enviada=%s %s", u.modo, enviada, texto.replace("\n", " | "))
-        await self.evento("estructura", None, None, enviada, detalle={"modo": u.modo, "generated_at": generado, "texto": texto})
+        await self.evento("estructura", None, None, enviada, detalle=detalle, conn=conn)
 
     def texto_estructura(self) -> str:
         u, ahora = self.estructura_u, time.time()
@@ -1675,7 +1728,7 @@ class Bot:
             return "estructura (avisos del bridge): apagado (BOT_ESTRUCTURA)"
         av = [x for x in self.estructura["avisos"] if ahora - x[0] < 86400]
         return (f"estructura (avisos del bridge): {u.modo} · {len(av)} en 24 h, {sum(1 for x in av if x[1])} enviados"
-                f" · cada {int(u.intervalo)} s, {len(u.simbolos)} activos")
+                f" · cada {int(u.intervalo)} s, liquidaciones cada {u.intervalo_liq:g} s, {len(u.simbolos)} activos")
 
     async def tic_seguimiento(self):
         """SEGUIMIENTO R2 (Fable I18): con una posicion abierta (la ultima lectura buena de position/list), un mensaje por
@@ -1784,6 +1837,7 @@ class Bot:
         await asyncio.gather(self.cada("centinela", 60, self.tic_minuto), self.cada("bybit", 60, self.tic_bybit),
                              self.cada("telegram", 1, self.tic_telegram),
                              self.cada("estructura", self.estructura_u.intervalo, self.tic_estructura),
+                             self.cada("liquidaciones", self.estructura_u.intervalo_liq, self.tic_liquidaciones),
                              self.cada("seguimiento", 60, self.tic_seguimiento))
 
 

@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`run_certification_cycle`](#run-certification-cycle) | 481 | 0 | **0** | 25 ↑ | **0** |
+| [`run_certification_cycle`](#run-certification-cycle) | 481 | 0 | **0** | 26 ↑ | **0** |
 | [`certify_final_outcomes`](#certify-final-outcomes) | 462 | 0 | **0** | 11 ↑ | **0** |
 | [`certify_research_bundles`](#certify-research-bundles) | 440 | 0 | **0** | 11 ↑ | **0** |
 | [`_avanza`](#-avanza) | 165 | 0 | **0** | 1 ↑ | **0** |
@@ -21,7 +21,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/signal_visibility.py:481` · clave completa `app.signal_visibility.run_certification_cycle`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 25** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -34,9 +34,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 25 rutas · **cota superior**
+### Por tabla · k<=2 — 26 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (25 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (26 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -52,6 +52,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -76,11 +77,12 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**25 rutas se enteran SOLO por el dato**, sin
+**26 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -111,7 +113,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:462` · clave completa `app.signal_visibility.certify_final_outcomes`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -171,7 +173,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:440` · clave completa `app.signal_visibility.certify_research_bundles`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -231,7 +233,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:165` · clave completa `app.signal_visibility._avanza`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -270,7 +272,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:174` · clave completa `app.signal_visibility._aware_utc`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -309,7 +311,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:310` · clave completa `app.signal_visibility._certify_final_outcomes_once`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -346,7 +348,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:185` · clave completa `app.signal_visibility._ultima_vieja`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -385,7 +387,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:180` · clave completa `app.signal_visibility._validate_batch_size`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 

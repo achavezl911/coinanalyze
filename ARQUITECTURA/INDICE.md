@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-104 rutas descubiertas en el arbol. Para trabajar sobre una,
+105 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -10,6 +10,7 @@
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
 | `/api/ai/context` | GET | 52 | 24 | 177 | [ficha](rutas/api-ai-context.md) |
 | `/api/ai/context/bundle` | GET | 9 | 24 | 178 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context/liq-burst` | GET | 4 | 1 | 3 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 10 | [ficha](rutas/api-carry-matriz.md) |
@@ -114,7 +115,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 104. Cada una con su motivo en la ficha.
+10 de 105. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -146,7 +147,7 @@
 | `futures_trades_agg` | 7 | 0 |
 | `futures_trades_realtime` | 17 | 0 |
 | `liquidations` | 5 | 0 |
-| `liquidations_realtime` | 15 | 0 |
+| `liquidations_realtime` | 16 | 0 |
 | `long_short_ratio` | 3 | 0 |
 | `macro_event` | 3 | 0 |
 | `market_feed_health` | 11 | 0 |

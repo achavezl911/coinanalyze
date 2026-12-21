@@ -28,7 +28,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/daily_agg.py:757` · clave completa `app.daily_agg.apply_retention`
 
-**Radio exacto: 57 rutas** de 104 · **cota superior: 58** (mas ancha)
+**Radio exacto: 57 rutas** de 105 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -253,7 +253,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:787` · clave completa `app.daily_agg.retencion_o_aplazar`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 58** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -420,7 +420,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:329` · clave completa `app.daily_agg.backfill`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -571,7 +571,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:156` · clave completa `app.daily_agg.compute_session`
 
-**Radio exacto: 22 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 22 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -745,7 +745,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:60` · clave completa `app.daily_agg.latest_closed_session_date`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -895,7 +895,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:860` · clave completa `app.daily_agg._store_baseline`
 
-**Radio exacto: 15 rutas** de 104 · **cota superior: 53** (mas ancha)
+**Radio exacto: 15 rutas** de 105 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1060,7 +1060,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:846` · clave completa `app.daily_agg.refresh_baselines`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 53** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1209,7 +1209,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:932` · clave completa `app.daily_agg.cycle`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1351,7 +1351,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:551` · clave completa `app.daily_agg.materialize_daily_verdict_outcomes`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1498,7 +1498,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:383` · clave completa `app.daily_agg.persist_verdicts`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1645,7 +1645,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:707` · clave completa `app.daily_agg.retencion_senales`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1787,7 +1787,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:606` · clave completa `app.daily_agg.rollup_open_interest_daily`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1932,7 +1932,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:665` · clave completa `app.daily_agg.ventana_barrido_5m`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2074,7 +2074,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:88` · clave completa `app.daily_agg._coverage_complete`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2154,7 +2154,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:79` · clave completa `app.daily_agg._expected_session_samples`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 

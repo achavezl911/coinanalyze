@@ -25,7 +25,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/derivados.py:455` · clave completa `app.derivados._corre`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -107,7 +107,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:351` · clave completa `app.derivados._hasta`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -189,7 +189,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:313` · clave completa `app.derivados._ts`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -271,7 +271,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:364` · clave completa `app.derivados.cortador`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -353,7 +353,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:334` · clave completa `app.derivados.declara_parada_anterior`
 
-**Radio exacto: 21 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 21 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -458,7 +458,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:317` · clave completa `app.derivados.escribe`
 
-**Radio exacto: 22 rutas** de 104 · **cota superior: 22** (igual al exacto)
+**Radio exacto: 22 rutas** de 105 · **cota superior: 22** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -560,7 +560,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:369` · clave completa `app.derivados.escritor`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -642,7 +642,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:400` · clave completa `app.derivados.estado`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -724,7 +724,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:411` · clave completa `app.derivados.latido`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -806,7 +806,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:424` · clave completa `app.derivados.poda`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -888,7 +888,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:385` · clave completa `app.derivados.relevo`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -970,7 +970,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:358` · clave completa `app.derivados.sondeo`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 

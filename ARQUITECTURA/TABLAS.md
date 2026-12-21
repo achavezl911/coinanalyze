@@ -32,7 +32,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
 | [`liquidations`](#liquidations) | 2 | 5 | 0 |
-| [`liquidations_realtime`](#liquidations-realtime) | 2 | 15 | 0 |
+| [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
 | [`market_feed_health`](#market-feed-health) | 4 | 11 | 0 |
@@ -487,10 +487,11 @@ La escriben:
 - `app.datos.liquidations_realtime.inserta` — **INSERT** en `app/datos/liquidations_realtime.py:17`
 - `app.datos.liquidations_realtime.restaura` — **INSERT** en `app/datos/liquidations_realtime.py:26`
 
-**Si cambia el contenido o el esquema de `liquidations_realtime`, estas 15 rutas lo notan:**
+**Si cambia el contenido o el esquema de `liquidations_realtime`, estas 16 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
@@ -948,11 +949,11 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1059`, `app/bot/servicio.py:1067`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1236`, `app/bot/servicio.py:1294`, `app/bot/servicio.py:1347`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1060`, `app/bot/servicio.py:1068`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1237`, `app/bot/servicio.py:1295`, `app/bot/servicio.py:1348`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:686`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1140`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:687`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1141`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:507`, `app/daily_agg.py:781`
