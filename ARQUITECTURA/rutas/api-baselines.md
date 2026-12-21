@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:237` (cuerpo hasta la 251) · decorador en la linea 236.
+Handler `metric_baselines` · `app/rutas/contexto.py:239` (cuerpo hasta la 253) · decorador en la linea 238.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:237` (cuerpo hasta la 251) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:245 |
-| `metric` | literal en app/rutas/contexto.py:244 |
-| `note` | literal en app/rutas/contexto.py:246 |
-| `symbol` | literal en app/rutas/contexto.py:243 |
-| `windows` | literal en app/rutas/contexto.py:250 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:247 |
+| `metric` | literal en app/rutas/contexto.py:246 |
+| `note` | literal en app/rutas/contexto.py:248 |
+| `symbol` | literal en app/rutas/contexto.py:245 |
+| `windows` | literal en app/rutas/contexto.py:252 |
 
 Forma de la respuesta segun el AST: objeto.
 

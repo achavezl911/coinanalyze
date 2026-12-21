@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cross_asset_endpoint` · `app/rutas/contexto.py:303` (cuerpo hasta la 306) · decorador en la linea 302.
+Handler `cross_asset_endpoint` · `app/rutas/contexto.py:305` (cuerpo hasta la 308) · decorador en la linea 304.
 
 ## Parametros de entrada
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `snapshot` · `app/rutas/contexto.py:69` (cuerpo hasta la 86) · decorador en la linea 68.
+Handler `snapshot` · `app/rutas/contexto.py:71` (cuerpo hasta la 88) · decorador en la linea 70.
 
 ## Parametros de entrada
 
@@ -101,7 +101,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 404 | No data | `app/rutas/contexto.py:75` | el propio handler |
+| 404 | No data | `app/rutas/contexto.py:77` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

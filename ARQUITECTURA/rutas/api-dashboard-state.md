@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) · decorador en la linea 660.
+Handler `dashboard_state` · `app/rutas/contexto.py:695` (cuerpo hasta la 731) · decorador en la linea 694.
 
 ## Parametros de entrada
 
@@ -15,11 +15,11 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 
 ## Campos que publica
 
-167 campos derivados. La procedencia dice de donde sale cada uno.
+168 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `barriers` | literal en app/rutas/contexto.py:686 |
+| `barriers` | literal en app/rutas/contexto.py:729 |
 | `barriers.active_zone` | literal en app/interpretation.py:1001 |
 | `barriers.available` | literal en app/interpretation.py:998 |
 | `barriers.current_price` | literal en app/interpretation.py:999 |
@@ -35,7 +35,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 | `barriers.symbol` | literal en app/scalp_logic.py:1426 |
 | `barriers.warning` | literal en app/interpretation.py:1057 |
 | `barriers.warnings` | literal en app/interpretation.py:1048 |
-| `cvd_swing` | literal en app/rutas/contexto.py:685 |
+| `cvd_swing` | literal en app/rutas/contexto.py:728 |
 | `cvd_swing.as_of` | literal en app/interpretation.py:643 |
 | `cvd_swing.available` | literal en app/interpretation.py:642 |
 | `cvd_swing.backtest` | literal en app/interpretation.py:661 |
@@ -51,7 +51,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 | `cvd_swing.strength` | literal en app/interpretation.py:646 |
 | `cvd_swing.thesis` | literal en app/interpretation.py:648 |
 | `cvd_swing.warning` | literal en app/interpretation.py:680 |
-| `market_memory` | literal en app/rutas/contexto.py:687 |
+| `market_memory` | literal en app/rutas/contexto.py:730 |
 | `market_memory.analog_summary` | literal en app/interpretation.py:508 |
 | `market_memory.analogs` | literal en app/interpretation.py:507 |
 | `market_memory.available` | literal en app/interpretation.py:491 |
@@ -65,7 +65,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 | `market_memory.source` | literal en app/interpretation.py:516 |
 | `market_memory.symbol` | literal en app/scalp_logic.py:1754 |
 | `market_memory.warning` | literal en app/interpretation.py:517 |
-| `scalp` | literal en app/rutas/contexto.py:679 |
+| `scalp` | literal en app/rutas/contexto.py:722 |
 | `scalp.absorption` | literal en app/scalp_logic.py:919 |
 | `scalp.absorption_context` | literal en app/scalp_logic.py:921 |
 | `scalp.absorption_delta_ratio` | literal en app/scalp_logic.py:920 |
@@ -125,7 +125,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 | `scalp.vwap_dist_pct` | literal en app/scalp_logic.py:918 |
 | `scalp.wall_down_pct` | literal en app/scalp_logic.py:882 |
 | `scalp.wall_up_pct` | literal en app/scalp_logic.py:881 |
-| `scalp_persistence` | literal en app/rutas/contexto.py:681 |
+| `scalp_persistence` | literal en app/rutas/contexto.py:724 |
 | `scalp_persistence.as_of` | literal en app/rutas/comun.py:474 |
 | `scalp_persistence.available` | literal en app/rutas/comun.py:465 |
 | `scalp_persistence.dias` | literal en app/rutas/comun.py:473 |
@@ -136,20 +136,21 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 | `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:470 |
 | `scalp_persistence.p90_min` | literal en app/rutas/comun.py:467 |
 | `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:471 |
-| `setup` | literal en app/rutas/contexto.py:684 |
+| `setup` | literal en app/rutas/contexto.py:727 |
 | `setup.daily_flow_source` | literal en app/interpretation.py:201 |
 | `setup.daily_slope` | literal en app/interpretation.py:200 |
 | `setup.daily_streak` | literal en app/interpretation.py:199 |
 | `setup.primary` | literal en app/interpretation.py:202 |
 | `setup.setups` | literal en app/interpretation.py:203 |
 | `setup.warning` | literal en app/interpretation.py:204 |
-| `signal_base_rate` | literal en app/rutas/contexto.py:683 |
-| `signal_base_rate.as_of` | literal en app/rutas/contexto.py:571 |
-| `signal_base_rate.dias_pedidos` | literal en app/rutas/contexto.py:567 |
-| `signal_base_rate.horizonte_min` | literal en app/rutas/contexto.py:568 |
-| `signal_base_rate.ventana_pedida_desde` | literal en app/rutas/contexto.py:569 |
-| `signal_base_rate.ventana_pedida_hasta` | literal en app/rutas/contexto.py:570 |
-| `snapshot` | literal en app/rutas/contexto.py:678 |
+| `signal_base_rate` | literal en app/rutas/contexto.py:726 |
+| `signal_base_rate.as_of` | literal en app/rutas/contexto.py:603 |
+| `signal_base_rate.dias_pedidos` | literal en app/rutas/contexto.py:599 |
+| `signal_base_rate.horizonte_min` | literal en app/rutas/contexto.py:600 |
+| `signal_base_rate.motivo` | asignado en app/rutas/contexto.py:714 |
+| `signal_base_rate.ventana_pedida_desde` | literal en app/rutas/contexto.py:601 |
+| `signal_base_rate.ventana_pedida_hasta` | literal en app/rutas/contexto.py:602 |
+| `snapshot` | literal en app/rutas/contexto.py:721 |
 | `snapshot.btr_15m` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_1h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.btr_24h` | columna de metrics_snapshot (sql/schema.sql) |
@@ -185,7 +186,7 @@ Handler `dashboard_state` · `app/rutas/contexto.py:661` (cuerpo hasta la 688) �
 | `snapshot.vol_24h` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_intensity` | columna de metrics_snapshot (sql/schema.sql) |
 | `snapshot.whale_label` | columna de metrics_snapshot (sql/schema.sql) |
-| `symbol` | literal en app/rutas/contexto.py:677 |
+| `symbol` | literal en app/rutas/contexto.py:720 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -252,7 +253,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-45 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+46 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -263,13 +264,13 @@ Llamadas directas del handler:
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:439`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.contexto.signal_base_rate` — `app/rutas/contexto.py:536`
+- `app.rutas.contexto.signal_base_rate` — `app/rutas/contexto.py:568`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
 - `app.scalp_logic.market_memory` — `app/scalp_logic.py:1738`
 - `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
 
-<details><summary>Alcanzables de forma indirecta (34)</summary>
+<details><summary>Alcanzables de forma indirecta (35)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:178`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
@@ -284,6 +285,7 @@ Llamadas directas del handler:
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
+- `app.rutas.contexto.lectura_codigo_tasa_base` — `app/rutas/contexto.py:552`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
@@ -308,11 +310,13 @@ Llamadas directas del handler:
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (3)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
+- `LOGGER.warning`
 - `request.app.state.pool.acquire`
+- `type`
 
 </details>
 
@@ -331,8 +335,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:228`, `harness/checks/K43-foto-unica.sh:229`, `harness/checks/K43-foto-unica.sh:230` _(+20)_ | `harness/checks/K43-foto-unica.sh:236`, `harness/checks/K44-control.bash:254`, `harness/checks/K44-control.bash:628`, `harness/checks/K44-control.bash:720` _(+7)_ |
-| **panel** | `static/js/07-decision-y-ciclos.js:243` | `static/js/07-decision-y-ciclos.js:26`, `static/js/07-decision-y-ciclos.js:33`, `static/js/07-decision-y-ciclos.js:235` |
-| **tests** | `tests/test_deploy_wrapper.py:310`, `tests/test_metrics_endpoint.py:258`, `tests/test_rutas_mercado.py:301`, `tests/test_v121_hardening.py:35` _(+1)_ | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:257` | `static/js/07-decision-y-ciclos.js:44`, `static/js/07-decision-y-ciclos.js:51`, `static/js/07-decision-y-ciclos.js:249` |
+| **tests** | `tests/test_deploy_wrapper.py:310`, `tests/test_l8_estado_dashboard.py:117`, `tests/test_metrics_endpoint.py:258`, `tests/test_rutas_mercado.py:301` _(+2)_ | `tests/js/tasa_base_lectura.test.js:17`, `tests/test_l8_estado_dashboard.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -399,7 +403,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.setups.oi_price_reading` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 21 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 22 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
