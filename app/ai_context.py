@@ -352,15 +352,22 @@ WITH spot_hist AS (
 ), selected AS (
   SELECT * FROM daily_session_agg WHERE symbol=$1
   ORDER BY session_date DESC LIMIT $2
-), segmented AS (
+), dated AS (
+  -- Cada fecha tiene su sesion, fines de semana incluidos: una fecha SIN FILA es lo mismo que una
+  -- fila sin medida, y el acumulado reinicia tras ella igual que tras un NULL.
   SELECT selected.*,
-         SUM(CASE WHEN cvd_spot_usd IS NULL THEN 1 ELSE 0 END)
-           OVER (ORDER BY session_date) AS spot_gap_group,
-         SUM(CASE WHEN cvd_fut_usd IS NULL THEN 1 ELSE 0 END)
-           OVER (ORDER BY session_date) AS fut_gap_group,
-         SUM(CASE WHEN cvd_diff_usd IS NULL THEN 1 ELSE 0 END)
-           OVER (ORDER BY session_date) AS diff_gap_group
+         COALESCE(session_date - lag(session_date) OVER (ORDER BY session_date) > 1, false)
+           AS after_absent
   FROM selected
+), segmented AS (
+  SELECT dated.*,
+         SUM(CASE WHEN cvd_spot_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+           OVER (ORDER BY session_date) AS spot_gap_group,
+         SUM(CASE WHEN cvd_fut_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+           OVER (ORDER BY session_date) AS fut_gap_group,
+         SUM(CASE WHEN cvd_diff_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+           OVER (ORDER BY session_date) AS diff_gap_group
+  FROM dated
 )
 SELECT s.session_date,s.price_open,s.price_close,s.price_chg_pct,
        s.cvd_spot_usd,s.cvd_fut_usd,s.cvd_diff_usd,s.cvd_fut_2v_usd,s.cvd_diff_2v_usd,
@@ -407,10 +414,14 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
         {key: compact_value(value) for key, value in dict(row).items()}
         for row in rows
     ]
-    spot = [as_float(r["cvd_spot_usd"]) for r in rows]
-    fut = [as_float(r["cvd_fut_usd"]) for r in rows]
-    diff = [as_float(r["cvd_diff_usd"]) for r in rows]
-    price_changes = [as_float(r["price_chg_pct"]) for r in rows]
+    # Una fecha sin fila entre la primera y la ultima cuenta como una fila sin medida: total null y
+    # una sesion mas en *_unmeasured. No se anade a `series`: no hay fila que servir.
+    dates = {r["session_date"] for r in rows}
+    absent: list[float | None] = [None] * ((max(dates) - min(dates)).days + 1 - len(dates))
+    spot = [as_float(r["cvd_spot_usd"]) for r in rows] + absent
+    fut = [as_float(r["cvd_fut_usd"]) for r in rows] + absent
+    diff = [as_float(r["cvd_diff_usd"]) for r in rows] + absent
+    price_changes = [as_float(r["price_chg_pct"]) for r in rows] + absent
     closes = [as_float(r["price_close"]) for r in rows]
 
     def total_or_none(values: list[float | None]) -> float | None:
@@ -442,7 +453,7 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "cvd_diff_usd": total_or_none(diff),
             "price_change_pct": (
                 round((last_close / first_close - 1) * 100, 3)
-                if not any(value is None for value in closes)
+                if not any(value is None for value in closes + absent)
                 and first_close
                 and last_close
                 else None
@@ -450,17 +461,17 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "sessions_price_up": price_up,
             "sessions_price_down": price_down,
             "sessions_price_neutral": price_neutral,
-            "sessions_price_measured": len(rows) - price_unmeasured,
+            "sessions_price_measured": len(price_changes) - price_unmeasured,
             "sessions_price_unmeasured": price_unmeasured,
             "sessions_spot_buying": spot_up,
             "sessions_spot_selling": spot_down,
             "sessions_spot_neutral": spot_neutral,
-            "sessions_spot_measured": len(rows) - spot_unmeasured,
+            "sessions_spot_measured": len(spot) - spot_unmeasured,
             "sessions_spot_unmeasured": spot_unmeasured,
             "sessions_futures_buying": fut_up,
             "sessions_futures_selling": fut_down,
             "sessions_futures_neutral": fut_neutral,
-            "sessions_futures_measured": len(rows) - fut_unmeasured,
+            "sessions_futures_measured": len(fut) - fut_unmeasured,
             "sessions_futures_unmeasured": fut_unmeasured,
         },
         "field_notes": {
