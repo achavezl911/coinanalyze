@@ -948,11 +948,11 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1043`, `app/bot/servicio.py:1051`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1184`, `app/bot/servicio.py:1242`, `app/bot/servicio.py:1295`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1059`, `app/bot/servicio.py:1067`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1236`, `app/bot/servicio.py:1294`, `app/bot/servicio.py:1347`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:671`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1081`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:686`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1140`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:507`, `app/daily_agg.py:781`
