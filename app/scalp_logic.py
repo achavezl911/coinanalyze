@@ -1471,44 +1471,6 @@ async def zone_analysis(
         zone_high,
         as_of,
     )
-    baseline_row = await conn.fetchrow(
-        """
-        SELECT
-          (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(cvd_spot_usd))
-             FROM daily_session_agg WHERE symbol=$1) AS median_abs_cvd_spot,
-          (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY volume*close)
-             FROM ohlcv WHERE symbol=$1 AND interval='4hour'
-               AND ts >= $2::timestamptz - interval '90 days'
-               AND ts + interval '4 hours' <= $2) AS median_bar_volume_usd,
-          -- Escala de esfuerzo POR SIMBOLO: mediana de la fraccion direccional de UNA vela.
-          -- El modelo A*n^-0.292 la extiende a ventanas de n velas; medido, la mediana
-          -- empirica queda entre 0.77x y 1.17x de esa prediccion en BTC, ETH y SOL.
-          (SELECT percentile_cont(0.5) WITHIN GROUP (
-             ORDER BY abs(2*buy_volume - volume) / volume)
-             FROM ohlcv WHERE symbol=$1 AND interval='4hour' AND volume > 0
-               AND ts + interval '4 hours' <= $2) AS effort_scale
-        """,
-        symbol,
-        as_of,
-    )
-    funding_sample = [
-        as_float(r["fr_avg"])
-        for r in await conn.fetch(
-            "SELECT fr_avg FROM daily_session_agg WHERE symbol=$1 AND fr_avg IS NOT NULL "
-            "ORDER BY session_date DESC LIMIT 365",
-            symbol,
-        )
-    ]
-    baseline = {
-        "median_abs_cvd_spot": as_float(baseline_row["median_abs_cvd_spot"])
-        if baseline_row
-        else None,
-        "median_bar_volume_usd": as_float(baseline_row["median_bar_volume_usd"])
-        if baseline_row
-        else None,
-        "effort_scale": as_float(baseline_row["effort_scale"]) if baseline_row else None,
-        "funding_sample": [f for f in funding_sample if f is not None],
-    }
 
     # Dos pasos por el mismo nivel con semanas de por medio son episodios distintos y
     # merecen veredictos distintos: una zona no tiene un unico caracter durante meses.
@@ -1527,6 +1489,44 @@ async def zone_analysis(
     for visit_bars in visits:
         start_date = visit_bars[0]["ts"].date()
         end_date = visit_bars[-1]["ts"].date()
+        # Z3-16/Z4-07: cada visita se juzga con lo CERRADO al final de su ultima vela de 4 h: sus sesiones y las
+        # referencias (medianas, escala de esfuerzo y muestra de funding). Lo posterior no existia y no la mueve.
+        # La sesion que da nombre a un dia cierra a las 09:30 de Nueva York de ESE dia: si `fin` cae antes, la del
+        # dia de la ultima vela aun estaba abierta y no cuenta (ni suma, ni media, ni OI final).
+        fin = visit_bars[-1]["ts"] + timedelta(hours=4)
+        cerrada = current_nyse_start(fin).date()  # la ultima sesion de Nueva York cerrada en `fin`
+        baseline_row = await conn.fetchrow(
+            """
+            SELECT
+              (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(cvd_spot_usd))
+                 FROM daily_session_agg WHERE symbol=$1 AND session_date <= $3) AS median_abs_cvd_spot,
+              (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY volume*close)
+                 FROM ohlcv WHERE symbol=$1 AND interval='4hour'
+                   AND ts >= $2::timestamptz - interval '90 days'
+                   AND ts + interval '4 hours' <= $2) AS median_bar_volume_usd,
+              -- Escala de esfuerzo POR SIMBOLO: mediana de la fraccion direccional de UNA vela.
+              -- El modelo A*n^-0.292 la extiende a ventanas de n velas; medido, la mediana
+              -- empirica queda entre 0.77x y 1.17x de esa prediccion en BTC, ETH y SOL.
+              (SELECT percentile_cont(0.5) WITHIN GROUP (
+                 ORDER BY abs(2*buy_volume - volume) / volume)
+                 FROM ohlcv WHERE symbol=$1 AND interval='4hour' AND volume > 0
+                   AND ts + interval '4 hours' <= $2) AS effort_scale
+            """,
+            symbol,
+            fin,
+            cerrada,
+        )
+        funding_sample = [
+            as_float(r["fr_avg"])
+            for r in await conn.fetch(
+                "SELECT fr_avg FROM daily_session_agg WHERE symbol=$1 AND fr_avg IS NOT NULL "
+                "AND session_date <= $2 ORDER BY session_date DESC LIMIT 365",
+                symbol,
+                cerrada,
+            )
+        ]
+        baseline: dict[str, Any] = {k: as_float(v) for k, v in dict(baseline_row).items()}
+        baseline["funding_sample"] = [f for f in funding_sample if f is not None]
         session = await conn.fetchrow(
             """
             SELECT CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot, COUNT(*)::int AS n,
@@ -1540,7 +1540,7 @@ async def zone_analysis(
             """,
             symbol,
             start_date,
-            end_date,
+            min(end_date, cerrada),
         )
         visit = {
             "bars": visit_bars,
