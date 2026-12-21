@@ -904,7 +904,9 @@ async def liquidation_series(
         )
 
 
-def declarar_tramo_no_medible(payload: dict[str, Any], ws_symbol: str) -> None:
+def declarar_tramo_no_medible(
+    payload: dict[str, Any], ws_symbol: str, brutos: list[float]
+) -> None:
     """EL CERO NO ES UNA RESPUESTA.
 
     `coverage` y `data_gaps` hablan del FEED y dicen la verdad -llega entero-, pero de ahi un
@@ -928,9 +930,13 @@ def declarar_tramo_no_medible(payload: dict[str, Any], ws_symbol: str) -> None:
 
     Y se CALCULA, no se decreta: 0 de N cubos con tramo lo enciende, 1 de N lo apaga. Por eso
     SOL, cuyo umbral si se alcanza, no lo lleva. El control se mueve solo, dentro del producto.
+
+    ``brutos`` son, cubo a cubo, las compras MAS las ventas que pasaron el umbral. El neto no
+    sirve para decir si las hubo: seis millones comprados y seis vendidos dan un delta de cero
+    con dos operaciones grandes a la vista (Z4-19).
     """
     servidas = payload.get("rows") or []
-    con_tramo = sum(1 for fila in servidas if (fila.get("whale_delta") or 0) != 0)
+    con_tramo = sum(1 for bruto in brutos if bruto > 0)
     if not servidas or con_tramo:
         return
     payload["tramo_no_medible"] = {
@@ -972,6 +978,8 @@ async def whale_delta(
             WITH grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
                      SUM(inst_buy_usd-inst_sell_usd) AS whale_delta,
+                     -- las dos caras sumadas: dice si HUBO operaciones grandes; no se sirve
+                     SUM(inst_buy_usd+inst_sell_usd) AS bruto,
                      -- K52: el minuto que contiene un arranque del colector se escribe
                      -- CORTO. Sin esto la fila es indistinguible de una completa y quien
                      -- lee el delta no puede saber que le faltan segundos de mercado.
@@ -1036,9 +1044,11 @@ async def whale_delta(
         # cobertura SI se puede medir contra la cadencia, y por eso este endpoint es el que
         # sale con status "undeclared": faltan buckets y nadie los ha apuntado. Es la
         # diferencia entre "no falta nada" y "no lo estamos mirando".
+        result = records(rows)
+        brutos = [row.pop("bruto") for row in result]
         payload = await declared_series_response(
             conn,
-            records(rows),
+            result,
             interval=interval,
             bucket=bucket,
             feed="spot_trades",
@@ -1048,5 +1058,5 @@ async def whale_delta(
             gap_symbol=ws_symbol,
             limit=limit,
         )
-        declarar_tramo_no_medible(payload, ws_symbol)
+        declarar_tramo_no_medible(payload, ws_symbol, brutos)
         return payload

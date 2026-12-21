@@ -11,7 +11,8 @@ def declara(sobre, ws):
     """La ayudante MUTA y devuelve None -asi K31 sigue leyendo la productora de verdad en
     el AST del handler-, de modo que la prueba mira el sobre, no el retorno."""
     copia = dict(sobre)
-    declarar_tramo_no_medible(copia, ws)
+    # Los brutos de cada cubo (Z4-19): en estos casos solo hubo un lado, asi que valen el delta sin signo.
+    declarar_tramo_no_medible(copia, ws, [abs(f["whale_delta"]) for f in copia["rows"]])
     return copia
 
 # MEDIDO en 140 el 2026-09-07: en 24 h, 0 de 1727 filas de BTC traen whale_intensity y
