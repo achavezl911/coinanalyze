@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 177 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 178 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 178 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 179 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 10 | [ficha](rutas/api-carry-matriz.md) |
@@ -28,7 +28,7 @@
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 50 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
-| `/api/external-macro` | GET | 1 | 6 | 52 | [ficha](rutas/api-external-macro.md) |
+| `/api/external-macro` | GET | 1 | 6 | 53 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 6 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |

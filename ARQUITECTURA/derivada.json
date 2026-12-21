@@ -1498,45 +1498,50 @@
       "linea": 20,
       "sitio": "`app/estructura_cerrada.py:20`"
     },
+    "app.external_macro._btc_return_5d": {
+      "fichero": "app/external_macro.py",
+      "linea": 231,
+      "sitio": "`app/external_macro.py:231`"
+    },
     "app.external_macro._direction": {
       "fichero": "app/external_macro.py",
-      "linea": 204,
-      "sitio": "`app/external_macro.py:204`"
+      "linea": 245,
+      "sitio": "`app/external_macro.py:245`"
     },
     "app.external_macro._metric": {
       "fichero": "app/external_macro.py",
-      "linea": 219,
-      "sitio": "`app/external_macro.py:219`"
+      "linea": 260,
+      "sitio": "`app/external_macro.py:260`"
     },
     "app.external_macro._pct_change": {
       "fichero": "app/external_macro.py",
-      "linea": 198,
-      "sitio": "`app/external_macro.py:198`"
+      "linea": 225,
+      "sitio": "`app/external_macro.py:225`"
     },
     "app.external_macro._pillar": {
       "fichero": "app/external_macro.py",
-      "linea": 266,
-      "sitio": "`app/external_macro.py:266`"
+      "linea": 307,
+      "sitio": "`app/external_macro.py:307`"
     },
     "app.external_macro._state": {
       "fichero": "app/external_macro.py",
-      "linea": 211,
-      "sitio": "`app/external_macro.py:211`"
+      "linea": 252,
+      "sitio": "`app/external_macro.py:252`"
     },
     "app.external_macro.align_with_internal": {
       "fichero": "app/external_macro.py",
-      "linea": 463,
-      "sitio": "`app/external_macro.py:463`"
+      "linea": 521,
+      "sitio": "`app/external_macro.py:521`"
     },
     "app.external_macro.build_external_macro_context": {
       "fichero": "app/external_macro.py",
-      "linea": 271,
-      "sitio": "`app/external_macro.py:271`"
+      "linea": 312,
+      "sitio": "`app/external_macro.py:312`"
     },
     "app.external_macro.external_macro_context": {
       "fichero": "app/external_macro.py",
-      "linea": 485,
-      "sitio": "`app/external_macro.py:485`"
+      "linea": 543,
+      "sitio": "`app/external_macro.py:543`"
     },
     "app.field_disambiguation.build": {
       "fichero": "app/field_disambiguation.py",
@@ -19063,7 +19068,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:455",
+        "sitio": "app/derivados.py:464",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19138,7 +19143,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:351",
+        "sitio": "app/derivados.py:360",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19213,7 +19218,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:313",
+        "sitio": "app/derivados.py:322",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19287,7 +19292,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:364",
+        "sitio": "app/derivados.py:373",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19382,7 +19387,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/derivados.py:334",
+        "sitio": "app/derivados.py:343",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19482,7 +19487,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/derivados.py:317",
+        "sitio": "app/derivados.py:326",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19559,7 +19564,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:369",
+        "sitio": "app/derivados.py:378",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19632,7 +19637,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:400",
+        "sitio": "app/derivados.py:409",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19705,7 +19710,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:411",
+        "sitio": "app/derivados.py:420",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19778,7 +19783,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:424",
+        "sitio": "app/derivados.py:433",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19851,7 +19856,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:385",
+        "sitio": "app/derivados.py:394",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19924,7 +19929,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:358",
+        "sitio": "app/derivados.py:367",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -23575,6 +23580,26 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.external_macro._btc_return_5d": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.external_macro.build_external_macro_context",
+          "app.external_macro.external_macro_context"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/external-macro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/external_macro.py:231",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
       "app.external_macro._direction": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -23588,7 +23613,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:204",
+        "sitio": "app/external_macro.py:245",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23638,7 +23663,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:520",
+        "sitio": "app/external_macro.py:578",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -23708,6 +23733,37 @@
         "total": 33,
         "total_exacto": 0
       },
+      "app.external_macro._instante_ics": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.external_macro.parse_bls_calendar",
+          "app.external_macro.refresh_external_macro"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/external-macro"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/external_macro.py:134",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/external-macro"
+        ],
+        "tablas_escritas": {
+          "external_macro_observation": [
+            "app.external_macro.refresh_external_macro"
+          ],
+          "macro_event": [
+            "app.external_macro.refresh_external_macro"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 0
+      },
       "app.external_macro._metric": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -23721,7 +23777,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:219",
+        "sitio": "app/external_macro.py:260",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23731,8 +23787,8 @@
       "app.external_macro._pct_change": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.external_macro.build_external_macro_context",
-          "app.external_macro.external_macro_context"
+          "app.external_macro._btc_return_5d",
+          "app.external_macro.build_external_macro_context"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -23741,7 +23797,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:198",
+        "sitio": "app/external_macro.py:225",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23761,7 +23817,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:266",
+        "sitio": "app/external_macro.py:307",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23781,7 +23837,7 @@
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:160",
+        "sitio": "app/external_macro.py:187",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -23813,7 +23869,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:211",
+        "sitio": "app/external_macro.py:252",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23833,7 +23889,7 @@
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:117",
+        "sitio": "app/external_macro.py:120",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -23865,7 +23921,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:463",
+        "sitio": "app/external_macro.py:521",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23886,7 +23942,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:271",
+        "sitio": "app/external_macro.py:312",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23907,7 +23963,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:485",
+        "sitio": "app/external_macro.py:543",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -23957,7 +24013,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:127",
+        "sitio": "app/external_macro.py:150",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24070,7 +24126,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:102",
+        "sitio": "app/external_macro.py:105",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24183,7 +24239,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:164",
+        "sitio": "app/external_macro.py:191",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24296,7 +24352,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:72",
+        "sitio": "app/external_macro.py:75",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24409,7 +24465,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/external_macro.py:88",
+        "sitio": "app/external_macro.py:91",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24527,7 +24583,7 @@
           "/api/ai/context/bundle",
           "/api/external-macro"
         ],
-        "sitio": "app/external_macro.py:526",
+        "sitio": "app/external_macro.py:584",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29204,7 +29260,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:764",
+        "sitio": "app/metrics.py:767",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29361,7 +29417,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:498",
+        "sitio": "app/metrics.py:501",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29502,7 +29558,7 @@
           "/api/snapshot",
           "/metrics"
         ],
-        "sitio": "app/metrics.py:745",
+        "sitio": "app/metrics.py:748",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -44496,7 +44552,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 497,
+    "funciones_alcanzables": 498,
     "rutas": 104,
     "rutas_con_campos": 94,
     "rutas_sin_campos": 10,
@@ -44657,6 +44713,7 @@
         "app.db._ingest_required_max_ages",
         "app.db.ai_context_required_max_ages",
         "app.db.required_heartbeat_failures",
+        "app.external_macro._btc_return_5d",
         "app.external_macro._direction",
         "app.external_macro._metric",
         "app.external_macro._pct_change",
@@ -44834,6 +44891,7 @@
         "app.db._ingest_required_max_ages",
         "app.db.ai_context_required_max_ages",
         "app.db.required_heartbeat_failures",
+        "app.external_macro._btc_return_5d",
         "app.external_macro._direction",
         "app.external_macro._metric",
         "app.external_macro._pct_change",
@@ -45277,6 +45335,7 @@
         "app.db._ingest_required_max_ages",
         "app.db.ai_context_required_max_ages",
         "app.db.required_heartbeat_failures",
+        "app.external_macro._btc_return_5d",
         "app.external_macro._direction",
         "app.external_macro._metric",
         "app.external_macro._pct_change",
@@ -45455,6 +45514,7 @@
         "app.db._ingest_required_max_ages",
         "app.db.ai_context_required_max_ages",
         "app.db.required_heartbeat_failures",
+        "app.external_macro._btc_return_5d",
         "app.external_macro._direction",
         "app.external_macro._metric",
         "app.external_macro._pct_change",
@@ -49179,7 +49239,7 @@
     {
       "camino": "/api/external-macro",
       "campos": {
-        "alignment": "asignado en app/external_macro.py:481"
+        "alignment": "asignado en app/external_macro.py:539"
       },
       "campos_pendientes": [
         "la respuesta pasa por dict(), que no se puede seguir",
@@ -49187,6 +49247,7 @@
       ],
       "cierre": [
         "app.data_gaps.blocking_requirement_keys",
+        "app.external_macro._btc_return_5d",
         "app.external_macro._direction",
         "app.external_macro._metric",
         "app.external_macro._pct_change",
@@ -49241,6 +49302,7 @@
       ],
       "cierre_indirecto": [
         "app.data_gaps.blocking_requirement_keys",
+        "app.external_macro._btc_return_5d",
         "app.external_macro._direction",
         "app.external_macro._metric",
         "app.external_macro._pct_change",
@@ -63075,7 +63137,7 @@
         {
           "funcion": "app.external_macro.external_macro_context",
           "origen": "literal",
-          "sitio": "app/external_macro.py:506"
+          "sitio": "app/external_macro.py:564"
         },
         {
           "funcion": "app.rutas.comun.daily_data",
@@ -63474,7 +63536,7 @@
         {
           "funcion": "app.derivados.escribe",
           "origen": "constante FILA_SQL",
-          "sitio": "app/derivados.py:308",
+          "sitio": "app/derivados.py:317",
           "verbo": "INSERT"
         }
       ],
@@ -63482,7 +63544,7 @@
         {
           "funcion": "app.derivados.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/derivados.py:342"
+          "sitio": "app/derivados.py:351"
         },
         {
           "funcion": "app.derivados_lectura.derivados_vivo",
@@ -63671,13 +63733,13 @@
         {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
-          "sitio": "app/external_macro.py:601",
+          "sitio": "app/external_macro.py:659",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
-          "sitio": "app/external_macro.py:622",
+          "sitio": "app/external_macro.py:680",
           "verbo": "DELETE"
         }
       ],
@@ -63685,17 +63747,17 @@
         {
           "funcion": "app.external_macro.external_macro_context",
           "origen": "literal",
-          "sitio": "app/external_macro.py:490"
+          "sitio": "app/external_macro.py:548"
         },
         {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
-          "sitio": "app/external_macro.py:536"
+          "sitio": "app/external_macro.py:594"
         },
         {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
-          "sitio": "app/external_macro.py:622"
+          "sitio": "app/external_macro.py:680"
         }
       ],
       "leida_por": [
@@ -64124,13 +64186,13 @@
         {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
-          "sitio": "app/external_macro.py:612",
+          "sitio": "app/external_macro.py:670",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
-          "sitio": "app/external_macro.py:625",
+          "sitio": "app/external_macro.py:683",
           "verbo": "DELETE"
         }
       ],
@@ -64143,12 +64205,12 @@
         {
           "funcion": "app.external_macro.external_macro_context",
           "origen": "literal",
-          "sitio": "app/external_macro.py:498"
+          "sitio": "app/external_macro.py:556"
         },
         {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
-          "sitio": "app/external_macro.py:625"
+          "sitio": "app/external_macro.py:683"
         }
       ],
       "leida_por": [

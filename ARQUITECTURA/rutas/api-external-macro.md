@@ -19,7 +19,7 @@ Handler `external_macro_endpoint` · `app/rutas/contexto.py:348` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | asignado en app/external_macro.py:481 |
+| `alignment` | asignado en app/external_macro.py:539 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -56,11 +56,11 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
 - `external_macro_observation` — `sql/schema.sql:1429`, 5 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:601`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:622`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:659`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:680`
 - `macro_event` — `sql/schema.sql:1440`, 6 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:612`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:625`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:670`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:683`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
@@ -90,25 +90,26 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-52 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+53 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.external_macro.align_with_internal` — `app/external_macro.py:463`
-- `app.external_macro.external_macro_context` — `app/external_macro.py:485`
+- `app.external_macro.align_with_internal` — `app/external_macro.py:521`
+- `app.external_macro.external_macro_context` — `app/external_macro.py:543`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6660`
 
-<details><summary>Alcanzables de forma indirecta (48)</summary>
+<details><summary>Alcanzables de forma indirecta (49)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.external_macro._direction` — `app/external_macro.py:204`
-- `app.external_macro._metric` — `app/external_macro.py:219`
-- `app.external_macro._pct_change` — `app/external_macro.py:198`
-- `app.external_macro._pillar` — `app/external_macro.py:266`
-- `app.external_macro._state` — `app/external_macro.py:211`
-- `app.external_macro.build_external_macro_context` — `app/external_macro.py:271`
+- `app.external_macro._btc_return_5d` — `app/external_macro.py:231`
+- `app.external_macro._direction` — `app/external_macro.py:245`
+- `app.external_macro._metric` — `app/external_macro.py:260`
+- `app.external_macro._pct_change` — `app/external_macro.py:225`
+- `app.external_macro._pillar` — `app/external_macro.py:307`
+- `app.external_macro._state` — `app/external_macro.py:252`
+- `app.external_macro.build_external_macro_context` — `app/external_macro.py:312`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -243,7 +244,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._tr_series` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 28 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 29 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
