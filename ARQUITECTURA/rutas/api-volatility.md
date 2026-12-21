@@ -19,13 +19,13 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:319` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3507 |
-| `compression_score` | literal en app/scalp_logic.py:3510 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3509 |
-| `note` | literal en app/scalp_logic.py:3512 |
-| `range_expansion` | literal en app/scalp_logic.py:3511 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3508 |
-| `symbol` | literal en app/scalp_logic.py:3506 |
+| `atr` | literal en app/scalp_logic.py:3511 |
+| `compression_score` | literal en app/scalp_logic.py:3514 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3513 |
+| `note` | literal en app/scalp_logic.py:3516 |
+| `range_expansion` | literal en app/scalp_logic.py:3515 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3512 |
+| `symbol` | literal en app/scalp_logic.py:3510 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,7 +57,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3470`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3474`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 

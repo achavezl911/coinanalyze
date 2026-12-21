@@ -111,19 +111,19 @@ Llamadas directas del handler:
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4460`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4430`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4442`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4641`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3891`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4557`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3895`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4561`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3928`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3932`
 
 </details>
 

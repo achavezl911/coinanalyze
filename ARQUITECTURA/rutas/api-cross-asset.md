@@ -19,14 +19,14 @@ Handler `cross_asset_endpoint` · `app/rutas/contexto.py:305` (cuerpo hasta la 3
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3702 |
-| `available` | literal en app/scalp_logic.py:3704 |
-| `base` | literal en app/scalp_logic.py:3703 |
-| `beta_vs_base` | literal en app/scalp_logic.py:3706 |
-| `correlation` | literal en app/scalp_logic.py:3705 |
-| `note` | literal en app/scalp_logic.py:3708 |
-| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3707 |
-| `symbol` | literal en app/scalp_logic.py:3701 |
+| `as_of` | literal en app/scalp_logic.py:3706 |
+| `available` | literal en app/scalp_logic.py:3708 |
+| `base` | literal en app/scalp_logic.py:3707 |
+| `beta_vs_base` | literal en app/scalp_logic.py:3710 |
+| `correlation` | literal en app/scalp_logic.py:3709 |
+| `note` | literal en app/scalp_logic.py:3712 |
+| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3711 |
+| `symbol` | literal en app/scalp_logic.py:3705 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -50,15 +50,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3670`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3674`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3635`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3649`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3639`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3653`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3622`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3614`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3626`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3618`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 
