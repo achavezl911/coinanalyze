@@ -75,7 +75,7 @@ def _tim(desde: datetime | None = AHORA - timedelta(days=30), estado="active", c
 
 
 def respuesta(ahora: datetime = AHORA, **por_unidad) -> str:
-    """El texto de `systemctl show --timestamp=unix -p <PROPS> <las 14>`: por omision, cada unidad acabo bien hace un
+    """El texto de `systemctl show --timestamp=unix -p <PROPS> <las 12>`: por omision, cada unidad acabo bien hace un
     minuto y su timer lleva 30 d activo. por_unidad: {"coinalyze_libretas": (srv, tim) o srv}. Las propiedades en un
     orden distinto del pedido, como las da systemd 257."""
     bloques = []
@@ -189,7 +189,6 @@ def test_d_topes_por_unidad():
                      "coinalyze-diario-cuarto": timedelta(minutes=41),
                      "coinalyze-diario-dia": timedelta(hours=48, minutes=16),
                      "coinalyze-k01b": timedelta(days=14, hours=12, minutes=1),
-                     "coinalyze-bot-semanal": timedelta(days=14, minutes=46),
                      "coinalyze-verify-noche": timedelta(hours=50, minutes=46)}
 
 
@@ -252,7 +251,7 @@ def _foto(tmp_path: Path, datos: bytes | str, ahora: datetime, nombre: str = "un
                           "coinalyze-vigia143)"),
     ("colgado", respuesta().encode()[:900], "la foto de unidades esta cortada (no acaba en salto de linea)"),
     ("basura", b"hola\n", "la foto de unidades esta incompleta: sin coinalyze-libretas.service o sin alguna de sus "
-                           "propiedades (14 de 14)"),
+                           "propiedades (12 de 12)"),
     ("no utf-8", b"Id=coinalyze-libretas.service\n\377\376\n", "la foto de unidades no es UTF-8"),
 ])
 def test_e_borde_foto_rota(tmp_path, caso, datos, dice):
@@ -352,7 +351,12 @@ def test_d1_la_lista_es_la_de_instala_sh_y_sus_periodos_y_margenes_salen_de_los_
     instala = (ROOT / "deploy/143/instala.sh").read_text(encoding="utf-8")
     units = re.search(r"^UNITS=\((.*?)\)", instala, re.M | re.S)[1].split()
     servicios = {u.removesuffix(".service") for u in units if u.endswith(".service")}
-    assert set(v.UNIDADES) == servicios - {"coinalyze-vigia143"} and len(v.UNIDADES) == 7
+    # L17-R2: menos las que instala.sh instala pero APAGA (disable --now): hoy solo el informe semanal. Al quitar su
+    # disable para encenderlo, esta prueba obliga a devolverlo a UNIDADES (y el pin D4, a la linea de root)
+    apagadas = {x.removesuffix(".timer") for linea in re.findall(r"^systemctl disable --now (.+)$", instala, re.M)
+                for x in linea.split()}
+    assert apagadas == {"coinalyze-bot-semanal"}
+    assert set(v.UNIDADES) == servicios - {"coinalyze-vigia143"} - apagadas and len(v.UNIDADES) == 6
     for u, (periodo, margen, fuente) in v.UNIDADES.items():
         fichero, linea = fuente.rsplit(":", 1)
         texto = (ROOT / fichero).read_text(encoding="utf-8").splitlines()
@@ -367,6 +371,54 @@ def test_d1_la_lista_es_la_de_instala_sh_y_sus_periodos_y_margenes_salen_de_los_
         acc = [x for x in texto if x.startswith("AccuracySec=")]
         precision = _segundos(acc[0]) if acc else timedelta(minutes=1)
         assert margen == (_segundos(tope[0]) if tope else periodo) + precision, u
+
+
+# ---- L17-R2: el informe semanal esta APAGADO (orden del dueno 2026-12-21): ni se mira ni avisa ----
+SEM = "coinalyze-bot-semanal"
+
+
+def _semanal_caido(ahora: datetime) -> str:
+    """Los dos bloques de coinalyze-bot-semanal como los dejo 143 el 2026-12-21: el .service en failed (prodsql rc=3,
+    12:00:50Z) y el .timer apagado (disable --now: inactive, sin marcas)."""
+    caida = ahora - timedelta(hours=8)
+    srv = _srv("failed", "exit-code", caida, caida - timedelta(seconds=50))
+    tim = _tim(None, estado="inactive")
+    return "\n".join("\n".join([f"Id={n}", *(f"{k}={val}" for k, val in p.items())]) + "\n"
+                     for n, p in ((f"{SEM}.service", srv), (f"{SEM}.timer", tim)))
+
+
+def test_l17r2_el_semanal_no_esta_en_la_lista_ni_en_la_foto():
+    assert SEM not in v.UNIDADES and not [n for n in v.NOMBRES if SEM in n]
+
+
+def test_l17r2_una_foto_con_el_semanal_en_failed_y_su_timer_apagado_no_da_nada(tmp_path):
+    """Una foto (de una linea de root vieja, p. ej.) que trae el semanal caido y apagado: ni problema ni sin_juzgar ni
+    memoria de el; las otras 6 unidades se juzgan igual."""
+    texto = respuesta() + "\n" + _semanal_caido(AHORA)
+    vista = v.foto(AHORA, v.lee_foto(_foto(tmp_path, texto, AHORA)))
+    assert isinstance(vista, dict) and vista[f"{SEM}.service"]["ActiveState"] == "failed"
+    p, sj, mem = v.unidades(AHORA, vista, {SEM: {"exito": "2026-12-14T12:03:00Z"}})
+    assert (p, sj) == ({}, {}) and set(mem) == set(v.UNIDADES) and SEM not in mem
+    # con libretas caida tambien: solo libretas
+    texto = respuesta(coinalyze_libretas=_srv("failed", "exit-code", AHORA - timedelta(minutes=12),
+                                              AHORA - timedelta(minutes=12))) + "\n" + _semanal_caido(AHORA)
+    p, sj, _ = v.unidades(AHORA, v.foto(AHORA, v.lee_foto(_foto(tmp_path, texto, AHORA, "otra.show"))), {})
+    assert set(p) == {f"unidad_fallo:{LIB}"} and not [k for k in (*p, *sj) if SEM in k]
+
+
+def test_l17r2_seco_con_el_semanal_caido_en_la_foto_no_lo_nombra(tmp_path):
+    ahora = datetime.now(UTC).replace(microsecond=0)
+    sc = _foto(tmp_path, respuesta(ahora) + "\n" + _semanal_caido(ahora), ahora)
+    (tmp_path / "serie.jsonl").write_bytes(b"")
+    r = subprocess.run(["/usr/bin/python3", "-I", str(ROOT / "tools/vigia143.py"), "--seco",
+                        "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
+                        "--copia-fuera", str(tmp_path / "no.tsv"), "--noche", str(tmp_path / "no-noche"),
+                        "--noche-root", str(tmp_path / "ni"), "--repo", str(tmp_path / "no-repo"), "--unidades", str(sc)],
+                       capture_output=True, text=True, timeout=120, check=False, cwd=tmp_path,
+                       env={"PATH": "/usr/bin:/bin", "TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "1"})
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "vigia143 " in r.stdout and " MAL unidad_" not in r.stdout and "SIN_JUZGAR unidad_" not in r.stdout
+    assert SEM not in r.stdout + r.stderr
 
 
 # ---- (g) el borde entero: el python del sistema, sin venv, con una foto; P21 ----

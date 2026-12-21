@@ -28,7 +28,7 @@ CONTRATO (P1)
                    de verify (sin directorio, sin ninguna terminada o sin poder leerla: Z5-25): sin_juzgar.
                    La punta es un DATO de devops: solo decide esta alarma; nada de repo/ se ejecuta (lee_punta)
     unidad_fallo:<u>  (L17) para cada unidad de UNIDADES (las de 143 que instala deploy/143/instala.sh, menos este
-                   vigia): su ultima corrida acabo en failed (ActiveState=failed, o inactive con Result distinto de
+                   vigia y, desde 2026-12-21, menos coinalyze-bot-semanal, APAGADO por el dueno): su ultima corrida acabo en failed (ActiveState=failed, o inactive con Result distinto de
                    success) y la racha de fallos empezo (InactiveEnterTimestamp del PRIMER fallo que el vigia vio tras
                    la ultima pasada buena) hace mas de 10 min por el reloj del vigia. Mientras corre (activating...)
                    systemd ya dice Result=success: manda lo que el vigia recuerda
@@ -41,12 +41,12 @@ CONTRATO (P1)
                    Lectura (L17-R1): el vigia NO llama a systemctl (en 143 el bus del sistema rechaza el uid dinamico,
                    medido). La FOTO la saca el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service: root, sin bus
                    (socket privado de PID 1), `systemctl show --no-pager --timestamp=unix -p <PROPS> <NOMBRES>` con las
-                   14 unidades escritas a mano, tras esperar (hasta 24 s) a que acabe una corrida de libretas en curso
+                   12 unidades escritas a mano, tras esperar (hasta 24 s) a que acabe una corrida de libretas en curso
                    (su timer sale a la vez que este vigia: en curso, systemd ya dice Result=success), a FOTO
                    (RuntimeDirectory 0700 del usuario dinamico: solo la lee este vigia). foto() la juzga: ausente,
                    ilegible, vacia, de mas de 1 MiB, no UTF-8, cortada (sin el \n final, o un bloque o propiedad de
-                   las 14 que falta) o VIEJA (su mtime, que pone root al escribirla, mas de 2 min antes del reloj del
-                   vigia, o mas de 1 min despues): las 14 claves a sin_juzgar, nunca resueltas. Dentro de una foto
+                   las 12 que falta) o VIEJA (su mtime, que pone root al escribirla, mas de 2 min antes del reloj del
+                   vigia, o mas de 1 min despues): las 12 claves a sin_juzgar, nunca resueltas. Dentro de una foto
                    entera, una marca que no es @<segundos UTC> o un estado desconocido: las dos claves de esa unidad
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}, "unidades": {u: {"exito": iso, "fallo_desde":
     iso}}}, solo lo escribe este programa y solo tras entregar el aviso (un envio fallido se reintenta en la pasada
@@ -109,8 +109,10 @@ UNIDADES = {
     "coinalyze-diario-dia": (timedelta(days=1), timedelta(minutes=15) + _M, "deploy/143/coinalyze-diario-dia.timer:8"),
     # TimeoutStartSec=12h; tope 14 d 12 h 1 min
     "coinalyze-k01b": (timedelta(days=7), timedelta(hours=12) + _M, "deploy/143/coinalyze-k01b.timer:8"),
-    # TimeoutStartSec=45min; tope 14 d 46 min
-    "coinalyze-bot-semanal": (timedelta(days=7), timedelta(minutes=45) + _M, "deploy/143/coinalyze-bot-semanal.timer:7"),
+    # 2026-12-21 (dueno): coinalyze-bot-semanal FUERA. instala.sh lo deja instalado pero APAGADO (disable --now) hasta que
+    # el bot quede arreglado: un timer apagado seria unidad_vieja en cada pasada. Vuelve aqui (y a la linea de root de
+    # deploy/143/coinalyze-vigia143.service) cuando se encienda el informe: periodo 7 d, TimeoutStartSec=45min (tope
+    # 14 d 46 min), de deploy/143/coinalyze-bot-semanal.timer:7.
     # TimeoutStartSec=2h45min; tope 50 h 46 min
     "coinalyze-verify-noche": (timedelta(days=1), timedelta(hours=2, minutes=45) + _M,
                                "deploy/143/coinalyze-verify-noche.timer:10"),
@@ -313,9 +315,9 @@ def parsea_show(texto: str) -> dict[str, dict[str, str]]:
 
 def foto(ahora: datetime, leida: tuple[bytes, datetime] | str) -> dict[str, dict[str, str]] | str:
     """Nucleo puro (L17-R1, D3). leida = lee_foto(): (contenido, mtime) o el motivo. -> parsea_show() de una foto ENTERA
-    y de esta pasada, o el motivo (las 14 claves a sin_juzgar). Vieja = mtime de mas de _FRESCA antes de ahora (la de la
+    y de esta pasada, o el motivo (las 12 claves a sin_juzgar). Vieja = mtime de mas de _FRESCA antes de ahora (la de la
     pasada anterior tiene 5 min; esta, segundos) o de mas de _ADELANTO despues. Entera = UTF-8, acaba en \\n y trae los
-    14 bloques con las 7 PROPS (systemctl las da todas, vacias si no hay marca, incluso de una unidad not-found): un corte
+    12 bloques con las 7 PROPS (systemctl las da todas, vacias si no hay marca, incluso de una unidad not-found): un corte
     en cualquier byte deja sin \\n final, sin una propiedad o sin un bloque."""
     if isinstance(leida, str):
         return leida
@@ -338,7 +340,7 @@ def foto(ahora: datetime, leida: tuple[bytes, datetime] | str) -> dict[str, dict
     vista = parsea_show(texto)
     falta = [n for n in NOMBRES if n not in vista or any(k not in vista[n] for k in PROPS)]
     if falta:
-        return f"la foto de unidades esta incompleta: sin {falta[0]} o sin alguna de sus propiedades ({len(falta)} de 14)"
+        return f"la foto de unidades esta incompleta: sin {falta[0]} o sin alguna de sus propiedades ({len(falta)} de {len(NOMBRES)})"
     return vista
 
 
