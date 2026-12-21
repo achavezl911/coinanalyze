@@ -68,6 +68,7 @@ def _row(minutes: int = 1440) -> dict:
     samples5 = minutes // 5
     return {
         "samples": minutes, "spot_2v_minutes": minutes, "fut_2v_minutes": minutes,
+        "spot_2v_seconds": minutes * 60, "fut_2v_seconds": minutes * 60,
         "oi_5m_samples": samples5, "funding_5m_samples": samples5,
         "cvd_fut": -5.0, "price_open": 100.0, "price_close": 101.0,
         "price_high": 102.0, "price_low": 99.0, "volume_usd": 1_000.0, "tx_count": 100,
@@ -81,6 +82,7 @@ def _row(minutes: int = 1440) -> dict:
 async def test_pr20_partial_spot_keeps_other_complete_legs_but_spot_is_null() -> None:
     row = _row()
     row["spot_2v_minutes"] = 1000
+    row["spot_2v_seconds"] = 1000 * 60
     conn = _SessionConn(row)
     assert await daily_agg.compute_session(conn, "BTCUSDT_PERP.A", "BTC", date(2026, 8, 10))
     args = conn.executed[0][1]
