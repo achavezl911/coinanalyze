@@ -26,6 +26,7 @@
 # PENDIENTE con su motivo, para que quien lea sepa que ahi hay que mirar el codigo.
 from __future__ import annotations
 
+import functools
 import argparse
 import ast
 import hashlib
@@ -1424,7 +1425,8 @@ def html_sin_comentarios(texto: str) -> str:
     return "\n".join(fuera)
 
 
-def lineas_de_prosa_py(texto: str) -> set:
+@functools.lru_cache(maxsize=None)
+def lineas_de_prosa_py(texto: str) -> frozenset:
     """Numeros de linea que son PROSA en un .py.
 
     PROSA ES SOLO DOS COSAS: un comentario, o una cadena suelta como sentencia -o sea, un
@@ -1462,7 +1464,13 @@ def lineas_de_prosa_py(texto: str) -> set:
     except SyntaxError:
         # fichero que no parsea: se queda con los comentarios y no se inventa nada.
         pass
-    return fuera
+    return frozenset(fuera)
+
+
+@functools.lru_cache(maxsize=None)
+def lineas_sin_base(texto: str) -> tuple[str, ...]:
+    """Las lineas de un fichero con la base de URL normalizada ($VAR, ${VAR}, https://host:8443)."""
+    return tuple(RE_BASE_URL.sub(" ", linea) for linea in texto.splitlines())
 
 
 def consumidores_de(repo: Path, camino: str) -> dict:
@@ -1526,14 +1534,19 @@ def consumidores_de(repo: Path, camino: str) -> dict:
                 texto = p.read_text(encoding="utf-8", errors="replace")
             except Exception:
                 continue
-            prosa = lineas_de_prosa_py(texto) if p.suffix == ".py" else set()
+            # Un fichero que no nombra la ruta no puede dar ni llamadas ni menciones. Analizarlo entero por cada
+            # ruta costaba mas de diez minutos por pasada (12-21).
+            normal = lineas_sin_base(texto)
+            if not any(camino in linea for linea in normal):
+                continue
+            prosa = lineas_de_prosa_py(texto) if p.suffix == ".py" else frozenset()
             # EN HTML, LO QUE VIVE DENTRO DE UN `<!-- -->` ES MENCION, este en la linea que
             # abre o en cualquiera de las interiores. Se compara contra el texto con los tramos
             # comentados en blanco: si la ruta desaparece ahi, estaba comentada.
             limpio = html_sin_comentarios(texto).splitlines() if p.suffix == ".html" else None
             for n, linea in enumerate(texto.splitlines(), 1):
                 # normalizar la base de URL antes de casar: $VAR, ${VAR}, https://host:8443
-                if not pat.search(RE_BASE_URL.sub(" ", linea)):
+                if not pat.search(normal[n - 1]):
                     continue
                 en_comentario_html = (
                     limpio is not None
