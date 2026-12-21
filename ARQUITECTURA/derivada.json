@@ -5766,7 +5766,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/coinalyze.py:116",
+        "sitio": "app/coinalyze.py:122",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24699,7 +24699,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/ingest.py:1002",
+        "sitio": "app/ingest.py:1009",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -24792,7 +24792,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/ingest.py:612",
+        "sitio": "app/ingest.py:614",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25692,7 +25692,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/ingest.py:745",
+        "sitio": "app/ingest.py:752",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25825,7 +25825,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/ingest.py:671",
+        "sitio": "app/ingest.py:678",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -25917,7 +25917,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/ingest.py:967",
+        "sitio": "app/ingest.py:974",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26503,7 +26503,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/ingest.py:941",
+        "sitio": "app/ingest.py:948",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -26558,7 +26558,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/ingest.py:932",
+        "sitio": "app/ingest.py:939",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -66085,13 +66085,13 @@
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:68",
+          "sitio": "app/coinalyze.py:74",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:87",
+          "sitio": "app/coinalyze.py:93",
           "verbo": "INSERT"
         }
       ],
@@ -66099,12 +66099,12 @@
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:68"
+          "sitio": "app/coinalyze.py:74"
         },
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:77"
+          "sitio": "app/coinalyze.py:83"
         }
       ]
     },

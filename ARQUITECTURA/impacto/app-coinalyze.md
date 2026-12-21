@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`validate_rate_budget`](#validate-rate-budget) | 116 | 0 | **0** | 14 ↑ | **0** |
+| [`validate_rate_budget`](#validate-rate-budget) | 122 | 0 | **0** | 14 ↑ | **0** |
 
 ## validate_rate_budget
 
-`app/coinalyze.py:116` · clave completa `app.coinalyze.validate_rate_budget`
+`app/coinalyze.py:122` · clave completa `app.coinalyze.validate_rate_budget`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 14** (mas ancha)
 
