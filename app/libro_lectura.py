@@ -42,6 +42,7 @@ from app.orderflow_lectura import (
     iso,
     pasos,
     texto,
+    ventana,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -337,10 +338,7 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
                     venues: str | None) -> dict[str, Any]:
     activo = activo_de(symbol)
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
-    if b <= a:
-        raise Peticion("hasta tiene que ser posterior a desde")
-    if b - a > RANGO_FOTOS:
-        raise Peticion(f"la ventana maxima es {RANGO_FOTOS.days} dias")
+    ventana(a, b, RANGO_FOTOS)  # en minutos enteros, como la cobertura de ordenes: una fila es un minuto y no se parte
     vs = venues_de(venues)
     esperados = int((b - a) // timedelta(minutes=1))
     filas = {f["venue"]: f for f in await conn.fetch(
