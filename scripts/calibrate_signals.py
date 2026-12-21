@@ -87,6 +87,9 @@ def select_samples(
 
 
 async def fetch_rows(conn: asyncpg.Connection, days: int) -> list[dict[str, Any]]:
+    """Cada señal con su precio de entrada y los de 1 h, 4 h y 1 dia. El precio de un instante es el cierre de UNA vela de
+    1 min: la que abre en el o en el minuto siguiente a el (menos de una vela de distancia). Si esa vela falta, el precio
+    es NULL y ese horizonte se queda fuera de esa señal: no se busca otra mas tarde (Z5-10)."""
     rows = await conn.fetch(
         """
         WITH sig AS (
@@ -100,16 +103,20 @@ async def fetch_rows(conn: asyncpg.Connection, days: int) -> list[dict[str, Any]
                px1.close AS px_1h,px4.close AS px_4h,pxd.close AS px_1d
         FROM sig
         LEFT JOIN LATERAL (
-          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts ORDER BY px.ts ASC LIMIT 1
+          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts
+            AND px.ts < sig.ts + interval '1 minute' ORDER BY px.ts ASC LIMIT 1
         ) entry ON true
         LEFT JOIN LATERAL (
-          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts + interval '1 hour' ORDER BY px.ts ASC LIMIT 1
+          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts + interval '1 hour'
+            AND px.ts < sig.ts + interval '1 hour' + interval '1 minute' ORDER BY px.ts ASC LIMIT 1
         ) px1 ON true
         LEFT JOIN LATERAL (
-          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts + interval '4 hours' ORDER BY px.ts ASC LIMIT 1
+          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts + interval '4 hours'
+            AND px.ts < sig.ts + interval '4 hours' + interval '1 minute' ORDER BY px.ts ASC LIMIT 1
         ) px4 ON true
         LEFT JOIN LATERAL (
-          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts + interval '1 day' ORDER BY px.ts ASC LIMIT 1
+          SELECT close FROM px WHERE px.symbol=sig.symbol AND px.ts >= sig.ts + interval '1 day'
+            AND px.ts < sig.ts + interval '1 day' + interval '1 minute' ORDER BY px.ts ASC LIMIT 1
         ) pxd ON true
         ORDER BY sig.ts
         """,
