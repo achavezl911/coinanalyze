@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 847 funciones con radio, 373 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 848 funciones con radio, 373 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **111** de las 847 escriben alguna tabla
+Solo **111** de las 848 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-847 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+848 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -560,27 +560,28 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rango._ventana`](impacto/app-rango.md) | `app/rango.py:51` | 1 | **0** | 0 | **1** |
 | [`app.rango._veredicto`](impacto/app-rango.md) | `app/rango.py:219` | 1 | **0** | 0 | **1** |
 | [`app.rango.estructura_de_rango`](impacto/app-rango.md) | `app/rango.py:268` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.carry_matriz`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:90` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.context_metadata_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:296` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.cross_asset_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:303` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.cvd_matrix_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:331` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.dashboard_state`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:661` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.data_confidence`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:356` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.desk_state`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:125` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.external_macro_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:346` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.flow_spot_vs_perp`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:255` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.flujo_neto_ruta`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:692` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.funding_context_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:282` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.liquidation_map_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:289` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.macro_context_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:339` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.market_impact_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:109` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.metric_baselines`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:237` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.oi_context_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:310` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.passive_flow_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:324` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.positioning`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:117` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.signal_base_rate`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:536` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.snapshot`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:69` | 1 | **0** | 0 | **1** |
-| [`app.rutas.contexto.volatility_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:317` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.carry_matriz`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:92` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.context_metadata_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:298` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.cross_asset_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:305` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.cvd_matrix_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:333` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.dashboard_state`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:679` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.data_confidence`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:358` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.desk_state`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:127` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.external_macro_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:348` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.flow_spot_vs_perp`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:257` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.flujo_neto_ruta`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:716` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.funding_context_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:284` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.lectura_tasa_base`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:542` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.liquidation_map_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:291` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.macro_context_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:341` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.market_impact_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:111` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.metric_baselines`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:239` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.oi_context_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:312` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.passive_flow_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:326` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.positioning`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:119` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.signal_base_rate`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:554` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.snapshot`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:71` | 1 | **0** | 0 | **1** |
+| [`app.rutas.contexto.volatility_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:319` | 1 | **0** | 0 | **1** |
 | [`app.rutas.estructura.daily`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:503` | 1 | **0** | 0 | **1** |
 | [`app.rutas.estructura.delta_profile_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:196` | 1 | **0** | 0 | **1** |
 | [`app.rutas.estructura.divergences_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:391` | 1 | **0** | 0 | **1** |

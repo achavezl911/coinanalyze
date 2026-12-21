@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `passive_flow_endpoint` · `app/rutas/contexto.py:324` (cuerpo hasta la 327) · decorador en la linea 323.
+Handler `passive_flow_endpoint` · `app/rutas/contexto.py:326` (cuerpo hasta la 329) · decorador en la linea 325.
 
 ## Parametros de entrada
 

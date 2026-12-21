@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/rutas/contexto.py:346` (cuerpo hasta la 352) · decorador en la linea 345.
+Handler `external_macro_endpoint` · `app/rutas/contexto.py:348` (cuerpo hasta la 354) · decorador en la linea 347.
 
 ## Parametros de entrada
 
