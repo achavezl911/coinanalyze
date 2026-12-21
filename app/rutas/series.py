@@ -619,6 +619,32 @@ async def cvd_spot(
         )
 
 
+# Lo que deja de saberse en /api/cvd/divergence cuando a una pata le falta algo: su acumulado y la diferencia. Es la
+# misma lista para el hueco declarado en data_gap y para el minuto ausente que nadie apunto.
+ACUMULADOS_FUT = ("cvd_fut", "cvd_diff")
+ACUMULADOS_SPOT = ("cvd_spot", "cvd_diff")
+
+
+def anula_desde_el_minuto_ausente(rows: list[dict[str, Any]], bucket: timedelta) -> dict[str, int]:
+    """El minuto que falta en una pata se trata como un hueco declarado, este o no en data_gap (Z4-08).
+
+    Un acumulado al que le falta un minuto no se recupera: vale null desde el cubo del minuto ausente hasta el final
+    de lo servido, igual que hace mask_gapped_series_rows con ``cumulative_keys``. Cada fila trae cuantos minutos
+    vio cada pata desde el principio de la ventana (`fut_vistos`, `spot_vistos`); si son menos que los que caben,
+    falta alguno. Las dos cuentas se quitan de la fila -no salen en la respuesta- y se devuelven las de la ventana
+    entera, que son los minutos observados de `coverage`.
+    """
+    vistos = {"fut_vistos": 0, "spot_vistos": 0}
+    for row in rows:
+        esperados = expected_buckets(rows[0]["bucket"], row["bucket"] + bucket, timedelta(minutes=1))
+        for cuenta, acumulados in (("fut_vistos", ACUMULADOS_FUT), ("spot_vistos", ACUMULADOS_SPOT)):
+            vistos[cuenta] = int(row.pop(cuenta))
+            if vistos[cuenta] < esperados:
+                for clave in acumulados:
+                    row[clave] = None
+    return vistos
+
+
 @router.get("/api/cvd/divergence")
 async def cvd_divergence(
     request: Request,
@@ -640,29 +666,42 @@ async def cvd_divergence(
                  WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min')
               ) AS complete_until
             ), fut AS (
+              -- count(*) son MINUTOS: la clave primaria deja una sola fila de 1min por instante
               SELECT date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(delta*close) AS value
+                     SUM(delta*close) AS value, count(*) AS minutos
               FROM ohlcv WHERE symbol=$1 AND interval='1min'
               GROUP BY 1
             ), spot AS (
+              -- OJO al repetir esta consulta a mano: el simbolo de la pata de contado es el de websocket
+              -- ('BTC'), no el de derivados ('BTCUSDT_PERP.A'). Con el de derivados da 0 filas y la pata
+              -- parece muerta cuando esta sana.
               SELECT date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(buy_vol_usd-sell_vol_usd) AS value
+                     SUM(buy_vol_usd-sell_vol_usd) AS value, count(*) AS minutos
               FROM spot_trades_agg
               WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
               GROUP BY 1
             ), joined AS (
-              SELECT fut.bucket,fut.value AS fut_delta,spot.value AS spot_delta
+              SELECT bucket
               FROM fut JOIN spot USING(bucket),bounds
-              WHERE fut.bucket+$3::interval <= bounds.complete_until
-              ORDER BY fut.bucket DESC LIMIT $4
-            ), cumulative AS (
-              SELECT bucket,
-                SUM(fut_delta) OVER (ORDER BY bucket) AS cvd_fut,
-                SUM(spot_delta) OVER (ORDER BY bucket) AS cvd_spot
-              FROM joined
+              WHERE bucket+$3::interval <= bounds.complete_until
+              ORDER BY bucket DESC LIMIT $4
+            ), ventana AS (
+              SELECT min(bucket) AS ini,max(bucket) AS fin FROM joined
+            ), fut_acumulado AS (
+              -- cada pata acumula TODOS sus cubos de la ventana, tambien el que no llega a ser fila porque le
+              -- falta entero a la otra: ni su volumen ni sus minutos se pierden en los cubos de detras. Los
+              -- minutos van en esta misma consulta para que uno que llega entre dos lecturas no salga ausente
+              -- en la suma y presente en la cobertura.
+              SELECT bucket,SUM(value) OVER (ORDER BY bucket) AS cvd_fut,
+                     SUM(minutos) OVER (ORDER BY bucket) AS fut_vistos
+              FROM fut,ventana WHERE bucket BETWEEN ini AND fin
+            ), spot_acumulado AS (
+              SELECT bucket,SUM(value) OVER (ORDER BY bucket) AS cvd_spot,
+                     SUM(minutos) OVER (ORDER BY bucket) AS spot_vistos
+              FROM spot,ventana WHERE bucket BETWEEN ini AND fin
             )
-            SELECT bucket,cvd_fut,cvd_spot,cvd_spot-cvd_fut AS cvd_diff
-            FROM cumulative ORDER BY bucket
+            SELECT bucket,cvd_fut,cvd_spot,cvd_spot-cvd_fut AS cvd_diff,fut_vistos,spot_vistos
+            FROM joined JOIN fut_acumulado USING(bucket) JOIN spot_acumulado USING(bucket) ORDER BY bucket
             """,
             selected,
             ws_symbol,
@@ -670,6 +709,7 @@ async def cvd_divergence(
             limit,
         )
         result = records(rows)
+        vistos = anula_desde_el_minuto_ausente(result, bucket)
         await mask_gapped_series_rows(
             conn,
             result,
@@ -678,7 +718,7 @@ async def cvd_divergence(
             exchanges=("binance",),
             market="perpetual",
             symbol=selected,
-            cumulative_keys=("cvd_fut", "cvd_diff"),
+            cumulative_keys=ACUMULADOS_FUT,
         )
         await mask_gapped_series_rows(
             conn,
@@ -688,46 +728,27 @@ async def cvd_divergence(
             exchanges=("binance", "bybit", "combined"),
             market="spot",
             symbol=ws_symbol,
-            cumulative_keys=("cvd_spot", "cvd_diff"),
+            cumulative_keys=ACUMULADOS_SPOT,
         )
         # K43 · esta ruta servia un ARRAY PELADO: no tenia donde declarar su ventana, que es
         # justo lo que la familia SERIE promete. Ahora va en sobre. La cobertura lleva las DOS
-        # patas por separado porque la serie es un JOIN de futuros y contado: un bucket falta
+        # patas por separado porque la serie es un JOIN de futuros y contado: un minuto falta
         # si falta en CUALQUIERA de los dos, y con una sola cifra no se sabria cual fallo.
-        # Los observados se cuentan contra las tablas FUENTE y no contra las filas servidas:
-        # las filas ya vienen enmascaradas por el hueco declarado, o sea que contarlas diria
-        # que esta todo mientras se pinta un null.
+        # Se cuentan MINUTOS, la cadencia a la que existen los dos feeds, y no cubos: un cubo de
+        # 5 min con 4 minutos salia entero (Z4-08). Los observados salen de las tablas FUENTE y no
+        # de las filas servidas: las filas ya vienen enmascaradas, o sea que contarlas diria que
+        # esta todo mientras se pinta un null.
         cobertura = None
         if result:
             ventana_ini = result[0]["bucket"]
             ventana_fin = result[-1]["bucket"] + bucket
-            esperados = expected_buckets(ventana_ini, ventana_fin, bucket)
-            patas = await conn.fetchrow(
-                """
-                SELECT (SELECT count(DISTINCT date_bin($3::interval, ts, '1970-01-01'::timestamptz))
-                          FROM ohlcv WHERE symbol=$1 AND interval='1min'
-                           AND ts >= $4 AND ts < $5) AS fut,
-                       -- OJO al repetir esta consulta a mano: el simbolo de la pata de
-                       -- contado es el de websocket ('BTC'), no el de derivados
-                       -- ('BTCUSDT_PERP.A'). Con el de derivados devuelve 0 y la pata
-                       -- parece muerta cuando esta sana.
-                       (SELECT count(DISTINCT date_bin($3::interval, ts, '1970-01-01'::timestamptz))
-                          FROM spot_trades_agg
-                         WHERE symbol=$2 AND exchange='combined' AND venue_count=2
-                           AND interval='1min' AND ts >= $4 AND ts < $5) AS spot
-                """,
-                selected,
-                ws_symbol,
-                bucket,
-                ventana_ini,
-                ventana_fin,
-            )
+            esperados = expected_buckets(ventana_ini, ventana_fin, timedelta(minutes=1))
             cobertura = coverage_entry(
                 ventana_ini,
                 ventana_fin,
                 sources=(
-                    ("ohlcv_1min", esperados, int(patas["fut"])),
-                    ("spot_trades", esperados, int(patas["spot"])),
+                    ("ohlcv_1min", esperados, vistos["fut_vistos"]),
+                    ("spot_trades", esperados, vistos["spot_vistos"]),
                 ),
             )
     return {
