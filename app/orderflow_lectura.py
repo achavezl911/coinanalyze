@@ -621,6 +621,11 @@ REGLA_VWAP = (
     "paso_base no pasa de paso_base^2/4, sigma servida <= sigma real <= sigma servida + paso_base/2. VWAP, sigma y "
     "bandas en texto decimal redondeado (mitad al par) a paso_base/100."
 )
+# L41 (Z4-18): se anade a REGLA_VWAP solo si la ventana pasa del ultimo minuto cerrado; una ventana cerrada no cambia.
+REGLA_VWAP_VIVA = (
+    " Una vela que no ha empezado al leer no tiene punto; una vela que acaba despues de corte esta en formacion: su punto "
+    "lleva lo que hay al leer."
+)
 BANDAS = (1, 2, 3)
 # P1 de la campana 143 (x1-tmp/c143/p1_banco_mide.py): en un banco con celdas reales de 140 replicadas 10 dias, las
 # sesiones de BTC perpetuos tardan 0.6 s con 5 dias, 1.6 s con 7 y 2.2 s con 10, casi todo SQL (barrer las celdas), al
@@ -881,7 +886,8 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
     if n_velas > TOPE_VELAS:
         raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
     q = base / 100
-    cerrado = _cerrado(datetime.now(UTC))
+    ahora = _ahora()
+    cerrado = _cerrado(ahora)
     async with _instantanea(conn):
         filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, origen,
                                  dur) if inst else []
@@ -910,7 +916,7 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
                     suma_u, suma_q = suma_u + du, suma_q + dq
                     i += 1
                 inicio_vela = limite - timedelta(minutes=minutos)
-                if k < 0 or not suma_q or limite <= s or inicio_vela >= min(e, b):
+                if k < 0 or not suma_q or limite <= s or inicio_vela >= min(e, b) or inicio_vela > ahora:
                     continue
                 medio = suma_u / suma_q
                 sigma = max(suma_p2 / suma_q - medio * medio, Decimal(0)).sqrt()
@@ -922,7 +928,8 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
                            "puntos": puntos})
     return {**_cabecera("VWAP de la sesion: por vela, el VWAP acumulado desde el inicio de la sesion y sus bandas",
                         activo, base, base, vs, None, a, b),
-            "marco": marco, "sesion": _sesion_publica(ses), "regla": REGLA_VWAP, "bandas": list(BANDAS),
+            "marco": marco, "sesion": _sesion_publica(ses),
+            "regla": REGLA_VWAP + (REGLA_VWAP_VIVA if cerrado < b else ""), "bandas": list(BANDAS),
             "redondeo": texto(q), "sesiones": salida}
 
 
