@@ -479,6 +479,15 @@ class Relevo:
         self.estado = "sin escuchar"
         self.tarea: asyncio.Task[None] | None = None
 
+    def reserva(self) -> Cliente | None:
+        """Una plaza, o None si no queda. Mira y apunta sin ceder el control: dos altas no ven la misma plaza libre.
+        La plaza es el propio Cliente en `clientes`; hasta que se acepta no tiene activo y no recibe avisos."""
+        if len(self.clientes) >= TOPE_CLIENTES:
+            return None
+        cliente = Cliente("", [])
+        self.clientes.add(cliente)
+        return cliente
+
     def arranca(self, dsn: str) -> None:
         if self.tarea is None or self.tarea.done():
             self.tarea = asyncio.create_task(self._escucha(dsn), name="libro-relevo")
@@ -578,6 +587,15 @@ async def vivo(ws: WebSocket, pool: asyncpg.Pool, dsn: str, prohibido: str | Non
     if prohibido:
         await rechaza(ws, 403, prohibido)
         return
+    cliente = RELEVO.reserva()  # antes de ceder el control, y se devuelve salga por donde salga
+    try:
+        await _atiende(ws, pool, dsn, cliente)
+    finally:
+        RELEVO.clientes.discard(cliente)
+
+
+async def _atiende(ws: WebSocket, pool: asyncpg.Pool, dsn: str, cliente: Cliente | None) -> None:
+    """vivo() con la plaza ya decidida. `cliente` None: no quedaba; unos parametros malos se siguen diciendo antes."""
     async with pool.acquire() as conn:
         bases = await pasos(conn)
     try:
@@ -585,13 +603,12 @@ async def vivo(ws: WebSocket, pool: asyncpg.Pool, dsn: str, prohibido: str | Non
     except Peticion as exc:
         await rechaza(ws, 422, str(exc))
         return
-    if len(RELEVO.clientes) >= TOPE_CLIENTES:
+    if cliente is None:
         await rechaza(ws, 503, f"ya hay {TOPE_CLIENTES} clientes del libro vivo")
         return
     await ws.accept()
     RELEVO.arranca(dsn)
-    cliente = Cliente(activo, vs)
-    RELEVO.clientes.add(cliente)
+    cliente.activo, cliente.venues = activo, set(vs)
     base = bases[activo]
     try:
         await ws.send_json({"tipo": "inicio", "symbol": activo, "venues": vs, "paso": texto(paso),
@@ -616,8 +633,6 @@ async def vivo(ws: WebSocket, pool: asyncpg.Pool, dsn: str, prohibido: str | Non
                 await ws.send_text(hecho[(paso, niveles)])
     except (WebSocketDisconnect, RuntimeError, ConnectionError):
         pass
-    finally:
-        RELEVO.clientes.discard(cliente)
 
 
 # --------------------------------------------------------------------------------------------- OF-4b: el vivo por GET
