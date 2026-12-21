@@ -3293,6 +3293,10 @@ _OI_WINDOWS = (("5m", 300), ("15m", 900), ("1h", 3600), ("4h", 14400), ("24h", 8
 # precio se lee del ohlcv de 1 min: una ventana de OI-vs-precio necesita las DOS patas, y
 # por eso su cobertura las suma y las separa en `sources`.
 OI_CADENCE = timedelta(minutes=5)
+# L6: tope de edad (corte - ts) de la ultima muestra de OI = OI_CADENCE + OI_HOLGURA = 15 min. Lo normal llega a 10:18
+# (5 min de bucket + 18 s de escritura, orderflow_lectura.py:928, + una pasada de 300 s, db.py:71; 556 s medidos aqui
+# abajo); con dos pasadas perdidas ya no hay cambio "de ahora" que publicar.
+OI_HOLGURA = timedelta(minutes=10)
 PRICE_CADENCE = timedelta(minutes=1)
 FUNDING_CADENCE = timedelta(minutes=5)
 # Historia de mas que se pide por debajo de la ventana mayor. La barra de referencia de
@@ -4639,11 +4643,10 @@ async def _realtime_flow(
 
 
 async def _oi_change_pct(
-    conn: asyncpg.Connection,
-    symbol: str,
-    seconds: int,
-    as_of: datetime | None = None,
+    conn: asyncpg.Connection, symbol: str, seconds: int, as_of: datetime | None = None
 ) -> float | None:
+    # L6 (Z3-09). Actual: la ultima CERRADA (ts es el inicio del bucket, :112; ts+5m <= corte) y con edad <= OI_HOLGURA+5m. Referencia en
+    # (cur.ts-ventana-5m, cur.ts-ventana]: en la rejilla de 5 min, solo la exacta. Si falta alguna (o la caida del 12-18): None, nunca 0 ni la vieja.
     if seconds < 300:
         return None
     cutoff = await resolve_matrix_as_of(conn, as_of)
@@ -4651,21 +4654,18 @@ async def _oi_change_pct(
         await conn.fetchval(
             """
         WITH cur AS (
-          SELECT ts,oi_close FROM open_interest
-          WHERE symbol=$1 AND interval='5min' AND ts <= $3::timestamptz
+          SELECT ts,oi_close FROM open_interest WHERE symbol=$1 AND interval='5min'
+            AND ts <= $3::timestamptz-$4::interval AND ts >= $3::timestamptz-$5::interval
           ORDER BY ts DESC LIMIT 1
         ), ago AS (
-          SELECT oi.oi_close FROM open_interest oi,cur
-          WHERE oi.symbol=$1 AND oi.interval='5min'
-            AND oi.ts <= cur.ts-($2::int*interval '1 second')
+          SELECT oi.oi_close FROM open_interest oi,cur WHERE oi.symbol=$1 AND oi.interval='5min'
+            AND oi.ts <= cur.ts-($2::int*interval '1 second') AND oi.ts > cur.ts-($2::int*interval '1 second')-$4::interval
           ORDER BY oi.ts DESC LIMIT 1
         )
         SELECT CASE WHEN ago.oi_close>0 THEN (cur.oi_close/ago.oi_close-1)*100 END
         FROM cur LEFT JOIN ago ON true
         """,
-            symbol,
-            seconds,
-            cutoff,
+            symbol, seconds, cutoff, OI_CADENCE, OI_CADENCE + OI_HOLGURA,
         )
     )
 
