@@ -953,6 +953,11 @@ REGLA_CUBO = (
     "aun no tocan: su intervalo acabo hace menos de 15 min), incompleto (falta alguno que ya tocaba), pendiente (ninguno, "
     "y aun no tocaba) y hueco (ninguno, y ya tocaba). Un hueco no vale cero: su valor es null."
 )
+# L41 (Z4-06): solo con velas de 1 y 3 min puede caer hasta DENTRO del ultimo cubo; la regla lo dice cuando pasa.
+REGLA_CORTE = (
+    " hasta cae dentro del ultimo cubo: sus puntos de 5 min que acaban despues de hasta no se usan y cuentan como "
+    "pendientes."
+)
 REGLA_LIQ = (
     "Coinalyze no publica los cubos de 5 min SIN liquidaciones (medido en 140 el 2026-10-18: 120 de 288 cubos de BTC en "
     "24 h tienen fila, y ninguna con los dos ceros). Un cubo sin fila es un CERO solo si lo cubre el ultimo barrido de la "
@@ -1042,14 +1047,17 @@ async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
 
 
 def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como: str, barrido: dict,
-          ahora: datetime) -> dict[str, Any]:
+          ahora: datetime, hasta: datetime) -> dict[str, Any]:
+    """Un cubo con sus puntos de 5 min acabados en `hasta` o antes; los de despues son pendientes: ni valor ni cero."""
     puntos = [inicio + CADENCIA * k for k in range(cubo // CADENCIA)]
-    presentes = [por_ts[p] for p in puntos if p in por_ts]
+    presentes = [por_ts[p] for p in puntos if p in por_ts and p + CADENCIA <= hasta]
     ceros = faltan = pendientes = 0
     for p in puntos:
-        if p in por_ts:
+        if p + CADENCIA > hasta:
+            pendientes += 1
+        elif p in por_ts:
             continue
-        if (como == "suma" and barrido["estado"] == "ok" and barrido["desde"] is not None
+        elif (como == "suma" and barrido["estado"] == "ok" and barrido["desde"] is not None
                 and barrido["desde"] <= p and p + CADENCIA <= barrido["hasta"]):
             ceros += 1
         elif p + CADENCIA > ahora - ESPERA_PUNTO:
@@ -1091,11 +1099,11 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     for clave, tabla, columnas, fuente, unidad, como in SERIES_5M:
         lista = ", ".join(f"{c} AS {n}" for n, c in columnas.items())
         filas = await conn.fetch(
-            f"SELECT ts, {lista} FROM {tabla} WHERE symbol = $1 AND interval = '5min' AND ts >= $2 AND ts < $3",
-            simbolo, primero, inicios[-1] + cubo)
+            f"SELECT ts, {lista} FROM {tabla} WHERE symbol = $1 AND interval = '5min' AND ts >= $2 AND ts <= $3",
+            simbolo, primero, b - CADENCIA)
         por_ts = {f["ts"]: f for f in filas}
         series[clave] = {"fuente": fuente, "tabla": tabla, "unidad": unidad, "como": COMO_CUBO[como],
-                         "cubos": [_cubo(t, cubo, por_ts, columnas, como, barrido, ahora) for t in inicios]}
+                         "cubos": [_cubo(t, cubo, por_ts, columnas, como, barrido, ahora, b) for t in inicios]}
     retencion = timedelta(days=get_settings().LIQ_REALTIME_RETENTION_DAYS)
     borde = max(a, ahora - retencion)
     sueltas = []
@@ -1114,7 +1122,8 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     return {
         "que": "los indicadores de la ventana del footprint: las series de 5 min de Coinalyze y las liquidaciones "
                "sueltas", "symbol": activo, "simbolo_coinalyze": simbolo, "desde": iso(a), "hasta": iso(b),
-        "marco": marco, "cadencia_minutos": 5, "cubo_minutos": cubo // timedelta(minutes=1), "regla": REGLA_CUBO,
+        "marco": marco, "cadencia_minutos": 5, "cubo_minutos": cubo // timedelta(minutes=1),
+        "regla": REGLA_CUBO + (REGLA_CORTE if inicios[-1] + cubo > b else ""),
         "liquidaciones_barrido": {"estado": barrido["estado"],
                                   "desde": iso(barrido["desde"]) if barrido["desde"] else None,
                                   "hasta": iso(barrido["hasta"]) if barrido["hasta"] else None, "regla": REGLA_LIQ},

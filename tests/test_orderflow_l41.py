@@ -2,6 +2,7 @@
 
 Z4-04 grandes_ahora: cada orden con el U vigente en su milisegundo, tambien en la hora que cruza el cambio del lunes.
 Z4-05 grandes_zona: una hora sin marca valida no suma y sale como hueco; marcas y suma, de la misma foto.
+Z4-06 indicadores: ningun valor (ni cero certificado) de un punto de 5 min que acaba despues de hasta.
 """
 
 from __future__ import annotations
@@ -355,3 +356,103 @@ async def test_zona_marcas_y_suma_de_la_misma_foto(conn, escritor, monkeypatch) 
     lector = Lector(conn, "FROM generate_series", rehace)
     assert await _zona(lector, H[1], H[4]) == (0, "0", [(lec.iso(H[2]), "sin marca")]) and lector.escribio
     assert await _zona(conn, H[1], H[4]) == (2, "5000000", [])
+
+
+# ---------------------------------------------------------------------------------------------- Z4-06 · indicadores
+CINCO = timedelta(minutes=5)
+COLUMNAS_5M = {"open_interest": ("oi_open", "oi_high", "oi_low", "oi_close"), "oi_bybit": ("oi_open", "oi_high", "oi_low",
+               "oi_close"), "funding_rate": ("fr_open", "fr_high", "fr_low", "fr_close"), "predicted_funding_rate":
+               ("pfr_open", "pfr_high", "pfr_low", "pfr_close"), "long_short_ratio": ("long_pct", "short_pct", "ratio"),
+               "liquidations": ("long_liq", "short_liq")}
+
+
+def _valor(p: datetime) -> int:
+    """El valor de cada punto dice de que punto es (0..99: long_pct no pasa de 100; las ventanas miran <= 1 cubo)."""
+    return int((p - ARRANQUE) / CINCO) % 97 + 1
+
+
+async def _puntos(conn, momentos, valor=_valor) -> None:
+    for tabla, cols in COLUMNAS_5M.items():
+        await conn.executemany(
+            f"INSERT INTO {tabla}(ts,symbol,interval,{','.join(cols)}) VALUES ($1,'{S5}','5min',{','.join(['$2'] * len(cols))}) "
+            f"ON CONFLICT (symbol,interval,ts) DO UPDATE SET {', '.join(f'{c} = EXCLUDED.{c}' for c in cols)}",
+            [(p, float(valor(p))) for p in momentos])
+
+
+async def _indicadores(conn, desde: datetime, hasta: datetime, marco: str) -> dict:
+    d = await lec.indicadores(conn, symbol="BTC", desde=lec.iso(desde), hasta=lec.iso(hasta), marco=marco)
+    json.dumps(d)
+    return d
+
+
+@pytest.mark.parametrize("marco", list(lec.MARCOS))
+async def test_indicadores_ningun_valor_de_un_punto_que_acaba_despues_de_hasta(conn, monkeypatch, marco) -> None:
+    """Todos los marcos, con hasta en el borde de un cubo y una vela a cada lado; a 1 s del borde la ruta lo rechaza."""
+    _reloj(monkeypatch, LUNES + timedelta(days=2))
+    desde, vela = LUNES - timedelta(days=1), timedelta(minutes=lec.MARCOS[marco])
+    await _puntos(conn, [desde + k * CINCO for k in range(3 * 288)])
+    cubo = max(vela, timedelta(minutes=15 if marco == "3m" else 5))
+    cortados = 0
+    for hasta in (LUNES - vela, LUNES, LUNES + vela, LUNES + cubo):
+        if hasta <= desde:
+            continue
+        a = max(desde, hasta - 40 * vela)
+        d = await _indicadores(conn, a, hasta, marco)
+        assert d["cubo_minutos"] == cubo // MIN
+        for clave, serie in d["series"].items():
+            for c in serie["cubos"]:
+                inicio = datetime.fromisoformat(c["ts"])
+                pts = [inicio + k * CINCO for k in range(cubo // CINCO)]
+                dentro = [p for p in pts if p + CINCO <= hasta]
+                assert (c["puntos"], c["pendientes"], c["faltan"], c["ceros"]) == (len(dentro), len(pts) - len(dentro), 0, 0)
+                assert c["estado"] == ("completo" if dentro == pts else "en_curso" if dentro else "pendiente")
+                if not dentro:
+                    assert c["valores"] is None
+                else:
+                    v = sum(map(_valor, dentro)) if clave == "liquidaciones" else _valor(dentro[-1])
+                    assert set(c["valores"].values()) == {str(v)}, (clave, c)
+        corta = bool((hasta - lec.ORIGEN) % cubo)
+        assert d["regla"] == lec.REGLA_CUBO + (lec.REGLA_CORTE if corta else "")
+        cortados += corta
+        for s in (-SEG, SEG):
+            with pytest.raises(lec.Peticion, match="borde de vela"):
+                await _indicadores(conn, a, hasta + s, marco)
+    assert cortados == (2 if marco in ("1m", "3m") else 0)
+
+
+@pytest.mark.parametrize(("sobra", "estado", "oi"), [(-SEG, "pendiente", None), (timedelta(0), "en_curso", {"oi": "7"}),
+                                                       (SEG, "en_curso", {"oi": "7"})])
+def test_cubo_a_un_segundo_del_final_del_punto(sobra, estado, oi) -> None:
+    por_ts = {LUNES: {"oi": 7.0}, LUNES + CINCO: {"oi": 8.0}}
+    c = lec._cubo(LUNES, 3 * CINCO, por_ts, {"oi": "oi_close"}, "ultimo", {"estado": "ok", "desde": None, "hasta": None},
+                  LUNES + HORA, LUNES + CINCO + sobra)
+    assert (c["estado"], c["valores"]) == (estado, oi) and c["puntos"] + c["pendientes"] == 3
+
+
+async def test_indicadores_punto_ausente_tardio_revisado_y_desordenado(conn, monkeypatch) -> None:
+    _reloj(monkeypatch, LUNES + 3 * HORA)
+
+    async def ultimo(hasta: datetime) -> tuple:
+        c = (await _indicadores(conn, LUNES, hasta, "3m"))["series"]["oi_binance"]["cubos"][-1]
+        return c["estado"], c["valores"] and c["valores"]["oi"], c["faltan"], c["pendientes"]
+    assert await ultimo(LUNES + 3 * MIN) == ("pendiente", None, 0, 3)  # nada acabado: ni hueco ni cero
+    assert await ultimo(LUNES + 6 * MIN) == ("hueco", None, 1, 2)
+    await _puntos(conn, [LUNES + 2 * CINCO, LUNES])  # el de :10 llega antes que el de :05
+    assert await ultimo(LUNES + 12 * MIN) == ("incompleto", str(_valor(LUNES)), 1, 1)
+    assert await ultimo(LUNES + 15 * MIN) == ("incompleto", str(_valor(LUNES + 2 * CINCO)), 1, 0)
+    await _puntos(conn, [LUNES + CINCO])
+    assert await ultimo(LUNES + 12 * MIN) == ("en_curso", str(_valor(LUNES + CINCO)), 0, 1)
+    await _puntos(conn, [LUNES + CINCO, LUNES + 2 * CINCO], valor=lambda _p: 50)  # revisados: el de :10 no asoma
+    assert await ultimo(LUNES + 12 * MIN) == ("en_curso", "50", 0, 1)
+
+
+async def test_indicadores_el_cero_certificado_tampoco_pasa_de_hasta(conn, monkeypatch) -> None:
+    _reloj(monkeypatch, LUNES + 3 * HORA)
+    barrido = {"source_start_ts": int((LUNES - HORA).timestamp()), "source_cutoff_ts": int((LUNES + HORA).timestamp())}
+    await conn.execute("INSERT INTO pipeline_heartbeat(service,updated_at,status,detail) VALUES "
+                       "('ingest:liquidations_history', now(), 'ok', $1)", json.dumps(barrido))
+    for hasta, ceros, estado in ((3, 0, "pendiente"), (12, 2, "en_curso"), (15, 3, "completo")):
+        d = await _indicadores(conn, LUNES, LUNES + hasta * MIN, "3m")
+        (c,) = d["series"]["liquidaciones"]["cubos"]
+        assert (c["estado"], c["ceros"], c["pendientes"]) == (estado, ceros, 3 - ceros)
+        assert c["valores"] == ({"largos": "0", "cortos": "0"} if ceros else None)
