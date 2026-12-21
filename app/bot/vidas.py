@@ -128,6 +128,11 @@ def _suma(filas: list) -> float:
     return sum(f["q"] or 0 for f in filas)
 
 
+def _total(importes: list) -> float | None:
+    """El mismo criterio al cerrar y al conciliar. Cero es un importe, None deja pendiente el total."""
+    return sum(importes) if importes and None not in importes else None
+
+
 def _sin_tamano(viejo: list, resto: list, post: tuple | None, tam: float) -> dict:
     """Desde la primera fila que delata un anadido sin ver (otra entrada, o mas cerrado que lo visto) el tamano no se sabe:
     cualquier cierre pudo dejarla a 0. Es la misma vida sin duda solo si esos cierres son de UNA entrada, la lectura
@@ -236,6 +241,9 @@ class Libro:
         self.filas: dict = {}  # symbol -> filas en orden de hora (S1)
         self.horas: dict = {}  # symbol -> sus horas, en el mismo orden (para buscar por biseccion)
         self.ordenes: dict = {}  # orden -> su hora: las ya vistas (8 dias)
+        self.importes: dict = {}  # solo las ordenes recibidas sin importe: None hasta que llegue (la fila original no cambia)
+        self.sin_cierres = False  # sigue leyendo posiciones pero fallo closed-pnl
+        self.pausas: list = []  # [ultima lectura, vuelta] sin continuidad dentro del horizonte de closed-pnl
         self.nada_desde = None  # hasta cuando toda clave sin registro estaba vacia (la ultima lectura sin ella)
         self.nada_desde4 = None  # (cuatro lecturas sin ella: S3, «limpia»)
         self.previas: list = []  # las cuatro ultimas lecturas (hora de 140)
@@ -245,8 +253,16 @@ class Libro:
     def fila(self, f: dict):
         """Una fila de closed-pnl: orden, symbol, b y h (hora_fila: desde y hasta cuando pudo pasar), q (closedSize),
         e (avgEntryPrice), x (avgExitPrice), pnl. Se inserta en su sitio (sin reordenar todo)."""
-        if f["orden"] in self.ordenes or None in (f.get("b"), f.get("q"), f.get("e")):
+        if f.get("pnl") == "":
+            f = f | {"pnl": None}
+        if f["orden"] in self.importes:
+            self.completa(f["orden"], f.get("pnl"))
+        if f["orden"] in self.ordenes:
             return
+        if None in (f.get("b"), f.get("q"), f.get("e")):
+            return
+        if f.get("pnl") is None:
+            self.importes.setdefault(f["orden"], None)
         if not isinstance(f.get("h"), (int, float)):
             f = f | {"h": f["b"] + 2 * MARGEN_FILA_MS}
         self.ordenes[f["orden"]] = f["b"]
@@ -254,6 +270,11 @@ class Libro:
         i = bisect.bisect_right(horas, f["b"])
         horas.insert(i, f["b"])
         lista.insert(i, f)
+
+    def completa(self, orden: str, pnl: float | None):
+        """Una orden repetida solo puede aportar el importe que le faltaba, nunca otro cierre."""
+        if orden in self.importes and self.importes[orden] is None and pnl is not None and math.isfinite(pnl):
+            self.importes[orden] = pnl
 
     def lee(self, ahora: int, posiciones: list):
         """Una lectura de position/list (bybit.posiciones): las que se ven y, por omision, las que no."""
@@ -297,7 +318,22 @@ class Libro:
         self.nada_desde = self.previas[-1] - DESFASE_MS
         if len(self.previas) >= VACIAS_LIMPIA:
             self.nada_desde4 = self.previas[0] - DESFASE_MS
+        if self.ultima is not None and (self.sin_cierres or ahora - self.ultima > SEGUIDA_MS):
+            if self.pausas and self.pausas[-1][1] == self.ultima:
+                self.pausas[-1][1] = ahora
+            else:
+                self.pausas = [p for p in self.pausas if p[1] >= ahora - HORIZONTE_MS]
+                self.pausas.append([self.ultima, ahora])
         self.ultima = ahora
+
+    def _desde_tardias(self, ahora: int) -> int:
+        """Las ultimas 24 h de lectura continua. Cada pausa que cae dentro alarga la busqueda, hasta los 7 dias."""
+        desde = ahora - 86400_000
+        for antes, vuelta in reversed(self.pausas):
+            if vuelta < desde:
+                break
+            desde -= vuelta - antes
+        return max(desde, ahora - HORIZONTE_MS)
 
     # ---------------------------------------------------------------- lo que sale
     def decide(self, ahora: int) -> dict:
@@ -317,6 +353,7 @@ class Libro:
         el peor caso medido, 10 fronteras dudosas en 3 simbolos, 226 ms) mientras nada mas toca el libro."""
         out: dict = {"presentes": {}, "notas": {}, "resultados": [], "firmes": {}, "suspensas": {}, "correcciones": [], "errores": []}
         cambios: dict = {}
+        desde = self._desde_tardias(ahora)
         for clave in list(self.claves):
             k = self.claves[clave]
             if not k["runs"] and not any(len(p) == 9 for p in k.get("pasadas", [])):
@@ -324,7 +361,7 @@ class Libro:
             k2 = dict(k, runs=[list(r) for r in k["runs"]], pasadas=list(k.get("pasadas", [])))
             suyo: dict = {"presentes": {}, "notas": {}, "resultados": [], "firmes": {}, "correcciones": []}
             try:
-                self._tardias(clave, k2, suyo)
+                self._tardias(clave, k2, suyo, ahora, desde)
                 if k2["runs"]:
                     self._decide_clave(clave, k2, ahora, suyo)
             except Exception as e:  # noqa: BLE001 - la identidad no tumba la seguridad ni a las demas claves
@@ -346,20 +383,23 @@ class Libro:
         except Exception as e:  # noqa: BLE001 - podar es memoria: lo decidido ya vale
             out["errores"].append(f"poda: {type(e).__name__}: {str(e)[:120]}")
 
-    def _tardias(self, clave: str, k: dict, out: dict):
+    def _tardias(self, clave: str, k: dict, out: dict, ahora: int, desde: int):
         """S2 roto (remate 8, punto 7): una fila de closed-pnl que llega DESPUES de puntuada su vida -no estaba entre las que
         se vieron al puntuarla, de su lado y entre el fin de la anterior y la primera lectura sin ella- CORRIGE su cifra: la
         RETIRA («ambigua: T»).
         No se suma: una vida solo se puntua cuando sus filas cierran todo lo que se le vio abrir, asi que una fila mas nunca
         la completa, la contradice (un parcial de antes de verla -A6P-, un anadido sin ver, una vida que no vio; medido en
         retraso_120: 0 de 39 cabian). La de otra direccion no cuenta; la de una vida sin cifra solo se apunta.
-        -> out["correcciones"], una por vida (la primera fila que llega)."""
+        Si solo faltaba el importe de una orden YA atribuida, se puede completar hasta el horizonte de closed-pnl,
+        siempre que ninguna fila nueva haya contradicho esa atribucion."""
         sym, lado = clave.split(":")[0], 1 if clave.endswith(":Buy") else -1
         otra = self.claves.get(f"{sym}:{'Sell' if lado > 0 else 'Buy'}")
         filas, horas = self.filas.get(sym, []), self.horas.get(sym, [])
         nuevas = []
+        pendientes = k.get("por_completar", {})
+        k["por_completar"] = {}
         for p in k.get("pasadas", []):
-            if len(p) != 9 or p[1] < (self.ultima or 0) - 86400_000:
+            if len(p) != 9 or p[1] < ahora - HORIZONTE_MS or (p[1] < desde and p[3] not in pendientes):
                 nuevas.append(p)
                 continue
             vistas = set(p[6])
@@ -367,7 +407,7 @@ class Libro:
             if tarde:
                 p = [*p[:4], list(p[4]), p[5], p[6] + [f["orden"] for f in tarde], *p[7:]]
                 for f in tarde:
-                    ld = lado_cierre(f["e"], f.get("x"), f["q"], f.get("pnl"))
+                    ld = lado_cierre(f["e"], f.get("x"), f["q"], self.importes.get(f["orden"], f.get("pnl")))
                     if ld == -lado or (ld is None and not any(mismo(f["e"], e) for e in p[2])
                                        and any(mismo(f["e"], e) for e in (self._viva(otra, f["b"]) or []))):
                         continue  # de la otra direccion
@@ -378,6 +418,19 @@ class Libro:
                     out["correcciones"].append((p[3], {"pnl": None, "pnl_antes": antes, "orden": f["orden"], "ordenes": list(p[4]),
                                                        "nota": f"ambigua: T: llego tarde a closed-pnl la orden {f['orden']} (S2 roto):"
                                                                f" la cifra {antes:+.4f} no se sabe"}))
+            # Una orden mas en p[4] invalida la atribucion, aunque todavia no hubiera cifra que retirar.
+            importes = pendientes.get(p[3])
+            if importes and p[5] is None and importes.keys() == set(p[4]):
+                faltaban = [o for o in p[4] if importes[o] is None]
+                actuales = importes | {o: self.importes.get(o) for o in faltaban}
+                pnl = _total([actuales[o] for o in p[4]])
+                if pnl is None:
+                    k["por_completar"][p[3]] = actuales
+                elif faltaban:
+                    p = list(p)
+                    p[5] = pnl
+                    out["correcciones"].append((p[3], {"pnl": pnl, "pnl_antes": None, "orden": faltaban[0],
+                                                       "ordenes": list(p[4]), "nota": "llego el importe de " + ", ".join(faltaban)}))
             nuevas.append(p)
         k["pasadas"] = nuevas
 
@@ -400,6 +453,8 @@ class Libro:
             if v["fin"] is None or ahora < v["espera"] + ESPERA_MS:
                 break
             res = self._resultado(v)
+            if res.get("sin_importe"):
+                k["por_completar"][v["id"]] = {f["orden"]: f.get("pnl") for f in v["filas"]}
             out["resultados"].append((v["id"], res | {"tramos": len(v["runs"])}))
             hechas = max(v["runs"]) + 1
             fin = max([v["fin"], k["runs"][max(v["runs"])][5]] + [f["b"] for f in v["filas"] if not v.get("amb")])
@@ -443,17 +498,27 @@ class Libro:
         viejas = [o for o, b in self.ordenes.items() if b < ahora - HORIZONTE_MS - 86400_000]
         for o in viejas:
             del self.ordenes[o]
+            self.importes.pop(o, None)
 
     @staticmethod
     def _resultado(v: dict) -> dict:
         ordenes = [f["orden"] for f in v["filas"]]
+        nota = None
         if v.get("amb"):
-            return {"pnl": None, "ordenes": ordenes, "nota": f"ambigua: {v['amb']}"}
-        if v.get("faltan"):
-            return {"pnl": None, "ordenes": ordenes, "nota": "closed-pnl no trajo lo que cubre su tamano visto: sin puntuar"}
-        if not v["filas"]:
-            return {"pnl": None, "ordenes": [], "nota": "sin operaciones suyas en closed-pnl: sin puntuar"}
-        return {"pnl": sum(f["pnl"] or 0 for f in v["filas"]), "ordenes": ordenes, "nota": v.get("nota")}
+            nota = f"ambigua: {v['amb']}"
+        elif v.get("faltan"):
+            nota = "closed-pnl no trajo lo que cubre su tamano visto: sin puntuar"
+        elif not ordenes:
+            nota = "sin operaciones suyas en closed-pnl: sin puntuar"
+        importes = [f.get("pnl") for f in v["filas"]]
+        faltan = [o for o, x in zip(ordenes, importes, strict=True) if x is None]
+        if faltan:
+            falta = "closed-pnl sin importe en " + ", ".join(faltan) + ": sin puntuar"
+            if nota is None:
+                return {"pnl": None, "ordenes": ordenes, "nota": falta, "sin_importe": True}
+            nota += " · " + falta
+        pnl = None if nota else _total(importes)
+        return {"pnl": pnl, "ordenes": ordenes, "nota": nota or v.get("nota")}
 
     @staticmethod
     def _viva(k: dict | None, b, h=None) -> list | None:
@@ -479,7 +544,10 @@ class Libro:
         filas, horas = self.filas.get(sym, []), self.horas.get(sym, [])
         desde = bisect.bisect_right(horas, k["vacia"]) if k["vacia"] is not None else 0
         suyas, sin_lado = [], []
-        lados = [(f, lado_cierre(f["e"], f.get("x"), f["q"], f.get("pnl"))) for f in filas[desde:]]
+        candidatas = filas[desde:]
+        if self.importes:  # puede llegar el importe durante la espera, antes del primer cierre
+            candidatas = [f | {"pnl": self.importes[f["orden"]]} if f["orden"] in self.importes else f for f in candidatas]
+        lados = [(f, lado_cierre(f["e"], f.get("x"), f["q"], f.get("pnl"))) for f in candidatas]
         mias = _entradas([f for f, ld in lados if ld == lado])  # las entradas de mis filas con lado, y las del otro
         suyas_o = _entradas([f for f, ld in lados if ld == -lado])
         for f, ld in lados:
@@ -793,7 +861,8 @@ class Libro:
 
     # ---------------------------------------------------------------- persistencia
     def estado(self) -> dict:
-        return {"v": 8, "claves": self.claves, "nada_desde": self.nada_desde, "nada_desde4": self.nada_desde4, "previas": self.previas}
+        return {"v": 8, "claves": self.claves, "nada_desde": self.nada_desde, "nada_desde4": self.nada_desde4, "previas": self.previas,
+                "pausas": self.pausas, "sin_cierres": self.sin_cierres, "importes": self.importes}
 
     @classmethod
     def desde(cls, guardado, evaluadas: dict, filas: list, usadas=(), cifras: dict | None = None) -> tuple[Libro, list]:
@@ -818,6 +887,13 @@ class Libro:
                     avisos.append(f"descarto la clave {clave} del estado guardado: ilegible")
             if isinstance(libro.get("nada_desde"), (int, float)):
                 lib.nada_desde = libro["nada_desde"]
+                lib.ultima = lib.nada_desde + DESFASE_MS  # tambien en estados de antes de guardar las pausas
+            lib.sin_cierres = libro.get("sin_cierres") is True
+            if isinstance(libro.get("pausas"), list):
+                lib.pausas = [p for p in libro["pausas"] if isinstance(p, list) and len(p) == 2
+                              and all(isinstance(t, int) for t in p) and p[0] < p[1]]
+            if isinstance(libro.get("importes"), dict):
+                lib.importes = {o: x for o, x in libro["importes"].items() if x is None or isinstance(x, (int, float))}
             if isinstance(libro.get("nada_desde4"), (int, float)):
                 lib.nada_desde4 = libro["nada_desde4"]
             for k in lib.claves.values():  # (una CORRECCION apuntada despues del ultimo latido: su cifra y sus ordenes)
@@ -856,7 +932,7 @@ class Libro:
                 continue
             k = lib.claves.setdefault(clave, {"runs": [], "vacia": None, "limpia": lib.nada_desde4, "limpia2": lib.nada_desde,
                                               "ausente": None, "pasadas": []})
-            if any(r[6] == i for r in k["runs"]):
+            if i in k.get("por_completar", {}) or any(r[6] == i for r in k["runs"]):
                 continue
             mismo_run = next((r for r in k["runs"] if r[4] <= u <= r[5] and r[2] == s and r[3] == e), None)
             if mismo_run:
@@ -907,7 +983,11 @@ class Libro:
                and (len(p) == 3 or (isinstance(p[3], str) and isinstance(p[4], list) and isinstance(p[6], list)
                                     and isinstance(p[5], (int, float, type(None)))
                                     and all(isinstance(x, (int, float)) for x in p[7:])))]
+        pendientes = k.get("por_completar")
+        pendientes = {i: xs for i, xs in pendientes.items() if isinstance(xs, dict)
+                      and all(isinstance(x, (int, float, type(None))) for x in xs.values())} if isinstance(pendientes, dict) else {}
         return {"runs": runs, "vacia": k.get("vacia"), "limpia": lim if isinstance(lim, (int, float)) else None,
+                "por_completar": pendientes,
                 "limpia2": lim2 if isinstance(lim2, (int, float)) else None, "heredada": her if isinstance(her, str) else None,
                 "ausente": (list(a) + [None])[:4] if isinstance(a, list) and len(a) in (3, 4) else None,
                 "u_parado": up if isinstance(up, (int, float)) and not isinstance(up, bool) else None, "pasadas": pas}

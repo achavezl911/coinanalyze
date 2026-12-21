@@ -28,6 +28,7 @@ import pathlib
 import re
 import sys
 import time
+from contextlib import asynccontextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 
 import asyncpg
@@ -537,6 +538,14 @@ class Bot:
             if isinstance(o, list):
                 usadas.update(str(x) for x in o)
                 cifras[i] = ([str(x) for x in o], pnl)
+        pend = guardado.get("correcciones_pendientes") if isinstance(guardado, dict) else None
+        self.correcciones_pendientes = {k: x for k, x in pend.items() if isinstance(x, dict) and {"id", "pnl", "pnl_antes", "orden",
+                                                                                                    "ordenes", "nota"} <= set(x)} \
+            if isinstance(pend, dict) else {}
+        for c in self.correcciones_pendientes.values():
+            # La base aun conserva el cierre anterior al intento fallido. El libro ya decidio la correccion.
+            if isinstance(c["id"], str) and cifras.get(c["id"]) == (c["ordenes"], c["pnl_antes"]):
+                del cifras[c["id"]]
         try:  # (remate 8) un estado que revienta al leerlo no impide arrancar: libro vacio y se dice
             self.libro, avisos = vidas.Libro.desde(guardado, self.evaluadas, filas, usadas, cifras)
         except Exception as e:  # noqa: BLE001
@@ -546,10 +555,6 @@ class Bot:
         pend = guardado.get("cierres_pendientes") if isinstance(guardado, dict) else None
         self.cierres_pendientes = {i: x for i, x in pend.items() if i in self.evaluadas and isinstance(x, dict) and "pnl" in x
                                    and "ordenes" in x and "nota" in x} if isinstance(pend, dict) else {}
-        pend = guardado.get("correcciones_pendientes") if isinstance(guardado, dict) else None
-        self.correcciones_pendientes = {k: x for k, x in pend.items() if isinstance(x, dict) and {"id", "pnl", "pnl_antes", "orden",
-                                                                                                    "ordenes", "nota"} <= set(x)} \
-            if isinstance(pend, dict) else {}
         self.restaura_estructura(guardado.get("estructura") if isinstance(guardado, dict) else None)
         x = seg.restaura(guardado.get("seguimiento") if isinstance(guardado, dict) else None)
         if x is not None:
@@ -1057,6 +1062,7 @@ class Bot:
         minuto con algo abierto). ponytail: lo que closed-pnl devuelve por omision (la doc dice 7 dias; no contrastado),
         hasta 10 paginas; el lado no se deduce aqui (bybit.lado_cierre, al puntuar)."""
         self.ops_leidas, cursor, nuevas = time.time(), None, set()  # (las ya apuntadas: self.libro.ordenes)
+        self.libro.sin_cierres = True  # si falla, las lecturas de posiciones solas no consumen la ventana de tardias
         for _ in range(10):
             d = await self.bybit.get("/v5/position/closed-pnl", category="linear", limit=100, **({"cursor": cursor} if cursor else {}))
             if bb.error(d):
@@ -1065,10 +1071,12 @@ class Bot:
             res, vista = d.get("result") or {}, False
             for c in res.get("list") or []:
                 orden = str(c.get("orderId") or f"{c.get('symbol')}:{c.get('updatedTime')}")
+                num = lambda k, c=c: float(c[k]) if c.get(k) not in (None, "") else None  # noqa: E731
                 if orden in self.libro.ordenes:
                     vista = True
+                    if orden in self.libro.importes:
+                        self.libro.completa(orden, num("closedPnl"))
                     continue
-                num = lambda k, c=c: float(c[k]) if c.get(k) not in (None, "") else None  # noqa: E731
                 await self.db.execute(
                     "INSERT INTO bot_operacion (orden, symbol, cantidad, entrada, salida, pnl_usd, apalancamiento, cerrada, detalle)"
                     " VALUES ($1, $2, $3, $4, $5, $6, $7, to_timestamp($8::bigint / 1000.0), $9::jsonb) ON CONFLICT DO NOTHING",
@@ -1084,6 +1092,7 @@ class Bot:
             cursor = res.get("nextPageCursor")
             if vista or not cursor:
                 break
+        self.libro.sin_cierres = False
         self.bien("closed-pnl")
         if nuevas:
             log.info("bot_operacion: cerradas nuevas de %s", sorted(nuevas))
@@ -1200,6 +1209,17 @@ class Bot:
         finally:
             self.evaluando.discard(i)
 
+    @asynccontextmanager
+    async def _reserva_cierre(self, i: str):
+        """Comprobar e insertar en la misma conexion, en serie por posicion incluso con dos instancias."""
+        if not isinstance(self.db, (asyncpg.Pool, asyncpg.Connection)):  # el simulador en memoria no tiene transacciones
+            yield self.db
+            return
+        conexion = self.db.acquire() if isinstance(self.db, asyncpg.Pool) else nullcontext(self.db)
+        async with conexion as db, db.transaction():
+            await db.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", f"bot_evaluacion:{i}")
+            yield db
+
     async def cierre(self, i: str, res: dict):
         """El resultado de una vida evaluada que el libro ya da por cerrada y segura: con SUS filas, o sin puntuar y el
         porque. Nunca una cifra que no se sabe (I2). Y UNA VEZ (remate 7, punto 10): se escribe en la base ANTES de olvidarla,
@@ -1210,15 +1230,18 @@ class Bot:
         `acierto` sigue siendo el del veredicto registrado, como en R1."""
         ev, pnl = self.evaluadas[i], res["pnl"]
         v = ev["veredicto"]
-        acierto = None if v == "NO EVALUABLE" or pnl is None else (pnl > 0) == (v == "A FAVOR")
+        acierto = calidad.acierta(v, pnl)
         m = calidad.mide(ev.get("apertura") or calidad.apertura(v, None, None, None), pnl)
         try:
-            ya = await self.db.fetchval("SELECT 1 FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1 LIMIT 1", i)
-            if not ya:
-                await self.db.execute(
-                    "INSERT INTO bot_evaluacion (tipo, posicion, veredicto, veredicto_decide, pnl_usd, acierto, detalle)"
-                    " VALUES ('cierre', $1, $2, $3, $4, $5, $6::jsonb)",
-                    i, v, m["decide"], pnl, acierto, js({"ordenes": res["ordenes"], "nota": res["nota"], "medicion": m}))
+            if res.get("sin_importe"):  # si cae tras el INSERT, la atribucion que permite completarlo ya esta guardada
+                await self.latido()
+            async with self._reserva_cierre(i) as db:
+                ya = await db.fetchval("SELECT 1 FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1 LIMIT 1", i)
+                if not ya:
+                    await db.execute(
+                        "INSERT INTO bot_evaluacion (tipo, posicion, veredicto, veredicto_decide, pnl_usd, acierto, detalle)"
+                        " VALUES ('cierre', $1, $2, $3, $4, $5, $6::jsonb)",
+                        i, v, m["decide"], pnl, acierto, js({"ordenes": res["ordenes"], "nota": res["nota"], "medicion": m}))
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             return self.anota("BASE", f"no registro el cierre de {i} (lo reintento): {type(e).__name__}", "registro cierre")
         self.bien("registro cierre")
@@ -1232,15 +1255,15 @@ class Bot:
                          f" -> {'sin puntuar' if acierto is None else ('ACIERTO' if acierto else 'FALLO')}"
                          f"\n{calidad.linea_cierre(m)}" + (f"\n{res['nota']}" if res["nota"] else ""))
 
-    async def apertura_de(self, i: str, v: str) -> dict:
+    async def apertura_de(self, i: str, v: str, db) -> dict:
         """Lo que se sabia al abrir una vida ya cerrada (para su correccion): la medicion de su primer cierre (R2) o, si es
         de antes, su primer veredicto automatico; sin ninguno, solo el veredicto registrado."""
-        m = await self.db.fetchval("SELECT detalle->'medicion' FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1"
-                                   " ORDER BY ts LIMIT 1", i)
+        m = await db.fetchval("SELECT detalle->'medicion' FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1"
+                              " ORDER BY ts LIMIT 1", i)
         m = json.loads(m) if isinstance(m, str) else m
         if isinstance(m, dict) and m.get("version"):
             return m
-        f = await self.db.fetchrow(
+        f = await db.fetchrow(
             "SELECT veredicto, detalle->>'fuente' fuente, veredicto_decide, detalle->'auditor' auditor, detalle->>'llamada' llamada"
             " FROM bot_evaluacion WHERE tipo = 'veredicto' AND posicion = $1 AND detalle->>'motivo' LIKE 'posicion nueva%'"
             " ORDER BY ts LIMIT 1", i)
@@ -1254,23 +1277,25 @@ class Bot:
         se evaluo) no se dice. Si la base no contesta, sigue pendiente (y en el estado)."""
         i = c["id"]
         if i in self.cierres_pendientes:  # (sin cifra si no cabia: con la nota que dice por que)
-            self.cierres_pendientes[i] = self.cierres_pendientes[i] | {"pnl": c["pnl"], "ordenes": c["ordenes"]} \
-                | ({"nota": c["nota"]} if c["pnl"] is None else {})
+            self.cierres_pendientes[i].update(pnl=c["pnl"], ordenes=c["ordenes"], nota=c["nota"])
             self.correcciones_pendientes.pop(k, None)
             return
         try:
-            v = await self.db.fetchval("SELECT veredicto FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1 ORDER BY ts LIMIT 1", i)
-            ya = v is None or await self.db.fetchval(
-                "SELECT 1 FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1 AND detalle->'correccion'->>'orden' = $2 LIMIT 1",
-                i, c["orden"])
-            acierto = None if v in (None, "NO EVALUABLE") or c["pnl"] is None else (c["pnl"] > 0) == (v == "A FAVOR")
-            if not ya:  # (AUDITOR R2: la medicion, rehecha con la cifra corregida, en la fila nueva)
-                m = calidad.mide(await self.apertura_de(i, v), c["pnl"])
-                await self.db.execute(
-                    "INSERT INTO bot_evaluacion (tipo, posicion, veredicto, veredicto_decide, pnl_usd, acierto, detalle)"
-                    " VALUES ('cierre', $1, $2, $3, $4, $5, $6::jsonb)",
-                    i, v, m["decide"], c["pnl"], acierto, js({"ordenes": c["ordenes"], "nota": c["nota"], "medicion": m,
-                                                               "correccion": {"orden": c["orden"], "pnl_antes": c["pnl_antes"]}}))
+            async with self._reserva_cierre(i) as db:
+                v = await db.fetchval("SELECT veredicto FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1 ORDER BY ts LIMIT 1", i)
+                # Un reintento de completar nunca puede reponer una cifra retirada por una contradiccion posterior.
+                ya = v is None or await db.fetchval(
+                    "SELECT 1 FROM bot_evaluacion WHERE tipo = 'cierre' AND posicion = $1"
+                    " AND (detalle->'correccion'->>'orden' = $2 OR ($3 AND detalle ? 'correccion')) LIMIT 1",
+                    i, c["orden"], c["pnl_antes"] is None)
+                acierto = calidad.acierta(v, c["pnl"])
+                if not ya:  # (AUDITOR R2: la medicion, rehecha con la cifra corregida, en la fila nueva)
+                    m = calidad.mide(await self.apertura_de(i, v, db), c["pnl"])
+                    await db.execute(
+                        "INSERT INTO bot_evaluacion (tipo, posicion, veredicto, veredicto_decide, pnl_usd, acierto, detalle)"
+                        " VALUES ('cierre', $1, $2, $3, $4, $5, $6::jsonb)",
+                        i, v, m["decide"], c["pnl"], acierto, js({"ordenes": c["ordenes"], "nota": c["nota"], "medicion": m,
+                                                                   "correccion": {"orden": c["orden"], "pnl_antes": c["pnl_antes"]}}))
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             return self.anota("BASE", f"no registro la correccion de {i} (la reintento): {type(e).__name__}", "registro correccion")
         self.bien("registro correccion")
@@ -1278,8 +1303,9 @@ class Bot:
         if ya:
             return
         sym, lado = i.split(":")[:2]
+        anterior = "sin puntuar" if c["pnl_antes"] is None else f"{c['pnl_antes']:+.2f}"
         nueva = "sin puntuar" if c["pnl"] is None else f"{c['pnl']:+.2f} USD"
-        await self.manda(f"CORRECCION {sym} {'LARGO' if lado == 'Buy' else 'CORTO'}: {c['pnl_antes']:+.2f} -> {nueva}"
+        await self.manda(f"CORRECCION {sym} {'LARGO' if lado == 'Buy' else 'CORTO'}: {anterior} -> {nueva}"
                          f" · el veredicto era {v} -> {'sin puntuar' if acierto is None else ('ACIERTO' if acierto else 'FALLO')}"
                          f"\n{calidad.linea_cierre(m)}\n{c['nota']}")
 
