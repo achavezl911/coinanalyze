@@ -157,7 +157,7 @@ async def fotos(conn: Any, *, symbol: str, desde: str | None, hasta: str | None,
 # Una sola lectura, incluso sin fotos en la ventana. Las marcas no llevan el filtro de muestreo.
 # Las escaleras viajan como texto decimal: se decodifica una vela a la vez, fuera del bucle de la API.
 MAPA_SQL = """
-SELECT primera, ultima, date_bin($6::interval, ts, $7::timestamptz) AS vela,
+SELECT primera, ultima, date_bin($6::interval, ts, $7::timestamptz) AS vela, true AS muestreada,
        venue, paso, compra_nivel, array_to_string(compras, ',') AS compras,
        venta_nivel, array_to_string(ventas, ',') AS ventas
   FROM (SELECT (SELECT min(ts) FROM libro_foto WHERE symbol = $1) AS primera,
@@ -165,6 +165,35 @@ SELECT primera, ultima, date_bin($6::interval, ts, $7::timestamptz) AS vela,
        ) marcas
   LEFT JOIN libro_foto ON symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
                        AND extract(epoch FROM ts)::bigint % $5 = 0
+ ORDER BY ts
+"""
+# Con muestreo, la ultima foto de cada venue en la vela puede caer fuera de la rejilla de $5 s: `ultimo` la lee aparte,
+# en la misma sentencia, y no cuenta en `fotos`. Una bajada por el indice (symbol, ts, venue) por vela y venue. El paso
+# de la serie va en segundos: con '1 day' dependeria del huso de la sesion.
+MAPA_ULTIMO_SQL = """
+SELECT primera, ultima, date_bin($6::interval, ts, $7::timestamptz) AS vela, muestreada,
+       venue, paso, compra_nivel, array_to_string(compras, ',') AS compras,
+       venta_nivel, array_to_string(ventas, ',') AS ventas
+  FROM (SELECT (SELECT min(ts) FROM libro_foto WHERE symbol = $1) AS primera,
+               (SELECT max(ts) FROM libro_foto WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts <= $4) AS ultima
+       ) marcas
+  LEFT JOIN (
+       SELECT true AS muestreada, ts, venue, paso, compra_nivel, compras, venta_nivel, ventas
+         FROM libro_foto
+        WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
+          AND extract(epoch FROM ts)::bigint % $5 = 0
+       UNION ALL
+       SELECT false, u.*
+         FROM (SELECT extract(epoch FROM $6::interval) * interval '1 second' AS largo) d
+        CROSS JOIN LATERAL generate_series($3::timestamptz, $4::timestamptz - d.largo, d.largo) AS v(inicio)
+        CROSS JOIN unnest($2::text[]) AS w(venue)
+        CROSS JOIN LATERAL (
+              SELECT f.ts, f.venue, f.paso, f.compra_nivel, f.compras, f.venta_nivel, f.ventas
+                FROM libro_foto f
+               WHERE f.symbol = $1 AND f.venue = w.venue AND f.ts >= v.inicio AND f.ts < v.inicio + d.largo
+               ORDER BY f.ts DESC LIMIT 1) u
+        WHERE extract(epoch FROM u.ts)::bigint % $5 <> 0
+       ) fotos ON true
  ORDER BY ts
 """
 
@@ -195,12 +224,14 @@ def _escalones(mejor: Decimal, largo: int, fino: Decimal, paso: Decimal, abajo: 
 
 
 def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: str) -> tuple[dict, list]:
-    """Una vela. Cada venue aporta una medida por lado conocido y cuenta una sola vez en n."""
+    """Una vela. Cada venue aporta una medida por lado conocido y cuenta una sola vez en n. `ultimo` lee la ultima foto
+    del venue y nada mas: sus niveles y su alcance. Lo que otra foto de la vela vio y esta no, o vale 0 (dentro de su
+    alcance) o no se conoce (fuera)."""
     medida = {"media": lambda xs: sum(xs) / len(xs), "maximo": max, "ultimo": lambda xs: xs[-1]}[estadistica]
     cubre, totales = {}, {}
     for venue, fotos in por_venue.items():
         muestras = defaultdict(lambda: ([], []))
-        for f in fotos:  # en orden de ts, incluido el cero conocido
+        for f in fotos[-1:] if estadistica == "ultimo" else fotos:  # en orden de ts, incluido el cero conocido
             for i, lado in enumerate(("compra", "venta")):
                 qs = f[lado + "s"].split(",")
                 escalones = _escalones(f[lado + "_nivel"], len(qs), f["paso"], paso, i == 0)
@@ -241,7 +272,7 @@ def _velas_mapa(filas: list[Any], vs: list[str], paso: Decimal, estadistica: str
     for k in range(n_velas):
         inicio = a + k * duracion
         grupos = por_vela[inicio]
-        fotos = {v: len(grupos[v]) for v in vs}
+        fotos = {v: sum(f["muestreada"] for f in grupos[v]) for v in vs}
         cubre, niveles = _niveles_mapa(grupos, paso, estadistica)
         celdas += len(niveles)
         if celdas > TOPE_CELDAS:
@@ -283,7 +314,10 @@ async def mapa(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
         raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
     cada = _cada_mapa(segundos, n_velas, len(vs))
     esperadas = segundos // cada
-    filas = await conn.fetch(MAPA_SQL, activo, vs, a, b, cada, duracion, ORIGEN)
+    if estadistica == "ultimo" and cada > FOTO_S:  # la constante va escrita en cada fetch: asi la ve ARQUITECTURA/
+        filas = await conn.fetch(MAPA_ULTIMO_SQL, activo, vs, a, b, cada, duracion, ORIGEN)
+    else:
+        filas = await conn.fetch(MAPA_SQL, activo, vs, a, b, cada, duracion, ORIGEN)
     primera, ultima = filas[0]["primera"], filas[0]["ultima"]
     matriz = await asyncio.to_thread(_velas_mapa, filas, vs, p, estadistica, a, duracion, n_velas, esperadas)
     return {**_cabecera("mapa del libro: liquidez en reposo por vela y nivel, suma de la estadistica de cada venue",

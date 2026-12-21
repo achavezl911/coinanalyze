@@ -58,6 +58,10 @@ def referencia(filas, segundos, paso, estadistica):
             if not inicio <= (ts - INICIO).total_seconds() < inicio + segundos:
                 continue
             fotos[venue] += 1
+            # L36 (Z4-15): `ultimo` es la ultima foto del venue en la vela, no el ultimo valor que tuvo cada nivel
+            if estadistica == "ultimo" and any(f[1] == venue and ts < f[0] < INICIO + timedelta(seconds=inicio + segundos)
+                                               for f in filas):
+                continue
             for lado, mejor, qs, signo in (("compra", compra, compras, -1), ("venta", venta, ventas, 1)):
                 importes = {mejor + signo * i * fino: q * (mejor + signo * i * fino + fino // 2)
                             for i, q in enumerate(qs)}
