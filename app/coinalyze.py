@@ -18,6 +18,12 @@ class CoinalyzeError(RuntimeError):
     pass
 
 
+class Historial(dict[str, list[dict[str, Any]]]):
+    """Filas por simbolo; `descartadas` cuenta las que llegaron y no eran objeto (no se tiran en silencio)."""
+
+    descartadas: int = 0
+
+
 class RateLimiter(Protocol):
     async def acquire(self, units: int) -> None: ...
 
@@ -230,14 +236,18 @@ class CoinalyzeClient:
                 raise CoinalyzeError(f"Invalid JSON from {endpoint}") from exc
             if not isinstance(payload, list):
                 raise CoinalyzeError(f"Unexpected payload from {endpoint}")
-            result: dict[str, list[dict[str, Any]]] = {}
+            # L5 (Z2-12): una fila que no es objeto no se tira en silencio; se cuenta y la ingesta la suma a rechazadas.
+            result = Historial()
             for item in payload:
                 if not isinstance(item, dict):
+                    result.descartadas += 1
                     continue
                 symbol = item.get("symbol")
                 history = item.get("history")
                 if isinstance(symbol, str) and isinstance(history, list):
-                    result[symbol] = [row for row in history if isinstance(row, dict)]
+                    filas = [row for row in history if isinstance(row, dict)]
+                    result.descartadas += len(history) - len(filas)
+                    result[symbol] = filas
             return result
 
         raise CoinalyzeError(f"Retries exhausted calling {endpoint}")
