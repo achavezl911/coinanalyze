@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `whale_delta` · `app/rutas/series.py:898` (cuerpo hasta la 990) · decorador en la linea 897.
+Handler `whale_delta` · `app/rutas/series.py:966` (cuerpo hasta la 1062) · decorador en la linea 965.
 
 ## Parametros de entrada
 
@@ -21,11 +21,11 @@ Handler `whale_delta` · `app/rutas/series.py:898` (cuerpo hasta la 990) · deco
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:351 |
-| `data_gaps` | literal en app/rutas/series.py:352 |
-| `interval` | literal en app/rutas/series.py:349 |
-| `rows` | literal en app/rutas/series.py:350 |
-| `symbol` | literal en app/rutas/series.py:348 |
+| `coverage` | literal en app/rutas/series.py:388 |
+| `data_gaps` | literal en app/rutas/series.py:389 |
+| `interval` | literal en app/rutas/series.py:386 |
+| `rows` | literal en app/rutas/series.py:387 |
+| `symbol` | literal en app/rutas/series.py:385 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,18 +46,18 @@ LEE:
 
 ## Funciones que la componen
 
-15 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:845`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:230`
+- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:907`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:261`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
 
-<details><summary>Alcanzables de forma indirecta (10)</summary>
+<details><summary>Alcanzables de forma indirecta (12)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:67`
@@ -66,19 +66,22 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:101`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:149`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:109`
+- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:158`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:103`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:193`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:111`
+- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:151`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (3)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `Query`
 - `conn.fetch`
 - `request.app.state.pool.acquire`
+- `row.pop`
 
 </details>
 
@@ -99,7 +102,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K52b-la-ruta-no-falla-abierta.sh:57` | `harness/checks/K52b-la-ruta-no-falla-abierta.sh:6`, `harness/checks/K59-whale-vota-cero.sh:15` |
 | **panel** | `static/js/07-decision-y-ciclos.js:334` | — |
-| **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_sobre_unidad_bucket.py:3`, `tests/test_sobre_unidad_bucket.py:9` |
+| **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_l34_series.py:467`, `tests/test_sobre_unidad_bucket.py:3`, `tests/test_sobre_unidad_bucket.py:9` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -143,10 +146,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps.declared_gap_windows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
+| `app.rutas.series.cubos_sin_fila` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cubos_tolerados` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.declared_series_response` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.lo_pedido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.minutos_de_las_filas` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.declarar_tramo_no_medible` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.whale_delta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 

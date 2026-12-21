@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:623` (cuerpo hasta la 738) · decorador en la linea 622.
+Handler `cvd_divergence` · `app/rutas/series.py:686` (cuerpo hasta la 796) · decorador en la linea 685.
 
 ## Parametros de entrada
 
@@ -21,18 +21,18 @@ Handler `cvd_divergence` · `app/rutas/series.py:623` (cuerpo hasta la 738) · d
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:737 |
-| `coverage.served_window` | literal en app/rutas/series.py:737 |
+| `coverage` | literal en app/rutas/series.py:795 |
+| `coverage.served_window` | literal en app/rutas/series.py:795 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
-| `coverage.status` | literal en app/rutas/series.py:737 |
-| `interval` | literal en app/rutas/series.py:735 |
-| `rows` | literal en app/rutas/series.py:736 |
-| `symbol` | literal en app/rutas/series.py:734 |
+| `coverage.status` | literal en app/rutas/series.py:795 |
+| `interval` | literal en app/rutas/series.py:793 |
+| `rows` | literal en app/rutas/series.py:794 |
+| `symbol` | literal en app/rutas/series.py:792 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -79,7 +79,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -89,6 +89,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.series.anula_desde_el_minuto_ausente` — `app/rutas/series.py:665`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
@@ -99,15 +100,14 @@ Llamadas directas del handler:
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (5)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `Query`
 - `conn.fetch`
-- `conn.fetchrow`
-- `int`
 - `request.app.state.pool.acquire`
+- `timedelta`
 
 </details>
 
@@ -128,7 +128,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:160` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:332` | — |
-| **tests** | `tests/test_rutas_mercado.py:42` | — |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:105` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -173,6 +173,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.anula_desde_el_minuto_ausente` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cvd_divergence` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
