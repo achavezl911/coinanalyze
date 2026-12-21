@@ -62,7 +62,7 @@ Llamadas directas del handler:
 - `app.breakout.classify_outcome` — `app/breakout.py:125`
 - `app.breakout.find_attempts` — `app/breakout.py:90`
 - `app.breakout.wilson_ci` — `app/breakout.py:46`
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 
 </details>

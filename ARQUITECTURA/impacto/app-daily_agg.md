@@ -21,8 +21,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`retencion_senales`](#retencion-senales) | 707 | 0 | **0** | 50 ↑ | **0** |
 | [`rollup_open_interest_daily`](#rollup-open-interest-daily) | 606 | 0 | **0** | 50 ↑ | **0** |
 | [`ventana_barrido_5m`](#ventana-barrido-5m) | 665 | 0 | **0** | 50 ↑ | **0** |
-| [`_coverage_complete`](#-coverage-complete) | 88 | 0 | **0** | 22 ↑ | **0** |
-| [`_expected_session_samples`](#-expected-session-samples) | 79 | 0 | **0** | 22 ↑ | **0** |
+| [`_coverage_complete`](#-coverage-complete) | 88 | 1 | **0** | 22 ↑ | **1** |
+| [`_expected_session_samples`](#-expected-session-samples) | 79 | 1 | **0** | 22 ↑ | **1** |
 
 ## apply_retention
 
@@ -2074,13 +2074,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:88` · clave completa `app.daily_agg._coverage_complete`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 22** (mas ancha)
 
-### Por llamada — 0 rutas
+### Por llamada — 1 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
-_ninguna ruta la ejecuta._
+- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2122,12 +2122,11 @@ Y esas tablas las leen:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-**22 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 - [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2148,19 +2147,19 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _expected_session_samples
 
 `app/daily_agg.py:79` · clave completa `app.daily_agg._expected_session_samples`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 1 rutas** de 104 · **cota superior: 22** (mas ancha)
 
-### Por llamada — 0 rutas
+### Por llamada — 1 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
-_ninguna ruta la ejecuta._
+- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2202,12 +2201,11 @@ Y esas tablas las leen:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-**22 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 - [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2228,5 +2226,5 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

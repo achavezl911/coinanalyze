@@ -20,9 +20,9 @@ Handler `mesa_decide` · `app/rutas/operacion.py:433` (cuerpo hasta la 468) · d
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1918 |
-| `build_started_at` | asignado en app/ai_context.py:1917 |
-| `lectura_scalp` | asignado en app/ai_context.py:1897 |
+| `build_finished_at` | asignado en app/ai_context.py:1936 |
+| `build_started_at` | asignado en app/ai_context.py:1935 |
+| `lectura_scalp` | asignado en app/ai_context.py:1915 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -96,36 +96,36 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1567`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1585`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:439`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (57)</summary>
 
-- `app.ai_context._corte_unico` — `app/ai_context.py:851`
-- `app.ai_context._dura` — `app/ai_context.py:1427`
-- `app.ai_context._hora` — `app/ai_context.py:1423`
+- `app.ai_context._corte_unico` — `app/ai_context.py:862`
+- `app.ai_context._dura` — `app/ai_context.py:1438`
+- `app.ai_context._hora` — `app/ai_context.py:1434`
 - `app.ai_context._round_number` — `app/ai_context.py:227`
-- `app.ai_context._sin_lado` — `app/ai_context.py:1321`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:743`
-- `app.ai_context.campo_mesa` — `app/ai_context.py:1281`
+- `app.ai_context._sin_lado` — `app/ai_context.py:1332`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:754`
+- `app.ai_context.campo_mesa` — `app/ai_context.py:1292`
 - `app.ai_context.compact_dict` — `app/ai_context.py:254`
 - `app.ai_context.compact_value` — `app/ai_context.py:238`
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1435`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:543`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1446`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
-- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1212`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1416`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1442`
-- `app.ai_context.quality_score` — `app/ai_context.py:615`
+- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1223`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1427`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1453`
+- `app.ai_context.quality_score` — `app/ai_context.py:626`
 - `app.config.realtime_leg_fresh` — `app/config.py:178`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`

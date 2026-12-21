@@ -9,7 +9,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`compute_and_store_all`](#compute-and-store-all) | 764 | 0 | **0** | 54 ↑ | **0** |
-| [`session_bounds`](#session-bounds) | 64 | 2 | **0** | 54 ↑ | **2** |
+| [`session_bounds`](#session-bounds) | 64 | 3 | **0** | 54 ↑ | **3** |
 | [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 368 | 0 | **0** | 52 ↑ | **0** |
 | [`current_nyse_start`](#current-nyse-start) | 53 | 16 | **0** | 15 ↑ | **16** |
 | [`liquidation_history_observation`](#liquidation-history-observation) | 285 | 0 | **0** | 22 ↑ | **0** |
@@ -180,12 +180,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:64` · clave completa `app.metrics.session_bounds`
 
-**Radio exacto: 2 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 3 rutas** de 104 · **cota superior: 54** (mas ancha)
 
-### Por llamada — 2 rutas
+### Por llamada — 3 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
+- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 - [`/api/daily`](../rutas/api-daily.md)
 - [`/api/verdicts`](../rutas/api-verdicts.md)
 
@@ -267,12 +268,11 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**52 rutas se enteran SOLO por el dato**, sin
+**51 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -323,7 +323,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## certified_metrics_cutoff
 

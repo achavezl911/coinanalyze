@@ -63,7 +63,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.number` — `app/interpretation.py:12`
 - `app.wyckoff._atr_abs` — `app/wyckoff.py:183`
 - `app.wyckoff._bar_date` — `app/wyckoff.py:42`
 - `app.wyckoff._bias_read` — `app/wyckoff.py:263`

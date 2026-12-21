@@ -56,7 +56,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.zones._atr_abs` — `app/zones.py:545`
 - `app.zones._edge_episodes` — `app/zones.py:525`

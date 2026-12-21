@@ -19,14 +19,14 @@ Handler `setup` · `app/rutas/estructura.py:589` (cuerpo hasta la 600) · decora
 
 | campo | de donde sale |
 |---|---|
-| `daily_flow_source` | literal en app/interpretation.py:201 |
-| `daily_slope` | literal en app/interpretation.py:200 |
-| `daily_streak` | literal en app/interpretation.py:199 |
-| `primary` | literal en app/interpretation.py:202 |
-| `setups` | literal en app/interpretation.py:203 |
+| `daily_flow_source` | literal en app/interpretation.py:203 |
+| `daily_slope` | literal en app/interpretation.py:202 |
+| `daily_streak` | literal en app/interpretation.py:201 |
+| `primary` | literal en app/interpretation.py:204 |
+| `setups` | literal en app/interpretation.py:205 |
 | `snapshot_ts` | literal en app/rutas/estructura.py:598 |
 | `symbol` | literal en app/rutas/estructura.py:597 |
-| `warning` | literal en app/interpretation.py:204 |
+| `warning` | literal en app/interpretation.py:206 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -50,15 +50,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:141`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:210`
+- `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 

@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:226` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1001 |
-| `available` | literal en app/interpretation.py:998 |
-| `current_price` | literal en app/interpretation.py:999 |
-| `decision` | literal en app/interpretation.py:1000 |
+| `active_zone` | literal en app/interpretation.py:1045 |
+| `available` | literal en app/interpretation.py:1042 |
+| `current_price` | literal en app/interpretation.py:1043 |
+| `decision` | literal en app/interpretation.py:1044 |
 | `intraday_source_interval` | literal en app/scalp_logic.py:1427 |
-| `live_pressure` | literal en app/interpretation.py:1004 |
-| `long_case` | literal en app/interpretation.py:1021 |
-| `method` | literal en app/interpretation.py:1035 |
-| `nearest_resistance` | literal en app/interpretation.py:1003 |
-| `nearest_support` | literal en app/interpretation.py:1002 |
-| `reason` | literal en app/interpretation.py:886 |
-| `short_case` | literal en app/interpretation.py:1028 |
+| `live_pressure` | literal en app/interpretation.py:1048 |
+| `long_case` | literal en app/interpretation.py:1065 |
+| `method` | literal en app/interpretation.py:1079 |
+| `nearest_resistance` | literal en app/interpretation.py:1047 |
+| `nearest_support` | literal en app/interpretation.py:1046 |
+| `reason` | literal en app/interpretation.py:930 |
+| `short_case` | literal en app/interpretation.py:1072 |
 | `symbol` | literal en app/scalp_logic.py:1426 |
-| `warning` | literal en app/interpretation.py:1057 |
-| `warnings` | literal en app/interpretation.py:1048 |
+| `warning` | literal en app/interpretation.py:1101 |
+| `warnings` | literal en app/interpretation.py:1092 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -79,10 +79,10 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
