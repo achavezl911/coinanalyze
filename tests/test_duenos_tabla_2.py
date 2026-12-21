@@ -51,14 +51,17 @@ VIEJO = {colapsa(getattr(F, n)): n for n in NOMBRES}
 # PR 16 (T10a): el barrido historico de rollup_5m lee por indice y su texto cambia A PROPOSITO. (c) lo compara con el
 # de app/datos/ohlcv.py; (b) sigue comparando sus filas y su retorno con los del texto de 7da53970.
 CAMBIADOS_PR16 = ("OHLCV_ROLLUP_SOLO_FALTAN_SQL",)
-# L30: el texto de spot_trades_agg cambia A PROPOSITO, y solo en esto: un minuto guardado no encoge (Z2-07). (c) lo fija;
-# (b) sigue comparando sus filas y su retorno con los del texto de 7da53970.
+# L30: el texto de spot_trades_agg cambia A PROPOSITO, y solo en esto: un minuto guardado no encoge (Z2-07) y la
+# cobertura combinada es NULL si la de un venue lo es (Z2-24). (c) lo fija; (b) sigue comparando sus filas y su
+# retorno con los del texto de 7da53970.
 CAMBIADOS_L30 = {
     "SPOT_TRADES_AGG_MINUTO_SQL": lambda viejo: viejo + (
         " WHERE spot_trades_agg.trade_count <= EXCLUDED.trade_count"
         " AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd"
         " AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd"
         " AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)"),
+    "SPOT_TRADES_AGG_COMBINADA_SQL": lambda viejo: viejo.replace(
+        "MIN(covered_seconds)", "CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END"),
 }
 
 

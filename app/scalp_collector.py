@@ -965,11 +965,13 @@ async def _write_combined_minute(
     conn: asyncpg.Connection,
     snapshots: list[tuple[tuple[str, str, int], TradeBucket]],
 ) -> None:
+    """La fila combinada exige los dos venues, y su covered_seconds es NULL si alguno de los dos no lo sabe."""
     touched = sorted({(symbol, ts) for (symbol, _, ts), _ in snapshots})
     await conn.executemany(
         """
         INSERT INTO futures_trades_agg(ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,large_buy_usd,large_sell_usd,trade_count,covered_seconds)
-        SELECT ts,symbol,'combined',2,'1min',SUM(buy_vol_usd),SUM(sell_vol_usd),SUM(large_buy_usd),SUM(large_sell_usd),SUM(trade_count)::integer,MIN(covered_seconds)
+        SELECT ts,symbol,'combined',2,'1min',SUM(buy_vol_usd),SUM(sell_vol_usd),SUM(large_buy_usd),SUM(large_sell_usd),SUM(trade_count)::integer,
+               CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END
         FROM futures_trades_agg
         WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
         GROUP BY ts,symbol

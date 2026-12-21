@@ -39,6 +39,8 @@ MINUTO_SQL = """
                         """
 
 # La fila combinada exige los dos venues: con uno solo no se escribe.
+# Su covered_seconds es el minimo de los dos, y NULL si alguno no lo sabe: MIN a secas se salta los NULL y daria por
+# escuchado el minuto con los segundos del otro.
 COMBINADA_SQL = """
                         INSERT INTO spot_trades_agg(
                           ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,
@@ -49,7 +51,7 @@ COMBINADA_SQL = """
                           SUM(buy_vol_usd),SUM(sell_vol_usd),SUM(inst_buy_usd),SUM(inst_sell_usd),
                           SUM(mid_buy_usd),SUM(mid_sell_usd),SUM(retail_buy_usd),SUM(retail_sell_usd),
                           SUM(trade_count)::integer,
-                          MIN(covered_seconds)
+                          CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END
                         FROM spot_trades_agg
                         WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
                         GROUP BY ts,symbol
