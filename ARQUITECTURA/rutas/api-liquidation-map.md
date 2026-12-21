@@ -78,7 +78,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
 - `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4204`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
