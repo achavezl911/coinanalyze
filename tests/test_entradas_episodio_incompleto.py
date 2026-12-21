@@ -55,7 +55,7 @@ def test_caso_a_la_vela_que_cerraba_incompleta_no_dispara_el_episodio_y_lo_dice(
     assert fila["motivo"].startswith("no_evaluable: ")
     assert f"vela {M.iso(T2 - CUARTO)} incompleta: 14 de 15 minutos" in fila["motivo"]
     assert fila["foto"]["motivo"] == fila["motivo"]
-    assert fila["codigo_version"] == M.CODIGO_VERSION == "entradas-motor-3"
+    assert fila["codigo_version"] == M.CODIGO_VERSION == "entradas-motor-4"
     assert [v["minutos"] for v in fila["foto"]["episodio"]["velas"]] == [15, 14, 15]
 
 
