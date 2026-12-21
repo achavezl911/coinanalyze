@@ -2445,8 +2445,8 @@
     },
     "app.scalp_logic._buckets_observados": {
       "fichero": "app/scalp_logic.py",
-      "linea": 3311,
-      "sitio": "`app/scalp_logic.py:3311`"
+      "linea": 3315,
+      "sitio": "`app/scalp_logic.py:3315`"
     },
     "app.scalp_logic._classify_passive": {
       "fichero": "app/scalp_logic.py",
@@ -2590,8 +2590,8 @@
     },
     "app.scalp_logic._oi_coverage": {
       "fichero": "app/scalp_logic.py",
-      "linea": 3323,
-      "sitio": "`app/scalp_logic.py:3323`"
+      "linea": 3327,
+      "sitio": "`app/scalp_logic.py:3327`"
     },
     "app.scalp_logic._oi_quadrant": {
       "fichero": "app/scalp_logic.py",
@@ -2850,8 +2850,8 @@
     },
     "app.scalp_logic.oi_context": {
       "fichero": "app/scalp_logic.py",
-      "linea": 3354,
-      "sitio": "`app/scalp_logic.py:3354`"
+      "linea": 3346,
+      "sitio": "`app/scalp_logic.py:3346`"
     },
     "app.scalp_logic.passive_flow": {
       "fichero": "app/scalp_logic.py",
@@ -36834,7 +36834,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:3311",
+        "sitio": "app/scalp_logic.py:3315",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37876,7 +37876,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:3323",
+        "sitio": "app/scalp_logic.py:3327",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39624,7 +39624,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:3354",
+        "sitio": "app/scalp_logic.py:3346",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -53336,22 +53336,23 @@
     {
       "camino": "/api/oi-context",
       "campos": {
-        "available": "literal en app/scalp_logic.py:3446",
-        "by_venue": "literal en app/scalp_logic.py:3457",
-        "by_venue.binance_oi_usd": "literal en app/scalp_logic.py:3458",
-        "by_venue.bybit_oi_usd": "literal en app/scalp_logic.py:3459",
-        "by_venue.bybit_share_of_two_venues_pct": "literal en app/scalp_logic.py:3463",
+        "available": "literal en app/scalp_logic.py:3448",
+        "by_venue": "literal en app/scalp_logic.py:3460",
+        "by_venue.binance_oi_usd": "literal en app/scalp_logic.py:3461",
+        "by_venue.bybit_oi_usd": "literal en app/scalp_logic.py:3462",
+        "by_venue.bybit_share_of_two_venues_pct": "literal en app/scalp_logic.py:3465",
         "by_venue.note": "literal en app/scalp_logic.py:3466",
-        "by_venue.two_venue_total_usd": "literal en app/scalp_logic.py:3460",
-        "coverage": "literal en app/scalp_logic.py:3454",
-        "oi_latest_ts": "literal en app/scalp_logic.py:3451",
-        "oi_total_usd": "literal en app/scalp_logic.py:3447",
-        "percentile_1y": "literal en app/scalp_logic.py:3455",
-        "price_latest_ts": "literal en app/scalp_logic.py:3452",
+        "by_venue.two_venue_total_usd": "literal en app/scalp_logic.py:3464",
+        "coverage": "literal en app/scalp_logic.py:3457",
+        "freshness": "literal en app/scalp_logic.py:3455",
+        "oi_latest_ts": "literal en app/scalp_logic.py:3453",
+        "oi_total_usd": "literal en app/scalp_logic.py:3449",
+        "percentile_1y": "literal en app/scalp_logic.py:3458",
+        "price_latest_ts": "literal en app/scalp_logic.py:3454",
         "quadrant_note": "literal en app/scalp_logic.py:3470",
-        "symbol": "literal en app/scalp_logic.py:3445",
-        "windows": "literal en app/scalp_logic.py:3453",
-        "zscore_1y": "literal en app/scalp_logic.py:3456"
+        "symbol": "literal en app/scalp_logic.py:3447",
+        "windows": "literal en app/scalp_logic.py:3456",
+        "zscore_1y": "literal en app/scalp_logic.py:3459"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -53410,6 +53411,7 @@
             "tests/js/mesa_f12a.test.js:165"
           ],
           "menciones": [
+            "tests/test_l6oc_oi_context_edad.py:1",
             "tests/test_oi_context_referencia.py:1"
           ]
         }
@@ -53417,7 +53419,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 4,
-        "n_menciones": 4,
+        "n_menciones": 5,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -63130,7 +63132,7 @@
         {
           "funcion": "app.scalp_logic.oi_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:3427"
+          "sitio": "app/scalp_logic.py:3436"
         },
         {
           "funcion": "app.scalp_logic.volatility_context",
@@ -64578,7 +64580,7 @@
         {
           "funcion": "app.scalp_logic.oi_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:3370"
+          "sitio": "app/scalp_logic.py:3362"
         },
         {
           "funcion": "app.scalp_logic.reference_levels",
@@ -64731,7 +64733,7 @@
         {
           "funcion": "app.scalp_logic.oi_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:3440"
+          "sitio": "app/scalp_logic.py:3377"
         }
       ],
       "leida_por": [
@@ -64800,7 +64802,7 @@
         {
           "funcion": "app.scalp_logic.oi_context",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:3363"
+          "sitio": "app/scalp_logic.py:3355"
         },
         {
           "funcion": "app.scalp_logic._oi_change_pct",

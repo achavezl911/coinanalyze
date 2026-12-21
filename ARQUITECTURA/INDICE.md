@@ -50,7 +50,7 @@
 | `/api/mesa/entradas` | GET | 8 | 8 | 78 | [ficha](rutas/api-mesa-entradas.md) |
 | `/api/ohlcv` | GET | 19 | 3 | 17 | [ficha](rutas/api-ohlcv.md) |
 | `/api/oi` | GET | 19 | 3 | 16 | [ficha](rutas/api-oi.md) |
-| `/api/oi-context` | GET | 16 | 4 | 12 | [ficha](rutas/api-oi-context.md) |
+| `/api/oi-context` | GET | 17 | 4 | 12 | [ficha](rutas/api-oi-context.md) |
 | `/api/orderflow/cinta` | GET | 1 | 0 | 4 | [ficha](rutas/api-orderflow-cinta.md) |
 | `/api/orderflow/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-orderflow-cobertura.md) |
 | `/api/orderflow/footprint` | GET | 1 | 0 | 5 | [ficha](rutas/api-orderflow-footprint.md) |
