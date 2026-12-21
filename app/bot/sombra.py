@@ -59,6 +59,8 @@ class Candidata:
         self.w = int(v.group(3))
         self.simbolo, self.cola, self.umbral = d["simbolo"], d["cola"], float(d["umbral"])
         self.estricto = bool(d.get("estricto"))
+        if self.simbolo not in A.UNIDAD:
+            raise ValueError(f"candidata {indice}: {self.simbolo} sin unidad minima de precio")
         self.lado = A.LADOS[d["lado"]]
         self.esquema = A.esquema_de(d["objetivo"], d["stop"])
         if abs(A.empate(self.esquema) - d["empate"]) > 1e-12:
@@ -107,7 +109,7 @@ def ultimo_cerrado(ahora: float) -> int:
 # ---------------------------------------------------------------- la logica pura (la usa tambien K119)
 def avanza(fila: dict, barra, ultimo: int) -> None:
     """Mira el camino de una fila abierta o tocada con lo cerrado hasta `ultimo`. barra(m) -> (o, h, l, c) o None."""
-    t, H = fila["minuto"], A.HORIZONTE
+    t, H, unidad = fila["minuto"], A.HORIZONTE, A.UNIDAD[fila["simbolo"]]
     fin = min(t + H * MIN, ultimo)
     barras = []
     for m in range(t + MIN, fin + MIN, MIN):
@@ -123,11 +125,11 @@ def avanza(fila: dict, barra, ultimo: int) -> None:
     if fin == t + H * MIN:   # el camino entero: la etiqueta del estudio, tal cual
         o = [None] + [b[0] for b in barras]
         r = A.etiqueta_entera(o, [None] + [b[1] for b in barras], [None] + [b[2] for b in barras],
-                              [None] + [b[3] for b in barras], 0, fila["lado_n"], fila["esquema"])
+                              [None] + [b[3] for b in barras], 0, fila["lado_n"], fila["esquema"], unidad)
         fila.update(estado="exito" if r[0] else "fracaso", exito=r[0], neto=r[1], salida=t + r[2] * MIN,
                     motivo="objetivo" if r[0] else ("vence" if r[2] == H else "stop"))
         return
-    r = A.recorre(fila["entrada"], fila["lado_n"], fila["esquema"], [(b[1], b[2]) for b in barras])
+    r = A.recorre(fila["entrada"], fila["lado_n"], fila["esquema"], [(b[1], b[2]) for b in barras], unidad)
     if r is not None and fila["estado"] == "abierta":
         fila.update(estado="tocada", exito=r[0], neto=r[1], salida=t + (1 + r[2]) * MIN,
                     motivo="objetivo" if r[0] else "stop")
@@ -369,8 +371,9 @@ APALANCAMIENTO = 10
 
 def orden_calc(c: Candidata, f: dict) -> str:
     """El /calc del disparo: el precio de referencia (apertura del minuto siguiente), el stop y el objetivo de la
-    candidata, y 1 USD de riesgo al stop con la comision de los dos lados (B5: /calc saca el tamano de ese riesgo)."""
-    obj, stop = A.niveles(f["entrada"], c.lado, c.esquema)
+    candidata (los mismos que se cuentan, en la unidad minima), y 1 USD de riesgo al stop con la comision de los dos lados
+    (B5: /calc saca el tamano de ese riesgo)."""
+    obj, stop = map(float, A.niveles(f["entrada"], c.lado, c.esquema, A.UNIDAD[c.simbolo]))
     return (f"/calc {c.simbolo.lower()} {f['entrada']:.6g} {stop:.6g} {obj:.6g} 1$ {APALANCAMIENTO}x"
             f" {'largo' if c.lado > 0 else 'corto'}")
 
