@@ -63792,12 +63792,12 @@
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_FLUJO_PERP",
-          "sitio": "app/bot/seguimiento.py:122"
+          "sitio": "app/bot/seguimiento.py:124"
         },
         {
           "funcion": "app.bot.seguimiento.lee",
           "origen": "constante SQL_FLUJO_PERP",
-          "sitio": "app/bot/seguimiento.py:122"
+          "sitio": "app/bot/seguimiento.py:124"
         },
         {
           "funcion": "app.daily_agg.compute_session",
@@ -63932,12 +63932,12 @@
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_LIQ5",
-          "sitio": "app/bot/seguimiento.py:89"
+          "sitio": "app/bot/seguimiento.py:91"
         },
         {
           "funcion": "app.bot.seguimiento.lee",
           "origen": "constante SQL_LIQ5",
-          "sitio": "app/bot/seguimiento.py:89"
+          "sitio": "app/bot/seguimiento.py:91"
         },
         {
           "funcion": "app.daily_agg.compute_session",
@@ -64363,22 +64363,22 @@
         {
           "funcion": "app.bot.seguimiento.lee",
           "origen": "constante SQL_VELAS",
-          "sitio": "app/bot/seguimiento.py:62"
+          "sitio": "app/bot/seguimiento.py:64"
         },
         {
           "funcion": "app.bot.seguimiento.lee",
           "origen": "constante SQL_RANGO",
-          "sitio": "app/bot/seguimiento.py:69"
+          "sitio": "app/bot/seguimiento.py:71"
         },
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_CIERRES5",
-          "sitio": "app/bot/seguimiento.py:75"
+          "sitio": "app/bot/seguimiento.py:77"
         },
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_DELTA_OHLCV",
-          "sitio": "app/bot/seguimiento.py:82"
+          "sitio": "app/bot/seguimiento.py:84"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
@@ -64760,12 +64760,12 @@
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_OI",
-          "sitio": "app/bot/seguimiento.py:95"
+          "sitio": "app/bot/seguimiento.py:97"
         },
         {
           "funcion": "app.bot.seguimiento.lee",
           "origen": "constante SQL_OI",
-          "sitio": "app/bot/seguimiento.py:95"
+          "sitio": "app/bot/seguimiento.py:97"
         },
         {
           "funcion": "app.daily_agg.compute_session",
@@ -65761,12 +65761,12 @@
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_FLUJO_CONT",
-          "sitio": "app/bot/seguimiento.py:129"
+          "sitio": "app/bot/seguimiento.py:131"
         },
         {
           "funcion": "app.bot.seguimiento.lee",
           "origen": "constante SQL_FLUJO_CONT",
-          "sitio": "app/bot/seguimiento.py:129"
+          "sitio": "app/bot/seguimiento.py:131"
         },
         {
           "funcion": "app.daily_agg.compute_session",
@@ -66129,19 +66129,19 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:316",
+          "sitio": "app/bot/sombra.py:319",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/bot/sombra.py:322",
+          "sitio": "app/bot/sombra.py:325",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:322",
+          "sitio": "app/bot/sombra.py:325",
           "verbo": "INSERT"
         }
       ],
@@ -66149,17 +66149,17 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:277"
+          "sitio": "app/bot/sombra.py:280"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:279"
+          "sitio": "app/bot/sombra.py:282"
         },
         {
           "funcion": "app.bot.sombra.cuenta",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:343"
+          "sitio": "app/bot/sombra.py:346"
         }
       ]
     },
@@ -66168,13 +66168,13 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:271",
+          "sitio": "app/bot/sombra.py:274",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:325",
+          "sitio": "app/bot/sombra.py:328",
           "verbo": "UPDATE"
         }
       ],
@@ -66182,12 +66182,12 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:267"
+          "sitio": "app/bot/sombra.py:270"
         },
         {
           "funcion": "app.bot.sombra.cuenta",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:343"
+          "sitio": "app/bot/sombra.py:346"
         }
       ]
     },
@@ -66605,17 +66605,17 @@
         {
           "funcion": "app.bot.seguimiento.lee",
           "origen": "constante SQL_GRANDES",
-          "sitio": "app/bot/seguimiento.py:101"
+          "sitio": "app/bot/seguimiento.py:103"
         },
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_GRANDES_COLA",
-          "sitio": "app/bot/seguimiento.py:107"
+          "sitio": "app/bot/seguimiento.py:109"
         },
         {
           "funcion": "app.bot.seguimiento._colas",
           "origen": "constante SQL_GRANDES_COLA_CONT",
-          "sitio": "app/bot/seguimiento.py:114"
+          "sitio": "app/bot/seguimiento.py:116"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",
