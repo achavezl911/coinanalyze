@@ -2,37 +2,38 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-21 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+22 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`carry_matriz`](#carry-matriz) | 90 | 1 | **0** | 0 | **1** |
-| [`context_metadata_endpoint`](#context-metadata-endpoint) | 296 | 1 | **0** | 0 | **1** |
-| [`cross_asset_endpoint`](#cross-asset-endpoint) | 303 | 1 | **0** | 0 | **1** |
-| [`cvd_matrix_endpoint`](#cvd-matrix-endpoint) | 331 | 1 | **0** | 0 | **1** |
-| [`dashboard_state`](#dashboard-state) | 661 | 1 | **0** | 0 | **1** |
-| [`data_confidence`](#data-confidence) | 356 | 1 | **0** | 0 | **1** |
-| [`desk_state`](#desk-state) | 125 | 1 | **0** | 0 | **1** |
-| [`external_macro_endpoint`](#external-macro-endpoint) | 346 | 1 | **0** | 0 | **1** |
-| [`flow_spot_vs_perp`](#flow-spot-vs-perp) | 255 | 1 | **0** | 0 | **1** |
-| [`flujo_neto_ruta`](#flujo-neto-ruta) | 692 | 1 | **0** | 0 | **1** |
-| [`funding_context_endpoint`](#funding-context-endpoint) | 282 | 1 | **0** | 0 | **1** |
-| [`liquidation_map_endpoint`](#liquidation-map-endpoint) | 289 | 1 | **0** | 0 | **1** |
-| [`macro_context_endpoint`](#macro-context-endpoint) | 339 | 1 | **0** | 0 | **1** |
-| [`market_impact_endpoint`](#market-impact-endpoint) | 109 | 1 | **0** | 0 | **1** |
-| [`metric_baselines`](#metric-baselines) | 237 | 1 | **0** | 0 | **1** |
-| [`oi_context_endpoint`](#oi-context-endpoint) | 310 | 1 | **0** | 0 | **1** |
-| [`passive_flow_endpoint`](#passive-flow-endpoint) | 324 | 1 | **0** | 0 | **1** |
-| [`positioning`](#positioning) | 117 | 1 | **0** | 0 | **1** |
-| [`signal_base_rate`](#signal-base-rate) | 536 | 1 | **0** | 0 | **1** |
-| [`snapshot`](#snapshot) | 69 | 1 | **0** | 0 | **1** |
-| [`volatility_endpoint`](#volatility-endpoint) | 317 | 1 | **0** | 0 | **1** |
+| [`carry_matriz`](#carry-matriz) | 92 | 1 | **0** | 0 | **1** |
+| [`context_metadata_endpoint`](#context-metadata-endpoint) | 298 | 1 | **0** | 0 | **1** |
+| [`cross_asset_endpoint`](#cross-asset-endpoint) | 305 | 1 | **0** | 0 | **1** |
+| [`cvd_matrix_endpoint`](#cvd-matrix-endpoint) | 333 | 1 | **0** | 0 | **1** |
+| [`dashboard_state`](#dashboard-state) | 695 | 1 | **0** | 0 | **1** |
+| [`data_confidence`](#data-confidence) | 358 | 1 | **0** | 0 | **1** |
+| [`desk_state`](#desk-state) | 127 | 1 | **0** | 0 | **1** |
+| [`external_macro_endpoint`](#external-macro-endpoint) | 348 | 1 | **0** | 0 | **1** |
+| [`flow_spot_vs_perp`](#flow-spot-vs-perp) | 257 | 1 | **0** | 0 | **1** |
+| [`flujo_neto_ruta`](#flujo-neto-ruta) | 735 | 1 | **0** | 0 | **1** |
+| [`funding_context_endpoint`](#funding-context-endpoint) | 284 | 1 | **0** | 0 | **1** |
+| [`lectura_codigo_tasa_base`](#lectura-codigo-tasa-base) | 552 | 1 | **0** | 0 | **1** |
+| [`liquidation_map_endpoint`](#liquidation-map-endpoint) | 291 | 1 | **0** | 0 | **1** |
+| [`macro_context_endpoint`](#macro-context-endpoint) | 341 | 1 | **0** | 0 | **1** |
+| [`market_impact_endpoint`](#market-impact-endpoint) | 111 | 1 | **0** | 0 | **1** |
+| [`metric_baselines`](#metric-baselines) | 239 | 1 | **0** | 0 | **1** |
+| [`oi_context_endpoint`](#oi-context-endpoint) | 312 | 1 | **0** | 0 | **1** |
+| [`passive_flow_endpoint`](#passive-flow-endpoint) | 326 | 1 | **0** | 0 | **1** |
+| [`positioning`](#positioning) | 119 | 1 | **0** | 0 | **1** |
+| [`signal_base_rate`](#signal-base-rate) | 568 | 1 | **0** | 0 | **1** |
+| [`snapshot`](#snapshot) | 71 | 1 | **0** | 0 | **1** |
+| [`volatility_endpoint`](#volatility-endpoint) | 319 | 1 | **0** | 0 | **1** |
 
 ## carry_matriz
 
-`app/rutas/contexto.py:90` · clave completa `app.rutas.contexto.carry_matriz`
+`app/rutas/contexto.py:92` · clave completa `app.rutas.contexto.carry_matriz`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -55,7 +56,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## context_metadata_endpoint
 
-`app/rutas/contexto.py:296` · clave completa `app.rutas.contexto.context_metadata_endpoint`
+`app/rutas/contexto.py:298` · clave completa `app.rutas.contexto.context_metadata_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -78,7 +79,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cross_asset_endpoint
 
-`app/rutas/contexto.py:303` · clave completa `app.rutas.contexto.cross_asset_endpoint`
+`app/rutas/contexto.py:305` · clave completa `app.rutas.contexto.cross_asset_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -101,7 +102,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## cvd_matrix_endpoint
 
-`app/rutas/contexto.py:331` · clave completa `app.rutas.contexto.cvd_matrix_endpoint`
+`app/rutas/contexto.py:333` · clave completa `app.rutas.contexto.cvd_matrix_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -124,7 +125,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## dashboard_state
 
-`app/rutas/contexto.py:661` · clave completa `app.rutas.contexto.dashboard_state`
+`app/rutas/contexto.py:695` · clave completa `app.rutas.contexto.dashboard_state`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -147,7 +148,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## data_confidence
 
-`app/rutas/contexto.py:356` · clave completa `app.rutas.contexto.data_confidence`
+`app/rutas/contexto.py:358` · clave completa `app.rutas.contexto.data_confidence`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -170,7 +171,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## desk_state
 
-`app/rutas/contexto.py:125` · clave completa `app.rutas.contexto.desk_state`
+`app/rutas/contexto.py:127` · clave completa `app.rutas.contexto.desk_state`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -193,7 +194,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## external_macro_endpoint
 
-`app/rutas/contexto.py:346` · clave completa `app.rutas.contexto.external_macro_endpoint`
+`app/rutas/contexto.py:348` · clave completa `app.rutas.contexto.external_macro_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -216,7 +217,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flow_spot_vs_perp
 
-`app/rutas/contexto.py:255` · clave completa `app.rutas.contexto.flow_spot_vs_perp`
+`app/rutas/contexto.py:257` · clave completa `app.rutas.contexto.flow_spot_vs_perp`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -239,7 +240,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flujo_neto_ruta
 
-`app/rutas/contexto.py:692` · clave completa `app.rutas.contexto.flujo_neto_ruta`
+`app/rutas/contexto.py:735` · clave completa `app.rutas.contexto.flujo_neto_ruta`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -262,7 +263,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## funding_context_endpoint
 
-`app/rutas/contexto.py:282` · clave completa `app.rutas.contexto.funding_context_endpoint`
+`app/rutas/contexto.py:284` · clave completa `app.rutas.contexto.funding_context_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -283,9 +284,32 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## lectura_codigo_tasa_base
+
+`app/rutas/contexto.py:552` · clave completa `app.rutas.contexto.lectura_codigo_tasa_base`
+
+**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## liquidation_map_endpoint
 
-`app/rutas/contexto.py:289` · clave completa `app.rutas.contexto.liquidation_map_endpoint`
+`app/rutas/contexto.py:291` · clave completa `app.rutas.contexto.liquidation_map_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -308,7 +332,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## macro_context_endpoint
 
-`app/rutas/contexto.py:339` · clave completa `app.rutas.contexto.macro_context_endpoint`
+`app/rutas/contexto.py:341` · clave completa `app.rutas.contexto.macro_context_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -331,7 +355,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## market_impact_endpoint
 
-`app/rutas/contexto.py:109` · clave completa `app.rutas.contexto.market_impact_endpoint`
+`app/rutas/contexto.py:111` · clave completa `app.rutas.contexto.market_impact_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -354,7 +378,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## metric_baselines
 
-`app/rutas/contexto.py:237` · clave completa `app.rutas.contexto.metric_baselines`
+`app/rutas/contexto.py:239` · clave completa `app.rutas.contexto.metric_baselines`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -377,7 +401,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## oi_context_endpoint
 
-`app/rutas/contexto.py:310` · clave completa `app.rutas.contexto.oi_context_endpoint`
+`app/rutas/contexto.py:312` · clave completa `app.rutas.contexto.oi_context_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -400,7 +424,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## passive_flow_endpoint
 
-`app/rutas/contexto.py:324` · clave completa `app.rutas.contexto.passive_flow_endpoint`
+`app/rutas/contexto.py:326` · clave completa `app.rutas.contexto.passive_flow_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -423,7 +447,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## positioning
 
-`app/rutas/contexto.py:117` · clave completa `app.rutas.contexto.positioning`
+`app/rutas/contexto.py:119` · clave completa `app.rutas.contexto.positioning`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -446,7 +470,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## signal_base_rate
 
-`app/rutas/contexto.py:536` · clave completa `app.rutas.contexto.signal_base_rate`
+`app/rutas/contexto.py:568` · clave completa `app.rutas.contexto.signal_base_rate`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -469,7 +493,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## snapshot
 
-`app/rutas/contexto.py:69` · clave completa `app.rutas.contexto.snapshot`
+`app/rutas/contexto.py:71` · clave completa `app.rutas.contexto.snapshot`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -492,7 +516,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## volatility_endpoint
 
-`app/rutas/contexto.py:317` · clave completa `app.rutas.contexto.volatility_endpoint`
+`app/rutas/contexto.py:319` · clave completa `app.rutas.contexto.volatility_endpoint`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 

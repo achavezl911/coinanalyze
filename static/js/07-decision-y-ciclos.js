@@ -5,6 +5,24 @@
 // El orden de los <script defer> de index.html ES el orden de este fichero: no se
 // reordena nada, porque en scripts clasicos un `const` de primer nivel solo existe a
 // partir del script que lo declara.
+
+// LA FRASE DE LA TASA BASE SALE DEL CODIGO DE LA RUTA (`lectura_codigo`), una por salida.
+// Antes solo se distinguia «se come» y todo lo demas -sin dato y desventaja incluidos- se
+// pintaba como ventaja (Z4-13). Un codigo que no se conoce es «Sin dato», nunca ventaja.
+function lecturaTasaBase(tasaBase) {
+  const codigo = tasaBase.lectura_codigo;
+  if (codigo === 'se_come') {
+    return tasaBase.supervivencia_1min_pct === null || tasaBase.supervivencia_1min_pct === undefined
+      ? 'El coste de entrada se lleva la ventaja. No se pudo medir cuánto dura la señal, así que esta tarjeta no dice si esperar lo arreglaría.'
+      : `El coste de entrada se lleva la ventaja, y NO se arregla cambiando cómo se entra: al minuto siguiente la señal ya no existe en el ${number(100 - tasaBase.supervivencia_1min_pct, 1)} % de los casos (${number(tasaBase.supervivencia_n, 0)} señales; sigue viva = ${tasaBase.supervivencia_definicion}), así que esperar a un precio mejor es operar otra cosa.`;
+  }
+  if (codigo === 'ventaja') return 'Hay ventaja direccional medible además del coste de entrada.';
+  if (codigo === 'desventaja') {
+    return 'La medida va EN CONTRA: hay desventaja direccional medible además del coste de entrada.';
+  }
+  const motivo = codigo === 'sin_dato' ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '') : '';
+  return `Sin dato${motivo ? ` (${motivo})` : ''}: esta cifra no dice si hay ventaja.`;
+}
 function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidence, externalMacro = {}) {
   const body = $('decision-horizons');
   if (!body) return;
@@ -77,11 +95,7 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
         // Y NO SE DICE «la señal se publica después del movimiento que nombra», aunque sea la
         // lectura natural: eso es una inferencia. Lo MEDIDO es que entra a un precio
         // desplazado y que esperar no lo recupera. La tarjeta dice lo medido.
-        tasaBase.lectura === 'el coste de entrada se come la ventaja'
-          ? (tasaBase.supervivencia_1min_pct === null || tasaBase.supervivencia_1min_pct === undefined
-              ? 'El coste de entrada se lleva la ventaja. No se pudo medir cuánto dura la señal, así que esta tarjeta no dice si esperar lo arreglaría.'
-              : `El coste de entrada se lleva la ventaja, y NO se arregla cambiando cómo se entra: al minuto siguiente la señal ya no existe en el ${number(100 - tasaBase.supervivencia_1min_pct, 1)} % de los casos (${number(tasaBase.supervivencia_n, 0)} señales; sigue viva = ${tasaBase.supervivencia_definicion}), así que esperar a un precio mejor es operar otra cosa.`)
-          : 'Hay ventaja direccional medible además del coste de entrada.',
+        lecturaTasaBase(tasaBase),
         alcance.available
           ? `Alcance: esos ${number(alcance.dias_de_la_ventana, 0)} días están en el percentil ${number(alcance.percentil_de_la_ventana, 1)} de ${number(alcance.ventanas_comparadas, 0)} ventanas comparables (mediana ${pct(alcance.mediana_historica_pct, 2)}); ${number(alcance.ventanas_negativas, 0)} de ellas fueron negativas y no están en la muestra.`
           : 'Alcance: no se pudo situar la ventana en la historia, así que esta cifra no dice cuán representativa es.',

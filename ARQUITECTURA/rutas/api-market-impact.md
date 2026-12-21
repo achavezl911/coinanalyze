@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_impact_endpoint` · `app/rutas/contexto.py:109` (cuerpo hasta la 113) · decorador en la linea 108.
+Handler `market_impact_endpoint` · `app/rutas/contexto.py:111` (cuerpo hasta la 115) · decorador en la linea 110.
 
 ## Parametros de entrada
 
@@ -90,7 +90,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:221` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:343` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:357` | — |
 
 **La llama el panel: es superficie de producto.**
 
