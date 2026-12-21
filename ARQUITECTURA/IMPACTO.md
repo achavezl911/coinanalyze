@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 849 funciones con radio, 374 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 850 funciones con radio, 374 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **111** de las 849 escriben alguna tabla
+Solo **111** de las 850 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-849 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+850 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -355,18 +355,18 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_logic.wyckoff_context`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1684` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._atr_abs`](impacto/app-wyckoff.md) | `app/wyckoff.py:183` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._bar_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:42` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._bias_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:263` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._bias_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:266` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._candidate_rank`](impacto/app-wyckoff.md) | `app/wyckoff.py:83` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._clamp`](impacto/app-wyckoff.md) | `app/wyckoff.py:25` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._clean_bars`](impacto/app-wyckoff.md) | `app/wyckoff.py:54` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._events`](impacto/app-wyckoff.md) | `app/wyckoff.py:197` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._phase`](impacto/app-wyckoff.md) | `app/wyckoff.py:401` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._phase`](impacto/app-wyckoff.md) | `app/wyckoff.py:404` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._quantile`](impacto/app-wyckoff.md) | `app/wyckoff.py:29` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._range_bounds`](impacto/app-wyckoff.md) | `app/wyckoff.py:66` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._session_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:251` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._session_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:254` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff._signed_balance`](impacto/app-wyckoff.md) | `app/wyckoff.py:178` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff.detect_latest_range`](impacto/app-wyckoff.md) | `app/wyckoff.py:99` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff.wyckoff_auto_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:447` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff.wyckoff_auto_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:450` | 3 | **0** | 0 | **3** |
 | [`app.metrics.session_bounds`](impacto/app-metrics.md) | `app/metrics.py:64` | 2 | **0** | 54 ↑ | **2** |
 | [`app.scalp_logic.swing_score`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:6660` | 2 | **0** | 50 ↑ | **2** |
 | [`app.entradas.reglamento.cargar_valido`](impacto/app-entradas-reglamento.md) | `app/entradas/reglamento.py:387` | 2 | **0** | 16 ↑ | **2** |
@@ -417,12 +417,12 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.reglamento.validar`](impacto/app-entradas-reglamento.md) | `app/entradas/reglamento.py:357` | 2 | **0** | 2 ↑ | **2** |
 | [`app.entradas.reglamento.version`](impacto/app-entradas-reglamento.md) | `app/entradas/reglamento.py:405` | 2 | **0** | 0 | **2** |
 | [`app.entradas.reglamento.version_activa`](impacto/app-entradas-reglamento.md) | `app/entradas/reglamento.py:400` | 2 | **0** | 0 | **2** |
-| [`app.entradas.resolutor._cero`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:503` | 2 | **0** | 0 | **2** |
-| [`app.entradas.resolutor._cobros`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:488` | 2 | **0** | 0 | **2** |
+| [`app.entradas.resolutor._cero`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:504` | 2 | **0** | 0 | **2** |
+| [`app.entradas.resolutor._cobros`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:489` | 2 | **0** | 0 | **2** |
 | [`app.entradas.resolutor._minuto`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:187` | 2 | **0** | 0 | **2** |
 | [`app.entradas.resolutor._pata`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:217` | 2 | **0** | 0 | **2** |
 | [`app.entradas.resolutor._t`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:175` | 2 | **0** | 2 ↑ | **2** |
-| [`app.entradas.resolutor._t23`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:481` | 2 | **0** | 0 | **2** |
+| [`app.entradas.resolutor._t23`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:482` | 2 | **0** | 0 | **2** |
 | [`app.entradas.resolutor.cobros_funding`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:207` | 2 | **0** | 2 ↑ | **2** |
 | [`app.entradas.resolutor.entrada_t`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:196` | 2 | **0** | 2 ↑ | **2** |
 | [`app.entradas.resolutor.foto_de`](impacto/app-entradas-resolutor.md) | `app/entradas/resolutor.py:191` | 2 | **0** | 0 | **2** |
@@ -438,6 +438,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.ruta._resumen`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:164` | 2 | **0** | 0 | **2** |
 | [`app.entradas.ruta.construir`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:207` | 2 | **0** | 0 | **2** |
 | [`app.field_disambiguation.build`](impacto/app-field_disambiguation.md) | `app/field_disambiguation.py:72` | 2 | **0** | 0 | **2** |
+| [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:68` | 2 | **0** | 0 | **2** |
+| [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:75` | 2 | **0** | 0 | **2** |
 | [`app.rutas.comun.scalp_persistence`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:439` | 2 | **0** | 0 | **2** |
 | [`app.rutas.estructura._session_window`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:67` | 2 | **0** | 0 | **2** |
 | [`app.scalp_logic.horizon_structure`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1757` | 2 | **0** | 0 | **2** |
@@ -482,16 +484,17 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ai_context.palabra_de_la_decision`](impacto/app-ai_context.md) | `app/ai_context.py:1212` | 1 | **0** | 0 | **1** |
 | [`app.ai_context.palabra_registrada`](impacto/app-ai_context.md) | `app/ai_context.py:1416` | 1 | **0** | 0 | **1** |
 | [`app.ai_context.palabra_sostenida`](impacto/app-ai_context.md) | `app/ai_context.py:1442` | 1 | **0** | 0 | **1** |
-| [`app.breakout._atr`](impacto/app-breakout.md) | `app/breakout.py:58` | 1 | **0** | 0 | **1** |
-| [`app.breakout._confirmation_checks`](impacto/app-breakout.md) | `app/breakout.py:330` | 1 | **0** | 0 | **1** |
-| [`app.breakout._delta_usd`](impacto/app-breakout.md) | `app/breakout.py:77` | 1 | **0** | 0 | **1** |
-| [`app.breakout._rate`](impacto/app-breakout.md) | `app/breakout.py:187` | 1 | **0** | 0 | **1** |
-| [`app.breakout.attempt_features`](impacto/app-breakout.md) | `app/breakout.py:149` | 1 | **0** | 0 | **1** |
-| [`app.breakout.breakout_read`](impacto/app-breakout.md) | `app/breakout.py:215` | 1 | **0** | 0 | **1** |
-| [`app.breakout.build_corpus`](impacto/app-breakout.md) | `app/breakout.py:173` | 1 | **0** | 0 | **1** |
-| [`app.breakout.classify_outcome`](impacto/app-breakout.md) | `app/breakout.py:125` | 1 | **0** | 0 | **1** |
-| [`app.breakout.find_attempts`](impacto/app-breakout.md) | `app/breakout.py:90` | 1 | **0** | 0 | **1** |
-| [`app.breakout.wilson_ci`](impacto/app-breakout.md) | `app/breakout.py:46` | 1 | **0** | 0 | **1** |
+| [`app.breakout._atr`](impacto/app-breakout.md) | `app/breakout.py:67` | 1 | **0** | 0 | **1** |
+| [`app.breakout._by_time`](impacto/app-breakout.md) | `app/breakout.py:61` | 1 | **0** | 0 | **1** |
+| [`app.breakout._confirmation_checks`](impacto/app-breakout.md) | `app/breakout.py:350` | 1 | **0** | 0 | **1** |
+| [`app.breakout._delta_usd`](impacto/app-breakout.md) | `app/breakout.py:86` | 1 | **0** | 0 | **1** |
+| [`app.breakout._rate`](impacto/app-breakout.md) | `app/breakout.py:203` | 1 | **0** | 0 | **1** |
+| [`app.breakout.attempt_features`](impacto/app-breakout.md) | `app/breakout.py:164` | 1 | **0** | 0 | **1** |
+| [`app.breakout.breakout_read`](impacto/app-breakout.md) | `app/breakout.py:231` | 1 | **0** | 0 | **1** |
+| [`app.breakout.build_corpus`](impacto/app-breakout.md) | `app/breakout.py:188` | 1 | **0** | 0 | **1** |
+| [`app.breakout.classify_outcome`](impacto/app-breakout.md) | `app/breakout.py:134` | 1 | **0** | 0 | **1** |
+| [`app.breakout.find_attempts`](impacto/app-breakout.md) | `app/breakout.py:99` | 1 | **0** | 0 | **1** |
+| [`app.breakout.wilson_ci`](impacto/app-breakout.md) | `app/breakout.py:49` | 1 | **0** | 0 | **1** |
 | [`app.carry._iso`](impacto/app-carry.md) | `app/carry.py:67` | 1 | **0** | 0 | **1** |
 | [`app.carry._pct`](impacto/app-carry.md) | `app/carry.py:63` | 1 | **0** | 0 | **1** |
 | [`app.carry.celda_completa`](impacto/app-carry.md) | `app/carry.py:53` | 1 | **0** | 0 | **1** |
@@ -542,9 +545,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.libro_lectura.paso_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:78` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.reagrega`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:90` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.ultimo`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:600` | 1 | **0** | 0 | **1** |
-| [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:68` | 1 | **0** | 0 | **1** |
 | [`app.orderflow.nivel_de`](impacto/app-orderflow.md) | `app/orderflow.py:559` | 1 | **0** | 0 | **1** |
-| [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:75` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.pasos`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:100` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.texto`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:53` | 1 | **0** | 0 | **1** |
 | [`app.posicion._fecha`](impacto/app-posicion.md) | `app/posicion.py:47` | 1 | **0** | 0 | **1** |
@@ -555,12 +556,12 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.posicion.funding`](impacto/app-posicion.md) | `app/posicion.py:97` | 1 | **0** | 0 | **1** |
 | [`app.posicion.liquidaciones`](impacto/app-posicion.md) | `app/posicion.py:66` | 1 | **0** | 0 | **1** |
 | [`app.posicion.posicion`](impacto/app-posicion.md) | `app/posicion.py:121` | 1 | **0** | 0 | **1** |
-| [`app.rango._hechos`](impacto/app-rango.md) | `app/rango.py:204` | 1 | **0** | 0 | **1** |
-| [`app.rango._prueba`](impacto/app-rango.md) | `app/rango.py:107` | 1 | **0** | 0 | **1** |
-| [`app.rango._pruebas`](impacto/app-rango.md) | `app/rango.py:111` | 1 | **0** | 0 | **1** |
+| [`app.rango._hechos`](impacto/app-rango.md) | `app/rango.py:215` | 1 | **0** | 0 | **1** |
+| [`app.rango._prueba`](impacto/app-rango.md) | `app/rango.py:111` | 1 | **0** | 0 | **1** |
+| [`app.rango._pruebas`](impacto/app-rango.md) | `app/rango.py:115` | 1 | **0** | 0 | **1** |
 | [`app.rango._ventana`](impacto/app-rango.md) | `app/rango.py:51` | 1 | **0** | 0 | **1** |
-| [`app.rango._veredicto`](impacto/app-rango.md) | `app/rango.py:219` | 1 | **0** | 0 | **1** |
-| [`app.rango.estructura_de_rango`](impacto/app-rango.md) | `app/rango.py:268` | 1 | **0** | 0 | **1** |
+| [`app.rango._veredicto`](impacto/app-rango.md) | `app/rango.py:230` | 1 | **0** | 0 | **1** |
+| [`app.rango.estructura_de_rango`](impacto/app-rango.md) | `app/rango.py:279` | 1 | **0** | 0 | **1** |
 | [`app.rutas.contexto.carry_matriz`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:92` | 1 | **0** | 0 | **1** |
 | [`app.rutas.contexto.context_metadata_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:298` | 1 | **0** | 0 | **1** |
 | [`app.rutas.contexto.cross_asset_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:305` | 1 | **0** | 0 | **1** |
@@ -605,12 +606,12 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rutas.estructura.wyckoff_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:328` | 1 | **0** | 0 | **1** |
 | [`app.rutas.estructura.zone_analysis_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:249` | 1 | **0** | 0 | **1** |
 | [`app.rutas.libro.cada_para`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:35` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_cobertura`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:99` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_fotos`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:46` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_honda`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:85` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_mapa`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:66` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_cobertura`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:113` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_fotos`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:54` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_honda`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:99` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_mapa`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:80` | 1 | **0** | 0 | **1** |
 | [`app.rutas.libro.libro_referencia`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:31` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_ultimo`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:117` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_ultimo`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:131` | 1 | **0** | 0 | **1** |
 | [`app.rutas.operacion._parse_heartbeat_detail`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:167` | 1 | **0** | 0 | **1** |
 | [`app.rutas.operacion.ai_context`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:104` | 1 | **0** | 0 | **1** |
 | [`app.rutas.operacion.ai_context_bundle`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:122` | 1 | **0** | 0 | **1** |

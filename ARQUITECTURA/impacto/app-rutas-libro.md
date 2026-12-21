@@ -9,12 +9,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`cada_para`](#cada-para) | 35 | 1 | **0** | 0 | **1** |
-| [`libro_cobertura`](#libro-cobertura) | 99 | 1 | **0** | 0 | **1** |
-| [`libro_fotos`](#libro-fotos) | 46 | 1 | **0** | 0 | **1** |
-| [`libro_honda`](#libro-honda) | 85 | 1 | **0** | 0 | **1** |
-| [`libro_mapa`](#libro-mapa) | 66 | 1 | **0** | 0 | **1** |
+| [`libro_cobertura`](#libro-cobertura) | 113 | 1 | **0** | 0 | **1** |
+| [`libro_fotos`](#libro-fotos) | 54 | 1 | **0** | 0 | **1** |
+| [`libro_honda`](#libro-honda) | 99 | 1 | **0** | 0 | **1** |
+| [`libro_mapa`](#libro-mapa) | 80 | 1 | **0** | 0 | **1** |
 | [`libro_referencia`](#libro-referencia) | 31 | 1 | **0** | 0 | **1** |
-| [`libro_ultimo`](#libro-ultimo) | 117 | 1 | **0** | 0 | **1** |
+| [`libro_ultimo`](#libro-ultimo) | 131 | 1 | **0** | 0 | **1** |
 
 ## cada_para
 
@@ -41,7 +41,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_cobertura
 
-`app/rutas/libro.py:99` · clave completa `app.rutas.libro.libro_cobertura`
+`app/rutas/libro.py:113` · clave completa `app.rutas.libro.libro_cobertura`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -64,7 +64,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_fotos
 
-`app/rutas/libro.py:46` · clave completa `app.rutas.libro.libro_fotos`
+`app/rutas/libro.py:54` · clave completa `app.rutas.libro.libro_fotos`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -87,7 +87,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_honda
 
-`app/rutas/libro.py:85` · clave completa `app.rutas.libro.libro_honda`
+`app/rutas/libro.py:99` · clave completa `app.rutas.libro.libro_honda`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -110,7 +110,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_mapa
 
-`app/rutas/libro.py:66` · clave completa `app.rutas.libro.libro_mapa`
+`app/rutas/libro.py:80` · clave completa `app.rutas.libro.libro_mapa`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -156,7 +156,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## libro_ultimo
 
-`app/rutas/libro.py:117` · clave completa `app.rutas.libro.libro_ultimo`
+`app/rutas/libro.py:131` · clave completa `app.rutas.libro.libro_ultimo`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
