@@ -438,6 +438,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.ruta._resumen`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:164` | 2 | **0** | 0 | **2** |
 | [`app.entradas.ruta.construir`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:207` | 2 | **0** | 0 | **2** |
 | [`app.field_disambiguation.build`](impacto/app-field_disambiguation.md) | `app/field_disambiguation.py:72` | 2 | **0** | 0 | **2** |
+| [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:68` | 2 | **0** | 0 | **2** |
+| [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:75` | 2 | **0** | 0 | **2** |
 | [`app.rutas.comun.scalp_persistence`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:439` | 2 | **0** | 0 | **2** |
 | [`app.rutas.estructura._session_window`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:67` | 2 | **0** | 0 | **2** |
 | [`app.scalp_logic.horizon_structure`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1757` | 2 | **0** | 0 | **2** |
@@ -542,9 +544,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.libro_lectura.paso_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:78` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.reagrega`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:90` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.ultimo`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:600` | 1 | **0** | 0 | **1** |
-| [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:68` | 1 | **0** | 0 | **1** |
 | [`app.orderflow.nivel_de`](impacto/app-orderflow.md) | `app/orderflow.py:559` | 1 | **0** | 0 | **1** |
-| [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:75` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.pasos`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:100` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.texto`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:53` | 1 | **0** | 0 | **1** |
 | [`app.posicion._fecha`](impacto/app-posicion.md) | `app/posicion.py:47` | 1 | **0** | 0 | **1** |
@@ -605,12 +605,12 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rutas.estructura.wyckoff_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:328` | 1 | **0** | 0 | **1** |
 | [`app.rutas.estructura.zone_analysis_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:249` | 1 | **0** | 0 | **1** |
 | [`app.rutas.libro.cada_para`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:35` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_cobertura`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:99` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_fotos`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:46` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_honda`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:85` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_mapa`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:66` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_cobertura`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:113` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_fotos`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:54` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_honda`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:99` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_mapa`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:80` | 1 | **0** | 0 | **1** |
 | [`app.rutas.libro.libro_referencia`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:31` | 1 | **0** | 0 | **1** |
-| [`app.rutas.libro.libro_ultimo`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:117` | 1 | **0** | 0 | **1** |
+| [`app.rutas.libro.libro_ultimo`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:131` | 1 | **0** | 0 | **1** |
 | [`app.rutas.operacion._parse_heartbeat_detail`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:167` | 1 | **0** | 0 | **1** |
 | [`app.rutas.operacion.ai_context`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:104` | 1 | **0** | 0 | **1** |
 | [`app.rutas.operacion.ai_context_bundle`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:122` | 1 | **0** | 0 | **1** |

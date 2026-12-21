@@ -2045,23 +2045,23 @@
     },
     "app.rutas.libro.libro_cobertura": {
       "fichero": "app/rutas/libro.py",
-      "linea": 99,
-      "sitio": "`app/rutas/libro.py:99`"
+      "linea": 113,
+      "sitio": "`app/rutas/libro.py:113`"
     },
     "app.rutas.libro.libro_fotos": {
       "fichero": "app/rutas/libro.py",
-      "linea": 46,
-      "sitio": "`app/rutas/libro.py:46`"
+      "linea": 54,
+      "sitio": "`app/rutas/libro.py:54`"
     },
     "app.rutas.libro.libro_honda": {
       "fichero": "app/rutas/libro.py",
-      "linea": 85,
-      "sitio": "`app/rutas/libro.py:85`"
+      "linea": 99,
+      "sitio": "`app/rutas/libro.py:99`"
     },
     "app.rutas.libro.libro_mapa": {
       "fichero": "app/rutas/libro.py",
-      "linea": 66,
-      "sitio": "`app/rutas/libro.py:66`"
+      "linea": 80,
+      "sitio": "`app/rutas/libro.py:80`"
     },
     "app.rutas.libro.libro_referencia": {
       "fichero": "app/rutas/libro.py",
@@ -2070,8 +2070,8 @@
     },
     "app.rutas.libro.libro_ultimo": {
       "fichero": "app/rutas/libro.py",
-      "linea": 117,
-      "sitio": "`app/rutas/libro.py:117`"
+      "linea": 131,
+      "sitio": "`app/rutas/libro.py:131`"
     },
     "app.rutas.operacion._parse_heartbeat_detail": {
       "fichero": "app/rutas/operacion.py",
@@ -28826,9 +28826,12 @@
           "app.libro_lectura.mapa",
           "app.libro_lectura.parametros",
           "app.libro_lectura.ultimo",
-          "app.libro_lectura.vivo"
+          "app.libro_lectura.vivo",
+          "app.rutas.libro.cada_para",
+          "app.rutas.libro.libro_fotos"
         ],
         "por_llamada": [
+          "/api/libro/fotos",
           "/api/libro/ultimo"
         ],
         "por_tabla": [],
@@ -28837,8 +28840,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 2,
+        "total_exacto": 2
       },
       "app.liq_canal_mudo.vuelta": {
         "cota_mas_ancha_que_k0": true,
@@ -30423,9 +30426,11 @@
           "app.orderflow_lectura.sesiones",
           "app.orderflow_lectura.tamanos",
           "app.orderflow_lectura.tpo",
-          "app.orderflow_lectura.vwap"
+          "app.orderflow_lectura.vwap",
+          "app.rutas.libro.libro_fotos"
         ],
         "por_llamada": [
+          "/api/libro/fotos",
           "/api/libro/ultimo"
         ],
         "por_tabla": [],
@@ -30434,8 +30439,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 2,
+        "total_exacto": 2
       },
       "app.orderflow_lectura.pasos": {
         "cota_mas_ancha_que_k0": false,
@@ -32626,7 +32631,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:99",
+        "sitio": "app/rutas/libro.py:113",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32641,7 +32646,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:46",
+        "sitio": "app/rutas/libro.py:54",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32656,7 +32661,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:85",
+        "sitio": "app/rutas/libro.py:99",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32671,7 +32676,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:66",
+        "sitio": "app/rutas/libro.py:80",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32701,7 +32706,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/libro.py:117",
+        "sitio": "app/rutas/libro.py:131",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50803,19 +50808,19 @@
         "fichero": "declarada/api-libro-cobertura.md",
         "secciones": []
       },
-      "decorador_linea": 98,
+      "decorador_linea": 112,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 110,
+      "fin": 124,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_cobertura",
       "impacto_del_handler": 1,
-      "linea": 99,
+      "linea": 113,
       "llama_directo": [
         "app.rutas.comun._orderflow",
         "app.rutas.comun.ventana_por_defecto"
@@ -50876,6 +50881,8 @@
       ],
       "cierre": [
         "app.config.activo_pedido",
+        "app.libro_lectura.venues_de",
+        "app.orderflow_lectura.activo_de",
         "app.rutas.comun._orderflow",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos",
@@ -50883,9 +50890,8 @@
         "app.rutas.libro.cada_para"
       ],
       "cierre_indirecto": [
-        "app.config.activo_pedido",
-        "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.libro_lectura.venues_de",
+        "app.rutas.comun._utc_iso"
       ],
       "claves_temporales": [
         "as_of"
@@ -50902,6 +50908,12 @@
           "detalle": null,
           "donde": "app/rutas/comun.py:177",
           "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/libro.py:71",
+          "propio": true
         }
       ],
       "consumidores": {
@@ -50931,17 +50943,20 @@
           "llamadas": [
             "tests/test_compara_rutas.py:706",
             "tests/test_k20_barrido.py:60",
+            "tests/test_l19_libro_cada.py:73",
+            "tests/test_l19_libro_cada.py:79",
             "tests/test_libro.py:673"
           ],
           "menciones": [
+            "tests/test_l19_libro_cada.py:1",
             "tests/test_t19_convenio_simbolo.py:8"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 6,
-        "n_menciones": 9,
+        "n_llamadas": 8,
+        "n_menciones": 10,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -50957,26 +50972,31 @@
         "fichero": "declarada/api-libro-fotos.md",
         "secciones": []
       },
-      "decorador_linea": 45,
+      "decorador_linea": 53,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['cada', 'desde', 'hasta', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 62,
+      "fin": 76,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_fotos",
       "impacto_del_handler": 1,
-      "linea": 46,
+      "linea": 54,
       "llama_directo": [
+        "app.config.activo_pedido",
+        "app.orderflow_lectura.activo_de",
         "app.rutas.comun._orderflow",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
         "app.rutas.comun.ventana_por_defecto",
         "app.rutas.libro.cada_para"
       ],
       "llama_fuera": [
-        "Query"
+        "HTTPException",
+        "Query",
+        "str"
       ],
       "metodos": [
         "GET"
@@ -51108,19 +51128,19 @@
         "fichero": "declarada/api-libro-honda.md",
         "secciones": []
       },
-      "decorador_linea": 84,
+      "decorador_linea": 98,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 95,
+      "fin": 109,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_honda",
       "impacto_del_handler": 1,
-      "linea": 85,
+      "linea": 99,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -51245,19 +51265,19 @@
         "fichero": "declarada/api-libro-mapa.md",
         "secciones": []
       },
-      "decorador_linea": 65,
+      "decorador_linea": 79,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'estadistica', 'hasta', 'marco', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 80,
+      "fin": 94,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_mapa",
       "impacto_del_handler": 1,
-      "linea": 66,
+      "linea": 80,
       "llama_directo": [
         "app.rutas.comun._orderflow",
         "app.rutas.comun.ventana_por_defecto"
@@ -51435,7 +51455,7 @@
     {
       "camino": "/api/libro/ultimo",
       "campos": {
-        "as_of": "literal en app/rutas/libro.py:131"
+        "as_of": "literal en app/rutas/libro.py:145"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
@@ -51481,7 +51501,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/libro.py:130",
+          "donde": "app/rutas/libro.py:144",
           "propio": true
         }
       ],
@@ -51533,19 +51553,19 @@
         "fichero": "declarada/api-libro-ultimo.md",
         "secciones": []
       },
-      "decorador_linea": 116,
+      "decorador_linea": 130,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['niveles', 'paso', 'symbol', 'venues']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/libro.py",
-      "fin": 131,
+      "fin": 145,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.libro.libro_ultimo",
       "impacto_del_handler": 1,
-      "linea": 117,
+      "linea": 131,
       "llama_directo": [
         "app.config.activo_pedido",
         "app.libro_lectura.ultimo",

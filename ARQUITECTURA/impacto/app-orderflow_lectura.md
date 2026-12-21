@@ -9,7 +9,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`_barrido_liquidaciones`](#-barrido-liquidaciones) | 1029 | 6 | **0** | 0 | **6** |
-| [`activo_de`](#activo-de) | 75 | 1 | **0** | 0 | **1** |
+| [`activo_de`](#activo-de) | 75 | 2 | **0** | 0 | **2** |
 | [`pasos`](#pasos) | 100 | 1 | **0** | 0 | **1** |
 | [`texto`](#texto) | 53 | 1 | **0** | 0 | **1** |
 
@@ -45,12 +45,13 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/orderflow_lectura.py:75` · clave completa `app.orderflow_lectura.activo_de`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
-### Por llamada — 1 rutas
+### Por llamada — 2 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
+- [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
 - [`/api/libro/ultimo`](../rutas/api-libro-ultimo.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
@@ -62,7 +63,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 24 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 25 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## pasos
 

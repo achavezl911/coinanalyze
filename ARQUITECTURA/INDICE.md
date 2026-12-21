@@ -36,7 +36,7 @@
 | `/api/hypothesis` | GET | 83 | 12 | 84 | [ficha](rutas/api-hypothesis.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 15 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-cobertura.md) |
-| `/api/libro/fotos` | GET | 1 | 0 | 6 | [ficha](rutas/api-libro-fotos.md) |
+| `/api/libro/fotos` | GET | 1 | 0 | 8 | [ficha](rutas/api-libro-fotos.md) |
 | `/api/libro/honda` | GET | 1 | 0 | 4 | [ficha](rutas/api-libro-honda.md) |
 | `/api/libro/mapa` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-mapa.md) |
 | `/api/libro/referencia` | GET | 1 | 0 | 4 | [ficha](rutas/api-libro-referencia.md) |

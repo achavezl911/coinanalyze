@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_mapa` · `app/rutas/libro.py:66` (cuerpo hasta la 80) · decorador en la linea 65.
+Handler `libro_mapa` · `app/rutas/libro.py:80` (cuerpo hasta la 94) · decorador en la linea 79.
 
 ## Parametros de entrada
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_honda` · `app/rutas/libro.py:85` (cuerpo hasta la 95) · decorador en la linea 84.
+Handler `libro_honda` · `app/rutas/libro.py:99` (cuerpo hasta la 109) · decorador en la linea 98.
 
 ## Parametros de entrada
 
