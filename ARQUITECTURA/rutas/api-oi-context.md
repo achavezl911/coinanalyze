@@ -15,26 +15,27 @@ Handler `oi_context_endpoint` · `app/rutas/contexto.py:312` (cuerpo hasta la 31
 
 ## Campos que publica
 
-16 campos derivados. La procedencia dice de donde sale cada uno.
+17 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:3446 |
-| `by_venue` | literal en app/scalp_logic.py:3457 |
-| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3458 |
-| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3459 |
-| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3463 |
+| `available` | literal en app/scalp_logic.py:3448 |
+| `by_venue` | literal en app/scalp_logic.py:3460 |
+| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3461 |
+| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3462 |
+| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3465 |
 | `by_venue.note` | literal en app/scalp_logic.py:3466 |
-| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3460 |
-| `coverage` | literal en app/scalp_logic.py:3454 |
-| `oi_latest_ts` | literal en app/scalp_logic.py:3451 |
-| `oi_total_usd` | literal en app/scalp_logic.py:3447 |
-| `percentile_1y` | literal en app/scalp_logic.py:3455 |
-| `price_latest_ts` | literal en app/scalp_logic.py:3452 |
+| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3464 |
+| `coverage` | literal en app/scalp_logic.py:3457 |
+| `freshness` | literal en app/scalp_logic.py:3455 |
+| `oi_latest_ts` | literal en app/scalp_logic.py:3453 |
+| `oi_total_usd` | literal en app/scalp_logic.py:3449 |
+| `percentile_1y` | literal en app/scalp_logic.py:3458 |
+| `price_latest_ts` | literal en app/scalp_logic.py:3454 |
 | `quadrant_note` | literal en app/scalp_logic.py:3470 |
-| `symbol` | literal en app/scalp_logic.py:3445 |
-| `windows` | literal en app/scalp_logic.py:3453 |
-| `zscore_1y` | literal en app/scalp_logic.py:3456 |
+| `symbol` | literal en app/scalp_logic.py:3447 |
+| `windows` | literal en app/scalp_logic.py:3456 |
+| `zscore_1y` | literal en app/scalp_logic.py:3459 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -67,7 +68,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3354`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3346`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
@@ -76,8 +77,8 @@ Llamadas directas del handler:
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3311`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3323`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3315`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3327`
 - `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3277`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
@@ -107,7 +108,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:47`, `harness/checks/K38-referencia-por-tiempo.sh:33`, `harness/checks/K38-referencia-por-tiempo.sh:34` | `harness/checks/K03-hueco-declarado.sh:30`, `harness/checks/K38-referencia-por-tiempo.sh:7`, `harness/checks/K43-control.bash:246` |
-| **tests** | `tests/js/mesa_f12a.test.js:165` | `tests/test_oi_context_referencia.py:1` |
+| **tests** | `tests/js/mesa_f12a.test.js:165` | `tests/test_l6oc_oi_context_edad.py:1`, `tests/test_oi_context_referencia.py:1` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

@@ -226,7 +226,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
 - `app.scalp_logic._beta` — `app/scalp_logic.py:3639`
 - `app.scalp_logic._binned` — `app/scalp_logic.py:3653`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3311`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3315`
 - `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6174`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
@@ -254,7 +254,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
 - `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3323`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3327`
 - `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3277`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
 - `app.scalp_logic._pearson` — `app/scalp_logic.py:3626`
@@ -301,7 +301,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.market_structure` — `app/scalp_logic.py:1046`
 - `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4517`
 - `app.scalp_logic.metric_quality` — `app/scalp_logic.py:4272`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3354`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3346`
 - `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6207`
 - `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5997`
 - `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`

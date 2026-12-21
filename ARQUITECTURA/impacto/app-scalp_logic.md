@@ -76,14 +76,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`reference_levels`](#reference-levels) | 3524 | 4 | **0** | 0 | **4** |
 | [`_banda`](#-banda) | 5420 | 3 | **0** | 0 | **3** |
 | [`_bps`](#-bps) | 5346 | 3 | **0** | 0 | **3** |
-| [`_buckets_observados`](#-buckets-observados) | 3311 | 3 | **0** | 0 | **3** |
+| [`_buckets_observados`](#-buckets-observados) | 3315 | 3 | **0** | 0 | **3** |
 | [`_closes_1min`](#-closes-1min) | 3234 | 3 | **0** | 0 | **3** |
 | [`_cvd_fut_window`](#-cvd-fut-window) | 1026 | 3 | **0** | 0 | **3** |
 | [`_cvd_src`](#-cvd-src) | 2950 | 3 | **0** | 0 | **3** |
 | [`_feed_status`](#-feed-status) | 4243 | 3 | **0** | 0 | **3** |
 | [`_flow_bias`](#-flow-bias) | 4875 | 3 | **0** | 0 | **3** |
 | [`_intraday_divergences`](#-intraday-divergences) | 2076 | 3 | **0** | 0 | **3** |
-| [`_oi_coverage`](#-oi-coverage) | 3323 | 3 | **0** | 0 | **3** |
+| [`_oi_coverage`](#-oi-coverage) | 3327 | 3 | **0** | 0 | **3** |
 | [`_oi_quadrant`](#-oi-quadrant) | 3277 | 3 | **0** | 0 | **3** |
 | [`_pivot_structure`](#-pivot-structure) | 941 | 3 | **0** | 0 | **3** |
 | [`_realized_vol`](#-realized-vol) | 3263 | 3 | **0** | 0 | **3** |
@@ -103,7 +103,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`market_structure`](#market-structure) | 1046 | 3 | **0** | 0 | **3** |
 | [`max_internal_gap`](#max-internal-gap) | 4517 | 3 | **0** | 0 | **3** |
 | [`metric_quality`](#metric-quality) | 4272 | 3 | **0** | 0 | **3** |
-| [`oi_context`](#oi-context) | 3354 | 3 | **0** | 0 | **3** |
+| [`oi_context`](#oi-context) | 3346 | 3 | **0** | 0 | **3** |
 | [`positioning_context`](#positioning-context) | 5997 | 3 | **0** | 0 | **3** |
 | [`profile_view`](#profile-view) | 4888 | 3 | **0** | 0 | **3** |
 | [`scalp_absorption`](#scalp-absorption) | 5698 | 3 | **0** | 0 | **3** |
@@ -3001,7 +3001,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _buckets_observados
 
-`app/scalp_logic.py:3311` · clave completa `app.scalp_logic._buckets_observados`
+`app/scalp_logic.py:3315` · clave completa `app.scalp_logic._buckets_observados`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -3176,7 +3176,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _oi_coverage
 
-`app/scalp_logic.py:3323` · clave completa `app.scalp_logic._oi_coverage`
+`app/scalp_logic.py:3327` · clave completa `app.scalp_logic._oi_coverage`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -3676,7 +3676,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## oi_context
 
-`app/scalp_logic.py:3354` · clave completa `app.scalp_logic.oi_context`
+`app/scalp_logic.py:3346` · clave completa `app.scalp_logic.oi_context`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
