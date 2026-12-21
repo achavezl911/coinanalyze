@@ -3298,10 +3298,10 @@ OI_CADENCE = timedelta(minutes=5)
 # abajo); con dos pasadas perdidas ya no hay cambio "de ahora" que publicar.
 OI_HOLGURA = timedelta(minutes=10)
 PRICE_CADENCE = timedelta(minutes=1)
-# L6-OC: tope de la pata de precio = PRICE_CADENCE + PRECIO_HOLGURA = 4 min. ingest escribe la ultima vela CERRADA
-# (ingest.py:685) cada 60 s a :05 (ingest.py:1075-1076): lo normal es 60-125 s. 240 s es justo cuando el latido
-# ohlcv_1m (180 s, db.py:22) da la pasada por muerta: una pasada perdida se aguanta, dos ya no son "ahora".
-PRECIO_HOLGURA = timedelta(minutes=3)
+# L6-OC: tope de la pata de precio = PRICE_CADENCE + PRECIO_HOLGURA = 180 s, el del latido ohlcv_1m (db.py:22). ingest
+# escribe la ultima vela CERRADA (ingest.py:687) cada 60 s a :05 (ingest.py:1075-1076). Edad (fin - ts): 60 s tras la
+# pasada y 120 s justo antes, lo normal; 180 s, una pasada perdida y aun fresca; 240 s, dos perdidas y ya vieja.
+PRECIO_HOLGURA = timedelta(minutes=2)
 FUNDING_CADENCE = timedelta(minutes=5)
 # Historia de mas que se pide por debajo de la ventana mayor. La barra de referencia de
 # la ventana de 24 h esta 86400 s antes de la ULTIMA BARRA, no antes de fin, y la ultima

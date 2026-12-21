@@ -58,10 +58,11 @@ Binance solo con el nombre de total de dos venues.
 `freshness = {oi, price, bybit}`, cada una con `latest_ts`, `age_seconds` (= fin - ts, con ts el
 inicio del bucket y fin el ultimo minuto cerrado), `max_age_seconds` y `fresh` (edad <= tope, el
 borde incluido como en `_oi_change_pct` de L6). Topes: OI (Binance) y Bybit, `OI_CADENCE +
-OI_HOLGURA` = 900 s; precio (ohlcv 1min), `PRICE_CADENCE + PRECIO_HOLGURA` = 240 s
-(app/scalp_logic.py, junto a las cadencias). Una pata vieja deja en `null` todo lo que sale de
-ella: OI -> `windows.*.oi_change_pct`/`oi_reference_ts`/`quadrant`, `oi_total_usd`,
-`percentile_1y`, `zscore_1y`, `by_venue.binance_oi_usd`; precio -> `windows.*.price_change_pct`/
+OI_HOLGURA` = 900 s; precio (ohlcv 1min), `PRICE_CADENCE + PRECIO_HOLGURA` = 180 s
+(app/scalp_logic.py, junto a las cadencias), el mismo limite que el latido `ohlcv_1m`: 60 o 120 s
+es lo normal, con una pasada perdida (180 s) sigue fresca y con dos (240 s) es vieja. Una pata
+vieja deja en `null` todo lo que sale de ella: OI ->
+`windows.*.oi_change_pct`/`oi_reference_ts`/`quadrant`, `oi_total_usd`, `percentile_1y`, `zscore_1y`, `by_venue.binance_oi_usd`; precio -> `windows.*.price_change_pct`/
 `price_reference_ts`/`quadrant`; Bybit -> `by_venue.bybit_oi_usd`. Ninguna pata usa una barra con
 ts >= fin. `oi_latest_ts`/`price_latest_ts` se siguen publicando y `available` sigue diciendo
 solo que hay filas.

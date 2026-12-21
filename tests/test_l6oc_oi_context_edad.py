@@ -9,7 +9,8 @@ by_venue. La pata de Bybit era ``ORDER BY ts DESC LIMIT 1`` sin cota ninguna.
 La regla (la misma de L6 en _oi_change_pct): edad = fin - ts, con ts el inicio del bucket y fin
 el ultimo minuto cerrado; la pata es fresca si edad <= tope (el borde, incluido).
   · OI (Binance) y Bybit: OI_CADENCE + OI_HOLGURA = 900 s.
-  · precio (ohlcv 1min): PRICE_CADENCE + PRECIO_HOLGURA = 240 s.
+  · precio (ohlcv 1min): PRICE_CADENCE + PRECIO_HOLGURA = 180 s (L6-OC-R1; con 240 s se colaban dos
+    pasadas perdidas y la regla es aguantar UNA).
 Pata vieja -> todo lo que depende de ella es None (nunca la cifra vieja ni 0); el total y el
 reparto de dos venues piden las DOS patas de OI frescas. ``freshness`` dice por que.
 
@@ -29,6 +30,8 @@ import asyncpg
 import pytest
 
 from app import scalp_logic
+from app.cutoffs import ClosedCutoff
+from app.db import INGEST_COMPONENT_MAX_AGES
 from app.scalp_logic import _OI_WINDOWS, OI_CADENCE, OI_HOLGURA, PRICE_CADENCE, oi_context
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +42,7 @@ AHORA = datetime(2026, 9, 1, 16, 0, 30, tzinfo=UTC)
 FIN = datetime(2026, 9, 1, 16, 0, tzinfo=UTC)
 M = timedelta(minutes=1)
 TOPE_OI_S = 900.0
-TOPE_PX_S = 240.0
+TOPE_PX_S = 180.0
 VALOR_OI, VALOR_BY, VALOR_PX = 6_000_000_000.0, 4_000_000_000.0, 50_000.0
 # Las cifras de la ventana; las del nivel de arriba que salen de la pata de OI; las de by_venue.
 CIFRAS_OI = ("oi_total_usd", "percentile_1y", "zscore_1y")
@@ -54,9 +57,11 @@ def _dsn() -> str:
 
 
 class _Reloj(datetime):
+    instante = AHORA
+
     @classmethod
     def now(cls, tz=None):
-        return AHORA.astimezone(tz) if tz else AHORA.replace(tzinfo=None)
+        return cls.instante.astimezone(tz) if tz else cls.instante.replace(tzinfo=None)
 
 
 @pytest.fixture
@@ -124,7 +129,9 @@ def _canonico(salida: dict) -> str:
 
 
 def test_tope_del_precio_es_cadencia_mas_holgura():
-    assert getattr(scalp_logic, "PRECIO_HOLGURA", None) == timedelta(minutes=3)
+    assert getattr(scalp_logic, "PRECIO_HOLGURA", None) == timedelta(minutes=2)
+    # El mismo limite que el latido de la ingesta de 1 min: si uno se mueve, el otro se decide a la vez.
+    assert (PRICE_CADENCE + scalp_logic.PRECIO_HOLGURA).total_seconds() == TOPE_PX_S == INGEST_COMPONENT_MAX_AGES["ohlcv_1m"]
     assert (OI_CADENCE + OI_HOLGURA).total_seconds() == TOPE_OI_S
 
 
@@ -245,3 +252,35 @@ async def test_f_nada_con_ts_igual_o_posterior_a_fin(conn) -> None:
     assert s["by_venue"]["binance_oi_usd"] == VALOR_OI
     assert s["oi_latest_ts"] == (FIN - 10 * M).isoformat() and s["price_latest_ts"] == (FIN - M).isoformat()
     assert all(datetime.fromisoformat(p["latest_ts"]) < FIN for p in _fr(s).values())
+
+
+# (g) Las pasadas de ohlcv_1m, una a una. La ingesta corre a :05 y escribe la ultima vela cerrada; la lectura es a
+# 16:00:03, justo ANTES de la pasada de su minuto: la edad mayor que da cada numero de pasadas perdidas.
+async def test_g_una_pasada_perdida_se_aguanta_y_dos_no(conn, monkeypatch) -> None:
+    monkeypatch.setattr(_Reloj, "instante", FIN + timedelta(seconds=3))
+
+    def vela_de_la_pasada(perdidas: int) -> datetime:
+        pasada = FIN - M + timedelta(seconds=5) - perdidas * M
+        return datetime.fromtimestamp(ClosedCutoff.at(pasada, 60).boundary_ts, UTC) - PRICE_CADENCE
+
+    def pata_oi(s: dict) -> dict:
+        ventanas = {lab: (w["oi_change_pct"], w["oi_reference_ts"]) for lab, w in s["windows"].items()}
+        cifras = {"ventanas": ventanas, "by_venue": s["by_venue"], **{k: s[k] for k in CIFRAS_OI}}
+        assert all(None not in v for v in ventanas.values()) and all(v is not None for v in cifras.values()), cifras
+        assert None not in s["by_venue"].values(), cifras
+        return cifras
+
+    s = await _siembra(conn, oi=FIN - 10 * M, px=vela_de_la_pasada(0), by=FIN - 10 * M)
+    oi_sin_perdidas = pata_oi(s)
+    for perdidas, edad, fresca in ((0, 120.0, True), (1, 180.0, True), (2, 240.0, False)):
+        ultima = vela_de_la_pasada(perdidas)
+        await conn.execute("DELETE FROM ohlcv WHERE ts > $1", ultima)
+        s = await oi_context(conn, SIMBOLO)
+        px = _fr(s)["price"]
+        assert (px["latest_ts"], px["age_seconds"]) == (ultima.isoformat(), edad), (perdidas, px)
+        assert px["fresh"] is fresca, (perdidas, px)
+        for lab, _ in _OI_WINDOWS:
+            for k in ("price_change_pct", "price_reference_ts", "quadrant"):
+                assert (s["windows"][lab][k] is not None) is fresca, (perdidas, lab, k, s["windows"][lab])
+        assert s["price_latest_ts"] == ultima.isoformat()
+        assert pata_oi(s) == oi_sin_perdidas, perdidas  # la pata de OI no se entera
