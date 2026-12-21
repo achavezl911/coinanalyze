@@ -1781,12 +1781,13 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # 2026-12-15 (F2 PR 23, T15d): la tabla tiene UN modulo escritor, app/datos/liquidations_realtime.py. El
         # escritor del colector es el MISMO texto (LIQUIDATION_INSERT_SQL -> INSERTA_SQL); a su lado entra el INSERT
         # de tools/archivo/restaura_liq.py (RESTAURA_SQL), que antes vivia fuera de app/ y este generador no veia.
+        # 2026-12-21 (AV-LIQ): una lectora mas, GET /api/ai/context/liq-burst (app/rutas/operacion.py:143-154, via app.scalp_logic.liquidation_burst). Los dos escritores no cambian.
         "esperado": ("2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el "
-                     "colector) y de RESTAURA_SQL (restaura_liq); y 15 rutas lectoras"),
+                     "colector) y de RESTAURA_SQL (restaura_liq); y 16 rutas lectoras"),
         "cuadra": (sorted((e["verbo"], e["origen"], e["sitio"].split(":")[0]) for e in esc)
                    == [("INSERT", f"constante {c}", "app/datos/liquidations_realtime.py")
                        for c in ("INSERTA_SQL", "RESTAURA_SQL")]
-                   and len(lect) == 15),
+                   and len(lect) == 16),
     }
 
     # 4 · _write_minute a k=0: las 10 rutas que leen spot_trades_agg, con /api/cvd/spot

@@ -48,7 +48,8 @@ def test_a_controles_cuadran():
     assert c["todos_cuadran"] is True
     lr = c["liquidations_realtime"]
     assert lr["cuadra"] is True
-    assert len(lr["escritores"]) == 2 and lr["rutas_lectoras"] == 15
+    # 2026-12-21 (AV-LIQ): se suma GET /api/ai/context/liq-burst.
+    assert len(lr["escritores"]) == 2 and lr["rutas_lectoras"] == 16
 
 
 @pytest.mark.parametrize("mutante, cuadra", [("blancos", True), ("sin_escritor", False)])

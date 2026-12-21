@@ -238,7 +238,8 @@ def test_e_arquitectura_controles():
     assert funciones["app.ws_collector._write_minute"]["por_tabla_k0"] == k0["por_tabla_k0"]
     # las mismas lectoras que en la base; desde PR 23 (T15d) sus escritores viven en app/datos/liquidations_realtime.py
     lr, lb = c["liquidations_realtime"], cb["liquidations_realtime"]
-    assert lr["rutas_lectoras"] == lb["rutas_lectoras"]
+    # 2026-12-21 (AV-LIQ): a las lectoras de la base se suma GET /api/ai/context/liq-burst.
+    assert lr["rutas_lectoras"] == lb["rutas_lectoras"] + 1
     assert lr["cuadra"] is True
 
 
