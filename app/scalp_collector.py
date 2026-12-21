@@ -114,6 +114,15 @@ def valid_trade(price_raw: object, qty_raw: object, ts_raw: object) -> tuple[flo
     return price, qty, ts_ms
 
 
+def admite_desde_ms() -> int:
+    """El primer event_ms que el tiempo real admite ahora mismo.
+
+    Es la UNICA frontera del plazo de llegada: `add` la usa para admitir y `_retira_cerradas_locked` para soltar el
+    acumulador. Con dos cifras distintas volveria Z2-07: una operacion admitida sobre una ventana ya olvidada.
+    """
+    return int((time.time() - REALTIME_MAX_EVENT_AGE_SECONDS) * 1000)
+
+
 @dataclass
 class TradeBucket:
     buy_vol_usd: float = 0.0
@@ -124,6 +133,7 @@ class TradeBucket:
     last_px: float = 0.0
     last_event_ms: int = 0
     revision: int = 0
+    confirmada: int = -1  # la ultima revision que la base confirmo; -1: ninguna
 
     def add(self, usd_value: float, is_buy: bool, price: float, event_ms: int, large_threshold: float) -> None:
         if is_buy:
@@ -155,11 +165,28 @@ class TradeStore:
             self.minute.setdefault((symbol, exchange, minute_ts), TradeBucket()).add(
                 usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
             )
-            if event_ms >= int((time.time() - REALTIME_MAX_EVENT_AGE_SECONDS) * 1000):
+            if event_ms >= admite_desde_ms():
+                if (symbol, exchange, rt_ts) not in self.realtime:
+                    self._retira_cerradas_locked()
                 self.realtime.setdefault((symbol, exchange, rt_ts), TradeBucket()).add(
                     usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
                 )
             self._prune_locked()
+
+    def _retira_cerradas_locked(self) -> None:
+        """Suelta las ventanas de 5 s a las que ya no puede llegarles nada y cuya ultima revision esta confirmada.
+
+        Mientras una operacion suya siga siendo admisible, el acumulador se queda aunque ya este escrito: la siguiente
+        se suma al total y no a un acumulador vacio (Z2-07). Por (simbolo, venue) hay a lo sumo 4 ventanas dentro del
+        plazo, las que empiezan en (ahora-20 s, ahora], y las cerradas que esperan su ultimo volcado; si la base no
+        contesta, estas llegan al tope de siempre (TRADESTORE_MAX_BUCKET_MINUTES y TRADESTORE_MAX_BUCKETS_PER_KEY).
+        Se llama al abrir una ventana, que es cuando la memoria crece, y en cada volcado; no en cada operacion.
+        """
+        admite = admite_desde_ms()
+        for key in [
+            k for k, b in self.realtime.items() if (k[2] + 5) * 1000 <= admite and b.revision == b.confirmada
+        ]:
+            del self.realtime[key]
 
     def _prune_locked(self) -> None:
         global TRADESTORE_DROPPED_BUCKETS, TRADESTORE_DROPPED_TRADES
@@ -193,10 +220,16 @@ class TradeStore:
             self._prune_locked()
 
     async def realtime_snapshot(self) -> list[tuple[tuple[str, str, int], TradeBucket]]:
+        """Las ventanas de 5 s cerradas que cambiaron desde la ultima revision confirmada, cada una con su total."""
         cutoff = time.time() - 3.0
         async with self.lock:
             self._prune_locked()
-            return [(k, replace(v)) for k, v in self.realtime.items() if k[2] + 5 <= cutoff]
+            self._retira_cerradas_locked()
+            return [
+                (k, replace(v))
+                for k, v in self.realtime.items()
+                if k[2] + 5 <= cutoff and v.revision != v.confirmada
+            ]
 
     async def minute_snapshot(
         self, grace: float = LATE_TRADE_GRACE_SECONDS
@@ -216,11 +249,14 @@ class TradeStore:
             return [(k, replace(v)) for k, v in self.minute.items() if k[2] + 60 <= cutoff]
 
     async def ack_realtime(self, snapshots: list[tuple[tuple[str, str, int], TradeBucket]]) -> None:
+        """Confirma la revision ENVIADA, no la que haya en memoria al volver: lo que entro mientras la base escribia
+        deja la ventana pendiente y sale entera en el volcado siguiente."""
         async with self.lock:
             for key, snap in snapshots:
                 current = self.realtime.get(key)
-                if current and current.revision == snap.revision:
-                    self.realtime.pop(key, None)
+                if current:
+                    current.confirmada = max(current.confirmada, snap.revision)
+            self._retira_cerradas_locked()
 
     async def ack_minute(self, snapshots: list[tuple[tuple[str, str, int], TradeBucket]]) -> None:
         async with self.lock:
@@ -833,6 +869,13 @@ async def _write_trade_rows(
     realtime: bool,
     fin: float | None = None,
 ) -> None:
+    """Las filas por venue, cada una con el total de su ventana.
+
+    El WHERE del conflicto es la regla «una fila guardada no encoge». Dentro de un proceso cada revision suma, asi que
+    una nueva siempre es mayor y entra. Tras un reinicio la memoria vuelve vacia: si llega una operacion de una ventana
+    que escribio el proceso anterior, el trozo es menor y la fila se queda como estaba, con SU covered_seconds. En los
+    minutos cuenta tambien covered_seconds: el proceso que no escucho el minuto trae 0 y no pisa al que lo escucho.
+    """
     if realtime:
         records = [
             (
@@ -854,6 +897,9 @@ async def _write_trade_rows(
               trade_count=EXCLUDED.trade_count,
               last_px=EXCLUDED.last_px,
               last_event_ms=EXCLUDED.last_event_ms
+            WHERE {table}.trade_count < EXCLUDED.trade_count
+              AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
+              AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd
             """,
             records,
         )
@@ -877,6 +923,10 @@ async def _write_trade_rows(
               large_sell_usd=EXCLUDED.large_sell_usd,
               trade_count=EXCLUDED.trade_count,
               covered_seconds=EXCLUDED.covered_seconds
+            WHERE {table}.trade_count <= EXCLUDED.trade_count
+              AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
+              AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd
+              AND COALESCE({table}.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
             """,
             records,
         )
