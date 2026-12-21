@@ -22,6 +22,7 @@ sostiene. El cruce completo (3x2x2) dejaría celdas de ~10 casos, y por eso no s
 from __future__ import annotations
 
 import math
+from datetime import UTC, datetime, timedelta
 from statistics import median
 from typing import Any
 
@@ -33,6 +34,8 @@ ATTEMPT_LOOKBACK = 30
 ATTEMPT_NEAR_ATR = 0.5
 # Y no se cuenta un intento nuevo hasta alejarse esto, para no contar un mismo empuje N veces.
 ATTEMPT_EXIT_ATR = 1.5
+# Cadencia de las velas; Coinalyze las sirve alineadas a límites de 4 h desde epoch.
+BAR_STEP = timedelta(hours=4)
 # Horizonte de resolución: 12 velas de 4 h = 2 días.
 OUTCOME_HORIZON = 12
 # Cierres consecutivos al otro lado que cuentan como ruptura.
@@ -53,6 +56,12 @@ def wilson_ci(successes: int, total: int, z: float = 1.96) -> tuple[float, float
     centre = (phat + z**2 / (2 * total)) / denominator
     margin = z * math.sqrt(phat * (1 - phat) / total + z**2 / (4 * total**2)) / denominator
     return (round(max(0.0, centre - margin) * 100, 1), round(min(1.0, centre + margin) * 100, 1))
+
+
+def _by_time(bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Las velas por `ts` y sin repetir (de una repetida queda la última fila)."""
+    unique = {bar["ts"]: bar for bar in bars}
+    return [unique[ts] for ts in sorted(unique)]
 
 
 def _atr(bars: list[dict[str, Any]], index: int, span: int = 14) -> float | None:
@@ -123,11 +132,17 @@ def find_attempts(bars: list[dict[str, Any]], upward: bool) -> list[dict[str, An
 
 
 def classify_outcome(bars: list[dict[str, Any]], attempt: dict[str, Any], upward: bool) -> str | None:
-    """Resultado a 12 velas. Devuelve None si el intento aún no ha tenido tiempo de resolverse,
-    para que un intento en curso NUNCA entre en la tasa base."""
-    index, level = attempt["index"], attempt["level"]
-    future = bars[index + 1 : index + 1 + OUTCOME_HORIZON]
-    if len(future) < OUTCOME_HORIZON:
+    """Resultado a 48 h: las 12 velas cuyos `ts` son los 12 pasos de 4 h siguientes al intento.
+
+    Devuelve None si falta alguna, y entonces el intento NO entra en la tasa base: o aún no ha
+    tenido tiempo de resolverse o su trayectoria tiene un hueco. Antes se tomaban las 12 FILAS
+    siguientes, y con velas ausentes duraban más de 48 h y daban por seguidos dos cierres
+    separados por el hueco (Z3-23)."""
+    level = attempt["level"]
+    start = bars[attempt["index"]]["ts"]
+    by_ts = {bar["ts"]: bar for bar in bars}
+    future = [by_ts.get(start + BAR_STEP * step) for step in range(1, OUTCOME_HORIZON + 1)]
+    if None in future:
         return None
     beyond = [
         (number(b["close"]) > level) if upward else (number(b["close"]) < level) for b in future
@@ -172,7 +187,8 @@ def attempt_features(
 
 def build_corpus(bars_by_symbol: dict[str, list[dict[str, Any]]], upward: bool) -> list[dict[str, Any]]:
     corpus: list[dict[str, Any]] = []
-    for symbol, bars in bars_by_symbol.items():
+    for symbol, rows in bars_by_symbol.items():
+        bars = _by_time(rows)
         attempts = find_attempts(bars, upward)
         for attempt in attempts:
             outcome = classify_outcome(bars, attempt, upward)
@@ -218,10 +234,14 @@ def breakout_read(
     level: float,
     upward: bool,
     live: dict[str, Any] | None = None,
+    as_of: datetime | None = None,
 ) -> dict[str, Any]:
-    """Tasa base para el nivel pedido más el estado del intento en curso."""
+    """Tasa base para el nivel pedido más el estado del intento en curso.
+
+    `as_of` es el instante de la lectura y decide cuál es la última vela cerrada; sin él, ahora."""
     if not math.isfinite(level) or level <= 0:
         return {"available": False, "reason": "Nivel no válido."}
+    subject_bars = _by_time(subject_bars)
     if len(subject_bars) < ATTEMPT_LOOKBACK + OUTCOME_HORIZON:
         return {"available": False, "reason": "Historia insuficiente para el activo consultado."}
 
@@ -288,7 +308,7 @@ def breakout_read(
 
     overall = _rate(corpus, "Todos los intentos análogos")
     live = live or {}
-    checks = _confirmation_checks(subject_bars, level, upward, live)
+    checks = _confirmation_checks(subject_bars, level, upward, live, as_of)
     met = sum(bool(c["met"]) for c in checks)
 
     return {
@@ -328,9 +348,14 @@ def breakout_read(
 
 
 def _confirmation_checks(
-    bars: list[dict[str, Any]], level: float, upward: bool, live: dict[str, Any]
+    bars: list[dict[str, Any]],
+    level: float,
+    upward: bool,
+    live: dict[str, Any],
+    as_of: datetime | None = None,
 ) -> list[dict[str, Any]]:
     """Las cuatro condiciones que exige una ruptura. Se cumplen las cuatro o no hay ruptura."""
+    bars = _by_time(bars)
     last = bars[-1] if bars else {}
     close = number(last.get("close"))
     beyond = (close > level) if upward else (close < level)
@@ -347,7 +372,15 @@ def _confirmation_checks(
     delta = _delta_usd(bars[-1:])
     aligned = (delta > 0) if upward else (delta < 0)
     # El retest solo puede evaluarse una vez roto: antes no es "fallado", es "todavía no".
-    recent_closes = [number(b["close"]) for b in bars[-CONFIRM_CLOSES:]]
+    # Los cierres consecutivos van por RELOJ: las aperturas esperadas acaban en la última vela de
+    # 4 h ya cerrada. Dos filas con un hueco en medio, o viejas, no son dos cierres seguidos (Z3-23).
+    step = BAR_STEP.total_seconds()
+    now = (as_of or datetime.now(UTC)).timestamp()
+    last_closed = datetime.fromtimestamp(now // step * step, UTC) - BAR_STEP
+    expected = [last_closed - BAR_STEP * back for back in reversed(range(CONFIRM_CLOSES))]
+    by_ts = {b["ts"]: number(b["close"]) for b in bars}
+    missing = [ts for ts in expected if ts not in by_ts]
+    recent_closes = [by_ts[ts] for ts in expected if ts in by_ts]
     closes_beyond = sum(
         (c > level) if upward else (c < level) for c in recent_closes if math.isfinite(c)
     )
@@ -378,6 +411,10 @@ def _confirmation_checks(
             "key": "sostenimiento",
             "label": f"{CONFIRM_CLOSES} cierres consecutivos fuera",
             "met": closes_beyond >= CONFIRM_CLOSES,
-            "detail": f"{closes_beyond} de los últimos {CONFIRM_CLOSES} cierres fuera del nivel.",
+            "detail": f"{closes_beyond} de los últimos {CONFIRM_CLOSES} cierres fuera del nivel."
+            if not missing
+            else f"Sin {CONFIRM_CLOSES} cierres seguidos que medir: no hay vela de 4 h con apertura "
+            + " ni ".join(f"{ts:%Y-%m-%d %H:%M}Z" for ts in missing)
+            + ".",
         },
     ]

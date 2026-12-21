@@ -8,6 +8,7 @@ de 36 % a 42 %, lo que justifica agrupar los tres.
 from __future__ import annotations
 
 import math
+from datetime import UTC, datetime, timedelta
 
 from app.breakout import (
     ATTEMPT_LOOKBACK,
@@ -33,6 +34,12 @@ def _bar(close, span=2.0, buy_share=0.5, volume=1000.0):
 
 def _flat(n, price=100.0, **kw):
     return [_bar(price, **kw) for _ in range(n)]
+
+
+def _dated(bars):
+    """Las mismas velas con su apertura, una cada 4 h: el resultado se cuenta por tiempo (L39)."""
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    return [{**bar, "ts": start + timedelta(hours=4) * i} for i, bar in enumerate(bars)]
 
 
 # ------------------------------------------------------------------ Wilson
@@ -66,7 +73,7 @@ def test_one_push_counts_as_one_attempt() -> None:
 def test_current_push_is_not_counted_as_a_prior_attempt() -> None:
     """El episodio abierto se estaba sumando a `prior_attempts`, aunque el estrato historico
     cuenta solamente intentos anteriores. Eso desplazaba la tasa condicional un bucket."""
-    subject = _flat(ATTEMPT_LOOKBACK, 100.0) + [_bar(110.0) for _ in range(12)]
+    subject = _dated(_flat(ATTEMPT_LOOKBACK, 100.0) + [_bar(110.0) for _ in range(12)])
     attempts = find_attempts(subject, upward=True)
     assert attempts[-1]["active"] is True
     corpus = _corpus_bars()
@@ -90,7 +97,7 @@ def test_separated_pushes_count_separately() -> None:
 def test_unresolved_attempt_never_enters_the_base_rate() -> None:
     """Si no han pasado 12 velas, el intento no se ha resuelto. Contarlo sería mirar al
     futuro con información incompleta y sesgaría la tasa."""
-    bars = _flat(ATTEMPT_LOOKBACK, 100.0) + [_bar(110.0)]
+    bars = _dated(_flat(ATTEMPT_LOOKBACK, 100.0) + [_bar(110.0)])
     attempt = {"index": ATTEMPT_LOOKBACK, "level": 105.0, "atr": 2.0}
     assert classify_outcome(bars, attempt, upward=True) is None
 
@@ -98,27 +105,27 @@ def test_unresolved_attempt_never_enters_the_base_rate() -> None:
 def test_sustained_break_requires_holding_at_the_horizon() -> None:
     base = _flat(ATTEMPT_LOOKBACK, 100.0)
     attempt = {"index": len(base) - 1, "level": 105.0, "atr": 2.0}
-    sustained = base + _flat(OUTCOME_HORIZON, 115.0)
+    sustained = _dated(base + _flat(OUTCOME_HORIZON, 115.0))
     assert classify_outcome(sustained, attempt, upward=True) == "sostenida"
 
 
 def test_break_that_gives_back_is_a_false_break() -> None:
     base = _flat(ATTEMPT_LOOKBACK, 100.0)
     attempt = {"index": len(base) - 1, "level": 105.0, "atr": 2.0}
-    fake = base + _flat(3, 115.0) + _flat(OUTCOME_HORIZON - 3, 95.0)
+    fake = _dated(base + _flat(3, 115.0) + _flat(OUTCOME_HORIZON - 3, 95.0))
     assert classify_outcome(fake, attempt, upward=True) == "falsa"
 
 
 def test_never_closing_beyond_is_a_rejection() -> None:
     base = _flat(ATTEMPT_LOOKBACK, 100.0)
     attempt = {"index": len(base) - 1, "level": 105.0, "atr": 2.0}
-    rejected = base + _flat(OUTCOME_HORIZON, 98.0)
+    rejected = _dated(base + _flat(OUTCOME_HORIZON, 98.0))
     assert classify_outcome(rejected, attempt, upward=True) == "rechazo"
 
 
 # ------------------------------------------------------------------ muestra
 def test_thin_corpus_refuses_to_publish_a_rate() -> None:
-    tiny = {"X": _flat(ATTEMPT_LOOKBACK + OUTCOME_HORIZON + 5, 100.0)}
+    tiny = {"X": _dated(_flat(ATTEMPT_LOOKBACK + OUTCOME_HORIZON + 5, 100.0))}
     result = breakout_read(tiny, tiny["X"], 105.0, upward=True)
     assert result["available"] is False
     assert "insuficiente" in result["reason"]
@@ -148,7 +155,7 @@ def test_features_never_look_past_the_attempt() -> None:
 
 
 def test_corpus_outcomes_are_only_the_three_defined_labels() -> None:
-    bars = (_flat(ATTEMPT_LOOKBACK, 100.0) + [_bar(110.0)] + _flat(OUTCOME_HORIZON + 2, 115.0)) * 3
+    bars = _dated((_flat(ATTEMPT_LOOKBACK, 100.0) + [_bar(110.0)] + _flat(OUTCOME_HORIZON + 2, 115.0)) * 3)
     corpus = build_corpus({"A": bars}, upward=True)
     assert {row["outcome"] for row in corpus} <= {"sostenida", "falsa", "rechazo"}
 
@@ -161,7 +168,7 @@ def _corpus_bars():
         bars += _flat(ATTEMPT_LOOKBACK, 100.0 + cycle)
         bars += [_bar(112.0 + cycle)]
         bars += _flat(OUTCOME_HORIZON + 2, (116.0 if cycle % 2 else 95.0) + cycle)
-    return bars
+    return _dated(bars)
 
 
 def test_rate_is_always_reported_with_sample_and_interval() -> None:
