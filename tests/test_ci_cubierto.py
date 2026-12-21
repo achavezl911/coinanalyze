@@ -46,7 +46,12 @@ PASOS_CONOCIDOS = {
     "Pytest": ".venv/bin/pytest -q -n 4 (o -q a secas, en serie: las mismas pruebas)",
     "Drop disposable test database": "no aplica en local",
     "JavaScript tests": "node --test tests/js/",
+    "Arranque de K15 en segundo plano": (
+        "no aplica en local: solo solapa con Pytest el gate que recoge «Checks del arnes (K15)»; "
+        "sus caminos, en tests/test_ci_k15_solape.py"
+    ),
     "Checks del arnes (K15)": "harness/bin/verify",
+    "Cierre de K15 (ningun proceso vivo)": "no aplica en local: mata el segundo plano y quita sus worktrees",
     "Arbol ya probado en su PR (push a main)": (
         "no aplica en local: solo decide si main omite; su criterio, en tests/test_ci_arbol_probado.py"
     ),
