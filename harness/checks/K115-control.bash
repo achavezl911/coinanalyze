@@ -2,7 +2,7 @@
 # K115-control · UN PLANTADO QUE TIENE QUE FALLAR POR CADA BRAZO DE K115 (campana 147).
 #
 # EL ESCENARIO BUENO, sembrado con el RELOJ PLANTADO a las 2026-10-19T21:40:00Z: una base desechable k115_ctl_<pid>
-# con las ocho tablas (solo symbol y ts: es lo unico que K115 mira) y un MANIFIESTO como el que escribe archiva.sh,
+# con las nueve tablas (solo symbol y ts: es lo unico que K115 mira) y un MANIFIESTO como el que escribe archiva.sh,
 # desde la primera hora archivada que K115 declara (NACE) hasta la de las 20:00Z, escrita a las 21:13Z. La base
 # tiene lo que la poda de 140 le deja: DECIDE 72 h y futuros 12 h, como su coinalyze.env de hoy, y lo demas lo del
 # config.py del arbol; la ultima hora de cada tabla, recortada a mitad. El arbol declara DECIDE en 720 h y la base
@@ -16,7 +16,7 @@
 #                     no esta en el manifiesto                                                   (d)
 #   duplicada         una linea dos veces                                                        ROJO
 #   sin_manifiesto    no hay fichero                                                             NO MEDIDO
-#   base_vacia        las ocho tablas vacias: no absuelve                                        NO MEDIDO
+#   base_vacia        las nueve tablas vacias: no absuelve                                        NO MEDIDO
 #   canal_caido       una base que no existe                                                     NO MEDIDO (CANAL)
 #
 # Y el check: sus tres invocaciones (A56) y los dos modos de SIGPIPE (A89) sobre el escenario bueno, y uno plantado.
@@ -87,7 +87,8 @@ sim = ["BTC", "ETH", "SOL"]
 sql = [f"CREATE TABLE {t} (symbol text NOT NULL, ts timestamptz NOT NULL);" for t in k.TABLAS]
 man = ["tabla\thora\tfilas\tbytes\tsha256\tescrito"]
 for t in k.TABLAS:
-    h, vals = k.lee(k.NACE[t]), []
+    # sin NACE (libro_honda, L13): el manifiesto desde el borde de su retencion, como lo dejaria el primer pase
+    h, vals = (k.lee(k.NACE[t]) if k.NACE[t] else k.techo(ahora - dt.timedelta(hours=poda[t]))), []
     while h < ahora:
         n = filas(t, h)
         for i in range(n):
@@ -146,10 +147,10 @@ planta duplicada 1 "^ROJO  K115 manifiesto ilegible: libro_foto 2026-10-19T10:00
 planta sin_manifiesto 2 "^NO MEDIDO: K115 no hay manifiesto del archivo en local $T/no-existe.tsv$" "K115_MANIFIESTO a un fichero que no existe" "${DB}_base" "$T/no-existe.tsv"
 
 b=$(copia vacia)
-for t in orderflow_cinta libro_foto orderflow_celda scalp_signal_snapshot futures_trades_realtime orderbook_snapshot libro_cobertura orderflow_cobertura; do
+for t in orderflow_cinta libro_foto orderflow_celda scalp_signal_snapshot futures_trades_realtime orderbook_snapshot libro_cobertura orderflow_cobertura libro_honda; do
   en "$b" "DELETE FROM $t" > /dev/null
 done
-planta base_vacia 2 "^NO MEDIDO: K115 \(b\) sin juzgar: la base no tiene ninguna hora entera archivada de orderflow_cinta, " "las ocho tablas vacias" "$b" "$T/manif.tsv"
+planta base_vacia 2 "^NO MEDIDO: K115 \(b\) sin juzgar: la base no tiene ninguna hora entera archivada de orderflow_cinta, " "las nueve tablas vacias" "$b" "$T/manif.tsv"
 
 rc=$(k115 "${DB}_no_existe" "$T/manif.tsv")
 comprueba canal_caido "$([ "$rc" = 2 ] && head -1 "$T/sal" | grep -q '^NO MEDIDO (CANAL): K115' && echo 0 || echo 1)" "rc=$rc · $(head -1 "$T/sal" | cut -c1-110)"

@@ -48,6 +48,7 @@ TABLAS = {
     "orderbook_snapshot": ("SCALP_ORDERBOOK_RETENTION_HOURS", 1, False),
     "libro_cobertura": ("LIBRO_RETENTION_DAYS", 24, False),
     "orderflow_cobertura": ("ORDERFLOW_CELL_RETENTION_DAYS", 24, False),
+    "libro_honda": ("LIBRO_RETENTION_DAYS", 24, False),
 }
 # La primera hora archivada de cada tabla, DECLARADA: la copia de 140 a las 2026-10-18T21:36Z (x1-tmp/c147/p2.out).
 # Un manifiesto que pierde su cabeza no mueve este suelo: es (d).
@@ -60,6 +61,9 @@ NACE = {
     "orderbook_snapshot": "2026-10-18T13:00:00Z",
     "libro_cobertura": "2026-10-18T03:00:00Z",
     "orderflow_cobertura": "2026-10-17T07:00:00Z",
+    # L13: sin declarar hasta que el nodo tenga el archiva.sh que la archiva. Mientras, el suelo es su primera linea del
+    # manifiesto y, sin ninguna, el borde de su retencion: lo que la base aun tiene y no esta archivado es (a).
+    "libro_honda": None,
 }
 H1 = dt.timedelta(hours=1)
 EXIGIBLE = dt.timedelta(minutes=75)  # (a) desde el cierre de la hora, (c) desde la ultima linea
@@ -86,6 +90,14 @@ def lee(s: str) -> dt.datetime:
 def techo(t: dt.datetime) -> dt.datetime:
     h = t.replace(minute=0, second=0, microsecond=0)
     return h if h == t else h + H1
+
+
+def suelo(t: str, m: dict, ret: dict[str, int], ahora: dt.datetime) -> dt.datetime:
+    """La primera hora que se exige de t: NACE si esta declarada; si no, su primera linea o el borde de su retencion."""
+    if NACE[t]:
+        return lee(NACE[t])
+    suyas = [lee(h) for (tt, h) in m if tt == t]
+    return min(suyas) if suyas else techo(ahora - dt.timedelta(hours=ret[t]))
 
 
 class Sujeto:
@@ -207,7 +219,7 @@ def juzga() -> int:
         ultima = (ahora - CERRADA).replace(minute=0, second=0, microsecond=0) - H1
         cuenta, sentencias = {}, []
         for t, (_, _, por_simbolo) in TABLAS.items():
-            h = max(lee(NACE[t]), techo(ahora - dt.timedelta(hours=ret[t])))
+            h = max(suelo(t, m, ret, ahora), techo(ahora - dt.timedelta(hours=ret[t])))
             while h <= ultima:
                 filtro = f"symbol = ANY('{{{simbolos}}}'::text[]) AND " if por_simbolo else ""
                 sentencias.append(f"SELECT '{t}', '{iso(h)}', count(*) FROM {t} WHERE {filtro}"
@@ -239,7 +251,7 @@ def juzga() -> int:
         # la primera hora con filas es el borde que la poda recorta: (b) empieza en la siguiente
         borde = lee(con_filas[0]) if con_filas else None
         comparadas = 0
-        h = lee(NACE[t])
+        h = suelo(t, m, ret, ahora)
         while h <= ultima:
             k = (t, iso(h))
             n_base = cuenta.get(k)
@@ -257,7 +269,8 @@ def juzga() -> int:
             h += H1
         if comparadas == 0:
             sin_juzgar.append(t)
-        info.append(f"{t}: {sum(1 for (tt, _) in m if tt == t)} lineas desde {NACE[t]}, {comparadas} horas contadas "
+        info.append(f"{t}: {sum(1 for (tt, _) in m if tt == t)} lineas desde {iso(suelo(t, m, ret, ahora))}"
+                    f"{'' if NACE[t] else ' (sin NACE)'}, {comparadas} horas contadas "
                     f"contra la base (retencion {ret[t]} h, borde {iso(borde) if borde else '-'})")
     if not m:
         print(f"ROJO  K115 {rojos[0][:200]}")
