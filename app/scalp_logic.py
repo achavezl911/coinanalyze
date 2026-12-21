@@ -1079,8 +1079,8 @@ async def market_structure(
     m15 = [dict(r) for r in m15_rows]
     daily_rows = await conn.fetch(
         "SELECT session_date, price_close, price_chg_pct, cvd_spot_usd FROM daily_session_agg "
-        "WHERE symbol=$1 ORDER BY session_date DESC LIMIT 30",
-        symbol,
+        "WHERE symbol=$1 AND session_date <= $2 ORDER BY session_date DESC LIMIT 30",
+        symbol, current_nyse_start(cutoff).date(),  # la ultima sesion CERRADA al corte, como macro_context (Z3-07)
     )
     daily = [dict(r) for r in reversed(daily_rows)]
 
