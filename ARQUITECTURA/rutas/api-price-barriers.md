@@ -45,7 +45,7 @@ LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:850`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1723`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:921`
