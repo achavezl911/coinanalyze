@@ -5,10 +5,14 @@ caducan). La fuente es un doble que sirve los ficheros diarios de Bybit linea a 
 
 Z5-12: las grandes se casan UNA A UNA; celdas y grandes cuadran al centimo tambien con operaciones repetidas.
 Z5-13: dos corridas a la vez (dos conexiones de verdad), o una repetida tras una caida en cualquier sentencia, dejan la
-base igual que una sola; una fila del hueco se cierra cuando todos sus minutos tienen 60 s, los cubriera quien fuera."""
+base igual que una sola; una fila del hueco se cierra cuando todos sus minutos tienen 60 s, los cubriera quien fuera.
+Z5-30: un fichero diario que no vale (vacio, otra cosa, cortado, de otro dia...) no certifica nada de su dia, el hueco
+sigue abierto con el motivo y los demas dias se reponen; uno valido si certifica el cero de un minuto sin nada."""
 from __future__ import annotations
 
 import asyncio
+import gzip
+import io
 import json
 import os
 import random
@@ -90,14 +94,17 @@ def fila(venue: str, i: int | str, t: int, precio, base, compra: bool = True) ->
 
 
 class Ficheros:
-    """Los ficheros de cada dia: {'AAAA-MM-DD': [lineas]}; el dia que falta no esta publicado (404)."""
+    """Los ficheros de cada dia: {'AAAA-MM-DD': [lineas]} o los bytes del .csv.gz, que se leen como en Red.lineas; el dia
+    que falta no esta publicado (404)."""
 
-    def __init__(self, dias: dict[str, list[str]]):
+    def __init__(self, dias: dict[str, list[str] | bytes]):
         self.dias, self.pedidos = dias, []
 
     def lineas(self, url: str):
         d = url.removesuffix(".csv.gz")[-10:]
         self.pedidos.append(d)
+        if isinstance(self.dias.get(d), bytes):
+            return io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(self.dias[d])), encoding="ascii")
         return iter([x + "\n" for x in self.dias[d]]) if d in self.dias else None
 
 
@@ -427,3 +434,150 @@ async def test_un_hueco_se_cierra_solo_con_todos_sus_minutos(bd, cubiertos, cier
     await bd.execute("UPDATE orderflow_cobertura SET segundos = 59 WHERE ts = $1", M + MIN)
     inf, _ = await corre(bd, Ficheros({}), V, M, M + 3 * MIN, n=0, escribe=False)
     assert inf["cerrados"] == []
+
+
+# ----------------------------------------------------------------------------- Z5-30 · un fichero que no vale, nada
+DIAS = [DIA + timedelta(days=i) for i in range(-1, 3)]   # el del contraste (D-1) y los tres del rango
+
+
+def bueno(v: str, dia: datetime) -> list[str]:
+    """Un fichero entero: la primera y la ultima operacion en los dos bordes exactos del dia, y nada en 00:01, 09:01 ni
+    en casi todo lo demas (ahi el cero es verdad)."""
+    return [CAB[v], fila(v, f"{dia.day}a", ms(dia), 100000, 1), fila(v, f"{dia.day}b", ms(dia, 9 * 3_600_000 + 5), 100001, 12),
+            fila(v, f"{dia.day}c", ms(dia, 86_399_999), 100000, 2, False)]
+
+
+def malo(v: str, clase: str, dia: datetime) -> list[str] | bytes:
+    b = bueno(v, dia)
+    gz = gzip.compress(("\n".join(b) + "\n").encode())
+    return {
+        "vacio": [], "solo la cabecera": b[:1], "sin la cabecera": b[1:],
+        "no es un csv": ["archivo no disponible"], "una pagina": ["<html>", "<body>no esta</body>", "</html>"],
+        "columnas en otro orden": [",".join(reversed(b[0].split(",")))] + b[1:],
+        "cortado en la ultima fila": b[:-1] + [b[-1][:len(b[-1]) // 2]],
+        "cortado en medio": b[:2] + [b[2][:20]] + b[3:],
+        "un precio que no es un numero": [x.replace("100001", "cien mil") for x in b],
+        "un precio NaN": [x.replace("100001", "NaN") for x in b],
+        "un lado desconocido": [x.replace("Buy", "Block").replace("buy", "block") for x in b],
+        "el fichero del dia anterior": bueno(v, dia - timedelta(days=1)),
+        "una del dia siguiente": b + [fila(v, "y", ms(dia, 86_400_000), 100000, 1)],
+        "una del dia anterior": b[:1] + [fila(v, "y", ms(dia, -1), 100000, 1)] + b[1:],
+        "vuelve atras": b + [fila(v, "z", ms(dia, 1000), 100001, 12)],
+        "gz cortado": gz[:-12], "no es un gz": b"404 no esta", "gz con otra cosa": gzip.compress("cañón\n".encode()),
+    }[clase]
+
+
+CLASES = ("vacio", "solo la cabecera", "sin la cabecera", "no es un csv", "una pagina", "columnas en otro orden",
+          "cortado en la ultima fila", "cortado en medio", "un precio que no es un numero", "un precio NaN",
+          "un lado desconocido", "el fichero del dia anterior", "una del dia siguiente", "una del dia anterior",
+          "vuelve atras", "gz cortado", "no es un gz", "gz con otra cosa")
+
+
+async def tres_dias(bd, v: str) -> list[tuple[datetime, datetime]]:
+    """Cuatro huecos de dos minutos: al empezar D, a caballo de D y D+1, a caballo de D+1 y D+2, y a las 09:00 de D+2."""
+    d, d1, d2 = DIAS[1:]
+    await oye(bd, v, d - MIN, [(f"{DIAS[0].day}c" if v == "bybit_linear" else "vivo", ms(d, -1), 100000, 2, False)], 60)
+    huecos = [(d, d + 2 * MIN), (d1 - MIN, d1 + MIN), (d2 - MIN, d2 + MIN), (d2.replace(hour=9), d2 + timedelta(hours=9, minutes=2))]
+    for a, b in huecos:
+        await hueco(bd, v, a, b)
+    return huecos
+
+
+async def como(bd) -> list[tuple]:
+    """(inicio, estado, minutos repuestos, rechazos) de cada hueco."""
+    return [(f["start_ts"], f["status"], k.get("repuestos"), k.get("rechazos")) for f in await bd.fetch(
+        "SELECT start_ts, status, recovery_metadata FROM data_gap ORDER BY 1")
+        for k in [json.loads(f["recovery_metadata"]).get("repone") or {}]]
+
+
+@pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])
+@pytest.mark.parametrize("cual", [0, 1, 2], ids=["el primero", "el de en medio", "el ultimo"])
+@pytest.mark.parametrize("clase", CLASES)
+async def test_un_fichero_que_no_vale_no_certifica_nada_de_su_dia(bd, v, cual, clase):
+    dia = DIAS[1 + cual]
+    huecos = await tres_dias(bd, v)
+    dias = {x.date().isoformat(): bueno(v, x) for x in DIAS}
+    red = Ficheros({**dias, dia.date().isoformat(): malo(v, clase, dia)})
+    inf, log = await corre(bd, red, v, DIAS[1], DIAS[3] + timedelta(days=1))
+    assert inf["contraste"][v]["cuadra"], log
+    d = dia.date().isoformat()
+    # nada de ese dia: ni cobertura, ni celdas, ni grandes; de los otros, todo
+    escritos = {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])}
+    todos = {m for a, b in huecos for m in (a, b - MIN)}
+    assert escritos == {m for m in todos if m.date() != dia.date()}
+    for t in ("orderflow_celda", "orderflow_grande"):
+        assert not await bd.fetchval(f"SELECT count(*) FROM {t} WHERE ts >= $1 AND ts < $2", dia, dia + timedelta(days=1))
+    # los huecos que tocan ese dia, abiertos y con el motivo; los demas, cerrados
+    for (a, b), (ini, estado, n, rechazos) in zip(huecos, await como(bd), strict=True):
+        suyos = [m for m in (a, b - MIN) if m.date() == dia.date()]
+        assert (ini, estado, n) == (a, "unrecoverable" if suyos else "recovered", 2 - len(suyos))
+        assert (list(rechazos) == [d] and rechazos[d]) if suyos else rechazos is None
+    assert len(inf["invalidos"]) == 1 and d in inf["invalidos"][0] and "no vale" in log and R.codigo(inf) == 1
+    # con el fichero bueno, otra corrida lo completa y el motivo desaparece
+    inf, _ = await corre(bd, Ficheros(dias), v, DIAS[1], DIAS[3] + timedelta(days=1))
+    assert R.codigo(inf) == 0 and await como(bd) == [(a, "recovered", 2, None) for a, _ in huecos]
+    assert {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])} == todos
+
+
+@pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])
+async def test_un_fichero_valido_certifica_el_cero_y_sus_bordes(bd, v):
+    huecos = await tres_dias(bd, v)
+    red = Ficheros({x.date().isoformat(): bueno(v, x) for x in DIAS})
+    inf, _ = await corre(bd, red, v, DIAS[1], DIAS[3] + timedelta(days=1))
+    d, d1, d2 = DIAS[1:]
+    assert dict(await bd.fetch("SELECT ts, operaciones FROM orderflow_cobertura WHERE ts >= $1 AND segundos = 60", d)) == {
+        d: 1, d + MIN: 0, d1 - MIN: 1, d1: 1, d2 - MIN: 1, d2: 1, d2.replace(hour=9): 1, d2.replace(hour=9, minute=1): 0}
+    assert await como(bd) == [(a, "recovered", 2, None) for a, _ in huecos]
+    assert red.pedidos == [x.date().isoformat() for x in DIAS]   # cada fichero, una sola vez aunque tenga dos huecos
+
+
+@pytest.mark.parametrize("cual", [0, 1, 2], ids=["el primero", "el de en medio", "el ultimo"])
+async def test_un_dia_sin_publicar_deja_los_anteriores_enteros(bd, cual):
+    huecos = await tres_dias(bd, V)
+    dia = DIAS[1 + cual]
+    red = Ficheros({x.date().isoformat(): bueno(V, x) for x in DIAS if x != dia})
+    inf, _ = await corre(bd, red, V, DIAS[1], DIAS[3] + timedelta(days=1))
+    assert R.codigo(inf) == 2 and inf["invalidos"] == [] and len(inf["pendientes"]) == 1
+    todos = {m for a, b in huecos for m in (a, b - MIN)}
+    assert {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])} == {
+        m for m in todos if m < dia}
+
+
+@pytest.mark.parametrize("escribe", [False, True])
+async def test_el_fichero_del_contraste_que_no_vale_no_deja_escribir(bd, escribe):
+    huecos = await tres_dias(bd, V)
+    red = Ficheros({x.date().isoformat(): bueno(V, x) for x in DIAS[1:]} | {DIAS[0].date().isoformat(): ["nada"]})
+    antes = await foto(bd)
+    inf, log = await corre(bd, red, V, DIAS[1], DIAS[3] + timedelta(days=1), escribe=escribe)
+    assert not inf["contraste"][V]["cuadra"] and inf["minutos"] == [] and R.codigo(inf) == 1 and "no vale" in log
+    ahora = await foto(bd)
+    assert {t: ahora[t] for t in ("celdas", "grandes", "cobertura")} == {t: antes[t] for t in ("celdas", "grandes", "cobertura")}
+    motivo = {"2026-10-09": "cabecera inesperada 'nada'"}
+    assert await como(bd) == [(a, "unrecoverable", 0 if escribe else None, motivo if escribe else None) for a, _ in huecos]
+
+
+async def test_el_fichero_de_otro_simbolo_no_vale(bd):
+    await cubre(bd, "bybit_linear", M - MIN, 60)
+    await hueco(bd, "bybit_linear", M, M + MIN)
+    red = un_dia("bybit_linear", fila("bybit_linear", "a", ms(M), 4000, 1).replace("BTCUSDT", "ETHUSDT"))
+    inf, _ = await corre(bd, red, "bybit_linear", M, M + MIN)
+    assert inf["minutos"] == [] and "no se entiende" in inf["invalidos"][0]
+
+
+async def test_lo_validado_pasa_por_disco_sin_cambiar(bd, monkeypatch):
+    """Con el tope de memoria a 1 byte las filas van al temporal: mismo resultado."""
+    una_sola = await de_una(bd)
+    monkeypatch.setattr(R, "EN_MEMORIA", 1)
+    assert await de_una(bd) == una_sola
+
+
+@pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])
+async def test_una_fila_tardia_del_minuto_pedido_cuenta(bd, v):
+    """Fuera de orden pero dentro de lo que se pide y sin volver a un minuto cerrado: la del final del fichero tambien es
+    del minuto (antes la lectura paraba en la primera posterior al tramo y ese minuto quedaba corto)."""
+    await cubre(bd, v, M - MIN, 60)
+    await hueco(bd, v, M, M + MIN)
+    red = un_dia(v, fila(v, "a", ms(M, 5), 100000, 11), fila(v, "b", ms(M, 3_600_000), 100000, 1),
+                 fila(v, "c", ms(M, 59_999), 100000, 12), fila(v, "d", ms(M, 60_000), 100000, 13))
+    inf, _ = await corre(bd, red, v, M, M + MIN)
+    assert [m["operaciones"] for m in inf["minutos"]] == [2] and await suma(bd, M) == (2300000, 2300000)
