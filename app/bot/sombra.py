@@ -183,7 +183,7 @@ def pliega(filas_cinta, minutos: dict) -> None:
     asyncpg o el texto de psql ('2026-10-21 04:00:00.123+00'); todas del mismo tipo."""
     bordes = {}
     for ts, venue, precio, usd, compra in filas_cinta:
-        m = int(ts.timestamp()) // MIN * MIN if isinstance(ts, datetime) else A._ts(ts[:19]) // MIN * MIN
+        m = A.minuto(ts) * MIN  # el mismo suelo que HORA_SQL: cobertura y flujo hablan del mismo minuto
         if m not in minutos:
             minutos[m] = A.minuto_vacio()
         A.cinta_fila(minutos[m], bordes.setdefault(m, {}), ts, venue, float(precio), float(usd), bool(compra))
@@ -213,8 +213,9 @@ FLUJO_SQL = ("SELECT ts, venue, precio, usd, compra FROM orderflow_cinta WHERE s
              " AND venue = ANY($4::text[]) AND usd >= $5 ORDER BY ts, id COLLATE \"C\"")
 PRECIO_SQL = ("SELECT ts, venue, precio, usd, compra FROM orderflow_cinta WHERE symbol = $1 AND ts >= $2 AND ts < $3"
               " AND venue = $4 ORDER BY ts, id COLLATE \"C\"")
+# el minuto, con A.MINUTO_SQL (literal, como en seguimiento.py), el mismo suelo que pliega()
 # B3: los minutos con alguna fila del simbolo en los venues de la candidata (antes: ¿hay ALGUNA fila en la hora?)
-HORA_SQL = ("SELECT DISTINCT extract(epoch FROM ts)::bigint / 60 * 60 FROM orderflow_cinta WHERE symbol = $1"
+HORA_SQL = ("SELECT DISTINCT floor(extract(epoch FROM ts) / 60)::bigint * 60 FROM orderflow_cinta WHERE symbol = $1"
             " AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4")
 COLUMNAS = ("candidata", "indice", "minuto", "simbolo", "lado", "valor", "umbral", "entrada", "estado", "exito", "neto",
             "salida", "motivo")
