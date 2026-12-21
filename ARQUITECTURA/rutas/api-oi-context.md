@@ -19,22 +19,22 @@ Handler `oi_context_endpoint` · `app/rutas/contexto.py:312` (cuerpo hasta la 31
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:3442 |
-| `by_venue` | literal en app/scalp_logic.py:3453 |
-| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3454 |
-| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3455 |
-| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3459 |
-| `by_venue.note` | literal en app/scalp_logic.py:3462 |
-| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3456 |
-| `coverage` | literal en app/scalp_logic.py:3450 |
-| `oi_latest_ts` | literal en app/scalp_logic.py:3447 |
-| `oi_total_usd` | literal en app/scalp_logic.py:3443 |
-| `percentile_1y` | literal en app/scalp_logic.py:3451 |
-| `price_latest_ts` | literal en app/scalp_logic.py:3448 |
-| `quadrant_note` | literal en app/scalp_logic.py:3466 |
-| `symbol` | literal en app/scalp_logic.py:3441 |
-| `windows` | literal en app/scalp_logic.py:3449 |
-| `zscore_1y` | literal en app/scalp_logic.py:3452 |
+| `available` | literal en app/scalp_logic.py:3446 |
+| `by_venue` | literal en app/scalp_logic.py:3457 |
+| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3458 |
+| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3459 |
+| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3463 |
+| `by_venue.note` | literal en app/scalp_logic.py:3466 |
+| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3460 |
+| `coverage` | literal en app/scalp_logic.py:3454 |
+| `oi_latest_ts` | literal en app/scalp_logic.py:3451 |
+| `oi_total_usd` | literal en app/scalp_logic.py:3447 |
+| `percentile_1y` | literal en app/scalp_logic.py:3455 |
+| `price_latest_ts` | literal en app/scalp_logic.py:3452 |
+| `quadrant_note` | literal en app/scalp_logic.py:3470 |
+| `symbol` | literal en app/scalp_logic.py:3445 |
+| `windows` | literal en app/scalp_logic.py:3453 |
+| `zscore_1y` | literal en app/scalp_logic.py:3456 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -67,7 +67,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3350`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3354`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
@@ -76,8 +76,8 @@ Llamadas directas del handler:
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3307`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3319`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3311`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3323`
 - `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3277`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`

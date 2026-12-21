@@ -113,8 +113,8 @@ Llamadas directas del handler:
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3635`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3649`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3639`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3653`
 - `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6174`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
 - `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1898`
@@ -124,24 +124,24 @@ Llamadas directas del handler:
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
 - `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1888`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4460`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4430`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4442`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4641`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3622`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3891`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4557`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3626`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3895`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4561`
 - `app.scalp_logic._regime` — `app/scalp_logic.py:1869`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3614`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3618`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
 - `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:6509`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3670`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3674`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
 - `app.scalp_logic.macro_context` — `app/scalp_logic.py:1938`
 - `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6207`
@@ -149,7 +149,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2433`
 - `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6335`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3928`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3932`
 
 </details>
 

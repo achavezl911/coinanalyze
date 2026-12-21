@@ -19,16 +19,16 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:284` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3771 |
-| `coverage` | literal en app/scalp_logic.py:3773 |
-| `current_pct` | literal en app/scalp_logic.py:3766 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3768 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3772 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3774 |
-| `note` | literal en app/scalp_logic.py:3782 |
-| `predicted_pct` | literal en app/scalp_logic.py:3767 |
-| `regime` | literal en app/scalp_logic.py:3775 |
-| `symbol` | literal en app/scalp_logic.py:3765 |
+| `annualized_pct` | literal en app/scalp_logic.py:3775 |
+| `coverage` | literal en app/scalp_logic.py:3777 |
+| `current_pct` | literal en app/scalp_logic.py:3770 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3772 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3776 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3778 |
+| `note` | literal en app/scalp_logic.py:3786 |
+| `predicted_pct` | literal en app/scalp_logic.py:3771 |
+| `regime` | literal en app/scalp_logic.py:3779 |
+| `symbol` | literal en app/scalp_logic.py:3769 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,7 +53,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3713`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3717`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 

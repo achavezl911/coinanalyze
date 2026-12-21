@@ -146,12 +146,12 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
-- `app.scalp_logic.data_quality` — `app/scalp_logic.py:4362`
+- `app.scalp_logic.data_quality` — `app/scalp_logic.py:4366`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4673`
 - `app.scalp_logic.hypothesis_evidence` — `app/scalp_logic.py:5080`
 - `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
 - `app.scalp_logic.profile_view` — `app/scalp_logic.py:4888`
-- `app.scalp_logic.reference_levels` — `app/scalp_logic.py:3520`
+- `app.scalp_logic.reference_levels` — `app/scalp_logic.py:3524`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
 - `app.scalp_logic.setup_confirmation_bundle` — `app/scalp_logic.py:2522`
@@ -187,13 +187,13 @@ Llamadas directas del handler:
 - `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2608`
 - `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2616`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4460`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4430`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4442`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4641`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4557`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4561`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
