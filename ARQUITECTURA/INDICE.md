@@ -34,7 +34,7 @@
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
 | `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 12 | 84 | [ficha](rutas/api-hypothesis.md) |
-| `/api/level/breakout` | GET | 1 | 1 | 15 | [ficha](rutas/api-level-breakout.md) |
+| `/api/level/breakout` | GET | 1 | 1 | 16 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-cobertura.md) |
 | `/api/libro/fotos` | GET | 1 | 0 | 6 | [ficha](rutas/api-libro-fotos.md) |
 | `/api/libro/honda` | GET | 1 | 0 | 4 | [ficha](rutas/api-libro-honda.md) |

@@ -905,53 +905,58 @@
     },
     "app.breakout._atr": {
       "fichero": "app/breakout.py",
-      "linea": 58,
-      "sitio": "`app/breakout.py:58`"
+      "linea": 67,
+      "sitio": "`app/breakout.py:67`"
+    },
+    "app.breakout._by_time": {
+      "fichero": "app/breakout.py",
+      "linea": 61,
+      "sitio": "`app/breakout.py:61`"
     },
     "app.breakout._confirmation_checks": {
       "fichero": "app/breakout.py",
-      "linea": 330,
-      "sitio": "`app/breakout.py:330`"
+      "linea": 350,
+      "sitio": "`app/breakout.py:350`"
     },
     "app.breakout._delta_usd": {
       "fichero": "app/breakout.py",
-      "linea": 77,
-      "sitio": "`app/breakout.py:77`"
+      "linea": 86,
+      "sitio": "`app/breakout.py:86`"
     },
     "app.breakout._rate": {
       "fichero": "app/breakout.py",
-      "linea": 187,
-      "sitio": "`app/breakout.py:187`"
+      "linea": 203,
+      "sitio": "`app/breakout.py:203`"
     },
     "app.breakout.attempt_features": {
       "fichero": "app/breakout.py",
-      "linea": 149,
-      "sitio": "`app/breakout.py:149`"
+      "linea": 164,
+      "sitio": "`app/breakout.py:164`"
     },
     "app.breakout.breakout_read": {
       "fichero": "app/breakout.py",
-      "linea": 215,
-      "sitio": "`app/breakout.py:215`"
+      "linea": 231,
+      "sitio": "`app/breakout.py:231`"
     },
     "app.breakout.build_corpus": {
       "fichero": "app/breakout.py",
-      "linea": 173,
-      "sitio": "`app/breakout.py:173`"
+      "linea": 188,
+      "sitio": "`app/breakout.py:188`"
     },
     "app.breakout.classify_outcome": {
       "fichero": "app/breakout.py",
-      "linea": 125,
-      "sitio": "`app/breakout.py:125`"
+      "linea": 134,
+      "sitio": "`app/breakout.py:134`"
     },
     "app.breakout.find_attempts": {
       "fichero": "app/breakout.py",
-      "linea": 90,
-      "sitio": "`app/breakout.py:90`"
+      "linea": 99,
+      "sitio": "`app/breakout.py:99`"
     },
     "app.breakout.wilson_ci": {
       "fichero": "app/breakout.py",
-      "linea": 46,
-      "sitio": "`app/breakout.py:46`"
+      "linea": 49,
+      "sitio": "`app/breakout.py:49`"
     },
     "app.carry._iso": {
       "fichero": "app/carry.py",
@@ -1725,18 +1730,18 @@
     },
     "app.rango._hechos": {
       "fichero": "app/rango.py",
-      "linea": 204,
-      "sitio": "`app/rango.py:204`"
+      "linea": 215,
+      "sitio": "`app/rango.py:215`"
     },
     "app.rango._prueba": {
       "fichero": "app/rango.py",
-      "linea": 107,
-      "sitio": "`app/rango.py:107`"
+      "linea": 111,
+      "sitio": "`app/rango.py:111`"
     },
     "app.rango._pruebas": {
       "fichero": "app/rango.py",
-      "linea": 111,
-      "sitio": "`app/rango.py:111`"
+      "linea": 115,
+      "sitio": "`app/rango.py:115`"
     },
     "app.rango._ventana": {
       "fichero": "app/rango.py",
@@ -1745,13 +1750,13 @@
     },
     "app.rango._veredicto": {
       "fichero": "app/rango.py",
-      "linea": 219,
-      "sitio": "`app/rango.py:219`"
+      "linea": 230,
+      "sitio": "`app/rango.py:230`"
     },
     "app.rango.estructura_de_rango": {
       "fichero": "app/rango.py",
-      "linea": 268,
-      "sitio": "`app/rango.py:268`"
+      "linea": 279,
+      "sitio": "`app/rango.py:279`"
     },
     "app.rutas.comun._orderflow": {
       "fichero": "app/rutas/comun.py",
@@ -3105,8 +3110,8 @@
     },
     "app.wyckoff._bias_read": {
       "fichero": "app/wyckoff.py",
-      "linea": 263,
-      "sitio": "`app/wyckoff.py:263`"
+      "linea": 266,
+      "sitio": "`app/wyckoff.py:266`"
     },
     "app.wyckoff._candidate_rank": {
       "fichero": "app/wyckoff.py",
@@ -3130,8 +3135,8 @@
     },
     "app.wyckoff._phase": {
       "fichero": "app/wyckoff.py",
-      "linea": 401,
-      "sitio": "`app/wyckoff.py:401`"
+      "linea": 404,
+      "sitio": "`app/wyckoff.py:404`"
     },
     "app.wyckoff._quantile": {
       "fichero": "app/wyckoff.py",
@@ -3145,8 +3150,8 @@
     },
     "app.wyckoff._session_date": {
       "fichero": "app/wyckoff.py",
-      "linea": 251,
-      "sitio": "`app/wyckoff.py:251`"
+      "linea": 254,
+      "sitio": "`app/wyckoff.py:254`"
     },
     "app.wyckoff._signed_balance": {
       "fichero": "app/wyckoff.py",
@@ -3160,8 +3165,8 @@
     },
     "app.wyckoff.wyckoff_auto_read": {
       "fichero": "app/wyckoff.py",
-      "linea": 447,
-      "sitio": "`app/wyckoff.py:447`"
+      "linea": 450,
+      "sitio": "`app/wyckoff.py:450`"
     },
     "app.zones._atr_abs": {
       "fichero": "app/zones.py",
@@ -5470,7 +5475,27 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:58",
+        "sitio": "app/breakout.py:67",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.breakout._by_time": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.breakout._confirmation_checks",
+          "app.breakout.breakout_read",
+          "app.breakout.build_corpus",
+          "app.scalp_logic.level_breakout"
+        ],
+        "por_llamada": [
+          "/api/level/breakout"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/breakout.py:61",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5488,7 +5513,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:330",
+        "sitio": "app/breakout.py:350",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5509,7 +5534,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:77",
+        "sitio": "app/breakout.py:86",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5527,7 +5552,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:187",
+        "sitio": "app/breakout.py:203",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5545,7 +5570,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:149",
+        "sitio": "app/breakout.py:164",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5563,7 +5588,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:215",
+        "sitio": "app/breakout.py:231",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5581,7 +5606,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:173",
+        "sitio": "app/breakout.py:188",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5599,7 +5624,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:125",
+        "sitio": "app/breakout.py:134",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5618,7 +5643,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:90",
+        "sitio": "app/breakout.py:99",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -5636,7 +5661,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/breakout.py:46",
+        "sitio": "app/breakout.py:49",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31063,7 +31088,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rango.py:204",
+        "sitio": "app/rango.py:215",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31081,7 +31106,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rango.py:107",
+        "sitio": "app/rango.py:111",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31099,7 +31124,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rango.py:111",
+        "sitio": "app/rango.py:115",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31135,7 +31160,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rango.py:219",
+        "sitio": "app/rango.py:230",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31152,7 +31177,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rango.py:268",
+        "sitio": "app/rango.py:279",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44000,7 +44025,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:263",
+        "sitio": "app/wyckoff.py:266",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44102,7 +44127,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:401",
+        "sitio": "app/wyckoff.py:404",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44162,7 +44187,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:251",
+        "sitio": "app/wyckoff.py:254",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44223,7 +44248,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:447",
+        "sitio": "app/wyckoff.py:450",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44496,7 +44521,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 497,
+    "funciones_alcanzables": 498,
     "rutas": 104,
     "rutas_con_campos": 94,
     "rutas_sin_campos": 10,
@@ -50566,6 +50591,7 @@
       ],
       "cierre": [
         "app.breakout._atr",
+        "app.breakout._by_time",
         "app.breakout._confirmation_checks",
         "app.breakout._delta_usd",
         "app.breakout._rate",
@@ -50583,6 +50609,7 @@
       ],
       "cierre_indirecto": [
         "app.breakout._atr",
+        "app.breakout._by_time",
         "app.breakout._confirmation_checks",
         "app.breakout._delta_usd",
         "app.breakout._rate",
@@ -50644,13 +50671,15 @@
             "tests/test_compara_rutas.py:157",
             "tests/test_compara_rutas.py:545"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_l39_breakout_por_tiempo.py:1"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 9,
-        "n_menciones": 2,
+        "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -56966,57 +56995,57 @@
     {
       "camino": "/api/rango/estructura",
       "campos": {
-        "as_of": "literal en app/rango.py:287",
-        "control": "literal en app/rango.py:283",
-        "control.ballena_spot_usd": "literal en app/rango.py:91",
-        "control.cvd_spot_usd": "literal en app/rango.py:90",
-        "control.desde": "literal en app/rango.py:84",
-        "control.funding_medio_pct_8h": "literal en app/rango.py:100",
-        "control.hasta": "literal en app/rango.py:85",
-        "control.horas": "literal en app/rango.py:86",
-        "control.liq_cortos_usd": "literal en app/rango.py:102",
-        "control.liq_largos_usd": "literal en app/rango.py:102",
-        "control.minutos_spot": "literal en app/rango.py:90",
-        "control.muestras_funding": "literal en app/rango.py:101",
-        "control.muestras_liq": "literal en app/rango.py:103",
-        "control.muestras_oi": "literal en app/rango.py:94",
-        "control.oi_fin": "literal en app/rango.py:92",
-        "control.oi_inicio": "literal en app/rango.py:92",
-        "control.oi_pct": "literal en app/rango.py:93",
-        "control.precio_fin": "literal en app/rango.py:88",
-        "control.precio_inicio": "literal en app/rango.py:88",
-        "control.precio_pct": "literal en app/rango.py:89",
-        "control.velas_1min": "literal en app/rango.py:87",
-        "fin_abierto": "literal en app/rango.py:284",
-        "pruebas": "literal en app/rango.py:285",
-        "symbol": "literal en app/rango.py:281",
-        "ventana": "literal en app/rango.py:282",
-        "ventana.ballena_spot_usd": "literal en app/rango.py:91",
-        "ventana.cvd_spot_usd": "literal en app/rango.py:90",
-        "ventana.desde": "literal en app/rango.py:84",
-        "ventana.funding_medio_pct_8h": "literal en app/rango.py:100",
-        "ventana.hasta": "literal en app/rango.py:85",
-        "ventana.horas": "literal en app/rango.py:86",
-        "ventana.liq_cortos_usd": "literal en app/rango.py:102",
-        "ventana.liq_largos_usd": "literal en app/rango.py:102",
-        "ventana.minutos_spot": "literal en app/rango.py:90",
-        "ventana.muestras_funding": "literal en app/rango.py:101",
-        "ventana.muestras_liq": "literal en app/rango.py:103",
-        "ventana.muestras_oi": "literal en app/rango.py:94",
-        "ventana.oi_fin": "literal en app/rango.py:92",
-        "ventana.oi_inicio": "literal en app/rango.py:92",
-        "ventana.oi_pct": "literal en app/rango.py:93",
-        "ventana.precio_fin": "literal en app/rango.py:88",
-        "ventana.precio_inicio": "literal en app/rango.py:88",
-        "ventana.precio_pct": "literal en app/rango.py:89",
-        "ventana.velas_1min": "literal en app/rango.py:87",
-        "veredicto": "literal en app/rango.py:286",
-        "veredicto.estructura": "literal en app/rango.py:256",
-        "veredicto.no_es_prediccion": "literal en app/rango.py:263",
-        "veredicto.porque": "literal en app/rango.py:257",
-        "veredicto.pruebas_que_votan": "literal en app/rango.py:258",
-        "veredicto.pruebas_totales": "literal en app/rango.py:259",
-        "veredicto.reparto": "literal en app/rango.py:260"
+        "as_of": "literal en app/rango.py:298",
+        "control": "literal en app/rango.py:294",
+        "control.ballena_spot_usd": "literal en app/rango.py:95",
+        "control.cvd_spot_usd": "literal en app/rango.py:94",
+        "control.desde": "literal en app/rango.py:88",
+        "control.funding_medio_pct_8h": "literal en app/rango.py:104",
+        "control.hasta": "literal en app/rango.py:89",
+        "control.horas": "literal en app/rango.py:90",
+        "control.liq_cortos_usd": "literal en app/rango.py:106",
+        "control.liq_largos_usd": "literal en app/rango.py:106",
+        "control.minutos_spot": "literal en app/rango.py:94",
+        "control.muestras_funding": "literal en app/rango.py:105",
+        "control.muestras_liq": "literal en app/rango.py:107",
+        "control.muestras_oi": "literal en app/rango.py:98",
+        "control.oi_fin": "literal en app/rango.py:96",
+        "control.oi_inicio": "literal en app/rango.py:96",
+        "control.oi_pct": "literal en app/rango.py:97",
+        "control.precio_fin": "literal en app/rango.py:92",
+        "control.precio_inicio": "literal en app/rango.py:92",
+        "control.precio_pct": "literal en app/rango.py:93",
+        "control.velas_1min": "literal en app/rango.py:91",
+        "fin_abierto": "literal en app/rango.py:295",
+        "pruebas": "literal en app/rango.py:296",
+        "symbol": "literal en app/rango.py:292",
+        "ventana": "literal en app/rango.py:293",
+        "ventana.ballena_spot_usd": "literal en app/rango.py:95",
+        "ventana.cvd_spot_usd": "literal en app/rango.py:94",
+        "ventana.desde": "literal en app/rango.py:88",
+        "ventana.funding_medio_pct_8h": "literal en app/rango.py:104",
+        "ventana.hasta": "literal en app/rango.py:89",
+        "ventana.horas": "literal en app/rango.py:90",
+        "ventana.liq_cortos_usd": "literal en app/rango.py:106",
+        "ventana.liq_largos_usd": "literal en app/rango.py:106",
+        "ventana.minutos_spot": "literal en app/rango.py:94",
+        "ventana.muestras_funding": "literal en app/rango.py:105",
+        "ventana.muestras_liq": "literal en app/rango.py:107",
+        "ventana.muestras_oi": "literal en app/rango.py:98",
+        "ventana.oi_fin": "literal en app/rango.py:96",
+        "ventana.oi_inicio": "literal en app/rango.py:96",
+        "ventana.oi_pct": "literal en app/rango.py:97",
+        "ventana.precio_fin": "literal en app/rango.py:92",
+        "ventana.precio_inicio": "literal en app/rango.py:92",
+        "ventana.precio_pct": "literal en app/rango.py:93",
+        "ventana.velas_1min": "literal en app/rango.py:91",
+        "veredicto": "literal en app/rango.py:297",
+        "veredicto.estructura": "literal en app/rango.py:267",
+        "veredicto.no_es_prediccion": "literal en app/rango.py:274",
+        "veredicto.porque": "literal en app/rango.py:268",
+        "veredicto.pruebas_que_votan": "literal en app/rango.py:269",
+        "veredicto.pruebas_totales": "literal en app/rango.py:270",
+        "veredicto.reparto": "literal en app/rango.py:271"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -57110,6 +57139,7 @@
           ],
           "menciones": [
             "tests/test_funding_una_sola_escala.py:13",
+            "tests/test_l38_rango_empate_y_cierre.py:1",
             "tests/test_ventana_elegible.py:71"
           ]
         }
@@ -57117,7 +57147,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 6,
-        "n_menciones": 5,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -61753,16 +61783,16 @@
     {
       "camino": "/api/wyckoff",
       "campos": {
-        "available": "literal en app/wyckoff.py:481",
-        "bias": "literal en app/wyckoff.py:483",
-        "chart_bars": "literal en app/wyckoff.py:505",
-        "current": "literal en app/wyckoff.py:486",
-        "events": "literal en app/wyckoff.py:485",
-        "method": "literal en app/wyckoff.py:506",
-        "phase": "literal en app/wyckoff.py:484",
-        "range": "literal en app/wyckoff.py:482",
+        "available": "literal en app/wyckoff.py:484",
+        "bias": "literal en app/wyckoff.py:486",
+        "chart_bars": "literal en app/wyckoff.py:508",
+        "current": "literal en app/wyckoff.py:489",
+        "events": "literal en app/wyckoff.py:488",
+        "method": "literal en app/wyckoff.py:509",
+        "phase": "literal en app/wyckoff.py:487",
+        "range": "literal en app/wyckoff.py:485",
         "symbol": "literal en app/scalp_logic.py:1707",
-        "trade_map": "literal en app/wyckoff.py:491"
+        "trade_map": "literal en app/wyckoff.py:494"
       },
       "campos_pendientes": [
         "por **wyckoff_auto_read: el objeto se expande con **expresion, que no se resuelve en el arbol: sus campos no se pueden derivar"
@@ -61856,14 +61886,16 @@
             "tests/js/mesa_f12a.test.js:170",
             "tests/test_wyckoff.py:112"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_l40_wyckoff_dos_bordes.py:1"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "llega_dentro_del_sobre": true,
         "n_llamadas": 17,
-        "n_menciones": 2,
+        "n_menciones": 3,
         "peticion_propia_del_panel": false,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -63749,7 +63781,7 @@
         {
           "funcion": "app.rango._ventana",
           "origen": "literal",
-          "sitio": "app/rango.py:56"
+          "sitio": "app/rango.py:60"
         },
         {
           "funcion": "app.scalp_logic.funding_context",
@@ -63957,7 +63989,7 @@
         {
           "funcion": "app.rango._ventana",
           "origen": "literal",
-          "sitio": "app/rango.py:56"
+          "sitio": "app/rango.py:60"
         },
         {
           "funcion": "app.rutas.series.liquidation_series",
@@ -64458,7 +64490,7 @@
         {
           "funcion": "app.rango._ventana",
           "origen": "literal",
-          "sitio": "app/rango.py:56"
+          "sitio": "app/rango.py:60"
         },
         {
           "funcion": "app.rutas.contexto.signal_base_rate",
@@ -64780,7 +64812,7 @@
         {
           "funcion": "app.rango._ventana",
           "origen": "literal",
-          "sitio": "app/rango.py:56"
+          "sitio": "app/rango.py:60"
         },
         {
           "funcion": "app.rutas.series.oi",
@@ -65786,7 +65818,7 @@
         {
           "funcion": "app.rango._ventana",
           "origen": "literal",
-          "sitio": "app/rango.py:56"
+          "sitio": "app/rango.py:60"
         },
         {
           "funcion": "app.rutas.series.cvd_spot",

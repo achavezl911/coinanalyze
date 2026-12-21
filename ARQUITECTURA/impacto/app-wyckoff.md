@@ -10,18 +10,18 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 |---|---|---|---|---|---|
 | [`_atr_abs`](#-atr-abs) | 183 | 3 | **0** | 0 | **3** |
 | [`_bar_date`](#-bar-date) | 42 | 3 | **0** | 0 | **3** |
-| [`_bias_read`](#-bias-read) | 263 | 3 | **0** | 0 | **3** |
+| [`_bias_read`](#-bias-read) | 266 | 3 | **0** | 0 | **3** |
 | [`_candidate_rank`](#-candidate-rank) | 83 | 3 | **0** | 0 | **3** |
 | [`_clamp`](#-clamp) | 25 | 3 | **0** | 0 | **3** |
 | [`_clean_bars`](#-clean-bars) | 54 | 3 | **0** | 0 | **3** |
 | [`_events`](#-events) | 197 | 3 | **0** | 0 | **3** |
-| [`_phase`](#-phase) | 401 | 3 | **0** | 0 | **3** |
+| [`_phase`](#-phase) | 404 | 3 | **0** | 0 | **3** |
 | [`_quantile`](#-quantile) | 29 | 3 | **0** | 0 | **3** |
 | [`_range_bounds`](#-range-bounds) | 66 | 3 | **0** | 0 | **3** |
-| [`_session_date`](#-session-date) | 251 | 3 | **0** | 0 | **3** |
+| [`_session_date`](#-session-date) | 254 | 3 | **0** | 0 | **3** |
 | [`_signed_balance`](#-signed-balance) | 178 | 3 | **0** | 0 | **3** |
 | [`detect_latest_range`](#detect-latest-range) | 99 | 3 | **0** | 0 | **3** |
-| [`wyckoff_auto_read`](#wyckoff-auto-read) | 447 | 3 | **0** | 0 | **3** |
+| [`wyckoff_auto_read`](#wyckoff-auto-read) | 450 | 3 | **0** | 0 | **3** |
 
 ## _atr_abs
 
@@ -75,7 +75,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _bias_read
 
-`app/wyckoff.py:263` · clave completa `app.wyckoff._bias_read`
+`app/wyckoff.py:266` · clave completa `app.wyckoff._bias_read`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -200,7 +200,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _phase
 
-`app/wyckoff.py:401` · clave completa `app.wyckoff._phase`
+`app/wyckoff.py:404` · clave completa `app.wyckoff._phase`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -275,7 +275,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _session_date
 
-`app/wyckoff.py:251` · clave completa `app.wyckoff._session_date`
+`app/wyckoff.py:254` · clave completa `app.wyckoff._session_date`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -350,7 +350,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## wyckoff_auto_read
 
-`app/wyckoff.py:447` · clave completa `app.wyckoff.wyckoff_auto_read`
+`app/wyckoff.py:450` · clave completa `app.wyckoff.wyckoff_auto_read`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
