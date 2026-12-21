@@ -3,6 +3,7 @@ respuesta; la logica, en sus modulos de app/. app/api.py las monta con include_r
 
 from __future__ import annotations
 
+import logging
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
@@ -63,6 +64,7 @@ from app.scalp_logic import (
 from app.setups import DIRECTIONS, SETUP_LABELS, build_setup_context
 
 router = APIRouter()
+LOGGER = logging.getLogger(__name__)
 
 
 @router.get("/api/snapshot")
@@ -488,16 +490,20 @@ FROM porbloque
 # ventana en la que la señal existe. El instrumento es EXTERNO al dato que se juzga.
 BASE_RATE_ALCANCE_SQL = """
 WITH d AS (
-  SELECT ts::date AS dia, close,
-         LEAD(close, $2) OVER (ORDER BY ts) AS close_fin
+  SELECT ts::date AS dia, close
   FROM ohlcv WHERE interval='daily' AND symbol = $1
 ),
-v AS (SELECT dia, 100.0*(close_fin-close)/close AS ret FROM d
-      WHERE close_fin IS NOT NULL AND close > 0),
+-- EL FIN DE LA VENTANA SE BUSCA POR FECHA (dia + n), no por filas: con LEAD, una fecha que
+-- falta en ohlcv daily estiraba la ventana un dia sin decirlo (Z4-25). Sin ese cierre, no hay
+-- ventana.
+v AS (SELECT a.dia, 100.0*(f.close-a.close)/a.close AS ret
+      FROM d a JOIN d f ON f.dia = a.dia + $2::int
+      WHERE a.close > 0),
 actual AS (SELECT ret FROM v WHERE dia = $3::date)
 SELECT COUNT(*)                                              AS ventanas,
        ROUND(MIN(a.ret)::numeric, 2)                         AS ret_de_la_ventana_pct,
-       ROUND((100.0*COUNT(*) FILTER (WHERE v.ret < a.ret)/COUNT(*))::numeric, 1) AS percentil,
+       -- NULLIF: sin la ventana actual no hay filas, y el percentil es «sin dato» (Z4-12).
+       ROUND((100.0*COUNT(*) FILTER (WHERE v.ret < a.ret)/NULLIF(COUNT(*), 0))::numeric, 1) AS percentil,
        ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY v.ret)::numeric, 2)     AS mediana_pct,
        COUNT(*) FILTER (WHERE v.ret < 0)                     AS ventanas_negativas
 FROM v CROSS JOIN actual a
@@ -531,6 +537,18 @@ SELECT COUNT(*) AS senales,
        COUNT(*) FILTER (WHERE f.actionable IS TRUE AND f.direction = s.direction) AS siguen_vivas
 FROM s LEFT JOIN o f ON f.mi = s.mi + 1
 """
+
+
+def lectura_tasa_base(t_neta: float | None, entrada: float) -> str:
+    """La frase de la tarjeta, con CUATRO salidas y ninguna residual (Z4-13): antes «hay ventaja»
+    era la rama por omision y la decian tambien t_neta nula, entrada 0 y t_neta <= -2."""
+    if t_neta is None or entrada == 0:
+        return "sin dato: sin t_neta o sin coste de entrada que comparar"
+    if abs(t_neta) < 2:
+        return "el coste de entrada se come la ventaja"
+    if t_neta >= 2:
+        return "hay ventaja direccional medible ademas del coste de entrada"
+    return "hay desventaja direccional medible ademas del coste de entrada"
 
 
 async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
@@ -589,13 +607,17 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         "dias_de_arco": dias_reales,
     })
 
-    alcance: dict[str, Any] = {"available": False,
-                              "motivo": "sin historial diario para situar la ventana"}
+    dias_ventana = max(1, int(dias_reales))
+    fin_ventana = arco_desde.date() + timedelta(days=dias_ventana)
+    alcance: dict[str, Any] = {
+        "available": False,
+        "motivo": f"sin dato: ohlcv daily sin el cierre de {arco_desde.date()} o el de {fin_ventana}",
+    }
     # EL ALCANCE SE SITUA SOBRE EL ARCO REAL, no sobre la ventana pedida. Con la pedida, el
     # percentil de BTC salia 96.1 y con el arco real 95.8: son tres dias de diferencia y una
     # cifra distinta. Medido antes de dejarlo asi.
     fa = await conn.fetchrow(
-        BASE_RATE_ALCANCE_SQL, symbol, max(1, int(dias_reales)), arco_desde.date()
+        BASE_RATE_ALCANCE_SQL, symbol, dias_ventana, arco_desde.date()
     )
     if fa is not None and fa["ventanas"] and fa["percentil"] is not None:
         alcance = {
@@ -605,7 +627,7 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
             "ret_de_la_ventana_pct": float(fa["ret_de_la_ventana_pct"]),
             "mediana_historica_pct": float(fa["mediana_pct"]),
             "ventanas_negativas": int(fa["ventanas_negativas"]),
-            "dias_de_la_ventana": max(1, int(dias_reales)),
+            "dias_de_la_ventana": dias_ventana,
             "fuente": "ohlcv daily del mismo simbolo",
         }
 
@@ -646,11 +668,7 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         **supervivencia,
         # LA FRASE DE LA TARJETA SE COMPONE AQUI y no en el panel, para que el texto y la
         # cifra no puedan separarse: si alguien cambia el umbral, cambia la frase con el.
-        "lectura": (
-            "el coste de entrada se come la ventaja"
-            if t_neta is not None and abs(t_neta) < 2 and entrada > 0
-            else "hay ventaja direccional medible ademas del coste de entrada"
-        ),
+        "lectura": lectura_tasa_base(t_neta, entrada),
         "alcance": alcance,
     })
     _BASE_RATE_CACHE[symbol] = (ahora, base)
@@ -668,7 +686,13 @@ async def dashboard_state(request: Request, symbol: str) -> dict[str, Any]:
         barriers = await price_barriers(conn, selected)
         memory = await market_memory(conn, selected)
         persistencia = await scalp_persistence(conn, selected)
-        tasa_base = await signal_base_rate(conn, selected)
+        # EN SU PROPIO TRY: si la tasa base falla en la base, ese bloque dice «sin dato» y el
+        # resto del estado se sirve (Z4-12 tumbaba la respuesta entera).
+        try:
+            tasa_base = await signal_base_rate(conn, selected)
+        except asyncpg.PostgresError as exc:
+            LOGGER.warning("signal_base_rate_failed symbol=%s error=%s", selected, type(exc).__name__)
+            tasa_base = {"available": False, "motivo": f"sin dato: la consulta fallo ({type(exc).__name__})"}
         if snap:
             daily_result = await daily_data(conn, selected, 730)
             setup_result = evaluate_setups(snap, daily_result["rows"][-60:])
