@@ -51509,15 +51509,18 @@
             "tests/js/terminal_escalera.test.js:132",
             "tests/js/terminal_escalera.test.js:248",
             "tests/test_compara_rutas.py:695",
-            "tests/test_libro.py:673"
+            "tests/test_libro.py:673",
+            "tests/test_t19_convenio_simbolo.py:88"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_t19_convenio_simbolo.py:70"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 8,
-        "n_menciones": 3,
+        "n_llamadas": 9,
+        "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -59012,7 +59015,7 @@
           ],
           "menciones": [
             "tests/test_k20_barrido.py:143",
-            "tests/test_t19_convenio_simbolo.py:71"
+            "tests/test_t19_convenio_simbolo.py:128"
           ]
         }
       },
@@ -60196,7 +60199,7 @@
         "tests": {
           "llamadas": [],
           "menciones": [
-            "tests/test_t19_convenio_simbolo.py:71"
+            "tests/test_t19_convenio_simbolo.py:128"
           ]
         }
       },
