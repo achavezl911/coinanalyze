@@ -37,6 +37,9 @@ CAMBIAN = {
     "app.external_macro.parse_stablecoin_history", "app.external_macro.refresh_external_macro",
     "app.metrics.certified_metrics_cutoff", "app.metrics.compute_and_store_all",
 }
+# Lectoras posteriores al fixture, por tabla. 2026-12-21 (AV-LIQ): solo GET /api/ai/context/liq-burst, y solo como
+# lectora de liquidations_realtime. Cualquier otra lectora nueva, o esta en otra tabla, tiene que seguir cayendo.
+LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"]}
 
 
 def _generador():
@@ -62,7 +65,7 @@ def _copia(tmp: Path) -> Path:
 
 
 def _rutas(tablas: list[str]) -> list[str]:
-    return sorted({r for t in tablas for r in MAIN["lectoras"].get(t, [])})
+    return sorted({r for t in tablas for r in MAIN["lectoras"].get(t, []) + LECTORAS_TRAS_LOTE3.get(t, [])})
 
 
 def _donde_viven(arbol: Path) -> tuple[dict, list]:

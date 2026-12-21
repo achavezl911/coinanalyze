@@ -45926,10 +45926,12 @@
             "tests/test_bot_avliq.py:125",
             "tests/test_bot_avliq.py:143",
             "tests/test_bot_avliq.py:255",
-            "tests/test_bot_avliq.py:280"
+            "tests/test_bot_avliq.py:280",
+            "tests/test_duenos_tabla_2_r1.py:42"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2.py:241",
+            "tests/test_duenos_tabla_2_r1.py:40",
             "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
           ]
@@ -45937,8 +45939,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 4,
-        "n_menciones": 3,
+        "n_llamadas": 5,
+        "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
       },
