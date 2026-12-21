@@ -17,7 +17,12 @@ LAS REGLAS (decididas por el operador, 2026-11-03):
   LO HONDO NO PISA LO VIVO. Dentro del alcance vivo manda el websocket; la capa honda empieza en el primer nivel que
       el vivo no conoce entero (`junta` lo aplica tambien al leer, contra el alcance vivo de ESE momento).
   RANCIA. Una foto honda con mas de RANCIA_S (hora del venue contra el instante que se sirve) no cuenta como conocida:
-      se sirve su hora y su alcance, sin niveles.
+      se sirve su hora y su alcance, sin niveles. Tampoco una con hora del venue POSTERIOR a ese instante: entonces la
+      foto no existia.
+  LA HORA DE LA FILA ES LA DE RECEPCION (L45, Z2-21). `ts` es el instante en que la foto acabo de llegar, al ms por
+      arriba (lo servido se corta al ms y no puede quedar antes); `ts_libro`, la hora del venue. El instante previsto
+      de la peticion no se guarda en la fila. Las filas anteriores a L45 llevan en `ts` el instante previsto, que es
+      ANTERIOR a la foto (muestra de 140 del 2026-12-14: 4320 de 4320, 1,00 s de mediana en OKX).
 """
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 import time
 from dataclasses import dataclass
@@ -168,9 +174,9 @@ def escalera_honda(pares: list[tuple[Decimal, Decimal]], lado: str, paso: Decima
     return desde, niveles(ld, desde, paso, n, lado == "b"), alcance
 
 
-def fila(fuente: Fuente, f: Foto, ts: int, vivo: tuple[Decimal, Decimal], precio: Decimal,
+def fila(fuente: Fuente, f: Foto, ts: float, vivo: tuple[Decimal, Decimal], precio: Decimal,
          nombre: str) -> tuple[Any, ...] | None:
-    """La fila de libro_honda, o None si ningun lado deja un nivel hondo."""
+    """La fila de libro_honda, fechada en `ts` (la recepcion), o None si ningun lado deja un nivel hondo."""
     paso = PASOS[fuente.activo]
     lados: dict[str, tuple[Decimal, list[Decimal], Decimal] | None] = {}
     for k, v in (("b", vivo[0]), ("a", vivo[1])):
@@ -198,20 +204,22 @@ def nombre_de(fuente: Fuente) -> str:
 
 async def una(cliente: httpx.AsyncClient, fuente: Fuente, lib: Libro, ts: int, pool: asyncpg.Pool,
               own: ServiceOwnership, crudos: Path | None) -> str:
-    """Una foto honda. Sin libro vivo valido no hay borde desde el que empezar: no se pide."""
+    """Una foto honda, pedida en el instante previsto `ts` y guardada con la hora en que llego. Sin libro vivo valido no
+    hay borde desde el que empezar: no se pide."""
     m = lib.mejores()
     if not lib.valido or m is None:
         return "sin_vivo"
     r = await cliente.get(fuente.url, timeout=10)
+    llego_ms = math.ceil(time.time() * 1000)
     r.raise_for_status()
     f = parsea(fuente, r.content)
     f.bytes_red = r.num_bytes_downloaded
     m, vivo = lib.mejores(), lib.alcances()  # el vivo del instante en que llega la foto
     if not lib.valido or m is None:
         return "sin_vivo"
-    t = fila(fuente, f, ts, vivo, (m[0] + m[1]) / 2, nombre_de(fuente))
+    t = fila(fuente, f, llego_ms / 1000, vivo, (m[0] + m[1]) / 2, nombre_de(fuente))
     if crudos is not None:
-        (crudos / f"{fuente.venue}_{fuente.activo}_{ts}.json").write_bytes(r.content)
+        (crudos / f"{fuente.venue}_{fuente.activo}_{ts}_{llego_ms}.json").write_bytes(r.content)
     if t is None:
         return "sin_niveles"
     async with pool.acquire() as conn:
@@ -243,13 +251,14 @@ async def honda(libros: dict[str, dict[str, Libro]], pool: asyncpg.Pool, own: Se
 
 # --------------------------------------------------------------------------------------------- la lectura
 def rancia(ts_libro: datetime, ahora: datetime) -> bool:
-    return (ahora - ts_libro).total_seconds() > RANCIA_S
+    """La foto no cuenta como conocida en `ahora`: tiene mas de RANCIA_S o su hora es posterior."""
+    return not 0 <= (ahora - ts_libro).total_seconds() <= RANCIA_S
 
 
 def junta(honda_lado: tuple[Decimal, list[Decimal]] | None, lado: str, paso: Decimal, vivo: Decimal,
           ts_libro: datetime, ahora: datetime) -> tuple[Decimal, list[Decimal]] | None:
     """La capa honda de un lado contra el alcance vivo de AHORA: sin lo que el vivo ya conoce entero (manda el
-    websocket) y nada si la foto es rancia. Lo que queda empieza donde acaba lo vivo, o mas lejos."""
+    websocket) y nada si la foto es rancia o posterior a `ahora`. Lo que queda empieza donde acaba lo vivo, o mas lejos."""
     if honda_lado is None or rancia(ts_libro, ahora):
         return None
     desde, qs = honda_lado
