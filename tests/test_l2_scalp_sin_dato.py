@@ -407,7 +407,7 @@ async def test_rutas_y_bot_con_la_pata_caida(monkeypatch: pytest.MonkeyPatch) ->
             server_settings={"search_path": f'"{esquema}",public', "TimeZone": "UTC"},
         )
         monkeypatch.setattr(api, "SETTINGS",
-                            SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=()))
+                            SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
         monkeypatch.setattr(api.app.state, "pool", pool, raising=False)
         respuestas: dict[str, Any] = {}
         transporte = httpx.ASGITransport(app=api.app)
@@ -455,7 +455,7 @@ async def _rutas_con_futuros(desde_cubo: int) -> dict[str, Any]:
         respuestas: dict[str, Any] = {}
         with pytest.MonkeyPatch.context() as mp:
             mp.setattr(api, "SETTINGS",
-                       SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=()))
+                       SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
             mp.setattr(api.app.state, "pool", pool, raising=False)
             transporte = httpx.ASGITransport(app=api.app)
             async with httpx.AsyncClient(transport=transporte, base_url="http://localhost") as c:
