@@ -30,7 +30,7 @@ sale de una medida es un peso inventado.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
@@ -50,29 +50,33 @@ async def _escalar(conn: asyncpg.Connection, sql: str, *args) -> float | None:
 
 async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime, b: datetime) -> dict[str, Any]:
     """Las cifras crudas de una ventana. Cada una con su DENOMINADOR: sin el, un cero puede ser
-    «no paso nada» o «no habia con que mirar», y esta casa lleva doce vueltas separando eso."""
+    «no paso nada» o «no habia con que mirar», y esta casa lleva doce vueltas separando eso.
+
+    Una barra es de [a, b) solo si EMPIEZA en a o despues y TERMINA en b o antes. Con `ts < b` la
+    barra de 16:00-16:05 entraba en una consulta hasta las 16:02, y la misma consulta daba otra
+    estructura al llegar ese cierre (Z3-22). Los recuentos salen de la misma condicion."""
     fila = await conn.fetchrow(
         """
         SELECT
-          (SELECT count(*) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<$4) AS velas,
-          (SELECT open  FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<$4 ORDER BY ts LIMIT 1) AS px_ini,
-          (SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<$4 ORDER BY ts DESC LIMIT 1) AS px_fin,
+          (SELECT count(*) FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<=$4) AS velas,
+          (SELECT open  FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<=$4 ORDER BY ts LIMIT 1) AS px_ini,
+          (SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts>=$3 AND ts<=$4 ORDER BY ts DESC LIMIT 1) AS px_fin,
           (SELECT sum(buy_vol_usd-sell_vol_usd) FROM spot_trades_agg
-            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<$4) AS cvd_spot,
+            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS cvd_spot,
           (SELECT count(*) FROM spot_trades_agg
-            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<$4) AS n_spot,
+            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS n_spot,
           (SELECT sum(inst_buy_usd+inst_sell_usd) FROM spot_trades_agg
-            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<$4) AS ballena,
-          (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4 ORDER BY ts LIMIT 1) AS oi_ini,
-          (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4 ORDER BY ts DESC LIMIT 1) AS oi_fin,
-          (SELECT count(*) FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4) AS n_oi,
-          (SELECT avg(fr_close) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4) AS funding,
-          (SELECT count(*) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4) AS n_fund,
-          (SELECT sum(long_liq)  FROM liquidations WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4) AS liq_long,
-          (SELECT sum(short_liq) FROM liquidations WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4) AS liq_short,
-          (SELECT count(*) FROM liquidations WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<$4) AS n_liq
+            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS ballena,
+          (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts LIMIT 1) AS oi_ini,
+          (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts DESC LIMIT 1) AS oi_fin,
+          (SELECT count(*) FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_oi,
+          (SELECT avg(fr_close) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS funding,
+          (SELECT count(*) FROM funding_rate WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_fund,
+          (SELECT sum(long_liq)  FROM liquidations WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS liq_long,
+          (SELECT sum(short_liq) FROM liquidations WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS liq_short,
+          (SELECT count(*) FROM liquidations WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_liq
         """,
-        symbol, base, a, b,
+        symbol, base, a, b - timedelta(minutes=1), b - timedelta(minutes=5),
     )
     d = dict(fila) if fila else {}
     def f(k):
@@ -159,9 +163,16 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         out.append(_prueba("liquidaciones", "sin muestras de liquidaciones", None, "N/D",
                            "liquidations no tiene filas de 5min en el rango"))
     else:
-        out.append(_prueba("liquidaciones",
-                           "se rompen los largos" if ll > ls else "se rompen los cortos",
-                           "bajista" if ll > ls else "alcista",
+        # EL EMPATE SE MIDIO Y NO TIENE LADO (Z3-21): con 0 = 0 decia «se rompen los cortos» y votaba
+        # alcista. Vota `empate` y no None: None es «no se pudo medir», y asi lo pinta el panel.
+        if ll > ls:
+            dice, lado = "se rompen los largos", "bajista"
+        elif ls > ll:
+            dice, lado = "se rompen los cortos", "alcista"
+        else:
+            dice = "no hay liquidaciones en ningun lado" if ll == 0 else "se liquida lo mismo en largos y en cortos"
+            lado = "empate"
+        out.append(_prueba("liquidaciones", dice, lado,
                            f'{ll/1e6:.1f} M largos contra {ls/1e6:.1f} M cortos sobre {v["muestras_liq"]} muestras'))
 
     # 5 · FUNDING. Dice quien PAGA, que es posicionamiento y no direccion. Vota «posicionamiento»
