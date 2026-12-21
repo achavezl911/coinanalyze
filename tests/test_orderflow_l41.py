@@ -3,6 +3,7 @@
 Z4-04 grandes_ahora: cada orden con el U vigente en su milisegundo, tambien en la hora que cruza el cambio del lunes.
 Z4-05 grandes_zona: una hora sin marca valida no suma y sale como hueco; marcas y suma, de la misma foto.
 Z4-06 indicadores: ningun valor (ni cero certificado) de un punto de 5 min que acaba despues de hasta.
+Z4-14 perfil y las demas lecturas de dos consultas: una escritura confirmada a mitad no se ve a medias.
 """
 
 from __future__ import annotations
@@ -456,3 +457,66 @@ async def test_indicadores_el_cero_certificado_tampoco_pasa_de_hasta(conn, monke
         (c,) = d["series"]["liquidaciones"]["cubos"]
         assert (c["estado"], c["ceros"], c["pendientes"]) == (estado, ceros, 3 - ceros)
         assert c["valores"] == ({"largos": "0", "cortos": "0"} if ceros else None)
+
+
+# ------------------------------------------------------------------------------------ Z4-14 · una sola foto por lectura
+DOS_MIN = {"symbol": "BTC", "desde": lec.iso(LUNES), "hasta": lec.iso(LUNES + 2 * MIN), "venues": "binance_usdm"}
+MINUTO_SQL = """
+    INSERT INTO orderflow_celda VALUES (timestamptz '2026-12-21 00:00Z','binance_usdm','BTC',100000,1,0,100000,0,1,0),
+                                       (timestamptz '2026-12-21 00:01Z','binance_usdm','BTC',100000,1,0,100000,0,1,0);
+    INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones)
+         VALUES (timestamptz '2026-12-21 00:00Z','binance_usdm','BTC',60,1), (timestamptz '2026-12-21 00:01Z','binance_usdm','BTC',60,1)"""
+FOTOS = {
+    "perfil": ("FROM orderflow_celda", MINUTO_SQL, {**DOS_MIN, "paso": None, "unidad": "usd"}),
+    "sesiones": ("FROM orderflow_celda", MINUTO_SQL, {**DOS_MIN, "sesion": None, "paso": None, "unidad": "usd"}),
+    "tpo": ("FROM orderflow_celda", MINUTO_SQL, {**DOS_MIN, "sesion": None, "paso": None}),
+    "vwap": ("FROM orderflow_celda", MINUTO_SQL, {**DOS_MIN, "sesion": None, "marco": "1m"}),
+    "cobertura": ("FROM orderflow_cobertura", MINUTO_SQL + """;
+        INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                             detection_reason,detection_source)
+             VALUES ('orderflow','event_stream','binance_usdm','perpetual','BTC','trade','2026-12-21 00:01Z','2026-12-21 00:02Z',
+                     'collector_outage','prueba','l41')""", DOS_MIN),
+    "cinta": ("date_trunc('day', now()", """
+        INSERT INTO orderflow_cinta VALUES (now(),'binance_usdm','BTC',100000,1,100000,true,'1')""",
+              {"symbol": "BTC", "venues": None, "min_usd": None, "minutos": 60, "limit": 10}),
+    "indicadores": ("FROM pipeline_heartbeat", f"""
+        INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES ('2026-12-21 00:00Z','{S5}','5min',7,0);
+        INSERT INTO pipeline_heartbeat(service,updated_at,status,detail) VALUES ('ingest:liquidations_history', now(), 'ok',
+            '{{"source_start_ts": 0, "source_cutoff_ts": 1798000000}}')""",
+                    {"symbol": "BTC", "desde": lec.iso(LUNES), "hasta": lec.iso(LUNES + 10 * MIN), "marco": "5m"}),
+    "tamanos": ("orderflow_tamano_hecha", """
+        INSERT INTO orderflow_tamano(dia,venue,symbol,compra,escalon,n,usd) VALUES ('2026-12-20','binance_usdm','BTC',true,41,1,1500000);
+        INSERT INTO orderflow_tamano_hecha(dia,symbol,filas) VALUES ('2026-12-20','BTC',1)""", {"symbol": "BTC", "dias": 2}),
+    "grandes_spot": ("FROM generate_series", """
+        INSERT INTO orderflow_orden VALUES ('2026-12-21 00:20Z','binance_spot','BTC',true,'spot',200000,2,1,100000,
+                                            '2026-12-21 00:20Z',1);
+        INSERT INTO orderflow_orden_hecha(ts,symbol,filas) VALUES ('2026-12-21 00:00Z','BTC',1);
+        UPDATE orderflow_umbral SET hasta='2026-12-21 00:30Z' WHERE symbol='BTC' AND tipo='spot'""", {"symbol": "BTC", "horas": 2}),
+}
+
+
+@pytest.mark.parametrize("nombre", list(FOTOS))
+async def test_una_escritura_a_mitad_de_la_lectura_no_se_ve_a_medias(conn, escritor, monkeypatch, nombre) -> None:
+    """Dos conexiones de verdad: la escritura se confirma justo tras la primera consulta. Lo leido es lo de antes entero."""
+    marca, escribe, kw = FOTOS[nombre]
+    _reloj(monkeypatch, LUNES + HORA)
+    monkeypatch.setattr(lec, "_cerrado", lambda _ahora: LUNES + HORA)
+    lee = getattr(lec, nombre)
+
+    async def confirma():
+        async with escritor.transaction():
+            await escritor.execute(escribe)
+    antes = await lee(conn, **kw)
+    lector = Lector(conn, marca, confirma)
+    a_mitad = await lee(lector, **kw)
+    assert lector.escribio and a_mitad == antes
+    despues = await lee(conn, **kw)
+    assert despues != antes and despues == await lee(conn, **kw)
+    assert not conn.is_in_transaction()
+
+
+async def test_perfil_nunca_certifica_un_total_anterior(conn, escritor) -> None:
+    lector = Lector(conn, "FROM orderflow_celda", lambda: escritor.execute(MINUTO_SQL))
+    vistos = [(r["total"], r["cobertura"]["completa"]) for r in
+              [await lec.perfil(c, **FOTOS["perfil"][2]) for c in (lector, conn)]]
+    assert vistos == [("0", False), ("200000", True)]
