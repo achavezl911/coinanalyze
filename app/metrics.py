@@ -420,10 +420,13 @@ fut AS (
 -- M-05 / F9 H3: toda «ultima fila» lleva SUELO de edad. Sin el, un apagon hacia valer
 -- como «hace 1 h» la vela de hace un dia y como OI «actual» o «de hace 24 h» una fila de
 -- cualquier edad. Fuera del suelo la CTE no devuelve fila y la metrica sale NULL.
+-- L43: ts es el INICIO de la vela y `price` es el cierre de la que ACABA en $4. «Hace 1 h» es
+-- el cierre de la que acaba en $4 - 1 h: empieza 61 minutos antes, no 60 (esa cierra un
+-- minuto despues del instante pedido). Si falta, vale una de hasta 5 minutos antes.
 price_1h AS (
     SELECT close AS value FROM ohlcv
-    WHERE symbol = $1 AND interval = '1min' AND ts <= $4 - interval '1 hour'
-      AND ts > $4 - interval '65 minutes'
+    WHERE symbol = $1 AND interval = '1min' AND ts <= $4 - interval '61 minutes'
+      AND ts > $4 - interval '66 minutes'
     ORDER BY ts DESC LIMIT 1
 ),
 spot AS (
