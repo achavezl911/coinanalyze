@@ -539,16 +539,30 @@ FROM s LEFT JOIN o f ON f.mi = s.mi + 1
 """
 
 
-def lectura_tasa_base(t_neta: float | None, entrada: float) -> str:
-    """La frase de la tarjeta, con CUATRO salidas y ninguna residual (Z4-13): antes «hay ventaja»
-    era la rama por omision y la decian tambien t_neta nula, entrada 0 y t_neta <= -2."""
+# La frase de cada salida, por su codigo corto: el panel decide por `lectura_codigo` y no
+# comparando frases (Z4-13 en pantalla: lo que no era «se come» se pintaba como ventaja).
+LECTURAS_TASA_BASE = {
+    "sin_dato": "sin dato: sin t_neta o sin coste de entrada que comparar",
+    "se_come": "el coste de entrada se come la ventaja",
+    "ventaja": "hay ventaja direccional medible ademas del coste de entrada",
+    "desventaja": "hay desventaja direccional medible ademas del coste de entrada",
+}
+
+
+def lectura_codigo_tasa_base(t_neta: float | None, entrada: float) -> str:
+    """La salida de la tarjeta, CUATRO y ninguna residual (Z4-13): antes «hay ventaja» era la
+    rama por omision y la decian tambien t_neta nula, entrada 0 y t_neta <= -2."""
     if t_neta is None or entrada == 0:
-        return "sin dato: sin t_neta o sin coste de entrada que comparar"
+        return "sin_dato"
     if abs(t_neta) < 2:
-        return "el coste de entrada se come la ventaja"
+        return "se_come"
     if t_neta >= 2:
-        return "hay ventaja direccional medible ademas del coste de entrada"
-    return "hay desventaja direccional medible ademas del coste de entrada"
+        return "ventaja"
+    return "desventaja"
+
+
+def lectura_tasa_base(t_neta: float | None, entrada: float) -> str:
+    return LECTURAS_TASA_BASE[lectura_codigo_tasa_base(t_neta, entrada)]
 
 
 async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
@@ -651,6 +665,7 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     neta = float(fila["ventaja_neta_pct"])
     entrada = float(fila["coste_entrada_pct"])
     t_neta = None if fila["t_neta"] is None else float(fila["t_neta"])
+    lectura_codigo = lectura_codigo_tasa_base(t_neta, entrada)
     base.update({
         "available": True,
         "observaciones": int(fila["observaciones"]),
@@ -668,7 +683,8 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         **supervivencia,
         # LA FRASE DE LA TARJETA SE COMPONE AQUI y no en el panel, para que el texto y la
         # cifra no puedan separarse: si alguien cambia el umbral, cambia la frase con el.
-        "lectura": lectura_tasa_base(t_neta, entrada),
+        "lectura": LECTURAS_TASA_BASE[lectura_codigo],
+        "lectura_codigo": lectura_codigo,
         "alcance": alcance,
     })
     _BASE_RATE_CACHE[symbol] = (ahora, base)
@@ -687,12 +703,15 @@ async def dashboard_state(request: Request, symbol: str) -> dict[str, Any]:
         memory = await market_memory(conn, selected)
         persistencia = await scalp_persistence(conn, selected)
         # EN SU PROPIO TRY: si la tasa base falla en la base, ese bloque dice «sin dato» y el
-        # resto del estado se sirve (Z4-12 tumbaba la respuesta entera).
+        # resto del estado se sirve (Z4-12 tumbaba la respuesta entera). La salida de fallo se
+        # prepara ANTES y el except solo le pone el motivo: el generador de ARQUITECTURA se queda
+        # con una asignacion por nombre, y si el except reasignaba, la ficha veia la del fallo.
+        tasa_base: dict[str, Any] = {"available": False}
         try:
             tasa_base = await signal_base_rate(conn, selected)
         except asyncpg.PostgresError as exc:
             LOGGER.warning("signal_base_rate_failed symbol=%s error=%s", selected, type(exc).__name__)
-            tasa_base = {"available": False, "motivo": f"sin dato: la consulta fallo ({type(exc).__name__})"}
+            tasa_base["motivo"] = f"sin dato: la consulta fallo ({type(exc).__name__})"
         if snap:
             daily_result = await daily_data(conn, selected, 730)
             setup_result = evaluate_setups(snap, daily_result["rows"][-60:])

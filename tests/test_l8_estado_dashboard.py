@@ -248,6 +248,34 @@ def test_d_la_frase_tiene_cuatro_salidas_y_sus_bordes(t, entrada, lectura):
     assert contexto.lectura_tasa_base(t, entrada) == lectura
 
 
+# L8-R1: la RUTA publica el codigo corto junto a la frase (el panel decide por el, no por la frase). La fila de la
+# tasa base sale fija de la consulta sustituida, con el t y el coste de cada caso.
+FILA_FIJA_SQL = """
+SELECT 150::bigint AS bloques, 300::bigint AS observaciones, 300::bigint AS pares_bloque_lado,
+       0.01::numeric AS ventaja_bruta_pct, 0.001::numeric AS ventaja_neta_pct, {entrada}::numeric AS coste_entrada_pct,
+       {entrada}::numeric AS coste_entrada_por_obs_pct, {t}::numeric AS t_neta,
+       $2::timestamptz AS arco_desde, $3::timestamptz AS arco_hasta, $1::text AS s, $4::int AS h
+"""
+
+
+@pytest.mark.parametrize(("t", "entrada", "codigo"), [
+    ("2", "0.05", "ventaja"),
+    ("1.999", "0.05", "se_come"),
+    ("-1.999", "0.05", "se_come"),
+    ("-2", "0.05", "desventaja"),
+    ("NULL", "0.05", "sin_dato"),
+    ("2.5", "0", "sin_dato"),
+])
+async def test_d_la_ruta_da_el_codigo_de_cada_salida(conn, monkeypatch, t, entrada, codigo):
+    monkeypatch.setattr(contexto, "BASE_RATE_SQL", FILA_FIJA_SQL.format(t=t, entrada=entrada))
+    status, estado = await _estado(conn)
+    assert status == 200, estado
+    tb = estado["signal_base_rate"]
+    assert tb["available"] and tb["lectura_codigo"] == codigo
+    assert tb["lectura"] == contexto.LECTURAS_TASA_BASE[codigo]
+    assert sorted(contexto.LECTURAS_TASA_BASE) == ["desventaja", "se_come", "sin_dato", "ventaja"]
+
+
 # ----------------------------------------------------------------------------------------------------------- (e)
 async def test_e_con_el_daily_completo_el_alcance_por_fecha_es_el_de_antes(conn):
     hoy = await _hoy(conn)
