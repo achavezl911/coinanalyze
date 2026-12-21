@@ -174,14 +174,14 @@ async def load_baselines(
     metric: str = "delta_ratio",
     as_of: datetime | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Baselines medidas por ventana. Devuelve {} si el job diario aun no las ha calculado."""
+    """Baselines medidas por ventana; con `as_of`, solo las ya calculadas y con su ultimo intervalo cerrado (Z3-04). {} si no hay."""
     query = (
         "SELECT window_label,window_seconds,source_interval,sample_count,p50,p75,p90,p95,mad,"
         "sample_start,sample_end FROM metric_baseline WHERE symbol=$1 AND metric=$2"
     )
     args: tuple[object, ...] = (symbol, metric)
     if as_of is not None:
-        query += " AND sample_end IS NOT NULL AND sample_end <= $3"
+        query += " AND sample_end + make_interval(secs => window_seconds) <= $3 AND updated_at <= $3"
         args += (_explicit_as_of(as_of),)
     rows = await conn.fetch(query, *args)
     return {str(row["window_label"]): dict(row) for row in rows}
@@ -4682,7 +4682,7 @@ async def delta_matrix(
     # pinta este payload). El realtime no la alcanza y futures_trades_agg si: mismo empalme
     # que el spot, y solo para las ventanas que el realtime deja fuera.
     futures_windows = await futures_flow_windows(conn, symbol, windows, cutoff)
-    baselines = await load_baselines(conn, symbol)
+    baselines = await load_baselines(conn, symbol, as_of=cutoff)
     rows: list[dict[str, Any]] = []
     for label, seconds in windows:
         spot_leg = spot_windows.get(label) or {}
@@ -5708,7 +5708,7 @@ async def scalp_absorption(
     windows = [("1m", 60), ("3m", 180), ("5m", 300), ("15m", 900)]
     output: list[dict[str, Any]] = []
     as_of = as_of or await resolve_matrix_as_of(conn)
-    baselines = await load_baselines(conn, symbol)
+    baselines = await load_baselines(conn, symbol, as_of=as_of)
     for label, seconds in windows:
         row = await conn.fetchrow(
             """
@@ -5908,7 +5908,7 @@ async def market_impact(
     que recorre el libro actual). Esto es el comportamiento agregado del mercado.
     """
     cutoff = await resolve_matrix_as_of(conn, as_of)
-    baselines = await load_baselines(conn, symbol, "impact_bps_per_musd")
+    baselines = await load_baselines(conn, symbol, "impact_bps_per_musd", cutoff)
     windows: list[dict[str, Any]] = []
     for label, seconds in IMPACT_WINDOWS:
         row = await conn.fetchrow(
