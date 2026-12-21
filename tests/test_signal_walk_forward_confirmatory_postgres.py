@@ -26,9 +26,9 @@ from app.signal_confirmatory import (
     confirmatory_decision,
 )
 from app.signal_outcomes import OUTCOME_HORIZONS_MINUTES, OUTCOME_SETTLEMENT_LAG, outcome_window
-from app.signal_replay import SCALP_SIGNAL_LOGIC_VERSION
 from app.signal_visibility import certify_final_outcomes, certify_research_bundles
 from app.signal_walk_forward import (
+    SPEC_V2_SUPPORTED_LOGIC_VERSION,
     WALK_FORWARD_REPORT_VERSION_V3,
     WALK_FORWARD_SPEC_VERSION_V3,
     WalkForwardManifestOptions,
@@ -683,7 +683,7 @@ def _v3_options(*, name: str, contract: ConfirmatoryContract, **overrides: objec
         "min_group_n": 1,
         "horizons": (15,),
         "symbols": ("BTCUSDT_PERP.A",),
-        "logic_version": SCALP_SIGNAL_LOGIC_VERSION,
+        "logic_version": SPEC_V2_SUPPORTED_LOGIC_VERSION,
         "evidence_version": 6,
         "sampling_version": 1,
         "context_version": 1,
@@ -1362,7 +1362,7 @@ async def test_v1_and_v2_reports_have_no_confirmatory_keys_alongside_a_v3_manife
     v2_options = WalkForwardManifestOptions(
         name="pr26-coexist-v2-test",
         fold_count=1,
-        logic_version=SCALP_SIGNAL_LOGIC_VERSION,
+        logic_version=SPEC_V2_SUPPORTED_LOGIC_VERSION,
         evidence_version=6,
         sampling_version=1,
         context_version=1,
@@ -1841,7 +1841,7 @@ async def test_freeze_spec_v3_without_confirmatory_contract_fails_closed(
 ) -> None:
     options = WalkForwardManifestOptions(
         name="pr26-missing-contract-test",
-        logic_version=SCALP_SIGNAL_LOGIC_VERSION,
+        logic_version=SPEC_V2_SUPPORTED_LOGIC_VERSION,
         evidence_version=6,
         sampling_version=1,
         context_version=1,

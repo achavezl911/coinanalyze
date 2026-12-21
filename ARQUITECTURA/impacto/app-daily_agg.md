@@ -8,25 +8,25 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_retention`](#apply-retention) | 738 | 0 | **57** | 58 ↑ | **57** |
-| [`retencion_o_aplazar`](#retencion-o-aplazar) | 768 | 0 | **0** | 58 ↑ | **0** |
-| [`backfill`](#backfill) | 314 | 0 | **0** | 54 ↑ | **0** |
+| [`apply_retention`](#apply-retention) | 757 | 0 | **57** | 58 ↑ | **57** |
+| [`retencion_o_aplazar`](#retencion-o-aplazar) | 787 | 0 | **0** | 58 ↑ | **0** |
+| [`backfill`](#backfill) | 329 | 0 | **0** | 54 ↑ | **0** |
 | [`compute_session`](#compute-session) | 156 | 0 | **22** | 54 ↑ | **22** |
 | [`latest_closed_session_date`](#latest-closed-session-date) | 60 | 0 | **0** | 54 ↑ | **0** |
-| [`_store_baseline`](#-store-baseline) | 841 | 0 | **15** | 53 ↑ | **15** |
-| [`refresh_baselines`](#refresh-baselines) | 827 | 0 | **0** | 53 ↑ | **0** |
-| [`cycle`](#cycle) | 913 | 0 | **0** | 50 ↑ | **0** |
-| [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 536 | 0 | **3** | 50 ↑ | **3** |
-| [`persist_verdicts`](#persist-verdicts) | 368 | 0 | **3** | 50 ↑ | **3** |
-| [`retencion_senales`](#retencion-senales) | 688 | 0 | **0** | 50 ↑ | **0** |
-| [`rollup_open_interest_daily`](#rollup-open-interest-daily) | 591 | 0 | **0** | 50 ↑ | **0** |
-| [`ventana_barrido_5m`](#ventana-barrido-5m) | 646 | 0 | **0** | 50 ↑ | **0** |
+| [`_store_baseline`](#-store-baseline) | 860 | 0 | **15** | 53 ↑ | **15** |
+| [`refresh_baselines`](#refresh-baselines) | 846 | 0 | **0** | 53 ↑ | **0** |
+| [`cycle`](#cycle) | 932 | 0 | **0** | 50 ↑ | **0** |
+| [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 551 | 0 | **3** | 50 ↑ | **3** |
+| [`persist_verdicts`](#persist-verdicts) | 383 | 0 | **3** | 50 ↑ | **3** |
+| [`retencion_senales`](#retencion-senales) | 707 | 0 | **0** | 50 ↑ | **0** |
+| [`rollup_open_interest_daily`](#rollup-open-interest-daily) | 606 | 0 | **0** | 50 ↑ | **0** |
+| [`ventana_barrido_5m`](#ventana-barrido-5m) | 665 | 0 | **0** | 50 ↑ | **0** |
 | [`_coverage_complete`](#-coverage-complete) | 88 | 0 | **0** | 22 ↑ | **0** |
 | [`_expected_session_samples`](#-expected-session-samples) | 79 | 0 | **0** | 22 ↑ | **0** |
 
 ## apply_retention
 
-`app/daily_agg.py:738` · clave completa `app.daily_agg.apply_retention`
+`app/daily_agg.py:757` · clave completa `app.daily_agg.apply_retention`
 
 **Radio exacto: 57 rutas** de 104 · **cota superior: 58** (mas ancha)
 
@@ -251,7 +251,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## retencion_o_aplazar
 
-`app/daily_agg.py:768` · clave completa `app.daily_agg.retencion_o_aplazar`
+`app/daily_agg.py:787` · clave completa `app.daily_agg.retencion_o_aplazar`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 58** (mas ancha)
 
@@ -418,7 +418,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## backfill
 
-`app/daily_agg.py:314` · clave completa `app.daily_agg.backfill`
+`app/daily_agg.py:329` · clave completa `app.daily_agg.backfill`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
 
@@ -893,7 +893,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _store_baseline
 
-`app/daily_agg.py:841` · clave completa `app.daily_agg._store_baseline`
+`app/daily_agg.py:860` · clave completa `app.daily_agg._store_baseline`
 
 **Radio exacto: 15 rutas** de 104 · **cota superior: 53** (mas ancha)
 
@@ -1058,7 +1058,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## refresh_baselines
 
-`app/daily_agg.py:827` · clave completa `app.daily_agg.refresh_baselines`
+`app/daily_agg.py:846` · clave completa `app.daily_agg.refresh_baselines`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 53** (mas ancha)
 
@@ -1207,7 +1207,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cycle
 
-`app/daily_agg.py:913` · clave completa `app.daily_agg.cycle`
+`app/daily_agg.py:932` · clave completa `app.daily_agg.cycle`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
 
@@ -1349,7 +1349,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## materialize_daily_verdict_outcomes
 
-`app/daily_agg.py:536` · clave completa `app.daily_agg.materialize_daily_verdict_outcomes`
+`app/daily_agg.py:551` · clave completa `app.daily_agg.materialize_daily_verdict_outcomes`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 50** (mas ancha)
 
@@ -1496,7 +1496,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## persist_verdicts
 
-`app/daily_agg.py:368` · clave completa `app.daily_agg.persist_verdicts`
+`app/daily_agg.py:383` · clave completa `app.daily_agg.persist_verdicts`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 50** (mas ancha)
 
@@ -1643,7 +1643,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## retencion_senales
 
-`app/daily_agg.py:688` · clave completa `app.daily_agg.retencion_senales`
+`app/daily_agg.py:707` · clave completa `app.daily_agg.retencion_senales`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
 
@@ -1785,7 +1785,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## rollup_open_interest_daily
 
-`app/daily_agg.py:591` · clave completa `app.daily_agg.rollup_open_interest_daily`
+`app/daily_agg.py:606` · clave completa `app.daily_agg.rollup_open_interest_daily`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
 
@@ -1930,7 +1930,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ventana_barrido_5m
 
-`app/daily_agg.py:646` · clave completa `app.daily_agg.ventana_barrido_5m`
+`app/daily_agg.py:665` · clave completa `app.daily_agg.ventana_barrido_5m`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
 

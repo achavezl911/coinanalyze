@@ -110,17 +110,17 @@ async def registrar_reglamento(conn: asyncpg.Connection, doc: dict[str, Any],
 
 
 def ventana_previos(versiones: list[dict[str, Any]], perfil: str) -> timedelta:
-    """Cuanto registro hace falta mirar hacia atras para conocer el estado de cada clave."""
+    """Se lee por vela_cierre, pero la separacion de un DISPARADO empieza en caduca_en."""
     minutos = 0
     for v in versiones:
         pc = R.valores(v["bloques"]["comun"])
         vela = pc["perfiles"][perfil]["vela_min"]
-        minutos = max(
-            minutos,
-            pc["vigilando_max_min"][perfil] + 2 * vela,
-            pc["caducidad_min"][perfil] + 2 * vela,
-            pc["separacion_ventana_velas"][perfil] * vela + 2 * vela,
+        separacion = pc["separacion_ventana_velas"][perfil] * vela
+        horizonte = max(
+            pc["vigilando_max_min"][perfil],
+            pc["caducidad_min"][perfil] + separacion,
         )
+        minutos = max(minutos, horizonte + 2 * vela)
     return timedelta(minutes=minutos)
 
 

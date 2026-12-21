@@ -59,7 +59,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:894`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:913`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
@@ -84,7 +84,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-31 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+32 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -92,33 +92,34 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:137`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:633`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5429`
 - `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5572`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:330`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
 
-<details><summary>Alcanzables de forma indirecta (24)</summary>
+<details><summary>Alcanzables de forma indirecta (25)</summary>
 
+- `app.config.realtime_leg_fresh` — `app/config.py:178`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:548`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5420`
 - `app.scalp_logic._bps` — `app/scalp_logic.py:5346`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:99`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:595`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:571`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:564`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:507`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:519`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:563`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:73`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:139`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:236`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:198`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:81`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
 - `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5353`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:163`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:297`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:322`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
 - `app.scalp_logic.walk_book` — `app/scalp_logic.py:5268`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
@@ -206,6 +207,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.config.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-config.md) |
 | `app.scalp_logic._closed_5m_oi_bounds` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._closed_window_move_pct` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._first_present` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
@@ -219,8 +221,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._coverage_status` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._utc_now` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.setups._sign` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-setups.md) |
-| `app.scalp_logic._banda` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 7 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 8 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

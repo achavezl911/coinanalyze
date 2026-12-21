@@ -36,7 +36,7 @@ LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:758`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:777`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas

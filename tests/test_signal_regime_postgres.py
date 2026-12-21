@@ -312,7 +312,7 @@ async def _insert_observation(
             ) VALUES(
               $1,$2,$3,'scalp',
               $4,$5,
-              'scalp-summary-v1',1,1,
+              'scalp-summary-v2',1,1,
               'evaluable',$6,$7,$8,$9,'test observation',
               100.0,'futures_realtime_combined',
               60.0,40.0,100.0,

@@ -85,6 +85,15 @@ async def _cinta(conn, filas) -> None:
         [(ts, v, s, D(1000), D(u) / 1000, D(u), c, f"i{k}") for k, (ts, v, s, u, c) in enumerate(filas)])
 
 
+async def _escucha(conn, desde: datetime, hasta: datetime, activos=("BTC",)) -> None:
+    await conn.execute("""
+        INSERT INTO orderflow_cobertura(ts, venue, symbol, segundos, operaciones, definitivo)
+        SELECT m, v, s, 60, 0, true
+          FROM generate_series($1::timestamptz, $2::timestamptz - interval '1 minute', interval '1 minute') m,
+               unnest($3::text[]) v, unnest($4::text[]) s
+    """, desde, hasta, list(of.VENUES_CELDA), list(activos))
+
+
 def _ordenes(filas) -> dict:
     """La forma M en Python: (venue, activo, lado, milisegundo) -> usd."""
     m: dict = defaultdict(lambda: D(0))
@@ -149,6 +158,7 @@ async def test_a_un_dia_en_su_histograma(conn) -> None:
         (LUNES2 + timedelta(minutes=1), "binance_usdm", "BTC", "999", True),  # el lunes no ha cerrado
     ]
     await _cinta(conn, filas)
+    await _escucha(conn, d, LUNES2, ("BTC", "ETH"))
     hechos = await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)
     assert [(a, dia) for a, dia, _s, _f in hechos] == [("BTC", d.date()), ("ETH", d.date())]
     h = await _histograma(conn)
@@ -172,6 +182,7 @@ async def test_a_un_dia_al_azar_igual_que_python(conn) -> None:
     filas = _azar(random.Random(41), DOMINGO, 24, 4000)
     filas.append((DOMINGO, "binance_usdm", "BTC", D(1), True))
     await _cinta(conn, filas)
+    await _escucha(conn, DOMINGO, LUNES2)
     await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)
     h = await _histograma(conn)
     assert h == _histograma_ref(filas, DOMINGO.date())
@@ -182,6 +193,7 @@ async def test_a_un_dia_al_azar_igual_que_python(conn) -> None:
 async def test_b_idempotente(conn) -> None:
     filas = _azar(random.Random(7), DOMINGO, 24, 800) + [(DOMINGO, "okx_swap", "BTC", D(5), False)]
     await _cinta(conn, filas)
+    await _escucha(conn, DOMINGO, LUNES2)
     assert len(await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)) == 1
     antes = await _histograma(conn)
     assert await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2) == []
@@ -196,6 +208,7 @@ async def test_b_dia_caducado_perdido_y_su_log(conn, caplog) -> None:
     # La cinta empieza el sabado a las 05:00: el sabado ya perdio horas; el domingo esta entero.
     await _cinta(conn, [(sabado + 5 * HORA, "okx_swap", "BTC", D(500), True),
                         (DOMINGO + HORA, "okx_swap", "BTC", D(700), True)])
+    await _escucha(conn, sabado + 5 * HORA, LUNES2)
     hechos = await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)
     assert [(a, dia) for a, dia, _s, _f in hechos] == [("BTC", DOMINGO.date())]
     marcas = {r["dia"]: (r["filas"], r["perdida"]) for r in await conn.fetch("SELECT * FROM orderflow_tamano_hecha")}
@@ -208,6 +221,7 @@ async def test_b_dia_caducado_perdido_y_su_log(conn, caplog) -> None:
     await conn.execute("SELECT ensure_temporal_partitions($1, 2, 2)", LUNES2 + 7 * DIA)
     await conn.execute("DELETE FROM orderflow_cinta")
     await _cinta(conn, [(LUNES2 + 7 * DIA, "okx_swap", "BTC", D(9), True)])
+    await _escucha(conn, LUNES2 + 7 * DIA, LUNES2 + 8 * DIA)
     ahora3 = LUNES2 + 8 * DIA + timedelta(minutes=30)
     await of.suma_tamanos(_Pool(conn), None, 10, ahora=ahora3)
     perdidos = sorted(r["dia"] for r in await conn.fetch("SELECT dia FROM orderflow_tamano_hecha WHERE perdida"))
@@ -338,6 +352,7 @@ async def test_e_equivalencia_con_las_ordenes(conn) -> None:
     filas = _azar(random.Random(2026), LUNES, 7 * 24, 9000)
     filas.append((LUNES, "binance_usdm", "BTC", D(3), True))
     await _cinta(conn, filas)
+    await _escucha(conn, LUNES, LUNES2)
     hechos = await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)
     assert len(hechos) == 7
     await of.recalcula_umbrales(_Pool(conn), None, ahora=AHORA2)
@@ -418,6 +433,7 @@ async def test_r1_c2_el_trozo_de_una_hora_no_lo_corta_el_command_timeout_del_poo
         "WHERE c.symbol = $1", "WHERE (SELECT pg_sleep(CASE WHEN extract(hour FROM $2::timestamptz) = 13 THEN 1.5 "
         "ELSE 0 END)::text) IS NOT NULL AND c.symbol = $1"))
     await _cinta(conn, [f for f in _dos_dias() if f[2] == "SOL"])
+    await _escucha(conn, DOMINGO - DIA, LUNES2, ("SOL",))
     lenta = await _otra_conexion(conn, command_timeout=1)
     try:
         hechos = await of.suma_tamanos(_Pool(lenta), None, 1, ahora=AHORA2)
@@ -430,6 +446,7 @@ async def test_r1_c2_un_activo_que_falla_no_impide_sumar_los_demas(conn, caplog,
     monkeypatch.setattr(of, "TAMANO_HORA_SQL", of.TAMANO_HORA_SQL.replace(
         "WHERE c.symbol = $1", "WHERE 1 / (CASE WHEN $1 = 'BTC' THEN 0 ELSE 1 END) = 1 AND c.symbol = $1"))
     await _cinta(conn, _dos_dias())
+    await _escucha(conn, DOMINGO - DIA, LUNES2, of.ACTIVOS)
     with caplog.at_level(logging.ERROR, logger=of.LOGGER.name):
         hechos = await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)
     assert sorted((s, d) for s, d, _, _ in hechos) == [(s, (DOMINGO - k * DIA).date()) for s in ("ETH", "SOL")

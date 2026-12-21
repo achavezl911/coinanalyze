@@ -4,6 +4,7 @@ import json
 import math
 import os
 from dataclasses import asdict, dataclass
+from decimal import Decimal
 from functools import lru_cache
 from ipaddress import ip_network
 from pathlib import Path
@@ -150,6 +151,35 @@ LARGE_TRADE_THRESHOLD_MAP = {
 }
 # HORA_MARGEN de app/orderflow.py, en segundos: las horas de orderflow se suman y marcan cerradas hace al menos esto.
 ORDERFLOW_HORA_MARGEN_S = 600
+# Cubos de 5 s que necesita la ventana de 3 min del scalp (de 36) para medir movimiento y absorcion.
+# Valor ELEGIDO: dos tercios de la ventana. En la muestra de 140 (12-14, 12 h de domingo) el minimo por
+# ventana fue 34 en BTC/ETH y 22 en SOL, por debajo de 24 el 0,2 % de las de SOL (5 s sin operaciones).
+# Constante y no variable de entorno: forma parte de la logica versionada de la senal.
+SCALP_VENTANA_3M_CUBOS_MIN = 24
+
+# Frescura de las patas realtime. Vivian en app/scalp_logic.py (que las reexporta): K132 congela su tamano.
+CLOCK_TOLERANCE_SECONDS = 0.5
+"""Margen para desajustes menores de reloj entre el exchange y este host.
+
+Medido: la edad de ambas patas ronda 5-9 s POSITIVOS, asi que un margen estrecho no
+produce falsos positivos. No se acepta
+como "muy fresco": una edad negativa nunca es una lectura valida.
+"""
+
+REALTIME_STALE_SECONDS = 30.0
+"""Edad maxima de un evento realtime antes de considerarlo no utilizable.
+
+Medido el 2026-08-06 sobre 2 h y los 6 feeds (fut/spot x BTC/ETH/SOL): el hueco entre
+buckets de 5 s tiene p99 de 5-10 s y maximo 20 s, y la edad del ultimo evento ronda 8-9 s.
+Nada en operacion normal pasa de 30 s, asi que cruzarlo es caida del collector, no calma.
+"""
+
+
+def realtime_leg_fresh(event_ms: float | None, now_ms: float | None) -> bool:
+    """La puerta de edad de basis_quality aplicada a UNA pata; sin evento o sin reloj, no esta fresca."""
+    if event_ms is None or now_ms is None:
+        return False
+    return -CLOCK_TOLERANCE_SECONDS <= (now_ms - event_ms) / 1000.0 <= REALTIME_STALE_SECONDS
 
 
 class Settings(BaseSettings):
@@ -246,6 +276,8 @@ class Settings(BaseSettings):
     ORDERFLOW_CINTA_DISCO_MIN_GB: int = Field(default=20, ge=0, le=100000)
     ORDERFLOW_CINTA_DISCO_RUTA: str = "/var/lib/postgresql"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
+    # Valor elegido para el histograma diario: admite hasta 14 min 24 s sin escucha en cada venue.
+    ORDERFLOW_DIA_COBERTURA_MIN: Decimal = Field(default=Decimal("0.99"), gt=0, le=1)
     # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
     ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)
     ORDERFLOW_LARGE_RETENTION_DAYS: int = Field(default=365, ge=1, le=3650)

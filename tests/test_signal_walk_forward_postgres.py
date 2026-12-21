@@ -16,6 +16,7 @@ from app.signal_replay import SCALP_SIGNAL_LOGIC_VERSION
 from app.signal_visibility import certify_final_outcomes, certify_research_bundles
 from app.signal_walk_forward import (
     EXECUTION_EXCHANGES,
+    SPEC_V2_SUPPORTED_LOGIC_VERSION,
     WALK_FORWARD_REPORT_VERSION_V2,
     WALK_FORWARD_SPEC_VERSION_V2,
     WalkForwardManifestOptions,
@@ -403,6 +404,7 @@ async def _insert_observation(
     reference_price: float = 100.0,
     created_at: datetime | None = None,
     evidence_version: int = 1,
+    logic_version: str = SCALP_SIGNAL_LOGIC_VERSION,
 ) -> int:
     row_created_at = created_at or observed_at
     return int(
@@ -422,7 +424,7 @@ async def _insert_observation(
               $1,date_trunc('minute',$1::timestamptz),$5,
               'BTCUSDT_PERP.A','scalp',
               true,false,
-              'scalp-summary-v1',$6,1,
+              $7,$6,1,
               'evaluable',$2,true,$3,'media','test',
               $4,'futures_realtime_combined',
               70,30,90,
@@ -438,6 +440,7 @@ async def _insert_observation(
             reference_price,
             row_created_at,
             evidence_version,
+            logic_version,
         )
     )
 
@@ -1540,8 +1543,13 @@ async def _insert_v6_bundle(
 ) -> int:
     """A complete (or deliberately incomplete) evidence_version=6 bundle."""
 
+    # Spec v2 sigue congelada en la cohorte de su tupla (scalp-summary-v1).
     observation_id = await _insert_observation(
-        conn, observed_at=observed_at, direction="long", evidence_version=6
+        conn,
+        observed_at=observed_at,
+        direction="long",
+        evidence_version=6,
+        logic_version=SPEC_V2_SUPPORTED_LOGIC_VERSION,
     )
     await _insert_frame(conn, observation_id, observed_at)
 
@@ -1611,7 +1619,7 @@ async def test_spec_v2_evaluate_walk_forward_gates_by_certificate_end_to_end(
         min_group_n=1,
         horizons=(15,),
         symbols=("BTCUSDT_PERP.A",),
-        logic_version=SCALP_SIGNAL_LOGIC_VERSION,
+        logic_version=SPEC_V2_SUPPORTED_LOGIC_VERSION,
         evidence_version=6,
         sampling_version=1,
         context_version=1,
@@ -1646,3 +1654,94 @@ async def test_spec_v2_evaluate_walk_forward_gates_by_certificate_end_to_end(
     # outlier is provably absent, not merely down-weighted or diluted.
     assert row["discovery"]["n"] == 1
     assert row["discovery"]["expectancy_gross_pct"] == pytest.approx(2.0)
+
+
+# --- L2-R1 · subir la logic_version viva no deja ilegible lo ya congelado ----------------
+# pr11-fixed-kernel-v1 (spec 1) se congelo con scalp-summary-v1. La version viva se exige al
+# CONGELAR; el manifiesto congelado se evalua con la suya y da el mismo informe.
+@pytest.mark.asyncio
+async def test_l2r1_spec1_congelado_en_v1_se_evalua_con_otra_version_viva(
+    conn: asyncpg.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.signal_walk_forward as wf
+
+    v1 = "scalp-summary-v1"
+    assert v1 != SCALP_SIGNAL_LOGIC_VERSION
+    options = _priced_options(
+        name="pr11-l2r1-v1",
+        fold_count=1,
+        horizons=(15,),
+        symbols=("BTCUSDT_PERP.A",),
+        logic_version=v1,
+    )
+    with monkeypatch.context() as epoca_v1:
+        epoca_v1.setattr(wf, "SCALP_SIGNAL_LOGIC_VERSION", v1)
+        congelado = await freeze_walk_forward_manifest(conn, options)
+        assert congelado["reused_existing"] is False
+
+        # Uno ya maduro con observaciones v1, para comparar un informe con cifras.
+        discovery_start = datetime(2020, 1, 1, tzinfo=UTC)
+        fold = await _insert_backdated_manifest(
+            conn,
+            name="pr11-l2r1-maduro",
+            options=options,
+            discovery_start=discovery_start,
+            cutoff_at=discovery_start + timedelta(days=7),
+        )
+        for observed_at, ret in (
+            (fold["discovery_end"] - timedelta(days=2), 2.0),
+            (fold["test_start"] + timedelta(days=1), 1.0),
+        ):
+            obs = await _insert_observation(
+                conn, observed_at=observed_at, direction="long", logic_version=v1
+            )
+            await _insert_frame(conn, obs, observed_at)
+            await _insert_outcome(
+                conn,
+                observation_id=obs,
+                window_start=observed_at + timedelta(minutes=1),
+                horizon_minutes=15,
+                directional_return_pct=ret,
+            )
+            for exchange in ("binance", "bybit"):
+                await _insert_execution_snapshot(
+                    conn, observation_id=obs, observed_at=observed_at, exchange=exchange
+                )
+        async with conn.transaction(isolation="repeatable_read", readonly=True):
+            informe_v1 = await evaluate_walk_forward(conn, "pr11-l2r1-maduro")
+
+    assert wf.SCALP_SIGNAL_LOGIC_VERSION == SCALP_SIGNAL_LOGIC_VERSION
+    informes: dict[str, object] = {}
+    for nombre in ("pr11-l2r1-v1", "pr11-l2r1-maduro"):
+        try:
+            async with conn.transaction(isolation="repeatable_read", readonly=True):
+                informes[nombre] = await evaluate_walk_forward(conn, nombre)
+        except ValueError as exc:
+            informes[nombre] = exc
+    rotos = {k: str(v) for k, v in informes.items() if isinstance(v, Exception)}
+    assert not rotos, f"lo congelado en v1 deja de poder evaluarse: {rotos}"
+
+    informe_vivo = informes["pr11-l2r1-maduro"]
+    assert isinstance(informe_vivo, dict)
+    informe_v1.pop("generated_at")
+    informe_vivo.pop("generated_at")
+    assert informe_vivo == informe_v1
+    fila = next(
+        r
+        for r in informe_vivo["folds"][0]["gross_views"][DENSE_PERIODIC]["overall"]
+        if r["horizon_minutes"] == 15
+    )
+    assert (fila["discovery"]["n"], fila["test"]["n"]) == (1, 1)
+
+    # Congelar uno NUEVO con v1 estando viva otra version sigue rechazado, sin tocar la base.
+    with pytest.raises(ValueError, match="logic_version"):
+        await freeze_walk_forward_manifest(
+            conn, _priced_options(name="pr11-l2r1-nuevo", logic_version=v1)
+        )
+    assert (
+        await conn.fetchval(
+            "SELECT count(*) FROM signal_walk_forward_manifest WHERE manifest_name=$1",
+            "pr11-l2r1-nuevo",
+        )
+        == 0
+    )

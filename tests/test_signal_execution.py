@@ -155,7 +155,7 @@ def test_crossed_or_unordered_book_is_not_used() -> None:
         ExecutionCostOptions(sampling_modes=("future_mode",)),
         ExecutionCostOptions(fee_bps_per_side=(("binance", -1.0),)),
         ExecutionCostOptions(fee_bps_per_side=(("future", 1.0),)),
-        ExecutionCostOptions(logic_version="scalp-summary-v2"),
+        ExecutionCostOptions(logic_version="scalp-summary-v1"),
     ],
 )
 def test_invalid_options_fail_closed(options: ExecutionCostOptions) -> None:
