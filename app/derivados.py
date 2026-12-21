@@ -19,7 +19,8 @@ venues (en Bybit casa con su openInterestValue).
 
 VENUE CAIDO: la edad de una serie es lo que va desde que se recibio su ultima muestra. Pasado VIEJO_S la serie esta
 `viejo` (el latido sale degradado y la ruta lo dice); pasado HUECO_S se declara en data_gap desde esa recepcion y el
-hueco se alarga mientras dure; al volver, se cierra en la recepcion de la primera muestra nueva. Nunca se repite un valor.
+hueco se alarga mientras dure; al volver, se cierra en la recepcion de la primera muestra nueva. Una interrupcion que
+empieza y acaba entre dos cortes se declara igual, al llegar esa muestra (L44). Nunca se repite un valor.
 """
 
 from __future__ import annotations
@@ -235,7 +236,19 @@ class Colector:
             s.fallos, s.motivo = s.fallos + 1, f"{type(exc).__name__}: {exc}"[:160]
             return
         if s.muestra is None or m.ts_ms >= s.muestra.ts_ms:  # una respuesta mas vieja que la que ya hay no entra
-            s.muestra = m
+            self._recibe(s, m)
+
+    def _recibe(self, s: Serie, m: Muestra) -> None:
+        """Entra la muestra nueva y acaba el hueco que hubiera: el que abrio un corte o el que ninguno vio (L44: 22 s
+        callado entre dos cortes). Se mide aqui porque al sustituir la muestra se pierde la recepcion anterior."""
+        ultima = s.muestra.recibido if s.muestra is not None else self.inicio
+        if s.hueco_desde is not None or m.recibido - ultima > HUECO_S:
+            desde = ultima if s.hueco_desde is None else s.hueco_desde
+            self.huecos[(s.venue, s.symbol, desde)] = (
+                m.recibido, "source_failure",
+                f"derivados: {s.venue} {s.symbol} sin muestra nueva ({s.motivo or 'sin motivo'})")
+            s.hueco_desde = None
+        s.muestra = m
 
     async def sondea(self, venue: str, reloj: Any = time.time) -> None:
         """Una vuelta de un venue: sus tres activos a la vez."""
@@ -244,7 +257,7 @@ class Colector:
         await asyncio.gather(*(self._uno(venue, a, reloj) for a in ACTIVOS))
 
     def corte(self, ahora: float) -> None:
-        """El paso de cada FILA_S: la fila de cada serie (regla de D1) y sus huecos."""
+        """El paso de cada FILA_S: la fila de cada serie (regla de D1) y sus huecos en curso (los cierra _recibe)."""
         for s in self.series.values():
             m = s.muestra
             if m is not None and m is not s.cortada:
@@ -260,10 +273,6 @@ class Colector:
                     ahora, "source_failure",
                     f"derivados: {s.venue} {s.symbol} sin muestra nueva desde hace {ahora - ultima:.0f} s"
                     f" ({s.motivo or 'sin motivo'})")
-            elif s.hueco_desde is not None and m is not None:
-                self.huecos[(s.venue, s.symbol, s.hueco_desde)] = (
-                    m.recibido, "source_failure", f"derivados: {s.venue} {s.symbol} sin muestra nueva ({s.motivo})")
-                s.hueco_desde = None
 
     def avisos(self, ahora: float) -> list[str]:
         cargas = []
