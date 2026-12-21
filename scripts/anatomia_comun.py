@@ -333,7 +333,9 @@ def apertura_eeuu_utc(dia: datetime) -> int:
 # Escrito y commiteado ANTES de medir nada. Lo usan `anatomia_gestion.py` y `anatomia_rangos.py` (143, numpy).
 #
 # GESTION. Entradas: GESTION_ENTRADAS y las candidatas de candidatas.json, por simbolo y lado, en la rejilla de 5 min
-# con la capa del estudio; descubrimiento = salida antes de CORTE_DESCUBRIMIENTO.
+# con la capa del estudio; descubrimiento = el horizonte ENTERO de la decision cierra antes de CORTE_DESCUBRIMIENTO: a
+# mercado t+240; con limite t+480 (caduca en 240 y despues 240 de camino). El mismo corte para la muestra, la distancia
+# mediana, la tasa observada y los desplazamientos (Z5-15).
 # A MERCADO: entrada a la apertura de t+1 (taker), camino t+1..t+240, primer toque, si un minuto toca los dos gana el
 # stop; sin toque, cierre de t+240. TAKER al entrar y al salir.
 # MAE/MFE, sin solape a 240 min: MAE = mayor excursion en contra en t+1 .. el minuto que toca +MAE_OBJ (incluido), o
