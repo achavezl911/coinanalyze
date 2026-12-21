@@ -1830,8 +1830,8 @@
     },
     "app.rutas.contexto.dashboard_state": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 679,
-      "sitio": "`app/rutas/contexto.py:679`"
+      "linea": 695,
+      "sitio": "`app/rutas/contexto.py:695`"
     },
     "app.rutas.contexto.data_confidence": {
       "fichero": "app/rutas/contexto.py",
@@ -1855,18 +1855,18 @@
     },
     "app.rutas.contexto.flujo_neto_ruta": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 716,
-      "sitio": "`app/rutas/contexto.py:716`"
+      "linea": 735,
+      "sitio": "`app/rutas/contexto.py:735`"
     },
     "app.rutas.contexto.funding_context_endpoint": {
       "fichero": "app/rutas/contexto.py",
       "linea": 284,
       "sitio": "`app/rutas/contexto.py:284`"
     },
-    "app.rutas.contexto.lectura_tasa_base": {
+    "app.rutas.contexto.lectura_codigo_tasa_base": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 542,
-      "sitio": "`app/rutas/contexto.py:542`"
+      "linea": 552,
+      "sitio": "`app/rutas/contexto.py:552`"
     },
     "app.rutas.contexto.liquidation_map_endpoint": {
       "fichero": "app/rutas/contexto.py",
@@ -1905,8 +1905,8 @@
     },
     "app.rutas.contexto.signal_base_rate": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 554,
-      "sitio": "`app/rutas/contexto.py:554`"
+      "linea": 568,
+      "sitio": "`app/rutas/contexto.py:568`"
     },
     "app.rutas.contexto.snapshot": {
       "fichero": "app/rutas/contexto.py",
@@ -31907,7 +31907,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:679",
+        "sitio": "app/rutas/contexto.py:695",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -31982,7 +31982,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:716",
+        "sitio": "app/rutas/contexto.py:735",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32004,10 +32004,11 @@
         "total": 1,
         "total_exacto": 1
       },
-      "app.rutas.contexto.lectura_tasa_base": {
+      "app.rutas.contexto.lectura_codigo_tasa_base": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.rutas.contexto.dashboard_state",
+          "app.rutas.contexto.lectura_tasa_base",
           "app.rutas.contexto.signal_base_rate"
         ],
         "por_llamada": [
@@ -32015,7 +32016,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:542",
+        "sitio": "app/rutas/contexto.py:552",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32137,7 +32138,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:554",
+        "sitio": "app/rutas/contexto.py:568",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -45982,7 +45983,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:225"
+            "static/js/07-decision-y-ciclos.js:239"
           ],
           "menciones": [
             "static/js/10-contexto-y-estructura.js:373"
@@ -46710,7 +46711,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:318"
+            "static/js/07-decision-y-ciclos.js:332"
           ],
           "menciones": []
         },
@@ -47087,9 +47088,9 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:219",
-            "static/js/07-decision-y-ciclos.js:321",
-            "static/js/07-decision-y-ciclos.js:431"
+            "static/js/07-decision-y-ciclos.js:233",
+            "static/js/07-decision-y-ciclos.js:335",
+            "static/js/07-decision-y-ciclos.js:445"
           ],
           "menciones": []
         },
@@ -47210,7 +47211,7 @@
     {
       "camino": "/api/dashboard/state",
       "campos": {
-        "barriers": "literal en app/rutas/contexto.py:710",
+        "barriers": "literal en app/rutas/contexto.py:729",
         "barriers.active_zone": "literal en app/interpretation.py:1001",
         "barriers.available": "literal en app/interpretation.py:998",
         "barriers.current_price": "literal en app/interpretation.py:999",
@@ -47226,7 +47227,7 @@
         "barriers.symbol": "literal en app/scalp_logic.py:1426",
         "barriers.warning": "literal en app/interpretation.py:1057",
         "barriers.warnings": "literal en app/interpretation.py:1048",
-        "cvd_swing": "literal en app/rutas/contexto.py:709",
+        "cvd_swing": "literal en app/rutas/contexto.py:728",
         "cvd_swing.as_of": "literal en app/interpretation.py:643",
         "cvd_swing.available": "literal en app/interpretation.py:642",
         "cvd_swing.backtest": "literal en app/interpretation.py:661",
@@ -47242,7 +47243,7 @@
         "cvd_swing.strength": "literal en app/interpretation.py:646",
         "cvd_swing.thesis": "literal en app/interpretation.py:648",
         "cvd_swing.warning": "literal en app/interpretation.py:680",
-        "market_memory": "literal en app/rutas/contexto.py:711",
+        "market_memory": "literal en app/rutas/contexto.py:730",
         "market_memory.analog_summary": "literal en app/interpretation.py:508",
         "market_memory.analogs": "literal en app/interpretation.py:507",
         "market_memory.available": "literal en app/interpretation.py:491",
@@ -47256,7 +47257,7 @@
         "market_memory.source": "literal en app/interpretation.py:516",
         "market_memory.symbol": "literal en app/scalp_logic.py:1754",
         "market_memory.warning": "literal en app/interpretation.py:517",
-        "scalp": "literal en app/rutas/contexto.py:703",
+        "scalp": "literal en app/rutas/contexto.py:722",
         "scalp.absorption": "literal en app/scalp_logic.py:919",
         "scalp.absorption_context": "literal en app/scalp_logic.py:921",
         "scalp.absorption_delta_ratio": "literal en app/scalp_logic.py:920",
@@ -47314,7 +47315,7 @@
         "scalp.vwap_dist_pct": "literal en app/scalp_logic.py:918",
         "scalp.wall_down_pct": "literal en app/scalp_logic.py:882",
         "scalp.wall_up_pct": "literal en app/scalp_logic.py:881",
-        "scalp_persistence": "literal en app/rutas/contexto.py:705",
+        "scalp_persistence": "literal en app/rutas/contexto.py:724",
         "scalp_persistence.as_of": "literal en app/rutas/comun.py:474",
         "scalp_persistence.available": "literal en app/rutas/comun.py:465",
         "scalp_persistence.dias": "literal en app/rutas/comun.py:473",
@@ -47325,17 +47326,21 @@
         "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:470",
         "scalp_persistence.p90_min": "literal en app/rutas/comun.py:467",
         "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:471",
-        "setup": "literal en app/rutas/contexto.py:708",
+        "setup": "literal en app/rutas/contexto.py:727",
         "setup.daily_flow_source": "literal en app/interpretation.py:201",
         "setup.daily_slope": "literal en app/interpretation.py:200",
         "setup.daily_streak": "literal en app/interpretation.py:199",
         "setup.primary": "literal en app/interpretation.py:202",
         "setup.setups": "literal en app/interpretation.py:203",
         "setup.warning": "literal en app/interpretation.py:204",
-        "signal_base_rate": "literal en app/rutas/contexto.py:707",
-        "signal_base_rate.available": "literal en app/rutas/contexto.py:695",
-        "signal_base_rate.motivo": "literal en app/rutas/contexto.py:695",
-        "snapshot": "literal en app/rutas/contexto.py:702",
+        "signal_base_rate": "literal en app/rutas/contexto.py:726",
+        "signal_base_rate.as_of": "literal en app/rutas/contexto.py:603",
+        "signal_base_rate.dias_pedidos": "literal en app/rutas/contexto.py:599",
+        "signal_base_rate.horizonte_min": "literal en app/rutas/contexto.py:600",
+        "signal_base_rate.motivo": "asignado en app/rutas/contexto.py:714",
+        "signal_base_rate.ventana_pedida_desde": "literal en app/rutas/contexto.py:601",
+        "signal_base_rate.ventana_pedida_hasta": "literal en app/rutas/contexto.py:602",
+        "snapshot": "literal en app/rutas/contexto.py:721",
         "snapshot.btr_15m": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_1h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_24h": "columna de metrics_snapshot (sql/schema.sql)",
@@ -47371,7 +47376,7 @@
         "snapshot.vol_24h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_intensity": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_label": "columna de metrics_snapshot (sql/schema.sql)",
-        "symbol": "literal en app/rutas/contexto.py:701"
+        "symbol": "literal en app/rutas/contexto.py:720"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -47393,7 +47398,7 @@
         "app.rutas.comun.records",
         "app.rutas.comun.scalp_persistence",
         "app.rutas.comun.validate_symbol",
-        "app.rutas.contexto.lectura_tasa_base",
+        "app.rutas.contexto.lectura_codigo_tasa_base",
         "app.rutas.contexto.signal_base_rate",
         "app.scalp_logic._as_utc_datetime",
         "app.scalp_logic._closed_5m_oi_bounds",
@@ -47434,7 +47439,7 @@
         "app.interpretation.price_barrier_read",
         "app.metrics.current_nyse_start",
         "app.rutas.comun.records",
-        "app.rutas.contexto.lectura_tasa_base",
+        "app.rutas.contexto.lectura_codigo_tasa_base",
         "app.scalp_logic._as_utc_datetime",
         "app.scalp_logic._closed_5m_oi_bounds",
         "app.scalp_logic._closed_window_move_pct",
@@ -47520,12 +47525,12 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:243"
+            "static/js/07-decision-y-ciclos.js:257"
           ],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:26",
-            "static/js/07-decision-y-ciclos.js:33",
-            "static/js/07-decision-y-ciclos.js:235"
+            "static/js/07-decision-y-ciclos.js:44",
+            "static/js/07-decision-y-ciclos.js:51",
+            "static/js/07-decision-y-ciclos.js:249"
           ]
         },
         "tests": {
@@ -47538,6 +47543,7 @@
             "tests/test_v150_desk_snapshot.py:140"
           ],
           "menciones": [
+            "tests/js/tasa_base_lectura.test.js:17",
             "tests/test_l8_estado_dashboard.py:1"
           ]
         }
@@ -47545,7 +47551,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 31,
-        "n_menciones": 15,
+        "n_menciones": 16,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -47561,19 +47567,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 678,
+      "decorador_linea": 694,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 712,
+      "fin": 731,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.dashboard_state",
       "impacto_del_handler": 1,
-      "linea": 679,
+      "linea": 695,
       "llama_directo": [
         "app.interpretation.cvd_swing_read",
         "app.interpretation.evaluate_setups",
@@ -48342,7 +48348,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:231"
+            "static/js/07-decision-y-ciclos.js:245"
           ],
           "menciones": []
         },
@@ -48551,7 +48557,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:434"
+            "static/js/07-decision-y-ciclos.js:448"
           ],
           "menciones": []
         }
@@ -49231,8 +49237,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:220",
-            "static/js/07-decision-y-ciclos.js:433"
+            "static/js/07-decision-y-ciclos.js:234",
+            "static/js/07-decision-y-ciclos.js:447"
           ],
           "menciones": []
         },
@@ -49590,19 +49596,19 @@
         "fichero": "declarada/api-flujo-neto.md",
         "secciones": []
       },
-      "decorador_linea": 715,
+      "decorador_linea": 734,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'rango', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 720,
+      "fin": 739,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.flujo_neto_ruta",
       "impacto_del_handler": 1,
-      "linea": 716,
+      "linea": 735,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -49702,7 +49708,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:385"
+            "static/js/07-decision-y-ciclos.js:399"
           ],
           "menciones": []
         },
@@ -49847,8 +49853,8 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:245",
-            "static/js/07-decision-y-ciclos.js:406"
+            "static/js/07-decision-y-ciclos.js:259",
+            "static/js/07-decision-y-ciclos.js:420"
           ],
           "menciones": []
         },
@@ -51599,7 +51605,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:309"
+            "static/js/07-decision-y-ciclos.js:323"
           ],
           "menciones": []
         },
@@ -51927,8 +51933,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:353",
-            "static/js/07-decision-y-ciclos.js:432"
+            "static/js/07-decision-y-ciclos.js:367",
+            "static/js/07-decision-y-ciclos.js:446"
           ],
           "menciones": []
         },
@@ -52056,7 +52062,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:343"
+            "static/js/07-decision-y-ciclos.js:357"
           ],
           "menciones": []
         }
@@ -52919,7 +52925,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:244"
+            "static/js/07-decision-y-ciclos.js:258"
           ],
           "menciones": []
         },
@@ -53130,13 +53136,13 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:319",
-            "static/js/07-decision-y-ciclos.js:378",
+            "static/js/07-decision-y-ciclos.js:333",
+            "static/js/07-decision-y-ciclos.js:392",
             "static/js/09-ejecucion-y-calidad.js:118",
             "static/js/09-ejecucion-y-calidad.js:119"
           ],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:387",
+            "static/js/07-decision-y-ciclos.js:401",
             "static/js/09-ejecucion-y-calidad.js:103"
           ]
         },
@@ -55735,7 +55741,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:354"
+            "static/js/07-decision-y-ciclos.js:368"
           ],
           "menciones": []
         }
@@ -56000,7 +56006,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:386"
+            "static/js/07-decision-y-ciclos.js:400"
           ],
           "menciones": []
         }
@@ -56549,12 +56555,12 @@
         "panel": {
           "llamadas": [],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:403"
+            "static/js/07-decision-y-ciclos.js:417"
           ]
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:407"
+            "static/js/07-decision-y-ciclos.js:421"
           ],
           "menciones": []
         },
@@ -57005,7 +57011,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:226",
+            "static/js/07-decision-y-ciclos.js:240",
             "static/js/10-contexto-y-estructura.js:714"
           ],
           "menciones": []
@@ -57270,7 +57276,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:327"
+            "static/js/07-decision-y-ciclos.js:341"
           ],
           "menciones": []
         },
@@ -57547,7 +57553,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:379"
+            "static/js/07-decision-y-ciclos.js:393"
           ],
           "menciones": []
         },
@@ -57719,7 +57725,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:326"
+            "static/js/07-decision-y-ciclos.js:340"
           ],
           "menciones": []
         },
@@ -57925,7 +57931,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:342"
+            "static/js/07-decision-y-ciclos.js:356"
           ],
           "menciones": []
         }
@@ -58136,7 +58142,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:384"
+            "static/js/07-decision-y-ciclos.js:398"
           ],
           "menciones": []
         },
@@ -58276,7 +58282,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:380"
+            "static/js/07-decision-y-ciclos.js:394"
           ],
           "menciones": []
         }
@@ -58534,7 +58540,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:423"
+            "static/js/07-decision-y-ciclos.js:437"
           ],
           "menciones": []
         },
@@ -59074,7 +59080,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:421"
+            "static/js/07-decision-y-ciclos.js:435"
           ],
           "menciones": []
         },
@@ -59285,7 +59291,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:419"
+            "static/js/07-decision-y-ciclos.js:433"
           ],
           "menciones": []
         },
@@ -59684,7 +59690,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:420"
+            "static/js/07-decision-y-ciclos.js:434"
           ],
           "menciones": []
         },
@@ -59891,7 +59897,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:422"
+            "static/js/07-decision-y-ciclos.js:436"
           ],
           "menciones": []
         },
@@ -60335,7 +60341,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:352"
+            "static/js/07-decision-y-ciclos.js:366"
           ],
           "menciones": []
         }
@@ -60476,8 +60482,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:217",
-            "static/js/07-decision-y-ciclos.js:357"
+            "static/js/07-decision-y-ciclos.js:231",
+            "static/js/07-decision-y-ciclos.js:371"
           ],
           "menciones": []
         },
@@ -60697,8 +60703,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:216",
-            "static/js/07-decision-y-ciclos.js:356"
+            "static/js/07-decision-y-ciclos.js:230",
+            "static/js/07-decision-y-ciclos.js:370"
           ],
           "menciones": []
         },
@@ -60973,8 +60979,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:215",
-            "static/js/07-decision-y-ciclos.js:355"
+            "static/js/07-decision-y-ciclos.js:229",
+            "static/js/07-decision-y-ciclos.js:369"
           ],
           "menciones": []
         },
@@ -61130,7 +61136,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:418"
+            "static/js/07-decision-y-ciclos.js:432"
           ],
           "menciones": []
         },
@@ -61548,7 +61554,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:320"
+            "static/js/07-decision-y-ciclos.js:334"
           ],
           "menciones": []
         },
@@ -61744,8 +61750,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:218",
-            "static/js/07-decision-y-ciclos.js:358"
+            "static/js/07-decision-y-ciclos.js:232",
+            "static/js/07-decision-y-ciclos.js:372"
           ],
           "menciones": []
         },

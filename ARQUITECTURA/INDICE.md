@@ -20,7 +20,7 @@
 | `/api/cvd/divergence` | GET | 12 | 3 | 9 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 19 | 3 | 16 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 2 | 13 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 162 | 14 | 45 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/dashboard/state` | GET | 166 | 14 | 45 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 13 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |

@@ -12,14 +12,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`context_metadata_endpoint`](#context-metadata-endpoint) | 298 | 1 | **0** | 0 | **1** |
 | [`cross_asset_endpoint`](#cross-asset-endpoint) | 305 | 1 | **0** | 0 | **1** |
 | [`cvd_matrix_endpoint`](#cvd-matrix-endpoint) | 333 | 1 | **0** | 0 | **1** |
-| [`dashboard_state`](#dashboard-state) | 679 | 1 | **0** | 0 | **1** |
+| [`dashboard_state`](#dashboard-state) | 695 | 1 | **0** | 0 | **1** |
 | [`data_confidence`](#data-confidence) | 358 | 1 | **0** | 0 | **1** |
 | [`desk_state`](#desk-state) | 127 | 1 | **0** | 0 | **1** |
 | [`external_macro_endpoint`](#external-macro-endpoint) | 348 | 1 | **0** | 0 | **1** |
 | [`flow_spot_vs_perp`](#flow-spot-vs-perp) | 257 | 1 | **0** | 0 | **1** |
-| [`flujo_neto_ruta`](#flujo-neto-ruta) | 716 | 1 | **0** | 0 | **1** |
+| [`flujo_neto_ruta`](#flujo-neto-ruta) | 735 | 1 | **0** | 0 | **1** |
 | [`funding_context_endpoint`](#funding-context-endpoint) | 284 | 1 | **0** | 0 | **1** |
-| [`lectura_tasa_base`](#lectura-tasa-base) | 542 | 1 | **0** | 0 | **1** |
+| [`lectura_codigo_tasa_base`](#lectura-codigo-tasa-base) | 552 | 1 | **0** | 0 | **1** |
 | [`liquidation_map_endpoint`](#liquidation-map-endpoint) | 291 | 1 | **0** | 0 | **1** |
 | [`macro_context_endpoint`](#macro-context-endpoint) | 341 | 1 | **0** | 0 | **1** |
 | [`market_impact_endpoint`](#market-impact-endpoint) | 111 | 1 | **0** | 0 | **1** |
@@ -27,7 +27,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`oi_context_endpoint`](#oi-context-endpoint) | 312 | 1 | **0** | 0 | **1** |
 | [`passive_flow_endpoint`](#passive-flow-endpoint) | 326 | 1 | **0** | 0 | **1** |
 | [`positioning`](#positioning) | 119 | 1 | **0** | 0 | **1** |
-| [`signal_base_rate`](#signal-base-rate) | 554 | 1 | **0** | 0 | **1** |
+| [`signal_base_rate`](#signal-base-rate) | 568 | 1 | **0** | 0 | **1** |
 | [`snapshot`](#snapshot) | 71 | 1 | **0** | 0 | **1** |
 | [`volatility_endpoint`](#volatility-endpoint) | 319 | 1 | **0** | 0 | **1** |
 
@@ -125,7 +125,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## dashboard_state
 
-`app/rutas/contexto.py:679` · clave completa `app.rutas.contexto.dashboard_state`
+`app/rutas/contexto.py:695` · clave completa `app.rutas.contexto.dashboard_state`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -240,7 +240,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flujo_neto_ruta
 
-`app/rutas/contexto.py:716` · clave completa `app.rutas.contexto.flujo_neto_ruta`
+`app/rutas/contexto.py:735` · clave completa `app.rutas.contexto.flujo_neto_ruta`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -284,9 +284,9 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## lectura_tasa_base
+## lectura_codigo_tasa_base
 
-`app/rutas/contexto.py:542` · clave completa `app.rutas.contexto.lectura_tasa_base`
+`app/rutas/contexto.py:552` · clave completa `app.rutas.contexto.lectura_codigo_tasa_base`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -305,7 +305,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## liquidation_map_endpoint
 
@@ -470,7 +470,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## signal_base_rate
 
-`app/rutas/contexto.py:554` · clave completa `app.rutas.contexto.signal_base_rate`
+`app/rutas/contexto.py:568` · clave completa `app.rutas.contexto.signal_base_rate`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 

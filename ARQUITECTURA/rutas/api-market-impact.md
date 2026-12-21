@@ -90,7 +90,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:221` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:343` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:357` | — |
 
 **La llama el panel: es superficie de producto.**
 
