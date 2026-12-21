@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flujo_neto_ruta` · `app/rutas/contexto.py:735` (cuerpo hasta la 739) · decorador en la linea 734.
+Handler `flujo_neto_ruta` · `app/rutas/contexto.py:737` (cuerpo hasta la 741) · decorador en la linea 736.
 
 ## Parametros de entrada
 
@@ -46,7 +46,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.config.activo_pedido` — `app/config.py:137`
+- `app.config.activo_pedido` — `app/config.py:154`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 

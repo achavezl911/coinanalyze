@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `divergences_endpoint` · `app/rutas/estructura.py:391` (cuerpo hasta la 394) · decorador en la linea 390.
+Handler `divergences_endpoint` · `app/rutas/estructura.py:439` (cuerpo hasta la 442) · decorador en la linea 438.
 
 ## Parametros de entrada
 

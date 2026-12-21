@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `volatility_endpoint` · `app/rutas/contexto.py:319` (cuerpo hasta la 322) · decorador en la linea 318.
+Handler `volatility_endpoint` · `app/rutas/contexto.py:321` (cuerpo hasta la 324) · decorador en la linea 320.
 
 ## Parametros de entrada
 
@@ -94,10 +94,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:473`, `harness/checks/K88-control.bash:494` |
+| **tests** | `tests/test_l35_volcado_parada.py:23` | — |
 
-**Nadie la llama.** Sus 3 rastros son todos MENCION -comentario,
-docstring o documento-. Es la forma del patron que en esta casa se ha repetido
-nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
+**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
 

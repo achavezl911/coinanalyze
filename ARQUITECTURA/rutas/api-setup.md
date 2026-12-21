@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/rutas/estructura.py:589` (cuerpo hasta la 600) · decorador en la linea 588.
+Handler `setup` · `app/rutas/estructura.py:635` (cuerpo hasta la 646) · decorador en la linea 634.
 
 ## Parametros de entrada
 
@@ -24,8 +24,8 @@ Handler `setup` · `app/rutas/estructura.py:589` (cuerpo hasta la 600) · decora
 | `daily_streak` | literal en app/interpretation.py:199 |
 | `primary` | literal en app/interpretation.py:202 |
 | `setups` | literal en app/interpretation.py:203 |
-| `snapshot_ts` | literal en app/rutas/estructura.py:598 |
-| `symbol` | literal en app/rutas/estructura.py:597 |
+| `snapshot_ts` | literal en app/rutas/estructura.py:644 |
+| `symbol` | literal en app/rutas/estructura.py:643 |
 | `warning` | literal en app/interpretation.py:204 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -78,7 +78,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 404 | No data | `app/rutas/estructura.py:594` | el propio handler |
+| 404 | No data | `app/rutas/estructura.py:640` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -89,7 +89,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:173`, `harness/checks/K88-control.bash:174`, `harness/checks/K88-control.bash:495` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_t19_convenio_simbolo.py:71` |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_t19_convenio_simbolo.py:71` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

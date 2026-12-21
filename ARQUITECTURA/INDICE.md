@@ -19,17 +19,17 @@
 | `/api/cvd-matrix` | GET | 18 | 1 | 20 | [ficha](rutas/api-cvd-matrix.md) |
 | `/api/cvd/divergence` | GET | 12 | 3 | 9 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 19 | 3 | 16 | [ficha](rutas/api-cvd-spot.md) |
-| `/api/daily` | GET | 12 | 2 | 13 | [ficha](rutas/api-daily.md) |
+| `/api/daily` | GET | 12 | 2 | 14 | [ficha](rutas/api-daily.md) |
 | `/api/dashboard/state` | GET | 168 | 14 | 46 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
-| `/api/delta-profile` | GET | 3 | 1 | 13 | [ficha](rutas/api-delta-profile.md) |
+| `/api/delta-profile` | GET | 3 | 1 | 14 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
 | `/api/desk/state` | GET | 26 | 13 | 86 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 50 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
 | `/api/external-macro` | GET | 1 | 6 | 52 | [ficha](rutas/api-external-macro.md) |
-| `/api/flow/spot-vs-perp` | GET | 12 | 1 | 6 | [ficha](rutas/api-flow-spot-vs-perp.md) |
+| `/api/flow/spot-vs-perp` | GET | 12 | 1 | 7 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
 | `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
@@ -104,7 +104,7 @@
 | `/api/volume-profile` | GET | 17 | 1 | 6 | [ficha](rutas/api-volume-profile.md) |
 | `/api/whale/delta` | GET | 5 | 2 | 15 | [ficha](rutas/api-whale-delta.md) |
 | `/api/wyckoff` | GET | 10 | 2 | 22 | [ficha](rutas/api-wyckoff.md) |
-| `/api/zone/analysis` | GET | 1 | 2 | 16 | [ficha](rutas/api-zone-analysis.md) |
+| `/api/zone/analysis` | GET | 1 | 2 | 17 | [ficha](rutas/api-zone-analysis.md) |
 | `/espacio` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/espacio.md) |
 | `/flujo` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/flujo.md) |
 | `/libro` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/libro.md) |

@@ -47,7 +47,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.config.activo_pedido` — `app/config.py:137`
+- `app.config.activo_pedido` — `app/config.py:154`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 

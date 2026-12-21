@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-12 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+13 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
@@ -15,11 +15,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_orderflow`](#-orderflow) | 167 | 22 | **0** | 0 | **22** |
 | [`ventana_por_defecto`](#ventana-por-defecto) | 184 | 13 | **0** | 0 | **13** |
 | [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 39 | 7 | **0** | 0 | **7** |
-| [`ventana_pedida`](#ventana-pedida) | 336 | 4 | **0** | 0 | **4** |
+| [`ventana_pedida`](#ventana-pedida) | 349 | 4 | **0** | 0 | **4** |
 | [`daily_data`](#daily-data) | 221 | 3 | **0** | 0 | **3** |
-| [`declara_ventana`](#declara-ventana) | 369 | 3 | **0** | 0 | **3** |
+| [`declara_ventana`](#declara-ventana) | 392 | 3 | **0** | 0 | **3** |
+| [`fin_servido`](#fin-servido) | 382 | 3 | **0** | 0 | **3** |
 | [`latest_snapshot`](#latest-snapshot) | 194 | 3 | **0** | 0 | **3** |
-| [`scalp_persistence`](#scalp-persistence) | 439 | 2 | **0** | 0 | **2** |
+| [`scalp_persistence`](#scalp-persistence) | 466 | 2 | **0** | 0 | **2** |
 
 ## validate_symbol
 
@@ -408,7 +409,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ventana_pedida
 
-`app/rutas/comun.py:336` · clave completa `app.rutas.comun.ventana_pedida`
+`app/rutas/comun.py:349` · clave completa `app.rutas.comun.ventana_pedida`
 
 **Radio exacto: 4 rutas** de 104 · **cota superior: 4** (igual al exacto)
 
@@ -459,7 +460,32 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## declara_ventana
 
-`app/rutas/comun.py:369` · clave completa `app.rutas.comun.declara_ventana`
+`app/rutas/comun.py:392` · clave completa `app.rutas.comun.declara_ventana`
+
+**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/delta-profile`](../rutas/api-delta-profile.md)
+- [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
+- [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## fin_servido
+
+`app/rutas/comun.py:382` · clave completa `app.rutas.comun.fin_servido`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -509,7 +535,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_persistence
 
-`app/rutas/comun.py:439` · clave completa `app.rutas.comun.scalp_persistence`
+`app/rutas/comun.py:466` · clave completa `app.rutas.comun.scalp_persistence`
 
 **Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 

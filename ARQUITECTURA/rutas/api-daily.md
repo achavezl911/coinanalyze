@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:503` (cuerpo hasta la 585) · decorador en la linea 502.
+Handler `daily` · `app/rutas/estructura.py:551` (cuerpo hasta la 631) · decorador en la linea 550.
 
 ## Parametros de entrada
 
@@ -22,18 +22,18 @@ Handler `daily` · `app/rutas/estructura.py:503` (cuerpo hasta la 585) · decora
 
 | campo | de donde sale |
 |---|---|
-| `coverage_note` | literal en app/rutas/comun.py:327 |
-| `data_gaps` | asignado en app/rutas/estructura.py:568 |
-| `knowledge_time_replay` | literal en app/rutas/comun.py:324 |
-| `projection_latest_session_date` | literal en app/rutas/comun.py:320 |
-| `quick_read` | literal en app/rutas/comun.py:325 |
-| `rows` | literal en app/rutas/comun.py:316 |
-| `sources` | literal en app/rutas/comun.py:326 |
-| `streak` | literal en app/rutas/comun.py:314 |
-| `streak_source` | literal en app/rutas/comun.py:315 |
-| `symbol` | literal en app/rutas/comun.py:313 |
-| `temporal_semantics` | literal en app/rutas/comun.py:323 |
-| `through_session_date` | literal en app/rutas/comun.py:317 |
+| `coverage_note` | literal en app/rutas/comun.py:340 |
+| `data_gaps` | asignado en app/rutas/estructura.py:614 |
+| `knowledge_time_replay` | literal en app/rutas/comun.py:337 |
+| `projection_latest_session_date` | literal en app/rutas/comun.py:333 |
+| `quick_read` | literal en app/rutas/comun.py:338 |
+| `rows` | literal en app/rutas/comun.py:329 |
+| `sources` | literal en app/rutas/comun.py:339 |
+| `streak` | literal en app/rutas/comun.py:327 |
+| `streak_source` | literal en app/rutas/comun.py:328 |
+| `symbol` | literal en app/rutas/comun.py:326 |
+| `temporal_semantics` | literal en app/rutas/comun.py:336 |
+| `through_session_date` | literal en app/rutas/comun.py:330 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -74,7 +74,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -83,7 +83,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:67`
+- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:104`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:113`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -118,7 +119,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:511` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:559` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -132,7 +133,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:87` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:233`, `static/js/07-decision-y-ciclos.js:335`, `static/js/07-decision-y-ciclos.js:445` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129`, `tests/test_rutas_estructura.py:202`, `tests/test_rutas_estructura.py:203` |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_rutas_estructura.py:202`, `tests/test_rutas_estructura.py:203` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -181,6 +182,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.estructura._session_window` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-rutas-estructura.md) |
+| `app.rutas.estructura._campos_diarios` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.rutas.estructura.daily` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

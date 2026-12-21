@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`get_settings`](#get-settings) | 400 | 3 | **0** | 54 ↑ | **3** |
-| [`activo_pedido`](#activo-pedido) | 137 | 24 | **0** | 0 | **24** |
-| [`realtime_leg_fresh`](#realtime-leg-fresh) | 178 | 10 | **0** | 11 ↑ | **10** |
+| [`get_settings`](#get-settings) | 417 | 3 | **0** | 54 ↑ | **3** |
+| [`activo_pedido`](#activo-pedido) | 154 | 24 | **0** | 0 | **24** |
+| [`realtime_leg_fresh`](#realtime-leg-fresh) | 195 | 10 | **0** | 11 ↑ | **10** |
 
 ## get_settings
 
-`app/config.py:400` · clave completa `app.config.get_settings`
+`app/config.py:417` · clave completa `app.config.get_settings`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 54** (mas ancha)
 
@@ -174,7 +174,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## activo_pedido
 
-`app/config.py:137` · clave completa `app.config.activo_pedido`
+`app/config.py:154` · clave completa `app.config.activo_pedido`
 
 **Radio exacto: 24 rutas** de 104 · **cota superior: 24** (igual al exacto)
 
@@ -220,7 +220,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## realtime_leg_fresh
 
-`app/config.py:178` · clave completa `app.config.realtime_leg_fresh`
+`app/config.py:195` · clave completa `app.config.realtime_leg_fresh`
 
 **Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
 

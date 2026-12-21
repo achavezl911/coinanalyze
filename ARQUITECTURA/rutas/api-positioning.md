@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `positioning` · `app/rutas/contexto.py:119` (cuerpo hasta la 123) · decorador en la linea 118.
+Handler `positioning` · `app/rutas/contexto.py:120` (cuerpo hasta la 124) · decorador en la linea 119.
 
 ## Parametros de entrada
 

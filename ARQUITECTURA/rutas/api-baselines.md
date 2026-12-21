@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:239` (cuerpo hasta la 253) · decorador en la linea 238.
+Handler `metric_baselines` · `app/rutas/contexto.py:240` (cuerpo hasta la 254) · decorador en la linea 239.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:239` (cuerpo hasta la 253) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:247 |
-| `metric` | literal en app/rutas/contexto.py:246 |
-| `note` | literal en app/rutas/contexto.py:248 |
-| `symbol` | literal en app/rutas/contexto.py:245 |
-| `windows` | literal en app/rutas/contexto.py:252 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:248 |
+| `metric` | literal en app/rutas/contexto.py:247 |
+| `note` | literal en app/rutas/contexto.py:249 |
+| `symbol` | literal en app/rutas/contexto.py:246 |
+| `windows` | literal en app/rutas/contexto.py:253 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -76,9 +76,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:67` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+2)_ | `tests/test_compara_rutas.py:380`, `tests/test_rutas_contexto.py:97` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+3)_ | `tests/test_compara_rutas.py:380`, `tests/test_rutas_contexto.py:97` |
 
-**No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

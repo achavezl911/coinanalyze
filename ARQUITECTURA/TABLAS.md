@@ -979,7 +979,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:329`, `app/orderflow.py:349`
 - `orderflow_umbral` — la escriben 2: `app/orderflow.py:1768`, `app/orderflow.py:1771`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
-- `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:60`
+- `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 1: `app/db.py:340`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
