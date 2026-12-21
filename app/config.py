@@ -4,6 +4,7 @@ import json
 import math
 import os
 from dataclasses import asdict, dataclass
+from decimal import Decimal
 from functools import lru_cache
 from ipaddress import ip_network
 from pathlib import Path
@@ -246,6 +247,8 @@ class Settings(BaseSettings):
     ORDERFLOW_CINTA_DISCO_MIN_GB: int = Field(default=20, ge=0, le=100000)
     ORDERFLOW_CINTA_DISCO_RUTA: str = "/var/lib/postgresql"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
+    # Valor elegido para el histograma diario: admite hasta 14 min 24 s sin escucha en cada venue.
+    ORDERFLOW_DIA_COBERTURA_MIN: Decimal = Field(default=Decimal("0.99"), gt=0, le=1)
     # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
     ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)
     ORDERFLOW_LARGE_RETENTION_DAYS: int = Field(default=365, ge=1, le=3650)
