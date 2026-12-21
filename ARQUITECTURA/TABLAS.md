@@ -190,7 +190,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3829`, 3 columnas.
+`sql/schema.sql:3886`, 3 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2502`, 10 columnas.
+`sql/schema.sql:2549`, 10 columnas.
 
 La escriben:
 
@@ -316,7 +316,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3437`, 10 columnas.
+`sql/schema.sql:3494`, 10 columnas.
 
 La escriben:
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2910`, 8 columnas.
+`sql/schema.sql:2957`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2873`, 26 columnas.
+`sql/schema.sql:2920`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2863`, 6 columnas.
+`sql/schema.sql:2910`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3042`, 12 columnas.
+`sql/schema.sql:3099`, 12 columnas.
 
 La escriben:
 
@@ -751,7 +751,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3124`, 2 columnas.
+`sql/schema.sql:3181`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -869,7 +869,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2684`, 8 columnas.
+`sql/schema.sql:2731`, 8 columnas.
 
 La escriben:
 
