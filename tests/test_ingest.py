@@ -24,8 +24,8 @@ async def test_upsert_ohlcv_skips_invalid_candles():
     conn = FakeConnection()
     payload = {
         "BTCUSDT_PERP.A": [
-            {"t": 1000, "o": 10, "h": 12, "l": 9, "c": 11, "v": 100, "bv": 60, "tx": 10, "btx": 6},
-            {"t": 1000, "o": 10, "h": 8, "l": 9, "c": 11, "v": 100, "bv": 60, "tx": 10, "btx": 6},
+            {"t": 1020, "o": 10, "h": 12, "l": 9, "c": 11, "v": 100, "bv": 60, "tx": 10, "btx": 6},
+            {"t": 1020, "o": 10, "h": 8, "l": 9, "c": 11, "v": 100, "bv": 60, "tx": 10, "btx": 6},
         ]
     }
     count = await upsert_ohlcv(
