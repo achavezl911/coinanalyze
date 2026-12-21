@@ -46,18 +46,19 @@ PAGOS_POR_DIA = 3
 # Manda el del agregador porque es el unico que decide algo -si el numero existe-; este solo
 # ponia una etiqueta sobre un numero que aquel ya habia dejado pasar. Dos criterios para la
 # misma pregunta es exactamente como se llega a que uno de los dos no sirva.
-from app.daily_agg import SESSION_MIN_COVERAGE_RATIO  # noqa: E402
+#
+# Y LAS DOS FUNCIONES SON LAS SUYAS, no una copia: cuantas muestras tiene la sesion (276, 288 o 300,
+# segun dure 23, 24 o 25 h por el cambio de hora) y cuantas hacen falta. Con un 288 fijo aqui, una
+# sesion de 23 h que el agregador publicaba salia «DIA INCOMPLETO».
+from app.daily_agg import (  # noqa: E402
+    SESSION_MIN_COVERAGE_RATIO,
+    _coverage_complete,
+    _expected_session_samples,
+)
 from app.data_gaps import coverage_entry  # noqa: E402
+from app.metrics import session_bounds  # noqa: E402
 
-
-def celda_completa(muestras: int, esperadas: int) -> bool:
-    """La MISMA regla que aplica el agregador para decidir si publica. Un solo sitio."""
-    return esperadas > 0 and muestras * 100 >= esperadas * int(SESSION_MIN_COVERAGE_RATIO * 100)
-
-
-# 288 cubos de 5 min en 24 h. Se pasa como esperadas para que la regla sea la de arriba y no
-# otra escrita al lado.
-CUBOS_5M_POR_DIA = 288
+CADENCIA_S = 300
 
 
 def _pct(v: Any) -> float | None:
@@ -139,6 +140,7 @@ async def matriz_de_carry(
     for fecha in fechas:
         fila_f: dict[str, Any] = {}
         fila_o: dict[str, Any] = {}
+        cubos = _expected_session_samples(*session_bounds(fecha), CADENCIA_S)
         for s in simbolos:
             d = por_dia[fecha].get(s) or {}
             fr = _pct(d.get("fr_avg"))
@@ -151,14 +153,14 @@ async def matriz_de_carry(
                     "medido_el": _iso(d.get("updated_at")),
                     "muestras_cuando_se_calculo": n_fr,
                     "por_que": (
-                        f"tenia {n_fr} de {CUBOS_5M_POR_DIA} muestras cuando se calculo, y el "
+                        f"tenia {n_fr} de {cubos} muestras cuando se calculo, y el "
                         f"agregador no publica por debajo del "
                         f"{int(SESSION_MIN_COVERAGE_RATIO * 100)} %"
                     ),
                 })
             else:
                 fila_f[s] = {"pct_8h": round(fr, 6), "muestras": n_fr,
-                             "completo": celda_completa(n_fr, CUBOS_5M_POR_DIA)}
+                             "completo": _coverage_complete(n_fr, cubos)}
             oi_i, oi_f = _pct(d.get("oi_open")), _pct(d.get("oi_close"))
             n_oi = int(d.get("oi_5m_samples") or 0)
             if oi_i is None or oi_f is None or oi_i == 0:
@@ -168,11 +170,11 @@ async def matriz_de_carry(
                     "fecha": fecha.isoformat(), "symbol": s, "grupo": "interes_abierto",
                     "medido_el": _iso(d.get("updated_at")),
                     "muestras_cuando_se_calculo": n_oi,
-                    "por_que": f"tenia {n_oi} de {CUBOS_5M_POR_DIA} muestras cuando se calculo",
+                    "por_que": f"tenia {n_oi} de {cubos} muestras cuando se calculo",
                 })
             else:
                 fila_o[s] = {"chg_pct": round(100.0 * (oi_f / oi_i - 1.0), 3),
-                             "muestras": n_oi, "completo": celda_completa(n_oi, CUBOS_5M_POR_DIA)}
+                             "muestras": n_oi, "completo": _coverage_complete(n_oi, cubos)}
         funding_por_dia.append({"fecha": fecha.isoformat(), "valores": fila_f})
         oi_por_dia.append({"fecha": fecha.isoformat(), "valores": fila_o})
 
