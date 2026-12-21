@@ -44,16 +44,18 @@ if [ "${1:-}" = tramo ]; then
 fi
 [ -f "$D/.DISCO-ARCHIVO" ] || { echo "ABORTO: no esta el testigo $D/.DISCO-ARCHIVO (el disco no esta montado): no escribo"; exit 3; }
 exec 9>"$R/.archiva.lock"; flock -n 9 || { echo "ABORTO: ya hay un archiva.sh corriendo"; exit 4; }
-declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [libro_minuto]=libro-minuto [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
+declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [libro_honda]=libro-honda [libro_minuto]=libro-minuto [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
                 [futures_trades_realtime]=futuros-realtime [orderbook_snapshot]=libro-l1 [libro_cobertura]=libro
                 [orderflow_cobertura]=celdas [liquidations_realtime]=liquidaciones-realtime
                 [liquidations]=liquidaciones-5min [open_interest]=oi [oi_bybit]=oi-bybit [funding_rate]=funding
                 [predicted_funding_rate]=funding-previsto [long_short_ratio]=largos-cortos
                 [spot_trades_agg]=spot-agregado [metrics_snapshot]=metricas
                 [derivados_vivo]=derivados)
+# libro_honda (L13): la capa honda del libro, 3 dias en 140 como libro_foto (LIBRO_RETENTION_DAYS); va junto a ella
+# para que el tope MAX_HORAS de un pase no la deje la ultima
 # liquidations_realtime (2026-10-20, operador, para el BOT): las liquidaciones segundo a segundo de los venues (retencion 12 h en 140)
 # son la materia prima para medir las cascadas y los barridos; K115 la anota como «no juzgada» hasta que la juzgue
-TABLAS=(scalp_signal_snapshot orderbook_snapshot futures_trades_realtime orderflow_cinta libro_foto libro_minuto orderflow_celda libro_cobertura orderflow_cobertura liquidations_realtime
+TABLAS=(scalp_signal_snapshot orderbook_snapshot futures_trades_realtime orderflow_cinta libro_foto libro_honda libro_minuto orderflow_celda libro_cobertura orderflow_cobertura liquidations_realtime
         liquidations open_interest oi_bybit funding_rate predicted_funding_rate long_short_ratio spot_trades_agg metrics_snapshot derivados_vivo)
 [ -f "$M" ] || printf 'tabla\thora\tfilas\tbytes\tsha256\tescrito\n' > "$M"
 
