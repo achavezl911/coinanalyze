@@ -259,27 +259,49 @@ async def compute_session(
           -- los minutos de la sesion el recalculo ve menos filas y sigue pasando del 95 %: con
           -- MENOS filas que las guardadas manda lo guardado; con las mismas (un minuto corregido)
           -- o mas, lo nuevo. Una cuenta guardada NULL (solo cabe en legacy) vale 0.
+          -- Los dos cierres (price_close, oi_close) quedan fuera: la purga borra por el principio
+          -- y su fila es la ultima; ademas price_close tiene que seguir a la vela del cierre firme.
           cvd_spot_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND EXCLUDED.spot_2v_minutes<daily_session_agg.spot_2v_minutes
+            THEN COALESCE(daily_session_agg.cvd_spot_usd,EXCLUDED.cvd_spot_usd)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.cvd_spot_usd,daily_session_agg.cvd_spot_usd)
             ELSE EXCLUDED.cvd_spot_usd END,
           cvd_fut_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
+            THEN COALESCE(daily_session_agg.cvd_fut_usd,EXCLUDED.cvd_fut_usd)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.cvd_fut_usd,daily_session_agg.cvd_fut_usd)
             ELSE EXCLUDED.cvd_fut_usd END,
           inst_delta_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND EXCLUDED.spot_2v_minutes<daily_session_agg.spot_2v_minutes
+            THEN COALESCE(daily_session_agg.inst_delta_usd,EXCLUDED.inst_delta_usd)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.inst_delta_usd,daily_session_agg.inst_delta_usd)
             ELSE EXCLUDED.inst_delta_usd END,
           price_open=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
+            THEN COALESCE(daily_session_agg.price_open,EXCLUDED.price_open)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.price_open,daily_session_agg.price_open)
             ELSE EXCLUDED.price_open END,
           price_close=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.price_close,daily_session_agg.price_close)
             ELSE EXCLUDED.price_close END,
           oi_open=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.oi_open,daily_session_agg.oi_open) ELSE EXCLUDED.oi_open END,
+              AND EXCLUDED.oi_5m_samples<daily_session_agg.oi_5m_samples
+            THEN COALESCE(daily_session_agg.oi_open,EXCLUDED.oi_open)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.oi_open,daily_session_agg.oi_open)
+            ELSE EXCLUDED.oi_open END,
           oi_close=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.oi_close,daily_session_agg.oi_close) ELSE EXCLUDED.oi_close END,
           fr_avg=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.fr_avg,daily_session_agg.fr_avg) ELSE EXCLUDED.fr_avg END,
+              AND EXCLUDED.funding_5m_samples<daily_session_agg.funding_5m_samples
+            THEN COALESCE(daily_session_agg.fr_avg,EXCLUDED.fr_avg)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.fr_avg,daily_session_agg.fr_avg)
+            ELSE EXCLUDED.fr_avg END,
           cvd_fut_2v_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
               AND EXCLUDED.cvd_fut_2v_minutes<daily_session_agg.cvd_fut_2v_minutes
             THEN COALESCE(daily_session_agg.cvd_fut_2v_usd,EXCLUDED.cvd_fut_2v_usd)
@@ -287,11 +309,23 @@ async def compute_session(
             THEN COALESCE(EXCLUDED.cvd_fut_2v_usd,daily_session_agg.cvd_fut_2v_usd)
             ELSE EXCLUDED.cvd_fut_2v_usd END,
           volume_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.volume_usd,daily_session_agg.volume_usd) ELSE EXCLUDED.volume_usd END,
+              AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
+            THEN COALESCE(daily_session_agg.volume_usd,EXCLUDED.volume_usd)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.volume_usd,daily_session_agg.volume_usd)
+            ELSE EXCLUDED.volume_usd END,
           price_high=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.price_high,daily_session_agg.price_high) ELSE EXCLUDED.price_high END,
+              AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
+            THEN COALESCE(daily_session_agg.price_high,EXCLUDED.price_high)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.price_high,daily_session_agg.price_high)
+            ELSE EXCLUDED.price_high END,
           price_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.price_low,daily_session_agg.price_low) ELSE EXCLUDED.price_low END,
+              AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
+            THEN COALESCE(daily_session_agg.price_low,EXCLUDED.price_low)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.price_low,daily_session_agg.price_low)
+            ELSE EXCLUDED.price_low END,
           -- v2 never carries a legacy or stale event total without the current proof.
           -- Los dos importes y los cuatro campos del certificado viajan juntos: una
           -- observacion sin certificado no borra una fila que ya lo tiene; con el, sustituye.
@@ -302,11 +336,23 @@ async def compute_session(
               AND daily_session_agg.liquidation_coverage_version IS NOT NULL
             THEN daily_session_agg.short_liq_usd ELSE EXCLUDED.short_liq_usd END,
           oi_high=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.oi_high,daily_session_agg.oi_high) ELSE EXCLUDED.oi_high END,
+              AND EXCLUDED.oi_5m_samples<daily_session_agg.oi_5m_samples
+            THEN COALESCE(daily_session_agg.oi_high,EXCLUDED.oi_high)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.oi_high,daily_session_agg.oi_high)
+            ELSE EXCLUDED.oi_high END,
           oi_low=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.oi_low,daily_session_agg.oi_low) ELSE EXCLUDED.oi_low END,
+              AND EXCLUDED.oi_5m_samples<daily_session_agg.oi_5m_samples
+            THEN COALESCE(daily_session_agg.oi_low,EXCLUDED.oi_low)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.oi_low,daily_session_agg.oi_low)
+            ELSE EXCLUDED.oi_low END,
           tx_count=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-            THEN COALESCE(EXCLUDED.tx_count,daily_session_agg.tx_count) ELSE EXCLUDED.tx_count END,
+              AND EXCLUDED.futures_ohlcv_minutes<daily_session_agg.futures_ohlcv_minutes
+            THEN COALESCE(daily_session_agg.tx_count,EXCLUDED.tx_count)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
+            THEN COALESCE(EXCLUDED.tx_count,daily_session_agg.tx_count)
+            ELSE EXCLUDED.tx_count END,
           -- La cuenta es la de la cifra que queda, no el maximo visto. Sin cifra en ninguno de los
           -- dos lados si es el maximo: dice cuantas filas llego a haber.
           cvd_fut_2v_minutes=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
@@ -323,6 +369,11 @@ async def compute_session(
             THEN GREATEST(COALESCE(daily_session_agg.futures_ohlcv_minutes,0),EXCLUDED.futures_ohlcv_minutes)
             ELSE EXCLUDED.futures_ohlcv_minutes END,
           spot_2v_minutes=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND daily_session_agg.cvd_spot_usd IS NOT NULL
+              AND (EXCLUDED.cvd_spot_usd IS NULL
+                OR EXCLUDED.spot_2v_minutes<daily_session_agg.spot_2v_minutes)
+            THEN daily_session_agg.spot_2v_minutes
+            WHEN daily_session_agg.session_coverage_version IN (1,2) AND EXCLUDED.cvd_spot_usd IS NULL
             THEN GREATEST(COALESCE(daily_session_agg.spot_2v_minutes,0),EXCLUDED.spot_2v_minutes)
             ELSE EXCLUDED.spot_2v_minutes END,
           session_expected_5m_samples=EXCLUDED.session_expected_5m_samples,

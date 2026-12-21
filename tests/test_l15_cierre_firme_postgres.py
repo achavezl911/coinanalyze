@@ -10,6 +10,7 @@ L15-R1: una cifra completa no se cambia por la parcial de una fuente a medio pur
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -20,6 +21,7 @@ import pytest
 
 from app import daily_agg as d
 from app import scalp_collector as colector
+from app.datos import funding_rate, liquidations, ohlcv, open_interest, spot_trades_agg
 from app.ingest import LIQUIDATION_HISTORY_HEARTBEAT, _liquidation_history_observation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -549,3 +551,143 @@ async def test_minutos_que_llegan_tarde_y_desordenados_con_la_purga_en_marcha(co
         await _fut2v(conn, inicio, desde, cuantas, 60)
         await d.compute_session(conn, SYMBOL, WS, H24)
         assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == queda
+
+
+# --- L15-R1: las demas cifras del mismo upsert, cada una con la cuenta de su fuente -----------
+
+# tabla -> (cadencia, cuenta, columnas que salen de sus filas, correccion de su primera fila)
+FUENTES = {
+    "ohlcv": (
+        MIN, "futures_ohlcv_minutes",
+        ("cvd_fut_usd", "volume_usd", "tx_count", "price_open", "price_high", "price_low"),
+        "open=700,high=700,low=0.5,close=600,volume=7,buy_volume=5,tx=9",
+    ),
+    "spot_trades_agg": (
+        MIN, "spot_2v_minutes", ("cvd_spot_usd", "inst_delta_usd"), "buy_vol_usd=9,inst_buy_usd=3",
+    ),
+    "futures_trades_agg": (MIN, "cvd_fut_2v_minutes", ("cvd_fut_2v_usd",), "buy_vol_usd=9"),
+    "open_interest": (
+        5 * MIN, "oi_5m_samples", ("oi_open", "oi_high", "oi_low"), "oi_open=700,oi_high=700,oi_low=0.5",
+    ),
+    "funding_rate": (5 * MIN, "funding_5m_samples", ("fr_avg",), "fr_open=9,fr_high=9,fr_low=9,fr_close=9"),
+}
+SIN_RELOJ = "SELECT to_jsonb(s)-'updated_at'-'created_at' FROM daily_session_agg s WHERE session_date=$1"
+
+
+async def _sesion_con_los_extremos_al_principio(conn) -> None:
+    """Sesion completa: la primera muestra es la apertura y el maximo; la segunda, el minimo."""
+    inicio, fin = d.session_bounds(H24)
+    await _velas(conn, inicio, fin, 110)
+    await _resto_de_fuentes(conn, H24)
+    valor = "(CASE ts WHEN $1 THEN 500 WHEN $1::timestamptz+interval '{0}' THEN 1 ELSE 110 END)"
+    uno, cinco = valor.format("1 minute"), valor.format("5 minutes")
+    for tabla, cambios in (
+        ("ohlcv", f"open={uno},high={uno},low={uno},close={uno}"),
+        ("open_interest", f"oi_open={cinco},oi_high={cinco},oi_low={cinco},oi_close={cinco}"),
+        ("funding_rate", f"fr_open={cinco},fr_high={cinco},fr_low={cinco},fr_close={cinco}"),
+    ):
+        await conn.execute(f"UPDATE {tabla} SET {cambios}", inicio)  # noqa: S608 - nombres fijos
+    await conn.execute(
+        "INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES($1,$2,'5min',123,40)",
+        inicio, SYMBOL,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("horas", [1, 12, 24])
+async def test_la_purga_por_dias_no_degrada_ninguna_columna(conn, horas):
+    """Los DELETE reales de apply_retention sobre las cinco fuentes que purga el propio daily.
+
+    Con 1 h fuera queda el 95,8 %: el parcial pasa el umbral. Hoy el lookback (13) no llega a esa
+    edad con 90 dias de retencion; con la configuracion de fabrica (14) solo cabe el cambio de hora."""
+    inicio, _fin = d.session_bounds(H24)
+    await _sesion_con_los_extremos_al_principio(conn)
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    antes = json.loads(await conn.fetchval(SIN_RELOJ, H24))
+    assert (antes["price_open"], antes["price_low"], antes["oi_high"]) == (500, 1, 500)
+    assert (antes["long_liq_usd"], antes["short_liq_usd"]) == (123, 40)
+    ahora = inicio + timedelta(days=90, hours=horas)
+    for modulo, borradas, extra in (
+        (ohlcv, 60, (1500,)), (spot_trades_agg, 60, ()), (open_interest, 12, ()),
+        (funding_rate, 12, ()), (liquidations, None, ()),
+    ):
+        etiqueta = await _con_reloj(conn, ahora, lambda m=modulo, e=extra: m.retencion(conn, 90, *e))
+        assert etiqueta == f"DELETE {1 if borradas is None else borradas * horas}"
+    # Las liquidaciones no tienen cuenta: las protege su certificado de 74 h, que ya no alcanza la sesion.
+    estado, detalle = _liquidation_history_observation(
+        {SYMBOL: [{"t": int(ahora.timestamp())}]}, (SYMBOL,), accepted_rows=1,
+        source_start=ahora - timedelta(hours=74), source_cutoff=ahora,
+    )
+    await d.heartbeat(conn, LIQUIDATION_HISTORY_HEARTBEAT, status=estado, detail=detalle)
+    for _ in range(2):
+        assert await d.compute_session(conn, SYMBOL, WS, H24)
+        assert json.loads(await conn.fetchval(SIN_RELOJ, H24)) == antes
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cambio", ["una_menos", "las_mismas", "una_mas"])
+@pytest.mark.parametrize("tabla", list(FUENTES))
+async def test_borde_de_la_cuenta_en_cada_fuente(conn, tabla, cambio):
+    """Una muestra menos: se queda lo guardado. Las mismas (corregida) o una mas: lo recalculado."""
+    cadencia, cuenta, columnas, correccion = FUENTES[tabla]
+    inicio, fin = d.session_bounds(H24)
+    consulta = f"SELECT {cuenta},{','.join(columnas)} FROM daily_session_agg WHERE session_date=$1"  # noqa: S608
+    aparte = f"UPDATE {tabla} SET ts=ts+$2::interval WHERE ts=$1"  # noqa: S608 - nombres fijos
+    mes = timedelta(days=30)
+    await _sesion_con_los_extremos_al_principio(conn)
+    if cambio == "una_mas":  # la primera muestra llega tarde: cambia todas las columnas
+        await conn.execute(aparte, inicio, mes)
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    antes = tuple(await conn.fetchrow(consulta, H24))
+    esperadas = int((fin - inicio) / cadencia)
+    assert antes[0] == esperadas - (cambio == "una_mas") and None not in antes
+    if cambio == "una_menos":
+        await conn.execute(f"DELETE FROM {tabla} WHERE ts=$1", inicio)  # noqa: S608
+    elif cambio == "las_mismas":
+        await conn.execute(f"UPDATE {tabla} SET {correccion} WHERE ts=$1", inicio)  # noqa: S608
+    else:
+        await conn.execute(aparte, inicio + mes, -mes)
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    despues = tuple(await conn.fetchrow(consulta, H24))
+    await conn.execute("DELETE FROM daily_session_agg")
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    de_cero = tuple(await conn.fetchrow(consulta, H24))
+    assert all(a != b for a, b in zip(antes[1:], de_cero[1:], strict=True) if b != 1), (antes, de_cero)
+    assert despues == (antes if cambio == "una_menos" else de_cero)
+
+
+@pytest.mark.asyncio
+async def test_el_cierre_firme_tardio_entra_aunque_la_cuenta_baje(conn, monkeypatch):
+    """La vela final llega cuando la purga ya se llevo dos: la apertura se queda y el cierre entra.
+
+    Si price_close siguiera a la cuenta, el resultado no se registraria nunca (L15, D1)."""
+    inicio, fin = d.session_bounds(H24)
+    await _veredicto(conn, H24 - timedelta(days=7))
+    await _sesion_con_los_extremos_al_principio(conn)
+    await conn.execute("DELETE FROM ohlcv WHERE ts=$1", fin - MIN)
+    _hoy(monkeypatch, H24 + timedelta(days=3))
+    assert await _pasada(conn) == 0
+    ahora = inicio + timedelta(days=14, minutes=2)
+    assert await _con_reloj(conn, ahora, lambda: ohlcv.retencion(conn, 14, 1500)) == "DELETE 2"
+    await _velas(conn, fin - MIN, fin, 90)
+    assert await _pasada(conn) == 1
+    fila = await conn.fetchrow(
+        """SELECT price_open,price_high,price_low,price_close,futures_ohlcv_minutes
+           FROM daily_session_agg WHERE session_date=$1""", H24,
+    )
+    assert tuple(fila) == (500, 500, 1, 90, 1439)
+
+
+@pytest.mark.asyncio
+async def test_spot_guarda_la_cuenta_de_la_cifra_que_queda(conn):
+    """El gemelo de futuros: 1440 filas de 50 s no traen cifra ni cambian la cuenta de la guardada."""
+    inicio, _fin = d.session_bounds(H24)
+    await _spot(conn, inicio, 0, 1400, 60)
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    await _spot(conn, inicio, 1400, 40, 60)
+    await conn.execute("UPDATE spot_trades_agg SET covered_seconds=50")
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    assert tuple(await conn.fetchrow(FLUJO, SYMBOL, H24)) == (1400, 700, None, 1400, 0)
+    await conn.execute("UPDATE spot_trades_agg SET covered_seconds=60")
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    assert tuple(await conn.fetchrow(FLUJO, SYMBOL, H24)) == (1440, 720, None, 1440, 0)
