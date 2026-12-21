@@ -178,7 +178,8 @@ def _planta(base: Base, contraste_compra_base=D("0.02")):
         datetime.fromtimestamp(vivo.ts_ms / 1000, UTC), "okx_swap", "BTC", vivo.precio, vivo.base, vivo.usd,
         vivo.compra, vivo.id, D(1000000))
     base.gaps.append({"id": 1, "venue": "okx_swap", "symbol": "BTC", "start_ts": TS,
-                      "end_ts": TS + timedelta(minutes=2), "status": "unrecoverable", "recovery_metadata": {}})
+                      "end_ts": TS + timedelta(minutes=2), "status": "unrecoverable", "recovery_metadata": {},
+                      "evidence_type": "disconnect"})
     base.hecha |= {("BTC", TS.replace(minute=0), "okx_swap"), ("BTC", TS.replace(minute=0) - timedelta(hours=1),
                                                                      "okx_swap")}
 
@@ -418,9 +419,11 @@ async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
     base = Base()
     _planta(base)
     base.gaps.append({"id": 2, "venue": "okx_swap", "symbol": "BTC", "start_ts": TS + timedelta(seconds=20),
-                      "end_ts": TS + timedelta(seconds=50), "status": "unrecoverable", "recovery_metadata": {}})
+                      "end_ts": TS + timedelta(seconds=50), "status": "unrecoverable", "recovery_metadata": {},
+                      "evidence_type": "disconnect"})
     base.gaps.append({"id": 3, "venue": "okx_swap", "symbol": "BTC", "start_ts": TS + timedelta(minutes=1),
-                      "end_ts": TS + timedelta(minutes=9), "status": "unrecoverable", "recovery_metadata": {}})
+                      "end_ts": TS + timedelta(minutes=9), "status": "unrecoverable", "recovery_metadata": {},
+                      "evidence_type": "disconnect"})
     await _repone(base, RedOkx(FILAS_OKX))
     assert {g["id"]: g["status"] for g in base.gaps} == {1: "recovered", 2: "recovered", 3: "unrecoverable"}
     assert [g["recovery_metadata"]["repone"]["repuestos"] for g in base.gaps] == [2, 1, 4]
