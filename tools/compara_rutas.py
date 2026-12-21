@@ -26,7 +26,8 @@ MARCA donde la tabla tiene un texto libre. Se planta por TABLA: cada una vacia, 
 una que ya tiene filas no se toca. --sin-sintetico TABLA no planta esa tabla: para ver que la red lo dice.
 
 INESTABLE, POR CAMPO. Orden A, B..., A: un campo que cambia entre las dos corridas de A (un reloj no plantado,
-una edad, un id) se enmascara con su ruta de campo en esa URL, y el resto de la URL se compara. Lo que no se
+una edad, un id) se enmascara con su ruta de campo en esa URL, y el resto de la URL se compara. La mascara tapa el
+VALOR, no el campo: si en B falta, sobra o cambia de forma, es una diferencia aunque su valor varie. Lo que no se
 puede enmascarar (el estado, la forma, un cuerpo binario) es NO ESTABLE: rc 1. Ninguna URL sale del veredicto
 salvo las EXCLUIDAS, con su motivo.
 
@@ -527,9 +528,10 @@ def mascara(inestables: dict[str, list[tuple[str, str]]]) -> tuple[dict[str, set
 
 
 def enmascara(difs: dict[str, list[tuple[str, str]]], campos: dict[str, set[str]]) -> dict[str, list]:
+    """Sin las hojas de `campos` que solo cambian de VALOR; un campo que falta, sobra o cambia de forma se queda."""
     salida = {}
     for url, lineas in difs.items():
-        quedan = [(c, q) for c, q in lineas if c not in campos.get(url, ())]
+        quedan = [(c, q) for c, q in lineas if q.startswith("forma:") or c not in campos.get(url, ())]
         if quedan:
             salida[url] = quedan
     return salida
