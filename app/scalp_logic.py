@@ -3298,6 +3298,10 @@ OI_CADENCE = timedelta(minutes=5)
 # abajo); con dos pasadas perdidas ya no hay cambio "de ahora" que publicar.
 OI_HOLGURA = timedelta(minutes=10)
 PRICE_CADENCE = timedelta(minutes=1)
+# L6-OC: tope de la pata de precio = PRICE_CADENCE + PRECIO_HOLGURA = 4 min. ingest escribe la ultima vela CERRADA
+# (ingest.py:685) cada 60 s a :05 (ingest.py:1075-1076): lo normal es 60-125 s. 240 s es justo cuando el latido
+# ohlcv_1m (180 s, db.py:22) da la pasada por muerta: una pasada perdida se aguanta, dos ya no son "ahora".
+PRECIO_HOLGURA = timedelta(minutes=3)
 FUNDING_CADENCE = timedelta(minutes=5)
 # Historia de mas que se pide por debajo de la ventana mayor. La barra de referencia de
 # la ventana de 24 h esta 86400 s antes de la ULTIMA BARRA, no antes de fin, y la ultima
@@ -3332,22 +3336,10 @@ def _oi_coverage(
     salida: dict[str, Any] = {}
     for lab, sec in _OI_WINDOWS:
         inicio = fin - timedelta(seconds=sec)
-        salida[lab] = coverage_entry(
-            inicio,
-            fin,
-            sources=(
-                (
-                    "open_interest_5min",
-                    expected_buckets(inicio, fin, OI_CADENCE),
-                    _buckets_observados(oi_ts, inicio, fin, OI_CADENCE),
-                ),
-                (
-                    "ohlcv_1min",
-                    expected_buckets(inicio, fin, PRICE_CADENCE),
-                    _buckets_observados(px_ts, inicio, fin, PRICE_CADENCE),
-                ),
-            ),
-        )
+        salida[lab] = coverage_entry(inicio, fin, sources=(
+            ("open_interest_5min", expected_buckets(inicio, fin, OI_CADENCE), _buckets_observados(oi_ts, inicio, fin, OI_CADENCE)),
+            ("ohlcv_1min", expected_buckets(inicio, fin, PRICE_CADENCE), _buckets_observados(px_ts, inicio, fin, PRICE_CADENCE)),
+        ))
     return salida
 
 
@@ -3381,7 +3373,24 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
     if not oi_rows or not px_rows:
         return {"symbol": symbol, "available": False, "coverage": oi_coverage}
     oi_latest_ts, px_latest_ts = oi_rows[-1]["ts"], px_rows[-1]["ts"]
-    oi_latest, px_latest = oi_por_ts[oi_latest_ts], px_por_ts[px_latest_ts]
+    by_rows = await conn.fetch(  # Bybit con el mismo corte que las otras dos (ts < fin); antes, la ultima fila sin cota.
+        "SELECT ts, oi_close FROM oi_bybit WHERE symbol=$1 AND interval='5min' AND ts < $2 ORDER BY ts DESC LIMIT 1", symbol, fin
+    )
+    # L6-OC: edad = fin - ts (inicio del bucket) y fresca si edad <= tope, el borde incluido (>=) de _oi_change_pct (L6).
+    # Pata vieja (caida del proveedor del 12-18) -> null en TODO lo que sale de ella: ni la cifra vieja ni 0.
+    freshness = {
+        pata: {
+            "latest_ts": ts.isoformat() if ts else None, "age_seconds": (fin - ts).total_seconds() if ts else None,
+            "max_age_seconds": tope.total_seconds(), "fresh": ts is not None and fin - ts <= tope,
+        }
+        for pata, ts, tope in (
+            ("oi", oi_latest_ts, OI_CADENCE + OI_HOLGURA), ("price", px_latest_ts, PRICE_CADENCE + PRECIO_HOLGURA),
+            ("bybit", by_rows[0]["ts"] if by_rows else None, OI_CADENCE + OI_HOLGURA),
+        )
+    }
+    oi_latest = oi_por_ts[oi_latest_ts] if freshness["oi"]["fresh"] else None
+    px_latest = px_por_ts[px_latest_ts] if freshness["price"]["fresh"] else None
+    bybit = as_float(by_rows[0]["oi_close"]) if freshness["bybit"]["fresh"] else None
 
     def referencia(por_ts, ultima_ts, sec):
         """La barra que esta EXACTAMENTE ``sec`` segundos antes de la ultima, o None.
@@ -3396,7 +3405,7 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         El ancla es la ultima barra y no ``fin``: el feed llega con retraso (556 s
         medidos el 2026-08-25) y anclar en fin-300 devolveria la propia ultima barra, o
         sea un cambio de 5m constante de 0.000 %. Lo que se anuncia es el INTERVALO entre
-        las dos barras; lo vieja que sea la ultima ya lo dice coverage.
+        las dos barras; si la ultima pasa del tope de su pata (`freshness`), todo lo suyo es null.
         """
         ts = ultima_ts - timedelta(seconds=sec)
         return ts, por_ts.get(ts)
@@ -3434,13 +3443,6 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         mean = sum(clean) / len(clean)
         sd = (sum((x - mean) ** 2 for x in clean) / len(clean)) ** 0.5
         z = round((oi_latest - mean) / sd, 2) if sd > 0 else None
-
-    bybit = as_float(
-        await conn.fetchval(
-            "SELECT oi_close FROM oi_bybit WHERE symbol=$1 AND interval='5min' ORDER BY ts DESC LIMIT 1",
-            symbol,
-        )
-    )
     return {
         "symbol": symbol,
         "available": True,
@@ -3450,6 +3452,7 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         # varios minutos por detras de la ventana que declara coverage.
         "oi_latest_ts": oi_latest_ts.isoformat(),
         "price_latest_ts": px_latest_ts.isoformat(),
+        "freshness": freshness,
         "windows": windows,
         "coverage": oi_coverage,
         "percentile_1y": _pct_rank(clean, oi_latest),
@@ -3457,12 +3460,9 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
         "by_venue": {
             "binance_oi_usd": oi_latest,
             "bybit_oi_usd": bybit,
-            "two_venue_total_usd": round(oi_latest + bybit, 2)
-            if (bybit and oi_latest)
-            else oi_latest,
-            "bybit_share_of_two_venues_pct": (
-                round(bybit / (oi_latest + bybit) * 100, 1) if (bybit and oi_latest) else None
-            ),
+            # Las dos patas frescas o null: Binance de ahora + Bybit de hace dias no es un total de dos venues.
+            "two_venue_total_usd": round(oi_latest + bybit, 2) if (bybit and oi_latest) else None,
+            "bybit_share_of_two_venues_pct": round(bybit / (oi_latest + bybit) * 100, 1) if (bybit and oi_latest) else None,
             "note": "open_interest viene del simbolo Coinalyze .A, que es BINANCE (no un "
             "agregado): verificado contra la API de Binance. oi_bybit es .6 = Bybit. "
             "Solo se cubren esos dos venues; OKX, Gate y demas no estan aqui.",
