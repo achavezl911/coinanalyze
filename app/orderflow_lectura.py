@@ -1254,13 +1254,18 @@ SELECT count(*) FILTER (WHERE c.usd >= g.usd)::int AS ng, sum(c.usd) FILTER (WHE
   LEFT JOIN LATERAL umbral_vigente($1, CASE WHEN v.spot THEN 'spot' ELSE 'perp' END, 'muy_grande', c.ms) mg ON true) j
 """
 ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
+# L41 (Z4-05): solo las horas con marca (no perdida). Al retirar una marca (RESUMA_ORDEN_SQL de app/orderflow.py) las filas
+# de su hora siguen ahi, sumadas con el suelo viejo, hasta que se rehace: esa hora sale en horas_sin_dato y no se suma.
 ZONA_SQL = f"""
 SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd,
        count(*) FILTER (WHERE o.venue <> ALL($5::text[]))::int AS n_perp,
        sum(o.usd) FILTER (WHERE o.venue <> ALL($5::text[])) AS usd_perp,
        count(*) FILTER (WHERE o.venue = ANY($5::text[]))::int AS n_spot,
        sum(o.usd) FILTER (WHERE o.venue = ANY($5::text[])) AS usd_spot
-  FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
+  FROM orderflow_orden o
+  JOIN orderflow_orden_hecha d ON d.symbol = $1 AND NOT d.perdida AND d.ts >= $2 AND d.ts < $3
+       AND d.ts = date_bin(interval '1 hour', o.ts, '{ORIGEN.isoformat()}'::timestamptz),
+       LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
  WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
  GROUP BY 1, 2 ORDER BY 1, 2
  LIMIT {2 * TOPE_NIVELES + 1}
@@ -1402,17 +1407,19 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     ventana(a, b, RANGO_MAXIMO, 60)
     base = (await pasos(conn))[activo]
     p = paso_de(paso, base)
-    marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
-    primera, umbral_desde = marcas["primera"], marcas["umbral_desde"]
-    dato_desde = max(primera, umbral_desde) if primera and umbral_desde else None
-    falta = []
-    if dato_desde is None or a < dato_desde:
-        fin = b if dato_desde is None else min(b, dato_desde)
-        falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
-                      "por_que": POR_QUE_SIN_ORDEN})
-    c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
-    huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
-    filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
+    async with _instantanea(conn):
+        marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
+        primera, umbral_desde = marcas["primera"], marcas["umbral_desde"]
+        dato_desde = max(primera, umbral_desde) if primera and umbral_desde else None
+        falta = []
+        if dato_desde is None or a < dato_desde:
+            fin = b if dato_desde is None else min(b, dato_desde)
+            falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
+                          "por_que": POR_QUE_SIN_ORDEN})
+        c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
+        huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
+        filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
     niveles: dict[Decimal, dict[str, Any]] = {}
     for f in filas:
         if f["n"] not in niveles:
@@ -1424,7 +1431,6 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             nivel[t][lado] = _n_usd(f[f"n_{t}"], f[f"usd_{t}"] or Decimal(0))
     if len(niveles) > TOPE_NIVELES or len(filas) > 2 * TOPE_NIVELES:
         raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
-    usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
     ultima = marcas["ultima"]
     return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
             "regla_desglose": REGLA_DESGLOSE,
