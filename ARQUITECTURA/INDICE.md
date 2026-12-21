@@ -26,7 +26,7 @@
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
 | `/api/desk/state` | GET | 26 | 13 | 86 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
-| `/api/entradas` | GET | 19 | 8 | 50 | [ficha](rutas/api-entradas.md) |
+| `/api/entradas` | GET | 19 | 8 | 51 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
 | `/api/external-macro` | GET | 1 | 6 | 52 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 6 | [ficha](rutas/api-flow-spot-vs-perp.md) |
@@ -47,7 +47,7 @@
 | `/api/market-impact` | GET | 6 | 2 | 7 | [ficha](rutas/api-market-impact.md) |
 | `/api/market-memory` | GET | 13 | 1 | 5 | [ficha](rutas/api-market-memory.md) |
 | `/api/mesa/decide` | GET | 3 | 15 | 60 | [ficha](rutas/api-mesa-decide.md) |
-| `/api/mesa/entradas` | GET | 8 | 8 | 78 | [ficha](rutas/api-mesa-entradas.md) |
+| `/api/mesa/entradas` | GET | 8 | 8 | 79 | [ficha](rutas/api-mesa-entradas.md) |
 | `/api/ohlcv` | GET | 19 | 3 | 17 | [ficha](rutas/api-ohlcv.md) |
 | `/api/oi` | GET | 19 | 3 | 16 | [ficha](rutas/api-oi.md) |
 | `/api/oi-context` | GET | 16 | 4 | 12 | [ficha](rutas/api-oi-context.md) |

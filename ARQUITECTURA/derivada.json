@@ -1113,25 +1113,30 @@
       "linea": 35,
       "sitio": "`app/derivados_lectura.py:35`"
     },
+    "app.entradas.papel._libera": {
+      "fichero": "app/entradas/papel.py",
+      "linea": 94,
+      "sitio": "`app/entradas/papel.py:94`"
+    },
     "app.entradas.papel._pendiente": {
       "fichero": "app/entradas/papel.py",
-      "linea": 63,
-      "sitio": "`app/entradas/papel.py:63`"
+      "linea": 70,
+      "sitio": "`app/entradas/papel.py:70`"
     },
     "app.entradas.papel._sin_resultado": {
       "fichero": "app/entradas/papel.py",
-      "linea": 74,
-      "sitio": "`app/entradas/papel.py:74`"
+      "linea": 81,
+      "sitio": "`app/entradas/papel.py:81`"
     },
     "app.entradas.papel._usd": {
       "fichero": "app/entradas/papel.py",
-      "linea": 59,
-      "sitio": "`app/entradas/papel.py:59`"
+      "linea": 66,
+      "sitio": "`app/entradas/papel.py:66`"
     },
     "app.entradas.papel.cuenta": {
       "fichero": "app/entradas/papel.py",
-      "linea": 87,
-      "sitio": "`app/entradas/papel.py:87`"
+      "linea": 103,
+      "sitio": "`app/entradas/papel.py:103`"
     },
     "app.entradas.reglamento._texto": {
       "fichero": "app/entradas/reglamento.py",
@@ -1335,13 +1340,13 @@
     },
     "app.entradas.ruta._hipotesis": {
       "fichero": "app/entradas/ruta.py",
-      "linea": 357,
-      "sitio": "`app/entradas/ruta.py:357`"
+      "linea": 362,
+      "sitio": "`app/entradas/ruta.py:362`"
     },
     "app.entradas.ruta._reglamento": {
       "fichero": "app/entradas/ruta.py",
-      "linea": 379,
-      "sitio": "`app/entradas/ruta.py:379`"
+      "linea": 384,
+      "sitio": "`app/entradas/ruta.py:384`"
     },
     "app.entradas.ruta._resumen": {
       "fichero": "app/entradas/ruta.py",
@@ -20122,7 +20127,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:104",
+        "sitio": "app/entradas/insumos.py:106",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20149,7 +20154,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:146",
+        "sitio": "app/entradas/insumos.py:148",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20178,7 +20183,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:222",
+        "sitio": "app/entradas/insumos.py:219",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20211,7 +20216,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:186",
+        "sitio": "app/entradas/insumos.py:183",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20238,7 +20243,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:202",
+        "sitio": "app/entradas/insumos.py:199",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20264,7 +20269,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:302",
+        "sitio": "app/entradas/insumos.py:299",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20296,7 +20301,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:295",
+        "sitio": "app/entradas/insumos.py:292",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20323,7 +20328,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:120",
+        "sitio": "app/entradas/insumos.py:122",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20350,7 +20355,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:111",
+        "sitio": "app/entradas/insumos.py:113",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -20855,6 +20860,25 @@
         "total": 2,
         "total_exacto": 0
       },
+      "app.entradas.papel._libera": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.entradas.papel.cuenta",
+          "app.entradas.ruta.construir"
+        ],
+        "por_llamada": [
+          "/api/entradas",
+          "/api/mesa/entradas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/entradas/papel.py:94",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
       "app.entradas.papel._pendiente": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -20867,7 +20891,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/papel.py:63",
+        "sitio": "app/entradas/papel.py:70",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -20886,7 +20910,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/papel.py:74",
+        "sitio": "app/entradas/papel.py:81",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -20905,7 +20929,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/papel.py:59",
+        "sitio": "app/entradas/papel.py:66",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -20925,7 +20949,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/papel.py:87",
+        "sitio": "app/entradas/papel.py:103",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22129,6 +22153,7 @@
       "app.entradas.resolutor._t": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.entradas.papel._libera",
           "app.entradas.papel.cuenta",
           "app.entradas.resolutor._cobros",
           "app.entradas.resolutor.entrada_t",
@@ -22258,6 +22283,7 @@
       "app.entradas.resolutor.iso": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.entradas.papel._libera",
           "app.entradas.papel.cuenta",
           "app.entradas.resolutor._cobros",
           "app.entradas.resolutor.resolver",
@@ -22515,7 +22541,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/ruta.py:357",
+        "sitio": "app/entradas/ruta.py:362",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22535,7 +22561,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/ruta.py:379",
+        "sitio": "app/entradas/ruta.py:384",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44496,7 +44522,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 497,
+    "funciones_alcanzables": 498,
     "rutas": 104,
     "rutas_con_campos": 94,
     "rutas_sin_campos": 10,
@@ -48718,30 +48744,31 @@
     {
       "camino": "/api/entradas",
       "campos": {
-        "cuentas": "literal en app/entradas/ruta.py:343",
-        "disponible": "literal en app/entradas/ruta.py:336",
-        "generador": "literal en app/entradas/ruta.py:337",
-        "generador.motivo": "literal en app/entradas/ruta.py:339",
-        "generador.ultimos_latidos": "literal en app/entradas/ruta.py:338",
+        "cuentas": "literal en app/entradas/ruta.py:348",
+        "disponible": "literal en app/entradas/ruta.py:341",
+        "generador": "literal en app/entradas/ruta.py:342",
+        "generador.motivo": "literal en app/entradas/ruta.py:344",
+        "generador.ultimos_latidos": "literal en app/entradas/ruta.py:343",
         "motivo": "literal en app/entradas/ruta.py:230",
-        "papel": "literal en app/entradas/ruta.py:352",
-        "por_lado": "literal en app/entradas/ruta.py:341",
-        "reglamento": "literal en app/entradas/ruta.py:342",
+        "papel": "literal en app/entradas/ruta.py:357",
+        "por_lado": "literal en app/entradas/ruta.py:346",
+        "reglamento": "literal en app/entradas/ruta.py:347",
         "reglamento.disponible": "literal en app/entradas/ruta.py:238",
         "reglamento.motivo": "literal en app/entradas/ruta.py:238",
         "reglamento.registro_en_base": "asignado en app/entradas/ruta.py:244",
-        "resultados": "literal en app/entradas/ruta.py:344",
-        "resultados.barrido_emparejado": "literal en app/entradas/ruta.py:350",
-        "resultados.cambios_e3": "literal en app/entradas/ruta.py:349",
-        "resultados.convenciones": "literal en app/entradas/ruta.py:348",
-        "resultados.huella_convenciones": "literal en app/entradas/ruta.py:347",
-        "resultados.que_es": "literal en app/entradas/ruta.py:345",
-        "resultados.resolutor": "literal en app/entradas/ruta.py:346"
+        "resultados": "literal en app/entradas/ruta.py:349",
+        "resultados.barrido_emparejado": "literal en app/entradas/ruta.py:355",
+        "resultados.cambios_e3": "literal en app/entradas/ruta.py:354",
+        "resultados.convenciones": "literal en app/entradas/ruta.py:353",
+        "resultados.huella_convenciones": "literal en app/entradas/ruta.py:352",
+        "resultados.que_es": "literal en app/entradas/ruta.py:350",
+        "resultados.resolutor": "literal en app/entradas/ruta.py:351"
       },
       "campos_pendientes": [
         "el objeto se expande con **base, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.entradas.papel._libera",
         "app.entradas.papel._pendiente",
         "app.entradas.papel._sin_resultado",
         "app.entradas.papel._usd",
@@ -48794,6 +48821,7 @@
         "app.rutas.comun.validate_symbol"
       ],
       "cierre_indirecto": [
+        "app.entradas.papel._libera",
         "app.entradas.papel._pendiente",
         "app.entradas.papel._sin_resultado",
         "app.entradas.papel._usd",
@@ -48916,6 +48944,7 @@
             "tests/test_entradas_resultados_postgres.py:248",
             "tests/test_entradas_ruta.py:1",
             "tests/test_entradas_vista.py:10",
+            "tests/test_l42_vivos_postgres.py:1",
             "tests/test_rutas_operacion.py:4"
           ]
         }
@@ -48923,7 +48952,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 20,
-        "n_menciones": 18,
+        "n_menciones": 19,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -52644,6 +52673,7 @@
         "el objeto se expande con **base, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
+        "app.entradas.papel._libera",
         "app.entradas.papel._pendiente",
         "app.entradas.papel._sin_resultado",
         "app.entradas.papel._usd",
@@ -52724,6 +52754,7 @@
         "app.rutas.comun.validate_symbol"
       ],
       "cierre_indirecto": [
+        "app.entradas.papel._libera",
         "app.entradas.papel._pendiente",
         "app.entradas.papel._sin_resultado",
         "app.entradas.papel._usd",
@@ -63513,7 +63544,7 @@
         {
           "funcion": "app.entradas.ruta.construir",
           "origen": "literal",
-          "sitio": "app/entradas/ruta.py:282"
+          "sitio": "app/entradas/ruta.py:271"
         }
       ],
       "leida_por": [
@@ -63579,18 +63610,18 @@
         },
         {
           "funcion": "app.entradas.ruta.construir",
+          "origen": "literal",
+          "sitio": "app/entradas/ruta.py:266"
+        },
+        {
+          "funcion": "app.entradas.ruta.construir",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/entradas/ruta.py:268"
+          "sitio": "app/entradas/ruta.py:286"
         },
         {
           "funcion": "app.entradas.ruta.construir",
           "origen": "literal",
-          "sitio": "app/entradas/ruta.py:268"
-        },
-        {
-          "funcion": "app.entradas.ruta.construir",
-          "origen": "literal",
-          "sitio": "app/entradas/ruta.py:277"
+          "sitio": "app/entradas/ruta.py:286"
         },
         {
           "funcion": "app.entradas.vista.construir",
@@ -63734,7 +63765,7 @@
         {
           "funcion": "app.entradas.insumos.cargar",
           "origen": "constante _FUNDING_SQL",
-          "sitio": "app/entradas/insumos.py:87"
+          "sitio": "app/entradas/insumos.py:89"
         },
         {
           "funcion": "app.entradas.resultados.resolver_fila",
@@ -64138,7 +64169,7 @@
         {
           "funcion": "app.entradas.insumos.cargar",
           "origen": "constante _EVENTOS_SQL",
-          "sitio": "app/entradas/insumos.py:93"
+          "sitio": "app/entradas/insumos.py:95"
         },
         {
           "funcion": "app.external_macro.external_macro_context",
@@ -64413,7 +64444,7 @@
         {
           "funcion": "app.entradas.insumos.cargar",
           "origen": "constante _APERTURA_SIGUIENTE_SQL",
-          "sitio": "app/entradas/insumos.py:100"
+          "sitio": "app/entradas/insumos.py:102"
         },
         {
           "funcion": "app.entradas.insumos.velas_perfil",
@@ -64902,7 +64933,7 @@
         {
           "funcion": "app.entradas.insumos.libro",
           "origen": "constante _LIBRO_SQL",
-          "sitio": "app/entradas/insumos.py:80"
+          "sitio": "app/entradas/insumos.py:82"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",

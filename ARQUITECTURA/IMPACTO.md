@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 849 funciones con radio, 374 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 850 funciones con radio, 374 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **111** de las 849 escriben alguna tabla
+Solo **111** de las 850 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-849 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+850 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -389,10 +389,11 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:689` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.estado_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:62` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.latido`](impacto/app-datos-bot.md) | `app/datos/bot.py:54` | 0 | **2** | 2 | **2** |
-| [`app.entradas.papel._pendiente`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:63` | 2 | **0** | 0 | **2** |
-| [`app.entradas.papel._sin_resultado`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:74` | 2 | **0** | 0 | **2** |
-| [`app.entradas.papel._usd`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:59` | 2 | **0** | 0 | **2** |
-| [`app.entradas.papel.cuenta`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:87` | 2 | **0** | 0 | **2** |
+| [`app.entradas.papel._libera`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:94` | 2 | **0** | 0 | **2** |
+| [`app.entradas.papel._pendiente`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:70` | 2 | **0** | 0 | **2** |
+| [`app.entradas.papel._sin_resultado`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:81` | 2 | **0** | 0 | **2** |
+| [`app.entradas.papel._usd`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:66` | 2 | **0** | 0 | **2** |
+| [`app.entradas.papel.cuenta`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:103` | 2 | **0** | 0 | **2** |
 | [`app.entradas.registro.insertar`](impacto/app-entradas-registro.md) | `app/entradas/registro.py:180` | 0 | **2** | 2 | **2** |
 | [`app.entradas.registro.latir`](impacto/app-entradas-registro.md) | `app/entradas/registro.py:219` | 0 | **2** | 2 | **2** |
 | [`app.entradas.registro.registrar_reglamento`](impacto/app-entradas-registro.md) | `app/entradas/registro.py:66` | 0 | **2** | 2 | **2** |
@@ -433,8 +434,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.resultados.de_filas`](impacto/app-entradas-resultados.md) | `app/entradas/resultados.py:119` | 2 | **0** | 2 ↑ | **2** |
 | [`app.entradas.resultados.guardar`](impacto/app-entradas-resultados.md) | `app/entradas/resultados.py:104` | 2 | **2** | 2 | **2** |
 | [`app.entradas.resultados.resolver_fila`](impacto/app-entradas-resultados.md) | `app/entradas/resultados.py:89` | 2 | **0** | 2 ↑ | **2** |
-| [`app.entradas.ruta._hipotesis`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:357` | 2 | **0** | 0 | **2** |
-| [`app.entradas.ruta._reglamento`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:379` | 2 | **0** | 0 | **2** |
+| [`app.entradas.ruta._hipotesis`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:362` | 2 | **0** | 0 | **2** |
+| [`app.entradas.ruta._reglamento`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:384` | 2 | **0** | 0 | **2** |
 | [`app.entradas.ruta._resumen`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:164` | 2 | **0** | 0 | **2** |
 | [`app.entradas.ruta.construir`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:207` | 2 | **0** | 0 | **2** |
 | [`app.field_disambiguation.build`](impacto/app-field_disambiguation.md) | `app/field_disambiguation.py:72` | 2 | **0** | 0 | **2** |
@@ -896,15 +897,15 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.codigo.contenido`](impacto/app-entradas-codigo.md) | `app/entradas/codigo.py:48` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.codigo.piezas`](impacto/app-entradas-codigo.md) | `app/entradas/codigo.py:35` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.codigo.registradas`](impacto/app-entradas-codigo.md) | `app/entradas/codigo.py:56` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos._f`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:104` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.barras`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:146` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.cargar`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:222` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.flujos`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:186` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.libro`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:202` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.listos`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:302` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.vela_de_T_completa`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:295` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.velas_perfil`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:120` | 0 | **0** | 2 ↑ | **0** |
-| [`app.entradas.insumos.ventana_velas`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:111` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos._f`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:106` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.barras`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:148` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.cargar`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:219` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.flujos`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:183` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.libro`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:199` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.listos`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:299` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.vela_de_T_completa`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:292` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.velas_perfil`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:122` | 0 | **0** | 2 ↑ | **0** |
+| [`app.entradas.insumos.ventana_velas`](impacto/app-entradas-insumos.md) | `app/entradas/insumos.py:113` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.motor._avanza`](impacto/app-entradas-motor.md) | `app/entradas/motor.py:1033` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.motor._nuevo_episodio`](impacto/app-entradas-motor.md) | `app/entradas/motor.py:999` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.motor._ocupaciones`](impacto/app-entradas-motor.md) | `app/entradas/motor.py:827` | 0 | **0** | 2 ↑ | **0** |
