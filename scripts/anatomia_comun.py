@@ -396,7 +396,8 @@ APAL_MARGEN, APAL_RIESGO, APAL_MANT, APAL_COLCHON = 10.0, 3.55, 0.005, 0.003
 # FINAL, barras k+1..k+24*RANGO_DIAS: SALE si un cierre queda fuera por >= RANGO_FUERA alturas; si ningun cierre de
 # las RANGO_VUELTA barras siguientes vuelve a [bajo, alto], es definitiva y el rango acaba ahi; si vuelve, esa salida
 # fue FALSA y se sigue hasta la definitiva (lado_final). Sin definitiva en 7 d: SIN SALIDA (acaba a los 7 d).
-# Clase = ARRIBA / ABAJO (la primera salida es la definitiva), FALSA o SIN SALIDA. Y si llega a 1 altura mas alla.
+# Clase = ARRIBA / ABAJO (la primera salida es la definitiva), FALSA o SIN SALIDA. Y si llega a 1 altura mas alla en
+# k+1..k+24*RANGO_DIAS: en el AJUSTE, solo de los rangos que cierran esa ventana entera antes de RANGO_CORTE (Z5-16).
 # ESTADO en k, solo barras <= k: dp_bajo, dp_alto (delta perp de las horas de la ventana cuyo cierre cae en el
 # tercio bajo / alto, / qv de la ventana), ds_bajo, ds_alto (spot), d_oi (oi_k / oi_{k-W+1} - 1), posicion
 # ((c - bajo) / altura), compresion (altura de la ultima mitad / de la primera), toques_alto, toques_bajo (grupos
