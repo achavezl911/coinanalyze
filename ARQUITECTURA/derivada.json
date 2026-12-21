@@ -1605,38 +1605,38 @@
     },
     "app.libro_lectura._escalera": {
       "fichero": "app/libro_lectura.py",
-      "linea": 490,
-      "sitio": "`app/libro_lectura.py:490`"
+      "linea": 531,
+      "sitio": "`app/libro_lectura.py:531`"
     },
     "app.libro_lectura.mensaje": {
       "fichero": "app/libro_lectura.py",
-      "linea": 507,
-      "sitio": "`app/libro_lectura.py:507`"
+      "linea": 548,
+      "sitio": "`app/libro_lectura.py:548`"
     },
     "app.libro_lectura.parametros": {
       "fichero": "app/libro_lectura.py",
-      "linea": 518,
-      "sitio": "`app/libro_lectura.py:518`"
+      "linea": 559,
+      "sitio": "`app/libro_lectura.py:559`"
     },
     "app.libro_lectura.paso_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 78,
-      "sitio": "`app/libro_lectura.py:78`"
+      "linea": 79,
+      "sitio": "`app/libro_lectura.py:79`"
     },
     "app.libro_lectura.reagrega": {
       "fichero": "app/libro_lectura.py",
-      "linea": 90,
-      "sitio": "`app/libro_lectura.py:90`"
+      "linea": 91,
+      "sitio": "`app/libro_lectura.py:91`"
     },
     "app.libro_lectura.ultimo": {
       "fichero": "app/libro_lectura.py",
-      "linea": 600,
-      "sitio": "`app/libro_lectura.py:600`"
+      "linea": 647,
+      "sitio": "`app/libro_lectura.py:647`"
     },
     "app.libro_lectura.venues_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 68,
-      "sitio": "`app/libro_lectura.py:68`"
+      "linea": 69,
+      "sitio": "`app/libro_lectura.py:69`"
     },
     "app.metrics.cobertura_suficiente": {
       "fichero": "app/metrics.py",
@@ -28702,16 +28702,16 @@
       "app.libro_lectura._escalera": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.libro_lectura._atiende",
           "app.libro_lectura.mensaje",
-          "app.libro_lectura.ultimo",
-          "app.libro_lectura.vivo"
+          "app.libro_lectura.ultimo"
         ],
         "por_llamada": [
           "/api/libro/ultimo"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:490",
+        "sitio": "app/libro_lectura.py:531",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28721,7 +28721,7 @@
       "app.libro_lectura.mensaje": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.libro_vivo",
+          "app.libro_lectura._atiende",
           "app.libro_lectura.ultimo",
           "app.libro_lectura.vivo",
           "app.rutas.libro.libro_ultimo"
@@ -28731,7 +28731,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:507",
+        "sitio": "app/libro_lectura.py:548",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28741,7 +28741,7 @@
       "app.libro_lectura.parametros": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.libro_vivo",
+          "app.libro_lectura._atiende",
           "app.libro_lectura.ultimo",
           "app.libro_lectura.vivo",
           "app.rutas.libro.libro_ultimo"
@@ -28751,7 +28751,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:518",
+        "sitio": "app/libro_lectura.py:559",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28761,18 +28761,18 @@
       "app.libro_lectura.paso_de": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.libro_lectura._atiende",
           "app.libro_lectura.fotos",
           "app.libro_lectura.mapa",
           "app.libro_lectura.parametros",
-          "app.libro_lectura.ultimo",
-          "app.libro_lectura.vivo"
+          "app.libro_lectura.ultimo"
         ],
         "por_llamada": [
           "/api/libro/ultimo"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:78",
+        "sitio": "app/libro_lectura.py:79",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28793,7 +28793,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:90",
+        "sitio": "app/libro_lectura.py:91",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28810,7 +28810,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:600",
+        "sitio": "app/libro_lectura.py:647",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28820,20 +28820,20 @@
       "app.libro_lectura.venues_de": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.libro_lectura._atiende",
           "app.libro_lectura.cobertura",
           "app.libro_lectura.fotos",
           "app.libro_lectura.honda",
           "app.libro_lectura.mapa",
           "app.libro_lectura.parametros",
-          "app.libro_lectura.ultimo",
-          "app.libro_lectura.vivo"
+          "app.libro_lectura.ultimo"
         ],
         "por_llamada": [
           "/api/libro/ultimo"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:68",
+        "sitio": "app/libro_lectura.py:69",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -30401,13 +30401,13 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.flujo_neto.neto",
+          "app.libro_lectura._atiende",
           "app.libro_lectura.cobertura",
           "app.libro_lectura.fotos",
           "app.libro_lectura.honda",
           "app.libro_lectura.mapa",
           "app.libro_lectura.parametros",
           "app.libro_lectura.ultimo",
-          "app.libro_lectura.vivo",
           "app.orderflow_lectura._ventana_de_sesiones",
           "app.orderflow_lectura.cinta",
           "app.orderflow_lectura.cobertura",
@@ -30440,7 +30440,7 @@
       "app.orderflow_lectura.pasos": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.libro_vivo",
+          "app.libro_lectura._atiende",
           "app.libro_lectura.referencia",
           "app.libro_lectura.ultimo",
           "app.libro_lectura.vivo",
@@ -30470,7 +30470,7 @@
       "app.orderflow_lectura.texto": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.api.libro_vivo",
+          "app.libro_lectura._atiende",
           "app.libro_lectura._escalera",
           "app.libro_lectura._lado",
           "app.libro_lectura._niveles_mapa",
@@ -63421,7 +63421,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:321"
+          "sitio": "app/libro_lectura.py:353"
         },
         {
           "funcion": "app.liq_canal_mudo.horas_mudas",
@@ -66271,7 +66271,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:313"
+          "sitio": "app/libro_lectura.py:345"
         }
       ]
     },
@@ -66288,12 +66288,17 @@
         {
           "funcion": "app.libro_lectura.fotos",
           "origen": "constante FOTOS_SQL",
-          "sitio": "app/libro_lectura.py:110"
+          "sitio": "app/libro_lectura.py:111"
         },
         {
           "funcion": "app.libro_lectura.mapa",
           "origen": "constante MAPA_SQL",
-          "sitio": "app/libro_lectura.py:160"
+          "sitio": "app/libro_lectura.py:161"
+        },
+        {
+          "funcion": "app.libro_lectura.mapa",
+          "origen": "constante MAPA_ULTIMO_SQL",
+          "sitio": "app/libro_lectura.py:175"
         },
         {
           "funcion": "app.libro_minuto.Copiador.vuelta",
@@ -66320,12 +66325,12 @@
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_ULTIMA_SQL",
-          "sitio": "app/libro_lectura.py:337"
+          "sitio": "app/libro_lectura.py:369"
         },
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_RANGO_SQL",
-          "sitio": "app/libro_lectura.py:340"
+          "sitio": "app/libro_lectura.py:372"
         }
       ]
     },
