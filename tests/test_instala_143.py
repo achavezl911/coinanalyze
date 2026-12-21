@@ -163,7 +163,7 @@ def test_instala_el_vigia143_con_su_timer_y_aviso_env_sin_guion(tmp_path):
     assert not any(a in x for x in lineas if not x.startswith("#") for a in DEL_ARBOL)
     for dura in ("DynamicUser=yes", "NoNewPrivileges=yes", "ProtectSystem=strict", "StateDirectory=coinalyze-vigia143"):
         assert dura in lineas, dura
-    assert "OnCalendar=*:0/5" in tim.splitlines() and "Unit=coinalyze-vigia143.service" in tim.splitlines()
+    assert "OnCalendar=*:2/5:30" in tim.splitlines() and "Unit=coinalyze-vigia143.service" in tim.splitlines()
     assert "coinalyze-vigia143.timer" in (b["sb"] / "systemctl.log").read_text(encoding="utf-8")
     assert "falta" in r.stdout and "aviso.env" in r.stdout
     (b["AVISO_ENV"]).parent.mkdir()

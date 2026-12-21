@@ -1,10 +1,15 @@
 # VIGIA 143 · cada 5 min, como el vigia de 140. Lo instala deploy/143/instala.sh.
+# L17-R3: a los 2 min 30 s de cada tanda de coinalyze-libretas (*:0/5, AccuracySec=30s). Con el mismo *:0/5 systemd
+# los arrancaba a la vez (medido en 143: 828 pares, mediana 2 ms) y la foto encontraba siempre a libretas en curso, que
+# dura 10,7 s de mediana, 76 s de p99 y 103 s como mucho: a los 2 min 30 s esas ya acabaron. AccuracySec=1s: con
+# ventanas que se solapan systemd junta los arranques en un punto comun, y la de coinalyze-diario-dia (00:07:00 + 1 min)
+# contiene las 00:07:30. Ninguna otra de 143 contiene un instante de este (tests/test_vigia143_desfase.py).
 [Unit]
 Description=Coinalyze vigia de 143, cada 5 min
 
 [Timer]
-OnCalendar=*:0/5
-AccuracySec=30s
+OnCalendar=*:2/5:30
+AccuracySec=1s
 Unit=coinalyze-vigia143.service
 
 [Install]
