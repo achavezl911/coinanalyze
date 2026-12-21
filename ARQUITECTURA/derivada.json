@@ -1255,13 +1255,13 @@
     },
     "app.entradas.resolutor._cero": {
       "fichero": "app/entradas/resolutor.py",
-      "linea": 503,
-      "sitio": "`app/entradas/resolutor.py:503`"
+      "linea": 504,
+      "sitio": "`app/entradas/resolutor.py:504`"
     },
     "app.entradas.resolutor._cobros": {
       "fichero": "app/entradas/resolutor.py",
-      "linea": 488,
-      "sitio": "`app/entradas/resolutor.py:488`"
+      "linea": 489,
+      "sitio": "`app/entradas/resolutor.py:489`"
     },
     "app.entradas.resolutor._minuto": {
       "fichero": "app/entradas/resolutor.py",
@@ -1280,8 +1280,8 @@
     },
     "app.entradas.resolutor._t23": {
       "fichero": "app/entradas/resolutor.py",
-      "linea": 481,
-      "sitio": "`app/entradas/resolutor.py:481`"
+      "linea": 482,
+      "sitio": "`app/entradas/resolutor.py:482`"
     },
     "app.entradas.resolutor.cobros_funding": {
       "fichero": "app/entradas/resolutor.py",
@@ -22061,7 +22061,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/resolutor.py:503",
+        "sitio": "app/entradas/resolutor.py:504",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22080,7 +22080,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/resolutor.py:488",
+        "sitio": "app/entradas/resolutor.py:489",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22173,7 +22173,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/resolutor.py:481",
+        "sitio": "app/entradas/resolutor.py:482",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
