@@ -45928,13 +45928,15 @@
             "tests/test_bot_avliq.py:255",
             "tests/test_bot_avliq.py:280"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_rutas_mercado.py:56"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 4,
-        "n_menciones": 0,
+        "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -47852,7 +47854,7 @@
             "tests/test_deploy_wrapper.py:310",
             "tests/test_l8_estado_dashboard.py:117",
             "tests/test_metrics_endpoint.py:258",
-            "tests/test_rutas_mercado.py:301",
+            "tests/test_rutas_mercado.py:304",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -48670,7 +48672,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:301",
+            "tests/test_rutas_mercado.py:304",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -51455,8 +51457,8 @@
             "tests/test_compara_rutas.py:706",
             "tests/test_k20_barrido.py:60",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:128",
-            "tests/test_rutas_mercado.py:301"
+            "tests/test_rutas_mercado.py:131",
+            "tests/test_rutas_mercado.py:304"
           ],
           "menciones": []
         }
@@ -53255,8 +53257,8 @@
             "tests/test_compara_rutas.py:61",
             "tests/test_compara_rutas.py:63",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:253",
-            "tests/test_rutas_mercado.py:301"
+            "tests/test_rutas_mercado.py:256",
+            "tests/test_rutas_mercado.py:304"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:337",
@@ -54071,8 +54073,8 @@
             "tests/test_compara_rutas.py:358",
             "tests/test_compara_rutas.py:359",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:122",
-            "tests/test_rutas_mercado.py:301"
+            "tests/test_rutas_mercado.py:125",
+            "tests/test_rutas_mercado.py:304"
           ],
           "menciones": []
         }
@@ -55449,7 +55451,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:126"
+            "tests/test_rutas_mercado.py:129"
           ],
           "menciones": []
         }

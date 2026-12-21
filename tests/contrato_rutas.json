@@ -112,6 +112,33 @@
   ],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/ai/context/liq-burst": {
+  "atiende": "GET /api/ai/context/liq-burst",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "ai_context_liq_burst",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbols",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbols",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/ai/profiles": {
   "atiende": "GET /api/ai/profiles",
   "cabeceras": {
