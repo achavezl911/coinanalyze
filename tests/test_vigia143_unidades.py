@@ -198,7 +198,9 @@ def test_d_sin_ninguna_buena_conocida_y_solo_fallos():
     f = AHORA - timedelta(minutes=2)
     p, sj, _ = juzga(AHORA, respuesta(coinalyze_libretas=_srv("failed", "exit-code", f, f)))
     assert vk not in p and "no se puede fechar" in sj[vk]  # ni problema ni resuelto
-    mem = {LIB: {"fallo_desde": f"{AHORA - timedelta(minutes=16):%Y-%m-%dT%H:%M:%SZ}"}}
+    # L17-R3: con la pasada de hace 7 min tambien vista; sin ella habria corridas sin ver y el texto lo diria
+    mem = {LIB: {"fallo_desde": f"{AHORA - timedelta(minutes=16):%Y-%m-%dT%H:%M:%SZ}",
+                 "visto": f"{AHORA - timedelta(minutes=7):%Y-%m-%dT%H:%M:%SZ}"}}
     p, sj, _ = juzga(AHORA, respuesta(coinalyze_libretas=_srv("failed", "exit-code", f, f)), mem)
     assert "ninguna pasada buena de coinalyze-libretas desde antes de 2026-12-17T23:44:00Z" in p[vk] and vk not in sj
     # una corrida colgada (en curso desde hace mas del tope) tambien
