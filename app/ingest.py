@@ -584,6 +584,8 @@ def _liquidation_history_observation(
     observed_symbols = requested & set(payload)
     missing_symbols = sorted(requested - observed_symbols)
     returned_rows = sum(len(payload[symbol]) for symbol in requested_symbols if symbol in payload)
+    # L5 (Z2-12): las filas que el cliente conto como no-objeto llegaron y no se aceptaron: no se certifica la ventana.
+    returned_rows += getattr(payload, "descartadas", 0)
     reasons: list[str] = []
     if missing_symbols:
         reasons.append("missing_symbols")
@@ -630,8 +632,13 @@ def _coverage_heartbeat_detail(
     source_text = "|".join(
         f"{label}:{v[0]}/{v[1]}:m{v[2]}" for label, v in sorted(grouped.items())
     )
+    # L5 (Z2-05): el silencio se mide por serie (cada entrada: una fuente y un simbolo) ANTES de sumar; una fuente
+    # muda no se tapa con otra llena. Va tras feed= porque el detalle ya roza el corte de 500.
+    mudas = sorted({label for label, item in coverages
+                    if item.expected_buckets > 0 and item.observed_buckets == 0})
+    muda_text = f"muda={'|'.join(mudas)}," if rejected is not None and mudas else ""
     detail = (
-        f"feed={feed},source_cutoff={cutoff.isoformat()},coverage={observed}/{expected},"
+        f"feed={feed},{muda_text}source_cutoff={cutoff.isoformat()},coverage={observed}/{expected},"
         f"missing={missing},sources={source_text},rows={rows}"
     )
     if rejected is not None:
@@ -652,9 +659,9 @@ def _coverage_heartbeat_detail(
     # y por algo que nadie puede arreglar. Un indicador que no se puede apagar deja
     # de ser un indicador.
     #
-    # Sigue degradando lo que si importa: filas rechazadas por nosotros, y una fuente
-    # que se calla del todo (observed==0), que es una caida de verdad.
-    nuestro = rejected > 0 or (expected > 0 and observed == 0)
+    # Sigue degradando lo que si importa: filas rechazadas por nosotros, y una serie
+    # que se calla del todo (muda), que es una caida de verdad.
+    nuestro = rejected > 0 or bool(mudas)
     return ("degraded" if nuestro else "ok"), detail[:500]
 
 
@@ -885,7 +892,7 @@ async def ingest_metrics_cycle(
             rechazadas = 0
             for clave, payload, simbolos in cadence_payloads:
                 devueltas = sum(len(payload[s]) for s in simbolos if s in payload)
-                rechazadas += max(0, devueltas - counts.get(clave, 0))
+                rechazadas += max(0, devueltas - counts.get(clave, 0)) + getattr(payload, "descartadas", 0)
             dense_status, metrics_detail = _coverage_heartbeat_detail(
                 feed="metrics_5m", cutoff=cutoff.exclusive_boundary,
                 rows=counts, coverages=metrics_coverages,
