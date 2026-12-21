@@ -673,23 +673,31 @@ SETUP_SPECS: dict[str, dict[str, Any]] = {
 
 
 def _structure_event(horizon: dict[str, Any]) -> tuple[str | None, str | None]:
-    """Deriva BOS/CHoCH de los niveles y distancias que `structure_detail` ya publica.
+    """Deriva BOS/CHoCH del cierre y los niveles que `structure_detail` ya publica.
 
-    `distance_to_*_pct` es (close/nivel - 1)*100, asi que su SIGNO dice de que lado cerro el
-    precio. No se inventa ningun evento: si no hay estado o no hay distancia, no hay evento.
+    Se compara el cierre ORIGINAL con el nivel ORIGINAL: `distance_to_*_pct` va redondeada a 3
+    decimales para mostrarse, y un cierre a un tick del nivel salia 0 y contaba como cruce.
+    El evento es ROMPER el nivel (`_structure_from_swings`: «el BOS es romper el ultimo high»):
+    cerrar justo en el no esta de ningun lado. No se inventa ningun evento: si no hay estado,
+    cierre o nivel, no hay evento.
     """
     estado = horizon.get("state")
-    d_bos = horizon.get("distance_to_bos_pct")
-    d_inval = horizon.get("distance_to_invalidation_pct")
+    close = horizon.get("close")
+
+    def lado(nivel: float | None) -> int:
+        return (close > nivel) - (close < nivel) if close and nivel else 0
+
+    bos = lado(horizon.get("bos_level"))
+    inval = lado(horizon.get("invalidation_level"))
     if estado == "HH_HL":
-        if d_bos is not None and d_bos >= 0:
+        if bos > 0:
             return "BOS", "alcista"
-        if d_inval is not None and d_inval <= 0:
+        if inval < 0:
             return "CHoCH", "bajista"
     elif estado == "LH_LL":
-        if d_bos is not None and d_bos <= 0:
+        if bos < 0:
             return "BOS", "bajista"
-        if d_inval is not None and d_inval >= 0:
+        if inval > 0:
             return "CHoCH", "alcista"
     return None, None
 
