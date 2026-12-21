@@ -230,7 +230,7 @@ Llamadas directas del handler:
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:284`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:265`
 - `app.ai_context.verdict_history` — `app/ai_context.py:487`
-- `app.config.get_settings` — `app/config.py:368`
+- `app.config.get_settings` — `app/config.py:371`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:67`
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`

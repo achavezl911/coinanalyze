@@ -98,8 +98,8 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
-- `orderflow_tamano` — la escribe `app.orderflow._tamano_dia`
-- `orderflow_tamano_hecha` — la escribe `app.orderflow._tamano_dia`
+- `orderflow_tamano` — la escribe `app.orderflow._guarda_tamano`
+- `orderflow_tamano_hecha` — la escribe `app.orderflow._guarda_tamano`
 - `orderflow_umbral` — la escribe `app.orderflow._umbrales_activo`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`, `app.db.heartbeat_shard`
 - `predicted_funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
@@ -317,8 +317,8 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderflow_minuto_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_minutos`
 - `orderflow_orden` — la escribe `app.orderflow.suma_ordenes`
 - `orderflow_orden_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_ordenes`
-- `orderflow_tamano` — la escribe `app.orderflow._tamano_dia`
-- `orderflow_tamano_hecha` — la escribe `app.orderflow._tamano_dia`
+- `orderflow_tamano` — la escribe `app.orderflow._guarda_tamano`
+- `orderflow_tamano_hecha` — la escribe `app.orderflow._guarda_tamano`
 - `orderflow_umbral` — la escribe `app.orderflow._umbrales_activo`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`, `app.db.heartbeat_shard`
 - `predicted_funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`

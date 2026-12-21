@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`get_settings`](#get-settings) | 368 | 3 | **0** | 54 ↑ | **3** |
-| [`activo_pedido`](#activo-pedido) | 136 | 24 | **0** | 0 | **24** |
+| [`get_settings`](#get-settings) | 371 | 3 | **0** | 54 ↑ | **3** |
+| [`activo_pedido`](#activo-pedido) | 137 | 24 | **0** | 0 | **24** |
 
 ## get_settings
 
-`app/config.py:368` · clave completa `app.config.get_settings`
+`app/config.py:371` · clave completa `app.config.get_settings`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 54** (mas ancha)
 
@@ -169,11 +169,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 28 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 29 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## activo_pedido
 
-`app/config.py:136` · clave completa `app.config.activo_pedido`
+`app/config.py:137` · clave completa `app.config.activo_pedido`
 
 **Radio exacto: 24 rutas** de 104 · **cota superior: 24** (igual al exacto)
 
