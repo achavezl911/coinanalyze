@@ -40,7 +40,7 @@ from typing import Any
 from app.entradas import reglamento as R
 from app.interpretation import BARRIER_PIVOT_WIDTH, _barrier_candidates, _barrier_zones
 
-CODIGO_VERSION = "entradas-motor-4"
+CODIGO_VERSION = "entradas-motor-5"
 ESQUEMA_FOTO = "entradas.foto.v1"
 ESTADOS = ("VIGILANDO", "DISPARADO", "SOMBRA", "CERRADO_SIN_DISPARO")
 LADOS = R.LADOS
