@@ -441,6 +441,18 @@ def test_ai_context_se_enmascara_por_campo(dsn, tmp_path, capsys):
     assert ", 1 con diferencias;" in _resumen(salida), salida
 
 
+def test_ai_context_un_campo_enmascarado_que_desaparece_es_diferencia(dsn, tmp_path, capsys):
+    """L53 (Z5-24), de punta a punta: B quita `edad_s`, que cambia en cada corrida de A. La mascara no lo tapa: rc 1."""
+    con_relojes = _arbol_plantado(tmp_path / "a", AI_CON_RELOJES)
+    sin_edad = _arbol_plantado(tmp_path / "b", (*AI_CON_RELOJES[:2], AI_CON_RELOJES[2].replace(
+        ' "edad_s": __import__("time").monotonic(),', "")))
+    assert cr.main([str(con_relojes), str(sin_edad), "--dsn", dsn, "--solo", r"^/api/ai/context\?"]) == 1
+    salida = capsys.readouterr().out
+    assert ("DIFERENCIA /api/ai/context?symbol=BTCUSDT_PERP.A\n"
+            "    cuerpo.construccion.edad_s: forma: falta en B\n") in salida, salida
+    assert ", 1 con diferencias;" in _resumen(salida), salida
+
+
 def test_el_reloj_de_la_base_se_planta_y_se_quita(dsn):
     async def ahora():
         c = await asyncpg.connect(dsn)
@@ -466,6 +478,44 @@ def test_las_diferencias_nombran_ruta_y_campo_y_la_mascara_es_por_campo():
                                       "/y": [("cuerpo.filas", "forma: longitud 2 -> 3")], "/z": [("estado", "200 -> 500")]})
     assert campos == {"/x": {"cuerpo.v[1]"}} and set(no_estables) == {"/y", "/z"}
     assert cr.enmascara(cr.diferencias(a, b), campos) == {"/x": cr.diferencias(a, b)["/x"][:3]}
+
+
+def _dato(**cuerpo) -> dict:
+    return {"/dato": {"estado": 200, "cabeceras": {"x-edad": "1"}, "cuerpo": cuerpo}}
+
+
+@pytest.mark.parametrize(("b", "que"), [
+    ({"precio": 100, "edad": 5}, None), ({"precio": 100, "edad": 6}, None), ({"precio": 100, "edad": 7000}, None),
+    ({"precio": 100, "edad": None}, None),                       # el valor varia: lo tapa la mascara, sea cual sea
+    ({"precio": 100}, ("cuerpo.edad", "forma: falta en B")),
+    ({"precio": 100, "edad": 5, "edad_s": 5}, ("cuerpo.edad_s", "forma: sobra en B")),
+    ({"precio": 100, "edad": {"s": 5}}, ("cuerpo.edad", 'forma: 5 -> {"s": 5}')),
+    ({"precio": 100, "edad": [5]}, ("cuerpo.edad", "forma: 5 -> [5]")),
+    ({"precio": 101, "edad": 6}, ("cuerpo.precio", "100 -> 101"))])
+def test_la_mascara_tapa_el_valor_y_no_el_campo(b, que):
+    """L53 (Z5-24): `edad` cambia entre dos lecturas de A y se enmascara; que B la quite sigue siendo una diferencia."""
+    campos, no_estables = cr.mascara(cr.diferencias(_dato(precio=100, edad=5), _dato(precio=100, edad=6)))
+    assert campos == {"/dato": {"cuerpo.edad"}} and no_estables == {}
+    quedan = cr.enmascara(cr.diferencias(_dato(precio=100, edad=5), _dato(**b)), campos)
+    assert quedan == ({"/dato": [que]} if que else {})
+
+
+def test_un_campo_que_solo_tiene_una_de_las_dos_lecturas_de_a_no_se_enmascara():
+    """Falta en una de las dos lecturas de A: no es un valor que varia, es NO ESTABLE (rc 1), en los dos sentidos."""
+    con, sin = _dato(precio=100, edad=5), _dato(precio=100)
+    for a1, a2, que in ((con, sin, "forma: falta en B"), (sin, con, "forma: sobra en B")):
+        assert cr.mascara(cr.diferencias(a1, a2)) == ({}, {"/dato": [("cuerpo.edad", que)]})
+
+
+def test_la_mascara_no_tapa_un_campo_que_falta_dentro_de_una_lista_ni_una_cabecera():
+    a1, a2 = _dato(filas=[{"id": 1, "v": 1}, {"id": 2, "v": 1}]), _dato(filas=[{"id": 8, "v": 1}, {"id": 9, "v": 1}])
+    a2["/dato"]["cabeceras"] = {"x-edad": "2"}
+    campos, _ = cr.mascara(cr.diferencias(a1, a2))
+    assert campos == {"/dato": {"cabeceras.x-edad", "cuerpo.filas[0].id", "cuerpo.filas[1].id"}}
+    b = _dato(filas=[{"id": 3, "v": 1}, {"v": 1}])
+    b["/dato"]["cabeceras"] = {}
+    assert cr.enmascara(cr.diferencias(a1, b), campos) == {"/dato": [
+        ("cabeceras.x-edad", "forma: falta en B"), ("cuerpo.filas[1].id", "forma: falta en B")]}
 
 
 # ----------------------------------------------------------------- R3 · sin juicio por tabla
