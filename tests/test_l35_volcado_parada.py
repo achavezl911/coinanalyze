@@ -12,18 +12,18 @@ import os
 import re
 import time
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
 import asyncpg
 import pytest
+from reloj_fijo import RelojFijo
 
 from app import rutas_marcadas as rm
 
 RUTA, OTRA = "/api/baselines", "/api/" + "volatility"  # partida: K88 cuenta un literal como llamada
 UNIDAD = Path(__file__).resolve().parents[1] / "deploy" / "systemd" / "coinalyze-api.service"
-
-pytestmark = pytest.mark.usefixtures("reloj")  # la clave de la cuenta lleva el dia
 
 
 @pytest.fixture(autouse=True)
@@ -166,15 +166,23 @@ async def test_borde_la_conexion_llega_a_un_lado_u_otro_del_tope(llega, escritas
     assert [("perdido" in a) for a in avisos(caplog)] == [True] * (1 - escritas_)
 
 
-async def test_vuelca_cancelado_esperando_conexion_devuelve_el_lote_sumado(pool):
-    c = Compuerta(pool)
+@pytest.mark.parametrize("salto", [1, -2], ids=["reloj_adelante", "reloj_atras"])
+async def test_vuelca_cancelado_esperando_conexion_devuelve_el_lote_sumado(pool, monkeypatch, salto):
+    """El lote que vuelve conserva el primer y el ultimo instante, tambien si el reloj retrocede mientras espera. El reloj de
+    la prueba avanza (a mediodia: el dia va en la clave de la cuenta); parado, los dos instantes serian el mismo."""
+    reloj = RelojFijo(monkeypatch, datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0))
+    c, t = Compuerta(pool), reloj.instante
     rm.anota(RUTA, "curl/8")
+    reloj.avanza(1)
     rm.anota(RUTA, "curl/8")
-    (clave, (_, primera, _)), = rm._cuenta.items()
+    (clave, cuenta), = rm._cuenta.items()
+    assert cuenta == [2, t, reloj.instante]
     volcado = asyncio.create_task(rm.vuelca(c))
     await asyncio.wait_for(c.pedida.wait(), 2)
+    reloj.avanza(salto)
     rm.anota(RUTA, "curl/8")
-    ultima = rm._cuenta[clave][2]
+    primera, ultima = min(t, reloj.instante), max(t + timedelta(seconds=1), reloj.instante)
+    assert len({t, t + timedelta(seconds=1), reloj.instante}) == 3
     await para(volcado)
     assert rm._cuenta == {clave: [3, primera, ultima]}
     assert await rm.vuelca(pool) == 3 and await escritas(pool) == 3
@@ -183,6 +191,7 @@ async def test_vuelca_cancelado_esperando_conexion_devuelve_el_lote_sumado(pool)
 
 
 # ---- despues ---------------------------------------------------------------------------------------------------------
+@pytest.mark.usefixtures("reloj")  # dos dias son dos filas: la segunda no esperaria el candado de la primera
 async def test_despues_con_las_filas_esperando_un_candado_se_escribe_una_vez(pool):
     rm.anota(RUTA, "curl/8")
     assert await rm.vuelca(pool) == 1
@@ -202,6 +211,7 @@ async def test_despues_con_las_filas_esperando_un_candado_se_escribe_una_vez(poo
     assert await escritas(pool) == 2
 
 
+@pytest.mark.usefixtures("reloj")  # lo mismo: con el dia cambiado no habria nada que cortar
 async def test_despues_cortado_antes_del_commit_se_deshace_y_vuelve(pool):
     rm.anota(RUTA, "curl/8")
     assert await rm.vuelca(pool) == 1
