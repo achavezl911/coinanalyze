@@ -6,7 +6,9 @@ con lo de despues aunque su ts sea anterior a T; un suceso (operacion, foto, liq
 
 Lo de despues lleva OTRAS cifras (FACTOR veces el volumen, otro precio, otro reparto): si se cuela en una suma, en una
 mediana o en un percentil, la cifra se mueve. NADA REAL. Lo que NO se siembra: una fila vieja corregida despues de T (un
-hueco declarado tarde, un cubo reescrito); las tablas guardan una sola version y no dicen cual habia en T.
+hueco declarado tarde, un cubo reescrito); las tablas guardan una sola version y no dicen cual habia en T. La excepcion
+son las velas de 4hour y daily: la que esta en curso en T se guarda ya entonces y se reescribe despues, como hace daily_agg.
+Es ademas lo que hace definitiva a la anterior (L39-P, app/datos/ohlcv.py finales).
 """
 
 from __future__ import annotations
@@ -51,7 +53,9 @@ SELECT t, s, '{intervalo}', p, p * 1.003, p * 0.997, p * (1 + 0.001 * sin({{k}})
        10, 5
   FROM {{serie}}, unnest(ARRAY['{PERP}', '{SPOT}']) AS s, LATERAL (SELECT (10 + {{k}} % 5) * {{f}} AS v,
        {{px}} * (1 + 0.002 * sin({{k}} / 9.0)) * CASE WHEN t >= {{T}} - interval '40 days' AND t < {{T}} - interval '20 days'
-                                                  THEN 1.2 ELSE 1 END AS p) x"""
+                                                  THEN 1.2 ELSE 1 END AS p) x
+ ON CONFLICT (symbol, interval, ts) DO UPDATE SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
+       close = EXCLUDED.close, volume = EXCLUDED.volume, buy_volume = EXCLUDED.buy_volume"""
 
 
 OTROS = ", ".join(f"('{s}', {i})" for i, s in enumerate(sorted(set(WS_SYMBOL_MAP) - {PERP}), 1))
@@ -283,8 +287,10 @@ async def siembra(c, t: datetime, despues: bool) -> None:
     """Todas las tablas de SEMBRADAS: lo conocido en t, o lo que solo se conoce despues."""
     f, px, raiz = (FACTOR, 97_000, 3) if despues else (1, 100_000, 1)
     async with c.transaction():
-        for lista in SERIES.values():
+        for tabla, lista in SERIES.items():
             for paso, cierra, horas, sql in lista:
+                if tabla == "ohlcv" and paso >= 14400 and not despues:
+                    cierra = 0  # con la vela en curso
                 await c.execute(sql.format(f=f, px=px, raiz=raiz, T=f"'{t.isoformat()}'::timestamptz",
                                            k=f"({_K} + extract(epoch FROM t - '{_suelo(t, paso).isoformat()}')::bigint / {paso})",
                                            serie=_serie(t, paso, cierra, horas, despues)))

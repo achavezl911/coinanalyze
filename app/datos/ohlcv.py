@@ -1,9 +1,9 @@
-"""Las escrituras de ohlcv, y solo ellas.
+"""Las escrituras de ohlcv, y la regla de cuando una vela nativa de 4hour o daily es definitiva (finales).
 
 Cada funcion recibe el conn del llamador (no abre conexion ni transaccion) y lanza UNA sentencia con el mismo metodo
 y los mismos parametros, en el mismo orden, que tenia su llamador. Los textos son los de antes: conservan su queryid
 (salvo los dos de rollup_5m: el barrido historico lee por indice y los dos cuentan solo marcas en punto, _VELAS_5M).
-La logica, las validaciones y los registros siguen en los llamadores.
+La logica, las validaciones y los registros siguen en los llamadores. finales() no lee: compone texto SQL.
 """
 
 from __future__ import annotations
@@ -105,6 +105,68 @@ RETENCION_SQL = (
     "(interval='5min' AND ts < now() - make_interval(days => $2)) OR "
     "(interval='4hour' AND ts < now() - make_interval(days => $2))"
 )
+
+
+# ------------------------------------------------------------------------- las lectoras de velas de 4hour y daily
+# {s} simbolo, {t} corte, {iv} intervalo, {d} su duracion y {hasta} el ultimo limite cerrado en el corte. Entera y sin
+# trocear: ARQUITECTURA/ lee las constantes literales, y de un trozo tomaria los CTE por tablas.
+_FINALES = """WHERE symbol={s} AND interval='{iv}'
+        AND ts <> (SELECT CASE WHEN ts + {d} <= {t} THEN ts ELSE 'infinity' END
+                   FROM (SELECT ts FROM ohlcv WHERE symbol={s} AND interval='{iv}' ORDER BY ts DESC LIMIT 1) u)
+      UNION ALL (
+        WITH dudosa AS MATERIALIZED (  -- sin filas si la ultima guardada sigue en curso: entonces no se lee nada mas
+          SELECT ts AS desde FROM (SELECT ts FROM ohlcv WHERE symbol={s} AND interval='{iv}' ORDER BY ts DESC LIMIT 1) u
+          WHERE ts + {d} <= {t}
+        ), de_5min AS MATERIALIZED (
+          SELECT date_bin({d}, ts, 'epoch') AS ts, (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high,
+                 min(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume ORDER BY ts) AS volume,
+                 sum(buy_volume ORDER BY ts) AS buy_volume
+          FROM ohlcv
+          WHERE symbol={s} AND interval='5min' AND ts >= (SELECT desde FROM dudosa) AND ts < {hasta}
+            AND ts = date_bin('5 minutes', ts, 'epoch')
+          GROUP BY 1 HAVING count(*) = {n5}
+        ), de_1min AS MATERIALIZED (  -- solo se leen si a alguna le faltan las de 5min
+          SELECT date_bin({d}, ts, 'epoch') AS ts, (array_agg(open ORDER BY ts))[1] AS open, max(high) AS high,
+                 min(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close, sum(volume ORDER BY ts) AS volume,
+                 sum(buy_volume ORDER BY ts) AS buy_volume
+          FROM ohlcv
+          WHERE symbol={s} AND interval='1min' AND ts >= (SELECT desde FROM dudosa) AND ts < {hasta}
+            AND ts = date_bin('1 minute', ts, 'epoch')
+            AND (SELECT count(de_5min.ts) * {d} + desde < {hasta} FROM dudosa LEFT JOIN de_5min ON true GROUP BY desde)
+          GROUP BY 1 HAVING count(*) = {n1}
+        )
+        SELECT {s},'{iv}',ts,open,high,low,close,volume,buy_volume,2*buy_volume-volume FROM (
+          SELECT * FROM de_5min UNION ALL SELECT * FROM de_1min WHERE ts NOT IN (SELECT ts FROM de_5min)) v
+      )"""
+
+
+def finales(simbolo: str, intervalo: str, corte: str) -> str:
+    """L39-P: lo que sigue a «SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv» para leer
+    las velas de 4hour o daily de un simbolo sin tomar por cerrada una a la que le falta su ultima hora.
+
+    `daily_agg` reescribe la vela en curso una vez por hora, a los 45 s: a las 04:00:31 la de 00:00-04:00 ya ha cerrado y
+    guarda lo de las 03:01. Es DEFINITIVA cuando la pasada que la escribio EMPEZO despues de su cierre, y el testigo es
+    la fila siguiente: `valid_ts` rechaza la vela con ts > inicio de la pasada, asi que una fila con ts >= cierre solo la
+    escribe una pasada empezada despues, con respuesta del proveedor para ESE simbolo y ESE intervalo, y en la misma
+    transaccion que las anteriores. El latido de `daily` no sirve: dice ok aunque el proveedor falle
+    (daily_ohlcv_refresh_failed solo se registra), su hora es la del final de la pasada y no distingue simbolos.
+
+    Solo la ULTIMA fila guardada puede, pues, estar cerrada en `corte` sin ser definitiva. Si lo esta, ella y las
+    cerradas que falten detras se rehacen con nuestras velas de 5min (48 de 48; 288 de 288 la diaria) o, si no estan
+    todas, con las de 1min (240; 1440); sin ninguna de las dos completas no hay fila: vela ausente. Lo demas, incluida la
+    vela en curso, sale tal cual, y el que llama sigue filtrando por su corte. Una sola sentencia, una sola foto.
+
+    `simbolo` y `corte` son texto SQL del codigo ($1, $4...), nunca un dato de fuera; `intervalo`, '4hour' o 'daily'."""
+    segundos = {"4hour": 14400, "daily": 86400}[intervalo]
+    t, d = f"{corte}::timestamptz", f"interval '{segundos} seconds'"
+    return _FINALES.format(s=f"{simbolo}::text", t=t, iv=intervalo, d=d, hasta=f"date_bin({d}, {t}, 'epoch')",
+                           n5=segundos // 300, n1=segundos // 60)
+
+
+def tabla_finales(simbolo: str, intervalo: str, corte: str) -> str:
+    """finales() entera, para una consulta que elige su origen: va donde iria «ohlcv», con su mismo nombre."""
+    return ("(SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv"
+            f" {finales(simbolo, intervalo, corte)}) ohlcv")
 
 
 async def upsert(conn: asyncpg.Connection, records: list[tuple[object, ...]]) -> Any:

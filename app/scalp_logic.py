@@ -26,6 +26,7 @@ from app.data_gaps import (
     coverage_entry,
     expected_buckets,
 )
+from app.datos.ohlcv import finales, tabla_finales
 from app.interpretation import (
     BARRIER_INTRADAY_TARGET_BARS,
     MARKET_MEMORY_DAYS,
@@ -1270,6 +1271,8 @@ async def _resample_highs_lows(
         raise ValueError("unsupported OHLCV interval")
     cutoff = as_of or datetime.now(UTC)
     src_secs = _OHLCV_INTERVAL_SECONDS[source_interval]
+    # L39-P: la vela nativa recien cerrada puede estar sin su ultima hora: la regla, en app/datos/ohlcv.py (finales).
+    origen = tabla_finales("$1", source_interval, "$6") if src_secs >= 14400 else "ohlcv"
     rows = await conn.fetch(
         """
         WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra CERRADA con filas, de la ultima hacia atras: un salto por la clave primaria
@@ -1289,7 +1292,7 @@ async def _resample_highs_lows(
           ORDER BY bucket DESC LIMIT $3
         )
         SELECT * FROM closed ORDER BY bucket
-        """,
+        """.replace("FROM ohlcv WHERE symbol=", f"FROM {origen} WHERE symbol="),
         # El CORTE va SIEMPRE el ultimo, y no es casual: tres pruebas comprueban que el ultimo
         # argumento de esta consulta es el cutoff (test_pr23_temporal_integrity.py:227 entre
         # ellas), porque ese es el contrato que impide que una ventana se resuelva con otro reloj.
@@ -1464,9 +1467,9 @@ async def zone_analysis(
     as_of = hasta or datetime.now(UTC)
     since = desde or (as_of - timedelta(days=days))
     bars = await conn.fetch(
-        """
+        f"""
         SELECT ts, open, high, low, close, volume, buy_volume
-        FROM ohlcv
+        FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', '4hour', '$5')}) ohlcv
         WHERE symbol=$1 AND interval='4hour'
           AND ts >= $2
           AND ts + interval '4 hours' <= $5
@@ -1500,9 +1503,9 @@ async def zone_analysis(
     fines = [v[-1]["ts"] + timedelta(hours=4) for v in visits]
     cerradas = [current_nyse_start(fin).date() for fin in fines]  # la ultima sesion de Nueva York cerrada en cada fin
     # Una consulta para todas las visitas, no una por visita: las dos series de referencia se leen UNA vez, en orden,
-    # y cada visita toma lo suyo hasta su fin.
+    # y cada visita toma lo suyo hasta su fin. Las velas, por la regla de L39-P (datos/ohlcv.py finales).
     serie = await conn.fetchrow(
-        """
+        f"""
         SELECT v.*, d.*, ARRAY(SELECT date_part('epoch', f - interval '90 days')
                                  FROM unnest($2::timestamptz[]) WITH ORDINALITY AS u(f, i) ORDER BY i) AS desde
           FROM (SELECT array_agg(date_part('epoch', ts)) AS aperturas, array_agg(volume*close) AS usd,
@@ -1510,7 +1513,7 @@ async def zone_analysis(
                        -- El modelo A*n^-0.292 la extiende a ventanas de n velas; medido, la mediana
                        -- empirica queda entre 0.77x y 1.17x de esa prediccion en BTC, ETH y SOL.
                        array_agg(CASE WHEN volume > 0 THEN abs(2*buy_volume - volume) / volume END) AS esfuerzo
-                  FROM (SELECT ts, volume, buy_volume, close FROM ohlcv
+                  FROM (SELECT ts, volume, buy_volume, close FROM {tabla_finales('$1', '4hour', '$3')}
                          WHERE symbol=$1 AND interval='4hour' AND ts + interval '4 hours' <= $3 ORDER BY ts) o) v,
                (SELECT array_agg(session_date) AS dias, array_agg(abs(cvd_spot_usd)) AS cvd, array_agg(fr_avg) AS fr
                   FROM (SELECT session_date, cvd_spot_usd, fr_avg FROM daily_session_agg
@@ -1609,9 +1612,8 @@ async def range_validate(
         bars = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, open, high, low, close FROM ohlcv "
-                "WHERE symbol=$1 AND interval='daily' "
-                "  AND (ts AT TIME ZONE 'UTC')::date >= $2 "
+                f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$4')}) ohlcv "
+                "WHERE symbol=$1 AND interval='daily' AND (ts AT TIME ZONE 'UTC')::date >= $2 "
                 "  AND (ts AT TIME ZONE 'UTC')::date <= $3 "
                 "AND ts + interval '1 day' <= $4 ORDER BY ts",
                 symbol,
@@ -1625,9 +1627,8 @@ async def range_validate(
             dict(r)
             for r in reversed(
                 await conn.fetch(
-                    "SELECT ts, open, high, low, close FROM ohlcv "
-                    "WHERE symbol=$1 AND interval='daily' "
-                    "  AND (ts AT TIME ZONE 'UTC')::date < $2 "
+                    f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$3')}) ohlcv "
+                    "WHERE symbol=$1 AND interval='daily' AND (ts AT TIME ZONE 'UTC')::date < $2 "
                     "AND ts + interval '1 day' <= $3 ORDER BY ts DESC LIMIT 90",
                     symbol,
                     start_date,
@@ -1645,9 +1646,8 @@ async def range_validate(
         bars = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, open, high, low, close FROM ohlcv "
-                "WHERE symbol=$1 AND interval='daily' "
-                "  AND ts >= $4::timestamptz - make_interval(days => $2) "
+                f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$4')}) ohlcv "
+                "WHERE symbol=$1 AND interval='daily' AND ts >= $4::timestamptz - make_interval(days => $2) "
                 "  AND ts <  $4::timestamptz - make_interval(days => $3) "
                 "  AND ts + interval '1 day' <= $4 ORDER BY ts",
                 symbol,
@@ -1659,9 +1659,8 @@ async def range_validate(
         prior = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, open, high, low, close FROM ohlcv "
-                "WHERE symbol=$1 AND interval='daily' "
-                "  AND ts <  $3::timestamptz - make_interval(days => $2) "
+                f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$3')}) ohlcv "
+                "WHERE symbol=$1 AND interval='daily' AND ts <  $3::timestamptz - make_interval(days => $2) "
                 "  AND ts >= $3::timestamptz - make_interval(days => $2 + 90) "
                 "  AND ts + interval '1 day' <= $3 ORDER BY ts",
                 symbol,
@@ -1688,7 +1687,7 @@ async def wyckoff_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
     daily = [
         dict(row)
         for row in await conn.fetch(
-            "SELECT ts,open,high,low,close,volume,buy_volume FROM ohlcv "
+            f"SELECT ts,open,high,low,close,volume,buy_volume FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$2')}) ohlcv "
             "WHERE symbol=$1 AND interval='daily' AND ts + interval '1 day' <= $2 "
             "ORDER BY ts DESC LIMIT 730",
             symbol,
@@ -1725,7 +1724,7 @@ async def level_breakout(
         bars_by_symbol[candidate] = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, high, low, close, volume, buy_volume FROM ohlcv "
+                f"SELECT ts, high, low, close, volume, buy_volume FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', '4hour', '$2')}) ohlcv "
                 "WHERE symbol=$1 AND interval='4hour' AND ts + interval '4 hours' <= $2 "
                 "ORDER BY ts",
                 candidate,
@@ -1739,11 +1738,11 @@ async def level_breakout(
 async def market_memory(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
     as_of = datetime.now(UTC)
     rows = await conn.fetch(
-        """
+        f"""
         SELECT (ts AT TIME ZONE 'UTC')::date AS date,open,high,low,close,
                volume*close AS volume_usd,
                (2*buy_volume-volume)*close AS cvd_futures_usd
-        FROM ohlcv
+        FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$3')}) ohlcv
         WHERE symbol=$1 AND interval='daily'
           AND ts + interval '1 day' <= $3
         ORDER BY ts DESC LIMIT $2
@@ -6112,7 +6111,8 @@ async def spot_perp_flow(
                s.delta_usd AS spot_delta_usd,s.volume_usd AS spot_volume_usd
         FROM p LEFT JOIN s ON s.ts=p.ts
         ORDER BY p.ts
-        """,
+        """.replace("FROM ohlcv WHERE symbol=$1", f"FROM {tabla_finales('$1', interval, '$5')} WHERE symbol=$1")
+        .replace("FROM ohlcv WHERE symbol=$2", f"FROM {tabla_finales('$2', interval, '$5')} WHERE symbol=$2"),
         symbol,
         spot_symbol,
         interval,
