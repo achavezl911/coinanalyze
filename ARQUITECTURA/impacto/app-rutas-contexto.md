@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`desk_state`](#desk-state) | 128 | 1 | **0** | 0 | **1** |
 | [`external_macro_endpoint`](#external-macro-endpoint) | 350 | 1 | **0** | 0 | **1** |
 | [`flow_spot_vs_perp`](#flow-spot-vs-perp) | 258 | 1 | **0** | 0 | **1** |
-| [`flujo_neto_ruta`](#flujo-neto-ruta) | 737 | 1 | **0** | 0 | **1** |
+| [`flujo_neto_ruta`](#flujo-neto-ruta) | 738 | 1 | **0** | 0 | **1** |
 | [`funding_context_endpoint`](#funding-context-endpoint) | 286 | 1 | **0** | 0 | **1** |
 | [`lectura_codigo_tasa_base`](#lectura-codigo-tasa-base) | 554 | 1 | **0** | 0 | **1** |
 | [`liquidation_map_endpoint`](#liquidation-map-endpoint) | 293 | 1 | **0** | 0 | **1** |
@@ -240,7 +240,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## flujo_neto_ruta
 
-`app/rutas/contexto.py:737` · clave completa `app.rutas.contexto.flujo_neto_ruta`
+`app/rutas/contexto.py:738` · clave completa `app.rutas.contexto.flujo_neto_ruta`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

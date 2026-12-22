@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/rutas/estructura.py:728` (cuerpo hasta la 739) · decorador en la linea 727.
+Handler `setup` · `app/rutas/estructura.py:608` (cuerpo hasta la 620) · decorador en la linea 607.
 
 ## Parametros de entrada
 
@@ -24,8 +24,8 @@ Handler `setup` · `app/rutas/estructura.py:728` (cuerpo hasta la 739) · decora
 | `daily_streak` | literal en app/interpretation.py:201 |
 | `primary` | literal en app/interpretation.py:204 |
 | `setups` | literal en app/interpretation.py:205 |
-| `snapshot_ts` | literal en app/rutas/estructura.py:737 |
-| `symbol` | literal en app/rutas/estructura.py:736 |
+| `snapshot_ts` | literal en app/rutas/estructura.py:618 |
+| `symbol` | literal en app/rutas/estructura.py:617 |
 | `warning` | literal en app/interpretation.py:206 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -45,18 +45,23 @@ LEE:
 
 ## Funciones que la componen
 
-8 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
+- `app.ai_context.enmascara_para_leer` — `app/ai_context.py:947`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:141`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (4)</summary>
+<details><summary>Alcanzables de forma indirecta (8)</summary>
 
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1771`
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1829`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1808`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:210`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
@@ -78,7 +83,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 404 | No data | `app/rutas/estructura.py:733` | el propio handler |
+| 404 | No data | `app/rutas/estructura.py:613` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -89,7 +94,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:176`, `harness/checks/K88-control.bash:511` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_t19_convenio_simbolo.py:128` |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -129,6 +134,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.data_gaps.ventana_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._anula_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._huecos_diarios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.enmascara_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.ai_context.enmascara_para_leer` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

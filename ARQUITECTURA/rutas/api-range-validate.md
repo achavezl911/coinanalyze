@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `range_validate_endpoint` · `app/rutas/estructura.py:416` (cuerpo hasta la 447) · decorador en la linea 415.
+Handler `range_validate_endpoint` · `app/rutas/estructura.py:299` (cuerpo hasta la 330) · decorador en la linea 298.
 
 ## Parametros de entrada
 
@@ -25,7 +25,7 @@ Handler `range_validate_endpoint` · `app/rutas/estructura.py:416` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:383 |
+| `as_of` | asignado en app/rutas/estructura.py:266 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -51,7 +51,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:371`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:254`
 - `app.scalp_logic.range_validate` — `app/scalp_logic.py:1586`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
@@ -81,12 +81,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | low must be below high | `app/rutas/estructura.py:432` | el propio handler |
-| 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:434` | el propio handler |
-| 422 | start_date and end_date must come together | `app/rutas/estructura.py:436` | el propio handler |
-| 422 | start_date must be before end_date | `app/rutas/estructura.py:439` | el propio handler |
-| 422 | span exceeds the 730 days of history | `app/rutas/estructura.py:441` | el propio handler |
-| 422 | days + end_days_ago exceeds daily history | `app/rutas/estructura.py:443` | el propio handler |
+| 422 | low must be below high | `app/rutas/estructura.py:315` | el propio handler |
+| 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:317` | el propio handler |
+| 422 | start_date and end_date must come together | `app/rutas/estructura.py:319` | el propio handler |
+| 422 | start_date must be before end_date | `app/rutas/estructura.py:322` | el propio handler |
+| 422 | span exceeds the 730 days of history | `app/rutas/estructura.py:324` | el propio handler |
+| 422 | days + end_days_ago exceeds daily history | `app/rutas/estructura.py:326` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

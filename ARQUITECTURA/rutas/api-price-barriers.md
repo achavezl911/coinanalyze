@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `price_barriers_endpoint` · `app/rutas/estructura.py:365` (cuerpo hasta la 368) · decorador en la linea 364.
+Handler `price_barriers_endpoint` · `app/rutas/estructura.py:248` (cuerpo hasta la 251) · decorador en la linea 247.
 
 ## Parametros de entrada
 

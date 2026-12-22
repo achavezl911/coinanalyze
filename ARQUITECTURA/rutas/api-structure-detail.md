@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `structure_detail_endpoint` · `app/rutas/estructura.py:524` (cuerpo hasta la 527) · decorador en la linea 523.
+Handler `structure_detail_endpoint` · `app/rutas/estructura.py:407` (cuerpo hasta la 410) · decorador en la linea 406.
 
 ## Parametros de entrada
 

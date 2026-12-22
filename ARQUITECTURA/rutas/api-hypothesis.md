@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/rutas/estructura.py:215` (cuerpo hasta la 303) · decorador en la linea 214.
+Handler `hypothesis` · `app/rutas/estructura.py:98` (cuerpo hasta la 186) · decorador en la linea 97.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:215` (cuerpo hasta la 303) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:277 |
+| `as_of` | literal en app/rutas/estructura.py:160 |
 | `context` | literal en app/scalp_logic.py:5237 |
 | `counts` | literal en app/scalp_logic.py:5246 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5239 |
@@ -113,7 +113,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:215` (cuerpo hasta la 303) · d
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5252 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5251 |
 | `spread_bps` | literal en app/scalp_logic.py:5244 |
-| `symbol` | literal en app/rutas/estructura.py:276 |
+| `symbol` | literal en app/rutas/estructura.py:159 |
 | `timing` | literal en app/scalp_logic.py:5238 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -324,10 +324,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:246` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:250` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:254` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:258` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:129` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:133` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:137` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:141` | el propio handler |
 | 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:158` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
