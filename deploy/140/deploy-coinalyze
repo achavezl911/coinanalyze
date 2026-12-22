@@ -277,10 +277,12 @@ quedan_paradas(){
   [ -z "$PARADAS" ] || log "WARNING: $PARADAS"
 }
 
+# La orden es para pegarla como root, y los nombres pueden venir de un fichero: con %q, uno raro no es otra orden.
 A_MANO=""
 a_mano(){
-  local IFS=, a
-  a="${*#coinalyze-}"
+  local a u
+  printf -v a '%q' "${1#coinalyze-}"
+  for u in "${@:2}"; do printf -v a '%s,%q' "$a" "${u#coinalyze-}"; done
   [ "$#" = 1 ] || a="{$a}"
   A_MANO="systemctl start coinalyze-$a"
 }
@@ -1399,6 +1401,8 @@ transicion_rota(){
   log "current: ${cur:-no se lee}; deployment.json: ${dice:-no se lee}"
   if [ -n "$cand" ]; then
     log "no se borra solo. Como root en 140, rehacerlo con esta orden y repetir despues la que se pidio:"
+    printf -v cand '%q' "$cand"
+    printf -v prev '%q' "$prev"
     log "printf 'candidato %s\nanterior %s\norigen a-mano\ncamino completo\nestado -\nconmuta\n' $cand $prev > $TRANS"
   else
     log "no se borra solo, y sin current y deployment.json legibles no se puede decir como rehacerlo: primero, arreglar esos dos"
