@@ -143,8 +143,8 @@ async def test_liquidaciones_rala_la_edad_y_los_ceros_los_da_el_latido(monkeypat
 
     monkeypatch.setattr(rutas_series.orderflow_lectura, "_barrido_liquidaciones", barrido)
     gaps = (await sobre(rows, limit=10, bucket=HORA, rala=True))["data_gaps"]
-    assert gaps["as_of"] == ok["hasta"].isoformat()
-    assert gaps["age_seconds"] == 1500
+    assert gaps["as_of"] == (ok["hasta"] - timedelta(minutes=5)).isoformat()  # lo ultimo no lo certifica (LR5)
+    assert gaps["age_seconds"] == 1800
     # La ultima hora acaba despues de lo certificado: esa SI falta y nadie la apunto.
     assert gaps["requested_window"]["undeclared_buckets"] == 1
     latido["valor"] = dict(ok, estado="error")
