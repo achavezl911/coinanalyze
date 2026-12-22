@@ -113,7 +113,9 @@ class Ficheros:
 
 
 def un_dia(venue: str, *filas: str, dia: datetime = DIA) -> Ficheros:
-    return Ficheros({dia.date().isoformat(): [CAB[venue], *filas]})
+    """Un fichero entero: `filas` y la ultima operacion del dia. Uno que acaba antes no certifica el minuto en que acaba
+    (LR2; tests/test_l53r_ficheros.py)."""
+    return Ficheros({dia.date().isoformat(): [CAB[venue], *filas, fila(venue, "ultima", ms(dia, 86_399_999), 100000, 1)]})
 
 
 async def cubre(bd, venue: str, t: datetime, segundos: int, ops: int = 0) -> None:

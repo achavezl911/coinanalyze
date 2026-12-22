@@ -50,8 +50,9 @@ El fichero de un dia se lee ENTERO antes de usar una sola fila: si esta vacio, n
 no se entiende o de otro dia, vuelve a un minuto anterior de los que se piden o esta partido, NO VALE y no certifica nada
 de ese dia (ni operaciones ni ceros): el hueco sigue abierto con el motivo en recovery_metadata.repone.rechazos, y los
 demas dias se reponen. Un fichero valido sin operaciones en un minuto si certifica ese cero, salvo cuando su ultima
-operacion queda a mas de 120 s de medianoche (FIN_FICHERO_MS): puede ser calma o que le falte el final, asi que los
-minutos que siguen al de esa operacion quedan como hueco, pendientes, y la corrida dice a que hora acaba el fichero.
+operacion queda a mas de 120 s de medianoche (FIN_FICHERO_MS): puede ser calma o que le falte el final, asi que el
+minuto de esa operacion (puede estar a medias) y los que le siguen quedan como hueco, pendientes, y la corrida dice a que
+hora acaba el fichero.
 
 Salida: 0 hecho; 1 algun contraste no cuadra, la fuente trae menos que el vivo o un fichero no vale; 2 nada de eso, pero
 queda algo pendiente. La ultima linea cuenta los minutos hechos, pendientes y fallidos.
@@ -152,14 +153,14 @@ class Pendiente(Exception):
 
 
 class Corto(Pendiente):
-    """El fichero de un dia esta bien pero acaba mucho antes de medianoche. De los minutos que siguen al de su ultima
-    operacion no se sabe si son calma o es que faltan: no se certifican. Los demas, si."""
+    """El fichero de un dia esta bien pero acaba mucho antes de medianoche. Del minuto de su ultima operacion no se sabe si
+    esta entero, ni de los que le siguen si son calma o es que faltan: no se certifican. Los demas, si. Un minuto a medias
+    dado por bueno no cuadraria con el fichero entero cuando se publique, y el contraste pararia el resto del dia."""
 
     def __init__(self, dia: str, ultima_ms: int, fin_dia_ms: int) -> None:
-        self.ultima_ms = ultima_ms
         hora = datetime.fromtimestamp(ultima_ms / 1000, UTC)
         super().__init__(f"{dia}: el fichero acaba a las {hora:%H:%M:%S} UTC, {(fin_dia_ms - ultima_ms) // 1000} s antes de "
-                         f"medianoche; de las {hora + MINUTO:%H:%M} en adelante no se certifica")
+                         f"medianoche; de las {hora:%H:%M} en adelante no se certifica")
 
 
 class Invalido(RuntimeError):
@@ -443,7 +444,7 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
 def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """Ficheros diarios de public.bybit.com (un dia se publica al siguiente; si no esta: Pendiente), cada uno validado
     entero antes de dar su primera operacion (si no vale: Invalido). Si acaba a mas de FIN_FICHERO_MS de medianoche y se
-    pidio algun minuto posterior al de su ultima operacion, da lo que trae y al final: Corto.
+    pidio el minuto de su ultima operacion o alguno posterior, da lo que trae y al final: Corto.
     trading (lineal): timestamp en s con decimales, side Buy/Sell, size en base, trdMatchID = el i del vivo.
     spot: id (correlativo DEL DIA, no el del vivo), timestamp en ms, side en minusculas: id propio 'fichero:<dia>:<id>'."""
     inst = OF.MERCADOS[venue].instrumentos[activo]
@@ -460,7 +461,7 @@ def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.
                 yield from _vivo(venue, {"topic": f"publicTrade.{inst}", "data": [{"T": ts, **x}]})
         dia += timedelta(days=1)
         fin_dia = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC))
-        if fin_dia - ultima > FIN_FICHERO_MS and fin > (ultima // 60_000 + 1) * 60_000:
+        if fin_dia - ultima > FIN_FICHERO_MS and fin > ultima // 60_000 * 60_000:
             raise Corto((dia - timedelta(days=1)).isoformat(), ultima, fin_dia)
 
 
@@ -516,44 +517,40 @@ class Acum:
 def por_minuto(ops: Iterable[OF.Op], ini: int, fin: int, paso: Decimal, umbral: Decimal,
                venue: str) -> Iterator[tuple[int, Acum]]:
     """[ini, fin) en s de epoch -> (minuto, Acum) de CADA minuto, con los filtros de Almacen.anade (precio, base y usd
-    > 0, sin repetir id en el minuto). Una fuente que vuelve a un minuto ya cerrado es un error, no se reordena."""
+    > 0, sin repetir id en el minuto). Una fuente que vuelve a un minuto ya cerrado es un error, no se reordena. Si la
+    fuente acaba antes de tiempo (Corto), el minuto abierto no sale: solo lo cierra una operacion de otro posterior."""
     actual, acc = ini, Acum()
-    try:
-        for op in ops:
-            m = op.ts_ms // 60_000 * 60
-            if m < ini:
-                continue
-            if m < actual:
-                raise RuntimeError(f"{venue}: la fuente vuelve atras ({op.ts_ms} tras el minuto {actual})")
-            while m > actual and actual < fin:
-                yield actual, acc
-                actual, acc = actual + 60, Acum()
-            if m >= fin:
-                break
-            if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
-                acc.descartadas += 1
-                continue
-            if op.id in acc.ids:
-                continue
-            acc.ids.add(op.id)
-            nivel = OF.nivel_de(op.precio, paso)
-            c = acc.celdas.setdefault(nivel, [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
-            if op.compra:
-                c[0] += op.base
-                c[2] += op.usd
-                c[4] += 1
-            else:
-                c[1] += op.base
-                c[3] += op.usd
-                c[5] += 1
-            acc.ops += 1
-            if op.usd >= umbral:
-                acc.grandes.append((OF.EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base,
-                                    op.usd, op.compra, op.id, umbral))
-    except Corto as e:                       # el de su ultima operacion es el ultimo que el fichero certifica
-        if actual * 1000 <= e.ultima_ms:
+    for op in ops:
+        m = op.ts_ms // 60_000 * 60
+        if m < ini:
+            continue
+        if m < actual:
+            raise RuntimeError(f"{venue}: la fuente vuelve atras ({op.ts_ms} tras el minuto {actual})")
+        while m > actual and actual < fin:
             yield actual, acc
-        raise
+            actual, acc = actual + 60, Acum()
+        if m >= fin:
+            break
+        if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
+            acc.descartadas += 1
+            continue
+        if op.id in acc.ids:
+            continue
+        acc.ids.add(op.id)
+        nivel = OF.nivel_de(op.precio, paso)
+        c = acc.celdas.setdefault(nivel, [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
+        if op.compra:
+            c[0] += op.base
+            c[2] += op.usd
+            c[4] += 1
+        else:
+            c[1] += op.base
+            c[3] += op.usd
+            c[5] += 1
+        acc.ops += 1
+        if op.usd >= umbral:
+            acc.grandes.append((OF.EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base,
+                                op.usd, op.compra, op.id, umbral))
     while actual < fin:
         yield actual, acc
         actual, acc = actual + 60, Acum()
