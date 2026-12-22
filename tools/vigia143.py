@@ -24,18 +24,38 @@ CONTRATO (P1)
                    directorios o sin ninguna tabla: sin_juzgar. Los .parcial no cuentan
     copia_vieja    el commit de la copia con la que corrio esa tabla (head=) NO es la punta (HEAD) de /srv/coinanalyze/repo
                    (el operador la alinea a main tras cada merge) Y esa punta tiene mas de 3 d (fecha del commit):
-                   instalacion olvidada. Con main quieto y la copia al dia, nada. Sin poder leer la punta: sin_juzgar.
+                   instalacion olvidada. Con main quieto y la copia al dia, nada. Sin poder leer la punta, o sin tabla
+                   de verify (sin directorio, sin ninguna terminada o sin poder leerla: Z5-25): sin_juzgar.
                    La punta es un DATO de devops: solo decide esta alarma; nada de repo/ se ejecuta (lee_punta)
-  Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}}, solo lo escribe este programa y solo tras
-    entregar el aviso (un envio fallido se reintenta en la pasada siguiente). Uno ilegible: se empieza de cero.
+    unidad_fallo:<u>  (L17) para cada unidad de UNIDADES (las de 143 que instala deploy/143/instala.sh, menos este
+                   vigia): su ultima corrida acabo en failed (ActiveState=failed, o inactive con Result distinto de
+                   success) y la racha de fallos empezo (InactiveEnterTimestamp del PRIMER fallo que el vigia vio tras
+                   la ultima pasada buena) hace mas de 10 min por el reloj del vigia. Mientras corre (activating...)
+                   systemd ya dice Result=success: manda lo que el vigia recuerda
+    unidad_vieja:<u>  la ultima pasada BUENA de <u> (su InactiveEnterTimestamp con Result=success, o la que el vigia
+                   recuerda) acabo hace mas de 2 x periodo + margen (UNIDADES). Sin ninguna buena conocida: si hay
+                   corridas (fallidas o en curso), cuando la primera de ellas ya pasa el tope, y si no se puede fechar,
+                   sin_juzgar; si NUNCA corrio (sin InactiveExitTimestamp desde el arranque y nada en la memoria),
+                   cuando su timer lleva activo (ActiveEnterTimestamp del .timer) mas de periodo + margen; un .timer
+                   inactivo o una unidad no cargada (LoadState) es unidad_vieja al momento
+                   Lectura: lee_unidades(), `systemctl show --timestamp=unix -p <PROPS>` de solo lectura (sin root ni
+                   biblioteca de D-Bus), repetida cada 2 s mientras una unidad que arranco hace <= 60 s siga corriendo
+                   (libretas sale a la vez que este vigia), 30 s entre todas. Sin systemctl, con rc != 0, tope o salida
+                   ilegible (marca que no es @<segundos UTC>, bloque o propiedad que falta): esas claves a sin_juzgar,
+                   nunca resueltas
+  Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}, "unidades": {u: {"exito": iso, "fallo_desde":
+    iso}}}, solo lo escribe este programa y solo tras entregar el aviso (un envio fallido se reintenta en la pasada
+    siguiente). Uno ilegible: se empieza de cero. "unidades" es lo que el vigia vio de cada unidad (systemd solo guarda
+    la ULTIMA corrida, y nada tras un reinicio de 143).
   Salida: rc 0 pasada hecha; rc 1 aviso no entregado o faltan las variables (la unidad queda en failed, P19).
   Entorno (de /etc/coinalyze-143/aviso.env, 600 root, lo pone el dueno): TELEGRAM_BOT_TOKEN y TELEGRAM_OUTPUT_CHAT_ID o,
     si no hay, TELEGRAM_CHAT_ID (como app/bot/vigia.py:559). El token no se escribe nunca: ni log, ni argv, ni estado (P21).
 
-Nucleo puro con el reloj de quien llama (P7): problemas(). Deduplicacion: el patron transicion() del vigia de 140
-(app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y httpx y esto corre con el python del sistema (P8).
+Nucleo puro con el reloj de quien llama (P7): problemas(), fuera_nodo(), verify_noche(), unidades(). Deduplicacion: el
+patron transicion() del vigia de 140 (app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y httpx y esto corre
+con el python del sistema (P8).
 Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fuera F] [--noche D] [--noche-root D] [--repo D]
-  (--seco: juzga y dice, no envia ni guarda estado)
+  [--systemctl ORDEN]   (--seco: juzga y dice, no envia ni guarda estado)
 """
 
 from __future__ import annotations
@@ -63,7 +83,39 @@ NOCHE_ROOT = pathlib.Path("/var/lib/coinalyze-verify-noche")
 REPO = pathlib.Path("/srv/coinanalyze/repo")
 UMBRALES = {"140_mudo": timedelta(minutes=10), "healthz_largo": timedelta(minutes=30),
             "captura_parada": timedelta(minutes=10), "verify_noche": timedelta(hours=27),
-            "copia_vieja": timedelta(days=3)}
+            "copia_vieja": timedelta(days=3), "unidad_fallo": timedelta(minutes=10)}
+# L17 (D1): las unidades de 143 que instala deploy/143/instala.sh (su UNITS), menos este vigia. UNA lista (P5):
+# unidad -> (periodo de su timer, margen, de donde sale el periodo). margen = TimeoutStartSec de su .service (lo mas que
+# systemd deja durar una corrida antes de matarla: la ultima puede acabar tan tarde) + AccuracySec de su timer (1 min por
+# omision). unidad_vieja salta a 2 x periodo + margen de la ultima pasada BUENA; si nunca corrio, a periodo + margen
+# desde que su timer arranco (tests/test_vigia143_unidades.py coteja periodo y margen con los ficheros).
+_M = timedelta(minutes=1)
+UNIDADES = {
+    # sin TimeoutStartSec (oneshot: sin tope): margen = un periodo mas + AccuracySec=30s (:9); tope 15 min 30 s
+    "coinalyze-libretas": (timedelta(minutes=5), timedelta(minutes=5, seconds=30),
+                           "deploy/systemd/coinalyze-libretas.timer:8"),
+    # 01:45Z y 13:45Z (:8 y :9): 12 h entre una y otra; TimeoutStartSec=3h; tope 27 h 1 min
+    "coinalyze-copia-fuera": (timedelta(hours=12), timedelta(hours=3) + _M, "deploy/143/coinalyze-copia-fuera.timer:8"),
+    # TimeoutStartSec=10min; tope 41 min
+    "coinalyze-diario-cuarto": (timedelta(minutes=15), timedelta(minutes=10) + _M,
+                                "deploy/143/coinalyze-diario-cuarto.timer:8"),
+    # TimeoutStartSec=15min; tope 48 h 16 min
+    "coinalyze-diario-dia": (timedelta(days=1), timedelta(minutes=15) + _M, "deploy/143/coinalyze-diario-dia.timer:8"),
+    # TimeoutStartSec=12h; tope 14 d 12 h 1 min
+    "coinalyze-k01b": (timedelta(days=7), timedelta(hours=12) + _M, "deploy/143/coinalyze-k01b.timer:8"),
+    # TimeoutStartSec=45min; tope 14 d 46 min
+    "coinalyze-bot-semanal": (timedelta(days=7), timedelta(minutes=45) + _M, "deploy/143/coinalyze-bot-semanal.timer:7"),
+    # TimeoutStartSec=2h45min; tope 50 h 46 min
+    "coinalyze-verify-noche": (timedelta(days=1), timedelta(hours=2, minutes=45) + _M,
+                               "deploy/143/coinalyze-verify-noche.timer:10"),
+}
+SYSTEMCTL = "systemctl"  # se busca con _SYSTEMCTL_ENV["PATH"]; --systemctl lo cambia (solo las pruebas)
+PROPS = ("Id", "LoadState", "ActiveState", "Result", "InactiveEnterTimestamp", "InactiveExitTimestamp",
+         "ActiveEnterTimestamp")
+_SYSTEMCTL_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC", "SYSTEMD_PAGER": "", "SYSTEMD_COLORS": "0"}
+_TOPE_SYSTEMCTL, _TOPE_SALIDA = 20, 1 << 20  # segundos y bytes de UNA systemctl show
+_TOPE_LECTURA, _PAUSA = 30, 2.0  # lee_unidades: segundos entre todas las lecturas, y entre una y otra
+_EN_CURSO = ("activating", "deactivating", "reloading", "refreshing")
 DE_140 = ("140_mudo", "vigia_parado", "healthz_largo")
 TELEGRAM = "https://api.telegram.org"
 _T = re.compile(rb'^\{"t":"([0-9TZ:.+-]+)"')
@@ -191,11 +243,14 @@ def verify_noche(ahora: datetime, ultima: tuple | None, existe: bool = True,
     """Nucleo puro. ultima = tools/verify_noche.py ultima_tabla() (ruta, tabla) o None; existe = hay directorio;
     punta = lee_punta(): (sha, fecha) de la punta de repo/, el motivo si no se pudo leer, o None (no se mira).
     -> (problemas, sin_juzgar) con las claves verify_noche y copia_vieja."""
+    # Z5-25: sin tabla no hay head= con que comparar: copia_vieja tampoco se juzga (y no se da por resuelta)
     if not existe:
         return {}, {"verify_noche": "harness/estado/noche no existe, ni la constancia de root (coinalyze-verify-noche "
-                                    "aun no corrio)"}
+                                    "aun no corrio)",
+                    "copia_vieja": "sin tabla de verify no se sabe con que copia corrio (no existe ningun directorio)"}
     if ultima is None:
-        return {}, {"verify_noche": "harness/estado/noche no tiene ninguna tabla terminada"}
+        return {}, {"verify_noche": "harness/estado/noche no tiene ninguna tabla terminada",
+                    "copia_vieja": "sin tabla de verify terminada no se sabe con que copia corrio"}
     ruta, t = ultima
     mal = {}
     edad = ahora - t["fin"]
@@ -215,6 +270,135 @@ def verify_noche(ahora: datetime, ultima: tuple | None, existe: bool = True,
                                   f"{sha[:12]}, del {fecha:%Y-%m-%dT%H:%M:%SZ}, hace "
                                   f"{(ahora - fecha).total_seconds() / 86400:.1f} d (tope 3 d): instala.sh con ese sha")
     return mal, {}
+
+
+def _dura(d: timedelta) -> str:
+    s = int(d.total_seconds())
+    partes = [(s // 86400, "d"), (s % 86400 // 3600, "h"), (s % 3600 // 60, "min"), (s % 60, "s")]
+    return " ".join(f"{n} {u}" for n, u in partes if n) or "0 s"
+
+
+def _ts(x: str) -> datetime | None:
+    """Una marca de `systemctl show --timestamp=unix`: '@<segundos desde 1970, UTC>'; vacia (o n/a) = sin marca.
+    Cualquier otra cosa: ValueError (ilegible)."""
+    if x in ("", "n/a"):
+        return None
+    if not re.fullmatch(r"@\d{1,12}", x):
+        raise ValueError(f"marca ilegible {x[:40]!r}")
+    return datetime.fromtimestamp(int(x[1:]), UTC)
+
+
+def parsea_show(texto: str) -> dict[str, dict[str, str]]:
+    """`systemctl show u1 u2 ... -p <PROPS>`: un bloque por unidad, separados por una linea vacia; dentro del bloque las
+    propiedades NO salen en el orden pedido (medido, systemd 257). Solo se guardan las PROPS; un bloque sin Id no cuenta."""
+    out = {}
+    for bloque in texto.split("\n\n"):
+        p = {}
+        for linea in bloque.splitlines():
+            k, igual, val = linea.partition("=")
+            if igual and k in PROPS:
+                p[k] = val
+        if p.get("Id"):
+            out[p["Id"]] = p
+    return out
+
+
+def _memoria(m) -> dict:
+    """La memoria de UNA unidad en estado.json: {"exito": iso, "fallo_desde": iso}; lo ilegible se olvida."""
+    out = {}
+    for k in ("exito", "fallo_desde"):
+        t = _hora(m.get(k)) if isinstance(m, dict) and isinstance(m.get(k), str) else None
+        if t is not None:
+            out[k] = t
+    return out
+
+
+def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv: dict | None, tim: dict | None,
+            m: dict) -> tuple[dict, dict, dict]:
+    fk, vk = f"unidad_fallo:{u}", f"unidad_vieja:{u}"
+    if srv is None or any(k not in srv for k in PROPS):
+        raise ValueError(f"systemctl show no trae {u}.service con sus propiedades")
+    if srv["LoadState"] != "loaded":
+        return ({vk: f"{vk}: {u}.service no esta cargada en 143 (LoadState={srv['LoadState'][:40]}): instala.sh"},
+                {fk: f"{u}.service no esta cargada"}, m)
+    estado, result = srv["ActiveState"], srv["Result"]
+    fin, inicio = _ts(srv["InactiveEnterTimestamp"]), _ts(srv["InactiveExitTimestamp"])
+    exito = m.get("exito")
+    if estado == "failed" or (estado == "inactive" and result != "success"):
+        if fin is None:
+            raise ValueError(f"{u}: ActiveState={estado} sin InactiveEnterTimestamp")
+        if exito is None or fin > exito:  # el fallo es posterior a la ultima pasada buena conocida: la racha sigue
+            m["fallo_desde"] = min(m.get("fallo_desde", fin), fin)
+    elif estado in ("inactive", "active"):  # ultima corrida buena (o ninguna desde el arranque: sin marcas, sin cambio)
+        t = fin if estado == "inactive" else _ts(srv["ActiveEnterTimestamp"])
+        if t is None and (estado == "active" or inicio is not None):
+            raise ValueError(f"{u}: ActiveState={estado} sin la marca de su fin")
+        if t is not None and (exito is None or t >= exito):
+            m["exito"] = exito = t
+            m.pop("fallo_desde", None)
+    elif estado not in _EN_CURSO:  # en curso: systemd ya puso Result=success al arrancar; vale la memoria
+        raise ValueError(f"{u}: ActiveState={estado[:40]} desconocido")
+    out, sj = {}, {}
+    fd = m.get("fallo_desde")
+    if fd is not None and ahora - fd > UMBRALES["unidad_fallo"]:
+        out[fk] = (f"{fk}: {u}.service falla desde {fd:%Y-%m-%dT%H:%M:%SZ} ({_dura(ahora - fd)}; tope 10 min); "
+                   f"ahora ActiveState={estado} Result={result}: journalctl -u {u}")
+    tope = 2 * periodo + margen
+    if exito is not None:
+        if ahora - exito > tope:
+            out[vk] = (f"{vk}: la ultima pasada buena de {u} acabo {exito:%Y-%m-%dT%H:%M:%SZ}, hace {_dura(ahora - exito)} "
+                       f"(tope {_dura(tope)} = 2 x {_dura(periodo)} + {_dura(margen)})")
+        return out, sj, m
+    corridas = [t for t in (fd, inicio) if t is not None]  # corridas sin exito: la ultima buena acabo antes que ellas
+    if corridas or fin is not None:
+        cota = min(corridas or [fin])
+        if ahora - cota > tope:
+            out[vk] = (f"{vk}: ninguna pasada buena de {u} desde antes de {cota:%Y-%m-%dT%H:%M:%SZ}, hace "
+                       f"{_dura(ahora - cota)} (tope {_dura(tope)} = 2 x {_dura(periodo)} + {_dura(margen)})")
+        else:
+            sj[vk] = f"{u}: la ultima pasada buena no se puede fechar (desde {cota:%Y-%m-%dT%H:%M:%SZ} solo fallos o en curso)"
+        return out, sj, m
+    # nunca corrio (desde el arranque de 143, y la memoria no sabe de ninguna): manda su timer
+    if tim is None or any(k not in tim for k in ("LoadState", "ActiveState", "ActiveEnterTimestamp")):
+        raise ValueError(f"systemctl show no trae {u}.timer con sus propiedades")
+    if tim["LoadState"] != "loaded" or tim["ActiveState"] != "active":
+        out[vk] = (f"{vk}: {u} no consta que haya corrido nunca y {u}.timer no esta activo "
+                   f"(LoadState={tim['LoadState'][:40]} ActiveState={tim['ActiveState'][:40]})")
+        return out, sj, m
+    desde = _ts(tim["ActiveEnterTimestamp"])
+    if desde is None:
+        raise ValueError(f"{u}.timer activo sin ActiveEnterTimestamp")
+    if ahora - desde > periodo + margen:
+        out[vk] = (f"{vk}: {u} nunca corrio desde que {u}.timer arranco ({desde:%Y-%m-%dT%H:%M:%SZ}, hace "
+                   f"{_dura(ahora - desde)}; tope {_dura(periodo + margen)} = {_dura(periodo)} + {_dura(margen)})")
+    return out, sj, m
+
+
+def unidades(ahora: datetime, vista: dict | str, memoria: dict) -> tuple[dict, dict, dict]:
+    """Nucleo puro (L17, D2). vista = parsea_show() de lee_unidades(), o el motivo si systemctl no se pudo leer;
+    memoria = estado.json["unidades"]: {unidad: {"exito": iso, "fallo_desde": iso}}, lo que el vigia vio en pasadas
+    anteriores (systemd solo guarda la ULTIMA corrida: un timer que falla cada 5 min no dice desde cuando).
+    -> (problemas, sin_juzgar, memoria nueva) con unidad_fallo:<u> y unidad_vieja:<u> por unidad de UNIDADES."""
+    nueva = {u: _memoria(memoria.get(u)) for u in UNIDADES} if isinstance(memoria, dict) else {u: {} for u in UNIDADES}
+    claves = {u: (f"unidad_fallo:{u}", f"unidad_vieja:{u}") for u in UNIDADES}
+    if isinstance(vista, str):
+        return {}, {k: vista for u in UNIDADES for k in claves[u]}, nueva
+    out, sj = {}, {}
+    for u, (periodo, margen, _fuente) in UNIDADES.items():
+        try:
+            p, s, m = _unidad(ahora, u, periodo, margen, vista.get(f"{u}.service"), vista.get(f"{u}.timer"),
+                              dict(nueva[u]))
+        except (ValueError, OverflowError) as e:
+            sj.update({k: str(e) for k in claves[u]})
+            continue
+        out.update(p)
+        sj.update(s)
+        nueva[u] = m
+    return out, sj, nueva
+
+
+def memoria_json(memoria: dict) -> dict:
+    return {u: {k: f"{t:%Y-%m-%dT%H:%M:%SZ}" for k, t in m.items()} for u, m in memoria.items() if m}
 
 
 def transicion(notificados: dict, actuales: dict, inciertos: frozenset) -> tuple[dict, list]:
@@ -362,6 +546,64 @@ def _lee_punta(repo: pathlib.Path, no: str) -> tuple[str, datetime] | str:
     return (sha, datetime.fromtimestamp(int(c.group(1)), UTC)) if c else no
 
 
+def _recien(vista: dict, ahora: float) -> bool:
+    """Alguna unidad arranco hace <= 60 s y sigue corriendo: coinalyze-libretas.timer y el del vigia son *:0/5 con
+    AccuracySec=30s, y systemd pone a TODOS los timers en el mismo punto de esa ventana: salen a la vez. Mientras corre,
+    systemd ya dice Result=success y el de la corrida anterior se pierde."""
+    for u in UNIDADES:
+        p = vista.get(f"{u}.service") or {}
+        try:
+            t = _ts(p.get("InactiveExitTimestamp", ""))
+        except ValueError:
+            continue
+        if p.get("ActiveState") in _EN_CURSO and t is not None and ahora - t.timestamp() <= 60:
+            return True
+    return False
+
+
+def lee_unidades(systemctl: str = SYSTEMCTL) -> dict | str:
+    """systemctl show de las UNIDADES (.service y .timer) de solo lectura (sin root: pregunta a PID 1 por el bus del
+    sistema), --timestamp=unix para no depender de la zona; entorno minimo (sin el token, P21), salida a fichero (un
+    nieto colgado no deja colgado el tope). Si una unidad acaba de arrancar (_recien), se repite cada 2 s hasta que
+    acabe; entre todas, _TOPE_LECTURA s (con lee_punta 30 s y dos envios de 20 s, por debajo del TimeoutStartSec=2min
+    de la unidad). -> parsea_show() de la ultima lectura buena, o el motivo (sin_juzgar)."""
+    fin = time.monotonic() + _TOPE_LECTURA
+    vista = _show(systemctl, _TOPE_SYSTEMCTL)
+    while isinstance(vista, dict) and _recien(vista, time.time()) and time.monotonic() + _PAUSA < fin:
+        time.sleep(_PAUSA)
+        otra = _show(systemctl, min(_TOPE_SYSTEMCTL, max(fin - time.monotonic(), 0.1)))
+        if not isinstance(otra, dict):
+            break
+        vista = otra
+    return vista
+
+
+def _show(systemctl: str, tope: float) -> dict | str:
+    nombres = [f"{u}.{s}" for u in UNIDADES for s in ("service", "timer")]
+    orden = [systemctl, "show", "--no-pager", "--timestamp=unix", "-p", ",".join(PROPS), *nombres]
+    try:
+        with tempfile.TemporaryFile() as f, tempfile.TemporaryFile() as e:
+            r = subprocess.run(orden, stdin=subprocess.DEVNULL, stdout=f, stderr=e, env=_SYSTEMCTL_ENV, cwd="/",
+                               timeout=tope, check=False)
+            f.seek(0)
+            e.seek(0)
+            salida, error = f.read(_TOPE_SALIDA + 1), e.read(400)
+    except subprocess.TimeoutExpired:
+        return f"systemctl show no contesto en {tope:.0f} s"
+    except OSError as x:
+        return f"no puedo correr {systemctl} ({type(x).__name__})"
+    if r.returncode != 0:
+        dice = re.sub(r"[^ -~]+", " ", error.decode("ascii", "replace")).strip()[:200]
+        return f"systemctl show salio con rc={r.returncode}" + (f" ({dice})" if dice else "")
+    if len(salida) > _TOPE_SALIDA:
+        return "la salida de systemctl show pasa de 1 MiB"
+    try:
+        vista = parsea_show(salida.decode("utf-8"))
+    except UnicodeDecodeError:
+        return "la salida de systemctl show no es UTF-8"
+    return vista or "la salida de systemctl show no trae ninguna unidad legible"
+
+
 def lee_estado(f: pathlib.Path) -> dict:
     try:
         e = json.loads(f.read_text(encoding="utf-8"))
@@ -402,6 +644,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     a.add_argument("--noche", type=pathlib.Path, default=NOCHE)
     a.add_argument("--noche-root", type=pathlib.Path, default=NOCHE_ROOT)
     a.add_argument("--repo", type=pathlib.Path, default=REPO)
+    a.add_argument("--systemctl", default=SYSTEMCTL, help="la orden systemctl (las pruebas ponen una falsa)")
     a.add_argument("--estado", type=pathlib.Path,
                    default=pathlib.Path(os.environ.get("STATE_DIRECTORY", "/var/lib/coinalyze-vigia143")) / "estado.json")
     o = a.parse_args(argv)
@@ -415,9 +658,11 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     try:
         vo, vsj = verify_noche(ahora, *lee_noche(o.noche, o.noche_root), punta=lee_punta(o.repo))
     except (OSError, ImportError, SyntaxError, AttributeError) as e:
-        vo, vsj = {}, {"verify_noche": f"no puedo leer {o.noche} con tools/verify_noche.py ({type(e).__name__})"}
-    actuales, sj = {**actuales, **fo, **vo}, {**sj, **fsj, **vsj}
+        motivo = f"no puedo leer {o.noche} con tools/verify_noche.py ({type(e).__name__})"
+        vo, vsj = {}, {"verify_noche": motivo, "copia_vieja": motivo}  # Z5-25: tampoco se da por resuelta
     estado = lee_estado(o.estado)
+    uo, usj, memoria = unidades(ahora, lee_unidades(o.systemctl), estado.get("unidades"))
+    actuales, sj = {**actuales, **fo, **vo, **uo}, {**sj, **fsj, **vsj, **usj}
     notificados = estado["notificados"]
     nuevos, resueltos = transicion(notificados, actuales, frozenset(sj))
     print(f"vigia143 {ahora:%Y-%m-%dT%H:%M:%SZ}: {len(actuales)} problema(s), {len(sj)} sin juzgar, "
@@ -441,7 +686,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     if not all([envia(token, chat, t, base) for t in textos]):
         return 1  # sin guardar: la pasada siguiente lo reintenta
     escribe_estado(o.estado, {"notificados": {**{k: v for k, v in notificados.items() if k not in resueltos}, **nuevos},
-                              "pasada": f"{ahora:%Y-%m-%dT%H:%M:%SZ}"})
+                              "pasada": f"{ahora:%Y-%m-%dT%H:%M:%SZ}", "unidades": memoria_json(memoria)})
     return 0
 
 
