@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -9,6 +10,8 @@ from typing import Any, Literal, Protocol
 import asyncpg
 
 from app.datos import data_gap as DG
+
+LOGGER = logging.getLogger(__name__)
 
 GapStatus = Literal["unresolved", "recovered", "unrecoverable"]
 FeedClass = Literal["cadence", "event_stream"]
@@ -692,7 +695,10 @@ async def concilia_contra_tabla(
 ) -> dict[str, int]:
     """Pasa a recovered/present_in_table las filas candidatas con ``end_ts`` en ``(desde, hasta]`` que tienen todos
     sus buckets en su tabla. ``series`` son (tabla, feed, exchange, interval); solo se lee la tabla de las series que
-    tienen alguna candidata en el tramo. Devuelve cuantas filas miro y cuantas cerro."""
+    tienen alguna candidata en el tramo. Devuelve cuantas filas miro y cuantas cerro.
+
+    Una fila sin cadencia positiva no tiene buckets que contar (L62): «no falta ninguno» no significa nada en ella. No se
+    cierra: se nombra en el registro y se cuenta en ``sin_cadencia``, que solo sale si hay alguna."""
     desde, hasta = _validated_window(desde, hasta)
     tablas = {(feed, exchange, interval): tabla for tabla, feed, exchange, interval in series}
     hay = await conn.fetch(
@@ -700,6 +706,7 @@ async def concilia_contra_tabla(
         desde, hasta,
     )
     miradas = cerradas = 0
+    sin_cadencia: list[int] = []
     for r in hay:
         tabla = tablas.get((r["feed"], r["exchange"], r["granularity"]))
         if tabla is None:
@@ -711,14 +718,23 @@ async def concilia_contra_tabla(
             " AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5",
             desde, hasta, r["feed"], r["exchange"], r["granularity"],
         )
+        sin_cadencia += [int(f["id"]) for f in await conn.fetch(
+            f"SELECT g.id FROM data_gap g WHERE {_CANDIDATA_SQL}"  # noqa: S608 -- constante
+            " AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5"
+            " AND (g.expected_cadence > interval '0') IS NOT TRUE ORDER BY g.id",
+            desde, hasta, r["feed"], r["exchange"], r["granularity"],
+        )]
         # Un bucket por paso de expected_cadence en [start_ts, end_ts), la misma rejilla que reconcile_cadence_coverage.
+        # El CASE va dentro de generate_series: un paso 0 es un error de la base, y se evaluaria antes que un filtro.
         completas = await conn.fetch(
             f"""
             SELECT g.id, g.status, g.recovery_metadata->>'method' AS method
             FROM data_gap g
             WHERE {_CANDIDATA_SQL} AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5
+              AND g.expected_cadence > interval '0'
               AND NOT EXISTS (
-                SELECT 1 FROM generate_series(g.start_ts, g.end_ts - interval '1 microsecond', g.expected_cadence) b(ts)
+                SELECT 1 FROM generate_series(g.start_ts, g.end_ts - interval '1 microsecond',
+                                              CASE WHEN g.expected_cadence > interval '0' THEN g.expected_cadence END) b(ts)
                 WHERE NOT EXISTS (SELECT 1 FROM {tabla} t WHERE t.symbol=g.symbol AND t.interval=$5 AND t.ts=b.ts))
             ORDER BY g.id
             """,  # noqa: S608 -- constante del modulo y tabla de una lista del llamador, comprobada arriba
@@ -728,7 +744,12 @@ async def concilia_contra_tabla(
             cerradas += len(await DG.recupera_en_tabla(
                 conn, [(int(c["id"]), c["status"], c["method"]) for c in completas], proof_source, tabla,
             ))
-    return {"miradas": miradas, "cerradas": cerradas}
+    resumen = {"miradas": miradas, "cerradas": cerradas}
+    if sin_cadencia:
+        LOGGER.warning("data_gap_sin_cadencia filas=%d ids=%s: huecos de cadencia sin cadencia positiva, no se cierran",
+                       len(sin_cadencia), sin_cadencia[:20])
+        resumen["sin_cadencia"] = len(sin_cadencia)
+    return resumen
 
 
 def _filas(etiqueta: str) -> int:

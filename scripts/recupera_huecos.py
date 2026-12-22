@@ -199,6 +199,7 @@ async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float
         return {"conciliados_en_tabla": 0, "miradas_en_tabla": 0, "historia_conciliada": historia,
                 "concilia_aplazada": "lock_timeout"}
     miradas, cerradas = hecho["miradas"], hecho["cerradas"]
+    sin_cadencia = hecho.get("sin_cadencia", 0)
     aviso = None
     if historia != "completa":
         cursor = datetime.fromisoformat(historia) if historia else None
@@ -212,12 +213,15 @@ async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float
                 aviso = "lock_timeout"
                 break
             miradas, cerradas, cursor = miradas + hecho["miradas"], cerradas + hecho["cerradas"], fin
+            sin_cadencia += hecho.get("sin_cadencia", 0)
             if time.monotonic() - t0 > tope_s:
                 break
         historia = "completa" if cursor >= borde else cursor.isoformat()
     resumen = {"conciliados_en_tabla": cerradas, "miradas_en_tabla": miradas, "historia_conciliada": historia}
     if aviso:
         resumen["concilia_aplazada"] = aviso
+    if sin_cadencia:  # filas que no se pueden juzgar (L62): se cuentan, no se cierran; los ids van al registro
+        resumen["sin_cadencia"] = sin_cadencia
     return resumen
 
 
