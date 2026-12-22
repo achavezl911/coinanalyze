@@ -1,6 +1,7 @@
 """L41 · app/orderflow_lectura.py: el umbral de su momento, la hora retirada, el corte de `hasta`, la foto unica y el reloj.
 
 Z4-04 grandes_ahora: cada orden con el U vigente en su milisegundo, tambien en la hora que cruza el cambio del lunes.
+Z4-05 grandes_zona: una hora sin marca valida no suma y sale como hueco; marcas y suma, de la misma foto.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import asyncpg
 import pytest
 
 from app import orderflow_lectura as lec
+from app.orderflow import MARCA_ORDEN_SQL, RESUMA_ORDEN_SQL
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(ROOT, "sql", "schema.sql"), encoding="utf-8") as _f:
@@ -264,3 +266,92 @@ async def test_ahora_umbral_y_conteo_de_la_misma_foto(conn, escritor, monkeypatc
     lector = Lector(conn, "umbral_vigente", escribe)
     assert await lec.grandes_ahora(lector, symbol="BTC") == antes and lector.escribio
     assert await lec.grandes_ahora(conn, symbol="BTC") != antes
+
+
+# --------------------------------------------------------------------------------------------- Z4-05 · grandes_zona
+async def _ordenes(conn, filas) -> None:
+    """filas: (ts, venue, usd, compra); precio medio 90000."""
+    await conn.executemany(
+        """INSERT INTO orderflow_orden(ts,venue,symbol,compra,tipo,usd,base,trozos,precio_medio,ts_ultimo,suelo_usd)
+           VALUES ($1,$2,'BTC',$3,$4,$5,$6,1,90000,$1,1)""",
+        [(ts, v, c, "spot" if v in SPOT else "perp", D(u), D(u) / 90000) for ts, v, u, c in filas])
+
+
+async def _marcas(conn, horas, perdida: bool = False) -> None:
+    await conn.executemany(MARCA_ORDEN_SQL if not perdida else
+                           "INSERT INTO orderflow_orden_hecha(ts,symbol,filas,perdida) VALUES ($2,$1,$3::int,true)",
+                           [("BTC", h, None if perdida else 0) for h in horas])
+
+
+async def _zona(conn, desde: datetime, hasta: datetime) -> tuple[int, str, list]:
+    """(n, usd, horas sin dato) de compra y venta de toda la zona."""
+    d = await lec.grandes_zona(conn, symbol="BTC", desde=lec.iso(desde), hasta=lec.iso(hasta), paso=None)
+    json.dumps(d)
+    n = sum(x[lado]["n"] for x in d["niveles"] for lado in ("compra", "venta"))
+    usd = sum((D(x[lado]["usd"]) for x in d["niveles"] for lado in ("compra", "venta")), D(0))
+    assert n == sum(x[t][lado]["n"] for x in d["niveles"] for t in ("perp", "spot") for lado in ("compra", "venta"))
+    return n, lec.texto(usd), [(h["hora"], h["motivo"]) for h in d["horas_sin_dato"]]
+
+
+H = [LUNES + k * HORA for k in range(-2, 4)]  # 22:00 del domingo .. 03:00 del lunes
+
+
+async def test_zona_la_hora_sin_marca_no_suma_y_sale_como_hueco(conn, monkeypatch) -> None:
+    _reloj(monkeypatch, H[5] + 30 * MIN)
+    # 2 M, 4 M, 8 M... cada orden con su cifra: la suma dice cuales entraron. A 1 ms de cada borde de la hora retirada
+    filas = [(H[1], "binance_usdm", 2_000_000, True), (H[2] - MS, "binance_usdm", 4_000_000, True),
+             (H[2], "binance_usdm", 8_000_000, True), (H[3] - MS, "okx_swap", 16_000_000, False),
+             (H[3], "coinbase_spot", 32_000_000, False), (H[4] - MS, "binance_usdm", 64_000_000, True)]
+    random.Random(5).shuffle(filas)
+    await _ordenes(conn, filas)
+    await _marcas(conn, [H[3], H[1], H[2], H[0]])  # sin orden
+    assert await _zona(conn, H[0], H[4]) == (6, "126000000", [])
+    await conn.execute("DELETE FROM orderflow_orden_hecha WHERE symbol='BTC' AND ts=$1", H[2])
+    sin = (4, "102000000", [(lec.iso(H[2]), "sin marca")])
+    assert await _zona(conn, H[0], H[4]) == sin
+    assert await _zona(conn, H[2], H[3]) == (0, "0", sin[2])  # solo esa hora: nada, y dicho
+    # vuelve la marca (tarde, y dos veces: la marca es idempotente): vuelve la suma entera
+    for _ in range(2):
+        await _marcas(conn, [H[2]])
+    assert await _zona(conn, H[0], H[4]) == (6, "126000000", [])
+
+
+async def test_zona_la_retirada_de_resuma_y_su_vuelta(conn, monkeypatch) -> None:
+    """Lo que hace el recalculo del lunes (RESUMA_ORDEN_SQL): quita la marca y deja las filas del suelo viejo."""
+    _reloj(monkeypatch, H[5])
+    await _cinta(conn, [(H[1], "binance_usdm", 100, True), (H[2] + MIN, "binance_usdm", 1_600_000, True)])
+    await _ordenes(conn, [(H[2] + MIN, "binance_usdm", 1_600_000, True)])
+    await _marcas(conn, H[1:4])
+    await _releva(conn, "perp", "grande", 34)
+    for quitadas in ("DELETE 2", "DELETE 0"):
+        assert await conn.execute(RESUMA_ORDEN_SQL, "BTC", LUNES) == quitadas
+        assert await _zona(conn, H[1], H[4]) == (0, "0", [(lec.iso(H[2]), "sin marca"), (lec.iso(H[3]), "sin marca")])
+    await _marcas(conn, H[2:4])
+    assert await _zona(conn, H[1], H[4]) == (1, "1600000", [])
+
+
+async def test_zona_hora_perdida_y_hora_anterior_a_la_primera_marca_no_suman(conn, monkeypatch) -> None:
+    _reloj(monkeypatch, H[5])
+    await _ordenes(conn, [(h + MIN, "binance_usdm", 2_000_000, True) for h in H[:4]])
+    assert await _zona(conn, H[0], H[4]) == (0, "0", [])  # sin ninguna marca: todo en falta_dato
+    await _marcas(conn, [H[1], H[3]])
+    await _marcas(conn, [H[2]], perdida=True)
+    assert await _zona(conn, H[0], H[4]) == (2, "4000000", [(lec.iso(H[2]), "perdida")])
+    d = await lec.grandes_zona(conn, symbol="BTC", desde=lec.iso(H[0]), hasta=lec.iso(H[4]), paso=None)
+    assert [(f["desde"], f["hasta"]) for f in d["falta_dato"]] == [(lec.iso(H[0]), lec.iso(H[1]))]
+
+
+async def test_zona_marcas_y_suma_de_la_misma_foto(conn, escritor, monkeypatch) -> None:
+    """La hora se rehace entre las marcas y la suma: o como estaba (hueco y nada) o como quedo, nunca hueco Y suma."""
+    _reloj(monkeypatch, H[5])
+    await _ordenes(conn, [(H[2] + MIN, "binance_usdm", 2_000_000, True)])
+    await _marcas(conn, [H[1], H[3]])
+
+    async def rehace():
+        async with escritor.transaction():
+            await escritor.execute("DELETE FROM orderflow_orden WHERE symbol='BTC' AND ts >= $1", H[2])
+            await _ordenes(escritor, [(H[2] + MIN, "binance_usdm", 2_000_000, True), (H[2] + 2 * MIN, "okx_swap", 3_000_000, False)])
+            await _marcas(escritor, [H[2]])
+    lector = Lector(conn, "FROM generate_series", rehace)
+    assert await _zona(lector, H[1], H[4]) == (0, "0", [(lec.iso(H[2]), "sin marca")]) and lector.escribio
+    assert await _zona(conn, H[1], H[4]) == (2, "5000000", [])
