@@ -59,7 +59,7 @@ SPOT = ("cvd_spot_usd", "inst_delta_usd", "spot_2v_minutes")
 PRECIO = ("cvd_fut_usd", "price_open", "price_high", "price_low", "price_close", "volume_usd", "futures_ohlcv_minutes")
 # En el orden en que las escribe el ciclo diario (backfill y despues el resumen de OI).
 COLUMNAS = {"daily_session_agg": (*LIQUIDACIONES, *SPOT, *PRECIO), "open_interest_daily": OI}
-ENTERAS = {"samples", "liquidation_coverage_version", "spot_2v_minutes", "futures_ohlcv_minutes"}
+ENTERAS = {"samples", "oi_5m_samples", "liquidation_coverage_version", "spot_2v_minutes", "futures_ohlcv_minutes"}
 INSTANTES = {"built_at", "liquidation_observed_at", "liquidation_source_start_at", "liquidation_source_cutoff_at"}
 CLAVE_SQL = {
     "daily_session_agg": "symbol || '/' || to_char(session_date, 'YYYY-MM-DD')",
@@ -309,6 +309,30 @@ async def _pon(conn: asyncpg.Connection, cambios: list[Cambio], campo: str) -> N
             raise Para(1, f"{tabla} {clave}: {hecho} y se esperaba UPDATE 1")
 
 
+async def _apunta_lote(conn: asyncpg.Connection, sha256: str, cambios: list[Cambio]) -> int:
+    """Lo que habia y lo que se pone, antes de darlo por escrito. Devuelve el numero del lote."""
+    lote = await conn.fetchval("SELECT COALESCE(max(lote), 0) + 1 FROM reparacion_diaria")
+    await conn.execute(
+        """
+        INSERT INTO reparacion_diaria (lote, tabla, clave, columna, valor_viejo, valor_nuevo, fuente, sha256)
+        SELECT $1, v.*, $2 FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[]) AS v
+        """,
+        lote, sha256, [c.tabla for c in cambios], [c.clave for c in cambios], [c.columna for c in cambios],
+        [texto(c.viejo) for c in cambios], [texto(c.nuevo) for c in cambios], [c.fuente for c in cambios])
+    return lote
+
+
+async def _marca_deshechas(conn: asyncpg.Connection, lote: int, claves: list[tuple[str, str, str]]) -> None:
+    """(tabla, clave, columna) del lote que ya han vuelto."""
+    await conn.execute(
+        """
+        UPDATE reparacion_diaria r SET deshecha_en = now()
+        FROM unnest($2::text[], $3::text[], $4::text[]) AS v(tabla, clave, columna)
+        WHERE r.lote = $1 AND r.tabla = v.tabla AND r.clave = v.clave AND r.columna = v.columna
+        """,
+        lote, *([c[i] for c in claves] for i in range(3)))
+
+
 async def _cerrojo(conn: asyncpg.Connection) -> None:
     if not await conn.fetchval("SELECT pg_try_advisory_xact_lock(hashtext('repara_diario'))"):
         raise Para(1, "hay otra reparacion en marcha")
@@ -419,15 +443,7 @@ async def repara(conn: asyncpg.Connection, cambios: list[Cambio], sha256: str, *
             await _resultados_de_veredicto(conn, cierres)
         filas = len(_por_fila(pendientes))
         if escribe and pendientes:
-            lote = await conn.fetchval("SELECT COALESCE(max(lote), 0) + 1 FROM reparacion_diaria")
-            await conn.execute(
-                """
-                INSERT INTO reparacion_diaria (lote, tabla, clave, columna, valor_viejo, valor_nuevo, fuente, sha256)
-                SELECT $1, v.*, $2 FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[]) AS v
-                """,
-                lote, sha256, [c.tabla for c in pendientes], [c.clave for c in pendientes],
-                [c.columna for c in pendientes], [texto(c.viejo) for c in pendientes],
-                [texto(c.nuevo) for c in pendientes], [c.fuente for c in pendientes])
+            lote = await _apunta_lote(conn, sha256, pendientes)
             await _pon(conn, pendientes, "nuevo")
     if escribe:  # confirmado: ya se puede decir en pasado
         _tabla_de_cuentas(cuentas, mayor, "cambiadas")
@@ -447,6 +463,8 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
                                      lote)
         if not guardadas:
             raise Para(2, f"no hay ningun lote {lote}")
+        if ajenas := {g["tabla"] for g in guardadas} - set(COLUMNAS):
+            raise Para(2, f"el lote {lote} no es de repara_diario.py: es de repone_oi.py ({', '.join(sorted(ajenas))})")
         cambios = [Cambio(0, g["tabla"], g["clave"], g["columna"],
                           None if g["valor_viejo"] is None else valor(g["columna"], g["valor_viejo"]),
                           valor(g["columna"], g["valor_nuevo"]), g["fuente"])
@@ -489,14 +507,7 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
             print(f"no vuelve {c.tabla} {c.clave} {c.columna}: {motivo}")
         if escribe and (vuelven or estaban):
             await _pon(conn, vuelven, "viejo")
-            hechas = vuelven + estaban
-            await conn.execute(
-                """
-                UPDATE reparacion_diaria r SET deshecha_en = now()
-                FROM unnest($2::text[], $3::text[], $4::text[]) AS v(tabla, clave, columna)
-                WHERE r.lote = $1 AND r.tabla = v.tabla AND r.clave = v.clave AND r.columna = v.columna
-                """,
-                lote, [c.tabla for c in hechas], [c.clave for c in hechas], [c.columna for c in hechas])
+            await _marca_deshechas(conn, lote, [(c.tabla, c.clave, c.columna) for c in vuelven + estaban])
         quedan = await conn.fetchval(
             """
             SELECT count(*) FROM daily_verdict_outcome o JOIN daily_verdict_snapshot v USING (snapshot_id)
