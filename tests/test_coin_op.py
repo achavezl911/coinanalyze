@@ -240,6 +240,71 @@ def test_liquidaciones_y_diario_incluso_si_falla(m, verbo, opciones, rc):
     assert "salida del diario" in texto
 
 
+HUELLA = "0123456789abcdef" * 4
+
+
+def _filas(m):
+    f = m.raiz / "var/tmp/repara-diario/filas.tsv"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("tabla\n")
+    return f
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    (f"--sha256 {HUELLA}", 0), (f"--sha256 {HUELLA} --sin-precio", 3), (f"--sha256 {HUELLA} --escribe", 1),
+    (f"--sha256 {HUELLA} --sin-precio --escribe", 0), ("--deshace 1", 0), ("--deshace 123456789 --escribe", 3),
+])
+def test_repara_diario_y_su_diario_incluso_si_falla(m, opciones, rc):
+    filas = _filas(m)
+    if opciones.startswith("--deshace"):
+        filas.unlink()  # deshacer sale de la base: no necesita el fichero
+    texto = m.llama("repara-diario", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repara-diario-[0-9TZ]+) ", orden)[1]
+    fichero = "" if opciones.startswith("--deshace") else f"{filas} "
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python "
+        f"tools/archivo/repara_diario.py repara {fichero}{opciones}"
+    )
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+    assert "salida del diario" in texto
+
+
+def test_repara_diario_pide_su_fichero_y_no_un_enlace(m):
+    m.rechaza("repara-diario", "--sha256", HUELLA)  # no esta
+    filas = _filas(m)
+    copia = filas.with_name("de verdad.tsv")
+    filas.rename(copia)
+    filas.symlink_to(copia)
+    m.rechaza("repara-diario", "--sha256", HUELLA)
+    filas.unlink()
+    filas.mkdir()
+    m.rechaza("repara-diario", "--sha256", HUELLA)
+    filas.rmdir()
+    # ni la carpeta puede ser un enlace
+    carpeta = filas.parent.rename(filas.parent.with_name("otra"))
+    (carpeta / "de verdad.tsv").rename(carpeta / "filas.tsv")
+    filas.parent.symlink_to(carpeta)
+    m.rechaza("repara-diario", "--sha256", HUELLA)
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--sha256",), ("--sha256", HUELLA[:-1]), ("--sha256", HUELLA.upper()), ("--sha256", HUELLA + " "),
+    ("--sha256", HUELLA[:32] + " " + HUELLA[33:]), ("--sha256", "../" + HUELLA[3:]), ("--sha256", HUELLA + "\n"),
+    ("/tmp/otro.tsv", "--sha256", HUELLA), ("--sha256", HUELLA, "/tmp/otro.tsv"), ("--sha256", HUELLA, "--dsn", "otra"),
+    ("--sha256", HUELLA, "--escribe", "--sin-precio"), ("--sha256", HUELLA, "--escribe", "--escribe"),
+    ("--sha256", HUELLA, "--sin-precio", "--escribe", "--escribe"), ("--sha256", HUELLA, ""), ("--escribe",),
+    ("--sha256", HUELLA, "--deshace", "1"), ("--deshace",), ("--deshace", "0"), ("--deshace", "-1"), ("--deshace", "1 2"),
+    ("--deshace", "../1"), ("--deshace", "1234567890"), ("--deshace", "1", "--sin-precio"), ("--deshace", "1", "--escribe", "x"),
+    ("--deshace", "$(id)"), ("extrae", "--dsn", "x"),
+])
+def test_repara_diario_rechaza_sin_efectos(m, args):
+    _filas(m)
+    m.rechaza("repara-diario", *args)
+
+
 @pytest.mark.parametrize("args", [
     (), ("desconocido",), ("estado", "extra"), ("puerta-instala", "/tmp/otro"),
     ("desplegador-instala", "otro"), ("pg-conf-instala", "extra"),
