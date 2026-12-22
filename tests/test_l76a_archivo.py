@@ -5,6 +5,7 @@ Postgres de verdad, una fuente doblada que apunta cada peticion, y K04 ENTERO ju
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import random
@@ -12,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import asyncpg
+import httpx
 import pytest
 from l76a_base import AYER, esquema, k04, nombre  # noqa: F401 -- las fixtures
 
@@ -157,6 +159,7 @@ RED, LIMITE = CoinalyzeError("Network failure calling x"), CoinalyzeError("Retri
 @pytest.mark.parametrize(("fuente", "motivo"), [
     pytest.param(lambda: Fuente(falla=lambda n: RED), "error", id="red en la pregunta"),
     pytest.param(lambda: Fuente(falla=lambda n: LIMITE if n % 2 == 0 else None), "error", id="429 en el control"),
+    pytest.param(lambda: Fuente(falla=lambda n: httpx.RemoteProtocolError("Server disconnected")), "error", id="conexion cortada"),
     pytest.param(lambda: Fuente(muda=True), "control_vacio", id="fuente muda"),
     pytest.param(lambda: Fuente(AHORA + HORA), "control_vacio", id="control vacio"),
 ])
@@ -248,6 +251,22 @@ async def test_el_reloj_corta_y_la_siguiente_sigue(esquema):  # noqa: F811
     estado = await pasada(c, f := Fuente(), tope_s=-1)
     assert (estado["cursor"], f.pedidas) == (ids[0] - 1, [])
     assert (await pasada(c, Fuente(), previo=estado))["horizonte"] == 3
+
+
+async def test_un_grupo_que_no_acaba_no_se_come_la_corrida(esquema, capsys):  # noqa: F811
+    """429 con esperas de 60 s: el grupo se deja, abierto, y el siguiente sigue; la conexion queda sana."""
+    _, c = esquema
+    a, b = await hueco(c, VIEJO, VIEJO + 5 * MIN), await hueco(c, VIEJO, VIEJO + 5 * MIN, symbol=ETH)
+
+    class Lenta(Fuente):
+        async def history(self, endpoint, symbols, **k):
+            if symbols == [BTC]:
+                await asyncio.sleep(3600)
+            return await super().history(endpoint, symbols, **k)
+    estado = await pasada(c, Lenta(), tope_grupo_s=2)
+    e = await estados(c)
+    assert (e[a], e[b], estado["error"], estado["horizonte"]) == (ABIERTO, HORIZONTE, 1, 1)
+    assert "control error: TimeoutError" in capsys.readouterr().err
 
 
 async def test_si_la_respuesta_del_grupo_trae_otras_horas_se_le_pregunta_a_el_solo(esquema):  # noqa: F811
