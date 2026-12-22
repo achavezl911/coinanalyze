@@ -452,8 +452,49 @@ def test_i_medido_sale_de_las_tablas_y_no_de_una_mano(tmp_path):
     assert fichero == g.texto()
     a_mano = fichero.replace('"sigue_igual_10_velas_pct": 43.2', '"sigue_igual_10_velas_pct": 53.2')
     assert a_mano != fichero and a_mano != g.texto()  # una cifra tocada ya no es lo que sale
-    for d, tabla in g.genera()["fuentes"].items():  # y las tablas son las del estudio auditado (tdivc/HASHES.tsv)
-        assert {"HIPOTESIS.tsv": "7da0efc9", "F7.tsv": "0de68940", "F7_descriptivo.tsv": "740a7bab"}[d.rsplit("/", 1)[1]] == tabla[:8]
+    fuentes = {d.rsplit("/", 1)[1]: tabla[:8] for d, tabla in g.genera()["fuentes"].items()}
+    otra = fuentes.pop("recorrido_n.tsv")  # y las tablas son las del estudio auditado (tdivc/HASHES.tsv)
+    assert fuentes == {"HIPOTESIS.tsv": "7da0efc9", "F7.tsv": "0de68940", "F7_descriptivo.tsv": "740a7bab"} and otra
+
+
+def _copia(g, destino):
+    for t in g.TABLAS:
+        (destino / t).parent.mkdir(parents=True, exist_ok=True)
+        (destino / t).write_bytes((RAIZ / t).read_bytes())
+    return destino / g.TABLAS[3]
+
+
+@pytest.mark.parametrize("a, b", [
+    ("D\t4h\tBTC\tjuntos\t196\t196\t6.3142\t", "D\t4h\tBTC\tjuntos\t196\t196\t6.3143\t"),  # otra mediana que la del estudio
+    ("D\t4h\tBTC\tajuste\t139\t139\t", "D\t4h\tBTC\tajuste\t139\t138\t"),  # las partes no hacen el total
+    ("D\t9d\tSOL\tjuntos\t0\t0\tNA\t", "D\t9d\tSOL\tjuntos\t0\t1\tNA\t")])  # hay cambios y no hay mediana
+def test_i3_la_n_del_recorrido_tiene_que_casar_con_el_estudio(tmp_path, a, b):
+    g = _generador()
+    tabla = _copia(g, tmp_path)
+    assert g.texto(tmp_path) == g.texto()
+    texto = tabla.read_text(encoding="utf-8")
+    assert texto.count(a) == 1
+    tabla.write_text(texto.replace(a, b), encoding="utf-8")
+    with pytest.raises(AssertionError):
+        g.genera(tmp_path)
+
+
+def test_i4_cada_mediana_del_recorrido_va_con_su_n_y_sus_fechas():
+    """Sin pasar por el generador: las 162 filas de recorrido_n.tsv, y ninguna mediana sin n."""
+    with (RAIZ / "investigacion/2026-12-trading12/t32ar/recorrido_n.tsv").open(encoding="utf-8") as f:
+        filas = list(csv.DictReader(f, delimiter="\t"))
+    assert len(filas) == 2 * 9 * 3 * 3
+    for f in filas:
+        r = T.MEDIDO["definiciones"][f["variante"]][f["marco"]]["recorrido_ln_pct_al_saberse"]
+        m = r["muestras"][f["tramo"]]
+        x, (desde, hasta) = m["por_moneda"][f["moneda"]], m["periodo"].split("..")
+        assert x["cambios"] == int(f["n"]) and (x["mediana"] is None) is (x["cambios"] == 0) is (x["primero"] is None)
+        if x["cambios"]:
+            assert abs(x["mediana"] - float(f["retraso_pct_mediana"])) <= 0.0501 and x["primero"] == f["primero"] and x["ultimo"] == f["ultimo"]
+            assert desde <= x["primero"][:10] <= x["ultimo"][:10] and datetime.fromisoformat(x["ultimo"]) <= datetime.fromisoformat(hasta + "T00:00Z") + timedelta(days=1)
+        if f["tramo"] == "juntos":
+            assert r["por_moneda"][f["moneda"]] == x["mediana"] and r["cambios"] == sum(y["cambios"] for y in m["por_moneda"].values())
+    assert T.MEDIDO["definiciones"]["D"]["4h"]["recorrido_ln_pct_al_saberse"]["cambios"] == 196 + 194 + 166
 
 
 def test_i2_cada_cifra_contra_la_tabla():

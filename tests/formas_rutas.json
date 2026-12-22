@@ -6313,7 +6313,14 @@
       "falta,ultimo_cambio,velas_desde_el_cambio": "null",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6328,7 +6335,14 @@
       "falta,falta_ultimo_cambio": "null",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6354,7 +6368,14 @@
       "falta,falta_ultimo_cambio": "null",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6380,7 +6401,14 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6395,7 +6423,14 @@
       "falta,falta_ultimo_cambio": "null",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6421,7 +6456,14 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6436,7 +6478,14 @@
       "falta,ultimo_cambio,velas_desde_el_cambio": "null",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6456,7 +6505,14 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6476,7 +6532,27 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH": "num", "SOL": "null"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC,ETH": {"cambios,mediana": "num", "primero,ultimo": "texto"},
+           "SOL": {"cambios": "num", "mediana,primero,ultimo": "null"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC,SOL": {"cambios": "num", "mediana,primero,ultimo": "null"},
+           "ETH": {"cambios,mediana": "num", "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH": "num", "SOL": "null"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6491,7 +6567,14 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": "num", "periodo": "texto", "por_moneda": {"BTC,ETH,SOL": "num"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios,mediana_de_las_monedas": "num",
+        "muestras": {
+         "ajuste,juntos,seleccion": {"periodo": "texto", "por_moneda": {"BTC,ETH,SOL": {"cambios,mediana": "num", "primero,ultimo": "texto"}}}
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC,ETH,SOL": "num"}
+       },
        "tramos": {
         "ajuste,seleccion": {
          "cambios,cambios_efectivos,por_azar_pct,sigue_igual_10_velas_pct,velas": "num",
@@ -6509,7 +6592,7 @@
    "medido_fuente": {
     "monedas": "texto",
     "tablas": {
-     "investigacion/2026-12-trading12/tdivc/HIPOTESIS.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7_descriptivo.tsv": "texto"
+     "investigacion/2026-12-trading12/t32ar/recorrido_n.tsv,investigacion/2026-12-trading12/tdivc/HIPOTESIS.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7_descriptivo.tsv": "texto"
     }
    }
   },
@@ -6523,7 +6606,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 1.6, "periodo": "texto", "por_moneda": {"BTC": 1.2, "ETH": 1.6, "SOL": 2.5}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 9125,
+        "mediana_de_las_monedas": 1.6,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 2203, "mediana": 1.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 2309, "mediana": 1.7, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 1958, "mediana": 2.7, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 3062, "mediana": 1.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 3190, "mediana": 1.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 2873, "mediana": 2.5, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 859, "mediana": 1.0, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 881, "mediana": 1.5, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 915, "mediana": 2.1, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 1.2, "ETH": 1.6, "SOL": 2.5}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 4461,
@@ -6551,7 +6665,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 0.6, "periodo": "texto", "por_moneda": {"BTC": 0.5, "ETH": 0.6, "SOL": 1.0}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 19641,
+        "mediana_de_las_monedas": 0.6,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 5269, "mediana": 0.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 5061, "mediana": 0.7, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 3866, "mediana": 1.1, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 7122, "mediana": 0.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 6870, "mediana": 0.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 5649, "mediana": 1.0, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 1853, "mediana": 0.4, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 1809, "mediana": 0.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 1783, "mediana": 0.8, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 0.5, "ETH": 0.6, "SOL": 1.0}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 10002,
@@ -6583,7 +6728,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 20.3, "periodo": "texto", "por_moneda": {"BTC": 18.2, "ETH": 20.3, "SOL": 24.4}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 97,
+        "mediana_de_las_monedas": 20.3,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 25, "mediana": 18.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 24, "mediana": 23.7, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 17, "mediana": 26.0, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 35, "mediana": 18.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 32, "mediana": 20.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 30, "mediana": 24.4, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 10, "mediana": 17.6, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 8, "mediana": 16.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 13, "mediana": 24.3, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 18.2, "ETH": 20.3, "SOL": 24.4}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 52,
@@ -6611,7 +6787,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 6.7, "periodo": "texto", "por_moneda": {"BTC": 6.7, "ETH": 6.0, "SOL": 12.5}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 184,
+        "mediana_de_las_monedas": 6.7,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 48, "mediana": 7.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 46, "mediana": 5.8, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 33, "mediana": 11.2, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 69, "mediana": 6.7, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 67, "mediana": 6.0, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 48, "mediana": 12.5, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 21, "mediana": 5.0, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 21, "mediana": 8.0, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 15, "mediana": 13.9, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 6.7, "ETH": 6.0, "SOL": 12.5}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 91,
@@ -6643,7 +6850,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 3.8, "periodo": "texto", "por_moneda": {"BTC": 2.9, "ETH": 3.8, "SOL": 5.7}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 2262,
+        "mediana_de_las_monedas": 3.8,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 530, "mediana": 3.1, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 580, "mediana": 4.0, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 488, "mediana": 6.1, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 758, "mediana": 2.9, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 801, "mediana": 3.8, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 703, "mediana": 5.7, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 228, "mediana": 2.6, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 221, "mediana": 3.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 215, "mediana": 4.6, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 2.9, "ETH": 3.8, "SOL": 5.7}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 1125,
@@ -6671,7 +6909,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 1.4, "periodo": "texto", "por_moneda": {"BTC": 1.0, "ETH": 1.4, "SOL": 2.3}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 4849,
+        "mediana_de_las_monedas": 1.4,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 1255, "mediana": 1.0, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 1251, "mediana": 1.4, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 957, "mediana": 2.6, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 1732, "mediana": 1.0, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 1722, "mediana": 1.4, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 1395, "mediana": 2.3, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 477, "mediana": 0.9, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 471, "mediana": 1.4, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 438, "mediana": 1.9, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 1.0, "ETH": 1.4, "SOL": 2.3}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 2409,
@@ -6703,7 +6972,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 34.9, "periodo": "texto", "por_moneda": {"BTC": 28.9, "ETH": 34.9, "SOL": 40.6}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 31,
+        "mediana_de_las_monedas": 34.9,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 6, "mediana": 37.0, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 8, "mediana": 38.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 8, "mediana": 40.0, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 10, "mediana": 28.9, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 12, "mediana": 34.9, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 9, "mediana": 40.6, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 4, "mediana": 23.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 4, "mediana": 29.4, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 1, "mediana": 71.4, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 28.9, "ETH": 34.9, "SOL": 40.6}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 20,
@@ -6731,7 +7031,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 16.6, "periodo": "texto", "por_moneda": {"BTC": 16.6, "ETH": 13.9, "SOL": 19.1}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 52,
+        "mediana_de_las_monedas": 16.6,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 12, "mediana": 19.4, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 10, "mediana": 14.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 13, "mediana": 18.3, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 16, "mediana": 16.6, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 16, "mediana": 13.9, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 20, "mediana": 19.1, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 4, "mediana": 11.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 6, "mediana": 13.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 7, "mediana": 21.1, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 16.6, "ETH": 13.9, "SOL": 19.1}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 30,
@@ -6763,7 +7094,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 0.7, "periodo": "texto", "por_moneda": {"BTC": 0.5, "ETH": 0.7, "SOL": 1.0}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 47246,
+        "mediana_de_las_monedas": 0.7,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 11613, "mediana": 0.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 11795, "mediana": 0.7, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 9970, "mediana": 1.1, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 16227, "mediana": 0.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 16347, "mediana": 0.7, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 14672, "mediana": 1.0, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 4614, "mediana": 0.4, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 4552, "mediana": 0.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 4702, "mediana": 0.9, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 0.5, "ETH": 0.7, "SOL": 1.0}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 23399,
@@ -6791,7 +7153,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 0.3, "periodo": "texto", "por_moneda": {"BTC": 0.2, "ETH": 0.3, "SOL": 0.4}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 95397,
+        "mediana_de_las_monedas": 0.3,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 24776, "mediana": 0.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 24496, "mediana": 0.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 19351, "mediana": 0.5, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 33678, "mediana": 0.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 33528, "mediana": 0.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 28191, "mediana": 0.4, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 8902, "mediana": 0.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 9032, "mediana": 0.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 8840, "mediana": 0.4, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 0.2, "ETH": 0.3, "SOL": 0.4}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 47782,
@@ -6823,7 +7216,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 7.7, "periodo": "texto", "por_moneda": {"BTC": 6.3, "ETH": 7.7, "SOL": 9.9}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 556,
+        "mediana_de_las_monedas": 7.7,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 139, "mediana": 6.6, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 139, "mediana": 8.4, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 109, "mediana": 11.4, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 196, "mediana": 6.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 194, "mediana": 7.7, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 166, "mediana": 9.9, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 57, "mediana": 5.8, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 55, "mediana": 6.9, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 57, "mediana": 8.4, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 6.3, "ETH": 7.7, "SOL": 9.9}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 283,
@@ -6851,7 +7275,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 2.8, "periodo": "texto", "por_moneda": {"BTC": 2.3, "ETH": 2.8, "SOL": 4.7}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 1190,
+        "mediana_de_las_monedas": 2.8,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 311, "mediana": 2.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 301, "mediana": 3.1, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 223, "mediana": 5.6, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 430, "mediana": 2.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 418, "mediana": 2.8, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 342, "mediana": 4.7, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 119, "mediana": 2.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 117, "mediana": 2.6, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 119, "mediana": 3.8, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 2.3, "ETH": 2.8, "SOL": 4.7}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 597,
@@ -6883,7 +7338,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 11.1, "periodo": "texto", "por_moneda": {"BTC": 7.5, "ETH": 11.1, "SOL": 14.6}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 293,
+        "mediana_de_las_monedas": 11.1,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 76, "mediana": 7.7, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 70, "mediana": 11.1, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 51, "mediana": 16.4, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 108, "mediana": 7.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 102, "mediana": 11.1, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 83, "mediana": 14.6, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 32, "mediana": 7.1, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 32, "mediana": 11.5, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 32, "mediana": 13.7, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 7.5, "ETH": 11.1, "SOL": 14.6}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 143,
@@ -6911,7 +7397,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 4.4, "periodo": "texto", "por_moneda": {"BTC": 3.3, "ETH": 4.4, "SOL": 6.2}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 598,
+        "mediana_de_las_monedas": 4.4,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 157, "mediana": 3.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 158, "mediana": 4.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 115, "mediana": 6.2, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 208, "mediana": 3.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 214, "mediana": 4.4, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 176, "mediana": 6.2, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 51, "mediana": 3.8, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 56, "mediana": 4.9, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 61, "mediana": 6.1, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 3.3, "ETH": 4.4, "SOL": 6.2}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 301,
@@ -6943,7 +7460,37 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 47.2, "periodo": "texto", "por_moneda": {"BTC": 42.4, "ETH": 52.0, "SOL": "null"}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 5,
+        "mediana_de_las_monedas": 47.2,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 2, "mediana": 42.4, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 1, "mediana": 57.8, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 0, "mediana,primero,ultimo": "null"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 2, "mediana": 42.4, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 3, "mediana": 52.0, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 0, "mediana,primero,ultimo": "null"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC,SOL": {"cambios": 0, "mediana,primero,ultimo": "null"},
+           "ETH": {"cambios": 2, "mediana": 35.6, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 42.4, "ETH": 52.0, "SOL": "null"}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 3,
@@ -6970,7 +7517,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 29.3, "periodo": "texto", "por_moneda": {"BTC": 23.2, "ETH": 35.9, "SOL": 29.3}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 15,
+        "mediana_de_las_monedas": 29.3,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 4, "mediana": 20.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 3, "mediana": 28.7, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 2, "mediana": 34.9, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 6, "mediana": 23.2, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 6, "mediana": 35.9, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 3, "mediana": 29.3, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 2, "mediana": 45.5, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 3, "mediana": 43.0, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 1, "mediana": 29.3, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 23.2, "ETH": 35.9, "SOL": 29.3}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 8,
@@ -7002,7 +7580,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 1.2, "periodo": "texto", "por_moneda": {"BTC": 0.9, "ETH": 1.2, "SOL": 1.9}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 15451,
+        "mediana_de_las_monedas": 1.2,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 3792, "mediana": 1.0, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 3835, "mediana": 1.3, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 3320, "mediana": 2.1, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 5254, "mediana": 0.9, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 5325, "mediana": 1.2, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 4872, "mediana": 1.9, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 1462, "mediana": 0.8, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 1490, "mediana": 1.1, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 1552, "mediana": 1.6, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 0.9, "ETH": 1.2, "SOL": 1.9}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 7707,
@@ -7030,7 +7639,38 @@
       "falta": "texto",
       "medido": {
        "clase,clase_del_precio_tras_el_cambio,texto": "texto",
-       "recorrido_ln_pct_al_saberse": {"mediana_de_las_monedas": 0.5, "periodo": "texto", "por_moneda": {"BTC": 0.4, "ETH": 0.5, "SOL": 0.8}},
+       "recorrido_ln_pct_al_saberse": {
+        "cambios": 32497,
+        "mediana_de_las_monedas": 0.5,
+        "muestras": {
+         "ajuste": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 8533, "mediana": 0.4, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 8436, "mediana": 0.5, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 6538, "mediana": 0.9, "primero,ultimo": "texto"}
+          }
+         },
+         "juntos": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 11579, "mediana": 0.4, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 11457, "mediana": 0.5, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 9461, "mediana": 0.8, "primero,ultimo": "texto"}
+          }
+         },
+         "seleccion": {
+          "periodo": "texto",
+          "por_moneda": {
+           "BTC": {"cambios": 3046, "mediana": 0.3, "primero,ultimo": "texto"},
+           "ETH": {"cambios": 3021, "mediana": 0.5, "primero,ultimo": "texto"},
+           "SOL": {"cambios": 2923, "mediana": 0.7, "primero,ultimo": "texto"}
+          }
+         }
+        },
+        "periodo": "texto",
+        "por_moneda": {"BTC": 0.4, "ETH": 0.5, "SOL": 0.8}
+       },
        "tramos": {
         "ajuste": {
          "cambios": 16365,
@@ -7060,7 +7700,7 @@
    "medido_fuente": {
     "monedas": "texto",
     "tablas": {
-     "investigacion/2026-12-trading12/tdivc/HIPOTESIS.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7_descriptivo.tsv": "texto"
+     "investigacion/2026-12-trading12/t32ar/recorrido_n.tsv,investigacion/2026-12-trading12/tdivc/HIPOTESIS.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7.tsv,investigacion/2026-12-trading12/tdivc/tablas/F7_descriptivo.tsv": "texto"
     }
    }
   }

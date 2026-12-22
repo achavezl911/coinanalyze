@@ -4,7 +4,8 @@
  "fuentes": {
   "investigacion/2026-12-trading12/tdivc/tablas/F7.tsv": "0de68940c8474202bf5cce3ea0668e3609fe3cca404a6315f4a6adef8cbfb1b2",
   "investigacion/2026-12-trading12/tdivc/tablas/F7_descriptivo.tsv": "740a7babda42e71a000d3bd52fff04529841cd7c60c7aed22a7821e7d1c3462a",
-  "investigacion/2026-12-trading12/tdivc/HIPOTESIS.tsv": "7da0efc9175744dc483e621fbb556569ff4484ed27f3fa4996b0fcbad19f84a0"
+  "investigacion/2026-12-trading12/tdivc/HIPOTESIS.tsv": "7da0efc9175744dc483e621fbb556569ff4484ed27f3fa4996b0fcbad19f84a0",
+  "investigacion/2026-12-trading12/t32ar/recorrido_n.tsv": "806d66a1d6989b9fb5eb6fbb4e1da11a7fdcc097b79d2281dbc1d6174c2152d9"
  },
  "definiciones": {
   "D": {
@@ -41,12 +42,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 47246,
      "mediana_de_las_monedas": 0.7,
      "por_moneda": {
       "BTC": 0.5,
       "ETH": 0.7,
       "SOL": 1.0
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.5,
+         "cambios": 16227,
+         "primero": "2020-01-01T07:36Z",
+         "ultimo": "2025-06-30T21:33Z"
+        },
+        "ETH": {
+         "mediana": 0.7,
+         "cambios": 16347,
+         "primero": "2020-01-01T03:57Z",
+         "ultimo": "2025-06-30T21:18Z"
+        },
+        "SOL": {
+         "mediana": 1.0,
+         "cambios": 14672,
+         "primero": "2020-09-14T11:24Z",
+         "ultimo": "2025-06-30T21:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.5,
+         "cambios": 11613,
+         "primero": "2020-01-01T07:36Z",
+         "ultimo": "2023-12-31T20:48Z"
+        },
+        "ETH": {
+         "mediana": 0.7,
+         "cambios": 11795,
+         "primero": "2020-01-01T03:57Z",
+         "ultimo": "2023-12-31T18:09Z"
+        },
+        "SOL": {
+         "mediana": 1.1,
+         "cambios": 9970,
+         "primero": "2020-09-14T11:24Z",
+         "ultimo": "2023-12-31T21:54Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.4,
+         "cambios": 4614,
+         "primero": "2024-01-01T00:12Z",
+         "ultimo": "2025-06-30T21:33Z"
+        },
+        "ETH": {
+         "mediana": 0.6,
+         "cambios": 4552,
+         "primero": "2024-01-01T00:12Z",
+         "ultimo": "2025-06-30T21:18Z"
+        },
+        "SOL": {
+         "mediana": 0.9,
+         "cambios": 4702,
+         "primero": "2024-01-01T00:03Z",
+         "ultimo": "2025-06-30T21:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -83,12 +156,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 15451,
      "mediana_de_las_monedas": 1.2,
      "por_moneda": {
       "BTC": 0.9,
       "ETH": 1.2,
       "SOL": 1.9
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.9,
+         "cambios": 5254,
+         "primero": "2020-01-01T11:24Z",
+         "ultimo": "2025-06-30T23:33Z"
+        },
+        "ETH": {
+         "mediana": 1.2,
+         "cambios": 5325,
+         "primero": "2020-01-01T20:24Z",
+         "ultimo": "2025-06-30T23:24Z"
+        },
+        "SOL": {
+         "mediana": 1.9,
+         "cambios": 4872,
+         "primero": "2020-09-15T12:00Z",
+         "ultimo": "2025-06-30T23:24Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 1.0,
+         "cambios": 3792,
+         "primero": "2020-01-01T11:24Z",
+         "ultimo": "2023-12-31T22:48Z"
+        },
+        "ETH": {
+         "mediana": 1.3,
+         "cambios": 3835,
+         "primero": "2020-01-01T20:24Z",
+         "ultimo": "2023-12-31T15:36Z"
+        },
+        "SOL": {
+         "mediana": 2.1,
+         "cambios": 3320,
+         "primero": "2020-09-15T12:00Z",
+         "ultimo": "2023-12-31T22:48Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.8,
+         "cambios": 1462,
+         "primero": "2024-01-01T01:57Z",
+         "ultimo": "2025-06-30T23:33Z"
+        },
+        "ETH": {
+         "mediana": 1.1,
+         "cambios": 1490,
+         "primero": "2024-01-01T01:48Z",
+         "ultimo": "2025-06-30T23:24Z"
+        },
+        "SOL": {
+         "mediana": 1.6,
+         "cambios": 1552,
+         "primero": "2024-01-01T01:48Z",
+         "ultimo": "2025-06-30T23:24Z"
+        }
+       }
+      }
      }
     }
    },
@@ -125,12 +270,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 9125,
      "mediana_de_las_monedas": 1.6,
      "por_moneda": {
       "BTC": 1.2,
       "ETH": 1.6,
       "SOL": 2.5
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 1.2,
+         "cambios": 3062,
+         "primero": "2020-01-01T23:00Z",
+         "ultimo": "2025-06-30T20:00Z"
+        },
+        "ETH": {
+         "mediana": 1.6,
+         "cambios": 3190,
+         "primero": "2020-01-01T22:15Z",
+         "ultimo": "2025-06-30T19:30Z"
+        },
+        "SOL": {
+         "mediana": 2.5,
+         "cambios": 2873,
+         "primero": "2020-09-15T12:45Z",
+         "ultimo": "2025-06-30T14:45Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 1.3,
+         "cambios": 2203,
+         "primero": "2020-01-01T23:00Z",
+         "ultimo": "2023-12-31T14:45Z"
+        },
+        "ETH": {
+         "mediana": 1.7,
+         "cambios": 2309,
+         "primero": "2020-01-01T22:15Z",
+         "ultimo": "2023-12-31T17:30Z"
+        },
+        "SOL": {
+         "mediana": 2.7,
+         "cambios": 1958,
+         "primero": "2020-09-15T12:45Z",
+         "ultimo": "2023-12-31T23:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 1.0,
+         "cambios": 859,
+         "primero": "2024-01-01T10:30Z",
+         "ultimo": "2025-06-30T20:00Z"
+        },
+        "ETH": {
+         "mediana": 1.5,
+         "cambios": 881,
+         "primero": "2024-01-01T09:45Z",
+         "ultimo": "2025-06-30T19:30Z"
+        },
+        "SOL": {
+         "mediana": 2.1,
+         "cambios": 915,
+         "primero": "2024-01-01T04:00Z",
+         "ultimo": "2025-06-30T14:45Z"
+        }
+       }
+      }
      }
     }
    },
@@ -167,12 +384,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 2262,
      "mediana_de_las_monedas": 3.8,
      "por_moneda": {
       "BTC": 2.9,
       "ETH": 3.8,
       "SOL": 5.7
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 2.9,
+         "cambios": 758,
+         "primero": "2020-01-03T10:00Z",
+         "ultimo": "2025-06-30T22:00Z"
+        },
+        "ETH": {
+         "mediana": 3.8,
+         "cambios": 801,
+         "primero": "2020-01-03T13:00Z",
+         "ultimo": "2025-06-29T23:00Z"
+        },
+        "SOL": {
+         "mediana": 5.7,
+         "cambios": 703,
+         "primero": "2020-09-18T00:00Z",
+         "ultimo": "2025-06-27T21:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 3.1,
+         "cambios": 530,
+         "primero": "2020-01-03T10:00Z",
+         "ultimo": "2023-12-28T16:00Z"
+        },
+        "ETH": {
+         "mediana": 4.0,
+         "cambios": 580,
+         "primero": "2020-01-03T13:00Z",
+         "ultimo": "2023-12-28T21:00Z"
+        },
+        "SOL": {
+         "mediana": 6.1,
+         "cambios": 488,
+         "primero": "2020-09-18T00:00Z",
+         "ultimo": "2023-12-30T11:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 2.6,
+         "cambios": 228,
+         "primero": "2024-01-01T19:00Z",
+         "ultimo": "2025-06-30T22:00Z"
+        },
+        "ETH": {
+         "mediana": 3.6,
+         "cambios": 221,
+         "primero": "2024-01-01T19:00Z",
+         "ultimo": "2025-06-29T23:00Z"
+        },
+        "SOL": {
+         "mediana": 4.6,
+         "cambios": 215,
+         "primero": "2024-01-01T19:00Z",
+         "ultimo": "2025-06-27T21:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -209,12 +498,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 556,
      "mediana_de_las_monedas": 7.7,
      "por_moneda": {
       "BTC": 6.3,
       "ETH": 7.7,
       "SOL": 9.9
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 6.3,
+         "cambios": 196,
+         "primero": "2020-01-22T12:00Z",
+         "ultimo": "2025-06-25T08:00Z"
+        },
+        "ETH": {
+         "mediana": 7.7,
+         "cambios": 194,
+         "primero": "2020-02-26T04:00Z",
+         "ultimo": "2025-06-25T12:00Z"
+        },
+        "SOL": {
+         "mediana": 9.9,
+         "cambios": 166,
+         "primero": "2020-10-01T20:00Z",
+         "ultimo": "2025-06-25T08:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 6.6,
+         "cambios": 139,
+         "primero": "2020-01-22T12:00Z",
+         "ultimo": "2023-12-29T08:00Z"
+        },
+        "ETH": {
+         "mediana": 8.4,
+         "cambios": 139,
+         "primero": "2020-02-26T04:00Z",
+         "ultimo": "2023-12-31T12:00Z"
+        },
+        "SOL": {
+         "mediana": 11.4,
+         "cambios": 109,
+         "primero": "2020-10-01T20:00Z",
+         "ultimo": "2023-12-29T00:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 5.8,
+         "cambios": 57,
+         "primero": "2024-01-02T00:00Z",
+         "ultimo": "2025-06-25T08:00Z"
+        },
+        "ETH": {
+         "mediana": 6.9,
+         "cambios": 55,
+         "primero": "2024-01-10T08:00Z",
+         "ultimo": "2025-06-25T12:00Z"
+        },
+        "SOL": {
+         "mediana": 8.4,
+         "cambios": 57,
+         "primero": "2024-01-11T08:00Z",
+         "ultimo": "2025-06-25T08:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -251,12 +612,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 293,
      "mediana_de_las_monedas": 11.1,
      "por_moneda": {
       "BTC": 7.5,
       "ETH": 11.1,
       "SOL": 14.6
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 7.5,
+         "cambios": 108,
+         "primero": "2020-01-26T00:00Z",
+         "ultimo": "2025-06-28T16:00Z"
+        },
+        "ETH": {
+         "mediana": 11.1,
+         "cambios": 102,
+         "primero": "2020-02-26T08:00Z",
+         "ultimo": "2025-06-29T08:00Z"
+        },
+        "SOL": {
+         "mediana": 14.6,
+         "cambios": 83,
+         "primero": "2020-11-07T00:00Z",
+         "ultimo": "2025-06-29T00:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 7.7,
+         "cambios": 76,
+         "primero": "2020-01-26T00:00Z",
+         "ultimo": "2023-12-24T16:00Z"
+        },
+        "ETH": {
+         "mediana": 11.1,
+         "cambios": 70,
+         "primero": "2020-02-26T08:00Z",
+         "ultimo": "2023-12-28T00:00Z"
+        },
+        "SOL": {
+         "mediana": 16.4,
+         "cambios": 51,
+         "primero": "2020-11-07T00:00Z",
+         "ultimo": "2023-10-17T08:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 7.1,
+         "cambios": 32,
+         "primero": "2024-01-15T16:00Z",
+         "ultimo": "2025-06-28T16:00Z"
+        },
+        "ETH": {
+         "mediana": 11.5,
+         "cambios": 32,
+         "primero": "2024-01-04T00:00Z",
+         "ultimo": "2025-06-29T08:00Z"
+        },
+        "SOL": {
+         "mediana": 13.7,
+         "cambios": 32,
+         "primero": "2024-01-01T08:00Z",
+         "ultimo": "2025-06-29T00:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -293,12 +726,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 97,
      "mediana_de_las_monedas": 20.3,
      "por_moneda": {
       "BTC": 18.2,
       "ETH": 20.3,
       "SOL": 24.4
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 18.2,
+         "cambios": 35,
+         "primero": "2020-05-02T00:00Z",
+         "ultimo": "2025-04-27T00:00Z"
+        },
+        "ETH": {
+         "mediana": 20.3,
+         "cambios": 32,
+         "primero": "2020-03-06T00:00Z",
+         "ultimo": "2025-04-29T00:00Z"
+        },
+        "SOL": {
+         "mediana": 24.4,
+         "cambios": 30,
+         "primero": "2020-11-18T00:00Z",
+         "ultimo": "2025-06-03T00:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 18.3,
+         "cambios": 25,
+         "primero": "2020-05-02T00:00Z",
+         "ultimo": "2023-10-02T00:00Z"
+        },
+        "ETH": {
+         "mediana": 23.7,
+         "cambios": 24,
+         "primero": "2020-03-06T00:00Z",
+         "ultimo": "2023-10-02T00:00Z"
+        },
+        "SOL": {
+         "mediana": 26.0,
+         "cambios": 17,
+         "primero": "2020-11-18T00:00Z",
+         "ultimo": "2023-10-01T00:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 17.6,
+         "cambios": 10,
+         "primero": "2024-01-23T00:00Z",
+         "ultimo": "2025-04-27T00:00Z"
+        },
+        "ETH": {
+         "mediana": 16.3,
+         "cambios": 8,
+         "primero": "2024-02-01T00:00Z",
+         "ultimo": "2025-04-29T00:00Z"
+        },
+        "SOL": {
+         "mediana": 24.3,
+         "cambios": 13,
+         "primero": "2024-01-15T00:00Z",
+         "ultimo": "2025-06-03T00:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -335,12 +840,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 31,
      "mediana_de_las_monedas": 34.9,
      "por_moneda": {
       "BTC": 28.9,
       "ETH": 34.9,
       "SOL": 40.6
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 28.9,
+         "cambios": 10,
+         "primero": "2021-05-31T00:00Z",
+         "ultimo": "2025-05-10T00:00Z"
+        },
+        "ETH": {
+         "mediana": 34.9,
+         "cambios": 12,
+         "primero": "2021-07-03T00:00Z",
+         "ultimo": "2025-05-28T00:00Z"
+        },
+        "SOL": {
+         "mediana": 40.6,
+         "cambios": 9,
+         "primero": "2021-07-18T00:00Z",
+         "ultimo": "2025-03-05T00:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 37.0,
+         "cambios": 6,
+         "primero": "2021-05-31T00:00Z",
+         "ultimo": "2023-10-24T00:00Z"
+        },
+        "ETH": {
+         "mediana": 38.6,
+         "cambios": 8,
+         "primero": "2021-07-03T00:00Z",
+         "ultimo": "2023-11-11T00:00Z"
+        },
+        "SOL": {
+         "mediana": 40.0,
+         "cambios": 8,
+         "primero": "2021-07-18T00:00Z",
+         "ultimo": "2023-10-24T00:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 23.2,
+         "cambios": 4,
+         "primero": "2024-08-07T00:00Z",
+         "ultimo": "2025-05-10T00:00Z"
+        },
+        "ETH": {
+         "mediana": 29.4,
+         "cambios": 4,
+         "primero": "2024-05-09T00:00Z",
+         "ultimo": "2025-05-28T00:00Z"
+        },
+        "SOL": {
+         "mediana": 71.4,
+         "cambios": 1,
+         "primero": "2025-03-05T00:00Z",
+         "ultimo": "2025-03-05T00:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -377,12 +954,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 5,
      "mediana_de_las_monedas": 47.2,
      "por_moneda": {
       "BTC": 42.4,
       "ETH": 52.0,
       "SOL": null
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 42.4,
+         "cambios": 2,
+         "primero": "2022-05-14T00:00Z",
+         "ultimo": "2023-05-09T00:00Z"
+        },
+        "ETH": {
+         "mediana": 52.0,
+         "cambios": 3,
+         "primero": "2022-05-14T00:00Z",
+         "ultimo": "2024-09-06T00:00Z"
+        },
+        "SOL": {
+         "mediana": null,
+         "cambios": 0,
+         "primero": null,
+         "ultimo": null
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 42.4,
+         "cambios": 2,
+         "primero": "2022-05-14T00:00Z",
+         "ultimo": "2023-05-09T00:00Z"
+        },
+        "ETH": {
+         "mediana": 57.8,
+         "cambios": 1,
+         "primero": "2022-05-14T00:00Z",
+         "ultimo": "2022-05-14T00:00Z"
+        },
+        "SOL": {
+         "mediana": null,
+         "cambios": 0,
+         "primero": null,
+         "ultimo": null
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": null,
+         "cambios": 0,
+         "primero": null,
+         "ultimo": null
+        },
+        "ETH": {
+         "mediana": 35.6,
+         "cambios": 2,
+         "primero": "2024-02-12T00:00Z",
+         "ultimo": "2024-09-06T00:00Z"
+        },
+        "SOL": {
+         "mediana": null,
+         "cambios": 0,
+         "primero": null,
+         "ultimo": null
+        }
+       }
+      }
      }
     }
    }
@@ -421,12 +1070,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 95397,
      "mediana_de_las_monedas": 0.3,
      "por_moneda": {
       "BTC": 0.2,
       "ETH": 0.3,
       "SOL": 0.4
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.2,
+         "cambios": 33678,
+         "primero": "2020-01-01T02:00Z",
+         "ultimo": "2025-06-30T23:27Z"
+        },
+        "ETH": {
+         "mediana": 0.3,
+         "cambios": 33528,
+         "primero": "2020-01-01T02:00Z",
+         "ultimo": "2025-06-30T23:24Z"
+        },
+        "SOL": {
+         "mediana": 0.4,
+         "cambios": 28191,
+         "primero": "2020-09-14T09:39Z",
+         "ultimo": "2025-06-30T20:39Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.2,
+         "cambios": 24776,
+         "primero": "2020-01-01T02:00Z",
+         "ultimo": "2023-12-31T22:12Z"
+        },
+        "ETH": {
+         "mediana": 0.3,
+         "cambios": 24496,
+         "primero": "2020-01-01T02:00Z",
+         "ultimo": "2023-12-31T23:18Z"
+        },
+        "SOL": {
+         "mediana": 0.5,
+         "cambios": 19351,
+         "primero": "2020-09-14T09:39Z",
+         "ultimo": "2023-12-31T22:03Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.2,
+         "cambios": 8902,
+         "primero": "2024-01-01T01:48Z",
+         "ultimo": "2025-06-30T23:27Z"
+        },
+        "ETH": {
+         "mediana": 0.3,
+         "cambios": 9032,
+         "primero": "2024-01-01T00:24Z",
+         "ultimo": "2025-06-30T23:24Z"
+        },
+        "SOL": {
+         "mediana": 0.4,
+         "cambios": 8840,
+         "primero": "2024-01-01T00:33Z",
+         "ultimo": "2025-06-30T20:39Z"
+        }
+       }
+      }
      }
     }
    },
@@ -463,12 +1184,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 32497,
      "mediana_de_las_monedas": 0.5,
      "por_moneda": {
       "BTC": 0.4,
       "ETH": 0.5,
       "SOL": 0.8
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.4,
+         "cambios": 11579,
+         "primero": "2020-01-01T09:18Z",
+         "ultimo": "2025-06-30T19:57Z"
+        },
+        "ETH": {
+         "mediana": 0.5,
+         "cambios": 11457,
+         "primero": "2020-01-01T07:03Z",
+         "ultimo": "2025-06-30T16:57Z"
+        },
+        "SOL": {
+         "mediana": 0.8,
+         "cambios": 9461,
+         "primero": "2020-09-14T12:00Z",
+         "ultimo": "2025-06-30T12:09Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.4,
+         "cambios": 8533,
+         "primero": "2020-01-01T09:18Z",
+         "ultimo": "2023-12-31T21:18Z"
+        },
+        "ETH": {
+         "mediana": 0.5,
+         "cambios": 8436,
+         "primero": "2020-01-01T07:03Z",
+         "ultimo": "2023-12-31T19:12Z"
+        },
+        "SOL": {
+         "mediana": 0.9,
+         "cambios": 6538,
+         "primero": "2020-09-14T12:00Z",
+         "ultimo": "2023-12-31T14:24Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.3,
+         "cambios": 3046,
+         "primero": "2024-01-01T08:15Z",
+         "ultimo": "2025-06-30T19:57Z"
+        },
+        "ETH": {
+         "mediana": 0.5,
+         "cambios": 3021,
+         "primero": "2024-01-01T08:06Z",
+         "ultimo": "2025-06-30T16:57Z"
+        },
+        "SOL": {
+         "mediana": 0.7,
+         "cambios": 2923,
+         "primero": "2024-01-01T02:15Z",
+         "ultimo": "2025-06-30T12:09Z"
+        }
+       }
+      }
      }
     }
    },
@@ -505,12 +1298,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 19641,
      "mediana_de_las_monedas": 0.6,
      "por_moneda": {
       "BTC": 0.5,
       "ETH": 0.6,
       "SOL": 1.0
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.5,
+         "cambios": 7122,
+         "primero": "2020-01-01T12:15Z",
+         "ultimo": "2025-06-30T10:15Z"
+        },
+        "ETH": {
+         "mediana": 0.6,
+         "cambios": 6870,
+         "primero": "2020-01-01T09:15Z",
+         "ultimo": "2025-06-30T14:30Z"
+        },
+        "SOL": {
+         "mediana": 1.0,
+         "cambios": 5649,
+         "primero": "2020-09-14T20:45Z",
+         "ultimo": "2025-06-30T19:30Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.5,
+         "cambios": 5269,
+         "primero": "2020-01-01T12:15Z",
+         "ultimo": "2023-12-31T18:30Z"
+        },
+        "ETH": {
+         "mediana": 0.7,
+         "cambios": 5061,
+         "primero": "2020-01-01T09:15Z",
+         "ultimo": "2023-12-31T21:30Z"
+        },
+        "SOL": {
+         "mediana": 1.1,
+         "cambios": 3866,
+         "primero": "2020-09-14T20:45Z",
+         "ultimo": "2023-12-31T21:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.4,
+         "cambios": 1853,
+         "primero": "2024-01-01T00:15Z",
+         "ultimo": "2025-06-30T10:15Z"
+        },
+        "ETH": {
+         "mediana": 0.6,
+         "cambios": 1809,
+         "primero": "2024-01-01T05:15Z",
+         "ultimo": "2025-06-30T14:30Z"
+        },
+        "SOL": {
+         "mediana": 0.8,
+         "cambios": 1783,
+         "primero": "2024-01-01T01:00Z",
+         "ultimo": "2025-06-30T19:30Z"
+        }
+       }
+      }
      }
     }
    },
@@ -547,12 +1412,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 4849,
      "mediana_de_las_monedas": 1.4,
      "por_moneda": {
       "BTC": 1.0,
       "ETH": 1.4,
       "SOL": 2.3
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 1.0,
+         "cambios": 1732,
+         "primero": "2020-01-03T18:00Z",
+         "ultimo": "2025-06-30T19:00Z"
+        },
+        "ETH": {
+         "mediana": 1.4,
+         "cambios": 1722,
+         "primero": "2020-01-03T12:00Z",
+         "ultimo": "2025-07-01T00:00Z"
+        },
+        "SOL": {
+         "mediana": 2.3,
+         "cambios": 1395,
+         "primero": "2020-09-17T05:00Z",
+         "ultimo": "2025-06-29T20:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 1.0,
+         "cambios": 1255,
+         "primero": "2020-01-03T18:00Z",
+         "ultimo": "2023-12-31T16:00Z"
+        },
+        "ETH": {
+         "mediana": 1.4,
+         "cambios": 1251,
+         "primero": "2020-01-03T12:00Z",
+         "ultimo": "2023-12-31T02:00Z"
+        },
+        "SOL": {
+         "mediana": 2.6,
+         "cambios": 957,
+         "primero": "2020-09-17T05:00Z",
+         "ultimo": "2023-12-31T19:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 0.9,
+         "cambios": 477,
+         "primero": "2024-01-01T03:00Z",
+         "ultimo": "2025-06-30T19:00Z"
+        },
+        "ETH": {
+         "mediana": 1.4,
+         "cambios": 471,
+         "primero": "2024-01-01T02:00Z",
+         "ultimo": "2025-07-01T00:00Z"
+        },
+        "SOL": {
+         "mediana": 1.9,
+         "cambios": 438,
+         "primero": "2024-01-01T03:00Z",
+         "ultimo": "2025-06-29T20:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -589,12 +1526,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 1190,
      "mediana_de_las_monedas": 2.8,
      "por_moneda": {
       "BTC": 2.3,
       "ETH": 2.8,
       "SOL": 4.7
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 2.3,
+         "cambios": 430,
+         "primero": "2020-01-22T08:00Z",
+         "ultimo": "2025-06-24T12:00Z"
+        },
+        "ETH": {
+         "mediana": 2.8,
+         "cambios": 418,
+         "primero": "2020-01-11T16:00Z",
+         "ultimo": "2025-06-30T12:00Z"
+        },
+        "SOL": {
+         "mediana": 4.7,
+         "cambios": 342,
+         "primero": "2020-09-21T20:00Z",
+         "ultimo": "2025-06-24T12:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 2.3,
+         "cambios": 311,
+         "primero": "2020-01-22T08:00Z",
+         "ultimo": "2023-12-23T20:00Z"
+        },
+        "ETH": {
+         "mediana": 3.1,
+         "cambios": 301,
+         "primero": "2020-01-11T16:00Z",
+         "ultimo": "2023-12-30T12:00Z"
+        },
+        "SOL": {
+         "mediana": 5.6,
+         "cambios": 223,
+         "primero": "2020-09-21T20:00Z",
+         "ultimo": "2023-12-28T00:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 2.3,
+         "cambios": 119,
+         "primero": "2024-01-03T00:00Z",
+         "ultimo": "2025-06-24T12:00Z"
+        },
+        "ETH": {
+         "mediana": 2.6,
+         "cambios": 117,
+         "primero": "2024-01-03T00:00Z",
+         "ultimo": "2025-06-30T12:00Z"
+        },
+        "SOL": {
+         "mediana": 3.8,
+         "cambios": 119,
+         "primero": "2024-01-01T12:00Z",
+         "ultimo": "2025-06-24T12:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -631,12 +1640,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 598,
      "mediana_de_las_monedas": 4.4,
      "por_moneda": {
       "BTC": 3.3,
       "ETH": 4.4,
       "SOL": 6.2
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 3.3,
+         "cambios": 208,
+         "primero": "2020-01-25T16:00Z",
+         "ultimo": "2025-06-28T16:00Z"
+        },
+        "ETH": {
+         "mediana": 4.4,
+         "cambios": 214,
+         "primero": "2020-01-25T16:00Z",
+         "ultimo": "2025-06-28T08:00Z"
+        },
+        "SOL": {
+         "mediana": 6.2,
+         "cambios": 176,
+         "primero": "2020-10-01T16:00Z",
+         "ultimo": "2025-06-28T08:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 3.2,
+         "cambios": 157,
+         "primero": "2020-01-25T16:00Z",
+         "ultimo": "2023-12-29T08:00Z"
+        },
+        "ETH": {
+         "mediana": 4.3,
+         "cambios": 158,
+         "primero": "2020-01-25T16:00Z",
+         "ultimo": "2023-12-23T16:00Z"
+        },
+        "SOL": {
+         "mediana": 6.2,
+         "cambios": 115,
+         "primero": "2020-10-01T16:00Z",
+         "ultimo": "2023-12-30T16:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 3.8,
+         "cambios": 51,
+         "primero": "2024-01-11T00:00Z",
+         "ultimo": "2025-06-28T16:00Z"
+        },
+        "ETH": {
+         "mediana": 4.9,
+         "cambios": 56,
+         "primero": "2024-01-04T16:00Z",
+         "ultimo": "2025-06-28T08:00Z"
+        },
+        "SOL": {
+         "mediana": 6.1,
+         "cambios": 61,
+         "primero": "2024-01-03T16:00Z",
+         "ultimo": "2025-06-28T08:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -673,12 +1754,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 184,
      "mediana_de_las_monedas": 6.7,
      "por_moneda": {
       "BTC": 6.7,
       "ETH": 6.0,
       "SOL": 12.5
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 6.7,
+         "cambios": 69,
+         "primero": "2020-03-05T00:00Z",
+         "ultimo": "2025-06-26T00:00Z"
+        },
+        "ETH": {
+         "mediana": 6.0,
+         "cambios": 67,
+         "primero": "2020-03-02T00:00Z",
+         "ultimo": "2025-06-26T00:00Z"
+        },
+        "SOL": {
+         "mediana": 12.5,
+         "cambios": 48,
+         "primero": "2020-11-16T00:00Z",
+         "ultimo": "2025-05-31T00:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 7.3,
+         "cambios": 48,
+         "primero": "2020-03-05T00:00Z",
+         "ultimo": "2023-09-02T00:00Z"
+        },
+        "ETH": {
+         "mediana": 5.8,
+         "cambios": 46,
+         "primero": "2020-03-02T00:00Z",
+         "ultimo": "2023-10-30T00:00Z"
+        },
+        "SOL": {
+         "mediana": 11.2,
+         "cambios": 33,
+         "primero": "2020-11-16T00:00Z",
+         "ultimo": "2023-11-18T00:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 5.0,
+         "cambios": 21,
+         "primero": "2024-01-27T00:00Z",
+         "ultimo": "2025-06-26T00:00Z"
+        },
+        "ETH": {
+         "mediana": 8.0,
+         "cambios": 21,
+         "primero": "2024-01-07T00:00Z",
+         "ultimo": "2025-06-26T00:00Z"
+        },
+        "SOL": {
+         "mediana": 13.9,
+         "cambios": 15,
+         "primero": "2024-01-07T00:00Z",
+         "ultimo": "2025-05-31T00:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -715,12 +1868,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 52,
      "mediana_de_las_monedas": 16.6,
      "por_moneda": {
       "BTC": 16.6,
       "ETH": 13.9,
       "SOL": 19.1
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 16.6,
+         "cambios": 16,
+         "primero": "2020-07-20T00:00Z",
+         "ultimo": "2025-06-15T00:00Z"
+        },
+        "ETH": {
+         "mediana": 13.9,
+         "cambios": 16,
+         "primero": "2020-07-08T00:00Z",
+         "ultimo": "2025-05-25T00:00Z"
+        },
+        "SOL": {
+         "mediana": 19.1,
+         "cambios": 20,
+         "primero": "2020-12-08T00:00Z",
+         "ultimo": "2025-04-04T00:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 19.4,
+         "cambios": 12,
+         "primero": "2020-07-20T00:00Z",
+         "ultimo": "2023-10-12T00:00Z"
+        },
+        "ETH": {
+         "mediana": 14.3,
+         "cambios": 10,
+         "primero": "2020-07-08T00:00Z",
+         "ultimo": "2023-10-12T00:00Z"
+        },
+        "SOL": {
+         "mediana": 18.3,
+         "cambios": 13,
+         "primero": "2020-12-08T00:00Z",
+         "ultimo": "2023-10-24T00:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 11.5,
+         "cambios": 4,
+         "primero": "2024-06-02T00:00Z",
+         "ultimo": "2025-06-15T00:00Z"
+        },
+        "ETH": {
+         "mediana": 13.6,
+         "cambios": 6,
+         "primero": "2024-04-24T00:00Z",
+         "ultimo": "2025-05-25T00:00Z"
+        },
+        "SOL": {
+         "mediana": 21.1,
+         "cambios": 7,
+         "primero": "2024-02-09T00:00Z",
+         "ultimo": "2025-04-04T00:00Z"
+        }
+       }
+      }
      }
     }
    },
@@ -757,12 +1982,84 @@
      }
     },
     "recorrido_ln_pct_al_saberse": {
-     "periodo": "los dos juntos",
+     "periodo": "2020-01-01..2025-06-30",
+     "cambios": 15,
      "mediana_de_las_monedas": 29.3,
      "por_moneda": {
       "BTC": 23.2,
       "ETH": 35.9,
       "SOL": 29.3
+     },
+     "muestras": {
+      "juntos": {
+       "periodo": "2020-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 23.2,
+         "cambios": 6,
+         "primero": "2022-03-12T00:00Z",
+         "ultimo": "2025-01-19T00:00Z"
+        },
+        "ETH": {
+         "mediana": 35.9,
+         "cambios": 6,
+         "primero": "2022-07-16T00:00Z",
+         "ultimo": "2025-01-19T00:00Z"
+        },
+        "SOL": {
+         "mediana": 29.3,
+         "cambios": 3,
+         "primero": "2022-09-17T00:00Z",
+         "ultimo": "2025-06-21T00:00Z"
+        }
+       }
+      },
+      "ajuste": {
+       "periodo": "2020-01-01..2023-12-31",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 20.5,
+         "cambios": 4,
+         "primero": "2022-03-12T00:00Z",
+         "ultimo": "2023-05-18T00:00Z"
+        },
+        "ETH": {
+         "mediana": 28.7,
+         "cambios": 3,
+         "primero": "2022-07-16T00:00Z",
+         "ultimo": "2023-09-21T00:00Z"
+        },
+        "SOL": {
+         "mediana": 34.9,
+         "cambios": 2,
+         "primero": "2022-09-17T00:00Z",
+         "ultimo": "2023-10-09T00:00Z"
+        }
+       }
+      },
+      "seleccion": {
+       "periodo": "2024-01-01..2025-06-30",
+       "por_moneda": {
+        "BTC": {
+         "mediana": 45.5,
+         "cambios": 2,
+         "primero": "2024-09-06T00:00Z",
+         "ultimo": "2025-01-19T00:00Z"
+        },
+        "ETH": {
+         "mediana": 43.0,
+         "cambios": 3,
+         "primero": "2024-02-12T00:00Z",
+         "ultimo": "2025-01-19T00:00Z"
+        },
+        "SOL": {
+         "mediana": 29.3,
+         "cambios": 1,
+         "primero": "2025-06-21T00:00Z",
+         "ultimo": "2025-06-21T00:00Z"
+        }
+       }
+      }
      }
     }
    }

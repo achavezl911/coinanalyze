@@ -12,6 +12,8 @@ De donde sale cada cosa:
   cambios medidos y los que no se pisan (efectivos)   tablas/F7.tsv: avisos, n_ef
   recorrido desde el extremo al saberse el cambio     tablas/F7_descriptivo.tsv: retraso_pct_mediana, por moneda. Es
       100 x ln(cierre / extremo) y los dos periodos juntos (el estudio no lo parte): la misma cifra en las dos filas
+  la n y las fechas de ese recorrido, y cada periodo  t32ar/recorrido_n.tsv: lo escribe recorrido_n.py con los guiones del
+      estudio; aqui se exige otra vez que su mediana de los dos periodos juntos sea, cifra a cifra, la del estudio
   clase                                               HIPOTESIS.tsv, familia F7: S1 (la etiqueta) y S2 (el precio)
 """
 from __future__ import annotations
@@ -27,8 +29,10 @@ from typing import Any
 
 RAIZ = Path(__file__).resolve().parents[1]
 ESTUDIO = "investigacion/2026-12-trading12/tdivc"
-TABLAS = ("tablas/F7.tsv", "tablas/F7_descriptivo.tsv", "HIPOTESIS.tsv")
+TABLAS = (f"{ESTUDIO}/tablas/F7.tsv", f"{ESTUDIO}/tablas/F7_descriptivo.tsv", f"{ESTUDIO}/HIPOTESIS.tsv",
+          "investigacion/2026-12-trading12/t32ar/recorrido_n.tsv")
 SALIDA = "app/tendencia_medido.json"
+MONEDAS = ("BTC", "ETH", "SOL")
 MARCOS = ("3m", "9m", "15m", "1h", "4h", "8h", "1d", "3d", "9d")
 # Los tramos del estudio (scripts/lib.py, TRAMOS: el final no entra). La etiqueta se mide en todo el tramo; los CAMBIOS
 # necesitan 365 dias previos de volatilidad, asi que los del primero empiezan en 2021-02 en BTC y ETH y en 2021-10 en
@@ -40,7 +44,7 @@ PERIODOS = {
 
 
 def _filas(raiz: Path, tabla: str) -> list[dict[str, str]]:
-    with (raiz / ESTUDIO / tabla).open(encoding="utf-8", newline="") as f:
+    with (raiz / tabla).open(encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f, delimiter="\t"))
 
 
@@ -66,9 +70,29 @@ def _texto(clase: str, tramos: dict[str, Any]) -> str:
             + f"Medido con {n}: no hay prueba de que el precio siga después del cambio.")
 
 
+def _recorrido(muestras: dict[tuple[str, str], dict[str, str]], del_estudio: dict[str, str]) -> dict[str, Any]:
+    """Cada mediana con su n y sus fechas: por moneda, los dos periodos juntos y cada uno."""
+    fuera: dict[str, Any] = {}
+    for t, periodo in (("juntos", "2020-01-01..2025-06-30"), *((t, p["etiqueta"]) for t, p in PERIODOS.items())):
+        por_moneda = {}
+        for s in MONEDAS:
+            f = muestras[s, t]
+            assert t != "juntos" or f["retraso_pct_mediana"] == del_estudio[s], (s, f, del_estudio[s])
+            assert (int(f["n"]) == 0) == (f["retraso_pct_mediana"] == "NA"), f
+            por_moneda[s] = {"mediana": _num(f["retraso_pct_mediana"]), "cambios": int(f["n"]),
+                             "primero": None if f["primero"] == "NA" else f["primero"], "ultimo": None if f["ultimo"] == "NA" else f["ultimo"]}
+        fuera[t] = {"periodo": periodo, "por_moneda": por_moneda}
+    for s in MONEDAS:  # las dos partes hacen el total
+        assert int(muestras[s, "juntos"]["n"]) == sum(int(muestras[s, t]["n"]) for t in PERIODOS), s
+    return fuera
+
+
 def genera(raiz: Path = RAIZ) -> dict[str, Any]:
     f7 = {(f["variante"], f["marco"], f["tramo"]): f for f in _filas(raiz, TABLAS[0])}
     desc = _filas(raiz, TABLAS[1])
+    muestras: dict[tuple[str, str], dict[tuple[str, str], dict[str, str]]] = {}
+    for f in _filas(raiz, TABLAS[3]):
+        muestras.setdefault((f["variante"], f["marco"]), {})[f["moneda"], f["tramo"]] = f
     clases: dict[tuple[str, str, str], set[str]] = {}
     for f in _filas(raiz, TABLAS[2]):
         if f["familia"] == "F7":
@@ -94,7 +118,7 @@ def genera(raiz: Path = RAIZ) -> dict[str, Any]:
             for f in desc:
                 if (f["variante"], f["marco"]) == (d, m):
                     por_moneda.setdefault(f["moneda"], set()).add(f["retraso_pct_mediana"])
-            assert set(por_moneda) == {"BTC", "ETH", "SOL"} and all(len(x) == 1 for x in por_moneda.values()), (d, m, por_moneda)
+            assert set(por_moneda) == set(MONEDAS) and all(len(x) == 1 for x in por_moneda.values()), (d, m, por_moneda)
             recorrido = {s: next(iter(x)) for s, x in por_moneda.items()}
             hay = [float(x) for x in recorrido.values() if x != "NA"]
             c1, c2 = clases[d, m, "S1"], clases[d, m, "S2"]
@@ -106,15 +130,17 @@ def genera(raiz: Path = RAIZ) -> dict[str, Any]:
                 "texto": _texto(clase, tramos),
                 "tramos": tramos,
                 "recorrido_ln_pct_al_saberse": {
-                    "periodo": "los dos juntos",
+                    "periodo": "2020-01-01..2025-06-30",
+                    "cambios": sum(int(muestras[d, m][s, "juntos"]["n"]) for s in MONEDAS),
                     "mediana_de_las_monedas": round(statistics.median(hay), 1),
                     "por_moneda": {s: _num(x) for s, x in sorted(recorrido.items())},
+                    "muestras": _recorrido(muestras[d, m], recorrido),
                 },
             }
     return {
         "que_es": "Generado por tools/genera_tendencia_medido.py --escribe desde las tablas del estudio T47. No se edita a mano.",
         "monedas": "BTC, ETH y SOL juntas, perpetuos de Binance",
-        "fuentes": {f"{ESTUDIO}/{t}": hashlib.sha256((raiz / ESTUDIO / t).read_bytes()).hexdigest() for t in TABLAS},
+        "fuentes": {t: hashlib.sha256((raiz / t).read_bytes()).hexdigest() for t in TABLAS},
         "definiciones": fuera,
     }
 
