@@ -6,6 +6,9 @@ naturales llegan a 47 min en binance y 104 en bybit): la prueba es OTRA fuente. 
 (tabla `liquidations`, app/ingest.py upsert_liquidations) dice cuanto se liquido en la hora; si fue mucho y el tiempo
 real de un venue no tiene ni un evento, esa hora se perdio en ese venue.
 
+Con la hora cerrada, la mentira podia durar 2 h 10 min. En binance basta un cubo de 5 min (LR5, UMBRAL_CUBO_USD): el
+mismo hueco, el mismo aviso y la misma reconexion, antes. En bybit no: se queda con la hora.
+
 Lo juzga el colector en monitor() (app/scalp_collector.py, CANAL_MUDO_CADA_S) sobre las ultimas MIRA_ATRAS horas, y a
 mano el historico (C3):
     python -m app.liq_canal_mudo --desde 2026-11-13 --hasta 2026-12-14            # solo muestra
@@ -39,6 +42,15 @@ UMBRAL_AGREGADO_USD = 250_000.0
 # que trae uno de cada diez) no se juzga aqui.
 EVENTOS_MUDO = 0
 VENUES = ("binance", "bybit")
+# EL CUBO (LR5). 25.000 USD de liquidaciones de binance en un cubo de 5 min del proveedor, los tres simbolos juntos, y ni
+# un evento en directo de binance en el cubo ni en el minuto de cada lado. Medido en 140 (AUD-LR3, 12-22): 0 falsas
+# alarmas en los 4.789 cubos desde el 11-19, y los 17 que salen antes, todos dentro de las caidas reales del 11-13 al 11-18.
+# SOLO BINANCE: es lo que mide la tabla `liquidations`, y en bybit un reloj no sirve. Tuvo 41 silencios naturales de mas
+# de 45 min, el mas largo de 104: con un cubo se declararia mudo un canal que no tenia nada que traer.
+UMBRAL_CUBO_USD = 25_000.0
+VENUE_CUBO = "binance"
+CUBO = timedelta(minutes=5)
+MARGEN_CUBO = timedelta(minutes=1)
 # La hora solo se juzga cuando su agregado esta completo. NO se cuentan sus 12 filas de 5 min: Coinalyze no publica
 # el cubo sin liquidaciones (en 140, de las 35 horas >= 250 k dentro de las dos caidas solo 9 tienen los 12 cubos).
 # La completitud la certifica el barrido de la ingesta: su latido, `ok`, con source_cutoff_ts >= el fin de la hora.
@@ -79,8 +91,34 @@ SELECT a.hora, v.exchange, a.usd, coalesce(e.n, 0) AS eventos
    AND NOT EXISTS (
          SELECT 1 FROM data_gap d
           WHERE d.feed = 'liquidations' AND d.exchange = v.exchange AND d.symbol = ANY($3::text[])
-            AND d.start_ts < a.hora + interval '1 hour' AND d.end_ts > a.hora)
+            AND d.start_ts < a.hora + interval '1 hour' AND d.end_ts > a.hora
+            -- un cubo mudo (abajo) no tapa su hora: declara 5 min, y si la hora entera fue muda le falta el resto
+            AND NOT (d.detection_source = $8 AND d.end_ts - d.start_ts < interval '1 hour'))
  ORDER BY a.hora, v.exchange"""
+
+# Sin mirar el latido del barrido: una suma a la que le falta una fila solo puede quedarse corta, asi que lo que ya llega al
+# umbral es cierto aunque el barrido acabara mal (un null del proveedor lo deja «degraded» mientras siga en su ventana).
+# Con el venue desconectado no se juzga: ese silencio lo declara su reconexion, y la vuelta siguiente vuelve a mirar.
+CUBOS_SQL = """
+WITH agg AS (
+  SELECT ts AS cubo, sum(long_liq + short_liq) AS usd
+    FROM liquidations
+   WHERE interval = '5min' AND symbol = ANY($3::text[]) AND ts >= $1 AND ts + $5 + $6 <= $2
+   GROUP BY 1 HAVING sum(long_liq + short_liq) >= $7
+)
+SELECT a.cubo, a.usd,
+       NOT EXISTS (SELECT 1 FROM liquidations_realtime r
+                    WHERE r.symbol = ANY($3::text[]) AND r.exchange = $4 AND r.ts >= a.cubo + $5 + $6) AS sigue
+  FROM agg a
+ WHERE NOT EXISTS (SELECT 1 FROM liquidations_realtime r
+                    WHERE r.symbol = ANY($3::text[]) AND r.exchange = $4
+                      AND r.ts >= a.cubo - $6 AND r.ts < a.cubo + $5 + $6)
+   AND NOT EXISTS (SELECT 1 FROM data_gap d
+                    WHERE d.feed = 'liquidations' AND d.exchange = $4 AND d.symbol = ANY($3::text[])
+                      AND d.start_ts < a.cubo + $5 AND d.end_ts > a.cubo)
+   AND NOT EXISTS (SELECT 1 FROM market_feed_health h
+                    WHERE h.feed = 'liquidations' AND h.exchange = $4 AND h.status <> 'ok')
+ ORDER BY a.cubo"""
 
 
 @dataclass(frozen=True)
@@ -89,6 +127,15 @@ class HoraMuda:
     exchange: str
     usd: float
     eventos: int
+
+
+@dataclass(frozen=True)
+class CuboMudo:
+    cubo: datetime
+    usd: float
+    sigue: bool  # tampoco ha llegado nada despues: el canal sigue mudo ahora
+
+    exchange = VENUE_CUBO
 
 
 def _hora(t: datetime) -> datetime:
@@ -130,23 +177,52 @@ async def horas_mudas(
     if ini >= fin:
         return []
     filas = await conn.fetch(HORAS_SQL, ini, fin, list(symbols), list(VENUES), UMBRAL_AGREGADO_USD, EVENTOS_MUDO,
-                             ORIGEN)
+                             ORIGEN, FUENTE)
     return [HoraMuda(f["hora"], f["exchange"], float(f["usd"]), int(f["eventos"])) for f in filas]
 
 
+async def cubos_mudos(
+    conn: asyncpg.Connection, *, desde: datetime, ahora: datetime, symbols: Sequence[str]
+) -> list[CuboMudo]:
+    """Los cubos de 5 min de [desde, ahora) en que el canal de binance estuvo mudo y ningun hueco suyo lo dice ya.
+
+    Un cubo se juzga cuando ha pasado tambien su minuto de despues. Si el proveedor no trae su fila, no se sabe nada; si
+    llega tarde, lo juzga la vuelta que la encuentre. Como la hora, sobre los `symbols` de este proceso: con todo en uno,
+    los tres juntos."""
+    primero = await primer_evento(conn)
+    if primero is None or not symbols:
+        return []
+    filas = await conn.fetch(CUBOS_SQL, max(desde, primero), ahora, list(symbols), VENUE_CUBO, CUBO, MARGEN_CUBO,
+                             UMBRAL_CUBO_USD)
+    return [CuboMudo(f["cubo"], float(f["usd"]), f["sigue"]) for f in filas]
+
+
+async def _escribe(conn: asyncpg.Connection, exchange: str, inicio: datetime, fin: datetime, motivo: str,
+                   symbols: Sequence[str]) -> int:
+    """Una fila source_failure por simbolo activo, [inicio, fin). Idempotente: la clave unica de data_gap."""
+    for symbol in symbols:
+        await record_event_stream_loss(
+            conn, feed="liquidations", exchange=exchange, market="perpetual", symbol=symbol,
+            start=inicio, end=fin, evidence_type="source_failure",
+            detection_reason=motivo, detection_source=FUENTE,
+        )
+    return len(symbols)
+
+
 async def escribe_hora(conn: asyncpg.Connection, h: HoraMuda, symbols: Sequence[str]) -> int:
-    """Una fila source_failure por simbolo activo, [hora, hora+1h). Idempotente: la clave unica de data_gap."""
     motivo = (
         f"liquidation channel mute: 5min aggregate {h.usd:.0f} USD in the hour ({len(symbols)} symbols, long+short) "
         f">= {UMBRAL_AGREGADO_USD:.0f} with {h.eventos} {h.exchange} realtime events"
     )
-    for symbol in symbols:
-        await record_event_stream_loss(
-            conn, feed="liquidations", exchange=h.exchange, market="perpetual", symbol=symbol,
-            start=h.hora, end=h.hora + HORA, evidence_type="source_failure",
-            detection_reason=motivo, detection_source=FUENTE,
-        )
-    return len(symbols)
+    return await _escribe(conn, h.exchange, h.hora, h.hora + HORA, motivo, symbols)
+
+
+async def escribe_cubo(conn: asyncpg.Connection, c: CuboMudo, symbols: Sequence[str]) -> int:
+    motivo = (
+        f"liquidation channel mute: 5min aggregate {c.usd:.0f} USD in the bucket ({len(symbols)} symbols, long+short) "
+        f">= {UMBRAL_CUBO_USD:.0f} with 0 {c.exchange} realtime events in it and 1 min around"
+    )
+    return await _escribe(conn, c.exchange, c.cubo, c.cubo + CUBO, motivo, symbols)
 
 
 async def vuelta(
@@ -156,8 +232,9 @@ async def vuelta(
     symbols: Sequence[str],
     transaccion: Callable[[], AbstractAsyncContextManager[Any]] | None = None,
 ) -> set[str]:
-    """La vuelta del colector: escribe las horas mudas de las ultimas MIRA_ATRAS y devuelve los venues a reconectar,
-    que son solo los de la hora RECIEN cerrada (una hora vieja ya no dice nada del canal de ahora)."""
+    """La vuelta del colector: escribe las horas y los cubos mudos de las ultimas MIRA_ATRAS y devuelve los venues a
+    reconectar: los de la hora RECIEN cerrada (una hora vieja ya no dice nada del canal de ahora) y binance si despues de
+    su cubo mudo tampoco ha llegado nada. Las horas van antes: su fila ya cubre los cubos que tiene dentro."""
     tx = transaccion or conn.transaction
     recien = _hora(ahora) - HORA
     reconectar: set[str] = set()
@@ -168,6 +245,13 @@ async def vuelta(
                        h.hora.isoformat(), h.usd, h.eventos)
         if h.hora == recien:
             reconectar.add(h.exchange)
+    for c in await cubos_mudos(conn, desde=ahora - MIRA_ATRAS, ahora=ahora, symbols=symbols):
+        async with tx():
+            await escribe_cubo(conn, c, symbols)
+        LOGGER.warning("liq_canal_mudo exchange=%s cubo=%s agregado_usd=%.0f eventos=0", c.exchange,
+                       c.cubo.isoformat(), c.usd)
+        if c.sigue:
+            reconectar.add(c.exchange)
     return reconectar
 
 
