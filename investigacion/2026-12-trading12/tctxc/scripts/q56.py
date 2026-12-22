@@ -182,7 +182,7 @@ def q2_real(v):
                     r[k] = np.nanmax(h) - np.nanmin(m)
             ok = q & np.isfinite(r) & np.isfinite(y.var24[i])
             e = np.log(r / np.sqrt(60 * y.var24[i]))
-            d = boot_fun(np.stack([e[ok], alto[ok].astype(float)], 1), i[ok] // 1440, dif_medias, replicas=4000)
+            d = boot_fun(np.stack([e[ok], alto[ok].astype(float)], 1), i[ok] // 1440, dif_medias)
             filas.append([nombre, s, int((ok & alto).sum()), int((ok & ~alto).sum()), float(np.median(np.abs(z[ok & alto]))),
                           float(np.median(np.abs(z[ok & ~alto]))), float(np.median(r[ok & alto]) * 1e4), float(np.median(r[ok & ~alto]) * 1e4),
                           float(np.exp(d["est"])), float(np.exp(d["lo"])), float(np.exp(d["hi"])), "EXPLORATORIO"])
@@ -355,7 +355,7 @@ def q4(v, ter):
         delta = np.exp(rv[q1 & es]).mean() / np.exp(rv[q1 & ~es]).mean() - 1
         esperada = r0 * np.sqrt((1 + delta) / (1 + delta * r0**2))
         filas = np.stack([z[q1], es[q1].astype(float)], 1)
-        cruda = boot_fun(filas, mes(np.flatnonzero(q1) * 60), dif_medias, replicas=2000)
+        cruda = boot_fun(filas, mes(np.flatnonzero(q1) * 60), dif_medias)
         w = np.isin(m[par[:, 0]], AMBAS) & ((g[par[:, 0]] == t) | (t < 0))
         lim = boot_media(d[w], mes(par[w, 0] * 60))
         tabla.append([n, int((q1 & es).sum()), int((q1 & ~es).sum()), float(np.tanh(cr.mean())), float(r0), float(esperada), cruda["est"], cruda["lo"],

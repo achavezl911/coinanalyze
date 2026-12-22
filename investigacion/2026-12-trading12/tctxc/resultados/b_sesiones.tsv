@@ -1,121 +1,121 @@
 activo	variable	sesion	dias	horas	n_ef	media	lo	hi
-BTC	volumen	asia 00-08 UTC	lunes a viernes	11325	889.8	0.707896	0.679552	0.73752
-BTC	volumen	asia 00-08 UTC	fin de semana	4544	256.1	0.44927	0.412873	0.486104
-BTC	volumen	europa 07-16 UTC	lunes a viernes	12742	1357.6	1.07869	1.03934	1.11785
-BTC	volumen	europa 07-16 UTC	fin de semana	5112	275.1	0.564389	0.519335	0.610781
-BTC	volumen	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8493	666.7	1.26484	1.20017	1.33458
-BTC	volumen	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	409.6	0.605036	0.562257	0.647875
-BTC	volumen	bolsa de Nueva York 10-16 local	lunes a viernes	8493	687.6	1.22631	1.16423	1.29174
-BTC	volumen	bolsa de Nueva York 10-16 local	fin de semana	3406	402.5	0.594808	0.551618	0.638112
-BTC	volumen	noche 20-24 UTC	lunes a viernes	5662	766.7	0.705119	0.67153	0.739207
-BTC	volumen	noche 20-24 UTC	fin de semana	2271	494.8	0.540315	0.503732	0.577163
-BTC	volatilidad	asia 00-08 UTC	lunes a viernes	11325	654.7	0.835865	0.80532	0.86704
-BTC	volatilidad	asia 00-08 UTC	fin de semana	4544	269.6	0.621916	0.582755	0.659969
-BTC	volatilidad	europa 07-16 UTC	lunes a viernes	12742	814.1	0.995059	0.961622	1.02945
-BTC	volatilidad	europa 07-16 UTC	fin de semana	5112	286.7	0.65374	0.614602	0.692639
-BTC	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8493	407.6	1.16306	1.10689	1.21994
-BTC	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	390.8	0.730149	0.692077	0.768115
-BTC	volatilidad	bolsa de Nueva York 10-16 local	lunes a viernes	8493	417.4	1.14854	1.09387	1.20278
-BTC	volatilidad	bolsa de Nueva York 10-16 local	fin de semana	3406	378.6	0.726655	0.687574	0.765288
-BTC	volatilidad	noche 20-24 UTC	lunes a viernes	5662	664.2	0.943444	0.907457	0.980362
-BTC	volatilidad	noche 20-24 UTC	fin de semana	2271	508	0.772317	0.73562	0.808308
-BTC	neto_agresor_pct	asia 00-08 UTC	lunes a viernes	11469	2225.6	-0.669356	-1.04099	-0.311023
-BTC	neto_agresor_pct	asia 00-08 UTC	fin de semana	4592	2221.7	-0.56145	-0.974407	-0.134745
-BTC	neto_agresor_pct	europa 07-16 UTC	lunes a viernes	12904	3701.6	-0.421877	-0.668109	-0.176154
-BTC	neto_agresor_pct	europa 07-16 UTC	fin de semana	5166	2482.5	-0.359035	-0.720655	-0.00965667
-BTC	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8601	2058.2	-0.341245	-0.645809	-0.0465641
-BTC	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3442	2026.8	-0.18452	-0.576184	0.213474
-BTC	neto_agresor_pct	bolsa de Nueva York 10-16 local	lunes a viernes	8601	2153.4	-0.309709	-0.599468	-0.0227374
-BTC	neto_agresor_pct	bolsa de Nueva York 10-16 local	fin de semana	3442	2153.8	-0.152136	-0.533552	0.23047
-BTC	neto_agresor_pct	noche 20-24 UTC	lunes a viernes	5734	2143.4	-0.07148	-0.417527	0.280414
-BTC	neto_agresor_pct	noche 20-24 UTC	fin de semana	2295	1539.7	-0.463989	-0.968955	0.0305905
-BTC	cambio_oi_pct	asia 00-08 UTC	lunes a viernes	10048	8630.8	0.0991577	0.0806455	0.118158
-BTC	cambio_oi_pct	asia 00-08 UTC	fin de semana	4020	3283.9	0.0634918	0.0396969	0.0908423
-BTC	cambio_oi_pct	europa 07-16 UTC	lunes a viernes	11309	11309	0.15631	0.136245	0.175529
-BTC	cambio_oi_pct	europa 07-16 UTC	fin de semana	4526	2446.6	0.130075	0.101075	0.161917
-BTC	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7538	6215.1	-0.108082	-0.139316	-0.0808468
-BTC	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3019	2342.6	-0.0736969	-0.105456	-0.0448749
-BTC	cambio_oi_pct	bolsa de Nueva York 10-16 local	lunes a viernes	7536	6054.6	-0.138319	-0.17041	-0.110756
-BTC	cambio_oi_pct	bolsa de Nueva York 10-16 local	fin de semana	3019	2470.1	-0.0837179	-0.114491	-0.0548924
-BTC	cambio_oi_pct	noche 20-24 UTC	lunes a viernes	5017	3909.5	-0.248978	-0.280644	-0.220211
-BTC	cambio_oi_pct	noche 20-24 UTC	fin de semana	2005	1628.3	-0.193994	-0.231873	-0.160048
-ETH	volumen	asia 00-08 UTC	lunes a viernes	11325	610.4	0.759074	0.722967	0.798156
-ETH	volumen	asia 00-08 UTC	fin de semana	4543	284.9	0.512276	0.474511	0.554158
-ETH	volumen	europa 07-16 UTC	lunes a viernes	12743	864.7	1.0748	1.02895	1.1252
-ETH	volumen	europa 07-16 UTC	fin de semana	5111	334.1	0.628005	0.58431	0.67559
-ETH	volumen	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8495	691.4	1.20465	1.14598	1.26868
-ETH	volumen	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	475.7	0.683506	0.64024	0.731665
-ETH	volumen	bolsa de Nueva York 10-16 local	lunes a viernes	8495	753.1	1.16497	1.10918	1.22202
-ETH	volumen	bolsa de Nueva York 10-16 local	fin de semana	3406	466.5	0.670883	0.627087	0.720093
-ETH	volumen	noche 20-24 UTC	lunes a viernes	5662	567.3	0.694787	0.658671	0.735024
-ETH	volumen	noche 20-24 UTC	fin de semana	2271	535.8	0.584616	0.546951	0.623069
-ETH	volatilidad	asia 00-08 UTC	lunes a viernes	11324	596.4	0.852164	0.8223	0.884593
-ETH	volatilidad	asia 00-08 UTC	fin de semana	4541	306.3	0.677241	0.641923	0.713267
-ETH	volatilidad	europa 07-16 UTC	lunes a viernes	12742	758.3	0.987662	0.954862	1.02159
-ETH	volatilidad	europa 07-16 UTC	fin de semana	5111	336.8	0.711876	0.67749	0.748367
-ETH	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8495	458.6	1.12719	1.08077	1.17646
-ETH	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	450.4	0.79665	0.761218	0.83399
-ETH	volatilidad	bolsa de Nueva York 10-16 local	lunes a viernes	8495	484.1	1.11172	1.06726	1.15759
-ETH	volatilidad	bolsa de Nueva York 10-16 local	fin de semana	3406	443.5	0.792546	0.756105	0.830034
-ETH	volatilidad	noche 20-24 UTC	lunes a viernes	5662	600	0.927457	0.892088	0.963566
-ETH	volatilidad	noche 20-24 UTC	fin de semana	2271	581.6	0.817247	0.783324	0.851065
-ETH	neto_agresor_pct	asia 00-08 UTC	lunes a viernes	11469	2394.5	-1.02023	-1.38191	-0.676569
-ETH	neto_agresor_pct	asia 00-08 UTC	fin de semana	4592	2709	-1.06163	-1.42598	-0.692384
-ETH	neto_agresor_pct	europa 07-16 UTC	lunes a viernes	12905	2420.7	-0.890813	-1.19548	-0.561735
-ETH	neto_agresor_pct	europa 07-16 UTC	fin de semana	5165	2081.6	-1.06822	-1.47212	-0.681751
-ETH	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8603	1859.8	-0.778677	-1.10748	-0.440545
-ETH	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3442	1685.4	-0.410208	-0.846987	0.011433
-ETH	neto_agresor_pct	bolsa de Nueva York 10-16 local	lunes a viernes	8603	1953.4	-0.752737	-1.07936	-0.42483
-ETH	neto_agresor_pct	bolsa de Nueva York 10-16 local	fin de semana	3442	1690.4	-0.355162	-0.798457	0.0779706
-ETH	neto_agresor_pct	noche 20-24 UTC	lunes a viernes	5733	2655.9	-0.502387	-0.823001	-0.166311
-ETH	neto_agresor_pct	noche 20-24 UTC	fin de semana	2295	1387.2	-0.854516	-1.35899	-0.321272
-ETH	cambio_oi_pct	asia 00-08 UTC	lunes a viernes	7465	4033.9	0.115959	0.092399	0.139133
-ETH	cambio_oi_pct	asia 00-08 UTC	fin de semana	2988	1315.1	0.0844308	0.0514507	0.120306
-ETH	cambio_oi_pct	europa 07-16 UTC	lunes a viernes	8397	6605.2	0.108569	0.0859239	0.132667
-ETH	cambio_oi_pct	europa 07-16 UTC	fin de semana	3366	3366	0.0651207	0.0416105	0.0858832
-ETH	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	5593	4858.1	-0.118162	-0.14902	-0.0890826
-ETH	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2242	1914.7	-0.100549	-0.134162	-0.0688108
-ETH	cambio_oi_pct	bolsa de Nueva York 10-16 local	lunes a viernes	5592	5592	-0.131704	-0.158224	-0.105606
-ETH	cambio_oi_pct	bolsa de Nueva York 10-16 local	fin de semana	2242	1849.7	-0.106624	-0.139915	-0.0749045
-ETH	cambio_oi_pct	noche 20-24 UTC	lunes a viernes	3728	2577.7	-0.144937	-0.176863	-0.115077
-ETH	cambio_oi_pct	noche 20-24 UTC	fin de semana	1494	1494	-0.168007	-0.204187	-0.131978
-SOL	volumen	asia 00-08 UTC	lunes a viernes	9834	410.7	0.772901	0.722891	0.823281
-SOL	volumen	asia 00-08 UTC	fin de semana	3928	228.8	0.57808	0.527379	0.634465
-SOL	volumen	europa 07-16 UTC	lunes a viernes	11075	513.2	1.01869	0.956665	1.08104
-SOL	volumen	europa 07-16 UTC	fin de semana	4419	249.6	0.678974	0.619941	0.739552
-SOL	volumen	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7384	533.6	1.16528	1.09662	1.23458
-SOL	volumen	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2943	304.7	0.743808	0.682073	0.811297
-SOL	volumen	bolsa de Nueva York 10-16 local	lunes a viernes	7385	525.8	1.13625	1.06764	1.20487
-SOL	volumen	bolsa de Nueva York 10-16 local	fin de semana	2943	296.9	0.731522	0.669808	0.798699
-SOL	volumen	noche 20-24 UTC	lunes a viernes	4918	449.8	0.731852	0.686682	0.780635
-SOL	volumen	noche 20-24 UTC	fin de semana	1963	303.1	0.622559	0.571815	0.677644
-SOL	volatilidad	asia 00-08 UTC	lunes a viernes	9829	661.1	0.879037	0.848894	0.910001
-SOL	volatilidad	asia 00-08 UTC	fin de semana	3923	350.5	0.741506	0.704609	0.780047
-SOL	volatilidad	europa 07-16 UTC	lunes a viernes	11072	783.4	0.968159	0.93662	0.999479
-SOL	volatilidad	europa 07-16 UTC	fin de semana	4418	363.7	0.747409	0.713212	0.783755
-SOL	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7381	601	1.08518	1.04628	1.12441
-SOL	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2943	373.1	0.812726	0.772817	0.853673
-SOL	volatilidad	bolsa de Nueva York 10-16 local	lunes a viernes	7382	613.1	1.07208	1.03385	1.1103
-SOL	volatilidad	bolsa de Nueva York 10-16 local	fin de semana	2943	366.7	0.808196	0.768305	0.849157
-SOL	volatilidad	noche 20-24 UTC	lunes a viernes	4915	792.6	0.897432	0.868767	0.928206
-SOL	volatilidad	noche 20-24 UTC	fin de semana	1962	465.5	0.800841	0.764197	0.8383
-SOL	neto_agresor_pct	asia 00-08 UTC	lunes a viernes	9979	1088.1	-2.15439	-2.72511	-1.64949
-SOL	neto_agresor_pct	asia 00-08 UTC	fin de semana	3975	856.9	-2.0273	-2.77334	-1.42011
-SOL	neto_agresor_pct	europa 07-16 UTC	lunes a viernes	11239	854.9	-2.29508	-2.86591	-1.79158
-SOL	neto_agresor_pct	europa 07-16 UTC	fin de semana	4472	843.2	-2.4017	-3.07235	-1.82094
-SOL	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7492	856.7	-1.99948	-2.54586	-1.50912
-SOL	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2979	682.7	-1.94667	-2.6387	-1.30337
-SOL	neto_agresor_pct	bolsa de Nueva York 10-16 local	lunes a viernes	7493	846.5	-2.02922	-2.59122	-1.53068
-SOL	neto_agresor_pct	bolsa de Nueva York 10-16 local	fin de semana	2979	736.6	-1.95904	-2.63102	-1.34645
-SOL	neto_agresor_pct	noche 20-24 UTC	lunes a viernes	4990	1128.2	-1.88942	-2.43603	-1.38251
-SOL	neto_agresor_pct	noche 20-24 UTC	fin de semana	1987	1049.6	-2.04169	-2.64912	-1.47527
-SOL	cambio_oi_pct	asia 00-08 UTC	lunes a viernes	7465	5710.1	0.104614	0.0777707	0.132801
-SOL	cambio_oi_pct	asia 00-08 UTC	fin de semana	2990	2607.8	0.0941388	0.0598483	0.127977
-SOL	cambio_oi_pct	europa 07-16 UTC	lunes a viernes	8396	7277.2	0.109078	0.0818709	0.14043
-SOL	cambio_oi_pct	europa 07-16 UTC	fin de semana	3366	2259.3	0.107943	0.0733722	0.147457
-SOL	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	5590	5590	-0.0843173	-0.120696	-0.0502497
-SOL	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2244	2244	-0.0586935	-0.0948989	-0.0240891
-SOL	cambio_oi_pct	bolsa de Nueva York 10-16 local	lunes a viernes	5589	5435.8	-0.0988482	-0.137165	-0.0636301
-SOL	cambio_oi_pct	bolsa de Nueva York 10-16 local	fin de semana	2244	2244	-0.0770546	-0.112317	-0.043204
-SOL	cambio_oi_pct	noche 20-24 UTC	lunes a viernes	3726	2906.6	-0.193018	-0.23201	-0.157038
-SOL	cambio_oi_pct	noche 20-24 UTC	fin de semana	1494	997.1	-0.20429	-0.260315	-0.150005
+BTC	volumen	asia 00-08 UTC	lunes a viernes	11325	881.5	0.707896	0.679353	0.73762
+BTC	volumen	asia 00-08 UTC	fin de semana	4544	260.9	0.44927	0.414608	0.486781
+BTC	volumen	europa 07-16 UTC	lunes a viernes	12742	1344.2	1.07869	1.04046	1.11832
+BTC	volumen	europa 07-16 UTC	fin de semana	5112	281.8	0.564389	0.52163	0.611169
+BTC	volumen	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8493	668.4	1.26484	1.20118	1.33243
+BTC	volumen	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	413.6	0.605036	0.563369	0.648578
+BTC	volumen	bolsa de Nueva York 10-16 local	lunes a viernes	8493	690	1.22631	1.16533	1.29063
+BTC	volumen	bolsa de Nueva York 10-16 local	fin de semana	3406	404	0.594808	0.553062	0.638646
+BTC	volumen	noche 20-24 UTC	lunes a viernes	5662	771.8	0.705119	0.67175	0.740254
+BTC	volumen	noche 20-24 UTC	fin de semana	2271	488.8	0.540315	0.504261	0.578294
+BTC	volatilidad	asia 00-08 UTC	lunes a viernes	11325	636.3	0.835865	0.805022	0.866717
+BTC	volatilidad	asia 00-08 UTC	fin de semana	4544	273.2	0.621916	0.584658	0.661526
+BTC	volatilidad	europa 07-16 UTC	lunes a viernes	12742	789.5	0.995059	0.960385	1.03059
+BTC	volatilidad	europa 07-16 UTC	fin de semana	5112	292.7	0.65374	0.615876	0.693839
+BTC	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8493	400.9	1.16306	1.10848	1.22018
+BTC	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	391.5	0.730149	0.693479	0.768405
+BTC	volatilidad	bolsa de Nueva York 10-16 local	lunes a viernes	8493	410.2	1.14854	1.09523	1.20422
+BTC	volatilidad	bolsa de Nueva York 10-16 local	fin de semana	3406	378	0.726655	0.689312	0.766109
+BTC	volatilidad	noche 20-24 UTC	lunes a viernes	5662	654.2	0.943444	0.907704	0.98137
+BTC	volatilidad	noche 20-24 UTC	fin de semana	2271	500.4	0.772317	0.735058	0.810834
+BTC	neto_agresor_pct	asia 00-08 UTC	lunes a viernes	11469	2226.1	-0.669356	-1.04524	-0.318257
+BTC	neto_agresor_pct	asia 00-08 UTC	fin de semana	4592	2224.7	-0.56145	-0.983199	-0.137189
+BTC	neto_agresor_pct	europa 07-16 UTC	lunes a viernes	12904	3685.5	-0.421877	-0.673075	-0.185208
+BTC	neto_agresor_pct	europa 07-16 UTC	fin de semana	5166	2582	-0.359035	-0.712637	-0.00428008
+BTC	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8601	2026.2	-0.341245	-0.645802	-0.0463619
+BTC	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3442	2043.8	-0.18452	-0.567208	0.211866
+BTC	neto_agresor_pct	bolsa de Nueva York 10-16 local	lunes a viernes	8601	2098.6	-0.309709	-0.606439	-0.0196942
+BTC	neto_agresor_pct	bolsa de Nueva York 10-16 local	fin de semana	3442	2160.9	-0.152136	-0.531747	0.227886
+BTC	neto_agresor_pct	noche 20-24 UTC	lunes a viernes	5734	2111.3	-0.07148	-0.427144	0.282141
+BTC	neto_agresor_pct	noche 20-24 UTC	fin de semana	2295	1576.5	-0.463989	-0.964242	0.0243754
+BTC	cambio_oi_pct	asia 00-08 UTC	lunes a viernes	10048	9034	0.0991577	0.0809343	0.11755
+BTC	cambio_oi_pct	asia 00-08 UTC	fin de semana	4020	3256.1	0.0634918	0.0391303	0.0905633
+BTC	cambio_oi_pct	europa 07-16 UTC	lunes a viernes	11309	11309	0.15631	0.136731	0.175957
+BTC	cambio_oi_pct	europa 07-16 UTC	fin de semana	4526	2566.8	0.130075	0.101281	0.161551
+BTC	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7538	6509.6	-0.108082	-0.137287	-0.0808679
+BTC	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3019	2360.6	-0.0736969	-0.105717	-0.0447133
+BTC	cambio_oi_pct	bolsa de Nueva York 10-16 local	lunes a viernes	7536	6147.8	-0.138319	-0.168885	-0.109973
+BTC	cambio_oi_pct	bolsa de Nueva York 10-16 local	fin de semana	3019	2464.1	-0.0837179	-0.114857	-0.055295
+BTC	cambio_oi_pct	noche 20-24 UTC	lunes a viernes	5017	3842.8	-0.248978	-0.280951	-0.220234
+BTC	cambio_oi_pct	noche 20-24 UTC	fin de semana	2005	1586.5	-0.193994	-0.233112	-0.158301
+ETH	volumen	asia 00-08 UTC	lunes a viernes	11325	630.2	0.759074	0.724039	0.798196
+ETH	volumen	asia 00-08 UTC	fin de semana	4543	294.3	0.512276	0.475245	0.55353
+ETH	volumen	europa 07-16 UTC	lunes a viernes	12743	886.2	1.0748	1.02972	1.12417
+ETH	volumen	europa 07-16 UTC	fin de semana	5111	352.1	0.628005	0.585065	0.674725
+ETH	volumen	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8495	685.6	1.20465	1.14573	1.26795
+ETH	volumen	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	496.6	0.683506	0.641029	0.731548
+ETH	volumen	bolsa de Nueva York 10-16 local	lunes a viernes	8495	740.8	1.16497	1.10947	1.22362
+ETH	volumen	bolsa de Nueva York 10-16 local	fin de semana	3406	485.3	0.670883	0.628289	0.718045
+ETH	volumen	noche 20-24 UTC	lunes a viernes	5662	602	0.694787	0.659202	0.734116
+ETH	volumen	noche 20-24 UTC	fin de semana	2271	555.6	0.584616	0.548225	0.623345
+ETH	volatilidad	asia 00-08 UTC	lunes a viernes	11324	607.6	0.852164	0.821848	0.884323
+ETH	volatilidad	asia 00-08 UTC	fin de semana	4541	316.7	0.677241	0.643465	0.713401
+ETH	volatilidad	europa 07-16 UTC	lunes a viernes	12742	758.7	0.987662	0.954782	1.02194
+ETH	volatilidad	europa 07-16 UTC	fin de semana	5111	352.7	0.711876	0.678098	0.747587
+ETH	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8495	449	1.12719	1.07965	1.17758
+ETH	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3406	461	0.79665	0.76202	0.833942
+ETH	volatilidad	bolsa de Nueva York 10-16 local	lunes a viernes	8495	471.7	1.11172	1.06579	1.15943
+ETH	volatilidad	bolsa de Nueva York 10-16 local	fin de semana	3406	452.3	0.792546	0.757803	0.830133
+ETH	volatilidad	noche 20-24 UTC	lunes a viernes	5662	609.5	0.927457	0.893149	0.963741
+ETH	volatilidad	noche 20-24 UTC	fin de semana	2271	583.8	0.817247	0.783164	0.852327
+ETH	neto_agresor_pct	asia 00-08 UTC	lunes a viernes	11469	2503.6	-1.02023	-1.37173	-0.687098
+ETH	neto_agresor_pct	asia 00-08 UTC	fin de semana	4592	2798.1	-1.06163	-1.43819	-0.711249
+ETH	neto_agresor_pct	europa 07-16 UTC	lunes a viernes	12905	2522.4	-0.890813	-1.19303	-0.585197
+ETH	neto_agresor_pct	europa 07-16 UTC	fin de semana	5165	2250.1	-1.06822	-1.44373	-0.683309
+ETH	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	8603	1887.9	-0.778677	-1.10721	-0.450176
+ETH	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	3442	1748.9	-0.410208	-0.829957	0.00602697
+ETH	neto_agresor_pct	bolsa de Nueva York 10-16 local	lunes a viernes	8603	1985.2	-0.752737	-1.07589	-0.432933
+ETH	neto_agresor_pct	bolsa de Nueva York 10-16 local	fin de semana	3442	1768.1	-0.355162	-0.780991	0.0659259
+ETH	neto_agresor_pct	noche 20-24 UTC	lunes a viernes	5733	2653	-0.502387	-0.829238	-0.176499
+ETH	neto_agresor_pct	noche 20-24 UTC	fin de semana	2295	1424.4	-0.854516	-1.34782	-0.332852
+ETH	cambio_oi_pct	asia 00-08 UTC	lunes a viernes	7465	4025.1	0.115959	0.0929705	0.139393
+ETH	cambio_oi_pct	asia 00-08 UTC	fin de semana	2988	1321.8	0.0844308	0.0519709	0.119728
+ETH	cambio_oi_pct	europa 07-16 UTC	lunes a viernes	8397	6676.2	0.108569	0.0855664	0.132269
+ETH	cambio_oi_pct	europa 07-16 UTC	fin de semana	3366	3366	0.0651207	0.042733	0.0863573
+ETH	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	5593	4900.6	-0.118162	-0.148311	-0.0890868
+ETH	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2242	1917.3	-0.100549	-0.13388	-0.0679426
+ETH	cambio_oi_pct	bolsa de Nueva York 10-16 local	lunes a viernes	5592	5592	-0.131704	-0.158763	-0.106075
+ETH	cambio_oi_pct	bolsa de Nueva York 10-16 local	fin de semana	2242	1843.8	-0.106624	-0.13985	-0.0738599
+ETH	cambio_oi_pct	noche 20-24 UTC	lunes a viernes	3728	2585.6	-0.144937	-0.176989	-0.115151
+ETH	cambio_oi_pct	noche 20-24 UTC	fin de semana	1494	1494	-0.168007	-0.204429	-0.132886
+SOL	volumen	asia 00-08 UTC	lunes a viernes	9834	417.2	0.772901	0.724571	0.823865
+SOL	volumen	asia 00-08 UTC	fin de semana	3928	231.1	0.57808	0.526872	0.634656
+SOL	volumen	europa 07-16 UTC	lunes a viernes	11075	513.6	1.01869	0.957967	1.08135
+SOL	volumen	europa 07-16 UTC	fin de semana	4419	250.9	0.678974	0.620041	0.741932
+SOL	volumen	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7384	530.1	1.16528	1.09654	1.23491
+SOL	volumen	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2943	308.6	0.743808	0.682711	0.811154
+SOL	volumen	bolsa de Nueva York 10-16 local	lunes a viernes	7385	522.8	1.13625	1.06788	1.20507
+SOL	volumen	bolsa de Nueva York 10-16 local	fin de semana	2943	302.2	0.731522	0.670785	0.798414
+SOL	volumen	noche 20-24 UTC	lunes a viernes	4918	441.8	0.731852	0.686149	0.78119
+SOL	volumen	noche 20-24 UTC	fin de semana	1963	308.1	0.622559	0.57213	0.679119
+SOL	volatilidad	asia 00-08 UTC	lunes a viernes	9829	664.4	0.879037	0.848681	0.910136
+SOL	volatilidad	asia 00-08 UTC	fin de semana	3923	346.3	0.741506	0.704721	0.780854
+SOL	volatilidad	europa 07-16 UTC	lunes a viernes	11072	773.3	0.968159	0.93596	1.00024
+SOL	volatilidad	europa 07-16 UTC	fin de semana	4418	358.8	0.747409	0.711369	0.785722
+SOL	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7381	597.3	1.08518	1.04558	1.12563
+SOL	volatilidad	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2943	378.2	0.812726	0.773743	0.85439
+SOL	volatilidad	bolsa de Nueva York 10-16 local	lunes a viernes	7382	611.3	1.07208	1.03284	1.1117
+SOL	volatilidad	bolsa de Nueva York 10-16 local	fin de semana	2943	374.2	0.808196	0.769316	0.849988
+SOL	volatilidad	noche 20-24 UTC	lunes a viernes	4915	786.5	0.897432	0.868399	0.926759
+SOL	volatilidad	noche 20-24 UTC	fin de semana	1962	476.4	0.800841	0.765252	0.838324
+SOL	neto_agresor_pct	asia 00-08 UTC	lunes a viernes	9979	1114.8	-2.15439	-2.71566	-1.66278
+SOL	neto_agresor_pct	asia 00-08 UTC	fin de semana	3975	834.7	-2.0273	-2.78115	-1.38421
+SOL	neto_agresor_pct	europa 07-16 UTC	lunes a viernes	11239	855.5	-2.29508	-2.86477	-1.79239
+SOL	neto_agresor_pct	europa 07-16 UTC	fin de semana	4472	830.7	-2.4017	-3.07242	-1.81223
+SOL	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	7492	866	-1.99948	-2.54164	-1.50809
+SOL	neto_agresor_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2979	662.2	-1.94667	-2.67261	-1.30219
+SOL	neto_agresor_pct	bolsa de Nueva York 10-16 local	lunes a viernes	7493	850.5	-2.02922	-2.58394	-1.53374
+SOL	neto_agresor_pct	bolsa de Nueva York 10-16 local	fin de semana	2979	716.6	-1.95904	-2.64474	-1.33884
+SOL	neto_agresor_pct	noche 20-24 UTC	lunes a viernes	4990	1145.8	-1.88942	-2.4295	-1.3976
+SOL	neto_agresor_pct	noche 20-24 UTC	fin de semana	1987	1044	-2.04169	-2.66388	-1.46673
+SOL	cambio_oi_pct	asia 00-08 UTC	lunes a viernes	7465	5775.1	0.104614	0.078315	0.132147
+SOL	cambio_oi_pct	asia 00-08 UTC	fin de semana	2990	2578	0.0941388	0.0596244	0.128128
+SOL	cambio_oi_pct	europa 07-16 UTC	lunes a viernes	8396	7293.6	0.109078	0.0810268	0.139341
+SOL	cambio_oi_pct	europa 07-16 UTC	fin de semana	3366	2259	0.107943	0.072873	0.147363
+SOL	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	lunes a viernes	5590	5590	-0.0843173	-0.120103	-0.0508303
+SOL	cambio_oi_pct	eeuu 13:30-20 UTC (horas 14-19)	fin de semana	2244	2244	-0.0586935	-0.0943749	-0.0223949
+SOL	cambio_oi_pct	bolsa de Nueva York 10-16 local	lunes a viernes	5589	5589	-0.0988482	-0.136163	-0.0642525
+SOL	cambio_oi_pct	bolsa de Nueva York 10-16 local	fin de semana	2244	2244	-0.0770546	-0.111776	-0.0410062
+SOL	cambio_oi_pct	noche 20-24 UTC	lunes a viernes	3726	2886.6	-0.193018	-0.231758	-0.156177
+SOL	cambio_oi_pct	noche 20-24 UTC	fin de semana	1494	948.9	-0.20429	-0.26204	-0.149145

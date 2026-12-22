@@ -49,24 +49,29 @@ def corr_filas(x, y, minimo):
 
 
 def c1(v):
-    celdas, tabla = {}, []
+    celdas, tabla, errores = {}, [], []
     ter = v["BTC"].tercil()[::1440]
     for a, b in PARES:
         ra, rb = (v[s].r5.reshape(-1, 288) for s in (a, b))
         co = corr_filas(ra, rb, 270)
         z = np.arctanh(co)
-        t, dif, e30s, e0s = [], [], [], []
+        t, dif, err = [], [], []
         for d in range(90, z.size - 7, 7):
             fut, p30, todo = z[d:d + 7], z[d - 30:d], z[:d]
             if np.isfinite(fut).sum() < 6 or np.isfinite(p30).sum() < 25 or np.isfinite(todo).sum() < 90:
                 continue
             m = np.nanmean(fut)
-            e30, e0 = abs(m - np.nanmean(p30)), abs(m - np.nanmean(todo))
+            m30, m0 = np.nanmean(p30), np.nanmean(todo)
             t.append(d * 1440)
-            dif.append(e30 - e0)
-            e30s.append(e30)
-            e0s.append(e0)
+            dif.append(abs(m - m30) - abs(m - m0))
+            err.append((abs(m - m30), abs(m - m0), abs(np.tanh(m) - np.tanh(m30)), abs(np.tanh(m) - np.tanh(m0))))
         celdas[f"C1|{a}-{b}"] = (np.array(t), np.array(dif))
+        t, dif, err = np.array(t), np.array(dif), np.array(err)
+        tramo = muestra(t)
+        grupos = [(k, tramo == k) for k in MUESTRAS] + [("ajuste y seleccion", np.isin(tramo, ("ajuste", "seleccion")))]
+        for g, q in [*grupos, ("ajuste, purga de 7 dias", muestra(t, 7 * 1440) == "ajuste")]:
+            m = boot_media(dif[q], mes(t[q]))
+            errores.append([f"{a}-{b}", g, m["n"], round(m["n_ef"], 1), *(float(x) for x in err[q].mean(0)), m["est"], m["lo"], m["hi"]])
         dias = np.arange(z.size)
         anio = (T0 + dias * np.timedelta64(1440, "m")).astype("datetime64[Y]").astype(int) + 1970
         with np.errstate(invalid="ignore"):
@@ -78,9 +83,10 @@ def c1(v):
             if m["n"]:
                 tabla.append([f"{a}-{b}", g, m["n"], round(m["n_ef"], 1), *(float(np.tanh(m[k])) for k in ("est", "lo", "hi")),
                               float(np.nanquantile(co[q], 0.05)), float(np.nanmedian(beta[q]))])
-        print(a, b, "error medio 30 d", np.mean(e30s), "historia", np.mean(e0s))
     escribe(f"{SALIDA}/c1_correlacion.tsv", ["par", "grupo", "dias", "n_ef", "corr", "lo", "hi", "corr_p5_diaria", "beta_mediana"], tabla)
     escribe(f"{SALIDA}/c1_familia.tsv", CAB_FAMILIA, familia("C1", celdas))
+    escribe(f"{SALIDA}/c1_error.tsv", ["par", "tramo", "semanas", "n_ef", "error_30d_z", "error_historia_z", "error_30d_corr", "error_historia_corr",
+            "dif_z", "lo", "hi"], errores)
     return celdas
 
 
@@ -94,7 +100,7 @@ def etbtc(v):
     for y in range(2020, 2027):
         q = (anio == y) & np.isfinite(rb) & np.isfinite(re)
         x = np.stack([rb[q], re[q]], 1)
-        m = boot_fun(x, np.arange(len(x)) // 20, lambda f: np.corrcoef(f.T)[0, 1], replicas=2000)
+        m = boot_fun(x, np.arange(len(x)) // 20, lambda f: np.corrcoef(f.T)[0, 1])
         filas.append([y, m["n"], m["est"], m["lo"], m["hi"]])
     escribe(f"{SALIDA}/c4_ethbtc.tsv", ["ano", "dias", "corr_ethbtc_con_btc", "lo", "hi"], filas)
 
@@ -122,6 +128,14 @@ def baraja(x, y, bloque, minimo, veces=100):
             j = np.flatnonzero(bloque == m)
             perm[j] = np.roll(j, rng.integers(1, max(j.size, 2)))
         out.append(np.nanmean(asimetria(x, y[perm], minimo)))
+    return float(np.mean(out)), float(np.quantile(out, 0.025)), float(np.quantile(out, 0.975))
+
+
+def baraja_segundos(por_mes, veces=100):
+    """El mismo control a 1 s: por_mes = [(dias del mes, media de A con cada giro posible)]; cada baraja sortea un giro por mes."""
+    rng = np.random.default_rng(SEMILLA)
+    n = np.array([d for d, _ in por_mes], float)
+    out = [np.average([g[rng.integers(0, g.size)] for _, g in por_mes], weights=n) for _ in range(veces)]
     return float(np.mean(out)), float(np.quantile(out, 0.025)), float(np.quantile(out, 0.975))
 
 
@@ -180,7 +194,7 @@ def c2(v):
                     if e["n"] >= 30:
                         reg.append([f"{x}->{y}", "1m", g, e["n"], e["est"], e["lo"], e["hi"]])
     seg = {p: ([], []) for p in PARES}
-    acum = {}
+    acum, giros = {}, {}
     for mm in [m for tramo in MESES.values() for m in tramo]:
         z = {s: segundos_mes(mm, f"futuros_{s}") for s in SIMBOLOS}
         if any(q is None for q in z.values()):
@@ -197,6 +211,9 @@ def c2(v):
             if mm not in MESES["usado"]:
                 e = boot_media(seg[(x, y)][1][-1], np.arange(len(t)))  # un mes: bloques de dia
                 reg.append([f"{x}->{y}", "1s", mm, e["n"], e["est"], e["lo"], e["hi"]])
+            if mm in MESES["ajuste"]:
+                g = [float(np.nanmean(asimetria(r[x], np.roll(r[y], k, axis=0), 80000))) for k in range(1, len(t))]
+                giros.setdefault((x, y), []).append((int(np.isfinite(seg[(x, y)][1][-1]).sum()), np.array(g)))
             for k in (-30, -10, -5, -3, -2, -1, 0, 1, 2, 3, 5, 10, 30):
                 e = corr_filas(r[x][:, max(0, -k):86400 - max(0, k)], r[y][:, max(0, k):86400 - max(0, -k)], 80000)
                 acum.setdefault((x, y, k), []).append((mm, float(np.nanmean(e))))
@@ -209,6 +226,10 @@ def c2(v):
             q = [b for a, b in e if a in MESES[tramo]]
             if q:
                 curva.append([f"{x}->{y}", f"1s {tramo}", k, float(np.mean(q))])
+    for (x, y), g in giros.items():
+        t, d = celdas[f"C2|{x}->{y}|1s"]
+        q = np.isfinite(d) & (muestra(t, 0) == "ajuste")
+        control.append([f"{x}->{y}", "1s", int(q.sum()), float(d[q].mean()), *baraja_segundos(g)])
     escribe(f"{SALIDA}/c2_familia.tsv", CAB_FAMILIA, familia("C2", celdas, purga=0))
     escribe(f"{SALIDA}/c2_control_barajado.tsv", ["par", "escala", "dias", "asimetria", "barajado_media", "barajado_lo", "barajado_hi"], control)
     escribe(f"{SALIDA}/c2_curva.tsv", ["par", "escala", "desfase", "corr_media"], curva)
@@ -397,7 +418,7 @@ def c4(v):
                     f.append((np.log(precio_antes(cs, ib)[0] / precio_antes(cs, ia)[0]), r))
             f = np.array(f)
             f = f[np.isfinite(f).all(1)]
-            m = boot_fun(f, np.arange(len(f)) // 20, corr, replicas=2000)
+            m = boot_fun(f, np.arange(len(f)) // 20, corr)
             otros.append([nombre_s, serie, m["n"], m["est"], m["lo"], m["hi"], *(float(corr(q)) for q in np.array_split(f, 4)), "descriptivo"])
     escribe(f"{SALIDA}/c4_otras.tsv", ["activo", "serie", "n", "corr_mismo_dia", "lo", "hi", "tramo1", "tramo2", "tramo3", "tramo4", "nota"], otros)
 

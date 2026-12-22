@@ -97,7 +97,7 @@ def main():
                 for g0 in range(kk):
                     for tramo, q in (("ajuste+seleccion", np.isin(m, ("ajuste", "seleccion"))), ("ajuste", m == "ajuste"), ("seleccion", m == "seleccion")):
                         q = q & (g == g0)
-                        r = boot_media(y[q], mes(i[q]), replicas=2000)
+                        r = boot_media(y[q], mes(i[q]))
                         tabla.append([s, NOMBRES[k], nombre, g0, tramo, r["n"], round(r["n_ef"], 1),
                                       *((float(np.exp(r[j])) if k in "VS" else r[j]) for j in ("est", "lo", "hi"))])
                 p = {a: perfil(y[anio == a], g[anio == a], kk) for a in range(2020, 2026) if np.isfinite(y[(anio == a)]).sum() > 2000}
@@ -135,7 +135,7 @@ def main():
                               ("bolsa de Nueva York 10-16 local", (loc >= 600) & (loc < 960)), ("noche 20-24 UTC", med >= 1200)):
                 for tipo, w in (("lunes a viernes", dia < 5), ("fin de semana", dia >= 5)):
                     f = q & w & np.isin(m, ("ajuste", "seleccion"))
-                    r = boot_media(y[f], mes(i[f]), replicas=2000)
+                    r = boot_media(y[f], mes(i[f]))
                     ses.append([s, NOMBRES[k], nombre, tipo, r["n"], round(r["n_ef"], 1), *((float(np.exp(r[j])) if k in "VS" else r[j]) for j in ("est", "lo", "hi"))])
         print(s, flush=True)
     fam = familia("B1", b1, purga=0) + familia("B2", b2, purga=0)

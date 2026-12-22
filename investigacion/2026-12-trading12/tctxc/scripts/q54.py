@@ -164,7 +164,7 @@ def q2(datos):
         q0 = np.isin(muestra(ts), AMBAS)
         for lado, nombre in ((1, "largo"), (-1, "corto")):
             q = q0 & (filas[:, 3] == lado)
-            b = boot_fun(filas[q][:, [2, 1]], mes(ts[q]), dif_medias, replicas=4000)
+            b = boot_fun(filas[q][:, [2, 1]], mes(ts[q]), dif_medias)
             ev = filas[q, 1] > 0.5
             lados.append([s, f"media_pb_{nombre}", int(ev.sum()), int((~ev).sum()), float(filas[q][ev, 2].mean()), float(filas[q][~ev, 2].mean()),
                           b["est"], b["lo"], b["hi"], "secundario"])
@@ -183,7 +183,7 @@ def q2(datos):
             for nombre, col, fun in (("cola_5_sigmas", 0, dif_cola), ("cola_5_pb", 2, dif_cola), ("media_sigmas", 0, dif_medias),
                                      ("media_pb", 2, dif_medias), ("stop_entre_-60_y_+60", 4, dif_medias),
                                      ("acaba_en_stop", 5, dif_medias), ("acaba_en_objetivo", 6, dif_medias)):
-                b = boot_fun(filas[q][:, [col, 1]], mes(ts[q]), fun, replicas=4000)
+                b = boot_fun(filas[q][:, [col, 1]], mes(ts[q]), fun)
                 ev = filas[q, 1] > 0.5
 
                 def uno(x, fun=fun):
@@ -237,7 +237,7 @@ def q3(datos):
             b = boot_media(filas[q, 0], mes(ts[q]))
             if q.sum():
                 tabla.append([s, ESTADOS[e], int(q.sum()), float(filas[q, 2].mean()), float(filas[q, 3].mean()), b["est"], b["lo"], b["hi"],
-                              float(np.nanmean(filas[q, 4])), "SIN CALIBRAR" if q.sum() < 30 else "DESCRIPTOR"])
+                              float(np.nanmean(filas[q, 4])), "SIN CALIBRAR" if q.sum() < 30 else "descriptivo, sin contraste"])
     escribe(f"{SALIDA}/q54_3_largos_oi.tsv", ["activo", "estado_previo", "n_eventos_con_bajada", "caida_oi_evento_pct", "caida_oi_control_pct",
             "dif", "lo", "hi", "bajada_en_sigmas", "clase"], tabla)
     return celda, extra
@@ -372,7 +372,7 @@ def q5(datos):
             extra.append((f"T54-Q5|{s}", cel))
         q = np.isin(muestra(ts), AMBAS)
         ev = filas[:, 1] > 0.5
-        b = boot_fun(filas[q], mes(ts[q]), dif_medias, replicas=4000)
+        b = boot_fun(filas[q], mes(ts[q]), dif_medias)
         tabla.append([s, nev, int((ev & q).sum()), float(filas[q & ev, 0].mean()), nct, int((~ev & q).sum()),
                       float(filas[q & ~ev, 0].mean()), b["est"], b["lo"], b["hi"], float((ev & q).sum() / nev), float((~ev & q).sum() / nct)])
         rg = np.array(rg, float)

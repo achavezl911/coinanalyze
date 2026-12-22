@@ -118,7 +118,7 @@ def movimientos(precios, filas):
                 d = boot_media(e - medio, mes(np.array(te)))
                 filas.append([s, tipo, h, len(e), float(np.median(e)), float(e.mean()), float(np.quantile(e, 0.9)),
                               float(np.median(plano)), float(plano.mean()), float(np.quantile(plano, 0.9)),
-                              d["est"], d["lo"], d["hi"], float(np.mean(sube)), "SIN CALIBRAR" if len(e) < 30 else "DESCRIPTOR"])
+                              d["est"], d["lo"], d["hi"], float(np.mean(sube)), "SIN CALIBRAR" if len(e) < 30 else "descriptivo, sin contraste"])
 
 
 def direccion(precios, pagos):
