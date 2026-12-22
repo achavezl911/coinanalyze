@@ -591,3 +591,54 @@ async def test_si_la_comprobacion_falla_el_ciclo_sigue(conn, monkeypatch, caplog
     assert aviso.startswith("daily_verdict_foto_sin_comprobar")
     assert await conn.fetchval("SELECT status FROM pipeline_heartbeat WHERE service='daily'") == "ok"
     assert await conn.fetchval("SELECT count(*) FROM daily_verdict_snapshot") == 3
+
+
+# --- daily_verdict: swing_components es una lista -----------------------------------------
+
+LISTA = "daily_verdict_swing_components_lista_check"
+
+
+async def _componentes(c, dia: date, valor: str | None) -> None:
+    await c.execute("INSERT INTO daily_verdict(session_date,symbol,swing_components) VALUES($1,$2,$3::jsonb)",
+                    dia, BTC, valor)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("valor", "entra"), [
+    ("[]", True), ('[{"name": "x"}]', True), (None, True),
+    ("{}", False), ('"[]"', False), ("0", False), ("null", False),  # el null de JSON no es la ausencia de SQL
+])
+async def test_daily_verdict_solo_admite_una_lista_o_nada(conn, valor, entra):
+    if entra:
+        await _componentes(conn, BASE, valor)
+    else:
+        with pytest.raises(asyncpg.CheckViolationError, match=LISTA):
+            async with conn.transaction():
+                await _componentes(conn, BASE, valor)
+
+
+@pytest.mark.asyncio
+async def test_la_lista_entra_sin_fallar_aunque_haya_filas_malas(conn):
+    """Base vieja: con una fila mala avisa y queda NOT VALID; corregida, se valida; validada, no se vuelve a tocar."""
+    bloque = SCHEMA_SQL[SCHEMA_SQL.index("-- L26V componentes >>>"):SCHEMA_SQL.index("-- <<< L26V componentes")]
+    bloque = bloque.replace("\nBEGIN;\n", "\n", 1).replace("\nCOMMIT;\n", "\n")  # aqui dentro ya hay transaccion
+    estado = "SELECT oid,convalidated FROM pg_constraint WHERE conrelid='daily_verdict'::regclass AND conname=$1"
+    avisos: list[str] = []
+    conn.add_log_listener(lambda _c, m: avisos.append(m.message))
+    await conn.execute(f"ALTER TABLE daily_verdict DROP CONSTRAINT {LISTA}")
+    await _componentes(conn, BASE, "{}")
+    await _componentes(conn, BASE + DIA, "[]")
+    for _ in range(2):
+        avisos.clear()
+        await conn.execute(bloque)
+        assert [a for a in avisos if a.startswith("L26V: 1 filas")], avisos
+        assert (await conn.fetchrow(estado, LISTA))["convalidated"] is False
+    with pytest.raises(asyncpg.CheckViolationError, match=LISTA):  # lo nuevo ya no entra mal
+        async with conn.transaction():
+            await _componentes(conn, BASE + 2 * DIA, "{}")
+    await conn.execute("DELETE FROM daily_verdict WHERE session_date=$1", BASE)
+    await conn.execute(bloque)
+    validada = await conn.fetchrow(estado, LISTA)
+    assert validada["convalidated"] is True
+    await conn.execute(bloque)
+    assert await conn.fetchrow(estado, LISTA) == validada
