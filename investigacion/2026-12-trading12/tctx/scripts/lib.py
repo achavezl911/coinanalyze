@@ -12,7 +12,8 @@ DATOS = os.environ.get("TCTX_DATOS", "/datos/investigacion/trading12/tctx")
 SIMBOLOS = ("BTC", "ETH", "SOL")
 T0 = np.datetime64("2020-01-01T00:00", "m")
 T0_MS = 1577836800000
-N = 2541 * 1440  # hasta 2026-12-16T00:00Z, excluido
+FIN_USADO = 2541 * 1440  # hasta 2026-12-16T00:00Z, excluido: aqui acaba lo medido en este estudio
+N = int(os.environ.get("TCTX_DIAS", 2541)) * 1440  # largo de la rejilla; solo cambia para la confirmacion con datos futuros
 NY = ZoneInfo("America/New_York")
 SEMILLA = 32052
 REPLICAS = 10_000
@@ -30,7 +31,7 @@ def iso(i):
 
 
 MUESTRAS = {"ajuste": (0, idx("2024-01-01T00:00")), "seleccion": (idx("2024-01-01T00:00"), idx("2025-07-01T00:00")),
-            "usado": (idx("2025-07-01T00:00"), N)}
+            "usado": (idx("2025-07-01T00:00"), FIN_USADO)}
 
 
 def muestra(i, purga=1440):
@@ -42,7 +43,7 @@ def muestra(i, purga=1440):
     return out
 
 
-def carga(s, *cols, hasta=None):
+def carga(s, *cols, hasta=N):
     with np.load(f"{DATOS}/m1_{s}.npz") as z:
         return {c: z[c][:hasta] for c in cols}
 
@@ -297,5 +298,6 @@ def escribe(ruta, cab, filas):
 
 
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SALIDA = os.path.join(AQUI, "resultados")
+RESULTADOS = os.path.join(AQUI, "resultados")
+SALIDA = os.environ.get("TCTX_SALIDA", RESULTADOS)
 INSUMOS = os.environ.get("TCTX_INSUMOS", "/home/impl/insumos/trading12")

@@ -5,14 +5,26 @@ import io
 import zipfile
 
 import numpy as np
-from lib import SALIDA, T0_MS, N, acumula, carga, idx, idx_a_ny, ny_a_idx, precio_antes, ret1, suma
+from lib import (
+    RESULTADOS,
+    T0_MS,
+    N,
+    acumula,
+    carga,
+    idx,
+    idx_a_ny,
+    ny_a_idx,
+    precio_antes,
+    ret1,
+    suma,
+)
 
 TIPOS = ("CPI", "NFP", "PPI", "JOLTS", "FOMC", "VTO_MES", "VTO_TRIM")
 SEMANAS = [k for k in range(-8, 9) if k]
 
 
 def lee_eventos():
-    with open(f"{SALIDA}/eventos.tsv", encoding="utf-8") as f:
+    with open(f"{RESULTADOS}/eventos.tsv", encoding="utf-8") as f:
         filas = list(csv.DictReader(f, delimiter="\t"))
     ev = {}
     for e in filas:

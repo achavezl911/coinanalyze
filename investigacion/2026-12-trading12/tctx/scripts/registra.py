@@ -14,10 +14,9 @@ def main():
             for fila in f.read().splitlines()[1:]:
                 u, n, h = fila.split("\t")
                 ya[n] = (u, h)
-    for n in sorted(os.listdir(os.path.join(AQUI, "preregistro"))):
-        with open(os.path.join(AQUI, "preregistro", n), "rb") as f:
+    for clave in [f"preregistro/{n}" for n in sorted(os.listdir(os.path.join(AQUI, "preregistro")))] + ["scripts/confirma.py"]:
+        with open(os.path.join(AQUI, clave), "rb") as f:
             h = hashlib.sha256(f.read()).hexdigest()
-        clave = f"preregistro/{n}"
         if clave in ya:
             assert ya[clave][1] == h, f"{clave} cambio despues de registrarse"
             continue
