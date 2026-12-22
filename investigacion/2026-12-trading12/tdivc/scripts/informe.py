@@ -62,10 +62,10 @@ def f7() -> str:
     return "\n".join(out)
 
 
-UNIDAD = {"Q1": ("share of BTC alerts also seen in ETH or SOL within ±1 bar, minus random pivots", 100, "pp"),
+UNIDAD = {"Q1": ("share of BTC alerts also seen in ETH or SOL within ±1 bar, minus BTC pivots with the same price pattern and no divergence", 100, "pp"),
           "Q2": ("net 1:1 of futures-only divergences over the base rate of the same hours", 1, "bp"),
           "Q3": ("long liquidations in the 4 h after the alert (over volume): early morning + weekend minus US hours", 1, "bp of volume"),
-          "Q4": ("closing the long at the alert minus holding, over closing at a random time of the same age", 1, "bp"),
+          "Q4": ("closing the long at the alert minus holding, over closing with no alert at the same age", 1, "bp"),
           "Q5": ("hours until half the rise is lost: OI down minus OI up", 1, "h")}
 
 

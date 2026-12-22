@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# De los datos crudos a cada cifra publicada, en orden. Horas de reloj con 5-6 nucleos: menos de una y media. Disco: unos 2 GB.
+# De los datos crudos a cada cifra publicada, en orden. Tarda unos 40 minutos con 5-6 nucleos. Disco: unos 2 GB.
 # F3_primera.tsv y Q5_primera.tsv son las tablas del commit 20bc6d66, de antes de tomar por hueco el OI publicado a 0: no se rehacen aqui.
 #   bash COMANDOS.sh            todo
 #   DESDE=5 bash COMANDOS.sh    desde el paso 5 (los pasos 1 y 2 dejan la base en /datos/investigacion/trading12/tdivc)
@@ -18,7 +18,7 @@ if paso 5; then P "$S/mide.py" F3 F2 F4 F1; fi                  # F1..F4 y sus d
 if paso 6; then P "$S/mide_f56.py" F6 F5; fi                    # F5, F6 y sus desgloses
 if paso 7; then P "$S/mide_banco.py"; fi                        # Q1..Q5, Q3_huecos, Q_holm
 if paso 8; then P "$S/mide.py" --explora; P "$S/confluencia.py"; fi   # exploratorio: no decide
-if paso 9; then P "$S/mide_b24.py"; P "$S/sensibles.py"; P "$S/replica.py"; fi   # B24, recorridos, F5_ultimo_pivote, Q1_literal, Q4_patron, replica
+if paso 9; then P "$S/mide_b24.py"; P "$S/sensibles.py"; P "$S/razon_varianzas.py"; P "$S/replica.py"; fi   # B24, recorridos, F5_ultimo_pivote, Q1_literal, Q4_patron, razon_varianzas, replica
 if paso 9; then P "$S/tendencia_tabla.py"; P "$S/coste_vivo.py"; fi   # retraso_pivote.tsv, los parquet para las otras tareas, coste_vivo.tsv
 # Tramo ya usado. La primera mirada (usado.tsv, F7_primera.tsv) salio del codigo del commit c6e9f9b1, antes del arreglo de reflejada(), y no se
 # repite aqui. La corregida se rehace en una carpeta aparte y se compara; usado.py se niega a pisar una mirada ya hecha.

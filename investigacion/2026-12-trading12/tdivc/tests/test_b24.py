@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import base as B  # noqa: E402
 import lib as L  # noqa: E402
 import mide_b24 as B24  # noqa: E402
+import razon_varianzas as V  # noqa: E402
 import sensibles as S  # noqa: E402
 
 
@@ -60,3 +61,10 @@ def test_cerrar_en_el_primer_suceso():
          "tramo": np.array(["ajuste", "ajuste"], dtype=object)}
     d = S._cierres(g, "BTC", np.array([60, 300]))
     assert list(d["d"]) == [pytest.approx(150)] and list(d["e"]) == [0] and bool(d["va_ganando"].iloc[0])  # el segundo ya habia salido
+
+
+def test_razon_de_varianzas():
+    """Un precio que va y viene no llega a ningun sitio (razon 0); uno que siempre sube un escalon, diez veces lo del azar (razon 10)."""
+    for x, espera in ((np.arange(100) % 2.0, 0.0), (np.arange(100.0), 10.0)):
+        u, d = V.cuadrados(x, np.full(100, 2.0))
+        assert np.nanmean(u) == pytest.approx(1 / 4) and np.nansum(d[10:]) / np.nansum(u[10:]) == pytest.approx(espera)

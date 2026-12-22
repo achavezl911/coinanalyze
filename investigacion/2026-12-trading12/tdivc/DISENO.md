@@ -7,8 +7,8 @@ out. Nothing here goes to production before the 72 h data gate. File and line nu
 |---|---|---|
 | Trend per frame (F7) | describes the past; at 3m–1h the E label lasts less than by chance | build the route and the record of changes |
 | Notice of a turn, which the bot already has | the price does not go on after the turn | keep only 4h, 8h and 1d; new text |
-| Divergences (F1–F4) | RUIDO | no notice; the existing route says what was measured |
-| Breaks and figures (F5) | RUIDO; `choch` at 3m is a DESCRIPTOR of about 1 bp | do not build |
+| Divergences (F1–F4) | RUIDO, at 10 bars and at 24 h | no notice; the existing route says what was measured |
+| Breaks and figures (F5) | RUIDO, at 10 bars and at 24 h; `choch` at 3m is a DESCRIPTOR of about 1 bp | do not build |
 | POC, value area, low-volume nodes (F6) | same bounce as at any price | reference lines only, never a notice |
 
 ## 1. What exists and is reused
@@ -24,10 +24,12 @@ out. Nothing here goes to production before the 72 h data gate. File and line nu
 | Notices of structure and their memory | `app/bot/estructura.py:157`, `:218`; loop at `app/bot/servicio.py:1718` | the text is changed here |
 | Hours in which the liquidation feed was silent | `app/liq_canal_mudo.py` → table `data_gap` | whole hours only |
 
-Two traps to know before touching it:
+Three traps to know before touching it:
 - **The 3d and 9d frames move their start every day.** `_dsr` (`app/scalp_logic.py:2418`) and `trend_matrix` (`:6408`) take one close of every n counting back from the last one, so yesterday's 3d bar is not today's.
   In our data, moving the start changes the label on 20–31 % of the days. The new route fixes the start at 2020-01-01T00:00Z.
 - **5-min OI is stored in USD** (`app/ingest.py:793` and `:797`, `convert_to_usd=True`). A percentage of that is mostly price. For anything of F3, divide by the close of the same 5 min first.
+- **The public source prints OI = 0 when it fails** (481 readings of BTC, 215 of ETH and 201 of SOL since 2020). Our own table had none between 2026-08-18 and 2026-12-15 (102,489 rows), but any reader of OI must take a value
+  of 0 or less as missing, and a refill from the public history must drop it.
 
 `app/scalp_logic.py` is frozen in size (K132), so the new code goes in its own module.
 
@@ -93,7 +95,7 @@ Everything else that T47 used can be downloaded again. No new capture is needed 
 
 **Divergence, only if he asks:**
 
-> BTC · 1 h: el precio hizo un máximo más alto y las compras de futuros no lo acompañaron. Se sabe desde las 15:00, tres velas después del máximo. Medido en 2.672 casos: no adelanta ni un giro ni una continuación, y con comisiones perdió un 0,1 % de media.
+> BTC · 1 h: el precio hizo un máximo más alto y las compras de futuros no lo acompañaron. Se sabe desde las 15:00, tres velas después del máximo. Medido en 2.672 casos: no adelanta ni un giro ni una continuación, ni en 10 horas ni en un día, y con comisiones perdió un 0,1 % de media.
 
 **POC of the day, only if he asks:**
 
@@ -101,7 +103,7 @@ Everything else that T47 used can be downloaded again. No new capture is needed 
 
 **A rise with contracts closing, only if he asks:**
 
-> BTC sube un 3,1 % en 4 horas mientras se cierran contratos. La mitad de las 1.188 subidas parecidas había devuelto la mitad en unas 4 horas. Con contratos nuevos duraron casi lo mismo.
+> BTC sube un 3,1 % en 4 horas mientras se cierran contratos. La mitad de las 1.189 subidas parecidas había devuelto la mitad en unas 4 horas. Con contratos nuevos duraron casi lo mismo.
 
 **Missing datum:**
 
@@ -113,7 +115,7 @@ The words «alcista», «bajista», «entrada» and «señal» do not appear, as
 
 | PR | size | what | done when |
 |---|---|---|---|
-| 1 | S | `app/tendencia.py`: D and E over closed bars, and their turns, copied from `scripts/familias.py` | 0 differences against `/datos/investigacion/trading12/tdiv/tendencia/*.parquet` over 90 days, 9 frames and 3 coins; the cut test of `tests/test_r1.py` passes on it |
+| 1 | S | `app/tendencia.py`: D and E over closed bars, and their turns, copied from `scripts/familias.py` | 0 differences against `/datos/investigacion/trading12/tdivc/tendencia/*.parquet` over 90 days, 9 frames and 3 coins; the cut test of `tests/test_r1.py` passes on it |
 | 2 | M | route `/api/tendencia`, its reader and its entry in `tests/contrato_rutas.json` | 27 states equal to PR 1 on the same candles; p95 under 300 ms cold and 20 ms warm; a removed candle gives null with its reason |
 | 3 | S | `medido`: file generated from `tablas/F7.tsv` | a test compares every figure with the TSV; editing the file by hand makes it fail |
 | 4 | S | bot: new text, and turns only at 4h, 8h and 1d, read from the new route | 14 days in shadow: every notice is a turn of PR 1 and none is missing (7 expected); golden text updated |
@@ -126,5 +128,5 @@ Order: 1, 2, 3, 4; 5 can go in parallel after 1; 6 at any time. There is no L. N
 
 ## 6. For the other tasks
 
-`/datos/investigacion/trading12/tdiv/tendencia/<coin>_<frame>.parquet` has one row per closed bar with `conocido_ts`, `cierre`, `E` and `D` (+1, 0, −1, null = no data), 2020-01..2026-12-15. A row can be used from its
+`/datos/investigacion/trading12/tdivc/tendencia/<coin>_<frame>.parquet` has one row per closed bar with `conocido_ts`, `cierre`, `E` and `D` (+1, 0, −1, null = no data), 2020-01..2026-12-15. A row can be used from its
 `conocido_ts` on, not before. The rows after 2025-07 are «tramo ya usado».
