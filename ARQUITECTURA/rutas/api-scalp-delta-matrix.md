@@ -101,10 +101,10 @@ Llamadas directas del handler:
 - `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
 - `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4640`
 - `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4560`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2932`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2873`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
 

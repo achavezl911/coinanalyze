@@ -47,7 +47,7 @@ LEE:
 
 ## Funciones que la componen
 
-18 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+19 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -57,14 +57,15 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:299`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1437`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1444`
 
-<details><summary>Alcanzables de forma indirecta (12)</summary>
+<details><summary>Alcanzables de forma indirecta (13)</summary>
 
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1438`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
 - `app.zones._effort_result` — `app/zones.py:128`
@@ -153,6 +154,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.fin_servido` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.rutas.estructura.zone_analysis_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
+| `app.scalp_logic._mediana_sql` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.zone_analysis` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.zones._atr_pct` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |
 | `app.zones._clamp` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |

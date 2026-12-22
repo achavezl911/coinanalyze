@@ -81,7 +81,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3320`
 - `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3270`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

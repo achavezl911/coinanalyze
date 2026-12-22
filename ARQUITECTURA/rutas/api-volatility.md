@@ -65,9 +65,9 @@ Llamadas directas del handler:
 - `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3227`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
 - `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3256`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3237`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

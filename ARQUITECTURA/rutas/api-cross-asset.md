@@ -66,7 +66,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 - `app.scalp_logic._pearson` — `app/scalp_logic.py:3619`
 - `app.scalp_logic._returns` — `app/scalp_logic.py:3611`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 
 </details>

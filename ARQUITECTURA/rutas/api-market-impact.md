@@ -60,9 +60,9 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 
 </details>

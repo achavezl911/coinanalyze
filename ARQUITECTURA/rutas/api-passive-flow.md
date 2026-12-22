@@ -120,9 +120,9 @@ Llamadas directas del handler:
 - `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4640`
 - `app.scalp_logic._profile` — `app/scalp_logic.py:3888`
 - `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4560`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3237`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4804`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
