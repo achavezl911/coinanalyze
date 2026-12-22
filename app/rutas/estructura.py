@@ -23,6 +23,7 @@ from app.rutas.comun import (
     _utc_iso,
     daily_data,
     declara_ventana,
+    fin_servido,
     latest_snapshot,
     mask_gapped_series_rows,
     rechaza_parametros_desconocidos,
@@ -62,6 +63,51 @@ router = APIRouter()
 
 # Los dos intervalos con buy_volume y con historia util: 4h llega a ~300 dias y 5min a ~9.
 DELTA_PROFILE_INTERVALS = {"4hour", "5min"}
+
+
+# DE QUE FUENTES SALE CADA CIFRA DE UNA FILA DE /api/daily: un hueco anula las suyas y ninguna otra. Es la SESSION_QUERY
+# de app/daily_agg.py (que tabla lee cada columna) y las columnas GENERATED de daily_session_agg en sql/schema.sql
+# (cvd_diff_usd = spot - futuros de velas; cvd_diff_2v_usd = spot - futuros de dos mercados; price_chg_pct; oi_chg_usd);
+# lo que calcula daily_data lleva las fuentes de lo que usa. Los nombres son los `feed` de data_gap: ohlcv_1min = ohlcv,
+# futures_trades = futures_trades_agg, spot_trades = spot_trades_agg.
+FUENTES_DIARIO: dict[str, tuple[str, ...]] = {
+    "price_open": ("ohlcv_1min",),
+    "price_high": ("ohlcv_1min",),
+    "price_low": ("ohlcv_1min",),
+    "price_close": ("ohlcv_1min",),
+    "price_chg_pct": ("ohlcv_1min",),
+    "volume_usd": ("ohlcv_1min",),
+    "cvd_fut_usd": ("ohlcv_1min",),
+    "cvd_fut_2v_usd": ("futures_trades",),
+    "cvd_spot_usd": ("spot_trades",),
+    "inst_delta_usd": ("spot_trades",),
+    "cumulative_spot": ("spot_trades",),
+    "cvd_spot_percentile": ("spot_trades",),
+    "cvd_diff_usd": ("spot_trades", "ohlcv_1min"),
+    "cumulative_diff": ("spot_trades", "ohlcv_1min"),
+    "cvd_diff_percentile": ("spot_trades", "ohlcv_1min"),
+    "cvd_diff_2v_usd": ("spot_trades", "futures_trades"),
+    "flow_direction": ("spot_trades", "ohlcv_1min"),
+    "price_response": ("spot_trades", "ohlcv_1min"),
+    # /api/daily no pregunta por los huecos de estas tres fuentes: sus cifras salen como estan en la tabla
+    "oi_open": ("open_interest_5min",),
+    "oi_close": ("open_interest_5min",),
+    "oi_chg_usd": ("open_interest_5min",),
+    "fr_avg": ("funding_rate",),
+    "long_liq_usd": ("liquidations",),
+    "short_liq_usd": ("liquidations",),
+}
+# Acumulan desde la primera sesion servida: un hueco anula la suya y todas las siguientes.
+ACUMULADOS_DIARIO = ("cumulative_diff", "cumulative_spot")
+
+
+def _campos_diarios(feed: str) -> dict[str, tuple[str, ...]]:
+    """Lo que anula un hueco de `feed`, repartido como lo pide mask_gapped_series_rows."""
+    campos = [campo for campo, fuentes in FUENTES_DIARIO.items() if feed in fuentes]
+    return {
+        "value_keys": tuple(c for c in campos if c not in ACUMULADOS_DIARIO),
+        "cumulative_keys": tuple(c for c in campos if c in ACUMULADOS_DIARIO),
+    }
 
 
 def _session_window(row: dict[str, Any]) -> tuple[datetime, datetime] | None:
@@ -216,9 +262,10 @@ async def delta_profile_endpoint(
             detail=f"interval must be one of {sorted(DELTA_PROFILE_INTERVALS)}",
         )
     a, b = ventana_pedida(desde, hasta)
+    fin = fin_servido(a, b)
     async with request.app.state.pool.acquire() as conn:
-        payload = await delta_profile(conn, selected, interval, days, price, a, b)
-    declara_ventana(payload, a, b)
+        payload = await delta_profile(conn, selected, interval, days, price, a, fin)
+    declara_ventana(payload, a, b, fin)
     return payload
 
 
@@ -266,9 +313,10 @@ async def zone_analysis_endpoint(
     if high / low > 3:
         raise HTTPException(status_code=422, detail="zone spans more than 3x; narrow it")
     a, b = ventana_pedida(desde, hasta)
+    fin = fin_servido(a, b)
     async with request.app.state.pool.acquire() as conn:
-        payload = await zone_analysis(conn, selected, low, high, days, a, b)
-    declara_ventana(payload, a, b)
+        payload = await zone_analysis(conn, selected, low, high, days, a, fin)
+    declara_ventana(payload, a, b, fin)
     return sella_respuesta(payload)
 
 
@@ -517,33 +565,31 @@ async def daily(
         )
     selected = validate_symbol(symbol)
     async with request.app.state.pool.acquire() as conn:
-        result = await daily_data(conn, selected, days, through_session_date)
         # La sesion NO es un dia UTC: va de 09:30 a 09:30 de Nueva York
         # (app/metrics.py:31 session_bounds), y por los cambios de horario ni siquiera
         # dura siempre 24 h. Por eso la ventana se pide FILA A FILA en vez de derivarla
         # de un tamano fijo: con medianoche UTC se enmascararia el dia equivocado, que
         # es peor que no enmascarar -pondria a null un dia sano y dejaria intacto el
         # roto-.
-        # Solo se anulan las claves que dependen del ohlcv de FUTUROS. Las de spot
-        # (cvd_spot_usd, cumulative_spot, inst_delta_usd) y las de otros feeds (oi_*,
-        # fr_avg, *_liq_usd) tienen su propia identidad de hueco y no las invalida esto.
-        await mask_gapped_series_rows(
-            conn,
-            result["rows"],
-            bucket=timedelta(days=1),  # inerte: manda row_window
-            feed="ohlcv_1min",
-            exchanges=("binance",),
-            market="perpetual",
-            symbol=selected,
-            value_keys=(
-                "price_open", "price_high", "price_low", "price_close",
-                "price_chg_pct", "price_response", "volume_usd",
-                "cvd_fut_usd", "cvd_fut_2v_usd",
-                "cvd_diff_usd", "cvd_diff_2v_usd", "cvd_diff_percentile",
-            ),
-            cumulative_keys=("cumulative_diff",),
-            row_window=_session_window,
-        )
+        # Cada feed anula SOLO los campos que salen de el (FUENTES_DIARIO), y daily_data
+        # lo aplica antes de concluir nada de las filas.
+        async def enmascara(filas: list[dict[str, Any]]) -> None:
+            comun = {"bucket": timedelta(days=1), "row_window": _session_window}  # bucket, inerte: manda row_window
+            await mask_gapped_series_rows(
+                conn, filas, feed="ohlcv_1min", exchanges=("binance",), market="perpetual",
+                symbol=selected, **_campos_diarios("ohlcv_1min"), **comun,
+            )
+            # los agregados de dos mercados se cuentan en 'combined': un hueco de cualquiera de los tres los invalida
+            await mask_gapped_series_rows(
+                conn, filas, feed="futures_trades", exchanges=("binance", "bybit", "combined"), market="perpetual",
+                symbol=selected, **_campos_diarios("futures_trades"), **comun,
+            )
+            await mask_gapped_series_rows(
+                conn, filas, feed="spot_trades", exchanges=("binance", "bybit", "combined"), market="spot",
+                symbol=WS_SYMBOL_MAP[selected], **_campos_diarios("spot_trades"), **comun,
+            )
+
+        result = await daily_data(conn, selected, days, through_session_date, enmascara)
         # El hueco declarado, sobre la union de las sesiones servidas. Aqui NO se anade
         # coverage por bucket: la fila de /api/daily ya trae futures_ohlcv_minutes contra
         # session_expected_minutes, que es su propia cuenta de cobertura y esta medida

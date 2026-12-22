@@ -145,7 +145,9 @@ def llenado(x, G, lado, lim):
 
 
 # ---------------------------------------------------------------- p por desplazamiento circular (como el estudio)
-def p_circular(m, y, v, S, t0=None):
+def p_circular(m, y, v, S, t0=None, *, minimo=1):
+    """(p, tasa observada, n, via) de la mascara m contra los exitos y de las decisiones validas v. Aqui el calculo se da
+    con lo que haya; el minimo de desplazamientos definidos para dar p lo pone la celda (mide_celda: C.P_MIN_DEFINIDOS)."""
     Fm = np.conj(np.fft.rfft(m.astype(float)))
     su = np.rint(np.fft.irfft(Fm * np.fft.rfft(y.astype(float)), len(m)))
     cu = np.rint(np.fft.irfft(Fm * np.fft.rfft(v.astype(float)), len(m)))
@@ -155,10 +157,7 @@ def p_circular(m, y, v, S, t0=None):
         t0 = su[0] / cu[0]
     with np.errstate(invalid="ignore", divide="ignore"):
         st = su[S] / cu[S]
-    st = st[np.isfinite(st)]
-    if not len(st):
-        return None, t0, int(cu[0]), None
-    p, via = C.p_desplazado(t0, st, len(S))
+    p, via = C.p_desplazado(t0, st, minimo=minimo)
     return p, t0, int(cu[0]), via
 
 
@@ -189,9 +188,13 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
     cache = {} if cache is None else cache
     lim = defn["tipo"] == "limite"
     c_in = C.MAKER if lim else C.TAKER
+    # Z5-15: UN corte para la muestra, sus referencias (t0, distancia mediana) y los desplazamientos: la decision cuenta
+    # solo si su horizonte ENTERO (con limite, la caducidad y despues el camino) cierra antes de `hasta`. Con la salida
+    # realizada entraban las que resolvian pronto y no las lentas del mismo tramo
+    entero = tsg + ((C.LIM_CADUCA if lim else 0) + H + 1) * 60 <= hasta
     if lim:
         arm, L = armadas(x, G, lado, defn["nivel"])
-        arm &= en_capa
+        arm &= en_capa & entero
         f, okf = llenado(x, G, lado, L)
         ex, br, sa, va, mae = (np.zeros(len(G), bool), np.full(len(G), NAN), G + C.LIM_CADUCA,
                                np.zeros(len(G), bool), np.full(len(G), NAN))
@@ -200,16 +203,14 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
         for a, v in zip((ex, br, sa, va, mae), r, strict=True):
             a[j] = v
         cad = arm & okf & (f < 0)
-        fin =(tsg + (np.where(va, sa, G + C.LIM_CADUCA) - G + 1) * 60) <= hasta
-        m = (arm & okf & fin) & (va | cad)
+        m = (arm & okf) & (va | cad)
     else:
         clave = (s, lado, str(defn["stop"]), tp)
         if clave not in cache:
             cache[clave] = salidas(x["o"], x["h"], x["l"], x["c"], G + 1, x["o"][np.minimum(G + 1, len(x["o"]) - 1)],
                                    sg, sl, tp)
         ex, br, sa, va, mae = cache[clave]
-        fin = tsg + (H + 1) * 60 <= hasta
-        va = va & en_capa & fin
+        va = va & en_capa & entero
         mk = entrada_mascara(D, s, defn)
         if mk is None:
             return None, None
@@ -229,7 +230,7 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
     if con_p:
         sem = C.SEMILLA + 11 * C.SIMBOLOS.index(s)
         if lim:
-            JJ = np.flatnonzero(en_capa & (tsg + (2 * H + 2) * 60 <= hasta))
+            JJ = np.flatnonzero(en_capa & entero)
             dd = np.nanmedian(np.abs(1 - L[arm] / x["c"][G[arm]])) if arm.any() else NAN
             v_ = np.zeros(len(G), bool)
             y_ = np.zeros(len(G), bool)
@@ -241,11 +242,12 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
                 v_[JJ[jj]], y_[JJ[jj]] = va0, e0
             mm = arm & okf & va
             t0 = ex[mm].sum() / mm.sum() if mm.sum() else None
-            p, t0, nt, via = (p_circular(mm[JJ], y_[JJ], v_[JJ], desplazamientos(len(JJ), sem), t0)
+            p, t0, nt, via = (p_circular(mm[JJ], y_[JJ], v_[JJ], desplazamientos(len(JJ), sem), t0,
+                                         minimo=C.P_MIN_DEFINIDOS)
                               if t0 is not None and len(JJ) else (None, t0, 0, None))
         else:
-            J = np.flatnonzero(en_capa & fin)
-            p, t0, nt, via = p_circular(m[J], (ex & va)[J], va[J], desplazamientos(len(J), sem))
+            J = np.flatnonzero(en_capa & entero)
+            p, t0, nt, via = p_circular(m[J], (ex & va)[J], va[J], desplazamientos(len(J), sem), minimo=C.P_MIN_DEFINIDOS)
         celda.update(p=p, p_via=via, tasa_todas=t0, n_todas=nt)
     tr = {"ts": tsg[ops], "exito": ex[ops], "R": ne[ops] / (sl[ops] + c_in + C.TAKER), "stop": sl[ops],
           "com": c_in + C.TAKER, "mae": mae[ops]}
@@ -329,8 +331,8 @@ def descubre(D, X, cands, hasta=C.CORTE_DESCUBRIMIENTO):
     q = C.benjamini_hochberg([c.get("p") for c in celdas])
     for c, qi, tr in zip(celdas, q, trs, strict=True):
         c["q"] = qi
-        c["estado"] = "SIN N" if c["n"] < C.N_MIN_CONFIRMA else \
-            ("PASA" if qi is not None and qi <= C.FDR_Q and C.gana(c["tasa"], c["neto"], c["empate"]) else "NO")
+        c["estado"] = "SIN N" if c["n"] < C.N_MIN_CONFIRMA else "SIN MUESTRA" if qi is None else \
+            ("PASA" if qi <= C.FDR_Q and C.gana(c["tasa"], c["neto"], c["empate"]) else "NO")
         if c["n"] >= C.N_MIN_CONFIRMA:
             c["cuenta"], c["apalancamiento"] = cuenta(tr), apalancamiento(tr)
     ok = [c for c in celdas if c["n"] >= C.N_MIN_CONFIRMA and c["empate"] is not None]

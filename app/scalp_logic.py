@@ -174,14 +174,14 @@ async def load_baselines(
     metric: str = "delta_ratio",
     as_of: datetime | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Baselines medidas por ventana. Devuelve {} si el job diario aun no las ha calculado."""
+    """Baselines medidas por ventana; con `as_of`, solo las ya calculadas y con su ultimo intervalo cerrado (Z3-04). {} si no hay."""
     query = (
         "SELECT window_label,window_seconds,source_interval,sample_count,p50,p75,p90,p95,mad,"
         "sample_start,sample_end FROM metric_baseline WHERE symbol=$1 AND metric=$2"
     )
     args: tuple[object, ...] = (symbol, metric)
     if as_of is not None:
-        query += " AND sample_end IS NOT NULL AND sample_end <= $3"
+        query += " AND sample_end + make_interval(secs => window_seconds) <= $3 AND updated_at <= $3"
         args += (_explicit_as_of(as_of),)
     rows = await conn.fetch(query, *args)
     return {str(row["window_label"]): dict(row) for row in rows}
@@ -414,7 +414,7 @@ async def scalp_context(
         ), vwap AS (
           SELECT SUM(close*volume)/NULLIF(SUM(volume),0) AS session_vwap
           FROM ohlcv
-          WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts <= $8
+          WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts <= $8::timestamptz-interval '1 minute'  -- cerrada, como price (Z3-05)
         ), liq_feed AS (
           SELECT
             MAX(status) FILTER (WHERE exchange='binance') AS liq_binance_status,
@@ -1056,7 +1056,7 @@ async def market_structure(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     m1_rows = await conn.fetch(
         "SELECT high, low, close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts <= $2 "
+        "AND ts <= $2::timestamptz-interval '1 minute' "
         "ORDER BY ts DESC LIMIT 120",
         symbol,
         cutoff,
@@ -1065,11 +1065,11 @@ async def market_structure(
     m15_rows = await conn.fetch(
         """
         WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria
-          SELECT 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', $2) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+          SELECT 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', $2::timestamptz-interval '1 minute') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
           UNION ALL SELECT n + 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz) FROM r WHERE n < 192 AND lo IS NOT NULL
         ), b AS (  -- cota de tiempo: el inicio de la barra 192
           SELECT date_bin('15 minutes'::interval, ts, '1970-01-01'::timestamptz) AS bucket, MAX(high) AS high, MIN(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close
-          FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2 AND ts >= (SELECT min(lo) FROM r)
+          FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2::timestamptz-interval '1 minute' AND ts >= (SELECT min(lo) FROM r)
           GROUP BY 1 ORDER BY 1 DESC LIMIT 192
         ) SELECT * FROM b ORDER BY bucket
         """,
@@ -1079,8 +1079,8 @@ async def market_structure(
     m15 = [dict(r) for r in m15_rows]
     daily_rows = await conn.fetch(
         "SELECT session_date, price_close, price_chg_pct, cvd_spot_usd FROM daily_session_agg "
-        "WHERE symbol=$1 ORDER BY session_date DESC LIMIT 30",
-        symbol,
+        "WHERE symbol=$1 AND session_date <= $2 ORDER BY session_date DESC LIMIT 30",
+        symbol, current_nyse_start(cutoff).date(),  # la ultima sesion CERRADA al corte, como macro_context (Z3-07)
     )
     daily = [dict(r) for r in reversed(daily_rows)]
 
@@ -1123,7 +1123,7 @@ async def market_structure(
     # ---- mid (30m-4h)
     oi_rows = await conn.fetch(
         "SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' "
-        "AND ts >= $2::timestamptz-interval '250 minutes' AND ts <= $2 ORDER BY ts",
+        "AND ts >= $2::timestamptz-interval '250 minutes' AND ts <= $2::timestamptz-interval '5 minutes' ORDER BY ts",
         symbol,
         cutoff,
     )
@@ -1137,7 +1137,7 @@ async def market_structure(
     liq_hist = await conn.fetchrow(
         "SELECT SUM(long_liq) AS long_liq, SUM(short_liq) AS short_liq FROM liquidations "
         "WHERE symbol=$1 AND interval='5min' "
-        "AND ts >= $2::timestamptz-interval '4 hours' AND ts <= $2",
+        "AND ts >= $2::timestamptz-interval '4 hours' AND ts <= $2::timestamptz-interval '5 minutes'",
         symbol,
         cutoff,
     )
@@ -1471,44 +1471,6 @@ async def zone_analysis(
         zone_high,
         as_of,
     )
-    baseline_row = await conn.fetchrow(
-        """
-        SELECT
-          (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(cvd_spot_usd))
-             FROM daily_session_agg WHERE symbol=$1) AS median_abs_cvd_spot,
-          (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY volume*close)
-             FROM ohlcv WHERE symbol=$1 AND interval='4hour'
-               AND ts >= $2::timestamptz - interval '90 days'
-               AND ts + interval '4 hours' <= $2) AS median_bar_volume_usd,
-          -- Escala de esfuerzo POR SIMBOLO: mediana de la fraccion direccional de UNA vela.
-          -- El modelo A*n^-0.292 la extiende a ventanas de n velas; medido, la mediana
-          -- empirica queda entre 0.77x y 1.17x de esa prediccion en BTC, ETH y SOL.
-          (SELECT percentile_cont(0.5) WITHIN GROUP (
-             ORDER BY abs(2*buy_volume - volume) / volume)
-             FROM ohlcv WHERE symbol=$1 AND interval='4hour' AND volume > 0
-               AND ts + interval '4 hours' <= $2) AS effort_scale
-        """,
-        symbol,
-        as_of,
-    )
-    funding_sample = [
-        as_float(r["fr_avg"])
-        for r in await conn.fetch(
-            "SELECT fr_avg FROM daily_session_agg WHERE symbol=$1 AND fr_avg IS NOT NULL "
-            "ORDER BY session_date DESC LIMIT 365",
-            symbol,
-        )
-    ]
-    baseline = {
-        "median_abs_cvd_spot": as_float(baseline_row["median_abs_cvd_spot"])
-        if baseline_row
-        else None,
-        "median_bar_volume_usd": as_float(baseline_row["median_bar_volume_usd"])
-        if baseline_row
-        else None,
-        "effort_scale": as_float(baseline_row["effort_scale"]) if baseline_row else None,
-        "funding_sample": [f for f in funding_sample if f is not None],
-    }
 
     # Dos pasos por el mismo nivel con semanas de por medio son episodios distintos y
     # merecen veredictos distintos: una zona no tiene un unico caracter durante meses.
@@ -1527,6 +1489,44 @@ async def zone_analysis(
     for visit_bars in visits:
         start_date = visit_bars[0]["ts"].date()
         end_date = visit_bars[-1]["ts"].date()
+        # Z3-16/Z4-07: cada visita se juzga con lo CERRADO al final de su ultima vela de 4 h: sus sesiones y las
+        # referencias (medianas, escala de esfuerzo y muestra de funding). Lo posterior no existia y no la mueve.
+        # La sesion que da nombre a un dia cierra a las 09:30 de Nueva York de ESE dia: si `fin` cae antes, la del
+        # dia de la ultima vela aun estaba abierta y no cuenta (ni suma, ni media, ni OI final).
+        fin = visit_bars[-1]["ts"] + timedelta(hours=4)
+        cerrada = current_nyse_start(fin).date()  # la ultima sesion de Nueva York cerrada en `fin`
+        baseline_row = await conn.fetchrow(
+            """
+            SELECT
+              (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(cvd_spot_usd))
+                 FROM daily_session_agg WHERE symbol=$1 AND session_date <= $3) AS median_abs_cvd_spot,
+              (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY volume*close)
+                 FROM ohlcv WHERE symbol=$1 AND interval='4hour'
+                   AND ts >= $2::timestamptz - interval '90 days'
+                   AND ts + interval '4 hours' <= $2) AS median_bar_volume_usd,
+              -- Escala de esfuerzo POR SIMBOLO: mediana de la fraccion direccional de UNA vela.
+              -- El modelo A*n^-0.292 la extiende a ventanas de n velas; medido, la mediana
+              -- empirica queda entre 0.77x y 1.17x de esa prediccion en BTC, ETH y SOL.
+              (SELECT percentile_cont(0.5) WITHIN GROUP (
+                 ORDER BY abs(2*buy_volume - volume) / volume)
+                 FROM ohlcv WHERE symbol=$1 AND interval='4hour' AND volume > 0
+                   AND ts + interval '4 hours' <= $2) AS effort_scale
+            """,
+            symbol,
+            fin,
+            cerrada,
+        )
+        funding_sample = [
+            as_float(r["fr_avg"])
+            for r in await conn.fetch(
+                "SELECT fr_avg FROM daily_session_agg WHERE symbol=$1 AND fr_avg IS NOT NULL "
+                "AND session_date <= $2 ORDER BY session_date DESC LIMIT 365",
+                symbol,
+                cerrada,
+            )
+        ]
+        baseline: dict[str, Any] = {k: as_float(v) for k, v in dict(baseline_row).items()}
+        baseline["funding_sample"] = [f for f in funding_sample if f is not None]
         session = await conn.fetchrow(
             """
             SELECT CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot, COUNT(*)::int AS n,
@@ -1540,7 +1540,7 @@ async def zone_analysis(
             """,
             symbol,
             start_date,
-            end_date,
+            min(end_date, cerrada),
         )
         visit = {
             "bars": visit_bars,
@@ -3661,7 +3661,7 @@ async def _binned(
         "SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS b, "
         "(array_agg(close ORDER BY ts DESC))[1] AS c FROM ohlcv "
         "WHERE symbol=$1 AND interval='1min' "
-        "AND ts >= $4::timestamptz-($3::int * interval '1 second') AND ts <= $4 "
+        "AND ts >= $4::timestamptz-($3::int * interval '1 second') AND ts <= $4::timestamptz-interval '1 minute' "
         "GROUP BY 1 ORDER BY 1",
         symbol,
         bucket_s,
@@ -3938,8 +3938,8 @@ async def volume_profile(
     day0 = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)
     week0 = day0 - timedelta(days=day0.weekday())
     rows = await conn.fetch(
-        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts >= $2 AND ts <= $3 ORDER BY ts",
+        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "  # velas CERRADAS al corte (Z3-05)
+        "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute' ORDER BY ts",
         symbol,
         day0,
         cutoff,
@@ -3955,7 +3955,7 @@ async def volume_profile(
         sd = var**0.5
     wr = await conn.fetch(
         "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts >= $2 AND ts <= $3",
+        "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute'",
         symbol,
         week0,
         cutoff,
@@ -4682,7 +4682,7 @@ async def delta_matrix(
     # pinta este payload). El realtime no la alcanza y futures_trades_agg si: mismo empalme
     # que el spot, y solo para las ventanas que el realtime deja fuera.
     futures_windows = await futures_flow_windows(conn, symbol, windows, cutoff)
-    baselines = await load_baselines(conn, symbol)
+    baselines = await load_baselines(conn, symbol, as_of=cutoff)
     rows: list[dict[str, Any]] = []
     for label, seconds in windows:
         spot_leg = spot_windows.get(label) or {}
@@ -5708,7 +5708,7 @@ async def scalp_absorption(
     windows = [("1m", 60), ("3m", 180), ("5m", 300), ("15m", 900)]
     output: list[dict[str, Any]] = []
     as_of = as_of or await resolve_matrix_as_of(conn)
-    baselines = await load_baselines(conn, symbol)
+    baselines = await load_baselines(conn, symbol, as_of=as_of)
     for label, seconds in windows:
         row = await conn.fetchrow(
             """
@@ -5908,7 +5908,7 @@ async def market_impact(
     que recorre el libro actual). Esto es el comportamiento agregado del mercado.
     """
     cutoff = await resolve_matrix_as_of(conn, as_of)
-    baselines = await load_baselines(conn, symbol, "impact_bps_per_musd")
+    baselines = await load_baselines(conn, symbol, "impact_bps_per_musd", cutoff)
     windows: list[dict[str, Any]] = []
     for label, seconds in IMPACT_WINDOWS:
         row = await conn.fetchrow(
@@ -5922,7 +5922,7 @@ async def market_impact(
             FROM ohlcv
             WHERE symbol=$1 AND interval='1min'
               AND ts >= $3::timestamptz-($2::int*interval '1 second')
-              AND ts <= $3
+              AND ts <= $3::timestamptz-interval '1 minute'
             """,
             symbol,
             seconds,
@@ -6216,7 +6216,7 @@ async def passive_flow(
     px_now = as_float(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2 ORDER BY ts DESC LIMIT 1",
+            "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
             symbol,
             cutoff,
         )
@@ -6342,7 +6342,7 @@ async def trend_matrix(
     px_now = as_float(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2 ORDER BY ts DESC LIMIT 1",
+            "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
             symbol,
             cutoff,
         )

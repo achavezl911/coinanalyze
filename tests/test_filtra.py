@@ -196,6 +196,70 @@ def test_secciones_por_nivel_de_v():
     assert "n=15 rho=" in sec[9]
 
 
+# ---------------------------------------------------------------- Z5-19: un cierre sin su cifra no es un 0
+def _diez(**cambios) -> dict:
+    """Diez BTC largos de una hora con un cierre cada uno, de +1 % salvo lo que digan los cambios (indice -> campos;
+    None quita el campo)."""
+    e, c = [], []
+    for i in range(10):
+        t = T0 + (10 + 6 * i) * H
+        e += [ej("BTCUSDT", "Buy", "1", "100", t), ej("BTCUSDT", "Sell", "1", "101", t + H)]
+        f = ci("BTCUSDT", "Sell", t + H, "1", "100")
+        for k, v in cambios.get(f"n{i}", {}).items():
+            f[k] = v
+            if v is None:
+                del f[k]
+        c.append(f)
+    return {"cierres": c, "ejecuciones": e}
+
+
+def _tot(out):
+    return next(ln for ln in out if "TOTAL (medibles)" in ln)
+
+
+def test_sin_closedpnl_no_es_medible_y_un_cero_escrito_si():
+    todos = {f"n{i}": {"closedPnl": None} for i in range(10)}
+    out = fi.informe(_diez(**todos), estados())
+    assert "operaciones medibles: 0; no medibles 10" in out
+    assert "  no medible · algun cierre sin closedPnl o cumEntryValue: 10" in out
+    assert "  sin closedPnl o cumEntryValue (no se cuentan como 0): 10" in out
+    assert _tot(out).rstrip().endswith("n=0") and "media" not in _tot(out)
+    out = fi.informe(_diez(**{f"n{i}": {"closedPnl": "0"} for i in range(10)}), estados())
+    assert "operaciones medibles: 10; no medibles 0" in out and "acierto=0.0% media=+0.000%" in _tot(out)
+    assert not any("closedPnl o" in ln for ln in out)
+
+
+def test_uno_sin_cifra_baja_el_minimo_y_no_mueve_la_media():
+    assert "n=10 acierto=100.0% media=+1.000%" in _tot(fi.informe(_diez(), estados()))
+    for malo in (None, "", "None", "n/d", "NaN", "Infinity"):
+        out = fi.informe(_diez(n3={"closedPnl": malo}), estados())
+        assert "operaciones medibles: 9; no medibles 1" in out, malo
+        assert _tot(out).rstrip().endswith("n=9"), malo                      # 9 < 10: el grupo sale solo con su n
+    out = fi.informe(_diez(n3={"cumEntryValue": None}), estados())            # el denominador, igual
+    assert "operaciones medibles: 9; no medibles 1" in out
+
+
+def test_un_parcial_sin_cifra_deja_fuera_la_operacion_entera():
+    # dos cierres parciales; al faltar la cifra de uno, medir con el otro daria un rendimiento que no fue
+    for campo in ("closedPnl", "cumEntryValue"):
+        p = privado()
+        del p["cierres"][0][campo]
+        for cierres in (p["cierres"], p["cierres"][::-1]):
+            ops, _ = fi.reconstruye(p["ejecuciones"])
+            assert fi.asigna(ops, cierres) == {}
+            b0 = min((o for o in ops if o["sim"] == "BTCUSDT"), key=lambda o: o["ini"])
+            assert (b0["n_cierres"], b0["sin_cifra"]) == (2, 1)
+            out = fi.informe({**p, "cierres": cierres}, estados())
+            assert "operaciones medibles: 15; no medibles 1" in out
+
+
+def test_una_operacion_sin_ningun_cierre_conserva_su_causa():
+    p = _diez()
+    p["cierres"].pop(3)
+    out = fi.informe(p, estados())
+    assert "  no medible · sin filas de cierres asignadas: 1" in out and not any("closedPnl o" in ln for ln in out)
+
+
 def test_sin_imports_del_repo():
     src = (RAIZ / "scripts" / "filtra.py").read_text()
     mods = {ln.split()[1].split(".")[0] for ln in src.splitlines() if ln.startswith(("import ", "from "))}

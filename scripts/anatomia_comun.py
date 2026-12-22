@@ -117,13 +117,16 @@ DECIL = 0.10                        # cola alta: x >= p90; baja: x <= p10 (umbra
 COLA_MAX, COLA_MIN = 0.15, 0.01
 DESPLAZAMIENTOS = 2000              # p por desplazamiento circular de la condicion contra las etiquetas
 DESPL_MIN_MIN = 360                 # minimo 6 h (en minutos; en la rejilla, 72 pasos)
-P_COLA_NORMAL = 10                  # p = (1 + k) / (1 + S), k = desplazamientos con tasa >= la observada. Si
+P_COLA_NORMAL = 10                  # p = (1 + k) / (1 + n), k = desplazamientos con tasa >= la observada y n =
+                                    # desplazamientos DEFINIDOS (con alguna decision valida debajo: Z5-18). Si
                                     # k < 10, 2000 desplazamientos no resuelven p < 5e-4 y BH sobre miles de
                                     # celdas no puede pasar ninguna: entonces p = cola normal de z frente a la
                                     # media y la desviacion de los desplazamientos (decidido antes de medir).
 P_COLA_DISTINTOS = 20               # REMATE 2: la cola normal SOLO si los desplazamientos dan >= 20 valores
                                     # distintos; si no (distribucion degenerada, muy asimetrica), p = (1 + k) /
-                                    # (1 + S). Cada celda dice que via dio su p: p_via = "normal" o "conteo".
+                                    # (1 + n). Cada celda dice que via dio su p: p_via = "normal" o "conteo".
+P_MIN_DEFINIDOS = 20                # Z5-18: con menos desplazamientos definidos no hay p ni veredicto: p_via = "sin
+                                    # muestra" y estado SIN MUESTRA (si n llega; si no, SIN N, que va antes).
 SEMILLA = 20261102
 FDR_Q = 0.10                        # Benjamini-Hochberg sobre TODAS las celdas de una corrida
 N_MIN_MECANISMO = 10                # n sin solape < 10 = SIN N
@@ -166,10 +169,15 @@ def benjamini_hochberg(ps):
     return q
 
 
-def p_desplazado(t0: float, st, S: int) -> tuple[float, str]:
-    """p de una tasa observada t0 frente a las tasas desplazadas st (finitas), de S desplazamientos. Devuelve (p, via)."""
+def p_desplazado(t0: float, st, *, minimo: int = P_MIN_DEFINIDOS) -> tuple[float | None, str]:
+    """p de una tasa observada t0 frente a las tasas desplazadas st. Un desplazamiento sin ninguna decision valida debajo
+    (tasa no finita) no es una derrota: no cuenta ni arriba ni abajo. Devuelve (p, via); con menos de `minimo` definidos,
+    (None, «sin muestra»)."""
+    st = [v for v in st if math.isfinite(v)]
+    if len(st) < max(minimo, 1):
+        return None, "sin muestra"
     k = int(sum(1 for v in st if v >= t0 - 1e-12))
-    p, via = (1 + k) / (1 + S), "conteo"
+    p, via = (1 + k) / (1 + len(st)), "conteo"
     if k < P_COLA_NORMAL and len(set(float(v) for v in st)) >= P_COLA_DISTINTOS:
         m = sum(st) / len(st)
         sd = math.sqrt(sum((v - m) ** 2 for v in st) / len(st))
@@ -333,7 +341,9 @@ def apertura_eeuu_utc(dia: datetime) -> int:
 # Escrito y commiteado ANTES de medir nada. Lo usan `anatomia_gestion.py` y `anatomia_rangos.py` (143, numpy).
 #
 # GESTION. Entradas: GESTION_ENTRADAS y las candidatas de candidatas.json, por simbolo y lado, en la rejilla de 5 min
-# con la capa del estudio; descubrimiento = salida antes de CORTE_DESCUBRIMIENTO.
+# con la capa del estudio; descubrimiento = el horizonte ENTERO de la decision cierra antes de CORTE_DESCUBRIMIENTO: a
+# mercado t+240; con limite t+480 (caduca en 240 y despues 240 de camino). El mismo corte para la muestra, la distancia
+# mediana, la tasa observada y los desplazamientos (Z5-15).
 # A MERCADO: entrada a la apertura de t+1 (taker), camino t+1..t+240, primer toque, si un minuto toca los dos gana el
 # stop; sin toque, cierre de t+240. TAKER al entrar y al salir.
 # MAE/MFE, sin solape a 240 min: MAE = mayor excursion en contra en t+1 .. el minuto que toca +MAE_OBJ (incluido), o
@@ -356,6 +366,7 @@ def apertura_eeuu_utc(dia: datetime) -> int:
 # decisiones es el de una orden fija a la distancia mediana (c_t -> limite) de las armadas de la celda bajo c_t; la
 # tasa observada, aciertos / llenadas de las ordenes del nivel; la de un desplazamiento, aciertos / llenadas de la
 # orden fija. BH (FDR_Q) sobre TODAS las celdas de gestion de la corrida.
+# Celda sin p (menos de P_MIN_DEFINIDOS desplazamientos definidos) con n >= N_MIN_CONFIRMA: SIN MUESTRA.
 # PASA (REMATE 2) = q <= FDR_Q Y n >= N_MIN_CONFIRMA Y gana(): tasa >= empate y neto > 0 sobre las operaciones SIN
 # solape. Si falta el signo, NO. Mismo hueco en el estudio: alli gana() con empate(esquema) y azar_tasa.
 # LA MEJOR = entre celdas con n >= N_MIN_CONFIRMA, mayor tasa - empate (empate a eso: menor q). NO es un resultado:
@@ -394,7 +405,8 @@ APAL_MARGEN, APAL_RIESGO, APAL_MANT, APAL_COLCHON = 10.0, 3.55, 0.005, 0.003
 # FINAL, barras k+1..k+24*RANGO_DIAS: SALE si un cierre queda fuera por >= RANGO_FUERA alturas; si ningun cierre de
 # las RANGO_VUELTA barras siguientes vuelve a [bajo, alto], es definitiva y el rango acaba ahi; si vuelve, esa salida
 # fue FALSA y se sigue hasta la definitiva (lado_final). Sin definitiva en 7 d: SIN SALIDA (acaba a los 7 d).
-# Clase = ARRIBA / ABAJO (la primera salida es la definitiva), FALSA o SIN SALIDA. Y si llega a 1 altura mas alla.
+# Clase = ARRIBA / ABAJO (la primera salida es la definitiva), FALSA o SIN SALIDA. Y si llega a 1 altura mas alla en
+# k+1..k+24*RANGO_DIAS: en el AJUSTE, solo de los rangos que cierran esa ventana entera antes de RANGO_CORTE (Z5-16).
 # ESTADO en k, solo barras <= k: dp_bajo, dp_alto (delta perp de las horas de la ventana cuyo cierre cae en el
 # tercio bajo / alto, / qv de la ventana), ds_bajo, ds_alto (spot), d_oi (oi_k / oi_{k-W+1} - 1), posicion
 # ((c - bajo) / altura), compresion (altura de la ultima mitad / de la primera), toques_alto, toques_bajo (grupos

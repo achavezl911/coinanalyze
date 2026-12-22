@@ -6,7 +6,9 @@ USO:  python3 anatomia_extrae.py ARCHIVO SALIDA [--desde AAAA-MM-DD]
 ARCHIVO/<dir>/<AAAA-MM-DD>/<tabla>-<AAAAMMDD>T<HH>Z.tsv.gz (COPY de Postgres, TSV sin cabecera, nulo = \\N).
 Escribe SALIDA/dias/<AAAA-MM-DD>.json + SALIDA/dias/<SIM>/<AAAA-MM-DD>.tsv.gz por dia y, al final,
 SALIDA/base-<SIM>.tsv.gz (columnas COLUMNAS_BASE de anatomia_comun, con cabecera) y SALIDA/huecos.json.
-REANUDABLE: un dia con su .json marcado completo no se rehace; uno incompleto (le faltaba alguna hora), si.
+REANUDABLE: un dia con su .json marcado completo y de esta VERSION_DIA no se rehace; uno incompleto (le faltaba alguna
+hora) o de otra version, si, salvo que el archivo ya no traiga alguna hora que ese dia tiene guardada: entonces, antes de
+escribir nada, para con salida distinta de 0 y dice que dias y que horas (PerderiaHoras).
 Memoria: un dia de acumuladores por minuto y, de la cinta, una linea cada vez (nunca el fichero entero).
 
 Una hora que falta se cuenta en huecos.json y se deja vacia: nunca se rellena. Dentro de una hora presente, un
@@ -37,13 +39,30 @@ from app import anatomia as A  # noqa: E402  (anatomia_comun pone la raiz en sys
 PERP, SPOT = A.PERP, A.SPOT
 NCOL = len(C.COLUMNAS_BASE)
 COL = {n: i for i, n in enumerate(C.COLUMNAS_BASE)}
-# A5: la cobertura de la cinta por (minuto, venue, activo). No esta en C.TABLAS porque el archivador del nodo aun no la
-# copia: hasta que lo haga, ninguna hora la tiene y ningun minuto sin filas se da por cero.
-COBERTURA = ("cobertura-flujo", "orderflow_cobertura")
+# A5: la cobertura de la cinta por (minuto, venue, activo): (directorio, tabla). El directorio lo decide quien escribe,
+# tools/archivo/archiva.sh (DIR[orderflow_cobertura]=celdas), y este es su unico sitio aqui; que sigan iguales lo mira
+# tests/test_anatomia_cobertura.py. No esta en C.TABLAS: una hora sin cobertura no es un hueco del dia, deja sus minutos
+# sin filas sin certificar.
+COBERTURA = ("celdas", "orderflow_cobertura")
+# La clave de la cache de dias: sube cuando cambia lo que un dia extraido significa. 2 = Z5-17: los de antes (sin version)
+# buscaron la cobertura en un directorio que nadie escribe y dejaron vacios minutos que si se oyeron.
+VERSION_DIA = 2
 # (venues que lo componen, columnas, si el minuto no tuvo filas de la clase)
 CLASES = ((PERP, ("vol_perp", "dp", "dp100k", "dp1m", "np"), lambda f: f[COL["np"]] == 0),
           (SPOT, ("vol_spot", "ds", "ds100k", "ds1m", "ns"), lambda f: f[COL["ns"]] == 0),
           (frozenset({A.VENUE_REF}), ("vol_ref",), lambda f: f[COL["fuente"]] != A.FUENTE_CINTA))
+
+
+# Que deja en la fila de un minuto cada directorio, para saber si un dia guardado tiene una hora de el. Hace falta porque
+# «horas_faltantes» solo cuenta los de C.ESPERADO_DESDE: el precio de respaldo, el oi agregado y la cobertura no estan.
+_COLUMNA = {"cinta": "np", "libro": "deseq05_todos", "liquidaciones-realtime": "liq_l", "liquidaciones-5min": "liq5_l",
+            "oi-bybit": "oi", "oi": "oi_ag", "funding": "fr", "funding-previsto": "pfr", "largos-cortos": "ls",
+            "spot-agregado": "sa_delta"}
+_FUENTE = {"futuros-realtime": str(C.FUENTE_FUTUROS), "libro-l1": str(C.FUENTE_L1)}
+
+
+class PerderiaHoras(RuntimeError):
+    """Rehacer algun dia guardado le quitaria horas que ya tiene. No se ha escrito nada."""
 
 
 def epoch(ts: str) -> float:
@@ -61,8 +80,12 @@ def base_de(simbolo: str):
 
 
 def fichero(archivo: Path, d: str, dia: str, hora: int) -> Path:
-    tabla = C.TABLAS[d][0]
+    tabla = COBERTURA[1] if d == COBERTURA[0] else C.TABLAS[d][0]
     return archivo / d / dia / f"{tabla}-{dia.replace('-', '')}T{hora:02d}Z.tsv.gz"
+
+
+def esperado(d: str, dia: str) -> bool:
+    return d in C.ESPERADO_DESDE and dia >= C.ESPERADO_DESDE[d]
 
 
 def lineas(p: Path):
@@ -111,7 +134,7 @@ class Dia:
             p = fichero(self.archivo, d, self.dia, h)
             if p.exists():
                 yield h, p
-            elif d in C.ESPERADO_DESDE and self.dia >= C.ESPERADO_DESDE[d]:
+            elif esperado(d, self.dia):
                 self.huecos.setdefault(d, []).append(f"{self.dia}T{h:02d}")
 
     def ceros(self, h: int, cols):
@@ -124,8 +147,7 @@ class Dia:
 
     def oidos(self, h: int):
         """{(sim, minuto): venues escuchados el minuto ENTERO} de orderflow_cobertura, o {} si la hora no esta."""
-        d, tabla = COBERTURA
-        p = self.archivo / d / self.dia / f"{tabla}-{self.dia.replace('-', '')}T{h:02d}Z.tsv.gz"
+        p = fichero(self.archivo, COBERTURA[0], self.dia, h)
         oidos: dict = {}
         if p.exists():
             for x in lineas(p):          # ts, venue, symbol, segundos, ...
@@ -428,17 +450,68 @@ def dias_del_archivo(archivo: Path, desde: str):
     return [(a + timedelta(days=i)).isoformat() for i in range((b - a).days + 1)]
 
 
+def deja_huella(d: str, f: list[str], certifica: bool) -> bool:
+    """Si la fila guardada `f` tiene algo que solo pudo venir del directorio `d`."""
+    if d in _FUENTE:
+        return f[COL["fuente"]] == _FUENTE[d]
+    if d == COBERTURA[0]:                                  # el cero de una clase lo pone la cobertura (A5, sin_certificar)
+        return certifica and ("0" in (f[COL["np"]], f[COL["ns"]])
+                              or f[COL["vol_ref"]] == "0" and f[COL["fuente"]] != _FUENTE["futuros-realtime"])
+    if d == "cinta":                                       # una hora con spot y sin perpetuo tambien es suya
+        return f[COL["np"]] != "" or f[COL["ns"]] != ""
+    return f[COL[_COLUMNA[d]]] != ""
+
+
+def horas_perdidas(archivo: Path, salida: Path, dia: str) -> dict[str, list[int]]:
+    """{directorio: horas} que el dia guardado tiene y el archivo ya no trae. De un directorio que se espera, las tiene si
+    el .json no las dio por faltantes; de los demas, que el .json no cuenta, si dejaron datos en alguna fila."""
+    meta = salida / "dias" / f"{dia}.json"
+    if not meta.exists():
+        return {}
+    mt = json.loads(meta.read_text())
+    ya_no = [(d, h) for d in (*C.TABLAS, COBERTURA[0]) for h in range(24) if not fichero(archivo, d, dia, h).exists()]
+    if not ya_no:
+        return {}
+    filas: dict[int, list] = {}
+    for s in C.SIMBOLOS:
+        p = salida / "dias" / s / f"{dia}.tsv.gz"
+        for m, f in enumerate(lineas(p) if p.exists() else ()):
+            if len(f) == NCOL:
+                filas.setdefault(m // 60, []).append(f)
+    certifica = "minutos_flujo_sin_certificar" in mt       # antes de A5 el cero no lo certificaba nadie
+    perdidas: dict[str, list[int]] = {}
+    for d, h in ya_no:
+        if (f"{dia}T{h:02d}" not in mt["horas_faltantes"].get(d, ()) if esperado(d, dia)
+                else any(deja_huella(d, f, certifica) for f in filas.get(h, ()))):
+            perdidas.setdefault(d, []).append(h)
+    return perdidas
+
+
+def comprueba_que_no_pierde(archivo: Path, salida: Path, dias: list[str]) -> None:
+    malos = {dia: p for dia in dias if (p := horas_perdidas(archivo, salida, dia))}
+    if malos:
+        raise PerderiaHoras("\n".join([
+            "No se ha escrito nada: rehacer estos dias les quitaria horas que ya tienen y que el archivo ya no trae.",
+            *(f"  {dia}: " + "; ".join(f"{d} {' '.join(f'{h:02d}' for h in hs)}" for d, hs in p.items())
+              for dia, p in malos.items()),
+            "Repon esas horas en el archivo. Si aceptas perderlas, guarda aparte dias/<dia>.json y dias/*/<dia>.tsv.gz "
+            "de la salida, quita el .json y repite."]))
+
+
 def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print):
     desde = max(desde, C.ARCHIVO_DESDE)
+    dias = dias_del_archivo(archivo, desde)
+    por_hacer = []
+    for dia in dias:
+        meta = salida / "dias" / f"{dia}.json"
+        if not (meta.exists() and (mt := json.loads(meta.read_text()))["completo"] and mt.get("version") == VERSION_DIA):
+            por_hacer.append(dia)
+    comprueba_que_no_pierde(archivo, salida, por_hacer)    # todos antes de escribir el primero
     (salida / "dias").mkdir(parents=True, exist_ok=True)
     for s in C.SIMBOLOS:
         (salida / "dias" / s).mkdir(exist_ok=True)
-    dias = dias_del_archivo(archivo, desde)
-    for dia in dias:
+    for dia in por_hacer:
         meta = salida / "dias" / f"{dia}.json"
-        # un dia de antes de A5 dio por cero minutos sin certificar: se rehace
-        if meta.exists() and (mt := json.loads(meta.read_text()))["completo"] and "minutos_flujo_sin_certificar" in mt:
-            continue
         d = Dia(archivo, dia).corre()
         for s in C.SIMBOLOS:
             escribe_gz(salida / "dias" / s / f"{dia}.tsv.gz", d.m[s])
@@ -446,7 +519,8 @@ def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print)
         sin_cinta = {s: sum(1 for f in d.m[s] if f[COL["fuente"]] != C.FUENTE_CINTA) for s in C.SIMBOLOS} \
             if dia >= C.CINTA_DESDE else {s: 0 for s in C.SIMBOLOS}
         tmp = meta.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"dia": dia, "completo": not d.huecos, "horas_faltantes": d.huecos,
+        tmp.write_text(json.dumps({"dia": dia, "version": VERSION_DIA, "completo": not d.huecos,
+                                   "horas_faltantes": d.huecos,
                                    "minutos_sin_precio": sin, "minutos_sin_precio_cinta": sin_cinta,
                                    "minutos_flujo_sin_certificar": d.sin_cert,
                                    "simbolos_ignorados": d.ignorados, "filas_fuera_de_dia": d.fuera}))
@@ -474,7 +548,9 @@ def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print)
                 with gzip.open(salida / "dias" / s / f"{dia}.tsv.gz", "rt", encoding="utf-8") as f:
                     yield from f
         escribe_gz(salida / f"base-{s}.tsv.gz", filas(), C.COLUMNAS_BASE)
-    (salida / "huecos.json").write_text(json.dumps(huecos, indent=1))
+    tmp = salida / "huecos.json.tmp"
+    tmp.write_text(json.dumps(huecos, indent=1))
+    os.replace(tmp, salida / "huecos.json")
     return huecos
 
 
@@ -484,7 +560,10 @@ def main(argv=None):
     ap.add_argument("salida", type=Path)
     ap.add_argument("--desde", default=C.ARCHIVO_DESDE)
     a = ap.parse_args(argv)
-    h = extrae(a.archivo, a.salida, a.desde)
+    try:
+        h = extrae(a.archivo, a.salida, a.desde)
+    except PerderiaHoras as e:
+        raise SystemExit(str(e)) from None                 # el texto a stderr y salida 1
     print(f"{len(h['dias'])} dias; horas faltantes por dir: {h['horas_faltantes_n']}")
 
 

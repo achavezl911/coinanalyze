@@ -63,9 +63,9 @@ def test_desplazamientos_degenerados_no_dan_cola_normal():
 
 def test_cola_normal_con_desplazamientos_ricos():
     st = np.random.default_rng(0).normal(0.3, 0.02, 2000)
-    p, via = C.p_desplazado(0.5, st, len(st))               # 10 desviaciones por encima, k = 0
+    p, via = C.p_desplazado(0.5, st)                        # 10 desviaciones por encima, k = 0
     assert via == "normal" and p < 1 / (1 + len(st))
-    p, via = C.p_desplazado(0.5, np.r_[np.zeros(1990), np.full(10, 0.1)], 2000)
+    p, via = C.p_desplazado(0.5, np.r_[np.zeros(1990), np.full(10, 0.1)])
     assert via == "conteo" and p == 1 / 2001
 
 
@@ -91,6 +91,7 @@ def test_control_y_normal_no_se_pisan(grande, tmp_path):
         json.dumps(E.limpia(rn["candidatas"])))
     for r in (rc, rn):                                         # en el estudio, PASA tambien es ganar
         for c in r["celdas"]:
-            assert c["p_via"] in ("normal", "conteo")
+            # con 100 desplazamientos, alguna variable de la vela de 1 dia deja menos de 20 definidos: sin p (Z5-18)
+            assert c["p_via"] in ("normal", "conteo") if c["p"] is not None else c["p_via"] == "sin muestra"
             if c["estado"] == "PASA":
                 assert c["tasa"] >= C.empate(c["esquema"]) and c["neto"] > 0 and c["tasa"] >= c["azar_tasa"], c

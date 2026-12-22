@@ -628,6 +628,8 @@ class Minuto:
     escrito: bool = False
     sucio: bool = False
     segundos: int | None = None
+    revision: int = 0  # sube con cada operacion que entra
+    enviada: tuple[int, int] | None = None  # (revision, segundos) de la ultima copia mandada a la base, confirmada o no
 
 
 class Almacen:
@@ -651,6 +653,7 @@ class Almacen:
         self.perdidas_grandes = 0
         self.perdidos_minutos = 0
         self.perdidos: set[int] = set()  # minutos tirados por MINUTOS_TOPE: se escriben con 0 s y queue_full
+        self.cerrados: set[int] = set()  # cierre confirmado que hay que repetir (cambio entretanto); huecos ya declarados
         self.rota: dict[tuple[str, str, int], int] = defaultdict(int)  # cinta/grandes que no cupieron, por minuto
         # A3 (DATOS A, F3-F2): la cobertura de arriba es de la CONEXION. Si el venue deja de servir UN activo y
         # los otros siguen, ese activo salia «60 s, 0 operaciones» para siempre. Un activo sin una operacion en
@@ -743,6 +746,7 @@ class Almacen:
                 c[3] += op.usd
                 c[5] += 1
             mi.ops += 1
+            mi.revision += 1
             if mi.escrito:
                 mi.tardias += 1
                 mi.sucio = True
@@ -771,6 +775,7 @@ class Almacen:
             del self.minutos[clave]
             self.perdidos_minutos += 1
         self.perdidos |= tirados
+        self.cerrados -= tirados
 
 
 # --------------------------------------------------------------------------------------------- escritura
@@ -794,7 +799,9 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
     hay que declarar como huecos: (venue, activo, minuto, segundos). Cada sentencia lleva como mucho LOTE_FILAS
     filas; el llamante pone la transaccion (un grupo de minutos enteros: cada minuto, con sus celdas y su cobertura).
     Un minuto tirado por MINUTOS_TOPE sale con 0 segundos, sin celdas y declarado queue_full; uno al que le falto
-    cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full."""
+    cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full.
+    La copia de cada minuto se hace entera antes de la primera espera y deja en `enviada` que revision lleva: lo que
+    entre mientras la base escribe o confirma sube la revision, y _escritos no lo da por guardado (L32, Z2-09)."""
     borrar, celdas, cobertura, huecos, llenos = [], [], [], [], []
     for minuto in minutos:
         perdido = minuto in alm.perdidos
@@ -803,6 +810,8 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
             for activo in ACTIVOS:
                 seg = 0 if perdido else alm.segundos(venue, activo, minuto, ahora)
                 mi = alm.minutos.get((venue, activo, minuto))
+                if mi is not None:
+                    mi.enviada = (mi.revision, seg)
                 ts = _ts(minuto)
                 if perdido:
                     borrar.append((activo, ts, venue))
@@ -812,6 +821,8 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
                         celdas.append((ts, venue, activo, nivel, cb, vb, cu, vu, nc, nv))
                 cobertura.append((ts, venue, activo, seg, mi.ops if mi else 0, mi.tardias if mi else 0, rec,
                                   final))
+                if minuto in alm.cerrados:
+                    continue
                 if final and perdido:
                     llenos.append((venue, activo, minuto, "el minuto no cupo en la memoria (MINUTOS_TOPE)"))
                     continue
@@ -897,9 +908,11 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 await conn.fetchval("SELECT 1")
         for grupo, final in [*((g, True) for g in _grupos(alm, finales)),
                              *((g, False) for g in _grupos(alm, solo_primera))]:
+            if final and grupo[0] > alm.proximo_final:
+                continue  # el grupo anterior se quedo en un minuto que cambio: los cierres van en orden
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
                 await escribe_minutos(conn, alm, grupo, ahora, final=final, inicio=inicio)
-            _escritos(alm, grupo, ahora, final)
+            _escritos(alm, grupo, final)
         await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
         while alm.fuera:
@@ -975,19 +988,33 @@ def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
     return grupos
 
 
-def _escritos(alm: Almacen, grupo: list[int], ahora: float, final: bool) -> None:
-    """El grupo se confirmo: su estado en memoria avanza (y, si era el cierre, sale de ella)."""
+def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
+    """El grupo se confirmo: queda escrito lo que se MANDO (`enviada`), no lo que haya ahora en memoria. Un minuto que
+    cambio mientras la base escribia queda sucio (o sin escribir, si nacio entonces) y su cierre reescribe celdas y
+    cobertura juntas. El cierre (`final`) saca de la memoria los minutos confirmados hasta el primero que cambio: ese y
+    los que le siguen se vuelven a cerrar en la llamada siguiente."""
     hechos = set(grupo)
+    cambiados = set()
+    for (_v, _a, m), mi in alm.minutos.items():
+        if m not in hechos:
+            continue
+        if mi.enviada is None:  # nacio despues de la copia: en la base no hay nada suyo
+            cambiados.add(m)
+            continue
+        revision, segundos = mi.enviada
+        if not mi.escrito:
+            mi.tardias += mi.revision - revision  # llegaron con su primera escritura ya mandada
+        mi.escrito, mi.sucio, mi.segundos = True, mi.revision != revision, segundos
+        if mi.sucio:
+            cambiados.add(m)
     alm.proximo_primera = max(alm.proximo_primera, grupo[-1] + 60)
     if not final:
-        for (v, a, m), mi in alm.minutos.items():
-            if m in hechos:
-                mi.escrito, mi.sucio = True, False
-                mi.segundos = alm.segundos(v, a, m, ahora)
         return
-    alm.proximo_final = grupo[-1] + 60
+    alm.proximo_final = min(cambiados, default=grupo[-1] + 60)
+    hechos = {m for m in hechos if m < alm.proximo_final}
     alm.minutos = {k: v for k, v in alm.minutos.items() if k[2] not in hechos}
     alm.perdidos -= hechos
+    alm.cerrados = {m for m in (alm.cerrados | set(grupo)) if m >= alm.proximo_final}
     for clave in [k for k in alm.rota if k[2] in hechos]:
         del alm.rota[clave]
     for cob in alm.coberturas.values():

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `carry_matriz` · `app/rutas/contexto.py:92` (cuerpo hasta la 107) · decorador en la linea 91.
+Handler `carry_matriz` · `app/rutas/contexto.py:93` (cuerpo hasta la 108) · decorador en la linea 92.
 
 ## Parametros de entrada
 
@@ -47,8 +47,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:777`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 
 ## Funciones que la componen
 

@@ -70,10 +70,10 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
@@ -108,7 +108,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1050`
 - `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:101`
 - `app.rutas.series.lo_pedido` — `app/rutas/series.py:149`
 - `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:109`

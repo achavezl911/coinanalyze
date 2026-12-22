@@ -88,7 +88,11 @@ def test_partial_sessions_preserve_only_previously_verified_two_venue_evidence()
     )
     assert "THEN COALESCE(EXCLUDED.cvd_fut_2v_usd,daily_session_agg.cvd_fut_2v_usd)" in source
     assert "ELSE EXCLUDED.cvd_fut_2v_usd END" in source
-    assert "complete_futures_2v = _coverage_complete(futures_2v_minutes, expected_minutes)" in source
+    # L15 (Z2-14): la cobertura del flujo 2v son segundos escuchados, no filas.
+    assert (
+        'complete_futures_2v = _coverage_complete(int(row["fut_2v_seconds"] or 0), expected_minutes * 60)'
+        in source
+    )
 
 
 def test_minute_retention_covers_a_full_nyse_session() -> None:

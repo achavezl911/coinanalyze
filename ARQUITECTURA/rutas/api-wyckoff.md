@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `wyckoff_endpoint` · `app/rutas/estructura.py:328` (cuerpo hasta la 332) · decorador en la linea 327.
+Handler `wyckoff_endpoint` · `app/rutas/estructura.py:376` (cuerpo hasta la 380) · decorador en la linea 375.
 
 ## Parametros de entrada
 
@@ -43,13 +43,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:777`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:114`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:115`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:98`
 
 ## Funciones que la componen
 
@@ -78,11 +78,11 @@ Llamadas directas del handler:
 - `app.wyckoff._signed_balance` — `app/wyckoff.py:178`
 - `app.wyckoff.detect_latest_range` — `app/wyckoff.py:99`
 - `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:450`
-- `app.zones._atr_abs` — `app/zones.py:545`
-- `app.zones._edge_episodes` — `app/zones.py:525`
-- `app.zones._ols_slope` — `app/zones.py:497`
-- `app.zones._rotations` — `app/zones.py:509`
-- `app.zones.range_validate_read` — `app/zones.py:561`
+- `app.zones._atr_abs` — `app/zones.py:546`
+- `app.zones._edge_episodes` — `app/zones.py:526`
+- `app.zones._ols_slope` — `app/zones.py:498`
+- `app.zones._rotations` — `app/zones.py:510`
+- `app.zones.range_validate_read` — `app/zones.py:562`
 
 </details>
 

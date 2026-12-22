@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from decimal import Decimal
 from functools import lru_cache
@@ -45,8 +46,23 @@ DEFAULT_MARKET_CATALOG = (
 )
 
 
+def _rechaza_nombres_que_chocan(items: Iterable[MarketSymbol]) -> None:
+    """Una peticion nombra la fila por el simbolo o por el activo, en mayusculas (SIMBOLO_POR_NOMBRE y ACTIVO_POR_NOMBRE,
+    abajo): si dos filas distintas comparten uno de esos nombres, la ultima se quedaria con las peticiones de la otra."""
+    duena: dict[str, MarketSymbol] = {}
+    for item in items:
+        for nombre in (item.symbol, item.base_asset):
+            otra = duena.setdefault(str(nombre).upper(), item)
+            if otra != item:
+                raise ValueError(
+                    f"catalogo de simbolos ambiguo: {otra.symbol} (activo {otra.base_asset}) y {item.symbol} "
+                    f"(activo {item.base_asset}) responden los dos al nombre {str(nombre).upper()}"
+                )
+
+
 def load_market_catalog(path: str | os.PathLike[str] | None = None) -> tuple[MarketSymbol, ...]:
     catalog = {item.symbol: item for item in DEFAULT_MARKET_CATALOG}
+    leidas: list[MarketSymbol] = []  # todas las filas del fichero, tambien la que otra con su mismo simbolo pisa
     if path:
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
         if not isinstance(payload, dict) or payload.get("version") != 1:
@@ -64,6 +80,7 @@ def load_market_catalog(path: str | os.PathLike[str] | None = None) -> tuple[Mar
                 raise ValueError("market symbol catalog rows must be objects")
             item = MarketSymbol(**row)
             catalog[item.symbol] = item
+            leidas.append(item)
 
     items = tuple(catalog.values())
     if not items:
@@ -82,8 +99,8 @@ def load_market_catalog(path: str | os.PathLike[str] | None = None) -> tuple[Mar
             or item.large_trade_threshold_usd <= 0
         ):
             raise ValueError("market symbol thresholds must be positive")
+    _rechaza_nombres_que_chocan((*items, *leidas))  # cubre tambien el activo repetido
     for field in (
-        "base_asset",
         "futures_pair",
         "bybit_oi_symbol",
         "spot_pair",

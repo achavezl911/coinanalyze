@@ -2,7 +2,8 @@
 # DATOS B (fable-f8 F3) · Lo que root ejecuta en 143 deja de salir del arbol de trabajo /srv/coinanalyze/repo (alli se
 # sacan ramas de campana) y sale de una COPIA CONGELADA de main, de root y sin escritura para nadie mas:
 # /opt/coinalyze-143/<sha>, con /opt/coinalyze-143/current apuntando a la vigente. Desde esa copia instala el informe
-# semanal (coinalyze-bot-semanal), el respaldo de las libretas (coinalyze-libretas), el diario de entradas
+# semanal (coinalyze-bot-semanal: instalado pero APAGADO desde 2026-12-21, ver el disable del paso 2), el respaldo de
+# las libretas (coinalyze-libretas), el diario de entradas
 # (coinalyze-diario-cuarto y -dia, con el python del sistema: E-01), el vigia de 143 (coinalyze-vigia143, T5 B), la restauracion
 # del archivo (coinalyze-k01b, T1, con su TABLESPACE si /mnt/k01b/ts existe), la copia fuera del nodo
 # (coinalyze-copia-fuera, T2), verify cada noche (coinalyze-verify-noche, T18b) y el cron de capta-healthz (K05),
@@ -31,7 +32,6 @@ UNIT_DIR=/etc/systemd/system
 CRON_FILE=/etc/cron.d/coinalyze-capta-healthz
 AVISO_ENV=/etc/coinalyze-143/aviso.env
 COPIA_CONF=/etc/coinalyze-copia
-APAGADOS=/etc/coinalyze-143/apagados  # un timer por linea: el dueno lo quiere apagado y reinstalar no lo enciende
 UNITS=(coinalyze-bot-semanal.service coinalyze-bot-semanal.timer coinalyze-libretas.service coinalyze-libretas.timer
        coinalyze-diario-cuarto.service coinalyze-diario-cuarto.timer coinalyze-diario-dia.service coinalyze-diario-dia.timer
        coinalyze-vigia143.service coinalyze-vigia143.timer coinalyze-k01b.service coinalyze-k01b.timer
@@ -136,14 +136,13 @@ for u in "${UNITS[@]}"; do
   install -m 644 "$src" "$UNIT_DIR/$u"
 done
 systemctl daemon-reload
-ENCENDER=()
-for t in coinalyze-bot-semanal.timer coinalyze-libretas.timer coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer \
-  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer coinalyze-verify-noche.timer; do
-  if [ -f "$APAGADOS" ] && grep -qxF "$t" "$APAGADOS"; then
-    systemctl disable --now "$t"; log "APAGADO a proposito ($APAGADOS): $t"
-  else ENCENDER+=("$t"); fi
-done
-[ "${#ENCENDER[@]}" -eq 0 ] || systemctl enable --now "${ENCENDER[@]}"
+systemctl enable --now coinalyze-libretas.timer coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer \
+  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer coinalyze-verify-noche.timer
+# 2026-12-21 (dueno): informe semanal APAGADO hasta que el bot quede arreglado (el rol de lectura no lee bot_* ni debe;
+# L12 cancelada). Sus dos ficheros se siguen instalando (UNITS); para encenderlo, devolver coinalyze-bot-semanal.timer al
+# enable de arriba y quitar este disable. Idempotente: si ya esta apagado no hace nada, y una reinstalacion no lo enciende.
+systemctl disable --now coinalyze-bot-semanal.timer
+log "coinalyze-bot-semanal.timer APAGADO (orden del dueno 2026-12-21: hasta que el bot quede arreglado)"
 log "unidades instaladas: ${UNITS[*]}"
 # El vigia de 143 lee /etc/coinalyze-143/aviso.env (SIN «-»): sin el, cada pasada queda en failed (P19). Se dice aqui.
 [ -f "$AVISO_ENV" ] || log "AVISO: falta $AVISO_ENV (TELEGRAM_BOT_TOKEN, TELEGRAM_OUTPUT_CHAT_ID; 600 root): coinalyze-vigia143 quedara en failed"

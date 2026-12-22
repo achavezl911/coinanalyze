@@ -117,10 +117,16 @@ async def upsert_ohlcv(
     end_ts: int,
     interval: str = "1min",
     observed: dict[str, set[datetime]] | None = None,
+    desalineadas: dict[str, int] | None = None,
 ) -> int:
+    """Guarda las velas validas. Una vela lleva la marca del inicio de su intervalo: la que no cae en el (12:03:30 en
+    1min) se rechaza y se cuenta, en el registro y en `desalineadas` por simbolo (L54, Z2-19). Guardada, pasaria por
+    un minuto mas de su ranura."""
     if interval not in OHLCV_INTERVAL_SECONDS:
         raise ValueError("unsupported OHLCV interval")
-    tolerance = max(300, OHLCV_INTERVAL_SECONDS[interval])
+    paso = OHLCV_INTERVAL_SECONDS[interval]
+    tolerance = max(300, paso)
+    rechazadas: dict[str, int] = {}
     records: list[tuple[object, ...]] = []
     for symbol, row in rows_for(payload, symbol_map):
         try:
@@ -140,6 +146,9 @@ async def upsert_ohlcv(
             ):
                 continue
             row_ts = valid_ts(row["t"], start_ts, end_ts, tolerance)
+            if float(row["t"]) % paso:
+                rechazadas[symbol] = rechazadas.get(symbol, 0) + 1
+                continue
             record = (
                 row_ts,
                 symbol,
@@ -158,6 +167,10 @@ async def upsert_ohlcv(
                 observed.setdefault(symbol, set()).add(row_ts)
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
+    for symbol, filas in rechazadas.items():
+        LOGGER.warning("ohlcv_marca_desalineada interval=%s symbol=%s filas=%d", interval, symbol, filas)
+    if desalineadas is not None:
+        desalineadas.update(rechazadas)
     if not records:
         return 0
     await datos_ohlcv.upsert(conn, records)
@@ -175,8 +188,9 @@ async def rollup_ohlcv_5m(
     """Build 5-minute candles locally from stored 1-minute rows, without API quota.
 
     ``only_missing`` no relaja NADA de la validacion: solo cambia si un bucket que ya
-    existe se reescribe o se deja en paz. La exigencia de los cinco minutos vive en el
-    HAVING de app/datos/ohlcv.py rollup_5m y la comparten los dos caminos.
+    existe se reescribe o se deja en paz. La exigencia de los cinco minutos (sus cinco
+    instantes, no cinco filas) vive en app/datos/ohlcv.py rollup_5m y la comparten los dos
+    caminos.
     """
     count = await datos_ohlcv.rollup_5m(conn, list(symbols), start_ts, end_ts, only_missing)
     return int(count or 0)
@@ -694,10 +708,12 @@ async def ingest_ohlcv_cycle(
         "ohlcv-history", symbols, interval="1min", start_ts=start_ohlcv, end_ts=end_ts
     )
     ohlcv_observed: dict[str, set[datetime]] = {}
+    desalineadas: dict[str, int] = {}
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
             count = await upsert_ohlcv(
-                conn, ohlcv, identity, start_ohlcv, end_ts, "1min", observed=ohlcv_observed
+                conn, ohlcv, identity, start_ohlcv, end_ts, "1min", observed=ohlcv_observed,
+                desalineadas=desalineadas,
             )
             rolled_up = await rollup_ohlcv_5m(conn, symbols, start_ohlcv, end_ts)
             coverage_start = cutoff.exclusive_boundary - timedelta(hours=24)
@@ -720,7 +736,9 @@ async def ingest_ohlcv_cycle(
                 ohlcv_coverages.append(("ohlcv_1min@binance:response40m", current))
             ohlcv_status, ohlcv_detail = _coverage_heartbeat_detail(
                 feed="ohlcv_1m", cutoff=cutoff.exclusive_boundary, rows=count,
-                coverages=ohlcv_coverages, extra=f"rollup_5m={rolled_up}",
+                coverages=ohlcv_coverages,
+                extra=f"rollup_5m={rolled_up}"
+                + (f",desalineadas={sum(desalineadas.values())}" if desalineadas else ""),
             )
         # Feed data and cadence truth are committed above; publish_snapshot opens its own
         # re-reads committed state, serialized against the metrics cycle.

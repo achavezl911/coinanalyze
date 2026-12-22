@@ -373,6 +373,13 @@ HONDA_RANGO_SQL = """SELECT * FROM libro_honda WHERE symbol = $1 AND venue = ANY
                       ORDER BY ts, venue LIMIT $5"""
 
 
+def hora_de_foto(f: Any) -> datetime:
+    """La hora contra la que se juzga una foto de un rango: la suya. Las de antes de L45 llevan la hora PREVISTA (siempre en
+    la rejilla de 5 s) y su libro es algo posterior: se juzgan en la de su libro, o los dias guardados saldrian sin niveles.
+    Las nuevas van al ms de su llegada, fuera de la rejilla: un venue con el reloj adelantado sigue saliendo rancio."""
+    return max(f["ts"], f["ts_libro"]) if f["ts"].timestamp() % 5 == 0 else f["ts"]
+
+
 def honda_fila(f: Any, ahora: datetime) -> dict[str, Any]:
     """Una foto honda servida. Rancia (mas de RANCIA_S entre la hora del venue y `ahora`): su hora y su alcance, SIN
     niveles: no cuenta como conocida."""
@@ -390,7 +397,7 @@ def honda_fila(f: Any, ahora: datetime) -> dict[str, Any]:
 async def honda(conn: Any, *, symbol: str, venues: str | None, desde: str | None, hasta: str | None,
                 ahora: datetime | None = None) -> dict[str, Any]:
     """Sin rango: la ULTIMA foto honda de cada venue, rancia contra el reloj de la base. Con rango: las fotos del rango,
-    cada una juzgada contra su propia hora de foto (ts)."""
+    cada una juzgada contra su propia hora (hora_de_foto)."""
     activo = activo_de(symbol)
     vs = [v for v in venues_de(venues) if v in {x.venue for x in libro_honda.FUENTES}]
     if (desde is None) != (hasta is None):
@@ -406,7 +413,7 @@ async def honda(conn: Any, *, symbol: str, venues: str | None, desde: str | None
         filas = await conn.fetch(HONDA_RANGO_SQL, activo, vs, a, b, TOPE_FOTOS + 1)
         if len(filas) > TOPE_FOTOS:
             raise Peticion(f"mas de {TOPE_FOTOS} fotos hondas: pide un rango menor o menos venues")
-        salida = [honda_fila(f, f["ts"]) for f in filas]
+        salida = [honda_fila(f, hora_de_foto(f)) for f in filas]
     return {"que": "la capa HONDA del libro, aparte de lo vivo: por venue, la escalera al paso guardado desde el borde "
                    "del alcance vivo (vivo) hacia fuera, hasta +-2 % o el alcance de la foto REST (alcance)",
             "symbol": activo, "venues": vs, "rancia_s": libro_honda.RANCIA_S, "nivel": NIVEL, "orden": ORDEN,

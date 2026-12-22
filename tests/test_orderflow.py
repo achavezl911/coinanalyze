@@ -638,6 +638,7 @@ T0 = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
 def _reloj(monkeypatch, cerrado: datetime) -> None:
     monkeypatch.setattr(lec, "_cerrado", lambda _ahora: cerrado)
+    monkeypatch.setattr(lec, "_ahora", lambda: cerrado + lec.CIERRE)  # L41: vwap no pinta velas posteriores a su reloj
 
 
 async def _cobertura(conn, filas):
@@ -787,7 +788,8 @@ async def test_indicadores_3m_agrupa_tres_puntos_por_cubo(conn):
         assert inicios == [_m(0), _m(15), _m(30)]
         assert all((t - origen) % timedelta(minutes=15) == timedelta(0) for t in inicios)
     oi = d["series"]["oi_binance"]["cubos"]
-    assert [(c["puntos"], c["valores"]["oi"]) for c in oi] == [(3, "1010"), (3, "1025"), (3, "1040")]
+    # L41 (Z4-06): hasta es :42; el punto de :40 acaba a las :45 y no entra (antes daba 3 y 1040, un cierre posterior)
+    assert [(c["puntos"], c["valores"]["oi"]) for c in oi] == [(3, "1010"), (3, "1025"), (2, "1035")]
 
 
 @pytest.mark.parametrize(("marco", "minutos"), [

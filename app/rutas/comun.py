@@ -6,7 +6,7 @@ ventana pedida y la persistencia de la senal. Y (PR 27) STATIC_DIR, de las pagin
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -223,7 +223,14 @@ async def daily_data(
     symbol: str,
     days: int,
     through_session_date: date | None = None,
+    enmascara: Callable[[list[dict[str, Any]]], Awaitable[None]] | None = None,
 ) -> dict[str, Any]:
+    """Las sesiones servidas y lo que se concluye de ellas.
+
+    `enmascara` anula en las filas lo que un hueco declarado invalida, y corre ANTES de concluir: la racha, la lectura
+    rapida y las dos clasificaciones de la fila salen de la fila ya enmascarada, nunca de una cifra que la misma
+    respuesta calla.
+    """
     rows = await conn.fetch(
         """
         WITH spot_hist AS (
@@ -297,6 +304,12 @@ async def daily_data(
         symbol, days, through_session_date,
     )
     values = records(rows)
+    if enmascara is not None:
+        await enmascara(values)
+        for row in values:
+            for clasificacion in ("flow_direction", "price_response"):
+                if row[clasificacion] is None:  # el CASE de arriba nunca da NULL: la anulo la mascara
+                    row[clasificacion] = "sin_dato"
     streak = 0
     for row in reversed(values):
         spot = as_float(row.get("cvd_spot_usd"))
@@ -366,8 +379,21 @@ def ventana_pedida(
     return a, b
 
 
-def declara_ventana(payload: dict[str, Any], a: datetime | None, b: datetime | None) -> None:
-    """Echa la ventana que SE USO, no la que se pidio. Con fin abierto son distintas.
+def fin_servido(a: datetime | None, b: datetime | None) -> datetime | None:
+    """El fin de la ventana, fijado UNA vez por peticion y ANTES de la primera consulta: el pedido o, abierto, ahora.
+
+    El mismo instante va a la productora y a declara_ventana. Con dos lecturas del reloj, una vela que cierra entre las
+    dos queda fuera de la respuesta y dentro de la ventana que la respuesta declara. Sin `desde` no hay ventana que
+    declarar: None, y el retroceso lo cuenta la productora con su propio (y unico) reloj.
+    """
+    return b if a is None or b is not None else datetime.now(UTC)
+
+
+def declara_ventana(
+    payload: dict[str, Any], a: datetime | None, b: datetime | None, fin: datetime | None
+) -> None:
+    """Echa la ventana que SE USO, no la que se pidio. Con fin abierto son distintas: `b` es lo pedido (None = abierto)
+    y `fin` -el de fin_servido(a, b)- el instante que recibio la productora.
 
     MUTA y devuelve None A PROPOSITO. Devolverla y escribir `return declara_ventana(...)`
     cambia la productora que K31 lee del AST (K31-cubos.py:99-115): pasaria a ser esta
@@ -376,9 +402,10 @@ def declara_ventana(payload: dict[str, Any], a: datetime | None, b: datetime | N
     """
     if a is None:
         return
+    assert fin is not None  # fin_servido lo da siempre que hay `desde`: aqui no se vuelve a leer el reloj
     payload["ventana_servida"] = {
         "desde": a.isoformat(),
-        "hasta": (b or datetime.now(UTC)).isoformat(),
+        "hasta": fin.isoformat(),
         "fin_abierto": b is None,
         "auditable": b is not None,
         "nota": (

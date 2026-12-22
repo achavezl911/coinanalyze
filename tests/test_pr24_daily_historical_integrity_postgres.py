@@ -137,6 +137,16 @@ async def _projection(
         price,
         coverage_version,
     )
+    # L15 (Z2-03): sin la vela que termina en el limite de la sesion no hay cierre firme.
+    await conn.execute(
+        """
+        INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
+        VALUES($1,$2,'1min',$3,$3,$3,$3,1,0.5,1,1)
+        """,
+        session_bounds(session_date_value)[1] - timedelta(minutes=1),
+        SYMBOL,
+        price,
+    )
 
 
 async def _verdict(

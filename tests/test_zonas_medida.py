@@ -83,7 +83,8 @@ def test_pasa_cumple_el_criterio_entero():
         lob = zc.wilson(f["aciertos"], f["n"], z)[0]
         assert f["wilson95_lo"] == pytest.approx(lo95, abs=1e-4)
         assert f["wilson_bonf_lo"] == pytest.approx(lob, abs=1e-4)
-        ok = bool(f["candidata"]) and lob > max(zc.EQUILIBRIO[f["esquema"]], f["azar"])
+        con_azar = f["azar"] is not None and f["azar_ajuste"] is not None      # sin azar no hay veredicto (Z5-20)
+        ok = con_azar and bool(f["candidata"]) and lob > max(zc.EQUILIBRIO[f["esquema"]], f["azar"])
         assert (f["veredicto"] == "PASA") == ok, f
         pasan += ok
     assert pasan == d["cuenta"]["pasan"]

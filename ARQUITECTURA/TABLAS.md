@@ -208,8 +208,8 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:221`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:777`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:241`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:916`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 22 rutas lo notan:**
 
@@ -242,7 +242,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:555`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:702`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -256,7 +256,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:466`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:581`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -566,7 +566,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:913`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1052`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -613,10 +613,10 @@ La escriben:
 
 La escriben:
 
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:114`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:115`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:103`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:119`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:120`
 - `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:17`
-- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:98`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
 
@@ -955,31 +955,31 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1140`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:507`, `app/daily_agg.py:781`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:622`, `app/daily_agg.py:920`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:74`, `app/coinalyze.py:93`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
 - `libro_foto` — la escriben 1: `app/libro.py:802`
-- `libro_honda` — la escriben 1: `app/libro_honda.py:189`
+- `libro_honda` — la escriben 1: `app/libro_honda.py:195`
 - `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `market_assets` — la escriben 1: `app/db.py:304`
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 2: `app/daily_agg.py:631`, `app/daily_agg.py:631`
-- `orderflow_celda` — la escriben 4: `app/orderflow.py:831`, `app/orderflow.py:834`, `app/orderflow.py:932`, `app/orderflow.py:933`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1483`
-- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1031`, `app/orderflow.py:1441`, `app/orderflow.py:841`, `app/orderflow.py:909`
-- `orderflow_grande` — la escriben 2: `app/orderflow.py:1438`, `app/orderflow.py:924`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1446`, `app/orderflow.py:145`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1506`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1450`, `app/orderflow.py:197`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1546`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1454`, `app/orderflow.py:271`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1609`, `app/orderflow.py:345`
+- `open_interest_daily` — la escriben 2: `app/daily_agg.py:770`, `app/daily_agg.py:770`
+- `orderflow_celda` — la escriben 4: `app/orderflow.py:842`, `app/orderflow.py:845`, `app/orderflow.py:945`, `app/orderflow.py:946`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1510`
+- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1058`, `app/orderflow.py:1468`, `app/orderflow.py:852`, `app/orderflow.py:922`
+- `orderflow_grande` — la escriben 2: `app/orderflow.py:1465`, `app/orderflow.py:937`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:145`, `app/orderflow.py:1473`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1533`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1477`, `app/orderflow.py:197`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1573`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1481`, `app/orderflow.py:271`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1636`, `app/orderflow.py:345`
 - `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:329`, `app/orderflow.py:349`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1768`, `app/orderflow.py:1771`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1795`, `app/orderflow.py:1798`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
-- `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:60`
+- `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 1: `app/db.py:340`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`

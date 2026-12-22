@@ -22,6 +22,7 @@ from app.rutas.comun import (
     _orderflow,
     daily_data,
     declara_ventana,
+    fin_servido,
     latest_snapshot,
     rechaza_parametros_desconocidos,
     records,
@@ -274,9 +275,10 @@ async def flow_spot_vs_perp(
             detail="interval debe ser 4hour o daily: son los que Coinalyze sirve con historia",
         )
     a, b = ventana_pedida(desde, hasta)
+    fin = fin_servido(a, b)
     async with request.app.state.pool.acquire() as conn:
-        payload = await spot_perp_flow(conn, selected, interval, days, a, b)
-    declara_ventana(payload, a, b)
+        payload = await spot_perp_flow(conn, selected, interval, days, a, fin)
+    declara_ventana(payload, a, b, fin)
     return payload
 
 

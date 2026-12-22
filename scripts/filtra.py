@@ -7,7 +7,8 @@ PRIVADO: el JSON de app/bot/historial.py (claves `cierres`, filas de /v5/positio
 
 Reconstruye cada operacion de plano a plano por simbolo y en orden de execTime con las ejecuciones execType == Trade
 (cierres parciales y volteo incluidos; Funding y el resto no cuentan), le asigna sus filas de cierres por simbolo, hora
-y lado, y su rendimiento es suma de closedPnl / suma de cumEntryValue (% del nocional). Estado del mapa: el de la ultima
+y lado, y su rendimiento es suma de closedPnl / suma de cumEntryValue (% del nocional). Un cierre sin una de esas dos
+cifras no es un 0: su operacion no es medible y el informe dice cuantas son. Estado del mapa: el de la ultima
 decision de 4 h con minuto <= la entrada: A FAVOR si lado*S >= k, EN CONTRA si lado*S <= -k, NEUTRO si no.
 
 IMPRIME SOLO AGREGADOS: nunca una fila, una fecha suelta, un precio, una cantidad ni una cifra en USD. Un grupo con
@@ -31,6 +32,15 @@ def _d(x) -> Decimal:
         return Decimal(str(x))
     except (InvalidOperation, ValueError):
         return Decimal(0)
+
+
+def _cifra(x) -> Decimal | None:
+    """La cifra, o None si falta o no se lee. Un 0 escrito es un 0."""
+    try:
+        d = Decimal(str(x))
+    except (InvalidOperation, ValueError):
+        return None
+    return d if d.is_finite() else None
 
 
 def _ms(f: dict, *claves: str) -> int | None:
@@ -92,7 +102,7 @@ def reconstruye(ejecuciones: list[dict]) -> tuple[list[dict], dict]:
             op["fin"] = None
             ops.append(op)
     for o in ops:
-        o["pnl"], o["entrada"], o["n_cierres"] = Decimal(0), Decimal(0), 0
+        o["pnl"], o["entrada"], o["n_cierres"], o["sin_cifra"] = Decimal(0), Decimal(0), 0, 0
     return ops, causas
 
 
@@ -120,9 +130,13 @@ def asigna(ops: list[dict], cierres: list[dict]) -> dict:
                 dentro = [o for o in cands if o["lado"] == lado and o["ini"] <= t <= o["fin"] + TOLERA_MS]
                 if dentro:
                     o = min(dentro, key=lambda o: abs(o["fin"] - t))
-                    o["pnl"] += _d(f.get("closedPnl"))
-                    o["entrada"] += _d(f.get("cumEntryValue"))
+                    pnl, entrada = _cifra(f.get("closedPnl")), _cifra(f.get("cumEntryValue"))
                     o["n_cierres"] += 1
+                    if pnl is None or entrada is None:       # Z5-19: lo que falta no es 0; la operacion no se mide
+                        o["sin_cifra"] += 1
+                    else:
+                        o["pnl"] += pnl
+                        o["entrada"] += entrada
                     c = None
                     break
         if c:
@@ -192,10 +206,15 @@ def informe(priv: dict, doc: dict) -> list[str]:
     out.append(f"cierres: {len(priv.get('cierres') or [])} filas, sin asignar {sum(causas_c.values())}")
     for c, n in sorted(causas_c.items()):
         out.append(f"  sin asignar · {c}: {n}")
+    sin_cifra = sum(o["sin_cifra"] for o in ops)
+    if sin_cifra:
+        out.append(f"  sin closedPnl o cumEntryValue (no se cuentan como 0): {sin_cifra}")
     validas, fuera = [], {}
     for o in ops:
         if o["fin"] is None:
             c = "abierta al final del fichero"
+        elif o["sin_cifra"]:
+            c = "algun cierre sin closedPnl o cumEntryValue"
         elif not o["n_cierres"] or o["entrada"] <= 0:
             c = "sin filas de cierres asignadas"
         else:

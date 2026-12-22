@@ -121,6 +121,16 @@ class Sondeo:
 
 
 @dataclass(frozen=True)
+class Control:
+    """La ventana de control que se CONSULTO y lo que devolvio. Fechas y recuento viajan juntos: la prueba que se
+    guarda es la de esa peticion, no la de una ventana recalculada al archivar (L54, Z5-04)."""
+
+    inicio: datetime
+    fin: datetime
+    filas: int
+
+
+@dataclass(frozen=True)
 class Veredicto:
     accion: str  # "archivar_horizonte" | "archivar_ausencia" | "rechazar"
     motivo: str
@@ -220,11 +230,18 @@ async def _sondea_ancho(client: CoinalyzeClient, gap: DataGap) -> Sondeo:
     )
 
 
+async def _consulta_control(client: CoinalyzeClient, gap: DataGap) -> Control:
+    # Al segundo: es la precision con la que pide_marcas pregunta al proveedor.
+    fin = datetime.now(UTC).replace(microsecond=0) - CONTROL_RETRASO
+    inicio = fin - CONTROL_SPAN
+    return Control(inicio, fin, len(await pide_marcas(client, gap, inicio, fin)))
+
+
 async def _procesar(
     conn,
     client: CoinalyzeClient,
     gap_id: int,
-    control_cache: dict[tuple[str, str, str], int],
+    control_cache: dict[tuple[str, str, str], Control],
 ) -> dict[str, object]:
     row = await conn.fetchrow(
         "SELECT id,feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,"
@@ -251,19 +268,16 @@ async def _procesar(
     if (gap.feed, gap.exchange) not in SONDA_POR_FEED:
         return {"gap": gap_id, **decidir(gap, sondeo=None, filas_control=0).__dict__}
 
-    ahora = datetime.now(UTC)
-    control_fin = ahora - CONTROL_RETRASO
-    control_ini = control_fin - CONTROL_SPAN
-
     sondeo = await _sondea_ancho(client, gap)
     clave = (gap.feed, gap.exchange, gap.symbol)
     if clave not in control_cache:
         # El control es la MISMA ventana reciente para toda la identidad, asi que se pide
-        # una vez. Cachearlo no relaja la prueba: cada fila archivada guarda ese conteo.
-        control_cache[clave] = len(await pide_marcas(client, gap, control_ini, control_fin))
-    filas_control = control_cache[clave]
+        # una vez. Cachearlo no relaja la prueba: cada fila archivada guarda ese conteo con las
+        # fechas de ESA peticion.
+        control_cache[clave] = await _consulta_control(client, gap)
+    control = control_cache[clave]
 
-    veredicto = decidir(gap, sondeo=sondeo, filas_control=filas_control)
+    veredicto = decidir(gap, sondeo=sondeo, filas_control=control.filas)
     salida: dict[str, object] = {
         "gap": gap_id,
         "feed": gap.feed,
@@ -272,7 +286,7 @@ async def _procesar(
         "reparando": reparando,
         "dentro": sondeo.filas_dentro,
         "ancha": sondeo.ancha_filas,
-        "control": filas_control,
+        "control": control.filas,
         "accion": veredicto.accion,
         "motivo": veredicto.motivo,
     }
@@ -287,9 +301,9 @@ async def _procesar(
             granularity=gap.granularity,
             window_start=gap.start,
             window_end=gap.end,
-            control_start=control_ini,
-            control_end=control_fin,
-            control_returned_rows=filas_control,
+            control_start=control.inicio,
+            control_end=control.fin,
+            control_returned_rows=control.filas,
         )
     elif veredicto.accion == "archivar_ausencia":
         assert sondeo.primera is not None and sondeo.ultima is not None
@@ -318,7 +332,7 @@ async def run(gap_ids: list[int]) -> list[dict[str, object]]:
     settings = get_settings()
     pool = await create_pool(settings, application_name="coinalyze-archive-horizon")
     limiter = PostgresSlidingWindowRateLimiter(pool, settings.COINALYZE_RATE_LIMIT_UNITS)
-    control_cache: dict[tuple[str, str, str], int] = {}
+    control_cache: dict[tuple[str, str, str], Control] = {}
     try:
         async with CoinalyzeClient(
             settings.COINALYZE_BASE_URL, settings.API_KEY, limiter

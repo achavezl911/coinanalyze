@@ -49,7 +49,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.config.activo_pedido` — `app/config.py:137`
+- `app.config.activo_pedido` — `app/config.py:154`
 - `app.derivados_lectura.venue` — `app/derivados_lectura.py:35`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>

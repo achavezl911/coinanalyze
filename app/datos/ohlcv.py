@@ -2,7 +2,7 @@
 
 Cada funcion recibe el conn del llamador (no abre conexion ni transaccion) y lanza UNA sentencia con el mismo metodo
 y los mismos parametros, en el mismo orden, que tenia su llamador. Los textos son los de antes: conservan su queryid
-(salvo el barrido historico de rollup_5m, que lee por indice: _VELAS_5M).
+(salvo los dos de rollup_5m: el barrido historico lee por indice y los dos cuentan solo marcas en punto, _VELAS_5M).
 La logica, las validaciones y los registros siguen en los llamadores.
 """
 
@@ -45,6 +45,10 @@ _CONFLICTO_5M = {
 # las ranuras de 5 min de la ventana que aun no tienen vela de 5min y agrega cada una por la clave primaria: entran
 # las mismas filas (una ranura con su vela de 5min daba conflicto y no contaba) y la guarda es la misma, 5 de 5,
 # escrita en las dos (test_duenos_tabla_2 las compara con el texto de antes, la de 4 de 5 incluida).
+#
+# LOS CINCO INSTANTES, no cinco filas (L54, Z2-19): la clave admite 12:03:00 y 12:03:30. Las dos leen solo marcas en
+# punto de minuto; con la clave unica por ts, cinco de esas en una ranura son sus cinco minutos, y una fila a media
+# marca ni cuenta ni suma.
 _VELAS_5M = {
     False: """
           SELECT
@@ -63,6 +67,7 @@ _VELAS_5M = {
             AND symbol = ANY($1::text[])
             AND ts >= to_timestamp($2)
             AND ts <= to_timestamp($3)
+            AND ts = date_trunc('minute', ts)
           GROUP BY bucket, symbol
           -- Una vela de 5 min exige sus 5 minutos. Sin esto se persistian velas de 2 o 3
           -- minutos (incluida la del bucket en curso) indistinguibles de una vela cerrada:
@@ -86,7 +91,7 @@ _VELAS_5M = {
             FROM ohlcv
             WHERE symbol = k.symbol AND interval = '1min'
               AND ts >= greatest(k.bucket, to_timestamp($2)) AND ts < k.bucket + '5 minutes'::interval
-              AND ts <= to_timestamp($3)
+              AND ts <= to_timestamp($3) AND ts = date_trunc('minute', ts)
           ) v
           WHERE v.n = 5  -- la vela de 5 min exige sus 5 minutos, como la pasada viva
         """,

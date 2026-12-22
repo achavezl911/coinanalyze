@@ -332,7 +332,8 @@ def _cabecera(que: str, activo: str, paso: Decimal, base: Decimal, venues: list[
 
 def _instantanea(conn: Any) -> Any:
     """Las marcas y las celdas, de la misma foto: REPEATABLE READ de solo lectura. Dentro de una transaccion ya
-    abierta (un test), manda esa."""
+    abierta (un test), manda esa. L41 (Z4-14): va con ella toda lectura que junta lo de dos consultas; si no, una
+    escritura confirmada entre las dos da un total de antes con una cobertura de despues."""
     if conn.is_in_transaction():
         return contextlib.nullcontext()
     return conn.transaction(isolation="repeatable_read", readonly=True)
@@ -441,10 +442,11 @@ async def perfil(conn: Any, *, symbol: str, desde: str | None, hasta: str | None
     ventana(a, b, RANGO_MAXIMO)
     base = (await pasos(conn))[activo]
     p, vs, u = paso_de(paso, base), venues_de(venues), unidad_de(unidad)
-    filas = await conn.fetch(CELDAS_SQL.format(vela="0", tope=TOPE_NIVELES + 1), activo, vs, a, b, p)
-    if len(filas) > TOPE_NIVELES:
-        raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
-    cob = await conn.fetchrow(COBERTURA_SQL.format(vela="0"), activo, vs, a, b)
+    async with _instantanea(conn):
+        filas = await conn.fetch(CELDAS_SQL.format(vela="0", tope=TOPE_NIVELES + 1), activo, vs, a, b, p)
+        if len(filas) > TOPE_NIVELES:
+            raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
+        cob = await conn.fetchrow(COBERTURA_SQL.format(vela="0"), activo, vs, a, b)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     totales = {f["n"]: f[c] + f[v] for f in filas}
     va = value_area(totales)
@@ -487,12 +489,13 @@ async def cinta(conn: Any, *, symbol: str, venues: str | None, min_usd: str | No
         raise Peticion(f"min_usd no es un numero: {min_usd!r}") from exc
     if not minimo.is_finite() or minimo < 0:
         raise Peticion("min_usd tiene que ser >= 0")
-    desde = await conn.fetchval(DISPONIBLE_SQL, activo)
-    filas = await conn.fetch(
-        """SELECT ts, venue, precio, base, usd, compra, id FROM orderflow_cinta
-            WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= greatest(now() - make_interval(mins => $3), $6)
-              AND usd >= $4
-            ORDER BY ts DESC, venue, id LIMIT $5""", activo, vs, minutos, minimo, limit + 1, desde)
+    async with _instantanea(conn):
+        desde = await conn.fetchval(DISPONIBLE_SQL, activo)
+        filas = await conn.fetch(
+            """SELECT ts, venue, precio, base, usd, compra, id FROM orderflow_cinta
+                WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= greatest(now() - make_interval(mins => $3), $6)
+                  AND usd >= $4
+                ORDER BY ts DESC, venue, id LIMIT $5""", activo, vs, minutos, minimo, limit + 1, desde)
     return {"que": "la cinta: cada operacion, la mas reciente primero", "symbol": activo, "venues": vs,
             "min_usd": texto(minimo), "minutos": minutos, "limit": limit, "truncada": len(filas) > limit,
             "retencion": RETENCION_CINTA, "disponible_desde": iso(desde),
@@ -523,23 +526,24 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     ventana(a, b, RANGO_MAXIMO)
     vs = venues_de(venues)
     esperados = int((b - a) // timedelta(minutes=1))
-    filas = {f["venue"]: f for f in await conn.fetch(
-        """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
-                  sum(segundos)::bigint AS segundos, sum(operaciones)::bigint AS operaciones,
-                  sum(tardias)::bigint AS tardias, sum(fuera)::bigint AS fuera,
-                  sum(reconexiones)::bigint AS reconexiones
-             FROM orderflow_cobertura
-            WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
-            GROUP BY venue""", activo, vs, a, b)}
-    huecos: dict[str, list[dict[str, Any]]] = {}
-    for f in await conn.fetch(
-        """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
-            WHERE feed = 'orderflow' AND symbol = $1 AND exchange = ANY($2::text[])
-              AND start_ts < $4 AND end_ts > $3
-            ORDER BY exchange, start_ts LIMIT $5""", activo, vs, a, b, TOPE_HUECOS + 1):
-        huecos.setdefault(f["exchange"], []).append({
-            "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]), "evidencia": f["evidence_type"],
-            "estado": f["status"]})
+    async with _instantanea(conn):
+        filas = {f["venue"]: f for f in await conn.fetch(
+            """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
+                      sum(segundos)::bigint AS segundos, sum(operaciones)::bigint AS operaciones,
+                      sum(tardias)::bigint AS tardias, sum(fuera)::bigint AS fuera,
+                      sum(reconexiones)::bigint AS reconexiones
+                 FROM orderflow_cobertura
+                WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
+                GROUP BY venue""", activo, vs, a, b)}
+        huecos: dict[str, list[dict[str, Any]]] = {}
+        for f in await conn.fetch(
+            """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+                WHERE feed = 'orderflow' AND symbol = $1 AND exchange = ANY($2::text[])
+                  AND start_ts < $4 AND end_ts > $3
+                ORDER BY exchange, start_ts LIMIT $5""", activo, vs, a, b, TOPE_HUECOS + 1):
+            huecos.setdefault(f["exchange"], []).append({
+                "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]), "evidencia": f["evidence_type"],
+                "estado": f["status"]})
     por_venue = []
     for venue in vs:
         f = filas.get(venue)
@@ -616,6 +620,11 @@ REGLA_VWAP = (
     "usd / suma base del nivel): el primer momento sigue exacto y, como la varianza dentro de un nivel de ancho "
     "paso_base no pasa de paso_base^2/4, sigma servida <= sigma real <= sigma servida + paso_base/2. VWAP, sigma y "
     "bandas en texto decimal redondeado (mitad al par) a paso_base/100."
+)
+# L41 (Z4-18): se anade a REGLA_VWAP solo si la ventana pasa del ultimo minuto cerrado; una ventana cerrada no cambia.
+REGLA_VWAP_VIVA = (
+    " Una vela que no ha empezado al leer no tiene punto; una vela que acaba despues de corte esta en formacion: su punto "
+    "lleva lo que hay al leer."
 )
 BANDAS = (1, 2, 3)
 # P1 de la campana 143 (x1-tmp/c143/p1_banco_mide.py): en un banco con celdas reales de 140 replicadas 10 dias, las
@@ -753,12 +762,14 @@ async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | No
     activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
     p, u = paso_de(paso, base), unidad_de(unidad)
-    filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, origen, dur,
-                             p) if inst else []
-    if len(filas) > TOPE_NIVELES:
-        raise Peticion(f"mas de {TOPE_NIVELES} niveles entre todas las sesiones: pide un paso mayor o menos sesiones")
-    cerrado = _cerrado(datetime.now(UTC))
-    cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+    cerrado = _cerrado(datetime.now(UTC))  # antes de la foto: ningun minuto se da por cerrado despues de ella
+    async with _instantanea(conn):
+        filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, origen, dur,
+                                 p) if inst else []
+        if len(filas) > TOPE_NIVELES:
+            raise Peticion(f"mas de {TOPE_NIVELES} niveles entre todas las sesiones: pide un paso mayor o menos "
+                           "sesiones")
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     por_sesion: dict[datetime, dict[Decimal, list]] = {}
     for f in filas:
@@ -790,7 +801,10 @@ async def tpo(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, s
               paso: str | None, venues: str | None) -> dict[str, Any]:
     activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
-    filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, origen, dur) if inst else []
+    cerrado = _cerrado(datetime.now(UTC))
+    async with _instantanea(conn):
+        filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, origen, dur) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, PERIODO_TPO)
     auto = None
     if paso in (None, "auto"):
         p, mediana = paso_automatico([(f["lo"], f["hi"]) for f in filas], base)
@@ -802,8 +816,6 @@ async def tpo(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, s
                  for f in filas)
     if toques > TOPE_CELDAS:
         raise Peticion(f"{toques} TPO pasan el tope de {TOPE_CELDAS}: pide un paso mayor o menos sesiones")
-    cerrado = _cerrado(datetime.now(UTC))
-    cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, PERIODO_TPO)
     por_periodo = {f["p"]: f for f in filas}
     salida = []
     for s, e in inst:
@@ -874,9 +886,12 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
     if n_velas > TOPE_VELAS:
         raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
     q = base / 100
-    filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, origen, dur) if inst else []
-    cerrado = _cerrado(datetime.now(UTC))
-    cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+    ahora = _ahora()
+    cerrado = _cerrado(ahora)
+    async with _instantanea(conn):
+        filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, origen,
+                                 dur) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
     por_sesion: dict[datetime, list] = {}
     for f in filas:
         por_sesion.setdefault(f["s"], []).append(f)
@@ -901,7 +916,7 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
                     suma_u, suma_q = suma_u + du, suma_q + dq
                     i += 1
                 inicio_vela = limite - timedelta(minutes=minutos)
-                if k < 0 or not suma_q or limite <= s or inicio_vela >= min(e, b):
+                if k < 0 or not suma_q or limite <= s or inicio_vela >= min(e, b) or inicio_vela > ahora:
                     continue
                 medio = suma_u / suma_q
                 sigma = max(suma_p2 / suma_q - medio * medio, Decimal(0)).sqrt()
@@ -913,7 +928,8 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
                            "puntos": puntos})
     return {**_cabecera("VWAP de la sesion: por vela, el VWAP acumulado desde el inicio de la sesion y sus bandas",
                         activo, base, base, vs, None, a, b),
-            "marco": marco, "sesion": _sesion_publica(ses), "regla": REGLA_VWAP, "bandas": list(BANDAS),
+            "marco": marco, "sesion": _sesion_publica(ses),
+            "regla": REGLA_VWAP + (REGLA_VWAP_VIVA if cerrado < b else ""), "bandas": list(BANDAS),
             "redondeo": texto(q), "sesiones": salida}
 
 
@@ -952,6 +968,11 @@ REGLA_CUBO = (
     "Estado de cada cubo: completo (todos sus puntos), en_curso (los que faltan "
     "aun no tocan: su intervalo acabo hace menos de 15 min), incompleto (falta alguno que ya tocaba), pendiente (ninguno, "
     "y aun no tocaba) y hueco (ninguno, y ya tocaba). Un hueco no vale cero: su valor es null."
+)
+# L41 (Z4-06): solo con velas de 1 y 3 min puede caer hasta DENTRO del ultimo cubo; la regla lo dice cuando pasa.
+REGLA_CORTE = (
+    " hasta cae dentro del ultimo cubo: sus puntos de 5 min que acaban despues de hasta no se usan y cuentan como "
+    "pendientes."
 )
 REGLA_LIQ = (
     "Coinalyze no publica los cubos de 5 min SIN liquidaciones (medido en 140 el 2026-10-18: 120 de 288 cubos de BTC en "
@@ -1042,14 +1063,17 @@ async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
 
 
 def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como: str, barrido: dict,
-          ahora: datetime) -> dict[str, Any]:
+          ahora: datetime, hasta: datetime) -> dict[str, Any]:
+    """Un cubo con sus puntos de 5 min acabados en `hasta` o antes; los de despues son pendientes: ni valor ni cero."""
     puntos = [inicio + CADENCIA * k for k in range(cubo // CADENCIA)]
-    presentes = [por_ts[p] for p in puntos if p in por_ts]
+    presentes = [por_ts[p] for p in puntos if p in por_ts and p + CADENCIA <= hasta]
     ceros = faltan = pendientes = 0
     for p in puntos:
-        if p in por_ts:
+        if p + CADENCIA > hasta:
+            pendientes += 1
+        elif p in por_ts:
             continue
-        if (como == "suma" and barrido["estado"] == "ok" and barrido["desde"] is not None
+        elif (como == "suma" and barrido["estado"] == "ok" and barrido["desde"] is not None
                 and barrido["desde"] <= p and p + CADENCIA <= barrido["hasta"]):
             ceros += 1
         elif p + CADENCIA > ahora - ESPERA_PUNTO:
@@ -1086,35 +1110,36 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     inicios = [primero + cubo * k for k in range((b - primero + cubo - timedelta(microseconds=1)) // cubo)]
     ahora = _ahora()
     simbolo = COINALYZE[activo]
-    barrido = await _barrido_liquidaciones(conn)
-    series = {}
-    for clave, tabla, columnas, fuente, unidad, como in SERIES_5M:
-        lista = ", ".join(f"{c} AS {n}" for n, c in columnas.items())
-        filas = await conn.fetch(
-            f"SELECT ts, {lista} FROM {tabla} WHERE symbol = $1 AND interval = '5min' AND ts >= $2 AND ts < $3",
-            simbolo, primero, inicios[-1] + cubo)
-        por_ts = {f["ts"]: f for f in filas}
-        series[clave] = {"fuente": fuente, "tabla": tabla, "unidad": unidad, "como": COMO_CUBO[como],
-                         "cubos": [_cubo(t, cubo, por_ts, columnas, como, barrido, ahora) for t in inicios]}
-    retencion = timedelta(days=get_settings().LIQ_REALTIME_RETENTION_DAYS)
-    borde = max(a, ahora - retencion)
-    sueltas = []
-    if borde < b:
-        async with conn.transaction():
+    async with _instantanea(conn):
+        barrido = await _barrido_liquidaciones(conn)
+        series = {}
+        for clave, tabla, columnas, fuente, unidad, como in SERIES_5M:
+            lista = ", ".join(f"{c} AS {n}" for n, c in columnas.items())
+            filas = await conn.fetch(
+                f"SELECT ts, {lista} FROM {tabla} WHERE symbol = $1 AND interval = '5min' AND ts >= $2 AND ts <= $3",
+                simbolo, primero, b - CADENCIA)
+            por_ts = {f["ts"]: f for f in filas}
+            series[clave] = {"fuente": fuente, "tabla": tabla, "unidad": unidad, "como": COMO_CUBO[como],
+                             "cubos": [_cubo(t, cubo, por_ts, columnas, como, barrido, ahora, b) for t in inicios]}
+        retencion = timedelta(days=get_settings().LIQ_REALTIME_RETENTION_DAYS)
+        borde = max(a, ahora - retencion)
+        sueltas = []
+        if borde < b:
             # el planificador estima ~10 k impresiones por ventana de 2 s (son ~600) y 140 compila la consulta con JIT:
             # ~1 s en vez de 77-125 ms (EXPLAIN ANALYZE en 140, BTC 4 h y 3 d, remate 1). Sin JIT en su transaccion.
             await conn.execute("SET LOCAL jit = off")
             sueltas = await conn.fetch(
                 SUELTAS_SQL, simbolo, borde, b, TOPE_SUELTAS + 1, activo, VENUE_CINTA_LIQ["binance"],
                 VENUE_CINTA_LIQ["bybit"], VENTANA_EJECUCION)
-    huecos = await conn.fetch(
-        """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
-            WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
-            ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
+        huecos = await conn.fetch(
+            """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+                WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
+                ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
     return {
         "que": "los indicadores de la ventana del footprint: las series de 5 min de Coinalyze y las liquidaciones "
                "sueltas", "symbol": activo, "simbolo_coinalyze": simbolo, "desde": iso(a), "hasta": iso(b),
-        "marco": marco, "cadencia_minutos": 5, "cubo_minutos": cubo // timedelta(minutes=1), "regla": REGLA_CUBO,
+        "marco": marco, "cadencia_minutos": 5, "cubo_minutos": cubo // timedelta(minutes=1),
+        "regla": REGLA_CUBO + (REGLA_CORTE if inicios[-1] + cubo > b else ""),
         "liquidaciones_barrido": {"estado": barrido["estado"],
                                   "desde": iso(barrido["desde"]) if barrido["desde"] else None,
                                   "hasta": iso(barrido["hasta"]) if barrido["hasta"] else None, "regla": REGLA_LIQ},
@@ -1226,6 +1251,9 @@ SELECT * FROM orderflow_umbral
 # La ventana de m minutos son las ordenes con milisegundo en (hasta - m, hasta], como `ordenes`. La cinta se lee desde
 # el borde de 60 min ENTERO (ts >= hasta - 60 min) para que el milisegundo del borde salga completo y el WHERE de fuera
 # lo deje fuera; hasta es un milisegundo entero y su orden acaba antes de hasta + 1 ms.
+# L41 (Z4-04): cada orden, con umbral_vigente en SU milisegundo; una ventana que cruza el lunes tiene dos U. Preguntarlo
+# por cada orden de la hora (~209 mil en BTC, muestra del 12-14) costaria de mas: la pasada junta en `ms` y `usds` solo las
+# que llegan al MENOR U que ha tenido su tipo (por debajo ninguna puede ser grande en ningun momento) y se juzgan esas.
 AHORA_SQL = f"""
 WITH o AS (
 SELECT date_trunc('milliseconds', ts) AS ms, venue = ANY($3::text[]) AS spot, compra, sum(usd) AS usd
@@ -1233,23 +1261,36 @@ SELECT date_trunc('milliseconds', ts) AS ms, venue = ANY($3::text[]) AS spot, co
  WHERE symbol = $1 AND ts >= $2::timestamptz - interval '{max(VENTANAS_AHORA)} minutes'
    AND ts < $2::timestamptz + interval '1 millisecond'
  GROUP BY 1, venue, 3)
+, s AS (
+SELECT min(usd) FILTER (WHERE tipo = 'perp') AS perp, min(usd) FILTER (WHERE tipo = 'spot') AS spot
+  FROM orderflow_umbral WHERE symbol = $1), v AS (
 SELECT m.m AS minutos, o.spot, o.compra, sum(o.usd) AS vol,
-       count(*) FILTER (WHERE o.usd >= g.g)::int AS ng, sum(o.usd) FILTER (WHERE o.usd >= g.g) AS ug,
-       count(*) FILTER (WHERE o.usd >= g.mg)::int AS nmg, sum(o.usd) FILTER (WHERE o.usd >= g.mg) AS umg
-  FROM o, unnest($4::int[]) AS m(m),
-       LATERAL (SELECT CASE WHEN o.spot THEN $6::numeric ELSE $5::numeric END AS g,
-                       CASE WHEN o.spot THEN $8::numeric ELSE $7::numeric END AS mg) g
+       array_agg(o.ms) FILTER (WHERE o.usd >= CASE WHEN o.spot THEN s.spot ELSE s.perp END) AS ms,
+       array_agg(o.usd) FILTER (WHERE o.usd >= CASE WHEN o.spot THEN s.spot ELSE s.perp END) AS usds
+  FROM o, s, unnest($4::int[]) AS m(m)
  WHERE o.ms > $2::timestamptz - make_interval(mins => m.m)
- GROUP BY 1, 2, 3
+ GROUP BY 1, 2, 3)
+SELECT v.minutos, v.spot, v.compra, v.vol, j.*
+  FROM v, LATERAL (
+SELECT count(*) FILTER (WHERE c.usd >= g.usd)::int AS ng, sum(c.usd) FILTER (WHERE c.usd >= g.usd) AS ug,
+       count(*) FILTER (WHERE c.usd >= mg.usd)::int AS nmg, sum(c.usd) FILTER (WHERE c.usd >= mg.usd) AS umg
+  FROM unnest(v.ms, v.usds) AS c(ms, usd)
+  LEFT JOIN LATERAL umbral_vigente($1, CASE WHEN v.spot THEN 'spot' ELSE 'perp' END, 'grande', c.ms) g ON true
+  LEFT JOIN LATERAL umbral_vigente($1, CASE WHEN v.spot THEN 'spot' ELSE 'perp' END, 'muy_grande', c.ms) mg ON true) j
 """
 ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
+# L41 (Z4-05): solo las horas con marca (no perdida). Al retirar una marca (RESUMA_ORDEN_SQL de app/orderflow.py) las filas
+# de su hora siguen ahi, sumadas con el suelo viejo, hasta que se rehace: esa hora sale en horas_sin_dato y no se suma.
 ZONA_SQL = f"""
 SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd,
        count(*) FILTER (WHERE o.venue <> ALL($5::text[]))::int AS n_perp,
        sum(o.usd) FILTER (WHERE o.venue <> ALL($5::text[])) AS usd_perp,
        count(*) FILTER (WHERE o.venue = ANY($5::text[]))::int AS n_spot,
        sum(o.usd) FILTER (WHERE o.venue = ANY($5::text[])) AS usd_spot
-  FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
+  FROM orderflow_orden o
+  JOIN orderflow_orden_hecha d ON d.symbol = $1 AND NOT d.perdida AND d.ts >= $2 AND d.ts < $3
+       AND d.ts = date_bin(interval '1 hour', o.ts, '{ORIGEN.isoformat()}'::timestamptz),
+       LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
  WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
  GROUP BY 1, 2 ORDER BY 1, 2
  LIMIT {2 * TOPE_NIVELES + 1}
@@ -1321,14 +1362,21 @@ def _n_usd(n: int, usd: Decimal) -> dict[str, Any]:
 
 
 async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
-    """C1 · la barra «Ahora»: ordenes grandes y muy grandes en VENTANAS_AHORA hasta (ahora - MARGEN_ORDENES)."""
+    """C1 · la barra «Ahora»: ordenes grandes y muy grandes en VENTANAS_AHORA hasta (ahora - MARGEN_ORDENES), cada una con
+    el U de su momento. `umbrales` son los vigentes en hasta; estado.umbral, el de todos los que rigen en la hora."""
     activo, ahora = activo_de(symbol), _ahora()
     b = ahora - MARGEN_ORDENES
     b = b.replace(microsecond=b.microsecond // 1000 * 1000)
-    u = await _vigentes(conn, activo, b)
-    cortes = [u[t, n]["usd"] if (t, n) in u else None for n in NIVELES_U for t in TIPOS]
-    filas = await conn.fetch(AHORA_SQL, activo, b, list(VENUES_SPOT_CANON), list(VENTANAS_AHORA), *cortes)
-    ultimo = await conn.fetchval(ULTIMO_CINTA_SQL, activo, b)
+    ms = timedelta(milliseconds=1)
+    async with _instantanea(conn):
+        u = await _vigentes(conn, activo, b)
+        usados = await conn.fetch(UMBRALES_CAPA_SQL, activo, list(TIPOS), b - timedelta(minutes=max(VENTANAS_AHORA)) + ms,
+                                  b + ms)
+        filas = await conn.fetch(AHORA_SQL, activo, b, list(VENUES_SPOT_CANON), list(VENTANAS_AHORA))
+        ultimo = await conn.fetchval(ULTIMO_CINTA_SQL, activo, b)
+    u_desde: dict[tuple[str, str], datetime] = {}
+    for f in usados:  # por vigencia: la primera de cada tipo y nivel es la que ya regia, si habia, al empezar la hora
+        u_desde.setdefault((f["tipo"], f["nivel"]), f["desde"])
     por = {(f["minutos"], "spot" if f["spot"] else "perp", f["compra"]): f for f in filas}
     ventanas = []
     for m in VENTANAS_AHORA:
@@ -1342,6 +1390,10 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
                 if (t, nivel) not in u:
                     de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "no hay U vigente para este tipo y nivel"}
                     continue
+                if u_desde[t, nivel] > b - timedelta(minutes=m) + ms:  # sin U no se sabe si una orden es grande: no es 0
+                    de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "la ventana empieza antes del primer U de este tipo "
+                                                                       "y nivel"}
+                    continue
                 cuenta = {lado: (por[m, t, c][cn], por[m, t, c][cu] or Decimal(0)) if (m, t, c) in por
                           else (0, Decimal(0)) for lado, c in LADOS}
                 cuenta["total"] = (sum(x[0] for x in cuenta.values()), sum((x[1] for x in cuenta.values()), Decimal(0)))
@@ -1354,7 +1406,7 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
             "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
-            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(list(u.values()))},
+            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": {t: {n: _umbral_json(u[t, n]) if (t, n) in u else None for n in NIVELES_U} for t in TIPOS},
             "ventanas": ventanas}
 
@@ -1380,17 +1432,19 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     ventana(a, b, RANGO_MAXIMO, 60)
     base = (await pasos(conn))[activo]
     p = paso_de(paso, base)
-    marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
-    primera, umbral_desde = marcas["primera"], marcas["umbral_desde"]
-    dato_desde = max(primera, umbral_desde) if primera and umbral_desde else None
-    falta = []
-    if dato_desde is None or a < dato_desde:
-        fin = b if dato_desde is None else min(b, dato_desde)
-        falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
-                      "por_que": POR_QUE_SIN_ORDEN})
-    c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
-    huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
-    filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
+    async with _instantanea(conn):
+        marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
+        primera, umbral_desde = marcas["primera"], marcas["umbral_desde"]
+        dato_desde = max(primera, umbral_desde) if primera and umbral_desde else None
+        falta = []
+        if dato_desde is None or a < dato_desde:
+            fin = b if dato_desde is None else min(b, dato_desde)
+            falta.append({"desde": iso(a), "hasta": iso(fin), "estado": FALTA_DATO,
+                          "por_que": POR_QUE_SIN_ORDEN})
+        c = a if dato_desde is None or a >= dato_desde else min(b, dato_desde)
+        huecos = _huecos(await conn.fetch(HORAS_ORDEN_SQL, activo, c, b)) if dato_desde and c < b else []
+        filas = await conn.fetch(ZONA_SQL, activo, a, b, p, list(VENUES_SPOT_CANON))
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
     niveles: dict[Decimal, dict[str, Any]] = {}
     for f in filas:
         if f["n"] not in niveles:
@@ -1402,7 +1456,6 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             nivel[t][lado] = _n_usd(f[f"n_{t}"], f[f"usd_{t}"] or Decimal(0))
     if len(niveles) > TOPE_NIVELES or len(filas) > 2 * TOPE_NIVELES:
         raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
-    usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, list(TIPOS), a, b)
     ultima = marcas["ultima"]
     return {"que": "ordenes grandes ejecutadas por nivel de precio, compra y venta por separado",
             "regla_desglose": REGLA_DESGLOSE,
@@ -1423,10 +1476,11 @@ async def tamanos(conn: Any, *, symbol: str, dias: int) -> dict[str, Any]:
         raise Peticion(f"dias tiene que ir de 1 a {TOPE_DIAS_TAMANOS}")
     hoy = ahora.date()
     a = hoy - timedelta(days=dias)
-    marcas = await conn.fetch(DIAS_TAMANO_SQL, activo, a, hoy)
-    sumados = [f["dia"] for f in marcas if f["perdida"] is False]
-    filas = await conn.fetch(TAMANOS_SQL, activo, a, hoy)
-    u = await _vigentes(conn, activo, ahora)
+    async with _instantanea(conn):
+        marcas = await conn.fetch(DIAS_TAMANO_SQL, activo, a, hoy)
+        sumados = [f["dia"] for f in marcas if f["perdida"] is False]
+        filas = await conn.fetch(TAMANOS_SQL, activo, a, hoy)
+        u = await _vigentes(conn, activo, ahora)
     vol: dict[tuple[str, bool], Decimal] = {}
     for f in filas:
         vol[f["venue"], f["compra"]] = vol.get((f["venue"], f["compra"]), Decimal(0)) + f["usd"]
@@ -1461,11 +1515,12 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
         raise Peticion(f"horas tiene que ir de 1 a {TOPE_HORAS_SPOT}")
     b = ahora.replace(minute=0, second=0, microsecond=0)
     a = b - horas * HORA
-    marcas = await conn.fetch(HORAS_ORDEN_SQL, activo, a, b)
-    filas = await conn.fetch(SPOT_SQL, activo, a, b)
-    por = {(f["hora"], f["venue"], f["compra"]): f for f in filas}
-    usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], a, b)
-    n_dias = await conn.fetchval(DIAS_ORDEN_SQL, activo)
+    async with _instantanea(conn):
+        marcas = await conn.fetch(HORAS_ORDEN_SQL, activo, a, b)
+        filas = await conn.fetch(SPOT_SQL, activo, a, b)
+        por = {(f["hora"], f["venue"], f["compra"]): f for f in filas}
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], a, b)
+        n_dias = await conn.fetchval(DIAS_ORDEN_SQL, activo)
     tabla = []
     for m in marcas:
         if m["perdida"] is not False:

@@ -15,8 +15,10 @@ otro trabajo; adelantarle tres filas a mano no lo hace y sí ensucia lo que ese 
 tendra que reconciliar despues.
 
 LO QUE SE VALIDA, Y LO QUE NO. Cada vela pasa por upsert_ohlcv, que ya rechaza precios no
-finitos o incoherentes, volumenes negativos, buy_volume mayor que volume, y -- esto es lo
-que importa hoy -- marcas FUERA de la ventana pedida (valid_ts). Contar velas sin mirar
+finitos o incoherentes, volumenes negativos, buy_volume mayor que volume y marcas que no
+son el inicio de su intervalo. La VENTANA se comprueba AQUI (`dentro`): upsert_ohlcv es el
+del ciclo vivo y admite una vela antes del inicio y la que empieza en el final, asi que una
+respuesta con vecinas reescribia velas que nadie pidio (L54, Z5-11). Contar velas sin mirar
 sus marcas es como una respuesta fuera de rango pasa por buena, y asi se publico un
 horizonte de 48 h que eran 29.
 
@@ -63,6 +65,19 @@ def _instante(texto: str) -> datetime:
     return momento.astimezone(UTC)
 
 
+def dentro(filas: list[dict], inicio: datetime, fin: datetime) -> list[dict]:
+    """Las velas con su marca en [inicio, fin), lo unico que se escribe. Una sin marca legible no entra."""
+    desde, hasta = inicio.timestamp(), fin.timestamp()
+    elegidas = []
+    for fila in filas:
+        try:
+            if desde <= float(fila["t"]) < hasta:
+                elegidas.append(fila)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+    return elegidas
+
+
 async def _almacenados(conn, symbol: str, interval: str, inicio: datetime, fin: datetime) -> int:
     return int(
         await conn.fetchval(
@@ -105,7 +120,7 @@ async def run(
                     devueltas = len(payload.get(symbol, []))
                     escritas = await upsert_ohlcv(
                         conn,
-                        payload,
+                        {symbol: dentro(payload.get(symbol, []), inicio, fin)},
                         {symbol: symbol},
                         int(inicio.timestamp()),
                         int(fin.timestamp()),
