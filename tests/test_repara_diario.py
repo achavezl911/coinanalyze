@@ -131,6 +131,12 @@ SESION = f"{BTC}/2026-08-11"
     (("daily_session_agg", SESION, "liquidation_coverage_version", "\\N", "1", "x"), "certificado \\N -> 1"),
     (("daily_session_agg", SESION, "liquidation_coverage_version", "1", "2", "x"), "certificado 1 -> 2"),
     (("daily_session_agg", f"{BTC}/2026-08-28", "long_liq_usd", "\\N", "5", "x"), "se quedan sin dato"),
+    (("daily_session_agg", SESION, "price_close", "1", "2", "x"), "price_close vale hoy 1: una cifra medida no se cambia"),
+    (("daily_session_agg", SESION, "cvd_spot_usd", "0.0", "2", "x"), "cvd_spot_usd vale hoy 0.0: una cifra medida"),
+    (("daily_session_agg", SESION, "spot_2v_minutes", "58", "1430", "x"), "spot_2v_minutes vale hoy 58: una cifra medida"),
+    (("daily_session_agg", SESION, "futures_ohlcv_minutes", "0", "1440", "x"), "futures_ohlcv_minutes vale hoy 0: una"),
+    (("daily_session_agg", SESION, "liquidation_coverage_version", "2", "2", "x"), "vale hoy 2: una cifra medida"),
+    (("daily_session_agg", SESION, "long_liq_usd", "5", "5", "x"), "long_liq_usd vale hoy 5: una cifra medida"),
     (("daily_session_agg", f"{SOL}/2026-08-29", "short_liq_usd", "\\N", "5", "x"), "se quedan sin dato"),
 ])
 def test_una_linea_mala_rechaza_el_fichero_entero_con_su_numero(tmp_path, mala, motivo) -> None:
@@ -143,7 +149,7 @@ def test_una_linea_mala_rechaza_el_fichero_entero_con_su_numero(tmp_path, mala, 
 def test_los_bordes_de_fecha_entran_y_el_valor_vuelve_al_mismo_bit(tmp_path) -> None:
     raro = math.nextafter(0.1 + 0.2, 1)
     ruta, sha = fichero(tmp_path / "filas.tsv", [
-        ("daily_session_agg", f"{BTC}/2026-07-24", "price_close", "1e-07", repr(raro), "é · x"),
+        ("open_interest_daily", f"{BTC}/bybit/2026-07-24", "oi_close", "1e-07", repr(raro), "é · x"),
         ("daily_session_agg", f"{BTC}/2026-12-20", "cvd_spot_usd", "\\N", "-1.5E+9", "x")])
     uno, dos = rd.lee(ruta, sha)
     assert (uno.dia, uno.viejo, uno.nuevo, uno.fuente) == (date(2026, 7, 24), 1e-07, raro, "é · x")
@@ -206,24 +212,23 @@ async def test_sin_escribe_mira_y_no_toca_nada(c, capsys) -> None:
     assert "solo muestra" in dicho and f"sha256={SHA}" in dicho
     assert "open_interest_daily.oi_open\tcambiaria=2\tya_estaban=0\tno_esperadas=0\tmayor_cambio=9.9 (9.9 %)" in dicho
     assert "daily_session_agg.long_liq_usd\tcambiaria=1\tya_estaban=0\tno_esperadas=0\tmayor_cambio=- (no habia valor)" in dicho
-    assert "daily_session_agg.spot_2v_minutes\tcambiaria=1\tya_estaban=0\tno_esperadas=0\tmayor_cambio=730 (104.3 %)" in dicho
+    assert "open_interest_daily.samples\tcambiaria=2\tya_estaban=0\tno_esperadas=0\tmayor_cambio=270 (1500 %) en" in dicho
     assert "open_interest_daily.built_at\tcambiaria=2\tya_estaban=0\tno_esperadas=0\tmayor_cambio=5370770.877 s en" in dicho
-    assert "cambiaria: 19 cifras en 4 filas" in dicho
+    assert "cambiaria: 18 cifras en 4 filas" in dicho
 
 
 async def test_escribe_guarda_lo_que_habia_y_la_segunda_vez_no_cambia_nada(c, capsys) -> None:
     lineas = await _planta(c)
     resto = await c.fetch("SELECT tx_count, oi_open, updated_at, session_coverage_version FROM daily_session_agg ORDER BY 1")
     assert await _repara(c, lineas) == 0
-    assert "cambiadas: 19 cifras en 4 filas; lote=1" in capsys.readouterr().out
+    assert "cambiadas: 18 cifras en 4 filas; lote=1" in capsys.readouterr().out
     for tabla, clave, col, _, nuevo, _ in lineas:
         assert (await _valores(c, tabla, clave))[col] == rd.valor(col, nuevo), (clave, col)
     # nada fuera de la lista: ni el OI de la sesion, ni tx_count, ni updated_at
     assert resto == await c.fetch("SELECT tx_count, oi_open, updated_at, session_coverage_version FROM daily_session_agg ORDER BY 1")
     # lo que habia, con su fuente y su fichero: la marca de origen
     marca = {r["columna"]: r for r in await c.fetch(MARCA, SPOT_1)}
-    assert set(marca) == set(rd.SPOT)
-    assert (marca["spot_2v_minutes"]["valor_viejo"], marca["cvd_spot_usd"]["valor_viejo"]) == ("700", None)
+    assert {k: v["valor_viejo"] for k, v in marca.items()} == {"cvd_spot_usd": None, "inst_delta_usd": None}
     assert await c.fetchval("SELECT count(*) FROM reparacion_diaria WHERE clave=$1", f"{BTC}/2026-11-15") == 0
     assert await c.fetch("SELECT DISTINCT lote, sha256 FROM reparacion_diaria") == [(1, SHA)]
     # la segunda corrida: 0 cambios, 0 filas nuevas, ninguna reescrita
@@ -246,12 +251,12 @@ async def test_una_a_medias_escribe_solo_lo_que_falta(c, capsys) -> None:
     lineas = await _planta(c)
     assert await _repara(c, lineas[:5]) == 0
     assert await _repara(c, lineas) == 0
-    assert "cambiadas: 14 cifras en 3 filas; lote=2" in capsys.readouterr().out
-    assert await c.fetchval("SELECT count(*) FROM reparacion_diaria") == 19
+    assert "cambiadas: 13 cifras en 3 filas; lote=2" in capsys.readouterr().out
+    assert await c.fetchval("SELECT count(*) FROM reparacion_diaria") == 18
 
 
 @pytest.mark.parametrize("escribe", [False, True])
-@pytest.mark.parametrize("caso", ["ultimo bit", "la fila no existe", "NULL donde se esperaba un valor", "valor donde NULL"])
+@pytest.mark.parametrize("caso", ["ultimo bit", "la fila no existe", "valor donde NULL"])
 async def test_una_sola_cifra_inesperada_y_no_se_escribe_ninguna(c, capsys, caso, escribe) -> None:
     lineas = await _planta(c)
     if caso == "ultimo bit":
@@ -260,13 +265,9 @@ async def test_una_sola_cifra_inesperada_y_no_se_escribe_ninguna(c, capsys, caso
     elif caso == "la fila no existe":
         lineas.append(("daily_session_agg", f"{SOL}/2026-08-12", "cvd_spot_usd", "\\N", "1", "x"))
         dicho = f"{SOL}/2026-08-12: la fila no existe"
-    elif caso == "valor donde NULL":
+    else:
         await c.execute("UPDATE daily_session_agg SET cvd_spot_usd=0 WHERE cvd_spot_usd IS NULL")
         dicho = f"{SPOT_1} cvd_spot_usd: vale 0.0 y se esperaba None"
-    else:
-        lineas.append(("daily_session_agg", SPOT_1, "price_close", "5", "6", "x"))
-        await c.execute("UPDATE daily_session_agg SET price_close=NULL")
-        dicho = "price_close: vale None y se esperaba 5.0"
     antes = await foto(c)
     await _para(_repara(c, lineas, escribe=escribe), 3, "1 cifras no valen lo que el fichero espera")
     assert dicho in capsys.readouterr().out
@@ -277,7 +278,7 @@ async def test_el_proceso_entero_dice_su_rc(c, tmp_path) -> None:
     ruta, sha = fichero(tmp_path / "mis filas.tsv", await _planta(c))
     base = await dsn_de(c)
     r = _corre(ruta, "--sha256", sha, "--dsn", base)
-    assert (r.returncode, r.stderr) == (0, "") and "cambiaria: 19 cifras" in r.stdout
+    assert (r.returncode, r.stderr) == (0, "") and "cambiaria: 18 cifras" in r.stdout
     r = _corre(ruta, "--sha256", "0" * 64, "--escribe", "--dsn", base)
     assert r.returncode == 2 and "PARA sin escribir nada" in r.stdout
     await c.execute("UPDATE open_interest_daily SET samples=19 WHERE symbol=$1", BTC)
@@ -286,7 +287,7 @@ async def test_el_proceso_entero_dice_su_rc(c, tmp_path) -> None:
     await c.execute("UPDATE open_interest_daily SET samples=18 WHERE symbol=$1", BTC)
     assert _corre(ruta, "--sha256", sha, "--escribe", "--dsn", base).returncode == 0
     r = _corre("--deshace", "1", "--dsn", base)
-    assert r.returncode == 0 and "devolveria: 19 cifras" in r.stdout
+    assert r.returncode == 0 and "devolveria: 18 cifras" in r.stdout
     assert _corre("--deshace", "2", "--dsn", base).returncode == 2
 
 
@@ -299,15 +300,15 @@ async def test_deshace_devuelve_las_filas_como_estaban_y_dos_veces_no_hace_nada(
     await _repara(c, lineas)
     escrito = await foto(c)
     assert await rd.deshace(c, 1, escribe=False) == 0
-    assert await foto(c) == escrito and "devolveria: 19 cifras" in capsys.readouterr().out
+    assert await foto(c) == escrito and "devolveria: 18 cifras" in capsys.readouterr().out
     assert await rd.deshace(c, 1, escribe=True) == 0
-    assert "devueltas: 19 cifras; ya_deshechas=0" in capsys.readouterr().out
+    assert "devueltas: 18 cifras; ya_deshechas=0" in capsys.readouterr().out
     vueltas = {t: sorted(f[2:] for f in filas) for t, filas in (await foto(c)).items() if t != "reparacion_diaria"}
     assert vueltas == {t: sorted(f) for t, f in sin_marca.items() if t != "reparacion_diaria"}
     assert await c.fetchval("SELECT count(*) FROM reparacion_diaria WHERE deshecha_en IS NULL") == 0
     deshecho = await foto(c)
     assert await rd.deshace(c, 1, escribe=True) == 0
-    assert await foto(c) == deshecho and "devueltas: 0 cifras; ya_deshechas=19" in capsys.readouterr().out
+    assert await foto(c) == deshecho and "devueltas: 0 cifras; ya_deshechas=18" in capsys.readouterr().out
     # y el mismo fichero vuelve a servir, en otro lote
     assert await _repara(c, lineas) == 0 and "lote=2" in capsys.readouterr().out
 
@@ -383,7 +384,7 @@ async def test_muerto_entre_la_copia_y_el_cambio_no_queda_nada(c, tmp_path) -> N
     antes = await foto(c)
     # el UPDATE se queda esperando un cerrojo de esta conexion, y solo llega ahi si la copia ya esta insertada
     await c.execute("CREATE FUNCTION espera() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
-                    "IF (SELECT count(*) FROM reparacion_diaria) <> 19 THEN RAISE EXCEPTION 'sin copia'; END IF; "
+                    "IF (SELECT count(*) FROM reparacion_diaria) <> 18 THEN RAISE EXCEPTION 'sin copia'; END IF; "
                     "PERFORM pg_advisory_xact_lock(4242); RETURN NEW; END $$")
     await c.execute("CREATE TRIGGER t BEFORE UPDATE ON daily_session_agg FOR EACH ROW EXECUTE FUNCTION espera()")
     vigia = await otra(c)
@@ -520,7 +521,9 @@ async def test_el_job_diario_no_deshace_el_spot_ni_el_precio(c, vivo) -> None:
     await series(c, inicio, inicio + timedelta(minutes=vivo) if vivo else inicio)
     await c.execute("INSERT INTO funding_rate VALUES ($1,$2,'5min',1,1,1,1) ON CONFLICT DO NOTHING", inicio, BTC)
     assert await d.compute_session(c, BTC, "BTC", date(2026, 12, 19))
-    assert await _valores(c, "daily_session_agg", clave) == escrita
+    # la cuenta de velas sube con las que el job ve; la de spot se queda, porque su cifra es la guardada
+    ahora = await _valores(c, "daily_session_agg", clave)
+    assert ahora == escrita | {"futures_ohlcv_minutes": max(600, vivo)}
 
 
 @pytest.mark.parametrize(("cambio", "cabe"), [
@@ -568,8 +571,33 @@ def test_una_suma_sin_la_linea_de_su_version_no_entra() -> None:
     lineas = lineas_liq(LIQ_1)
     with pytest.raises(rd.Para, match=r"^filas.tsv:3: .* sin la linea de liquidation_coverage_version"):
         rd.cambios_de(contenido([BUENA, lineas[0]]), "filas.tsv")
-    ya = ("daily_session_agg", LIQ_1, "liquidation_coverage_version", "2", "2", "x")
-    assert len(rd.cambios_de(contenido([lineas[0], ya]), "filas.tsv")) == 2  # corregir una que ya es reconstruida
+    # ni la version sola: diria «reconstruida» de unos importes que se midieron (las tres filas del 08-10)
+    for faltan in ((0,), (1,), (0, 1)):
+        with pytest.raises(rd.Para, match=r"^filas.tsv:\d: .* sin las lineas de los dos importes"):
+            rd.cambios_de(contenido([x for i, x in enumerate(lineas) if i not in faltan]), "filas.tsv")
+
+
+@pytest.mark.parametrize("escribe", [False, True])
+@pytest.mark.parametrize(("samples", "cabe"), [(286, True), (287, True), (288, False)])
+async def test_el_oi_solo_se_cambia_en_una_fila_con_menos_muestras_de_las_esperadas(c, capsys, samples, cabe, escribe) -> None:
+    await fila_oi(c, OI_1, samples=samples)
+    lineas = [("open_interest_daily", OI_1, "oi_open", "100.0", "100.5", "x"), ("open_interest_daily", OI_1, "oi_low", "99.0", "98.0", "x")]
+    antes = await foto(c)
+    if cabe:
+        assert await _repara(c, lineas, escribe=escribe) == 0
+        assert (await _valores(c, "open_interest_daily", OI_1))["oi_open"] == (100.5 if escribe else 100.0)
+        return
+    await _para(_repara(c, lineas, escribe=escribe), 3, "2 cifras son de una fila medida entera: no se cambian")
+    dicho = capsys.readouterr().out
+    assert f"linea 2: open_interest_daily {OI_1} oi_open: la fila tiene sus 288 muestras" in dicho and "linea 3: " in dicho
+    assert await foto(c) == antes
+
+
+async def test_un_dia_ya_reparado_no_se_repara_otra_vez_y_repetir_el_mismo_fichero_no_cambia_nada(c) -> None:
+    await fila_oi(c, OI_1)
+    assert await _repara(c, lineas_oi(OI_1)) == 0
+    assert await _repara(c, lineas_oi(OI_1)) == 0
+    await _para(_repara(c, [("open_interest_daily", OI_1, "oi_open", "90.1", "91.0", "otra")]), 3, "fila medida entera")
 
 
 @pytest.mark.parametrize("escribe", [False, True])
@@ -660,7 +688,7 @@ async def test_los_resultados_de_veredicto_se_anuncian_y_sin_precio_no_salta_nin
     assert await _repara(c, lineas, escribe=False, sin_precio=sin_precio) == 0
     dicho = capsys.readouterr().out
     if sin_precio:
-        assert "--sin-precio: 14 fuera (precio y futuros de 2026-08-29, 2026-11-17)" in dicho
+        assert "--sin-precio: 12 fuera (precio y futuros de 2026-08-29, 2026-11-17)" in dicho
         assert "registrara 0 resultados" in dicho and "2 (2026-08-28: 2) mas esperan" in dicho
     else:
         assert "registrara 3 (2026-08-29: 2, 2026-11-17: 1) resultados" in dicho and "2 (2026-08-28: 2) mas esperan" in dicho

@@ -12,6 +12,10 @@ mira, en una transaccion de solo lectura. Con --escribe, una transaccion para to
 reparacion_diaria y despues cambia las filas; si una sola cifra no vale lo que el fichero espera, no escribe nada. La
 cifra que ya vale lo nuevo no se toca: la segunda corrida del mismo fichero cambia 0.
 
+UNA CIFRA MEDIDA NO SE CAMBIA, y lo dice el codigo y no solo el fichero: en daily_session_agg solo entra la celda que hoy
+es NULL; en open_interest_daily, la de una fila con menos muestras de las esperadas. Lo demas se rechaza con su linea antes
+de escribir nada.
+
 --deshace LOTE devuelve cada valor guardado si la fila sigue valiendo lo que puso el lote, y dice cuales no. Tambien
 pide --escribe. Lo que el job diario haya derivado entretanto (daily_verdict_outcome es inmutable) no vuelve.
 
@@ -150,6 +154,8 @@ def _cambio(n: int, linea: str) -> Cambio:
                          f"{VERSION_RECONSTRUIDA} y no sustituye a una observacion publicada")
     if columna in LIQUIDACIONES and c.dia in LIQ_SIN_FUENTE:
         raise ValueError(f"las liquidaciones de la sesion {c.dia} no tienen fuente: se quedan sin dato")
+    if tabla == "daily_session_agg" and c.viejo is not None:
+        raise ValueError(f"{columna} vale hoy {viejo_txt}: una cifra medida no se cambia por una reconstruida")
     return c
 
 
@@ -178,6 +184,11 @@ def cambios_de(contenido: str, nombre: str) -> list[Cambio]:
         if c.columna in LIQUIDACIONES and (c.tabla, c.clave, "liquidation_coverage_version") not in vistas:
             raise Para(2, f"{nombre}:{c.linea}: {c.clave} {c.columna} sin la linea de liquidation_coverage_version: una "
                           "suma reconstruida no se escribe sin decir que lo es")
+        # y al reves: la version sola pondria «reconstruida» a un importe que se midio (las filas del 08-10, sin certificado)
+        if c.columna == "liquidation_coverage_version" and any(
+                (c.tabla, c.clave, importe) not in vistas for importe in LIQUIDACIONES[:2]):
+            raise Para(2, f"{nombre}:{c.linea}: {c.clave} {c.columna} sin las lineas de los dos importes: no se dice "
+                          "reconstruida de una suma que no se escribe")
     return cambios
 
 
@@ -216,8 +227,9 @@ def lee(fichero: Path, sha256: str) -> list[Cambio]:
 async def _filas(conn: asyncpg.Connection, tabla: str, claves: set[str], *, bloquea: bool) -> dict[str, Any]:
     """clave -> su fila. Al escribir la bloquea SIN esperar: quien no espera no puede formar un interbloqueo con el
     ciclo diario, que toca estas mismas filas en una transaccion larga."""
+    esperadas = ", expected_samples" if tabla == "open_interest_daily" else ""
     filas = await conn.fetch(
-        f"SELECT {CLAVE_SQL[tabla]} AS clave, {', '.join(COLUMNAS[tabla])} FROM {tabla} "
+        f"SELECT {CLAVE_SQL[tabla]} AS clave, {', '.join(COLUMNAS[tabla])}{esperadas} FROM {tabla} "
         f"WHERE {CLAVE_SQL[tabla]} = ANY($1::text[]) ORDER BY 1 {'FOR UPDATE NOWAIT' if bloquea else ''}",
         sorted(claves))
     return {f["clave"]: f for f in filas}
@@ -359,6 +371,14 @@ async def repara(conn: asyncpg.Connection, cambios: list[Cambio], sha256: str, *
         if otras:
             raise Para(3, f"{len(otras)} cifras no valen lo que el fichero espera"
                           + (f" (arriba, las {MAX_CASOS} primeras)" if len(otras) > MAX_CASOS else ""))
+        # En la sesion ya lo dijo el fichero (viejo es NULL y la fila vale lo viejo); en el OI lo dice la fila.
+        enteras = [c for c in pendientes if c.tabla == "open_interest_daily"
+                   and (f := actuales[c.tabla][c.clave])["samples"] >= f["expected_samples"]]
+        for c in enteras[:MAX_CASOS]:
+            print(f"linea {c.linea}: {c.tabla} {c.clave} {c.columna}: la fila tiene sus "
+                  f"{actuales[c.tabla][c.clave]['samples']} muestras")
+        if enteras:
+            raise Para(3, f"{len(enteras)} cifras son de una fila medida entera: no se cambian")
         if malas := await _incumplen(conn, pendientes, "nuevo"):
             (tabla, clave), regla = next(iter(malas.items()))
             raise Para(3, f"{len(malas)} filas no cumplirian un CHECK; la primera, {tabla} {clave}: {regla}")
@@ -566,6 +586,8 @@ def diferencias(actuales: dict[str, dict[str, dict[str, Any]]], hechas: dict[str
                 sin[f"{tabla} {clave}"] = "; ".join(faltan)
             for columna in (c for g in grupos for c in g):
                 nuevo = VERSION_RECONSTRUIDA if columna == "liquidation_coverage_version" else h[columna]
+                if tabla == "daily_session_agg" and a[columna] is not None:
+                    continue  # medida: la cuenta de minutos del grupo trae hoy su numero, y repara no lo cambiaria
                 if nuevo != a[columna]:
                     lineas.append("\t".join((tabla, clave, columna, texto(a[columna]) or "\\N", texto(nuevo), fuente)))
     return lineas, sin

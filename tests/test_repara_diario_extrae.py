@@ -130,7 +130,8 @@ async def test_del_dano_a_la_reparacion_la_fila_vuelve_igual(c, tmp_path, capsys
     assert await foto(c, *rd.SERIES, *rd.VACIAS) == antes
     assert f"{clave}: liquidaciones: 247 cubos de 5 min, hueco mayor 0:10:00" in dicho
     cambios = rd.cambios_de((tmp_path / "filas.tsv").read_text(), "filas.tsv")
-    assert {x.columna for x in cambios} == {*rd.COLUMNAS["daily_session_agg"], *rd.OI} - {"oi_close"}
+    cuentas = {"spot_2v_minutes", "futures_ohlcv_minutes"}  # hoy traen un numero medido
+    assert {x.columna for x in cambios} == {*rd.COLUMNAS["daily_session_agg"], *rd.OI} - {"oi_close"} - cuentas
     assert rd.hashlib.sha256((tmp_path / "filas.tsv").read_bytes()).hexdigest() in dicho
 
     assert await rd.repara(c, cambios, "b" * 64, escribe=True) == 0
@@ -138,7 +139,8 @@ async def test_del_dano_a_la_reparacion_la_fila_vuelve_igual(c, tmp_path, capsys
     despues, dia = await c.fetchrow("SELECT * FROM daily_session_agg"), await c.fetchrow(
         "SELECT * FROM open_interest_daily WHERE source='coinalyze' AND day=$1", DIA)
     distintas = {k for k in buena if despues[k] != buena[k]}
-    assert distintas == {"liquidation_coverage_version", "liquidation_observed_at"}
+    assert distintas == {"liquidation_coverage_version", "liquidation_observed_at"} | cuentas
+    assert (despues["spot_2v_minutes"], despues["futures_ohlcv_minutes"]) == (900, 700)
     assert (buena["liquidation_coverage_version"], despues["liquidation_coverage_version"]) == (1, 2)
     assert {k for k in bueno if dia[k] != bueno[k]} == {"built_at"}
     # y volver a extraer sobre lo reparado no pide nada
@@ -178,7 +180,7 @@ async def test_la_cobertura_del_95_por_ciento_es_la_del_job(c, tmp_path, quita, 
     hoy = {"daily_session_agg": rd.lee_actuales("daily_session_agg", await a_csv(c, "daily_session_agg", tmp_path / "a.csv"))}
     hechas = await _rehace(c, await _csv(c, tmp_path), {"daily_session_agg": {clave}})
     lineas, sin = rd.diferencias(hoy, hechas, "x")
-    assert [x.split("\t")[2] for x in lineas] == (list(rd.SPOT) if sale else [])
+    assert [x.split("\t")[2] for x in lineas] == (["cvd_spot_usd", "inst_delta_usd"] if sale else [])
     assert sin == ({} if sale else {f"daily_session_agg {clave}": "spot: la serie no llega a la cobertura de la sesion"})
 
 

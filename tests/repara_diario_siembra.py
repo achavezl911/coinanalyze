@@ -105,16 +105,16 @@ def lineas_liq(clave: str, largo=1000.5, corto=2000.25) -> list[tuple]:
             for col, v in zip(rd.LIQUIDACIONES, nuevos, strict=True)]
 
 
+# La cuenta de minutos (spot_2v_minutes, futures_ohlcv_minutes) no va en el fichero: hoy trae un numero que se midio.
 def lineas_spot(clave: str) -> list[tuple]:
-    return [("daily_session_agg", clave, col, viejo, nuevo, "minutos propios")
-            for col, viejo, nuevo in (("cvd_spot_usd", "\\N", "-55.5"), ("inst_delta_usd", "\\N", "7.0"),
-                                      ("spot_2v_minutes", "700", "1430"))]
+    return [("daily_session_agg", clave, col, "\\N", nuevo, "minutos propios")
+            for col, nuevo in (("cvd_spot_usd", "-55.5"), ("inst_delta_usd", "7.0"))]
 
 
 def lineas_precio(clave: str, cierre="101.5") -> list[tuple]:
-    nuevos = ("-10.5", "100.0", "104.0", "97.0", cierre, "9000000.0", "1440")
-    return [("daily_session_agg", clave, col, "600" if col == "futures_ohlcv_minutes" else "\\N", v, "binance 1 min")
-            for col, v in zip(rd.PRECIO, nuevos, strict=True)]
+    nuevos = ("-10.5", "100.0", "104.0", "97.0", cierre, "9000000.0")
+    return [("daily_session_agg", clave, col, "\\N", v, "binance 1 min")
+            for col, v in zip(rd.PRECIO[:-1], nuevos, strict=True)]
 
 
 def lineas_oi(clave: str) -> list[tuple]:
