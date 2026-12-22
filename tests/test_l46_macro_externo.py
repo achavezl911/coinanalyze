@@ -156,7 +156,7 @@ def test_futura_junto_a_validas_no_cambia_nada_mas_que_el_aviso():
 def test_futura_sola_ni_vota_ni_cuenta_en_cobertura():
     contexto = build_external_macro_context([_obs("nasdaq", -6, 100), _obs("vix", 1, 20)], [], [], now=AHORA)
     vix = _metricas(contexto)["vix"]
-    assert (vix["value"], vix["observed_on"], vix["vote"], vix["stale"]) == (None, None, 0, True)
+    assert (vix["value"], vix["observed_on"], vix["vote"], vix["stale"]) == (None, None, None, True)  # L75: sin dato no vota 0
     assert contexto["coverage_pct"] == 14  # una de siete: solo nasdaq
     solo = build_external_macro_context([_obs("vix", 1, 20)], [], [], now=AHORA)
     assert solo["coverage_pct"] == 0 and solo["as_of"] is None and solo["fetched_at"] is None

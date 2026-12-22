@@ -125,7 +125,7 @@ def test_no_measurable_evidence_reports_sin_datos_not_neutral() -> None:
     result = compute_swing_score(_blocks())
     assert result["bias"] == "SIN_DATOS"
     assert result["evidence_coverage_pct"] == 0.0
-    assert result["long_share_pct"] == 0.0
+    assert result["long_share_pct"] is None  # L75: sin nada medido no hay reparto, ni 0 %
 
 
 def test_low_coverage_degrades_conviction() -> None:
