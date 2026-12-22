@@ -82,7 +82,8 @@ bls() {  # base plazo: el UNICO evento de BLS de esa base, a ese plazo de ahora
   psql -h "$H" -d "$1" -X -q -v ON_ERROR_STOP=1 -c "DELETE FROM macro_event" -c "INSERT INTO macro_event(event_key, event_at, title, importance, source) SELECT 'bls-cpi-' || to_char(t AT TIME ZONE 'UTC', 'YYYYMMDDHH24MI'), t, 'CPI EE.UU.', 3, 'control' FROM (SELECT now() + interval '$2' AS t) x" \
     || echo "    la siembra de BLS en $1 fallo"
 }
-SOLO_HASTA='el calendario manual cubre hasta 20[0-9TZ:-]*, pero macro_event solo tiene BLS hasta 20[0-9TZ:-]*Z'
+SOLO_HASTA='BLS solo hasta 20[0-9TZ:-]*Z en macro_event, y el calendario manual dice cubrir hasta 20[0-9TZ:-]*Z'
+cortada() { head -1 "$T/salida" | cut -c1-70; }  # lo que deja ver harness/bin/verify
 
 echo "== base de control $BASE"
 createdb -h "$H" "$BASE" || exit 2
@@ -147,7 +148,7 @@ echo "== f: lo que macro_event tiene de BLS (caducidad maxima, 3 dias; el releas
 copia "${BASE}_bls"
 bls "${BASE}_bls" "71 hours"
 rc=$(corre "${BASE}_bls" "$T/release")
-comprueba bls_corto "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && head -1 "$T/salida" | grep -q "^NO MEDIDO: .*$SOLO_HASTA" && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+comprueba bls_corto "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && head -1 "$T/salida" | grep -q "^NO MEDIDO: .*$SOLO_HASTA" && cortada | grep -q 'BLS solo hasta 20[0-9T:-]*Z' && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
 rc=$(corre "${BASE}_bls" "$T/release_evento")
 comprueba bls_corto_y_un_rojo "$([ "$rc" = 1 ] && [ "$(brazo f)" = ROJO ] && grep -q "^      $SOLO_HASTA" "$T/salida" && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
 bls "${BASE}_bls" "73 hours"
@@ -163,10 +164,10 @@ rc=$(corre "${BASE}_bls" "$T/release_corto")
 comprueba bls_cobertura_corto "$([ "$rc" = 1 ] && [ "$(brazo f)" = ROJO ] && grep -q "^      $SOLO_HASTA" "$T/salida" && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(grep -m1 'macro_event' "$T/salida" | cut -c1-130)"
 psql -h "$H" -d "${BASE}_bls" -X -q -c "UPDATE macro_event SET event_key = 'fomc-control', event_at = now() + interval '10 days'"
 rc=$(corre "${BASE}_bls" "$T/release")
-comprueba bls_ninguno "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && head -1 "$T/salida" | grep -q 'macro_event no tiene ningun evento de BLS' && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+comprueba bls_ninguno "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && cortada | grep -q 'BLS: ningun evento en macro_event' && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
 psql -h "$H" -d "${BASE}_bls" -X -q -c "DROP TABLE macro_event CASCADE"
 rc=$(corre "${BASE}_bls" "$T/release")
-comprueba bls_ilegible "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && head -1 "$T/salida" | grep -q 'no se pudo leer macro_event' && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+comprueba bls_ilegible "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && cortada | grep -q 'BLS: no se pudo leer macro_event' && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
 
 echo "== vacio: cero DISPARADOS y SOMBRAS"
 createdb -h "$H" "${BASE}_vacio" > /dev/null

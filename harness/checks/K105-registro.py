@@ -241,21 +241,22 @@ def _caducidad_min(R, doc) -> int:
 
 def bls_sin_cubrir(R, doc, ahora: datetime, bls: dict | None) -> list[str]:
     """Lo que le falta a f para poder medirse. El tramo es [ahora, ahora + caducidad maxima], o hasta
-    cubre_hasta si llega antes: lo que pase de ahi ya lo condena brazo_f."""
+    cubre_hasta si llega antes: lo que pase de ahi ya lo condena brazo_f. Lo que falta va PRIMERO:
+    harness/bin/verify se queda con 70 caracteres de la linea, y 32 son «NO MEDIDO: K105 f (calendario): »."""
     vigente = R.revision_vigente(doc, ahora)
     if vigente is None:
         return []  # ya es ROJO en brazo_f
     if bls is None:
-        return ["no se pudo leer macro_event: no se sabe hasta donde hay BLS"]
+        return ["BLS: no se pudo leer macro_event; no se sabe hasta donde llega"]
     fin = min(ahora + timedelta(minutes=_caducidad_min(R, doc)), R.instante(vigente["cubre_hasta"]))
     hasta = bls["hasta"]
     if hasta is None:
-        return [f"el calendario manual cubre hasta {vigente['cubre_hasta']}, pero macro_event no "
-                "tiene ningun evento de BLS"]
+        return ["BLS: ningun evento en macro_event, y el calendario manual dice cubrir hasta "
+                f"{vigente['cubre_hasta']}"]
     if R.instante(hasta) > fin:
         return []
-    return [f"el calendario manual cubre hasta {vigente['cubre_hasta']}, pero macro_event solo tiene "
-            f"BLS hasta {hasta}"]
+    return [f"BLS solo hasta {hasta} en macro_event, y el calendario manual dice cubrir hasta "
+            f"{vigente['cubre_hasta']}"]
 
 
 def brazo_f(R, doc, filas, ahora: datetime, retencion_dias, calendarios_base) -> list[str]:
