@@ -50,20 +50,21 @@ def colapsa(sql: str) -> str:
 VIEJO = {colapsa(getattr(F, n)): n for n in NOMBRES}
 # PR 16 (T10a): el barrido historico de rollup_5m lee por indice y su texto cambia A PROPOSITO. (c) lo compara con el
 # de app/datos/ohlcv.py; (b) sigue comparando sus filas y su retorno con los del texto de 7da53970.
-CAMBIADOS_PR16 = ("OHLCV_ROLLUP_SOLO_FALTAN_SQL",)
+# L54 (Z2-19): los dos textos de rollup_5m leen solo marcas en punto de minuto; con marcas en punto, (b) da lo mismo.
+CAMBIADOS = {"OHLCV_ROLLUP_SOLO_FALTAN_SQL": True, "OHLCV_ROLLUP_ACTUALIZA_SQL": False}  # nombre -> only_missing
 
 
 def texto_de(nombre: str) -> str:
-    if nombre not in CAMBIADOS_PR16:
+    if nombre not in CAMBIADOS:
         return getattr(F, nombre)
     g = Graba()
     with contextlib.suppress(StopIteration):  # Graba no espera nada: la corrutina acaba en el primer paso
-        D("ohlcv").rollup_5m(g, [], 0, 0, True).send(None)
+        D("ohlcv").rollup_5m(g, [], 0, 0, CAMBIADOS[nombre]).send(None)
     return g.vistas[0][1]
 
 
 def lanzados() -> dict[str, str]:
-    return {**VIEJO, **{colapsa(texto_de(n)): n for n in CAMBIADOS_PR16}}
+    return {**VIEJO, **{colapsa(texto_de(n)): n for n in CAMBIADOS}}
 
 
 def tabla_de(nombre: str) -> str:
@@ -389,7 +390,7 @@ def _caso_ohlcv_upsert():
     primera = {"BTCUSDT_PERP.A": [vela(T, 101.0), vela(T + M, 102.0), vela(T + 2 * M, 103.0, h=50.0)],
                "ETHUSDT_PERP.A": [vela(T, 10.0, v=20.0, bv=5.0)], "XRP": [vela(T, 1.0)]}
     segunda = {"BTCUSDT_PERP.A": [vela(T + M, 104.0, tx=9, btx=9)]}
-    llamadas = [(primera, "1min"), (segunda, "1min"), ({"BTCUSDT_PERP.A": [vela(T, 105.0)]}, "4hour")]
+    llamadas = [(primera, "1min"), (segunda, "1min"), ({"BTCUSDT_PERP.A": [vela(T - 180 * M, 105.0)]}, "4hour")]  # 00:00Z: una de 4 h empieza en su rejilla (L54)
 
     def recs(payload, interval):
         return [rec_vela(MAPA[k], interval, v) for k, filas in payload.items() if k in MAPA for v in filas
