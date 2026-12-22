@@ -62,6 +62,20 @@ def instrumentos(*contratos) -> dict:
                                                                 "list": [PERPETUO_Y, *contratos]}}
 
 
+def vencimientos(ahora: float) -> tuple[int, int]:
+    """Los dos primeros vencimientos trimestrales (ultimo viernes, 08:00Z) a mas de un dia de `ahora`. Para las pruebas que
+    corren con el reloj de verdad, de la base o de la maquina: con una fecha fija caducarian ese dia."""
+    dia, fechas = datetime.fromtimestamp(ahora, UTC), []
+    for i in range(4):
+        trimestre = (dia.month - 1) // 3 + i
+        siguiente = datetime(dia.year + (trimestre + 1) // 4, (trimestre + 1) % 4 * 3 + 1, 1, 8, tzinfo=UTC)
+        ultimo = siguiente - timedelta(days=1)
+        viernes = ultimo - timedelta(days=(ultimo.weekday() - 4) % 7)
+        if viernes.timestamp() > ahora + 86400:
+            fechas.append(int(viernes.timestamp() * 1000))
+    return fechas[0], fechas[1]
+
+
 def nombres(resultado) -> list[str]:
     return [c.symbol for c in resultado[0]]
 
@@ -122,6 +136,17 @@ def test_lista_de_bybit_rota(resp):
         d.lista_bybit(resp, BL)
 
 
+def test_los_vencimientos_contados_desde_el_reloj():
+    """Los de las pruebas con reloj de verdad, dia a dia durante 500: por venir, y trimestrales para el lector de Bybit."""
+    for dia in range(500):
+        ahora = VENCE - 86400 * 4 + dia * 86400
+        vigente, siguiente = vencimientos(ahora)
+        assert ahora + 86400 < vigente / 1000 < siguiente / 1000 < ahora + 200 * 86400
+        lista = d.lista_bybit(instrumentos(y("BTCUSDT-A", vigente), y("BTCUSDT-B", siguiente)), BL)
+        assert (nombres(lista), lista[1]) == (["BTCUSDT-A", "BTCUSDT-B"], [])
+    assert vencimientos(VENCE - 86401) == (V1, V2) and vencimientos(VENCE - 86400) == (V2, V3)  # el borde del dia
+
+
 # --------------------------------------------------------------------------------------------- 2 · la muestra
 OI = {"symbol": C2, "openInterest": "1234.5", "time": V2 - 5000}
 PRIMA = {"symbol": C2, "markPrice": "48000.10", "indexPrice": "47000.20", "lastFundingRate": "", "interestRate": "",
@@ -176,11 +201,13 @@ def test_borde_del_vencimiento_en_la_hora_del_dato():
 class Venue:
     """Binance y Bybit de mentira. `trata` recibe la peticion antes que nadie y puede contestar o reventar."""
 
-    def __init__(self, ahora: float) -> None:
+    def __init__(self, ahora: float, vencen: tuple[int, int] = (V1, V2)) -> None:
         self.ahora = ahora
-        self.binance = [b(C1, V1), b(C2, V2, "NEXT_QUARTER")]
-        self.bybit = {"linear": [y("BTCUSDT-25DEC26", V1), y("BTCUSDT-26MAR27", V2)],
-                      "inverse": [y("BTCUSDZ26", V1, "InverseFutures", "BTC"), y("BTCUSDH27", V2, "InverseFutures", "BTC")]}
+        self.vigente, siguiente = vencen
+        self.binance = [b(C1, self.vigente), b(C2, siguiente, "NEXT_QUARTER")]
+        self.bybit = {"linear": [y("BTCUSDT-25DEC26", self.vigente), y("BTCUSDT-26MAR27", siguiente)],
+                      "inverse": [y("BTCUSDZ26", self.vigente, "InverseFutures", "BTC"),
+                                  y("BTCUSDH27", siguiente, "InverseFutures", "BTC")]}
         self.pedidas: list[tuple[str, str]] = []
         self.trata = lambda ruta, simbolo: None
         self.congelado = False
@@ -207,15 +234,15 @@ class Venue:
         if ruta.endswith("openInterest"):
             return httpx.Response(200, json={"symbol": simbolo, "openInterest": str(100 + k), "time": hora - 500})
         if ruta.endswith("premiumIndex"):
-            f = {"lastFundingRate": "0.0001", "nextFundingTime": V1} if "_" not in simbolo else {}
+            f = {"lastFundingRate": "0.0001", "nextFundingTime": self.vigente} if "_" not in simbolo else {}
             return httpx.Response(200, json={**PRIMA, "symbol": simbolo, "markPrice": str(48000 + k), "time": hora, **f})
-        f = {"fundingRate": "0.0001", "nextFundingTime": str(V1)} if simbolo.endswith("USDT") else {}
+        f = {"fundingRate": "0.0001", "nextFundingTime": str(self.vigente)} if simbolo.endswith("USDT") else {}
         return httpx.Response(200, json=tick(simbolo, hora, markPrice=str(48000 + k), **f))
 
 
 @asynccontextmanager
-async def banco(ahora: float):
-    v = Venue(ahora)
+async def banco(ahora: float, vencen: tuple[int, int] = (V1, V2)):
+    v = Venue(ahora, vencen)
     async with httpx.AsyncClient(transport=httpx.MockTransport(v)) as uno, \
             httpx.AsyncClient(transport=httpx.MockTransport(v)) as otro:
         perp = d.Colector(uno, ahora)
@@ -609,8 +636,7 @@ async def test_guarda_filas_huecos_y_la_parada_antes_de_la_primera_fila(base):
     ahora = await reloj_base(base)
     await base.execute(d.FILA_SQL, *fila(BI, C1, ahora - 1000))
     await base.execute(d.FILA_SQL, *fila(BI, C2, ahora - 149))  # por debajo del umbral: no es una parada
-    async with banco(ahora) as (v, _, tri):
-        v.binance = [b(C1, V1 + 10 * 86400000), b(C2, V2 + 86400000, "NEXT_QUARTER")]
+    async with banco(ahora, vencimientos(ahora)) as (v, _, tri):
         await minutos(v, tri, ahora, 1, escribe=False)
         await d.guarda_trimestrales(Pool(base), None, tri)
         assert not tri.filas and not tri.sin_declarar
@@ -686,7 +712,8 @@ async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
     """_corre de verdad: escribe los perpetuos y late por los dos lados aunque la vuelta de los trimestrales reviente."""
     dsn = _dsn()
     conn = await asyncpg.connect(dsn)
-    v = Venue(datetime.now(UTC).timestamp())
+    ahora = datetime.now(UTC).timestamp()
+    v = Venue(ahora, vencimientos(ahora))
     real = httpx.AsyncClient
 
     class Reloj:
