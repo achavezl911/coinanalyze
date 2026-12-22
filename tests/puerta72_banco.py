@@ -1,6 +1,10 @@
 """El banco de puerta72: 72 h sanas en 140 y 143, y lo que se le cambie. Los dobles de prodsql y prod son guiones de sh que
 dan lo que daria 140: una linea JSON por fila y la fila de fin (prodsql), el journal en short-unix (prod). Que la consulta
-de verdad da estas filas lo prueba tests/test_puerta72_postgres.py contra Postgres."""
+de verdad da estas filas lo prueba tests/test_puerta72_postgres.py contra Postgres.
+
+Los de prod OBEDECEN lo que decide: journalctl, --since, --until (los dos bordes entran) y -n (las mas nuevas), y pone su
+«-- Boot» solo entre dos lineas de arranques distintos de las que ensena; systemctl is-active contesta por las unidades que
+se le nombran, en ese orden. Lo que una prueba cambia con `cambia` sale tal cual: ahi la respuesta es la prueba."""
 
 import importlib.machinery
 import importlib.util
@@ -49,6 +53,12 @@ exit "$(cat "$D/$n.rc")"
 PROD = """#!/bin/sh
 D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
+s= u= m= antes=
+for x in "$@"; do
+  case $x in --since=@*) s=${{x#--since=@}} ;; --until=@*) u=${{x#--until=@}} ;; esac
+  [ "$antes" = -n ] && m=$x
+  antes=$x
+done
 case "$*" in
   *coinalyze-backup*"-n 1") n=alcance_copia ;; *nginx*"-n 1") n=alcance_systemd ;; *"-n 1") n=alcance_colectores ;; *--grep=_disconnected*) n=caidas ;; *--grep=_silencio*) n=silencios ;;
   *is-active*) n=activas ;; *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
@@ -56,7 +66,24 @@ esac
 echo "$n" >> "$D/llamadas"
 case $n in alcance_*) ls "$D/$n".* > /dev/null 2>&1 || n=alcance ;; esac  # las tres dan lo mismo, si no se cambia una
 [ -f "$D/$n.lento" ] && exec sleep 30
-[ -f "$D/$n.out" ] && cat "$D/$n.out" || cat "$D/alcance.out"
+[ -f "$D/$n.out" ] || n=alcance
+if [ -f "$D/$n.crudo" ]; then cat "$D/$n.out"
+elif [ "$n" = activas ]; then
+  awk -v q="$*" '{{ e[$1] = $2 }} END {{ k = split(q, u, " "); for (i = 3; i <= k; i++) print (u[i] in e) ? e[u[i]] : "inactive" }}' "$D/$n.out"
+else awk -v s="$s" -v u="$u" -v m="$m" '
+  /^-- Boot / {{ boot++; marca[boot] = $0; next }}
+  /^-- No entries --/ {{ next }}
+  /^[0-9]+[.0-9]* / {{ n++; t[n] = $1 + 0; b[n] = boot + 0; x[n] = $0; next }}
+  {{ x[n] = x[n] "\\n" $0 }}
+  END {{
+    for (i = 1; i <= n; i++) if ((s == "" || t[i] >= s + 0) && (u == "" || t[i] <= u + 0)) y[++k] = i
+    for (j = (m != "" && k > m + 0) ? k - m + 1 : 1; j <= k; j++) {{
+      if (hay && b[y[j]] != ya) print marca[b[y[j]]]
+      print x[y[j]]; hay = 1; ya = b[y[j]]
+    }}
+    if (!hay) print "-- No entries --"
+  }}' "$D/$n.out"
+fi
 [ -f "$D/$n.rc" ] || exit 0
 echo 'prod: respuesta INCOMPLETA: la conexion acabo sin la marca de fin de la orden (ssh rc=255)' >&2
 exit "$(cat "$D/$n.rc")"
@@ -104,6 +131,7 @@ class Banco:
             f.chmod(0o755)
         self.tmp = tmp
         self.b = B
+        self.journal = A - 100  # lo mas viejo que guarda el journal de 140
         self.faltas: dict = {}
         self.huecos: list[dict] = []
         self.ops = {t: 20_000 for t in range(A, B, 60)}
@@ -188,15 +216,19 @@ class Banco:
             "data_gap": sql(self.huecos), "ohlcv": sql(velas), "orderflow_minuto": sql(self.medido, None),
             "data_gap_otros": sql(self.ajenos, None), "orderflow_tamano_hecha": sql(self.tamano, None),
             "orderflow_minuto_hecha": sql(self.minuto, None), "daily_session_agg": sql(self.diaria, None),
-            "alcance": app(A - 100, "orderflow", "orderflow_connected venue=okx_spot", "INFO"),
+            "alcance": app(self.journal, "orderflow", "orderflow_connected venue=okx_spot", "INFO"),
             "caidas": ordena(self.caidas), "silencios": ordena(self.silencios), "tarde": ordena(self.tarde),
-            "unidades": ordena(self.unidades), "activas": "".join(e + "\n" for e in self.activas.values()),
+            "unidades": ordena(self.unidades), "activas": "".join(f"{u}.service {e}\n" for u, e in self.activas.items()),
             "copia": "".join(linea(t - 3000, "systemd[1]", "Starting coinalyze-backup.service - Daily...")
                              + linea(t, "systemd[1]", "Finished coinalyze-backup.service - Encrypted full backup for Coinalyze.")
                              for t in self.copias) or NADA,
         }
         textos |= {n: textos["alcance"] for n in self.cambia if n.startswith("alcance_")}
+        for f in self.d.glob("*.crudo"):
+            f.unlink()
         for n, texto in textos.items():
+            if n in self.cambia:
+                (self.d / f"{n}.crudo").touch()
             (self.d / f"{n}.out").write_text(self.cambia.get(n, str)(texto), encoding="utf-8")
         (self.estado / "healthz-serie.jsonl").write_text("".join(
             f'{{"t":"{datetime.fromtimestamp(t, UTC):%Y-%m-%dT%H:%M:%SZ}","h":{h}}}\n' for t, h in self.serie), encoding="utf-8")
