@@ -298,3 +298,23 @@ def test_la_mediana_es_la_de_postgres():
     listas += [[None] * n for n in (1, 2, 5)] + [[None, *v] for v in listas[20:80]] + [[*v, None, None] for v in listas[20:80]]
     listas += [[x if r.random() < 0.7 else None for x in v] for v in listas[80:160]]
     assert [scalp_logic._mediana_sql(v) for v in listas] == asyncio.run(caso())
+
+
+@pytest.mark.parametrize("medidas, muestra", [(364, 364), (365, 365), (366, 365)])
+def test_la_sesion_sin_funding_se_salta_antes_de_cortar_a_365(recibido, medidas, muestra):
+    """LR5 (AUD-SLCR2, N1): con mas de 365 sesiones cerradas y tres sin medir, la muestra son las 365 ultimas MEDIDAS.
+    Cortando primero, las sin medir gastaban sitio y la muestra se quedaba en 362."""
+    async def caso():
+        async with mercado("ohlcv", "daily_session_agg") as c:
+            fin = await siembra(c, 12, 21)
+            await scalp_logic.zone_analysis(c, S, 99, 101, 365, None, fin)
+            cerrada = current_nyse_start(recibido[-1][0]["bars"][-1]["ts"] + VELA).date()
+            recibido.clear()
+            await c.execute("DELETE FROM daily_session_agg WHERE session_date <= $1", cerrada - (medidas + 3) * DIA)
+            await anula(c, ("fr_avg",), cerrada, cerrada - 7 * DIA, cerrada - 200 * DIA)
+            assert await c.fetchval("SELECT count(*) FROM daily_session_agg WHERE session_date <= $1", cerrada) == medidas + 3
+            await scalp_logic.zone_analysis(c, S, 99, 101, 365, None, fin)
+            assert len(recibido[-1][1]["funding_sample"]) == muestra
+            await igual_que_su_consulta(c, recibido)
+
+    asyncio.run(caso())
