@@ -110,7 +110,8 @@ SI, NO, NC = "si", "no", "no se puede contestar"
 
 # ---- LAS FUENTES ----
 class Fuente(NamedTuple):
-    """Lo que se le pide a 140. condiciones: las que no pueden ser un si sin ella. series: lo que tiene que traer si todo
+    """Lo que se le pide a 140, una por llamada: la que no esta en FUENTES no se puede hacer (Canal._corre). Vacia,
+    cortada o tarde no da nunca un SI. condiciones: las que no pueden ser un si sin ella. series: lo que tiene que traer si todo
     esta vivo; la que falte es un NO con su nombre en las condiciones de `juzga`. Sin series, la fuente trae sucesos, y
     ninguno tambien es respuesta."""
     condiciones: tuple[int, ...]
@@ -124,7 +125,9 @@ FUENTES = {
     "operaciones": Fuente((1, 2, 3), LIBROS, (3,)), "data_gap": Fuente((1, 2, 3)), "ohlcv": Fuente((3,), tuple(VELA), (3,)),
     "orderflow_minuto": Fuente((3,)), "data_gap_otros": Fuente(()), "orderflow_tamano_hecha": Fuente((6,), ACTIVOS, (6,)),
     "orderflow_minuto_hecha": Fuente((6,), ACTIVOS, (6,)), "daily_session_agg": Fuente((6,), tuple(VELA), (6,)),
-    "sucesos": Fuente((1, 2, 3)), "unidades": Fuente((4,)), "activas": Fuente((4,)), "copias": Fuente((7,)),
+    "alcance_colectores": Fuente((1, 2, 3)), "diario_disconnected": Fuente((1, 2, 3)), "diario_silencio": Fuente((1, 2, 3)),
+    "diario_fotografo": Fuente((1, 2, 3)), "alcance_systemd": Fuente((4,)), "diario_systemd": Fuente((4,)),
+    "activas": Fuente((4,)), "alcance_copia": Fuente((7,)), "diario_copia": Fuente((7,)),
 }
 
 
@@ -160,6 +163,8 @@ class Canal:
         self.prodsql = os.environ.get("PUERTA72_PRODSQL") or str(AQUI / "prodsql")
 
     def _corre(self, que: str, mando: list[str]) -> str:
+        if que not in FUENTES:
+            raise LookupError(f"{que} no esta en FUENTES")
         plazo = min(LLAMADA_S, self.fin - time.monotonic())
         if plazo <= 0:
             raise SinRespuesta(f"{que}: se acabaron los {TOTAL_S:.0f} s de lectura")
@@ -176,6 +181,8 @@ class Canal:
             raise SinRespuesta(f"{que}: rc {r.returncode}, {dice[:120]}")
         if "[CORTADO:" in texto:
             raise SinRespuesta(f"{que}: respuesta cortada por el filtro del arnes")
+        if texto and not texto.endswith("\n"):
+            raise SinRespuesta(f"{que}: respuesta cortada a media linea")
         return texto
 
     def sql(self, nombre: str, consulta: str, desde: str = "NULL") -> tuple[list[dict], int | None]:
@@ -612,7 +619,7 @@ class Medida:
     """Lo que falta, por feed, bloque de 24 h y dueno. `bajo` = lo seguro; `alto` = lo seguro mas lo que no se sabe."""
     segundos: dict = field(default_factory=lambda: defaultdict(int))  # (feed, bloque, dueno) -> s
     volumen: dict = field(default_factory=lambda: defaultdict(int))  # (feed, bloque, dueno) -> USD x 60
-    sin_vela: dict = field(default_factory=lambda: defaultdict(int))  # idem: a lo mas, donde falta la vela
+    sin_vela: dict = field(default_factory=lambda: defaultdict(int))  # idem: a lo mas, donde falta la vela o su parte
     base: dict = field(default_factory=lambda: defaultdict(int))  # bloque -> USD x 60 de los nueve venues
     casas: dict = field(default_factory=lambda: defaultdict(int))  # (feed, bloque, casa) -> s, lo del venue
     linea: dict = field(default_factory=lambda: defaultdict(int))  # minuto -> lo mas que falto por la linea
@@ -622,7 +629,8 @@ class Medida:
 
 
 def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) -> Medida:
-    """velas: (activo, minuto) -> USD; medido: (activo, minuto) -> parte del volumen que tenemos (perpetuo de Binance)."""
+    """velas: (activo, minuto) -> USD; medido: (activo, minuto) -> parte del volumen que tenemos (perpetuo de Binance). Sin
+    ella, de su minuto a medias pudo faltar todo: el resto va a sin_vela."""
     m = Medida()
     mayor, del_activo = defaultdict(int), defaultdict(int)
     for (activo, t), v in velas.items():
@@ -635,14 +643,17 @@ def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) ->
         k = (c.feed, (c.t - a) // DIA_S, dueno)
         m.segundos[k] += c.s
         m.motivos[(dueno, por)] += c.s
-        parte = medido.get((c.activo, c.t)) if (c.feed, c.venue) == ("orderflow", "binance_usdm") else None
+        es_perp = (c.feed, c.venue) == ("orderflow", "binance_usdm")
+        parte = medido.get((c.activo, c.t)) if es_perp else None
         falta = c.s if parte is None else max(c.s, min(60.0, 60 * (1 - parte)))
+        a_lo_mas = 60 if es_perp and parte is None else falta
         v = velas.get((c.activo, c.t))
         if v is None:
             # sin una vela en todo su dia, la mayor de la ventana: que no haya ninguna no es que no hubiera mercado
-            m.sin_vela[k] += round(falta * mayor.get((c.activo, k[1]), del_activo[c.activo]))
+            m.sin_vela[k] += round(a_lo_mas * mayor.get((c.activo, k[1]), del_activo[c.activo]))
         else:
             m.volumen[k] += round(falta * v)
+            m.sin_vela[k] += round(a_lo_mas * v) - round(falta * v)
         if dueno == VENUE:
             m.casas[(c.feed, k[1], c.venue.split("_")[0].capitalize())] += c.s
         elif dueno == LINEA_RED:
@@ -685,18 +696,16 @@ def dia(a: int, d: int) -> str:
 
 def cinta_perdida(huecos: dict, a: int, b: int) -> dict:
     """bloque -> (perdidas contadas, las que como mucho faltan por contar). Una fila de varios minutos guarda la cuenta del
-    primero (HUECO_ORDERFLOW_SQL la alarga sin tocar el motivo): de los demas, a lo mas, todas sus operaciones."""
+    primero (HUECO_ORDERFLOW_SQL la alarga sin tocar el motivo): de los demas, a lo mas, todas sus operaciones. La de un
+    minuto que no cupo no trae cuenta, y de los que la alargan vale lo mismo."""
     out = defaultdict(lambda: [0, 0])
     for (feed, _, _), filas in huecos.items():
         for h, cola in filas:
-            n = CINTA.search(h.motivo) if feed == "orderflow" and h.prueba == "queue_full" else None
-            if n is None:
+            if feed != "orderflow" or h.prueba != "queue_full":
                 continue
-            d = (max(h.desde, a) - a) // DIA_S
-            if h.desde >= a:
-                out[d][0] += int(n.group(1))
-            else:
-                out[d][1] += int(n.group(1))
+            d, n = (max(h.desde, a) - a) // DIA_S, CINTA.search(h.motivo)
+            if n:
+                out[d][0 if h.desde >= a else 1] += int(n.group(1))
             out[d][1] += cola or 0
     return out
 
@@ -719,7 +728,7 @@ def cond_volumen(m: Medida, falta_vela: str | None, cinta: dict | None, operacio
         bajo.append((Fraction(100 * suyo, base), donde))
         alto = Fraction(100 * (suyo + m.sin_vela[(f, d, NUESTRO)]), base)
         if alto > tope:
-            dudas.append(f"{donde}: faltan velas y pudo llegar al {pct(alto, tope)}")
+            dudas.append(f"{donde}: faltan velas o su parte y pudo llegar al {pct(alto, tope)}")
     for t, n in (operaciones or {}).items():
         ops[(t - a) // DIA_S] += n
     if cinta is None or operaciones is None:
@@ -785,9 +794,10 @@ def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> tuple[list, in
     return malos, buenos, abajo
 
 
-def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float) -> Condicion:
+def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float, entero: bool) -> Condicion:
     """Los que arrancaron solos y los que no estan: parados al acabar la ventana segun el journal o, si la ventana acaba
-    ahora, segun systemctl is-active. lineas o activas None: esa fuente no contesto (o no tocaba preguntarle)."""
+    ahora, segun systemctl is-active. lineas o activas None: esa fuente no contesto (o no tocaba preguntarle). entero: el
+    journal llega a toda la ventana; si no, lo que diga de mal vale y la cuenta de los ordenados no."""
     malos, buenos, abajo = arranques(lineas or [], a, b)
     for u, estado in (activas or {}).items():
         if estado not in VIVAS:
@@ -797,7 +807,7 @@ def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, 
     malos += faltan
     return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), False), str(len(malos)), "0",
                      _unos(partes, 3, "; "), {} if lineas is None and not malos else
-                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": None if lineas is None else buenos}, partes)
+                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": buenos if entero else None}, partes)
 
 
 # ---- 5 · healthz ----
@@ -1062,8 +1072,9 @@ class Puerta:
 
     @property
     def veredicto(self) -> str:
+        """SI, solo con las nueve y con todo leido: tambien lo que no decide ninguna (data_gap_otros)."""
         v = [c.veredicto for c in self.condiciones]
-        return NO if NO in v else SI if v == [SI] * 9 else NC
+        return NO if NO in v else SI if v == [SI] * 9 and not self.avisos else NC
 
 
 class Recogida:
@@ -1106,7 +1117,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     def diario_desde(t: float, nombre: str, *unidades: str) -> None:
         """El diario guarda algo anterior a t: lo que no trae desde t es que no paso, no que se borro."""
         if not canal.diario(nombre, *(x for u in unidades for x in ("-u", u)), f"--until=@{int(t)}", "-n", "1"):
-            raise SinRespuesta(f"el diario de 140 no llega a {cdmx(t)}")
+            raise SinRespuesta(f"{nombre}: el diario de 140 no llega a {cdmx(t)}")
 
     cob = {f: r(f"{f}_cobertura", lambda f=f: con_alcance(f"{f}_cobertura", q_cobertura(f, a, b))) for f in FEEDS}
     ops = r("operaciones", lambda: canal.sql("operaciones", q_operaciones(a, b))[0])
@@ -1120,33 +1131,23 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     colectores = ("coinalyze-orderflow", "coinalyze-libro")
     rango = ("-u", colectores[0], "-u", colectores[1], f"--since=@{a - REINTENTO_S}", f"--until=@{b + SILENCIO_S}")
 
-    def lee_sucesos():
-        diario_desde(a, "diario de los colectores", *colectores)
-        ev = defaultdict(list)
-        for g in ("_disconnected", "_silencio"):
-            for t, ln in canal.diario(f"diario{g}", *rango, f"--grep={g}"):
-                s = suceso(t, ln)
-                if s:
-                    ev[s[:2]].append(s[2:])
-        tarde = set()
-        for t, ln in canal.diario("diario_fotografo", *rango, "--grep=libro_fotografo_tarde"):
-            m = TARDE.search(ln)
-            if m:
-                tarde.update(range(int(t - float(m.group(1))) // 60 * 60, int(t) + 1, 60))
-        return {k: sorted(set(v)) for k, v in ev.items()}, tarde
 
-    leidos = r("sucesos", lee_sucesos)
-    sucesos, tarde = leidos or ({}, set())
+    def del_diario(nombre: str, *args: str) -> list[tuple[float, str]] | None:
+        return r(nombre, lambda: canal.diario(nombre, *args))
 
-    def lee_unidades():
-        diario_desde(a, "diario de systemd", *UNIDADES)
-        return canal.diario("diario de systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1",
-                            f"--since=@{a - 900}", f"--until=@{b}")
-
-    def lee_copias():
-        t = citas(b, COPIA_HORA, CDMX, COPIA_PLAZO_S)[0][1]
-        diario_desde(t, "diario de la copia", *colectores, "coinalyze-backup")
-        return canal.diario("diario de la copia", "-u", "coinalyze-backup", "_PID=1", f"--since=@{int(t)}", f"--until=@{b}")
+    r("alcance_colectores", lambda: diario_desde(a, "alcance_colectores", *colectores))
+    ev, tarde = defaultdict(list), set()
+    for g in ("disconnected", "silencio"):
+        for t, ln in del_diario(f"diario_{g}", *rango, f"--grep=_{g}") or ():
+            s = suceso(t, ln)
+            if s:
+                ev[s[:2]].append(s[2:])
+    sucesos = {k: sorted(set(v)) for k, v in ev.items()}
+    for t, ln in del_diario("diario_fotografo", *rango, "--grep=libro_fotografo_tarde") or ():
+        m = TARDE.search(ln)
+        if m:
+            tarde.update(range(int(t - float(m.group(1))) // 60 * 60, int(t) + 1, 60))
+    con_diario = r.falta("alcance_colectores", "diario_disconnected", "diario_silencio", "diario_fotografo") is None
 
     huecos, con_cola = defaultdict(list), defaultdict(list)
     for f in filas_hueco or ():
@@ -1157,7 +1158,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
             con_cola[k].append((h, f["cola"]))
     cortes = [c for f in FEEDS if cob[f] is not None for c in cortes_de(f, cob[f], a, b, huecos, ahora)]
     x = Contexto(huecos=huecos, sucesos=sucesos, de_linea=marca_linea(sucesos), tarde=tarde,
-                 operaciones={f["t"]: f["n"] for f in ops or () if f["t"] is not None}, diario=leidos is not None,
+                 operaciones={f["t"]: f["n"] for f in ops or () if f["t"] is not None}, diario=con_diario,
                  con_huecos=filas_hueco is not None, feeds=tuple(f for f in FEEDS if cob[f] is not None))
     for c in cortes:
         x.cortes.setdefault((c.feed, c.t), {})[(c.venue, c.activo)] = c.s
@@ -1183,14 +1184,18 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
             return Condicion(n, c.nombre, NC, "sin dato", c.tope, falta, c.datos)
         return c
 
-    def lo_leido(valor, clave: str):
-        if valor is None:
-            raise SinRespuesta(r.fallos[clave])
+    def lo_leido(valor, *claves: str):
+        falta = r.falta(*claves)
+        if falta:
+            raise SinRespuesta(falta)
         return valor
 
-    unidades = r("unidades", lee_unidades)
-    activas = r("activas", lambda: canal.activas("systemctl is-active")) if ahora - b < AHORA_S else None
-    copias = r("copias", lee_copias)
+    r("alcance_systemd", lambda: diario_desde(a, "alcance_systemd", *UNIDADES))
+    unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - 900}", f"--until=@{b}")
+    activas = r("activas", lambda: canal.activas("activas")) if ahora - b < AHORA_S else None
+    copia = int(citas(b, COPIA_HORA, CDMX, COPIA_PLAZO_S)[0][1])
+    r("alcance_copia", lambda: diario_desde(copia, "alcance_copia", *colectores, "coinalyze-backup"))
+    copias = del_diario("diario_copia", "-u", "coinalyze-backup", "_PID=1", f"--since=@{copia}", f"--until=@{b}")
 
     def salud() -> Condicion:
         return cond_healthz(lee_healthz(_lee(estado / "healthz-serie.jsonl").splitlines(), a, b), a, b)
@@ -1206,11 +1211,12 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         condicion(3, "Volumen que falta, nuestro, y cinta", lambda: cond_volumen(
             m, r.falta("ohlcv", "orderflow_minuto"), None if filas_hueco is None else cinta_perdida(con_cola, a, b),
             None if ops is None else x.operaciones, bloques, a)),
-        condicion(4, "Servicios que arrancaron solos", lambda: cond_servicios(unidades, activas, a, b, ahora)),
+        condicion(4, "Servicios que arrancaron solos", lambda: cond_servicios(
+            unidades, activas, a, b, ahora, r.falta("alcance_systemd", "diario_systemd") is None)),
         condicion(5, "Salud degradada por algo nuestro, de seguido", salud),
         condicion(6, "Trabajo de la noche sin hacer o perdido", lambda: cond_noche(
             *(lo_leido(noche[t], t) for t in noche), a, b)),
-        condicion(7, "Copias diarias de 140", lambda: cond_copia(lo_leido(copias, "copias"), b)),
+        condicion(7, "Copias diarias de 140", lambda: cond_copia(lo_leido(copias, "alcance_copia", "diario_copia"), b)),
         condicion(8, "Edad de la copia fuera del nodo", lambda: cond_fuera(
             _lee(estado / "copia-fuera.tsv").decode("utf-8", "replace").splitlines(), b, _modulo("copia_fuera"))),
         condicion(9, "Controles rojos sin su tarea", rojos),
@@ -1250,6 +1256,7 @@ def lo_que_falla(p: Puerta) -> list[str]:
         que = f"{c.cifra} (tope {c.tope})" if c.veredicto == NO else DICE[NC].lower()
         out.append(f"{c.n}. {c.nombre}: {que}" + (f" · {c.peor}" if c.peor and c.n not in listas else ""))
         out += [f"   {c.n} · {x}" for x in listas.get(c.n, [])[:dichas.get(c.n, 0)]]
+    out = out or [f"Sin leer · {x}" for x in p.avisos]  # las nueve bien y aun asi no es un si: por esto
     resto = sum(len(x) - dichas[n] for n, x in listas.items())
     return [ln if len(ln) <= ANCHO else ln[:ANCHO - 3] + "..." for ln in out] + ([f"   y {resto} más"] if resto else [])
 

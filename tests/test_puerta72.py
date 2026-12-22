@@ -32,6 +32,7 @@ from tests.puerta72_banco import (
     p72,
     sql,
 )
+from tests.test_l25_prod import prod  # noqa: F401 - el banco de harness/bin/prod con un ssh de mentira
 
 ROOT = Path(__file__).resolve().parents[1]
 DIA = 86400
@@ -1045,22 +1046,107 @@ def test_f1_una_moneda_sin_velas_un_dia_no_pesa_cero(corre, banco):
 
 
 # ---------------------------------------------------------------- lo que no se puede contestar
-FUENTES = {"libro_cobertura": {1, 2, 3}, "orderflow_cobertura": {1, 2, 3}, "operaciones": {1, 2, 3}, "data_gap": {1, 2, 3},
-           "ohlcv": {3}, "orderflow_minuto": {3}, "data_gap_otros": set(), "orderflow_tamano_hecha": {6},
-           "orderflow_minuto_hecha": {6}, "daily_session_agg": {6}}
+# Lo que da cada fuente de p72.FUENTES en el banco, y que condiciones se quedan sin contestar sin ella. Una fuente nueva
+# sin su fila aqui tira test_6_cada_fuente_tiene_su_caso_y_se_pide_una_vez.
+CONSULTAS = {"libro_cobertura": {1, 2, 3}, "orderflow_cobertura": {1, 2, 3}, "operaciones": {1, 2, 3}, "data_gap": {1, 2, 3},
+             "ohlcv": {3}, "orderflow_minuto": {3}, "data_gap_otros": set(), "orderflow_tamano_hecha": {6},
+             "orderflow_minuto_hecha": {6}, "daily_session_agg": {6}}
+ORDENES = {"alcance_colectores": ("alcance_colectores", {1, 2, 3}), "diario_disconnected": ("caidas", {1, 2, 3}),
+           "diario_silencio": ("silencios", {1, 2, 3}), "diario_fotografo": ("tarde", {1, 2, 3}),
+           "alcance_systemd": ("alcance_systemd", {4}), "diario_systemd": ("unidades", {4}), "activas": ("activas", {4}),
+           "alcance_copia": ("alcance_copia", {7}), "diario_copia": ("copia", {7})}
+CASOS = {f: (f, suyas) for f, suyas in CONSULTAS.items()} | ORDENES
 CORTES = {"vacia": lambda t: "", "sin_fin": lambda t: "".join(t.splitlines(True)[:-1]) or "", "a_media_linea": lambda t: t[: len(t) * 2 // 3],
           "le_falta_una": lambda t: "".join(t.splitlines(True)[1:]) if t.count("\n") > 1 else "[]\n" + t,
           "filtro": lambda t: t[:80] + "\n[CORTADO: 8000 bytes de 90000. Acota la consulta; no pongas TODO=1 por inercia]\n"}
 
 
 @pytest.mark.parametrize("como", CORTES)
-@pytest.mark.parametrize("fuente", FUENTES)
+@pytest.mark.parametrize("fuente", CONSULTAS)
 def test_una_consulta_vacia_o_cortada_no_es_un_si(corre, banco, fuente, como):
     banco.cambia[fuente] = CORTES[como]
     rc, d = corre()
-    assert {n for n, x in v(d).items() if x != "si"} == FUENTES[fuente] and rc == (2 if FUENTES[fuente] else 0)
+    assert {n for n, x in v(d).items() if x != "si"} == CONSULTAS[fuente] and rc == 2
     assert set(v(d).values()) <= {"si", "no se puede contestar"} and d["sin_leer"]
     assert fuente != "data_gap_otros" or d["ajeno"]["proveedor_datos"] is None
+
+
+def test_6_cada_fuente_tiene_su_caso_y_se_pide_una_vez(corre, banco):
+    """Los casos de abajo salen de p72.FUENTES: la que se anada sin decir aqui que da, o que se lea sin declararla, falla."""
+    assert {f: set(x.condiciones) for f, x in p72.FUENTES.items()} == {f: suyas for f, (_, suyas) in CASOS.items()}
+    solo_falla(corre()[1], 0)
+    assert sorted((banco.d / "llamadas").read_text().split()) == sorted(x for x, _ in CASOS.values())
+    with pytest.raises(LookupError, match="no esta en FUENTES"):
+        p72.Canal().sql("otra_tabla", "SELECT 1")
+    with pytest.raises(LookupError, match="no esta en FUENTES"):
+        p72.Canal().diario("otro diario", "-u", "nginx")
+
+
+MALAS = {"vacia": lambda t: "", "cortada": lambda t: t[: len(t) * 2 // 3].rstrip("\n"), "filtro": CORTES["filtro"], "rc": str, "tarde": str}
+
+
+@pytest.mark.parametrize("como", MALAS)
+@pytest.mark.parametrize("fuente", p72.FUENTES)
+def test_6_vacia_cortada_o_tarde_nunca_es_un_si(corre, texto, banco, monkeypatch, fuente, como):
+    """La regla general (punto 6): sea cual sea la fuente, no se puede contestar o NO; y se dice cual fue."""
+    doble, suyas = CASOS.get(fuente, (fuente, set()))
+    banco.cambia[doble] = MALAS[como]
+    if como == "rc":  # la respuesta entera, pero prod o prodsql dicen que no lo esta
+        (banco.d / f"{doble}.rc").write_text("6")
+    if como == "tarde":
+        monkeypatch.setattr(p72, "LLAMADA_S", 2)
+        (banco.d / f"{doble}.lento").touch()
+    rc, d = corre()
+    assert rc == 2 and d["veredicto"] == "no se puede contestar"
+    assert {n for n, x in v(d).items() if x != "si"} >= suyas and any(x.startswith(fuente) for x in d["sin_leer"])
+    if como != "tarde":
+        assert {n for n, x in v(d).items() if x != "si"} == suyas and len(d["sin_leer"]) == 1
+        _, out = texto()
+        assert out[0].startswith("PUERTA 72 h: NO SE PUEDE CONTESTAR") and any(fuente in ln for ln in out[3:])
+
+
+def test_6_por_el_prod_de_verdad(prod, monkeypatch):  # noqa: F811
+    """harness/bin/prod con un ssh de mentira: la respuesta entera acaba en su salto de linea y vale; la cortada, no."""
+    for n, dice in (("journalctl", "-- No entries --"), ("systemctl", "\n".join(["active"] * 10 + ["failed"]))):
+        f = prod.dir / "falso" / n
+        f.write_text(f"#!/bin/sh\nprintf '%s\\n' '{dice}'\nexit 3\n")
+        f.chmod(0o755)
+    for k, x in {"PATH": f"{prod.dir / 'falso'}:{os.environ['PATH']}", "BANCO": str(prod.dir)}.items():
+        monkeypatch.setenv(k, x)
+    monkeypatch.setenv("PUERTA72_PROD", str(prod.bin / "prod"))
+    canal = p72.Canal()
+    assert canal.diario("diario_silencio", "-u", "x") == []
+    assert canal.activas("activas") == {**dict.fromkeys(p72.UNIDADES, "active"), "nginx": "failed"}
+    for corta in (0, 5, 40):
+        monkeypatch.setenv("CORTA", str(corta))
+        for pide in (lambda: canal.diario("diario_silencio", "-u", "x"), lambda: canal.activas("activas")):
+            with pytest.raises(p72.SinRespuesta):
+                pide()
+
+
+@pytest.mark.parametrize("vela,con", [(900, "si"), (901, "no se puede contestar")])
+def test_6_un_minuto_a_medias_de_binance_sin_su_parte_no_pesa_solo_sus_segundos(corre, banco, vela, con):
+    """12-21 17:34Z: 56 s de 60 y faltaba mas de la mitad. Sin orderflow_minuto de ese minuto, a lo mas, todo."""
+    banco.velas = {k: 0 for k in banco.velas}
+    for d in range(3):
+        banco.velas[("BTC", A + d * DIA)] = 10_000
+    t = A + 6000
+    banco.velas[("BTC", A)], banco.velas[("ETH", t)] = 10_000 - vela, vela
+    banco.falta("orderflow", "binance_usdm", "ETH", t, 4)
+    _, d = corre()
+    solo_falla(d, 3 if con != "si" else 0, con)
+    banco.medido = [{"symbol": "ETH", "t": t, "parte": 56 / 60}]
+    solo_falla(corre()[1], 0)
+
+
+def test_6_la_cola_de_un_minuto_que_no_cupo_no_es_cero(corre, banco):
+    """P22 de aud-alg2-test.py: el minuto tirado no trae cuenta; los que alargan su fila, a lo mas, todas."""
+    banco.ops = {A + i * DIA: 1_000_000 for i in range(3)}
+    motivo = "orderflow: el minuto no cupo en la memoria (MINUTOS_TOPE)"
+    banco.hueco("orderflow", "binance_usdm", "BTC", A + 60, A + 600, "queue_full", motivo, cola=10_000)
+    solo_falla(corre()[1], 0)
+    banco.huecos[0]["cola"] = 10_001
+    solo_falla(corre()[1], 3, "no se puede contestar")
 
 
 @pytest.mark.parametrize("fuente,suyas", [("caidas", {1, 2, 3}), ("silencios", {1, 2, 3}), ("tarde", {1, 2, 3}), ("unidades", {4}),
@@ -1157,7 +1243,7 @@ def test_lo_desordenado_y_lo_repetido_da_lo_mismo(corre, banco):
         random.Random(7).shuffle(filas)
         return "".join(x + "\n" for x in [*filas, json.dumps({**json.loads(fin), "fin": len(filas)})])
 
-    banco.cambia = {f: revuelve for f in FUENTES if f not in ("data_gap_otros",)}
+    banco.cambia = {f: revuelve for f in CONSULTAS if f not in ("data_gap_otros",)}
     banco.caidas *= 2
     banco.serie = banco.serie[::-1] + banco.serie[:50]
     banco.fuera = banco.fuera * 2

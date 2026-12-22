@@ -39,6 +39,7 @@ PRODSQL = """#!/bin/sh
 D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
 n=${{1#*puerta72:}}; n=${{n%% *}}
+echo "$n" >> "$D/llamadas"
 [ -f "$D/$n.lento" ] && exec sleep 30
 cat "$D/$n.out"
 [ -f "$D/$n.rc" ] || exit 0
@@ -49,10 +50,13 @@ PROD = """#!/bin/sh
 D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
 case "$*" in
-  *"-n 1") n=alcance ;; *--grep=_disconnected*) n=caidas ;; *--grep=_silencio*) n=silencios ;;
+  *coinalyze-backup*"-n 1") n=alcance_copia ;; *nginx*"-n 1") n=alcance_systemd ;; *"-n 1") n=alcance_colectores ;; *--grep=_disconnected*) n=caidas ;; *--grep=_silencio*) n=silencios ;;
   *is-active*) n=activas ;; *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
 esac
-cat "$D/$n.out"
+echo "$n" >> "$D/llamadas"
+case $n in alcance_*) ls "$D/$n".* > /dev/null 2>&1 || n=alcance ;; esac  # las tres dan lo mismo, si no se cambia una
+[ -f "$D/$n.lento" ] && exec sleep 30
+[ -f "$D/$n.out" ] && cat "$D/$n.out" || cat "$D/alcance.out"
 [ -f "$D/$n.rc" ] || exit 0
 echo 'prod: respuesta INCOMPLETA: la conexion acabo sin la marca de fin de la orden (ssh rc=255)' >&2
 exit "$(cat "$D/$n.rc")"
@@ -191,6 +195,7 @@ class Banco:
                              + linea(t, "systemd[1]", "Finished coinalyze-backup.service - Encrypted full backup for Coinalyze.")
                              for t in self.copias) or NADA,
         }
+        textos |= {n: textos["alcance"] for n in self.cambia if n.startswith("alcance_")}
         for n, texto in textos.items():
             (self.d / f"{n}.out").write_text(self.cambia.get(n, str)(texto), encoding="utf-8")
         (self.estado / "healthz-serie.jsonl").write_text("".join(
