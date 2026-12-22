@@ -73,7 +73,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K109-banco.py:87`, `harness/checks/K112-banco.py:158` | — |
 | **herramientas** | `tools/compara_rutas.py:93`, `tools/dato_sintetico.py:90` | — |
-| **tests** | `tests/test_compara_rutas.py:58`, `tests/test_compara_rutas.py:61` | — |
+| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_compara_rutas.py:62` | — |
 
 **No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

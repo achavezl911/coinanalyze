@@ -76,7 +76,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:67` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+2)_ | `tests/test_compara_rutas.py:380`, `tests/test_l35_volcado_parada.py:23`, `tests/test_l35p_parada.py:31`, `tests/test_rutas_contexto.py:98` _(+1)_ |
+| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:135`, `tests/test_compara_rutas.py:166`, `tests/test_compara_rutas.py:446` _(+2)_ | `tests/test_compara_rutas.py:436`, `tests/test_l35_volcado_parada.py:25`, `tests/test_l35p_parada.py:31`, `tests/test_rutas_contexto.py:98` _(+1)_ |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

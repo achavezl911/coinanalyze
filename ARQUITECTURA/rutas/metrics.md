@@ -92,7 +92,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | — | `tools/compara_rutas.py:221` |
-| **tests** | `tests/test_contrato_rutas.py:98`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:259`, `tests/test_ruta_a_ruta_operacion.py:34` _(+2)_ | `tests/test_compara_rutas.py:316`, `tests/test_contrato_rutas.py:94`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` _(+1)_ |
+| **tests** | `tests/test_contrato_rutas.py:98`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:259`, `tests/test_ruta_a_ruta_operacion.py:34` _(+2)_ | `tests/test_compara_rutas.py:349`, `tests/test_contrato_rutas.py:94`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` _(+1)_ |
 
 **No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

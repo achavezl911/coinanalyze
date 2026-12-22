@@ -103,7 +103,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **herramientas** | `tools/compara_rutas.py:112`, `tools/dato_sintetico.py:64` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:324` | `static/js/10-contexto-y-estructura.js:373` |
 | **panel-html** | — | `static/index.html:243` |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:136`, `tests/test_compara_rutas.py:163`, `tests/test_contrato_rutas.py:74` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
+| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:137`, `tests/test_compara_rutas.py:164`, `tests/test_contrato_rutas.py:74` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_compara_rutas.py:309`, `tests/test_contrato_rutas.py:22` |
 
 **La llama el panel: es superficie de producto.**
 
