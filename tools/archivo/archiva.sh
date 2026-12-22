@@ -44,7 +44,7 @@ if [ "${1:-}" = tramo ]; then
 fi
 [ -f "$D/.DISCO-ARCHIVO" ] || { echo "ABORTO: no esta el testigo $D/.DISCO-ARCHIVO (el disco no esta montado): no escribo"; exit 3; }
 exec 9>"$R/.archiva.lock"; flock -n 9 || { echo "ABORTO: ya hay un archiva.sh corriendo"; exit 4; }
-declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [libro_honda]=libro-honda [libro_minuto]=libro-minuto [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
+declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [libro_honda]=libro-honda [libro_minuto]=libro-minuto [libro_reposicion]=libro-reposicion [orderflow_celda]=celdas [scalp_signal_snapshot]=decide
                 [futures_trades_realtime]=futuros-realtime [orderbook_snapshot]=libro-l1 [libro_cobertura]=libro
                 [orderflow_cobertura]=celdas [liquidations_realtime]=liquidaciones-realtime
                 [liquidations]=liquidaciones-5min [open_interest]=oi [oi_bybit]=oi-bybit [funding_rate]=funding
@@ -55,7 +55,7 @@ declare -A DIR=([orderflow_cinta]=cinta [libro_foto]=libro [libro_honda]=libro-h
 # para que el tope MAX_HORAS de un pase no la deje la ultima
 # liquidations_realtime (2026-10-20, operador, para el BOT): las liquidaciones segundo a segundo de los venues (retencion 12 h en 140)
 # son la materia prima para medir las cascadas y los barridos; K115 la anota como «no juzgada» hasta que la juzgue
-TABLAS=(scalp_signal_snapshot orderbook_snapshot futures_trades_realtime orderflow_cinta libro_foto libro_honda libro_minuto orderflow_celda libro_cobertura orderflow_cobertura liquidations_realtime
+TABLAS=(scalp_signal_snapshot orderbook_snapshot futures_trades_realtime orderflow_cinta libro_foto libro_honda libro_minuto libro_reposicion orderflow_celda libro_cobertura orderflow_cobertura liquidations_realtime
         liquidations open_interest oi_bybit funding_rate predicted_funding_rate long_short_ratio spot_trades_agg metrics_snapshot derivados_vivo)
 [ -f "$M" ] || printf 'tabla\thora\tfilas\tbytes\tsha256\tescrito\n' > "$M"
 
@@ -115,10 +115,11 @@ for t in "${TABLAS[@]}"; do
   # min(ts) POR SIMBOLO: cinta, celdas, libro y DECIDE no tienen indice que empiece por ts y el min(ts) plano barria
   # todas sus particiones en cada pase (la cinta, 1865 MB); asi va por (symbol, ...) en ~1 ms (campana 147, P2)
   fin=$ahora
-  if [ "$t" = libro_minuto ]; then
-    # No sellar en el manifiesto una hora que el relleno todavia no ha terminado de copiar.
-    limites=$(sql140 "SELECT to_char(min(minuto), 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"'),
-                            to_char(max(minuto), 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"') FROM libro_minuto") \
+  if [ "$t" = libro_minuto ] || [ "$t" = libro_reposicion ]; then
+    # Su clave empieza por el tiempo. No sellar en el manifiesto una hora que el relleno todavia no ha terminado de copiar.
+    columna=${TIEMPO[$t]:-ts}
+    limites=$(sql140 "SELECT to_char(min($columna), 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"'),
+                            to_char(max($columna), 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"') FROM $t") \
       || { echo "FALLO limites $t"; fallos=$((fallos+1)); continue; }
     IFS='|' read -r primera ultima <<< "$limites"
     [[ "$ultima" < "$fin" ]] && fin=$ultima
