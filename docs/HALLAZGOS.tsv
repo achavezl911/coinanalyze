@@ -103,8 +103,8 @@ Z5-01	MEDIA	cerrado	L52	tren6	test_restaura_todo_o_nada.py::test_z5_01_fallo_de_
 Z5-02	BAJA	cerrado	L52	tren6	test_restaura_secuencias.py::test_z5_02_despues_de_restaurar_se_puede_crear_otro_manifiesto	Las identidades restauradas chocaban con la siguiente alta.	-
 Z5-03	BAJA	cerrado	L4	#366	test_l4_hueco_contra_tabla.py::test_z5_03_reintento_despues_de_guardar_antes_de_conciliar	Un reintento dejaba abierto un hueco ya cubierto e informaba de cero pendientes.	-
 Z5-04	BAJA	cerrado	L54	#378	test_l54_control_consultado.py::test_cada_hueco_guarda_las_fechas_y_el_recuento_de_la_misma_peticion	Un hueco guardaba como prueba una ventana de control que no se consulto.	-
-Z5-05	MEDIA	abierto	L24	-	-	La vuelta atras a mano del despliegue tiene pendiente su arreglo.	Corregido en la rama limpieza/l24r, que aun no esta en este arbol: al integrarla pasa a cerrado con su prueba.
-Z5-06	BAJA	abierto	L24	-	-	El ultimo paso del despliegue tiene pendiente comprobar su resultado.	Corregido en la rama limpieza/l24r, que aun no esta en este arbol: al integrarla pasa a cerrado con su prueba.
+Z5-05	MEDIA	cerrado	L24	tren9	test_deploy_transicion.py::test_c_no_pasa_el_humo_y_el_rollback_manual_deja_las_unidades_de_a	Tras fallar un despliegue, la vuelta atras a mano instalaba las unidades del candidato que fallo.	-
+Z5-06	BAJA	cerrado	L24	tren9	test_deploy_transicion.py::test_un_rollback_que_no_cambia_el_enlace_no_dice_exito test_deploy_transicion.py::test_deployment_json_que_no_se_puede_escribir_revierte_y_queda_entero	Una vuelta atras que no llegaba a cambiar el enlace decia exito y apuntaba otro release.	-
 Z5-07	BAJA	cerrado	L60	tren6	test_l61_sin_instalador.py::test_no_queda_ni_el_guion_ni_lo_que_solo_usaba_el	La instalacion limpia no creaba un directorio que exigen los servicios.	-
 Z5-08	BAJA	cerrado	L60	tren6	test_l61_sin_instalador.py::test_no_queda_ni_el_guion_ni_lo_que_solo_usaba_el	El instalador anunciaba exito tras agotar sus intentos de verificacion.	-
 Z5-09	MEDIA	cerrado	L23	#376	test_deploy_poda.py::test_el_volcado_anterior_sobrevive_tenga_la_edad_que_tenga	La poda por edad borraba uno de los dos volcados que se deben conservar.	-
@@ -127,7 +127,7 @@ Z5-25	BAJA	cerrado	L17	#378	test_vigia143_unidades.py::test_a_z5_25_sin_tabla_no
 Z5-26	BAJA	cerrado	L25	#379	test_l25_verify.py::test_original_z5_26_se_ejecutan_los_controles_posteriores_a_un_enlace_roto	Un enlace roto cortaba el recorrido de los checks.	-
 Z5-27	MEDIA	cerrado	L25	#379	test_l25_secretos.py::test_original_z5_27_dice_el_fichero_y_no_el_valor	El detector de secretos no se limitaba a decir fichero y linea.	-
 Z5-28	BAJA	cerrado	L50	tren6	test_nodo_json_huella.py::test_z5_28_una_sustituta_corrupta_con_el_mismo_nombre_y_la_misma_fecha	Una copia sustituida heredaba la verificacion por su nombre.	-
-Z5-29	BAJA	abierto	L24	-	-	La copia previa del despliegue tiene pendiente su arreglo.	Corregido en la rama limpieza/l24r, que aun no esta en este arbol: al integrarla pasa a cerrado con su prueba.
+Z5-29	BAJA	cerrado	L24	tren9	test_deploy_transicion.py::test_sin_copia_previa_no_se_cambia_nada_y_se_dice_por_que	Un fallo al hacer la copia previa retiraba del sistema la unidad que estaba en marcha.	-
 Z5-30	MEDIA	cerrado	L53	#377	test_orderflow_repone_pg.py::test_un_fichero_que_no_vale_no_certifica_nada_de_su_dia	Un fichero diario ilegible certificaba cero operaciones.	-
 dueno-1	-	cerrado	L7	#365	test_l0_filtro_ip.py::test_lista_vacia_deniega test_l0_filtro_ip.py::test_configuracion_rechaza_lista_vacia	El filtro de redes admitia una lista vacia.	-
 dueno-2	-	descartado	L7	-	test_l0_filtro_ip.py::test_la_unidad_de_la_api_solo_confia_en_el_proxy_local test_l0_filtro_ip.py::test_una_cabecera_no_sustituye_al_cliente	Identificacion del cliente detras del proxy: revisada.	No aplica: la configuracion de la unidad ya lo cubre y una prueba la vigila.
