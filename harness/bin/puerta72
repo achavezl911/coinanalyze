@@ -279,6 +279,7 @@ def q_huecos(a: int, b: int) -> tuple[str, str]:
     f = _lista(FEEDS)
     return ("SELECT feed, exchange AS venue, symbol, extract(epoch FROM start_ts)::bigint AS desde, "
             "extract(epoch FROM end_ts)::bigint AS hasta, evidence_type AS prueba, left(detection_reason, 300) AS motivo, "
+            "status = $$recovered$$ AS recuperado, recovery_metadata->$$repone$$ IS NOT NULL AS repone, "
             "CASE WHEN evidence_type = $$queue_full$$ AND end_ts - start_ts > make_interval(mins => 1) THEN "
             "(SELECT sum(c.operaciones)::bigint FROM orderflow_cobertura c WHERE c.symbol = g.symbol AND "
             "c.venue = g.exchange AND c.ts >= g.start_ts + make_interval(mins => 1) AND c.ts < g.end_ts) END AS cola "
@@ -334,21 +335,26 @@ def _utc(t: float) -> datetime:
 
 # ---- 1 a 3 · de quien es cada hueco ----
 class Corte(NamedTuple):
-    """Lo que falta en un minuto de un venue-activo. s = segundos; fila = hay fila de cobertura de ese minuto."""
+    """Lo que falta en un minuto de un venue-activo. s = segundos; fila = hay fila de cobertura de ese minuto; repuesto: en
+    directo falto y se escribio despues (scripts/orderflow_repone.py): hoy tiene sus 60 s y su volumen esta."""
     feed: str
     venue: str
     activo: str
     t: int
     s: int
     fila: bool = True
+    repuesto: bool = False
 
 
 class Hueco(NamedTuple):
-    """Una fila de data_gap de libro u orderflow."""
+    """Una fila de data_gap de libro u orderflow. recuperado: cerrada (status recovered), ya no le falta nada. repone: con la
+    marca de la reposicion (recovery_metadata.repone), que puede haber cubierto solo parte de sus minutos."""
     desde: int
     hasta: int
     prueba: str
     motivo: str
+    recuperado: bool = False
+    repone: bool = False
 
 
 NUESTRO, VENUE, LINEA_RED, NADIE, DESCONOCIDO = "nuestro", "venue", "linea", "nadie", "sin saber"
@@ -363,6 +369,7 @@ SUCESO = re.compile(r"\b(orderflow|libro)_(disconnected|silencio) venue=(\w+)(?:
 TARDE = re.compile(r"\blibro_fotografo_tarde retraso=([0-9.]+)s")
 LIBRO_MOTIVO = re.compile(r" con libro valido de \w+ \((.*)\)$", re.S)
 CINTA = re.compile(r"\b(\d+) operaciones sin cinta o grande")
+SEGUNDOS = re.compile(r"\bminuto con (\d+) s de 60\b")
 SANOS = ("ok", "la conexion se cerro", "sin sincronizar")  # motivos que no son un libro que se invalido
 
 
@@ -561,6 +568,24 @@ def cortes_de(feed: str, filas: list[dict], a: int, b: int, huecos: dict, ahora:
     return sorted(out.values(), key=lambda c: (c.venue, c.activo, c.t))
 
 
+def repuestos(feed: str, cortes: list[Corte], huecos: dict, a: int, b: int) -> list[Corte]:
+    """Los minutos de [a, b) que hoy estan enteros porque se escribieron despues. La puerta pregunta si la captura en
+    directo aguanta 72 h, y ahi faltaron: los de una fila de data_gap cerrada o con su marca que no son ya un corte (en
+    directo, un minuto de esas filas nunca tiene sus 60 s; si a la fila aun le falta alguno, ese esta en `cortes`). Los
+    segundos que faltaron no quedan en la base: solo los del primer minuto, en el motivo. Los demas cuentan enteros. Una
+    fila de cinta llena con sus celdas enteras no es un minuto cortado: su perdida es de la condicion 3."""
+    ya, dichos = {(c.venue, c.activo, c.t) for c in cortes if c.feed == feed}, defaultdict(list)
+    for (f, venue, activo), filas in huecos.items():
+        for h in filas:
+            if f != feed or not (h.recuperado or h.repone) or CINTA.search(h.motivo):
+                continue
+            n = SEGUNDOS.search(h.motivo)
+            for t in range(max(h.desde // 60 * 60, a), min(h.hasta, b), 60):
+                if (venue, activo, t) not in ya:
+                    dichos[(venue, activo, t)] += [60 - int(n.group(1))] if n and t == h.desde else []
+    return [Corte(feed, *k, max(s, default=60), repuesto=True) for k, s in sorted(dichos.items())]
+
+
 class Largo(NamedTuple):
     feed: str
     desde: int
@@ -648,7 +673,8 @@ class Medida:
 
 def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) -> Medida:
     """velas: (activo, minuto) -> USD; medido: (activo, minuto) -> parte del volumen que tenemos (perpetuo de Binance). Sin
-    ella, de su minuto a medias pudo faltar todo: el resto va a sin_vela."""
+    ella, de su minuto a medias pudo faltar todo: el resto va a sin_vela. De lo repuesto cuentan los segundos y no el
+    volumen, que ya esta."""
     m = Medida()
     mayor, del_activo = defaultdict(int), defaultdict(int)
     for (activo, t), v in velas.items():
@@ -665,6 +691,8 @@ def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) ->
         parte = medido.get((c.activo, c.t)) if es_perp else None
         falta = c.s if parte is None else max(c.s, min(60.0, 60 * (1 - parte)))
         a_lo_mas = 60 if es_perp and parte is None else falta
+        if c.repuesto:
+            falta = a_lo_mas = 0
         v = velas.get((c.activo, c.t))
         if v is None:
             # sin una vela en todo su dia, la mayor de la ventana: que no haya ninguna no es que no hubiera mercado
@@ -715,11 +743,11 @@ def dia(a: int, d: int) -> str:
 def cinta_perdida(huecos: dict, a: int, b: int) -> dict:
     """bloque -> (perdidas contadas, las que como mucho faltan por contar). Una fila de varios minutos guarda la cuenta del
     primero (HUECO_ORDERFLOW_SQL la alarga sin tocar el motivo): de los demas, a lo mas, todas sus operaciones. La de un
-    minuto que no cupo no trae cuenta, y de los que la alargan vale lo mismo."""
+    minuto que no cupo no trae cuenta, y de los que la alargan vale lo mismo. Una fila recuperada ya tiene su cinta."""
     out = defaultdict(lambda: [0, 0])
     for (feed, _, _), filas in huecos.items():
         for h, cola in filas:
-            if feed != "orderflow" or h.prueba != "queue_full":
+            if feed != "orderflow" or h.prueba != "queue_full" or h.recuperado:
                 continue
             d, n = (max(h.desde, a) - a) // DIA_S, CINTA.search(h.motivo)
             if n:
@@ -1120,6 +1148,7 @@ class Puerta:
     proveedor: int | None
     aparte: list
     avisos: list
+    repuestos: int  # minutos de un venue-activo que se escribieron despues
 
     @property
     def veredicto(self) -> str:
@@ -1201,12 +1230,13 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
 
     huecos, con_cola = defaultdict(list), defaultdict(list)
     for f in filas_hueco or ():
-        h = Hueco(f["desde"], f["hasta"], f["prueba"], f["motivo"])
+        h = Hueco(f["desde"], f["hasta"], f["prueba"], f["motivo"], f["recuperado"], f["repone"])
         k = (f["feed"], f["venue"], f["symbol"])
         if h not in huecos[k]:
             huecos[k].append(h)
             con_cola[k].append((h, f["cola"]))
     cortes = [c for f in FEEDS if cob[f] is not None for c in cortes_de(f, cob[f], a, b, huecos, ahora)]
+    cortes += [c for f in FEEDS if cob[f] is not None for c in repuestos(f, cortes, huecos, a, b)]
     x = Contexto(huecos=huecos, sucesos=sucesos, de_linea=marca_linea(sucesos), tarde=tarde,
                  operaciones={f["t"]: f["n"] for f in ops or () if f["t"] is not None}, diario=con_diario,
                  con_huecos=filas_hueco is not None, feeds=tuple(f for f in FEEDS if cob[f] is not None))
@@ -1285,7 +1315,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         f["datos"] for f in ajenos if f["clase"] == "cadence" and f["estado"] != "recovered")
     aparte = [f for f in ajenos or () if f["estado"] != "recovered"]
     return Puerta(a, b, cs, m if all(cob[f] is not None for f in FEEDS) else None, proveedor, aparte,
-                  [v if v.startswith(k) else f"{k}: {v}" for k, v in r.fallos.items()])
+                  [v if v.startswith(k) else f"{k}: {v}" for k, v in r.fallos.items()], sum(c.repuesto for c in cortes))
 
 
 # ---- lo que se imprime ----
@@ -1334,6 +1364,9 @@ def resumen(p: Puerta) -> list[str]:
     c = {x.n: x for x in p.condiciones}
     bien = sum(x.veredicto == SI for x in p.condiciones)
     uno = f"PUERTA 72 h: {DICE[p.veredicto]} ({bien} de 9). Desde el {cdmx(p.a)} hasta el {cdmx(p.b)} (CDMX)."
+    if p.repuestos:
+        uno += (" 1 minuto repuesto después: cuenta como corte." if p.repuestos == 1
+                else f" {p.repuestos} minutos repuestos después: cuentan como cortes.")
 
     def corto(n: int, clave: str, tope: str) -> str:
         v = c[n].datos.get(clave)

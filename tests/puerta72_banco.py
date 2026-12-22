@@ -39,6 +39,7 @@ TODAS = [(v, a) for v in p72.VENUES for a in p72.ACTIVOS]
 MERCADO = {"binance_spot": "spot", "bybit_spot": "spot", "okx_spot": "spot", "coinbase_spot": "spot"}
 
 NADA = "-- No entries --\n"  # lo que escribe journalctl cuando nada casa
+NO_CORRIA = "orderflow: el servicio no corria; nadie escucho esos minutos"  # app/orderflow.py, declara_parada_anterior
 PRODSQL = """#!/bin/sh
 D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
@@ -166,9 +167,13 @@ class Banco:
                        f"libro: minuto con {queda} s de 60 con libro valido de {venue} ({motivo})" if feed == "libro" else
                        f"orderflow: minuto con {queda} s de 60 cubiertos por la conexion de {venue}")
 
-    def hueco(self, feed, venue, activo, desde, hasta, prueba, motivo, cola=None) -> None:
-        self.huecos.append({"feed": feed, "venue": venue, "symbol": activo, "desde": desde, "hasta": hasta,
-                            "prueba": prueba, "motivo": motivo, "cola": cola})
+    def hueco(self, feed, venue, activo, desde, hasta, prueba, motivo, cola=None, recuperado=False, repone=False) -> None:
+        self.huecos.append({"feed": feed, "venue": venue, "symbol": activo, "desde": desde, "hasta": hasta, "prueba": prueba,
+                            "motivo": motivo, "recuperado": recuperado, "repone": repone, "cola": cola})
+
+    def repuesto(self, venue, activo, desde, minutos=1, *, motivo=NO_CORRIA, prueba="collector_outage", cerrado=True) -> None:
+        """Un hueco del order flow despues de scripts/orderflow_repone.py: sus minutos, con sus 60 s de cobertura."""
+        self.hueco("orderflow", venue, activo, desde, desde + 60 * minutos, prueba, motivo, None, cerrado, True)
 
     def cae(self, feed: str, venue: str, t: float, error: str = "ConnectionClosedError", code="1006") -> None:
         self.caidas.append((t, app(t, feed, f"{feed}_disconnected venue={venue} error={error} code={code}")))

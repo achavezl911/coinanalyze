@@ -9,6 +9,8 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import pytest
 
+from app import orderflow
+from app.datos import data_gap
 from tests.puerta72_banco import NADA, TODAS, Banco, p72
 
 B = datetime(2031, 3, 5, 16, tzinfo=UTC)
@@ -138,6 +140,44 @@ async def test_f1_lo_que_no_tiene_ni_una_fila_no_se_podo(base, tmp_path):
     await base.execute("DELETE FROM libro_cobertura")
     p, _, _ = await _pregunta(base, tmp_path)
     assert p.condiciones[0].veredicto == "no" and p.condiciones[0].datos["segundos"] == 72 * 3600
+
+
+async def test_lo_repuesto_con_las_escrituras_de_verdad(base, tmp_path):
+    """El hueco que declara app/orderflow.py y lo que le hace la reposicion: primero uno de sus minutos (la fila sigue abierta),
+    luego los demas (se cierra), y un minuto suelto que nadie habia declarado."""
+    t, venue = A + 600 * MIN, "okx_swap"
+    async with base.transaction():
+        await base.execute("UPDATE orderflow_cobertura SET segundos = 0 WHERE venue = $1 AND symbol = 'BTC' AND ts >= $2 AND ts < $3",
+                           venue, t, t + 5 * MIN)
+        for i in range(5):
+            m = int((t + i * MIN).timestamp())
+            await orderflow.declara_hueco(base, venue, "BTC", m, m + 60, "collector_outage", f"orderflow: minuto con {i} s de 60 cubiertos por x")
+    antes, _, _ = await _pregunta(base, tmp_path)
+    assert antes.condiciones[0].datos["segundos"] == 300 and antes.repuestos == 0 and antes.medida.volumen[("orderflow", 0, "nuestro")] == 300_000
+    gid = await base.fetchval("SELECT id FROM data_gap WHERE exchange = $1 AND start_ts = $2", venue, t)
+
+    async def repone(minutos, completo):
+        for i in minutos:
+            await orderflow.repone_minuto(base, "BTC", t + i * MIN, venue, {}, 3, [])
+        await data_gap.repone(base, gid, json.dumps({"minutos": 5, "repuestos": len(minutos)}), completo, "scripts.orderflow_repone", "x")
+
+    await repone([1], False)
+    p, textos, _ = await _pregunta(base, tmp_path)
+    assert [p.condiciones[0].datos["segundos"], p.repuestos, p.medida.volumen[("orderflow", 0, "nuestro")]] == [300, 1, 240_000]
+    hueco = next(h for h in map(json.loads, textos["data_gap"].splitlines()) if h.get("venue") == venue)
+    assert set(hueco) == set(_como_el_banco(tmp_path)) and hueco["repone"] is True and hueco["recuperado"] is False
+    await repone([0, 2, 3, 4], True)
+    await data_gap.repone_suelto(base, venue, "perp", "ETH", t, "orderflow: minuto parcial de okx_swap repuesto", "scripts.orderflow_repone",
+                                 json.dumps({"minutos": 1, "repuestos": 1}))
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert [p.condiciones[0].datos["segundos"], p.repuestos, p.medida.volumen[("orderflow", 0, "nuestro")]] == [300, 6, 0]
+    assert [c.veredicto for c in p.condiciones[:3]] == ["no", "si", "si"]
+
+
+def _como_el_banco(tmp_path) -> dict:
+    banco = Banco(tmp_path / "otro")
+    banco.hueco("orderflow", "x", "BTC", 0, 60, "disconnect", "x")
+    return banco.huecos[0]
 
 
 async def test_la_noche_y_el_proveedor(base, tmp_path):
