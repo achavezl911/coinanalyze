@@ -803,6 +803,11 @@ async def test_pr22_profile_bundle_shares_trend_delta_as_of(monkeypatch) -> None
 async def test_pr22_hypothesis_bundle_shares_trend_delta_as_of(monkeypatch) -> None:
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
     seen: list[datetime] = []
+
+    async def sin_libros(*_args, **_kwargs):  # L33-R: la ruta recorre tambien el libro; aqui no hay base
+        return {"venues": []}
+
+    monkeypatch.setattr(rutas_estructura, "execution_cost", sin_libros)
     _patch_api_bundle(monkeypatch, cutoff, seen, rutas_estructura)
     result = await rutas_estructura.hypothesis(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
     assert len(seen) == 2
