@@ -2542,7 +2542,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_session_agg
       ) OR (
         long_liq_usd IS NOT NULL AND finite_float8(long_liq_usd) AND long_liq_usd >= 0
         AND short_liq_usd IS NOT NULL AND finite_float8(short_liq_usd) AND short_liq_usd >= 0
-        AND liquidation_coverage_version = 1
+        AND liquidation_coverage_version IN (1,2)
         AND liquidation_observed_at IS NOT NULL
         AND liquidation_source_start_at IS NOT NULL
         AND liquidation_source_cutoff_at IS NOT NULL
@@ -2552,7 +2552,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_session_agg
     )
   ) NOT VALID$ddl$);
 SELECT esquema_ddl($ddl$COMMENT ON COLUMN daily_session_agg.liquidation_coverage_version IS
-  'NULL=unmeasured; 1=the published liquidation-history observation proves the whole session.'$ddl$);
+  'NULL=unmeasured; 1=the published liquidation-history observation proves the whole session; 2=rebuilt later from our own 5 minute series (reparacion_diaria), not certified.'$ddl$);
 
 CREATE TABLE IF NOT EXISTS daily_verdict_outcome (
     outcome_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -4127,6 +4127,28 @@ CREATE TABLE IF NOT EXISTS rutas_marcadas_uso (
     PRIMARY KEY (ruta, dia, clase)
 );
 -- <<< T20
+
+-- LREP >>>
+-- LREP (L1-M1, L1-M2, L74) · cada cifra de los resumenes diarios que se cambio A MANO con tools/archivo/repara_diario.py:
+-- el valor que habia, el que se puso y de donde salio, escritos en la MISMA transaccion que el cambio y antes que el.
+-- Es la copia con la que se deshace un lote y la marca de origen: una cifra con linea aqui y deshecha_en NULL es
+-- RECONSTRUIDA (mientras siga valiendo valor_nuevo); sin linea, medida por el job diario. Los valores van en texto
+-- porque las columnas son de tipos distintos; el de un double es el mas corto que vuelve al mismo bit. Unas 2000
+-- filas en total: sin particiones y sin poda.
+CREATE TABLE IF NOT EXISTS reparacion_diaria (
+    lote bigint NOT NULL CHECK (lote > 0),
+    tabla text NOT NULL CHECK (tabla IN ('daily_session_agg','open_interest_daily')),
+    clave text NOT NULL,
+    columna text NOT NULL,
+    valor_viejo text,
+    valor_nuevo text NOT NULL,
+    fuente text NOT NULL CHECK (fuente <> ''),
+    sha256 text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+    escrita_en timestamptz NOT NULL DEFAULT now(),
+    deshecha_en timestamptz CHECK (deshecha_en >= escrita_en),
+    PRIMARY KEY (lote, tabla, clave, columna)
+);
+-- <<< LREP
 
 COMMIT;
 
