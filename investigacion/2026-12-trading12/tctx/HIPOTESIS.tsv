@@ -1,0 +1,317 @@
+id	tarea	familia	celda	origen	n_ajuste	p_holm	n_seleccion	clase	fichero	nota
+H001	T54	A1	CPI|BTC|0..15	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H002	T54	A1	CPI|BTC|0..60	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H003	T54	A1	CPI|BTC|0..240	preregistrada	48	0.090191	18	RUIDO	resultados/a1_volatilidad.tsv	
+H004	T54	A1	CPI|BTC|0..1440	preregistrada	47	1	17	RUIDO	resultados/a1_volatilidad.tsv	
+H005	T54	A1	CPI|ETH|0..15	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H006	T54	A1	CPI|ETH|0..60	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H007	T54	A1	CPI|ETH|0..240	preregistrada	48	0.159584	18	RUIDO	resultados/a1_volatilidad.tsv	
+H008	T54	A1	CPI|ETH|0..1440	preregistrada	47	1	17	RUIDO	resultados/a1_volatilidad.tsv	
+H009	T54	A1	CPI|SOL|0..15	preregistrada	39	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H010	T54	A1	CPI|SOL|0..60	preregistrada	39	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H011	T54	A1	CPI|SOL|0..240	preregistrada	39	0.281172	18	RUIDO	resultados/a1_volatilidad.tsv	
+H012	T54	A1	CPI|SOL|0..1440	preregistrada	39	1	17	RUIDO	resultados/a1_volatilidad.tsv	
+H013	T54	A1	NFP|BTC|0..15	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H014	T54	A1	NFP|BTC|0..60	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H015	T54	A1	NFP|BTC|0..240	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H016	T54	A1	NFP|BTC|0..1440	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H017	T54	A1	NFP|ETH|0..15	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H018	T54	A1	NFP|ETH|0..60	preregistrada	48	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H019	T54	A1	NFP|ETH|0..240	preregistrada	48	0.906409	18	RUIDO	resultados/a1_volatilidad.tsv	
+H020	T54	A1	NFP|ETH|0..1440	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H021	T54	A1	NFP|SOL|0..15	preregistrada	38	0.00609939	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H022	T54	A1	NFP|SOL|0..60	preregistrada	38	0.0214979	18	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H023	T54	A1	NFP|SOL|0..240	preregistrada	38	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H024	T54	A1	NFP|SOL|0..1440	preregistrada	38	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H025	T54	A1	PPI|BTC|0..15	preregistrada	48	0.050395	17	RUIDO	resultados/a1_volatilidad.tsv	
+H026	T54	A1	PPI|BTC|0..60	preregistrada	48	0.575942	18	RUIDO	resultados/a1_volatilidad.tsv	
+H027	T54	A1	PPI|BTC|0..240	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H028	T54	A1	PPI|BTC|0..1440	preregistrada	46	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H029	T54	A1	PPI|ETH|0..15	preregistrada	48	0.0131987	17	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H030	T54	A1	PPI|ETH|0..60	preregistrada	48	0.140386	18	RUIDO	resultados/a1_volatilidad.tsv	
+H031	T54	A1	PPI|ETH|0..240	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H032	T54	A1	PPI|ETH|0..1440	preregistrada	46	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H033	T54	A1	PPI|SOL|0..15	preregistrada	39	0.123988	17	RUIDO	resultados/a1_volatilidad.tsv	
+H034	T54	A1	PPI|SOL|0..60	preregistrada	39	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H035	T54	A1	PPI|SOL|0..240	preregistrada	39	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H036	T54	A1	PPI|SOL|0..1440	preregistrada	37	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H037	T54	A1	JOLTS|BTC|0..15	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H038	T54	A1	JOLTS|BTC|0..60	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H039	T54	A1	JOLTS|BTC|0..240	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H040	T54	A1	JOLTS|BTC|0..1440	preregistrada	35	1	16	RUIDO	resultados/a1_volatilidad.tsv	
+H041	T54	A1	JOLTS|ETH|0..15	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H042	T54	A1	JOLTS|ETH|0..60	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H043	T54	A1	JOLTS|ETH|0..240	preregistrada	48	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H044	T54	A1	JOLTS|ETH|0..1440	preregistrada	35	1	16	RUIDO	resultados/a1_volatilidad.tsv	
+H045	T54	A1	JOLTS|SOL|0..15	preregistrada	39	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H046	T54	A1	JOLTS|SOL|0..60	preregistrada	39	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H047	T54	A1	JOLTS|SOL|0..240	preregistrada	39	1	18	RUIDO	resultados/a1_volatilidad.tsv	
+H048	T54	A1	JOLTS|SOL|0..1440	preregistrada	29	NA	16	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H049	T54	A1	FOMC|BTC|0..15	preregistrada	31	0.00609939	12	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H050	T54	A1	FOMC|BTC|0..60	preregistrada	31	0.00609939	12	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H051	T54	A1	FOMC|BTC|0..240	preregistrada	31	0.00609939	12	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H052	T54	A1	FOMC|BTC|0..1440	preregistrada	29	NA	11	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H053	T54	A1	FOMC|ETH|0..15	preregistrada	31	0.00609939	12	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H054	T54	A1	FOMC|ETH|0..60	preregistrada	31	0.00609939	12	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H055	T54	A1	FOMC|ETH|0..240	preregistrada	31	0.00609939	12	DESCRIPTOR*	resultados/a1_volatilidad.tsv	
+H056	T54	A1	FOMC|ETH|0..1440	preregistrada	29	NA	11	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H057	T54	A1	FOMC|SOL|0..15	preregistrada	27	NA	12	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H058	T54	A1	FOMC|SOL|0..60	preregistrada	27	NA	12	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H059	T54	A1	FOMC|SOL|0..240	preregistrada	27	NA	12	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H060	T54	A1	FOMC|SOL|0..1440	preregistrada	26	NA	11	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H061	T54	A1	VTO_MES|BTC|0..15	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H062	T54	A1	VTO_MES|BTC|0..60	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H063	T54	A1	VTO_MES|BTC|0..240	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H064	T54	A1	VTO_MES|BTC|0..1440	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H065	T54	A1	VTO_MES|ETH|0..15	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H066	T54	A1	VTO_MES|ETH|0..60	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H067	T54	A1	VTO_MES|ETH|0..240	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H068	T54	A1	VTO_MES|ETH|0..1440	preregistrada	32	1	12	RUIDO	resultados/a1_volatilidad.tsv	
+H069	T54	A1	VTO_MES|SOL|0..15	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H070	T54	A1	VTO_MES|SOL|0..60	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H071	T54	A1	VTO_MES|SOL|0..240	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H072	T54	A1	VTO_MES|SOL|0..1440	preregistrada	25	NA	12	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H073	T54	A1	VTO_TRIM|BTC|0..15	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H074	T54	A1	VTO_TRIM|BTC|0..60	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H075	T54	A1	VTO_TRIM|BTC|0..240	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H076	T54	A1	VTO_TRIM|BTC|0..1440	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H077	T54	A1	VTO_TRIM|ETH|0..15	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H078	T54	A1	VTO_TRIM|ETH|0..60	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H079	T54	A1	VTO_TRIM|ETH|0..240	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H080	T54	A1	VTO_TRIM|ETH|0..1440	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H081	T54	A1	VTO_TRIM|SOL|0..15	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H082	T54	A1	VTO_TRIM|SOL|0..60	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H083	T54	A1	VTO_TRIM|SOL|0..240	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H084	T54	A1	VTO_TRIM|SOL|0..1440	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a1_volatilidad.tsv	
+H085	T54	A2	CPI|BTC|-1440..0	preregistrada	35	1	14	RUIDO	resultados/a2_volatilidad.tsv	
+H086	T54	A2	CPI|BTC|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H087	T54	A2	CPI|BTC|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H088	T54	A2	CPI|BTC|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H089	T54	A2	CPI|ETH|-1440..0	preregistrada	35	1	14	RUIDO	resultados/a2_volatilidad.tsv	
+H090	T54	A2	CPI|ETH|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H091	T54	A2	CPI|ETH|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H092	T54	A2	CPI|ETH|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H093	T54	A2	CPI|SOL|-1440..0	preregistrada	30	1	14	RUIDO	resultados/a2_volatilidad.tsv	
+H094	T54	A2	CPI|SOL|-240..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H095	T54	A2	CPI|SOL|-60..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H096	T54	A2	CPI|SOL|-15..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H097	T54	A2	NFP|BTC|-1440..0	preregistrada	46	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H098	T54	A2	NFP|BTC|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H099	T54	A2	NFP|BTC|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H100	T54	A2	NFP|BTC|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H101	T54	A2	NFP|ETH|-1440..0	preregistrada	46	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H102	T54	A2	NFP|ETH|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H103	T54	A2	NFP|ETH|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H104	T54	A2	NFP|ETH|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H105	T54	A2	NFP|SOL|-1440..0	preregistrada	36	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H106	T54	A2	NFP|SOL|-240..0	preregistrada	38	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H107	T54	A2	NFP|SOL|-60..0	preregistrada	38	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H108	T54	A2	NFP|SOL|-15..0	preregistrada	38	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H109	T54	A2	PPI|BTC|-1440..0	preregistrada	19	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H110	T54	A2	PPI|BTC|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H111	T54	A2	PPI|BTC|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H112	T54	A2	PPI|BTC|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H113	T54	A2	PPI|ETH|-1440..0	preregistrada	19	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H114	T54	A2	PPI|ETH|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H115	T54	A2	PPI|ETH|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H116	T54	A2	PPI|ETH|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H117	T54	A2	PPI|SOL|-1440..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H118	T54	A2	PPI|SOL|-240..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H119	T54	A2	PPI|SOL|-60..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H120	T54	A2	PPI|SOL|-15..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H121	T54	A2	JOLTS|BTC|-1440..0	preregistrada	48	1	17	RUIDO	resultados/a2_volatilidad.tsv	
+H122	T54	A2	JOLTS|BTC|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H123	T54	A2	JOLTS|BTC|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H124	T54	A2	JOLTS|BTC|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H125	T54	A2	JOLTS|ETH|-1440..0	preregistrada	48	1	17	RUIDO	resultados/a2_volatilidad.tsv	
+H126	T54	A2	JOLTS|ETH|-240..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H127	T54	A2	JOLTS|ETH|-60..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H128	T54	A2	JOLTS|ETH|-15..0	preregistrada	48	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H129	T54	A2	JOLTS|SOL|-1440..0	preregistrada	39	1	17	RUIDO	resultados/a2_volatilidad.tsv	
+H130	T54	A2	JOLTS|SOL|-240..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H131	T54	A2	JOLTS|SOL|-60..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H132	T54	A2	JOLTS|SOL|-15..0	preregistrada	39	1	18	RUIDO	resultados/a2_volatilidad.tsv	
+H133	T54	A2	FOMC|BTC|-1440..0	preregistrada	26	NA	10	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H134	T54	A2	FOMC|BTC|-240..0	preregistrada	29	NA	11	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H135	T54	A2	FOMC|BTC|-60..0	preregistrada	31	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H136	T54	A2	FOMC|BTC|-15..0	preregistrada	31	0.274373	12	RUIDO	resultados/a2_volatilidad.tsv	
+H137	T54	A2	FOMC|ETH|-1440..0	preregistrada	26	NA	10	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H138	T54	A2	FOMC|ETH|-240..0	preregistrada	29	NA	11	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H139	T54	A2	FOMC|ETH|-60..0	preregistrada	31	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H140	T54	A2	FOMC|ETH|-15..0	preregistrada	30	0.136786	12	RUIDO	resultados/a2_volatilidad.tsv	
+H141	T54	A2	FOMC|SOL|-1440..0	preregistrada	23	NA	10	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H142	T54	A2	FOMC|SOL|-240..0	preregistrada	25	NA	11	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H143	T54	A2	FOMC|SOL|-60..0	preregistrada	27	NA	12	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H144	T54	A2	FOMC|SOL|-15..0	preregistrada	27	NA	12	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H145	T54	A2	VTO_MES|BTC|-1440..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H146	T54	A2	VTO_MES|BTC|-240..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H147	T54	A2	VTO_MES|BTC|-60..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H148	T54	A2	VTO_MES|BTC|-15..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H149	T54	A2	VTO_MES|ETH|-1440..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H150	T54	A2	VTO_MES|ETH|-240..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H151	T54	A2	VTO_MES|ETH|-60..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H152	T54	A2	VTO_MES|ETH|-15..0	preregistrada	32	1	12	RUIDO	resultados/a2_volatilidad.tsv	
+H153	T54	A2	VTO_MES|SOL|-1440..0	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H154	T54	A2	VTO_MES|SOL|-240..0	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H155	T54	A2	VTO_MES|SOL|-60..0	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H156	T54	A2	VTO_MES|SOL|-15..0	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H157	T54	A2	VTO_TRIM|BTC|-1440..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H158	T54	A2	VTO_TRIM|BTC|-240..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H159	T54	A2	VTO_TRIM|BTC|-60..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H160	T54	A2	VTO_TRIM|BTC|-15..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H161	T54	A2	VTO_TRIM|ETH|-1440..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H162	T54	A2	VTO_TRIM|ETH|-240..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H163	T54	A2	VTO_TRIM|ETH|-60..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H164	T54	A2	VTO_TRIM|ETH|-15..0	preregistrada	16	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H165	T54	A2	VTO_TRIM|SOL|-1440..0	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H166	T54	A2	VTO_TRIM|SOL|-240..0	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H167	T54	A2	VTO_TRIM|SOL|-60..0	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H168	T54	A2	VTO_TRIM|SOL|-15..0	preregistrada	14	NA	6	SIN CALIBRAR	resultados/a2_volatilidad.tsv	
+H169	T54	A3	CPI|BTC|60	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H170	T54	A3	CPI|BTC|240	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H171	T54	A3	CPI|BTC|1440	preregistrada	47	1	17	RUIDO	resultados/a3_direccion.tsv	
+H172	T54	A3	NFP|BTC|60	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H173	T54	A3	NFP|BTC|240	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H174	T54	A3	NFP|BTC|1440	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H175	T54	A3	FOMC|BTC|60	preregistrada	31	1	12	RUIDO	resultados/a3_direccion.tsv	
+H176	T54	A3	FOMC|BTC|240	preregistrada	31	1	12	RUIDO	resultados/a3_direccion.tsv	
+H177	T54	A3	FOMC|BTC|1440	preregistrada	29	NA	11	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H178	T54	A3	VTO_MES|BTC|60	preregistrada	32	1	12	RUIDO	resultados/a3_direccion.tsv	
+H179	T54	A3	VTO_MES|BTC|240	preregistrada	32	1	12	RUIDO	resultados/a3_direccion.tsv	
+H180	T54	A3	VTO_MES|BTC|1440	preregistrada	32	1	12	RUIDO	resultados/a3_direccion.tsv	
+H181	T54	A3	CPI|ETH|60	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H182	T54	A3	CPI|ETH|240	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H183	T54	A3	CPI|ETH|1440	preregistrada	47	1	17	RUIDO	resultados/a3_direccion.tsv	
+H184	T54	A3	NFP|ETH|60	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H185	T54	A3	NFP|ETH|240	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H186	T54	A3	NFP|ETH|1440	preregistrada	48	1	18	RUIDO	resultados/a3_direccion.tsv	
+H187	T54	A3	FOMC|ETH|60	preregistrada	31	1	12	RUIDO	resultados/a3_direccion.tsv	
+H188	T54	A3	FOMC|ETH|240	preregistrada	31	1	12	RUIDO	resultados/a3_direccion.tsv	
+H189	T54	A3	FOMC|ETH|1440	preregistrada	29	NA	11	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H190	T54	A3	VTO_MES|ETH|60	preregistrada	32	1	12	RUIDO	resultados/a3_direccion.tsv	
+H191	T54	A3	VTO_MES|ETH|240	preregistrada	32	1	12	RUIDO	resultados/a3_direccion.tsv	
+H192	T54	A3	VTO_MES|ETH|1440	preregistrada	32	1	12	RUIDO	resultados/a3_direccion.tsv	
+H193	T54	A3	CPI|SOL|60	preregistrada	39	0.450755	18	RUIDO	resultados/a3_direccion.tsv	
+H194	T54	A3	CPI|SOL|240	preregistrada	39	1	18	RUIDO	resultados/a3_direccion.tsv	
+H195	T54	A3	CPI|SOL|1440	preregistrada	39	1	17	RUIDO	resultados/a3_direccion.tsv	
+H196	T54	A3	NFP|SOL|60	preregistrada	38	1	18	RUIDO	resultados/a3_direccion.tsv	
+H197	T54	A3	NFP|SOL|240	preregistrada	38	1	18	RUIDO	resultados/a3_direccion.tsv	
+H198	T54	A3	NFP|SOL|1440	preregistrada	38	1	18	RUIDO	resultados/a3_direccion.tsv	
+H199	T54	A3	FOMC|SOL|60	preregistrada	27	NA	12	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H200	T54	A3	FOMC|SOL|240	preregistrada	27	NA	12	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H201	T54	A3	FOMC|SOL|1440	preregistrada	26	NA	11	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H202	T54	A3	VTO_MES|SOL|60	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H203	T54	A3	VTO_MES|SOL|240	preregistrada	26	NA	12	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H204	T54	A3	VTO_MES|SOL|1440	preregistrada	25	NA	12	SIN CALIBRAR	resultados/a3_direccion.tsv	
+H205	T54 banco	Q54	T54-Q1|BTC	preregistrada	78	1	30	RUIDO	resultados/q54_familia.tsv	
+H206	T54 banco	Q54	T54-Q2|BTC	preregistrada	280	1	114	RUIDO	resultados/q54_familia.tsv	
+H207	T54 banco	Q54	T54-Q3|BTC	preregistrada	17	NA	3	SIN CALIBRAR	resultados/q54_familia.tsv	
+H208	T54 banco	Q54	T54-Q4|BTC	preregistrada	103	0.253175	46	RUIDO	resultados/q54_familia.tsv	
+H209	T54 banco	Q54	T54-Q5|BTC	preregistrada	46	1	19	RUIDO	resultados/q54_familia.tsv	
+H210	T54 banco	Q54-replica	T54-Q1|ETH	replica sin Holm comun	78	1	30	RUIDO	resultados/q54_familia.tsv	
+H211	T54 banco	Q54-replica	T54-Q1|SOL	replica sin Holm comun	65	1	30	RUIDO	resultados/q54_familia.tsv	
+H212	T54 banco	Q54-replica	T54-Q2|ETH	replica sin Holm comun	274	1	104	RUIDO	resultados/q54_familia.tsv	
+H213	T54 banco	Q54-replica	T54-Q2|SOL	replica sin Holm comun	218	1	106	RUIDO	resultados/q54_familia.tsv	
+H214	T54 banco	Q54-replica	T54-Q3|ETH	replica sin Holm comun	8	NA	1	SIN CALIBRAR	resultados/q54_familia.tsv	
+H215	T54 banco	Q54-replica	T54-Q3|SOL	replica sin Holm comun	8	NA	5	SIN CALIBRAR	resultados/q54_familia.tsv	
+H216	T54 banco	Q54-replica	T54-Q4|ETH	replica sin Holm comun	63	0.823118	46	RUIDO	resultados/q54_familia.tsv	
+H217	T54 banco	Q54-replica	T54-Q4|SOL	replica sin Holm comun	61	1	46	RUIDO	resultados/q54_familia.tsv	
+H218	T54 banco	Q54-replica	T54-Q5|ETH	replica sin Holm comun	44	1	12	RUIDO	resultados/q54_familia.tsv	
+H219	T54 banco	Q54-replica	T54-Q5|SOL	replica sin Holm comun	41	1	18	RUIDO	resultados/q54_familia.tsv	
+H220	T56	C1	C1|BTC-ETH	preregistrada	196	0.0009999	78	DESCRIPTOR	resultados/c1_familia.tsv	
+H221	T56	C1	C1|BTC-SOL	preregistrada	157	0.00029997	78	DESCRIPTOR	resultados/c1_familia.tsv	
+H222	T56	C1	C1|ETH-SOL	preregistrada	157	0.00039996	78	DESCRIPTOR	resultados/c1_familia.tsv	
+H223	T56	C2	C2|BTC->ETH|1m	preregistrada	1461	1	547	RUIDO	resultados/c2_familia.tsv	
+H224	T56	C2	C2|BTC->ETH|5m	preregistrada	1461	1	547	RUIDO	resultados/c2_familia.tsv	
+H225	T56	C2	C2|BTC->ETH|15m	preregistrada	1461	0.663534	547	RUIDO	resultados/c2_familia.tsv	
+H226	T56	C2	C2|BTC->ETH|60m	preregistrada	48	1	18	RUIDO	resultados/c2_familia.tsv	
+H227	T56	C2	C2|BTC->SOL|1m	preregistrada	1198	0.963504	547	RUIDO	resultados/c2_familia.tsv	
+H228	T56	C2	C2|BTC->SOL|5m	preregistrada	1198	1	547	RUIDO	resultados/c2_familia.tsv	
+H229	T56	C2	C2|BTC->SOL|15m	preregistrada	1198	0.963504	547	RUIDO	resultados/c2_familia.tsv	
+H230	T56	C2	C2|BTC->SOL|60m	preregistrada	39	0.0811919	18	RUIDO	resultados/c2_familia.tsv	
+H231	T56	C2	C2|ETH->SOL|1m	preregistrada	1198	0.464054	547	RUIDO	resultados/c2_familia.tsv	
+H232	T56	C2	C2|ETH->SOL|5m	preregistrada	1198	1	547	RUIDO	resultados/c2_familia.tsv	
+H233	T56	C2	C2|ETH->SOL|15m	preregistrada	1198	1	547	RUIDO	resultados/c2_familia.tsv	
+H234	T56	C2	C2|ETH->SOL|60m	preregistrada	39	0.0449955	18	DESCRIPTOR*	resultados/c2_familia.tsv	
+H235	T56	C2	C2|BTC->ETH|1s	preregistrada	181	1	92	RUIDO	resultados/c2_familia.tsv	
+H236	T56	C2	C2|BTC->SOL|1s	preregistrada	181	1	92	RUIDO	resultados/c2_familia.tsv	
+H237	T56	C2	C2|ETH->SOL|1s	preregistrada	182	1	92	RUIDO	resultados/c2_familia.tsv	
+H238	T56	C3	C3|ETH|1m	preregistrada	1472	0.029597	460	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H239	T56	C3	C3|ETH|5m	preregistrada	1472	0.408059	460	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H240	T56	C3	C3|ETH|15m	preregistrada	1472	0.455954	460	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H241	T56	C3	C3|ETH|60m	preregistrada	1472	1	460	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H242	T56	C3	C3|SOL|1m	preregistrada	1895	0.488951	689	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H243	T56	C3	C3|SOL|5m	preregistrada	1895	1	689	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H244	T56	C3	C3|SOL|15m	preregistrada	1895	1	689	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H245	T56	C3	C3|SOL|60m	preregistrada	1894	1	689	RUIDO (no paga)	resultados/c3_cobrar.tsv	
+H246	T34b	C4	C4a corr(BTC, Nasdaq) mismo dia	preregistrada	538	0.00069993	NA	DESCRIPTOR	resultados/c4_externo.tsv	
+H247	T34b	C4	C4b corr(BTC, dolar) mismo dia	preregistrada	538	0.019798	NA	DESCRIPTOR	resultados/c4_externo.tsv	
+H248	T34b	C4	C4c BTC con los dos bajando menos resto, mismo dia (pb)	preregistrada	538	0.019798	NA	DESCRIPTOR	resultados/c4_externo.tsv	
+H249	T34b	C4	C4de coef. dolar con Nasdaq delante, mismo dia	preregistrada	538	0.0275972	NA	RUIDO	resultados/c4_externo.tsv	
+H250	T34b	C4	C4f corr(BTC 24 h despues, Nasdaq)	preregistrada	537	0.516248	NA	RUIDO	resultados/c4_externo.tsv	
+H251	T34b	C4	C4g corr(BTC 7 dias despues, dolar publicado)	preregistrada	111	0.762224	NA	RUIDO	resultados/c4_externo.tsv	
+H252	T34b	C4	C4h BTC 24 h despues con los dos bajando (publicado) menos resto (pb)	preregistrada	529	0.516248	NA	RUIDO	resultados/c4_externo.tsv	
+H253	T56 banco	Q56	T56-Q1|ETH	preregistrada	1970	0.00049995	624	DESCRIPTOR	resultados/q56_familia.tsv	
+H254	T56 banco	Q56	T56-Q2|ETH	preregistrada	627	0.0181982	288	RUIDO	resultados/q56_familia.tsv	
+H255	T56 banco	Q56	T56-Q3|ETH	preregistrada	754	0.812019	321	RUIDO	resultados/q56_familia.tsv	
+H256	T56 banco	Q56	T56-Q4|BTC-ETH	preregistrada	2942	0.00049995	1263	DESCRIPTOR	resultados/q56_familia.tsv	
+H257	T56 banco	Q56	T56-Q5|SOL	preregistrada	477	0.00049995	335	DESCRIPTOR	resultados/q56_familia.tsv	
+H258	T56 banco	Q56-replica	T56-Q1 espejo|ETH	replica sin Holm comun	2038	0.0315968	805	RUIDO	resultados/q56_familia.tsv	
+H259	T56 banco	Q56-replica	T56-Q1|SOL	replica sin Holm comun	1801	0.00059994	659	DESCRIPTOR	resultados/q56_familia.tsv	
+H260	T56 banco	Q56-replica	T56-Q1 espejo|SOL	replica sin Holm comun	1879	0.972903	844	RUIDO	resultados/q56_familia.tsv	
+H261	T56 banco	Q56-replica	T56-Q2|SOL	replica sin Holm comun	622	0.0284972	288	RUIDO	resultados/q56_familia.tsv	
+H262	T56 banco	Q56-replica	T56-Q3|SOL	replica sin Holm comun	754	0.972903	321	RUIDO	resultados/q56_familia.tsv	
+H263	T56 banco	Q56-replica	T56-Q5|ETH	replica sin Holm comun	174	0.325767	213	RUIDO	resultados/q56_familia.tsv	
+H264	T54 estacional	B1	B1|BTC|volumen|hora	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H265	T54 estacional	B1	B1|BTC|volumen|dia	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H266	T54 estacional	B1	B1|BTC|volatilidad|hora	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H267	T54 estacional	B1	B1|BTC|volatilidad|dia	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H268	T54 estacional	B1	B1|BTC|neto_agresor_pct|hora	preregistrada	1095	0.0683932	547	RUIDO	resultados/b_familia.tsv	
+H269	T54 estacional	B1	B1|BTC|neto_agresor_pct|dia	preregistrada	1095	0.0485951	547	RUIDO	resultados/b_familia.tsv	
+H270	T54 estacional	B1	B1|BTC|cambio_oi_pct|hora	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H271	T54 estacional	B1	B1|BTC|cambio_oi_pct|dia	preregistrada	1095	0.111589	547	RUIDO	resultados/b_familia.tsv	
+H272	T54 estacional	B1	B1|ETH|volumen|hora	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H273	T54 estacional	B1	B1|ETH|volumen|dia	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H274	T54 estacional	B1	B1|ETH|volatilidad|hora	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H275	T54 estacional	B1	B1|ETH|volatilidad|dia	preregistrada	1095	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H276	T54 estacional	B1	B1|ETH|neto_agresor_pct|hora	preregistrada	1095	0.0069993	547	RUIDO	resultados/b_familia.tsv	
+H277	T54 estacional	B1	B1|ETH|neto_agresor_pct|dia	preregistrada	1095	0.191981	547	RUIDO	resultados/b_familia.tsv	
+H278	T54 estacional	B1	B1|ETH|cambio_oi_pct|hora	preregistrada	365	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H279	T54 estacional	B1	B1|ETH|cambio_oi_pct|dia	preregistrada	365	0.241876	547	RUIDO	resultados/b_familia.tsv	
+H280	T54 estacional	B1	B1|SOL|volumen|hora	preregistrada	1090	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H281	T54 estacional	B1	B1|SOL|volumen|dia	preregistrada	1090	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H282	T54 estacional	B1	B1|SOL|volatilidad|hora	preregistrada	1090	0.00239976	547	DESCRIPTOR	resultados/b_familia.tsv	
+H283	T54 estacional	B1	B1|SOL|volatilidad|dia	preregistrada	1090	0.0584942	547	RUIDO	resultados/b_familia.tsv	
+H284	T54 estacional	B1	B1|SOL|neto_agresor_pct|hora	preregistrada	1090	0.00239976	547	RUIDO	resultados/b_familia.tsv	
+H285	T54 estacional	B1	B1|SOL|neto_agresor_pct|dia	preregistrada	1090	0.00239976	547	RUIDO	resultados/b_familia.tsv	
+H286	T54 estacional	B1	B1|SOL|cambio_oi_pct|hora	preregistrada	365	0.00239976	547	RUIDO	resultados/b_familia.tsv	
+H287	T54 estacional	B1	B1|SOL|cambio_oi_pct|dia	preregistrada	365	0.00239976	547	RUIDO	resultados/b_familia.tsv	
+H288	T54 estacional	B2	B2|BTC|volumen	preregistrada	781	1	391	RUIDO	resultados/b_familia.tsv	
+H289	T54 estacional	B2	B2|BTC|volatilidad	preregistrada	781	1	391	RUIDO	resultados/b_familia.tsv	
+H290	T54 estacional	B2	B2|ETH|volumen	preregistrada	781	1	391	RUIDO	resultados/b_familia.tsv	
+H291	T54 estacional	B2	B2|ETH|volatilidad	preregistrada	781	1	391	RUIDO	resultados/b_familia.tsv	
+H292	T54 estacional	B2	B2|SOL|volumen	preregistrada	518	1	391	RUIDO	resultados/b_familia.tsv	
+H293	T54 estacional	B2	B2|SOL|volatilidad	preregistrada	518	1	391	RUIDO	resultados/b_familia.tsv	
+H294	T54	-	a1_duracion	EXPLORATORIO	168	NA	NA	no decide	resultados/a1_duracion.tsv	Cuanto dura la volatilidad de mas, por 8 tramos (anunciado en el preregistro como descriptivo) (168 filas)
+H295	T54	-	a_movimiento	EXPLORATORIO	84	NA	NA	no decide	resultados/a_movimiento.tsv	Movimiento absoluto y fraccion de subidas en evento y control (descriptivo anunciado) (84 filas)
+H296	T54 banco	-	q54_1_quien	EXPLORATORIO	30	NA	NA	no decide	resultados/q54_1_quien.tsv	Contra fin de semana, parte del volumen que es perpetuo, prima (secundarios anunciados) (30 filas)
+H297	T54 banco	-	q54_2_por_lado	EXPLORATORIO	12	NA	NA	no decide	resultados/q54_2_por_lado.tsv	Media por lado y cuanto se pasa del stop el minuto que lo toca: anadido despues de ver que largos + cortos suma 0 (12 filas)
+H298	T54 banco	-	q54_3_liquidaciones	EXPLORATORIO	12	NA	NA	no decide	resultados/q54_3_liquidaciones.tsv	Liquidaciones de verdad en 11 eventos desde 2026-08-18 (12 filas)
+H299	T54 banco	-	q54_5_rasgos	EXPLORATORIO	18	NA	NA	no decide	resultados/q54_5_rasgos.tsv	Rasgos de las rupturas trampa (18 filas)
+H300	T56	-	c2_regimen	EXPLORATORIO	57	NA	NA	no decide	resultados/c2_regimen.tsv	Adelanto por ano, estado del mercado y fin de semana (57 filas)
+H301	T56	-	c3_retraso	EXPLORATORIO	64	NA	NA	no decide	resultados/c3_retraso.tsv	Cobro del adelanto con retraso de 0, 1, 5 y 30 s (64 filas)
+H302	T34b	-	c4_otras	EXPLORATORIO	21	NA	NA	no decide	resultados/c4_otras.tsv	S&P, VIX, tipos a 2 y 10 anos, monedas estables; ETH y SOL (21 filas)
+H303	T34b	-	c4_tabla2x2	EXPLORATORIO	8	NA	NA	no decide	resultados/c4_tabla2x2.tsv	Tabla Nasdaq x dolar, mismo dia y 24 h despues (8 filas)
+H304	T56	-	c4_ethbtc	EXPLORATORIO	7	NA	NA	no decide	resultados/c4_ethbtc.tsv	ETH/BTC contra BTC por ano (7 filas)
+H305	T56 banco	-	q56_1_control	EXPLORATORIO	8	NA	NA	no decide	resultados/q56_1_control.tsv	Q1 con control sin avisos solo en las 2 h anteriores (el preregistrado excluye tambien las 2 h posteriores) (8 filas)
+H306	T56 banco	-	q56_2_real	EXPLORATORIO	4	NA	NA	no decide	resultados/q56_2_real.tsv	Q2 con liquidaciones de verdad en vez de caida de OI (4 filas)
+H307	T56 banco	-	q56_2_cotejo	EXPLORATORIO	4	NA	NA	no decide	resultados/q56_2_cotejo.tsv	Cuanto se parece la caida de OI a las liquidaciones (4 filas)
+H308	T54 estacional	-	b_sesiones	EXPLORATORIO	120	NA	NA	no decide	resultados/b_sesiones.tsv	Medias por sesion con los cortes de la ruta actual y el de Nueva York (120 filas)
+H309	T54 estacional	-	b_regimen	EXPLORATORIO	36	NA	NA	no decide	resultados/b_regimen.tsv	Perfil horario por estado del mercado (36 filas)
+H310	T56	-	C1 beta	variante descartada	NA	NA	NA	descartada	-	La beta por dia contaba como 0 los dias sin datos de SOL en 2020. Ausente no es 0: ahora queda fuera; el contraste C1 no usa la beta.
+H311	T56	-	Segundos sin operaciones	variante descartada	NA	NA	NA	descartada	-	El ultimo precio se arrastraba sin limite en los huecos de la fuente. Limite de 60 s; C2 a 1 s, C3 con retraso y Q3 rehechos.
+H312	T56 banco	-	T56-Q3 control al azar	variante descartada	NA	NA	NA	descartada	-	Excluia horas con un aviso POSTERIOR. Miraba al futuro: ahora solo excluye avisos de los 30 min anteriores.
+H313	T56 banco	-	Emparejado de Q2 y Q5 en orden de fecha	variante descartada	NA	NA	NA	descartada	-	Los primeros anos agotaban las parejas y seleccion quedaba vacia. Orden al azar con semilla y dentro del mismo tramo; mismas conclusiones.
+H314	T54 banco	-	T54-Q2 media de largos y cortos juntos	variante descartada	NA	NA	NA	descartada	-	Da 0 por construccion con barreras simetricas. No informa: se publica por lado.
+H315	T54 estacional	-	B1 con ganancia negativa	variante descartada	NA	NA	NA	descartada	-	La regla bilateral daba DESCRIPTOR a un perfil que empeora. La hipotesis es ganancia > 0: negativa = RUIDO.
+H316	T54 estacional	-	B1 en el tramo usado con el perfil de 2023	variante descartada	NA	NA	NA	descartada	-	Quedaba sin datos por el corte de anos. Se evalua con el perfil de 2024.
