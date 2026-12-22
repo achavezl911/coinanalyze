@@ -94,7 +94,9 @@ LEE:
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
-  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
+  - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
+  - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`

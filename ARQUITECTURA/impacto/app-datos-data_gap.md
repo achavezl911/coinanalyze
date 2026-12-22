@@ -19,7 +19,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`declara_hueco`](#declara-hueco) | 379 | 0 | **19** | 19 | **19** |
 | [`marca_irrecuperable`](#marca-irrecuperable) | 367 | 0 | **19** | 19 | **19** |
 | [`marca_recuperado`](#marca-recuperado) | 375 | 0 | **19** | 19 | **19** |
-| [`quita_sueltos`](#quita-sueltos) | 423 | 0 | **19** | 19 | **19** |
+| [`quita_sueltos`](#quita-sueltos) | 424 | 0 | **19** | 19 | **19** |
 | [`reabre`](#reabre) | 268 | 0 | **19** | 19 | **19** |
 | [`reabre_repuesto`](#reabre-repuesto) | 414 | 0 | **19** | 19 | **19** |
 | [`recupera_en_tabla`](#recupera-en-tabla) | 284 | 0 | **19** | 19 | **19** |
@@ -1063,7 +1063,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## quita_sueltos
 
-`app/datos/data_gap.py:423` · clave completa `app.datos.data_gap.quita_sueltos`
+`app/datos/data_gap.py:424` · clave completa `app.datos.data_gap.quita_sueltos`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 

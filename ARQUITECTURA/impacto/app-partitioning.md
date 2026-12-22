@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_temporal_retention`](#apply-temporal-retention) | 94 | 0 | **0** | 59 ↑ | **0** |
-| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 89 | 0 | **0** | 40 ↑ | **0** |
+| [`apply_temporal_retention`](#apply-temporal-retention) | 96 | 0 | **0** | 59 ↑ | **0** |
+| [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 91 | 0 | **0** | 40 ↑ | **0** |
 
 ## apply_temporal_retention
 
-`app/partitioning.py:94` · clave completa `app.partitioning.apply_temporal_retention`
+`app/partitioning.py:96` · clave completa `app.partitioning.apply_temporal_retention`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 59** (mas ancha)
 
@@ -43,6 +43,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `funding_rate` — la escribe `app.daily_agg.apply_retention`, `app.datos.funding_rate.retencion`
 - `futures_trades_agg` — la escribe `app.scalp_collector.cleanup_expired_rows`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations` — la escribe `app.daily_agg.apply_retention`, `app.datos.liquidations.retencion`
 - `long_short_ratio` — la escribe `app.daily_agg.apply_retention`, `app.datos.long_short_ratio.retencion`
 - `metrics_snapshot` — la escribe `app.daily_agg.apply_retention`, `app.datos.metrics_snapshot.retencion`
@@ -191,7 +192,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ensure_temporal_partitions
 
-`app/partitioning.py:89` · clave completa `app.partitioning.ensure_temporal_partitions`
+`app/partitioning.py:91` · clave completa `app.partitioning.ensure_temporal_partitions`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
 
@@ -217,6 +218,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`

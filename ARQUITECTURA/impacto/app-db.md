@@ -75,6 +75,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
@@ -254,7 +255,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 52 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 54 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## fenced_transaction
 
@@ -294,6 +295,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
@@ -474,7 +476,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 81 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 84 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat
 
@@ -683,6 +685,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1003,6 +1006,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1131,6 +1135,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1256,6 +1261,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
@@ -1383,6 +1389,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1508,6 +1515,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
@@ -1638,6 +1646,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
@@ -1877,6 +1886,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat_component`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
