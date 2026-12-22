@@ -36,6 +36,7 @@ libro_cobertura	app/libro.py	2
 libro_foto	app/libro.py	1
 libro_honda	app/libro_honda.py	1
 libro_minuto	app/libro_minuto.py	1
+libro_reposicion	app/libro_reposicion.py	1
 liquidations	app/datos/liquidations.py	2
 liquidations_realtime	app/datos/liquidations_realtime.py	2
 long_short_ratio	app/datos/long_short_ratio.py	2

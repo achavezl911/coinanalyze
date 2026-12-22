@@ -154,7 +154,8 @@ def test_d_cierre_de_imports(tmp_path):
         # LG1 (K132): Cobertura salio de app/orderflow.py a app/orderflow_cobertura.py; el libro la importa por aquel
         # K132: tambien la poda de la cinta y el juicio de los tamanos
         lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1, modulo
+        l67 = {"app/libro_reposicion.py"} if modulo == "app.libro" else set()  # la escritura de su tabla
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
