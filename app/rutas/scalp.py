@@ -93,7 +93,9 @@ async def scalp_execution_cost(
 ) -> dict[str, Any]:
     """Slippage por tamanio sobre la escalera real, y coste TOTAL contra objetivo y riesgo.
 
-    El slippage por venue es una medicion del libro. El veredicto de si la operacion sale
+    El slippage por venue es una medicion del libro. La ida y vuelta suma el de comprar y el de vender
+    el mismo tamano, cada uno en su lado de la foto; que la salida cueste lo que cuesta HOY es un
+    supuesto, porque el libro futuro no se conoce. El veredicto de si la operacion sale
     cara depende ademas del objetivo, del stop y de las comisiones, que el sistema no conoce:
     si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si no se
     pide un mercado (`exchange`), si el pedido no tiene foto fresca, si `size_usd` no esta en
