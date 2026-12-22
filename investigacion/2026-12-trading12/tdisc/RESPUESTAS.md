@@ -10,7 +10,7 @@ Si doy dos cifras, la primera es de 2020 a 2023 y la segunda de enero de 2024 a 
 No se ve diferencia. El segundo toque salió 0,07 % mejor en unos años y 0,10 % peor en los otros (577 y 321 toques). Los dos perdían después de comisiones, entre 0,18 % y 0,36 % por entrada.
 
 **«¿Las entradas de madrugada o de fin de semana salen peor que las de horario de EE. UU.?»**
-No. Entre madrugada y horario de EE. UU. la diferencia es de 0,03 % a 0,05 % por entrada, y con el fin de semana cambia de signo de unos años a otros (7.020 entradas de madrugada y 11.232 de fin de semana en los últimos). Es ruido.
+No, en entradas a favor de la tendencia de 4 horas, que son las que se midieron. Entre madrugada y horario de EE. UU. la diferencia es de 0,03 % a 0,05 % por entrada, y con el fin de semana cambia de signo de unos años a otros (7.020 entradas de madrugada y 11.232 de fin de semana en los últimos). Es ruido.
 
 **«Si al entrar faltaba un dato, ¿cómo se guarda para no culpar a la señal?»**
 Se guarda como «sin dato», con el motivo y la hora del último dato bueno, y esa operación no cuenta ni a favor ni en contra de la señal. En una semana normal pasó en 2 o 3 de cada 1.000 minutos (10.045 minutos por moneda). En las cuatro semanas del apagón, en 34 de cada 1.000.
@@ -24,7 +24,7 @@ No hay una hora que valga siempre. Cerrar a las 4 horas fue 0,07 % peor en unos 
 ## Qué cambió
 
 **«De las veces que avisó que entró volumen en largo, ¿cuántas falló y qué tenían en común?»**
-Falló 30 de cada 100, acertó otras 30 y en las demás no pasó nada claro (2.869 y 1.391 avisos). Falla entre 3 y 5 veces más de cada 100 que entrar a cualquier hora, y sobre todo en horario de EE. UU. Es una exploración: orienta, no prueba.
+Falló 30 de cada 100, acertó otras 30 y en las demás no pasó nada claro (2.869 y 1.391 avisos). Comparado con entrar a cualquier hora, falla entre 3 y 5 veces más de cada 100, pero también acierta unas 6 más: tras el aviso el precio se mueve más hacia los dos lados. Los fallos se juntan en horario de EE. UU. Es una exploración: orienta, no prueba.
 
 **«Desde que sale el aviso, ¿cuánto tiempo sigue siendo buena zona para un corto?»**
 No hay ningún tiempo en que se note. Desde las 2 horas hasta los 3 días, el corto tras un aviso bajista sale igual que un corto a cualquier hora, dentro del ruido (4.721 y 3.176 avisos).
@@ -67,7 +67,7 @@ Con tres bolsas no se puede medir todavía: de OKX no hay dato, solo de Binance 
 No se demuestra que avise, ni con volatilidad ni sin ella. Tras una diferencia alta el precio se movió algo más al día siguiente, pero cabe en la casualidad (1.361 y 962 casos).
 
 **«¿Abrir un corto solo para cobrar un funding alto paga las comisiones?»**
-El corto solo, no: cobraba un 0,6 % de funding y perdía de media un 3 % porque el precio seguía subiendo (136 y 42 veces). Con la misma cantidad comprada en spot quedaba un 0,3 % o 0,4 %, pero hay pocos casos separados para fiarse, y desde julio de 2025 el funding no se ha mantenido alto (0,02 % o más durante tres días) ni una vez.
+El corto solo, no: cobraba un 0,6 % de funding y perdía de media un 3 % porque el precio seguía subiendo (136 y 42 veces); de 2024 a 2025 son solo 11 casos separados y la mitad ganó, así que ahí no se puede afirmar. Con la misma cantidad comprada en spot quedaba un 0,3 % o 0,4 %, pero en 2024 y 2025 todo sale de 3 rachas y, sin las dos mejores, no queda nada. Además, desde julio de 2025 el funding no se ha mantenido alto (0,02 % o más durante tres días) ni una vez.
 
 **«Con funding negativo, ¿son cortos nuevos los que pagan o largos que se salen?»**
 De las dos cosas. De 2024 a 2025 la huella de largos que se salen aparece en 41 de cada 100 ventanas de 8 horas y la de cortos nuevos en 28 (691 ventanas), pero de 2020 a 2023 salían igualadas. Es una huella en los datos: no dice quién es cada uno.

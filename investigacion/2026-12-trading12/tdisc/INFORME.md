@@ -1,11 +1,11 @@
 # TDIS · size and tails (T53), funding by venue (T57), «what changed» feed (T52), trade log (T51)
 
 What was found, most useful first. Fit = 2020-01..2023-12, selection = 2024-01..2025-06, «used» = 2025-07..2026-12-15 (one look, frozen items only).
-1. **No entry came out of this: 0 CANDIDATA in 105 hypotheses** (9 of them void, see 9). No alert, context or level touch pays its costs in both samples. The only positive net in both is the carry of point 5, with too few cases.
+1. **No entry came out of this: 0 CANDIDATA in 105 hypotheses** (9 of them void, see 9). No alert, context or level touch pays its costs beyond what luck explains (corrected after the audit: see the operator's notes at the end). Only 1 of the 105 could have come out CANDIDATA: 7 are net hypotheses and 6 of them have fewer than 30 separate cases.
 2. **The tail panel works if it is built on forecast volatility, not on a frequency table.** P(move > 1 % in 1 h, > 2 % in 4 h, > 5 % in 1 d) beats the past frequency in fit, selection and used (Brier -0.025, -0.027, -0.018 in selection). The table «frequency by volatility tercile» says 49 % where 34 % is seen: do not show it.
 3. **Two sigmas against you in 24 h is more common in a calm market than in a fast one**: 12.8 % against 6.7 % of simulated entries in selection. A reading in sigmas needs the tercile next to it.
 4. **A stop behind a high-volume zone is touched as often as one at the same distance without a zone** (-0.0 points [-1.9, 2.8] in selection; +2.3 in fit). When it is touched, price goes on 0.09 daily sigmas less in the next hour. This held in the three samples.
-5. **High funding: the carry (spot + short) paid +67 bp net in 7 days in fit and +28 in selection, but with only 14 separate cases in selection, and zero since July 2025.** SIN CALIBRAR. The short alone lost about 3 % per episode: the price rise ate the funding.
+5. **High funding: the carry (spot + short) paid +67 bp net in 7 days in fit and +28 in selection, but its 14 separate cases in selection are 7-day windows of only 3 episodes, and there are zero since July 2025.** SIN CALIBRAR. The short alone lost about 3 % per episode: the price rise ate the funding.
 6. **The feed can stay below 8 alerts per week, coin and kind if every kind has hysteresis. The 1-min burst does not (8 to 17 per week) and is out.** The alerts inform; none has direction.
 7. **Opposite alerts within the same hour happen more often than by chance** (10 per month and coin against 8.7). The largest group (45 % in fit) is the 1 h trend against a 1 h divergence: show both.
 8. **Trade log: to tell two contexts apart by 25 bp per trade you need 960 to 1,700 trades in each.** The bot does not store the entry time or side in the trades table: that is the first fix.
@@ -36,7 +36,7 @@ Frozen model: sigma with the hour profile at 1 h and 4 h, plain sigma at 1 d (be
 | 1 d, 5 % | 17.2 → 23.6 * | 26.4 → 26.1 | 38.8 → 39.4 | 11.5 → 12.0 | 22.7 → 23.7 | 36.9 → 34.5 * |
 
 \* the CI of (seen - said) leaves out 0. The largest error in the used sample is 2.6 points; in selection, 6.4 points (calm, 1 d: it said too little).
-At the high end (said over 70 % at 1 h) it overstates: said 75 / 84 / 94, seen 67 / 76 / 80. Label those «sin calibrar».
+At the high end (said over 70 % at 1 h) it overstates: said 75 / 84 / 94, seen 67 / 76 / 80. Label those «sin calibrar». At the low end it says too little: said 10 %, seen 11.8 / 12.7 / 14.9 % (1 h / 4 h / 1 d; n 9,562 / 2,141 / 395); BTC is right, SOL (10.9 said, 18.8 seen at 1 h, n 948) and ETH at 1 d (10.8 said, 19.6 seen, n 112) are not. Under 15 %, ETH and SOL are «sin calibrar» too.
 Maximum move in 5, 15, 60, 240 and 1,440 min (p50, p90, p95, p99, in % and in sigmas, by coin and tercil): `tablas/T53_panel.tsv`; P(> 0.5 .. 10 %) with n: `T53_probabilidad.tsv`.
 
 The size calculator is arithmetic, not a hypothesis (`scripts/calculadora.py`, tested by hand). It shows size, distance in sigmas at 1, 4 and 24 h, and the loss at the stop split into price,
@@ -184,7 +184,7 @@ Trades per cell to see a difference with 80 % power (5 %, two sides), with the s
 |---|---|---|
 | OKX funding | no payment in the files or in our capture | from the day it is captured; 30 separate weeks after that |
 | perpetual - quarterly basis | the capture (`app/derivados.py:460-560`, L68) entered main at 2026-12-22T04:15Z; no quarterly row in the inputs, which end on 12-15 | first row: ask production, `SELECT min(ts) FROM derivados_vivo WHERE symbol NOT IN ('BTC','ETH','SOL')`. First expiry 2026-12-25T08:00Z. Level and range: a month later. Against funding with 30 separate weeks: about 2027-07-20 |
-| carry rule | 14 separate cases in selection, 0 since 2025-07 | when it reaches 30; `confirma.py` checks the count twice a year from 2028-01-01 |
+| carry rule | 14 separate windows (3 episodes) in selection, 0 since 2025-07 | when it reaches 30 windows from at least 10 episodes; `confirma.py` checks the count twice a year from 2028-01-01 |
 | the owner's trades by context | they are not here; the bot leaves entry time and side empty (`app/bot/servicio.py:1204`) | aggregate SQL now, for trades the bot evaluated; full context from the day it is stored |
 | worst point against (MAE) of past real trades | 1-min candles live 14 days in production | from the day it is computed at the close of each trade |
 | spot after 2026-11-12, cross-venue price basis | not in the public files used | with our own capture |
@@ -210,3 +210,12 @@ Capture holes, order flow, all venues, beyond the ones in the brief: 11-23T14:01
 - Data oddities seen and left in: the spot market shows zero volume while the venue was stopped (12 stops of 90 to 354 min in 2020-21, one of 152 min on 2023-03-24); open interest repeats the same value for 12 h once in BTC. Zero open
   interest is treated as missing.
 - Limits: three coins that move together, so `n_ef` is what counts; Binance price only; slippage is assumed, not seen; the Holm rule asks for both samples, so an effect of one regime only is called RUIDO.
+
+## Operator's notes after the audit (2026-12-22)
+- **Alerts traded by the auditor:** 11 kinds with a side, 6 exits each. 5 of the 66 cells are net positive in both samples (whales 72 h +82 [24, 137] and +5 [-79, 82] bp; whales 8 h +12 and +14; burst 48 h +0.6 and +6), and in selection every one of those intervals contains 0.
+- **What the study could not see:** a planted edge needs a median of 18 to 36 bp in most T51 contexts and about 33 to 92 bp for the 1 h trend, 1 h divergence and whale alerts. One that just pays the 12.5 bp would be missed.
+- **Carry:** selection is 3 episodes; without the best two it gives -1.1 bp. The count that opens its reading is in episodes too: 30 windows from at least 10 episodes (REGLA-DATO-FUTURO.md, section 6).
+- **Counts overlap:** 15,045 zone cases are 547 separate, 7,020 entries are 390.
+- **Repeated and empty days of the tape were not left out.** Only the whale alerts read them: fit effect 0.319 -> 0.296, selection and classes equal.
+- **The bot:** the columns `lado` and `abierta` are not written (`app/bot/servicio.py:1204`), but side and opening time can be recovered from `bot_evaluacion` for the trades it evaluated.
+- **scripts/calculadora.py is not ready for a screen:** no warning when liquidation comes before the stop, unknown funding still adds up to the full risk, a stop on the wrong side turns the trade round, and NaN is answered.
