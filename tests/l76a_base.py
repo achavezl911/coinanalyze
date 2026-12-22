@@ -12,7 +12,11 @@ import asyncpg
 import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
-AYER = int(time.time()) // 86400 * 86400 - 86400  # el lienzo tiene particiones alrededor de hoy
+
+
+def ayer() -> int:
+    """Las 00:00Z de ayer (el lienzo tiene particiones alrededor de hoy). Se llama en cada prueba, no al importar."""
+    return int(time.time()) // 86400 * 86400 - 86400
 
 
 def _psql(orden: str) -> None:

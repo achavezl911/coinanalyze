@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import asyncpg
 import httpx
 import pytest
-from l76a_base import AYER, esquema, k04, nombre  # noqa: F401 -- las fixtures
+from l76a_base import ayer, esquema, k04, nombre  # noqa: F401 -- las fixtures
 
 import scripts.recupera_huecos as rh
 from app.coinalyze import CoinalyzeError, Historial
@@ -28,10 +28,17 @@ from app.data_gaps import (
 from scripts.archive_beyond_horizon import _sondea_ancho
 
 BTC, ETH = "BTCUSDT_PERP.A", "ETHUSDT_PERP.A"
-AHORA = datetime.now(UTC).replace(second=0, microsecond=0)
 MIN, HORA, DIA = timedelta(minutes=1), timedelta(hours=1), timedelta(days=1)
-VIEJO = datetime.fromtimestamp(AYER, UTC) - 20 * DIA + 6 * HORA  # fuera de todos los horizontes
 PERMITIDOS = frozenset({BTC, ETH})
+
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global AHORA, VIEJO, LI, LF
+    AHORA = datetime.now(UTC).replace(second=0, microsecond=0)
+    VIEJO = datetime.fromtimestamp(ayer(), UTC) - 20 * DIA + 6 * HORA  # fuera de todos los horizontes
+    LI, LF = VIEJO + 2 * MIN, VIEJO + 38 * MIN  # el hueco de liquidaciones
 
 
 class Fuente:
@@ -302,9 +309,6 @@ async def test_el_sondeo_del_grupo_es_el_de_la_pregunta_suelta():
 
 
 # ------------------------------------------------------------------------------------------------------- las liquidaciones
-LI, LF = VIEJO + 2 * MIN, VIEJO + 38 * MIN
-
-
 async def evento(c, ts, *, venue="binance", symbol=BTC) -> None:
     await c.execute("INSERT INTO liquidations_realtime(ts,symbol,exchange,side,notional_usd,price,qty,event_id)"
                     " VALUES ($1,$2,$3,'long',500,100,5,$4)", ts, symbol, venue, f"{venue}{symbol}{ts.isoformat()}")
@@ -333,9 +337,9 @@ async def certifica(c, hasta: datetime, status: str = "ok") -> None:
                     json.dumps({"source_cutoff_ts": int(hasta.timestamp())}))
 
 
-async def hueco_liq(c, *, evidencia="collector_outage", venue="binance", ini=LI, fin=LF) -> int:
-    return await record_event_stream_loss(c, feed="liquidations", exchange=venue, market="perpetual", symbol=BTC, start=ini,
-                                          end=fin, evidence_type=evidencia, detection_reason="r", detection_source="prueba")
+async def hueco_liq(c, *, evidencia="collector_outage", venue="binance", ini=None, fin=None) -> int:
+    return await record_event_stream_loss(c, feed="liquidations", exchange=venue, market="perpetual", symbol=BTC, start=ini or LI,
+                                          end=fin or LF, evidence_type=evidencia, detection_reason="r", detection_source="prueba")
 
 
 async def _nada(c) -> None:
@@ -455,22 +459,29 @@ def test_el_interruptor(monkeypatch, valor, va):
     assert rh.archiva_activado() is va
 
 
+def _con_fecha(previo: dict | None) -> dict | None:
+    """El latido de una pasada de hace `pasada`: la fecha se pone en la prueba."""
+    if previo and isinstance(previo["pasada"], timedelta):
+        return previo | {"pasada": (AHORA - previo["pasada"]).isoformat()}
+    return previo
+
+
 @pytest.mark.parametrize(("previo", "toca"), [
-    (None, True), ({}, True), ({"cursor": 0, "pasada": "ayer"}, True), ({"cursor": 7, "pasada": AHORA.isoformat()}, True),
-    ({"cursor": 0, "pasada": (AHORA - DIA).isoformat()}, True), ({"cursor": 0, "pasada": (AHORA - DIA + timedelta(seconds=1)).isoformat()}, False),
+    (None, True), ({}, True), ({"cursor": 0, "pasada": "ayer"}, True), ({"cursor": 7, "pasada": 0 * DIA}, True),
+    ({"cursor": 0, "pasada": DIA}, True), ({"cursor": 0, "pasada": DIA - timedelta(seconds=1)}, False),
 ])
 def test_una_pasada_al_dia(previo, toca):
-    assert rh.toca_archivar(previo, AHORA) is toca
+    assert rh.toca_archivar(_con_fecha(previo), AHORA) is toca
 
 
 @pytest.mark.parametrize(("interruptor", "previo", "aplazada", "pasa"), [
-    ("1", None, 0, True), ("0", None, 0, False), ("0", {"cursor": 9, "pasada": AHORA.isoformat()}, 0, False),
-    ("1", {"cursor": 0, "pasada": datetime.now(UTC).isoformat(), "horizonte": 4}, 0, False),
-    ("1", {"cursor": 9, "pasada": AHORA.isoformat()}, 1, False),  # un relleno nuestro a medias: primero ese dato
+    ("1", None, 0, True), ("0", None, 0, False), ("0", {"cursor": 9, "pasada": 0 * DIA}, 0, False),
+    ("1", {"cursor": 0, "pasada": 0 * DIA, "horizonte": 4}, 0, False),
+    ("1", {"cursor": 9, "pasada": 0 * DIA}, 1, False),  # un relleno nuestro a medias: primero ese dato
 ])
 async def test_la_corrida_entera_y_su_latido(monkeypatch, tmp_path, interruptor, previo, aplazada, pasa):
     """run(): primero recupera; despues la pasada, con otro cliente al ritmo lento; y el estado sobrevive en el latido."""
-    orden, clientes = [], []
+    orden, clientes, previo = [], [], _con_fecha(previo)
 
     class Cliente:
         def __init__(self, _url, _key, limitador):
