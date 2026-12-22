@@ -47,6 +47,13 @@ ENTREGAS_MAX_B=${ENTREGAS_MAX_B:-262144}
 DESTINO=${LIBRETAS_REMOTO:-https://github.com/achavezl911/coinanalyze-libretas.git}
 COPIA=${LIBRETAS_COPIA:-/srv/coinanalyze/.libretas}
 
+# NINGUN TEMPORAL SE QUEDA ATRAS, tampoco si la unit muere a mitad: llevan libretas o nombres de ficheros (Z5-27).
+TMP=$(mktemp -d) || exit 1
+trap 'rm -rf "$TMP"' EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
+
 [ -d "$COPIA/.git" ] || git clone --quiet "$DESTINO" "$COPIA" || exit 1
 
 install -m 644 /srv/coinanalyze/harness/hechos.tsv "$COPIA/hechos.tsv"
@@ -62,8 +69,16 @@ install -m 644 /srv/coinanalyze/harness/env        "$COPIA/env"
 rm -rf "$COPIA/entregas"
 if [ -d "$ENTREGAS" ]; then
   mkdir -p "$COPIA/entregas"
+  # EL ERROR DE find Y DE tar LLEVA NOMBRES DE FICHERO, y este paso va ANTES del candado: si el texto parece
+  # llevar un secreto no se repite, se dice que se callo.
   ( cd "$ENTREGAS" && find . -type f -size -"${ENTREGAS_MAX_B}"c -print0 \
-      | tar --null -cf - -T - ) | tar -xf - -C "$COPIA/entregas" || exit 1
+      | tar --null -cf - -T - ) 2>"$TMP/tar" | tar -xf - -C "$COPIA/entregas" 2>>"$TMP/tar" || {
+    { cat "$TMP/tar"; tr / '\n' < "$TMP/tar"; } > "$TMP/mirar"
+    if "$(dirname "$0")/busca-secretos" "$TMP/mirar" >/dev/null 2>&1; then cat "$TMP/tar" >&2
+    else echo "respalda-libretas: el error de la copia lleva algo que parece un secreto: no se repite." >&2; fi
+    echo "respalda-libretas: no se pudo copiar $ENTREGAS entero. NO se empuja." >&2
+    exit 1
+  }
 fi
 
 cd "$COPIA" || exit 1
@@ -81,7 +96,7 @@ cd "$COPIA" || exit 1
 # fichero de al lado: asi no hay un duplicado de 185 KB viajando en cada push, y lo que
 # se compara es EXACTAMENTE lo que hay en el remoto.
 if [ "${LIBRETAS_FORZAR:-}" != "1" ] && git rev-parse --verify -q HEAD >/dev/null; then
-  anterior=$(mktemp) || exit 1
+  anterior=$TMP/anterior
   if git show HEAD:hechos.tsv > "$anterior" 2>/dev/null && [ -s "$anterior" ]; then
     n=$(wc -c < "$anterior")
     if [ "$(wc -c < /srv/coinanalyze/harness/hechos.tsv)" -lt "$n" ] ||
@@ -112,9 +127,10 @@ fi
 # EL CANDADO. Se mira TODO lo que va a viajar -las libretas y `entregas/`- y si hay algo que
 # parezca un secreto NO SE EMPUJA. Va aqui, despues de armar el conjunto y antes del commit:
 # un secreto que llegue al remoto ya no se quita, se rota.
+# Su salida es `fichero:linea` y nada mas (Z5-27): va al journal de la unit y ahi se queda.
 if ! "$(dirname "$0")/busca-secretos" hechos.tsv COLA.md ESTADO.md CAMBIOS.md CLAUDE.md env \
        ${ENTREGAS:+entregas} >&2; then
-  echo "respalda-libretas: NO se empuja. El conjunto lleva algo que parece un secreto (arriba)." >&2
+  echo "respalda-libretas: NO se empuja. El conjunto lleva algo que parece un secreto (arriba), o algo que no se pudo mirar." >&2
   echo "  Un repo es para siempre: quita el secreto del origen y rota lo que se haya expuesto." >&2
   exit 1
 fi

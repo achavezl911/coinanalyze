@@ -85,6 +85,8 @@ despues=$(git -C "$REMOTO" rev-parse HEAD)
 comprueba "R3a rc distinto de 0 (rc=$rc)" "$([ "$rc" != 0 ] && echo si || echo no)"
 comprueba "R3b lo dice, y NOMBRA el fichero" \
   "$(printf '%s' "$out" | grep -q 'se-colo-una-clave.txt' && echo si || echo no)"
+comprueba "R3b2 pero NO repite ni un trozo de su contenido (Z5-27)" \
+  "$(printf '%s' "$out" | grep -qE 'b3BlbnNz|BEGIN OPENSSH' && echo no || echo si)"
 comprueba "R3c y dice que hay que rotar, no borrar" \
   "$(printf '%s' "$out" | grep -q 'rota lo que se haya expuesto' && echo si || echo no)"
 comprueba "R3d EL REMOTO NO SE MOVIO ($antes)" "$([ "$antes" = "$despues" ] && echo si || echo no)"
