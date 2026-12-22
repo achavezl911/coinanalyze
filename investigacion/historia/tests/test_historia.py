@@ -22,6 +22,12 @@ T0 = int(dt.datetime(2024, 3, 1, tzinfo=UTC).timestamp() * 1000)  # 2024-03-01 0
 MIN = 60_000
 
 
+@pytest.fixture(autouse=True)
+def mes_de_un_dia(monkeypatch):
+    """Estas fixtures traen uno o dos dias de un mes: sin esto no llevarian histograma ni grandes (test_cinta_remate.py)."""
+    monkeypatch.setattr(derivar, 'MIN_HORAS', 0.0, raising=False)
+
+
 def _zip(ruta: Path, nombre: str, texto: str):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(ruta, 'w') as z:

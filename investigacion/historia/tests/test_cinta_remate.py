@@ -120,3 +120,31 @@ def test_un_episodio_de_oi_cruza_el_cambio_de_mes(tmp_path):
     v = _lee(tmp_path / 'd')
     assert _en(v, T0 + (fin - 6) * MIN).oi_base == 100 and pd.isna(_en(v, T0 + (fin - 1) * MIN).oi_base)
     assert r['oi_parcial'] == ['2024-03-31T23:55:00Z'] and v.ts.max() == pd.Timestamp('2024-03-31 23:59', tz='UTC')
+
+
+# ---------- 3. un mes con menos del 90 % de sus horas no lleva histograma ni grandes ----------
+@pytest.mark.parametrize('sin,escaso', [(74, False), (75, True)])  # de 744 horas: 670 (90,05 %) y 669 (89,9 %)
+def test_mes_con_pocas_horas_no_lleva_histograma_ni_grandes(tmp_path, sin, escaso):
+    f = [(i, t, p, 1.0, m) for i, t, p, _, m in _dia()]  # 60.000 USD cada una: todas son grandes
+    vel = _velas_de(f) + [(T0 + DIA + h * 60 * MIN, 60, 1.0, 1) for h in range(sin)]  # un minuto malo por hora
+    _agg(tmp_path / 'h', '2024-03', f)
+    r = _deriva(tmp_path / 'h', tmp_path / 'd', velas=_velas(tmp_path / 'v', vel))
+    h, g = _lee(tmp_path / 'd', 'histograma'), _lee(tmp_path / 'd', 'grandes')
+    assert (len(h) == 0, len(g) == 0) == (escaso, escaso)
+    assert {'ts', 'cubo', 'n', 'usd'} <= set(h.columns) and {'ts_ms', 'lado', 'usd'} <= set(g.columns)  # vacia, pero con su forma
+    assert _lee(tmp_path / 'd').volumen_base.sum() == 1440  # las velas no se tocan
+    assert (r.get('horas_completas'), r.get('sin_histograma_ni_grandes')) == (744 - sin, escaso)
+    espera = [('binance', 'perpetuo', 'BTC', '2024-03', 744 - sin, 744)] if escaso else []
+    assert derivar.meses_sin_dato(tmp_path / 'd') == espera
+
+
+def test_dos_corridas_dejan_los_mismos_bytes(tmp_path):
+    """Muchas grandes en el mismo milisegundo y del mismo lado: el orden no puede depender del reparto entre hilos."""
+    f = [(k, T0 + k // 40, 60000 + k % 7, 1 + (k * 7919 % 1000) / 1000, False) for k in range(300_000)]
+    _agg(tmp_path / 'h', '2024-03', f)
+    for d in ('a', 'b'):
+        _deriva(tmp_path / 'h', tmp_path / d)
+    g = duckdb.sql(f"SELECT ts_ms, tipo, lado, usd, base, partes FROM '{tmp_path}/a/grandes/*/*/*/*/datos.parquet'").fetchall()
+    assert len(g) > 300_000 and g == sorted(g)
+    ficheros = [p.relative_to(tmp_path / 'a') for p in (tmp_path / 'a').rglob('*') if p.suffix in ('.parquet', '.json')]
+    assert len(ficheros) == 5 and all((tmp_path / 'a' / p).read_bytes() == (tmp_path / 'b' / p).read_bytes() for p in ficheros)

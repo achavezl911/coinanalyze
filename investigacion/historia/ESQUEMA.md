@@ -11,6 +11,13 @@ Salida: `/datos/derivados/v2/<tabla>/bolsa=<binance|bybit|okx>/mercado=<perpetuo
   verificacion (tamano y sha256, `_control/verificacion.tsv`) **y ese fichero lo trae** (ver «Defectos de la fuente»).
   Con 0 TODO lo de operaciones es nulo (hueco); `grandes` no trae nada de ese minuto, ni `histograma` de esa hora.
 - Que un dia es bueno lo dice `_control/dias_no_validos.tsv` (contraste.py, contra las velas de la bolsa), no `cobertura`.
+- **`histograma` y `grandes` no dicen por si solas lo que les falta** (no tienen `cobertura`). Quien las lea:
+  1. quita los meses de `_control/meses_sin_dato.tsv` (serie, mes, horas completas y horas). Ahi no hay ni una fila, y eso es
+     «sin dato», no «cero operaciones»: el mes tenia menos del 90 % de sus horas completas y lo que quedaba eran sus minutos
+     tranquilos, una muestra sesgada (media de 54 mil USD por minuto frente a 91 mil del mes entero en Bybit spot ETH 2023-06).
+     Un percentil de 7 dias que toque uno de esos meses no se calcula. En codigo: `derivar.meses_sin_dato(<cinta>)`;
+  2. en los demas meses, cuenta las horas que hay de verdad: las de `velas_1h` con `cobertura` = 1. Las otras faltan en
+     `histograma`, y `grandes` no trae nada de los minutos con `cobertura` 0.
 - Cero no es hueco: minuto cubierto sin operaciones = volumenes 0 y `n_operaciones` 0; precios nulos (no hubo precio).
   Nada se rellena con cero ni con el valor anterior.
 - En 1 h las cifras de operaciones solo salen si los 60 minutos estan cubiertos (`cobertura` = 1); si no, nulas.

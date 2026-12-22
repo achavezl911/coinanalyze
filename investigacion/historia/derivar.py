@@ -7,7 +7,8 @@ Reglas (detalle en ESQUEMA.md):
 - cobertura = 1 si el minuto cae en la ventana de un fichero VERIFICADO y ese fichero lo trae; si no, 0 y todo
   nulo (hueco). Un minuto cubierto sin operaciones es volumen 0 y n 0, con precios nulos (no hubo precio).
 - Un fichero verificado puede venir incompleto: lo dicen los saltos de sus ids y las velas publicadas (_nulos).
-- Antes de la primera operacion de la serie no hay filas. Un OI <= 0 es un fallo de la fuente: nulo (limpia_oi).
+- Antes de la primera operacion de la serie no hay filas. Un OI <= 0 es un fallo de la fuente: nulo (limpia_oi, episodios_oi).
+- Un mes con menos del 90 % de sus horas completas no lleva filas en histograma ni en grandes (MIN_HORAS).
 - Lado agresor desconocido (OKX con cada operacion como BUY y SELL): compra y venta nulas.
 """
 
@@ -461,13 +462,16 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     con.register('v1m', v1m)
     v1h = con.sql(SQL_1H).to_arrow_table()
 
-    grandes = _concat(acc.grandes)
-    hist = _concat(acc.hist)
+    completas = int(np.sum(v1h.column('cobertura').to_numpy() == 1))
+    escaso = completas / v1h.num_rows < MIN_HORAS
+    grandes = _concat(acc.grandes) if not escaso else None  # lo que queda son los minutos tranquilos: sesgado, no un mes
+    hist = _concat(acc.hist) if not escaso else None
     con.register('gr', grandes if grandes is not None else _vacia('g', {
         'tipo': pa.string(), 'ts_ms': pa.int64(), 'compra': pa.bool_(), 'base': pa.float64(),
         'usd': pa.float64(), 'partes': pa.int64()}))
     grandes = con.sql(f"""SELECT tipo, ts_ms, {_LADO} lado,
-        base, usd, partes FROM gr WHERE ts_ms // 60000 NOT IN (SELECT m FROM nulos) ORDER BY ts_ms, tipo, lado""").to_arrow_table()
+        base, usd, partes FROM gr WHERE ts_ms // 60000 NOT IN (SELECT m FROM nulos)
+        ORDER BY ts_ms, tipo, lado, usd, base, partes""").to_arrow_table()
     con.register('hi', hist if hist is not None else _vacia('h', {
         'h': pa.int64(), 'compra': pa.bool_(), 'tipo': pa.string(), 'cubo': pa.int32(), 'n': pa.int64(),
         'usd': pa.float64()}))
@@ -484,7 +488,8 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     _escribe(grandes, salida, 'grandes', part)
     _escribe(hist, salida, 'histograma', part)
     res = {'bolsa': bolsa, 'mercado': mercado, 'simbolo': simbolo, 'mes': mes, 'filas_1m': v1m.num_rows,
-           'filas_1h': v1h.num_rows, 'grandes': grandes.num_rows, 'segundos': round(time.time() - t0, 1),
+           'filas_1h': v1h.num_rows, 'horas_completas': completas, 'sin_histograma_ni_grandes': escaso,
+           'grandes': grandes.num_rows,
            'ficheros': stats, 'fuentes_vacias': vacias,
            'desde': f'{g0:%Y-%m-%dT%H:%MZ}', 'saltos_de_id': [[_iso(x), _iso(y), n] for x, y, n in saltos],
            'minutos_sin_dato': _juntos(nulos),
@@ -492,8 +497,20 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
            'oi_parcial': [_iso(x) for x in oi_parcial if a <= x < b]}
     hecho = salida / '_hecho' / f'{bolsa}_{mercado}_{simbolo}_{mes}.json'
     hecho.parent.mkdir(parents=True, exist_ok=True)
-    hecho.write_text(json.dumps(res, indent=1))
-    return res
+    hecho.write_text(json.dumps(res, indent=1))  # sin lo que tardo: dos corridas dejan los mismos bytes
+    return {**res, 'segundos': round(time.time() - t0, 1)}
+
+
+def meses_sin_dato(derivados: Path) -> list[tuple[str, str, str, str, int, int]]:
+    """(bolsa, mercado, simbolo, mes, horas completas, horas) de los meses que no llevan histograma ni grandes.
+    Es la lista que un lector de esas dos tablas tiene que quitar antes de contar nada (ESQUEMA.md)."""
+    sal = []
+    con = duckdb.connect(config={'threads': 1})
+    for p in sorted((derivados / 'velas_1h').glob('*/*/*/*/datos.parquet')):
+        n, k = con.execute('SELECT count(*), count(*) FILTER (cobertura = 1) FROM read_parquet(?)', [str(p)]).fetchall()[0]
+        if n and k / n < MIN_HORAS:
+            sal.append((*(x.split('=', 1)[1] for x in p.parts[-5:-1]), k, n))
+    return sal
 
 
 def _iso(t_us: int) -> str:
