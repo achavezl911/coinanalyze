@@ -219,6 +219,26 @@ def test_bordes_con_signos_de_varios_bytes(tmp_path):
     assert una(tmp_path, f"API_KEY={v}ñ") and not una(tmp_path, f"API_KEY={v[:11]}ñ{v[:11]}")  # declarado en la cabecera
 
 
+# ---- entre corchetes, en negrita y entre acentos graves ----
+@pytest.mark.parametrize("p", ["[API_KEY={v}]", "[Token: {v}]", "[API_KEY={v}==]", '["TOKEN", API_KEY={v}]', "[{id}:{v35}]",
+                               "[" + AUT + ": Bearer {v}]", "[[API_KEY={v}]](x)", "«[API_KEY={v}]»", "**Token:** {v}",
+                               "**Token**: {v}", "- **API_KEY** = {v}", "*token:* {v}", "***Token:*** {v}", "**Token: {v}**",
+                               "**Token:** **{v}**", "**Token:** «{v}»", '**Token:** "{v}"', "**" + AUT + ":** Bearer {v}",
+                               "`API_KEY={v}`", "`[API_KEY={v}]`"])
+def test_entre_corchetes_y_en_negrita(tmp_path, p):
+    def con(n):
+        return p.replace("{v35}", valor(35)).replace("{v}", valor(n)).replace("{id}", "9" * 9)
+    assert una(tmp_path, con(12)) and una(tmp_path, con(32))
+    if "{v35}" not in p:
+        assert not una(tmp_path, con(11)) and not una(tmp_path, p.replace("{v}", "Q" * 32))
+
+
+def test_el_valor_entre_acentos_graves_se_queda_fuera(tmp_path):
+    """Da un aviso falso en `entregas/`: el nombre de una prueba detras de «token:». La cabecera del buscador lo dice."""
+    for p in ("TOKEN: `{v}`", "**Token:** `{v}`", "el juicio sin token: `test_sin_base_v2_sigue_igual`"):
+        assert not una(tmp_path, p.replace("{v}", valor()))
+
+
 # ---- las gemelas inofensivas ----
 def gemelas() -> list[str]:
     sha = hashlib.sha256(b"x").hexdigest()
@@ -247,6 +267,10 @@ def gemelas() -> list[str]:
            "TOKEN=prefijo-largo-2-${N}", "TOKEN=prefijo-largo-2-$N", 'f"TOKEN=prefijo_largo_2_{n}"', "TOKEN = tabla_de_v2[0]",
            "TOKEN_FILE=/run/coinalyze1/token", "API_KEY_FILE=~/.claves/bybit1", 'API_KEY = os.environ["API_KEY_2"]',
            "la prosa habla de PASSWORD, API_KEY y Authorization: Bearer sin dar ninguno"]
+    ls += ["[API_KEY=$CLAVE1234567890]", "[TOKEN=${CLAVE1234567890}]", "[API_KEY=API_KEY_COINALYZE]", "[token: identifica]",
+           "x[TOKEN: tabla_de_v2[0]]", "**Token:** identificador de la fila", "**Token:** $CLAVE1234567890", "**Token:**",
+           "**API_KEY:** <la-tuya-de-32-letras>", "**Token:** **sin** identificador1234", "TOKEN=" + "*" * 32,
+           "**API_KEY_FILE:** /run/coinalyze1/token", f"{AUT}: BasicAuthMiddleware2", "[Token](https://maquina/ruta12345)"]
     ls += ["«API_KEY=$CLAVE1234567890»", "API_KEY=«${CLAVE1234567890}»", "TOKEN: «$(cmd --con argumento1234)»", "API_KEY=…",
            "«TOKEN»: «identificador»", "API_KEY=Ab3…", "TOKEN — identificador1234", "TOKEN: — sin valor", "API_KEY=«<la-tuya-de-32-letras>»",
            "Authorization: «Bearer $TOKEN1234567890»", "TOKEN: «replace_with_long_token»", "TOKEN_FILE=«/run/coinalyze1/token»",
