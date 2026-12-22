@@ -8,7 +8,7 @@ import json
 import asyncpg
 import pytest
 from test_lr2_copia import FIN, base, copias, corre, planta, todo  # noqa: F401 -- base es una fixture
-from test_orderflow_repone_pg import DIA, MIN, M, R, V, bd, cubre, dsn, fila, ms, un_dia  # noqa: F401 -- bd y dsn son fixtures
+from test_orderflow_repone_pg import DIA, MIN, M, R, V, bd, cubre, dsn, entero, fila, ms, un_dia  # noqa: F401 -- bd y dsn son fixtures
 
 
 @pytest.mark.parametrize("que", ["una celda de menos", "un satoshi", "los segundos", "nada"])
@@ -66,7 +66,7 @@ async def test_2_la_copia_sale_de_una_sola_foto(base, dsn, tmp_path):  # noqa: F
 async def test_2_la_fila_propia_que_dejo_otra_corrida_en_ese_mismo_minuto(base, tmp_path):  # noqa: F811
     """Una corrida repone un minuto suelto y deja su fila; el minuto vuelve a quedar a medias y otra lo repone. Deshacer la
     segunda no se lleva la fila de la primera."""
-    await cubre(base, V, M - MIN, 60)
+    await entero(base, V, M - MIN)
     await cubre(base, V, M, 30)
     red = un_dia(V, fila(V, 1, ms(M, 7), 100000, 1))
     await corre(base, red, V, M, M + MIN, tmp_path)

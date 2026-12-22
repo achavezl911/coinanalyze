@@ -22,6 +22,7 @@ from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     corre,
     cubre,
     dsn,
+    entero,
     fila,
     hueco,
     limpia,
@@ -35,7 +36,7 @@ NUEVO = M + N * MIN
 
 
 async def _planta(bd):  # noqa: F811
-    await cubre(bd, V, M - MIN, 60)
+    await entero(bd, V, M - MIN)
     await hueco(bd, V, M, NUEVO)
     return un_dia(V, *(fila(V, i, ms(M + i * MIN, 7), 100000 + i, 1) for i in range(N + 2)),
                   fila(V, "z", ms(M.replace(hour=23, minute=59)), 100000, 1))
@@ -174,6 +175,7 @@ async def test_1_un_hueco_de_treinta_dias_no_deja_al_vivo_esperando(bd, dsn, mon
                      ini, NUEVO - MIN)
     await bd.execute("ANALYZE orderflow_cobertura")
     await bd.execute("DELETE FROM orderflow_cobertura WHERE ts = $1 AND operaciones = 1 AND segundos = 0", NUEVO - MIN)
+    await bd.execute("INSERT INTO orderflow_celda VALUES ($1,$2,'BTC',100002,1,0,100002,0,1,0)", NUEVO - 2 * MIN, V)  # su contraste
     await hueco(bd, V, ini, NUEVO)
     otra = await asyncpg.connect(dsn, server_settings={"timezone": "UTC", "lock_timeout": "1s"})
     filas, tareas = R._filas, []
@@ -185,7 +187,7 @@ async def test_1_un_hueco_de_treinta_dias_no_deja_al_vivo_esperando(bd, dsn, mon
         return r
 
     async def cuadra(*args):
-        return {"cuadra": True, "minutos": 1, "difieren": [], "invalidos": {}, "aplazados": [], "listos": args[3]}
+        return {"cuadra": True, "minutos": 1, "difieren": [], "invalidos": {}, "aplazados": [], "listos": args[3], "probados": set()}
 
     monkeypatch.setattr(R, "_filas", bloqueadas)
     monkeypatch.setattr(R, "contrasta", cuadra)                  # aqui solo se mide el bloqueo
