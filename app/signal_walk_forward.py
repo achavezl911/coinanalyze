@@ -39,6 +39,7 @@ from app.signal_outcomes import (
     OUTCOME_SETTLEMENT_LAG,
     OUTCOME_VERSION,
     outcome_window,
+    outside_cutoff_excess,
 )
 from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 
@@ -830,9 +831,14 @@ FOLD_STATES = (
     "test_collecting",
     "test_settling",
     "ready_by_clock",
+    "ready_with_outside_cutoff_excess",
     "outcome_recovery_pending",
     "integrity_blocked",
 )
+# Z3-01: los dos estados que emiten veredicto. El segundo es el de un periodo con mas FUERA del corte que
+# MAX_OUTSIDE_CUTOFF_PCT: sus etiquetas llevan el sufijo y no cuentan como puerta pasada ni fallada.
+READY_FOLD_STATES = ("ready_by_clock", "ready_with_outside_cutoff_excess")
+OUTSIDE_EXCESS_LABEL_SUFFIX = "_with_outside_cutoff_excess"
 
 GENERALIZATION_LABELS = (
     "positive_generalization_observed",
@@ -1213,7 +1219,10 @@ def _integrity_counters(
     *,
     period_end: datetime,
     expected_outcome_version: int,
+    cut_closed: bool = False,
 ) -> dict[str, Any]:
+    """Z3-01: ``cut_closed`` = el corte del periodo ya paso y no se mueve. Lo vencido cuyo resultado no se conocia
+    entonces no se puede recuperar: queda FUERA, contado aparte, y deja de figurar como pendiente."""
     periodic_ids = {row["observation_id"] for row in grid}
     expected = len(grid)
     requested = sum(1 for row in grid if row["status"] is not None)
@@ -1241,23 +1250,16 @@ def _integrity_counters(
         and not row["usable"]
     )
     knowledge_eligible = sum(1 for row in grid if row["usable"])
-    evaluated = sum(
-        1 for row in grid if row["usable"] and row["status"] == "evaluated"
-    )
-    pending = sum(
-        1 for row in grid if row["usable"] and row["status"] == "pending"
-    )
-    not_evaluable = sum(
-        1 for row in grid if row["usable"] and row["status"] == "not_evaluable"
-    )
+    evaluated = sum(1 for row in grid if row["usable"] and row["status"] == "evaluated")
+    pending = sum(1 for row in grid if row["usable"] and row["status"] == "pending")
+    outside = pending if cut_closed else 0
+    not_evaluable = sum(1 for row in grid if row["usable"] and row["status"] == "not_evaluable")
 
     directional_metric_anomalies = 0
     for row in grid:
         if not (row["usable"] and row["status"] == "evaluated"):
             continue
-        directional = bool(
-            row["actionable"] and row["direction"] in ("long", "short")
-        )
+        directional = bool(row["actionable"] and row["direction"] in ("long", "short"))
         metrics_present = (
             row["directional_return_pct"] is not None
             and row["mfe_pct"] is not None
@@ -1275,7 +1277,8 @@ def _integrity_counters(
         "not_yet_knowledge_eligible_outcome_rows": not_yet_eligible,
         "knowledge_eligible_outcome_rows": knowledge_eligible,
         "evaluated_outcome_rows": evaluated,
-        "pending_outcome_rows": pending,
+        "pending_outcome_rows": pending - outside,
+        "outside_cutoff_outcome_rows": outside,
         "not_evaluable_outcome_rows": not_evaluable,
         "directional_metric_anomalies": directional_metric_anomalies,
     }
@@ -1685,20 +1688,20 @@ def _fold_state_summary(
             final_state = "integrity_blocked"
         elif outcome_recovery_pending:
             final_state = "outcome_recovery_pending"
+        elif outside_cutoff_excess(discovery_integrity) or outside_cutoff_excess(test_integrity):
+            final_state = "ready_with_outside_cutoff_excess"
 
     # EL RELOJ NO ES EL DATO. Un fold puede estar maduro y no tener ni una
     # observacion en la ventana de prueba -pasa hoy contra produccion: el
     # manifiesto congela evidence_version=1 y esa ventana es 100% v6-. Declararlo
     # "listo para evaluar" hace que el resumen publique un 0 de puertas que se lee
     # como "evaluado, sin ventaja" cuando lo que hubo fue nada que evaluar.
-    test_periodic_observations = int(
-        test_integrity.get("periodic_observations") or 0
-    )
+    test_periodic_observations = int(test_integrity.get("periodic_observations") or 0)
     not_evaluable_reason: str | None = None
-    if final_state == "ready_by_clock" and test_periodic_observations == 0:
-        not_evaluable_reason = "test_window_has_no_periodic_observations"
-    elif final_state != "ready_by_clock":
+    if final_state not in READY_FOLD_STATES:
         not_evaluable_reason = final_state
+    elif test_periodic_observations == 0:
+        not_evaluable_reason = "test_window_has_no_periodic_observations"
 
     return {
         "fold_index": fold["fold_index"],
@@ -1709,9 +1712,7 @@ def _fold_state_summary(
         "test_maturity_at": fold["test_maturity_at"],
         "clock_state": clock_state,
         "state": final_state,
-        "evaluation_ready": (
-            final_state == "ready_by_clock" and not_evaluable_reason is None
-        ),
+        "evaluation_ready": not_evaluable_reason is None,
         "not_evaluable_reason": not_evaluable_reason,
         "integrity_blocked": integrity_blocked,
         "outcome_recovery_pending": outcome_recovery_pending,
@@ -1885,6 +1886,14 @@ def _group_stats(
     }
 
 
+def _verdict_at_cut(label: str, gate: bool | None, fold_state: str) -> tuple[str, bool | None]:
+    """Z3-01: el veredicto se emite, pero si el periodo pasa del limite de FUERA lo dice la propia etiqueta y su
+    puerta no se da por pasada ni por fallada: no se cuenta con los periodos limpios."""
+    if gate is None or fold_state == "ready_by_clock":
+        return label, gate
+    return label + OUTSIDE_EXCESS_LABEL_SUFFIX, None
+
+
 def _classify_generalization(
     *,
     discovery: dict[str, Any],
@@ -1895,7 +1904,7 @@ def _classify_generalization(
     del min_group_n
     if fold_state == "integrity_blocked":
         return "integrity_blocked", None
-    if fold_state != "ready_by_clock":
+    if fold_state not in READY_FOLD_STATES:
         return "not_ready", None
     if not discovery["meets_min_group_n"] or not test["meets_min_group_n"]:
         return "insufficient_sample", None
@@ -2150,6 +2159,7 @@ def _build_gross_views(
                 min_group_n=min_group_n,
                 fold_state=fold_state,
             )
+            label, positive_gate = _verdict_at_cut(label, positive_gate, fold_state)
 
             discovery_expectancy = discovery_stats["expectancy_gross_pct"]
             test_expectancy = test_stats["expectancy_gross_pct"]
@@ -2457,7 +2467,7 @@ def _classify_execution_generalization(
 ) -> tuple[str, bool | None]:
     if fold_state == "integrity_blocked":
         return "integrity_blocked", None
-    if fold_state != "ready_by_clock":
+    if fold_state not in READY_FOLD_STATES:
         return "not_ready", None
     if not discovery["meets_min_group_n"] or not test["meets_min_group_n"]:
         return "insufficient_execution_sample", None
@@ -2581,10 +2591,9 @@ def _build_execution_views(
             test=test_stats,
             fold_state=fold_state,
         )
+        label, positive_gate = _verdict_at_cut(label, positive_gate, fold_state)
 
-        discovery_net = discovery_stats[
-            "symmetric_market_net_expectancy_bps"
-        ]
+        discovery_net = discovery_stats["symmetric_market_net_expectancy_bps"]
         test_net = test_stats["symmetric_market_net_expectancy_bps"]
         net_diff = None
         retention_ratio = None
@@ -2648,6 +2657,8 @@ async def _evaluate_fold(
         discovery_grid,
         period_end=discovery_end,
         expected_outcome_version=options.outcome_version,
+        # El corte de la prueba es el reloj del informe: se mueve, y lo vencido alli aun puede entrar.
+        cut_closed=generated_at >= discovery_end,
     )
     test_integrity = _integrity_counters(
         test_grid,
@@ -2680,21 +2691,10 @@ async def _evaluate_fold(
         execution_integrity=execution_integrity,
     )
 
-    all_discovery_ids = list(
-        {
-            int(row["observation_id"])
-            for row in _actionable_evaluated(discovery_grid)
-        }
-    )
-    all_test_ids = list(
-        {
-            int(row["observation_id"])
-            for row in _actionable_evaluated(test_grid)
-        }
-    )
+    all_discovery_ids = list({int(row["observation_id"]) for row in _actionable_evaluated(discovery_grid)})
+    all_test_ids = list({int(row["observation_id"]) for row in _actionable_evaluated(test_grid)})
     discovery_snapshots = await _fetch_execution_snapshots(
-        conn,
-        all_discovery_ids,
+        conn, all_discovery_ids,
         execution_snapshot_version=options.execution_snapshot_version,
     )
     test_snapshots = await _fetch_execution_snapshots(
