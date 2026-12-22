@@ -573,11 +573,12 @@ async def test_la_poda_de_la_cinta_acaba_la_espera_con_su_motivo(conn, caplog):
     assert await _marca(conn) == PERDIDO
 
 
-async def _ronda(conn, monkeypatch, caplog, tmp_path, ahora, avisados, minutos=True):
-    """vuelta_horaria de verdad (poda, minutos, tamanos) con el reloj en `ahora` y el domingo ya en el archivo."""
+async def _ronda(conn, monkeypatch, caplog, tmp_path, ahora, avisados, minutos=True, archivado=True):
+    """vuelta_horaria de verdad (poda, minutos, tamanos) con el reloj en `ahora` y el domingo ya en el archivo, o sin su
+    ultima hora."""
     ruta = tmp_path / "MANIFIESTO.tsv"
     ruta.write_text("".join(f"orderflow_cinta\t{(DOMINGO + h * HORA):%Y-%m-%dT%H:00:00Z}\t9\t1\t{'a' * 64}\tx\n"
-                            for h in range(24)), encoding="utf-8")
+                            for h in range(24 if archivado else 23)), encoding="utf-8")
     ajustes = of.get_settings().model_copy(update={"ORDERFLOW_TAPE_MANIFEST_PATH": str(ruta)})
 
     async def quieta(*_a, **_k):
@@ -635,6 +636,32 @@ async def test_un_dia_que_se_completa_en_la_ultima_vuelta_con_cinta_no_se_pierde
     assert await _ronda(conn, monkeypatch, caplog, tmp_path, FIN + 24 * HORA + 11 * MIN, avisados) == []
     assert await conn.fetchval("SELECT count(*) FROM orderflow_cinta") == 0
     assert await _marca(conn) == CUENTA and await conn.fetch("SELECT * FROM orderflow_tamano ORDER BY venue") == antes
+
+
+@pytest.mark.parametrize("falta", ["velas_del_dia", "horas_sin_sumar:1(07)"])
+@pytest.mark.parametrize(("archivado", "acaba", "motivo"), [(True, 24, "sin_cinta+"), (False, 48, "")])
+async def test_la_espera_la_acaba_la_cinta_y_el_ajuste_solo_si_no_se_archiva(
+        conn, monkeypatch, caplog, tmp_path, archivado, acaba, motivo, falta):
+    """El orden de los finales: con el archivo al dia la cinta se va a las 24 h 11 min y el dia se pierde en esa vuelta,
+    con la mitad de las 48 h sin gastar; las 48 solo llegan con la cinta sin archivar, que sigue ahi."""
+    assert of.get_settings().ORDERFLOW_DIA_ESPERA_H == 48
+    await _dia(conn)
+    if falta == "velas_del_dia":
+        await conn.execute("DELETE FROM ohlcv")
+    else:
+        await conn.execute("DELETE FROM orderflow_minuto_hecha WHERE ts = $1", DOMINGO + 7 * HORA)
+    avisados: set = set()
+    finales = []
+    for h in (0, 23, 24, 47, 48, 49):
+        lineas = await _ronda(conn, monkeypatch, caplog, tmp_path, FIN + h * HORA + 11 * MIN, avisados,
+                              minutos=falta == "velas_del_dia", archivado=archivado)
+        assert (len(lineas) == 1) == (h in (0, acaba)), (h, lineas)
+        assert (await _marca(conn) == PERDIDO) == (h >= acaba)
+        assert await conn.fetchval("SELECT count(*) FROM orderflow_cinta") == (0 if archivado and h >= 24 else 9)
+        finales += lineas
+    assert finales == [
+        f"orderflow_tamano_espera symbol=BTC dia=2026-12-20 falta={falta} hasta=2026-12-23T00:00:00+00:00",
+        f"orderflow_tamano_perdido symbol=BTC dia=2026-12-20 hasta=2026-12-20 n=1 motivo={motivo}{falta}"]
 
 
 @pytest.mark.parametrize("a_las_23", [True, False])

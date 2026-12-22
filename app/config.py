@@ -309,10 +309,12 @@ class Settings(BaseSettings):
     # aun tiene la cinta segura (la de las 23 h del final del dia, o antes si acaba ORDERFLOW_DIA_ESPERA_H); esa lo juzga
     # con las que haya, y el log dice cuantas. Hasta 72 velas que falten no hacen esperar a nadie.
     ORDERFLOW_DIA_VELAS_MIN: Decimal = Field(default=Decimal("0.95"), gt=0, le=1)
-    # Horas desde el FINAL del dia UTC que se espera, como mucho, a lo que falte para juzgarlo (sus 24 horas sumadas por
-    # minuto y alguna vela); despues se da por perdido y se dice que faltaba. Es un techo: con el archivo al dia la cinta
-    # se tira en la vuelta de las 00:11 UTC de dos dias despues, y la ultima ocasion es la de las 23:11, a las 23 h del
-    # final. Las 48 solo cuentan cuando el archivo va atrasado. Mas de 72 no sirve: a esa edad la cinta ya esta vencida.
+    # Horas desde el FINAL del dia UTC que se espera, como mucho, a sus 24 horas sumadas por minuto y a su primera vela;
+    # despues se da por perdido y se dice que faltaba. LO QUE ACABA LA ESPERA DE VERDAD ES LA CINTA, no este numero: con el
+    # archivo al dia _poda_cinta la tira en la vuelta de las 00:11 UTC, a las 24 h 11 min del final, y lo hace ANTES de
+    # que esa vuelta mire el dia. La ultima ocasion es la de las 23:11, a las 23 h 11 min; lo que llegue despues no lo
+    # salva. Las 48 solo mandan si el archivo va atrasado y la cinta sigue ahi. Mas de 72 no sirve: a esa edad la cinta ya
+    # esta vencida.
     ORDERFLOW_DIA_ESPERA_H: int = Field(default=48, ge=1, le=72)
     # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
     ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)
