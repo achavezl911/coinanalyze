@@ -19,8 +19,8 @@ from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbea
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
-from app.interpretation import cvd_swing_read, evaluate_setups
-from app.metrics import session_bounds
+from app.interpretation import cvd_swing_read, evaluate_setups, notas_de_lo_callado
+from app.metrics import sesiones_con_hueco, session_bounds
 from app.scalp_logic import (
     _ALERT_HORIZONS,
     _DIVERGENCE_WINDOWS,
@@ -341,30 +341,44 @@ async def daily_data(conn: asyncpg.Connection, symbol: str, days: int = 60) -> l
 
 
 DAILY_HISTORY_QUERY = """
-WITH spot_hist AS (
-  SELECT session_date,
-         percent_rank() OVER (ORDER BY cvd_spot_usd) * 100 AS pct_spot
-  FROM daily_session_agg WHERE symbol=$1 AND cvd_spot_usd IS NOT NULL
+WITH base AS (
+  -- $3 a $7: las sesiones que toca un hueco de velas, futuros 2v, contado, OI y funding (HUECOS_DIARIO). Se callan
+  -- AQUI, antes de acumular y de ordenar: ni el acumulado ni el percentil usan una cifra que /api/daily no sirve.
+  SELECT session_date,long_liq_usd,short_liq_usd,
+         session_date = ANY($3::date[]) AS velas_callada, session_date = ANY($5::date[]) AS spot_callada,
+         CASE WHEN session_date <> ALL($3::date[]) THEN price_open END AS price_open,
+         CASE WHEN session_date <> ALL($3::date[]) THEN price_close END AS price_close,
+         CASE WHEN session_date <> ALL($3::date[]) THEN price_chg_pct END AS price_chg_pct,
+         CASE WHEN session_date <> ALL($3::date[]) THEN volume_usd END AS volume_usd,
+         CASE WHEN session_date <> ALL($3::date[]) THEN cvd_fut_usd END AS cvd_fut_usd,
+         CASE WHEN session_date <> ALL($4::date[]) THEN cvd_fut_2v_usd END AS cvd_fut_2v_usd,
+         CASE WHEN session_date <> ALL($5::date[]) THEN cvd_spot_usd END AS cvd_spot_usd,
+         CASE WHEN session_date <> ALL($3::date[] || $5::date[]) THEN cvd_diff_usd END AS cvd_diff_usd,
+         CASE WHEN session_date <> ALL($4::date[] || $5::date[]) THEN cvd_diff_2v_usd END AS cvd_diff_2v_usd,
+         CASE WHEN session_date <> ALL($6::date[]) THEN oi_close END AS oi_close,
+         CASE WHEN session_date <> ALL($6::date[]) THEN oi_chg_usd END AS oi_chg_usd,
+         CASE WHEN session_date <> ALL($7::date[]) THEN fr_avg END AS fr_avg
+  FROM daily_session_agg WHERE symbol=$1
+), spot_hist AS (
+  SELECT session_date, percent_rank() OVER (ORDER BY cvd_spot_usd) * 100 AS pct_spot
+  FROM base WHERE cvd_spot_usd IS NOT NULL
 ), diff_hist AS (
-  SELECT session_date,
-         percent_rank() OVER (ORDER BY cvd_diff_usd) * 100 AS pct_diff
-  FROM daily_session_agg WHERE symbol=$1 AND cvd_diff_usd IS NOT NULL
+  SELECT session_date, percent_rank() OVER (ORDER BY cvd_diff_usd) * 100 AS pct_diff
+  FROM base WHERE cvd_diff_usd IS NOT NULL
 ), price_hist AS (
-  SELECT session_date,
-         percent_rank() OVER (ORDER BY price_chg_pct) * 100 AS pct_ret
-  FROM daily_session_agg WHERE symbol=$1 AND price_chg_pct IS NOT NULL
-), selected AS (
-  SELECT * FROM daily_session_agg WHERE symbol=$1
-  ORDER BY session_date DESC LIMIT $2
+  SELECT session_date, percent_rank() OVER (ORDER BY price_chg_pct) * 100 AS pct_ret
+  FROM base WHERE price_chg_pct IS NOT NULL
 ), dated AS (
   -- Cada fecha tiene su sesion, fines de semana incluidos: una fecha SIN FILA es lo mismo que una
   -- fila sin medida, y el acumulado reinicia tras ella igual que tras un NULL.
   SELECT selected.*,
-         COALESCE(session_date - lag(session_date) OVER (ORDER BY session_date) > 1, false)
-           AS after_absent
-  FROM selected
+         COALESCE(session_date - lag(session_date) OVER (ORDER BY session_date) > 1, false) AS after_absent
+  FROM (SELECT * FROM base ORDER BY session_date DESC LIMIT $2) AS selected
 ), segmented AS (
+  -- Tras una sesion CALLADA no reinicia: el acumulado pasa por encima de una cifra que no se sabe y deja de serlo.
   SELECT dated.*,
+         bool_or(spot_callada) OVER (ORDER BY session_date) AS tras_spot,
+         bool_or(velas_callada) OVER (ORDER BY session_date) AS tras_velas,
          SUM(CASE WHEN cvd_spot_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
            OVER (ORDER BY session_date) AS spot_gap_group,
          SUM(CASE WHEN cvd_fut_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
@@ -376,15 +390,12 @@ WITH spot_hist AS (
 SELECT s.session_date,s.price_open,s.price_close,s.price_chg_pct,
        s.cvd_spot_usd,s.cvd_fut_usd,s.cvd_diff_usd,s.cvd_fut_2v_usd,s.cvd_diff_2v_usd,
        s.oi_close,s.oi_chg_usd,s.fr_avg,s.volume_usd,s.long_liq_usd,s.short_liq_usd,
-       CASE WHEN s.cvd_spot_usd IS NULL THEN NULL ELSE
-         SUM(s.cvd_spot_usd) OVER (
-           PARTITION BY s.spot_gap_group ORDER BY s.session_date) END AS cum_spot,
-       CASE WHEN s.cvd_fut_usd IS NULL THEN NULL ELSE
-         SUM(s.cvd_fut_usd) OVER (
-           PARTITION BY s.fut_gap_group ORDER BY s.session_date) END AS cum_fut,
-       CASE WHEN s.cvd_diff_usd IS NULL THEN NULL ELSE
-         SUM(s.cvd_diff_usd) OVER (
-           PARTITION BY s.diff_gap_group ORDER BY s.session_date) END AS cum_diff,
+       CASE WHEN s.cvd_spot_usd IS NULL OR s.tras_spot THEN NULL ELSE
+         SUM(s.cvd_spot_usd) OVER (PARTITION BY s.spot_gap_group ORDER BY s.session_date) END AS cum_spot,
+       CASE WHEN s.cvd_fut_usd IS NULL OR s.tras_velas THEN NULL ELSE
+         SUM(s.cvd_fut_usd) OVER (PARTITION BY s.fut_gap_group ORDER BY s.session_date) END AS cum_fut,
+       CASE WHEN s.cvd_diff_usd IS NULL OR s.tras_spot OR s.tras_velas THEN NULL ELSE
+         SUM(s.cvd_diff_usd) OVER (PARTITION BY s.diff_gap_group ORDER BY s.session_date) END AS cum_diff,
        round(sh.pct_spot::numeric,0)::float8 AS pct_spot,
        round(dh.pct_diff::numeric,0)::float8 AS pct_diff,
        round(ph.pct_ret::numeric,0)::float8  AS pct_ret,
@@ -411,7 +422,9 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
     un pico aislado. Los percentiles van contra TODA la historia guardada, no contra la
     ventana, para que un valor no parezca extremo solo por el recorte.
     """
-    rows = await conn.fetch(DAILY_HISTORY_QUERY, symbol, sessions)
+    historia = await conn.fetch("SELECT session_date,cvd_spot_usd,cvd_diff_usd,price_chg_pct FROM daily_session_agg WHERE symbol=$1", symbol)
+    calladas = await sesiones_con_hueco(conn, symbol, [h["session_date"] for h in historia])
+    rows = await conn.fetch(DAILY_HISTORY_QUERY, symbol, sessions, *calladas.values())
     if not rows:
         return {"available": False, "sessions": 0}
     series = [
@@ -445,6 +458,7 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
     fut_up, fut_down, fut_neutral, fut_unmeasured = direction_counts(fut)
     price_up, price_down, price_neutral, price_unmeasured = direction_counts(price_changes)
     first_close, last_close = closes[0], closes[-1]
+    notas = notas_de_lo_callado([dict(h) for h in historia], calladas, rows[0]["session_date"])
     return {
         "available": True,
         "sessions": len(rows),
@@ -487,15 +501,15 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "cvd_diff_2v_usd": "misma resta con ambas patas en Binance+Bybit; solo desde "
             "v1.3.3, null en sesiones anteriores",
             "cum_*": "acumulado por segmento medido: null rompe la serie y el acumulado "
-            "reinicia despues del hueco",
-            "pct_spot/pct_diff/pct_ret": "percentil del valor frente a toda la historia guardada",
+            "reinicia despues del hueco" + notas["cum"],
+            "pct_spot/pct_diff/pct_ret": "percentil del valor frente a toda la historia guardada" + notas["pct"],
             "flow_direction": "solo clasifica ambos_compran/ambos_venden/opuestos cuando "
             "ambas patas fueron medidas; cero es neutral y sin una pata publica sin_dato",
             "totals": "los totales existentes representan toda la ventana y quedan null "
             "si falta una sesion; sessions_*_measured/unmeasured exponen la cobertura",
         },
         "note": "sesiones NYSE (09:30 ET a 09:30 ET). Para leer acumulacion o distribucion "
-        "usa cvd_spot_usd y su acumulado, no el diferencial.",
+        "usa cvd_spot_usd y su acumulado, no el diferencial." + notas["note"],
     }
 
 

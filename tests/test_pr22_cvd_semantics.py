@@ -937,6 +937,8 @@ class _DailyConnection:
         self.query = ""
 
     async def fetch(self, query: str, *_args: Any) -> list[dict[str, Any]]:
+        if "data_gap" in query:  # LR7: daily_history pregunta por los huecos; aqui no hay ninguno
+            return []
         self.query = query
         return self.rows
 
