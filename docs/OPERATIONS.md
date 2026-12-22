@@ -83,6 +83,23 @@ coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
 
+**Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
+`deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
+Los `__HUECOS__` del fichero del release (hoy, el token interno) se rellenan con lo que tenga el vivo; ningún valor sale
+por pantalla ni al registro: se ve `***`, y también en un comentario que no sea del release. Si el vivo tiene una directiva
+que el release no trae (alguien lo cambió a mano), o falta el valor de un hueco, dice cuál y en qué línea y no escribe
+nada; no cuenta como cambio a mano lo que dejó el propio verbo. Al escribir: copia en `/var/lib/coin-op-nginx` (de root,
+cerrada, fuera de lo que nginx incluye; nada las borra, y llevan el token), `nginx -t`, recarga (nunca reinicio) y
+comprobación desde la propia máquina; si algo falla, vuelve lo de antes. `coin-op nginx-instala --deshace` enseña la vuelta
+a la última copia y `--deshace --escribe` la hace, salvo que el vivo haya cambiado después (por ejemplo, un token nuevo).
+
+La máquina no tiene la clave de Basic Auth, así que por nginx se comprueba el 401 con todas las cabeceras, y el 200 directo
+a la API con el token del fichero. El 200 por nginx se mira desde 143: `harness/bin/api /api/healthz`. La comprobación del
+límite deja unos cientos de líneas de `127.0.0.77` y `127.0.0.78` en los registros de nginx; no gasta el cupo de nadie ni
+llega a la API. Salidas: 0 hecho o nada que hacer, 1 no se pudo empezar, 2 no vale lo que hay (en las dos no se cambia
+nada), 3 se probó y se volvió a lo de antes, 4 quedó algo por mirar, y lo dice. Si se corta a medias, el fichero está
+entero, el viejo o el nuevo: la misma orden sin `--escribe` dice cuál y cómo acabar o volver.
+
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
