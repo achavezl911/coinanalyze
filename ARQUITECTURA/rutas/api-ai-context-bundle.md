@@ -21,15 +21,15 @@ Handler `ai_context_bundle` · `app/rutas/operacion.py:122` (cuerpo hasta la 140
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1119 |
-| `build_started_at` | asignado en app/ai_context.py:1118 |
-| `generated_at` | literal en app/ai_context.py:1113 |
-| `interpretation_prompt` | literal en app/ai_context.py:1111 |
-| `local_alerts` | literal en app/ai_context.py:1115 |
-| `profile` | literal en app/ai_context.py:1114 |
-| `rough_token_estimate` | asignado en app/ai_context.py:1120 |
-| `schema_version` | literal en app/ai_context.py:1110 |
-| `symbols` | literal en app/ai_context.py:1116 |
+| `build_finished_at` | asignado en app/ai_context.py:1137 |
+| `build_started_at` | asignado en app/ai_context.py:1136 |
+| `generated_at` | literal en app/ai_context.py:1131 |
+| `interpretation_prompt` | literal en app/ai_context.py:1129 |
+| `local_alerts` | literal en app/ai_context.py:1133 |
+| `profile` | literal en app/ai_context.py:1132 |
+| `rough_token_estimate` | asignado en app/ai_context.py:1138 |
+| `schema_version` | literal en app/ai_context.py:1128 |
+| `symbols` | literal en app/ai_context.py:1134 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -46,11 +46,11 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:777`
-- `daily_verdict_outcome` — `sql/schema.sql:2502`, 10 columnas
+- `daily_verdict_outcome` — `sql/schema.sql:2510`, 10 columnas
   - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:555`
 - `daily_verdict_snapshot` — `sql/schema.sql:1299`, 26 columnas
   - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:466`
-- `data_gap` — `sql/schema.sql:1610`, 22 columnas
+- `data_gap` — `sql/schema.sql:1618`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -77,10 +77,10 @@ LEE:
   - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
   - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1775`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:972`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:942`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -115,8 +115,8 @@ LEE:
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1016`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1072`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
@@ -125,14 +125,14 @@ LEE:
   - la llena `app.datos.predicted_funding_rate.upsert` (INSERT) — `app/datos/predicted_funding_rate.py:16`
   - la llena `app.datos.predicted_funding_rate.retencion` (DELETE) — `app/datos/predicted_funding_rate.py:26`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1597`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1623`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:414`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:434`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -161,30 +161,30 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_ai_context` — `app/ai_context.py:1075`
+- `app.ai_context.build_ai_context` — `app/ai_context.py:1093`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:220`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (175)</summary>
 
-- `app.ai_context._armar_sobre` — `app/ai_context.py:905`
-- `app.ai_context._corte_unico` — `app/ai_context.py:851`
+- `app.ai_context._armar_sobre` — `app/ai_context.py:923`
+- `app.ai_context._corte_unico` — `app/ai_context.py:869`
 - `app.ai_context._round_number` — `app/ai_context.py:227`
-- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:887`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:743`
+- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:905`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:761`
 - `app.ai_context.compact_dict` — `app/ai_context.py:254`
 - `app.ai_context.compact_value` — `app/ai_context.py:238`
 - `app.ai_context.daily_data` — `app/ai_context.py:306`
 - `app.ai_context.daily_history` — `app/ai_context.py:395`
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
 - `app.ai_context.field_disambiguation` — `app/ai_context.py:75`
-- `app.ai_context.latest_orderbook` — `app/ai_context.py:676`
+- `app.ai_context.latest_orderbook` — `app/ai_context.py:694`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
-- `app.ai_context.liquidation_levels` — `app/ai_context.py:704`
-- `app.ai_context.local_alerts` — `app/ai_context.py:793`
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:664`
-- `app.ai_context.quality_score` — `app/ai_context.py:615`
-- `app.ai_context.recent_signals` — `app/ai_context.py:688`
+- `app.ai_context.liquidation_levels` — `app/ai_context.py:722`
+- `app.ai_context.local_alerts` — `app/ai_context.py:811`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:682`
+- `app.ai_context.quality_score` — `app/ai_context.py:618`
+- `app.ai_context.recent_signals` — `app/ai_context.py:706`
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:284`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:265`
 - `app.ai_context.verdict_history` — `app/ai_context.py:487`

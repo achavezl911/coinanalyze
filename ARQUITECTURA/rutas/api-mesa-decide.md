@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa_decide` · `app/rutas/operacion.py:433` (cuerpo hasta la 468) · decorador en la linea 432.
+Handler `mesa_decide` · `app/rutas/operacion.py:434` (cuerpo hasta la 469) · decorador en la linea 433.
 
 ## Parametros de entrada
 
@@ -20,9 +20,9 @@ Handler `mesa_decide` · `app/rutas/operacion.py:433` (cuerpo hasta la 468) · d
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1918 |
-| `build_started_at` | asignado en app/ai_context.py:1917 |
-| `lectura_scalp` | asignado en app/ai_context.py:1897 |
+| `build_finished_at` | asignado en app/ai_context.py:1936 |
+| `build_started_at` | asignado en app/ai_context.py:1935 |
+| `lectura_scalp` | asignado en app/ai_context.py:1915 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -38,10 +38,10 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:221`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:777`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1775`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:972`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:942`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
@@ -64,14 +64,14 @@ LEE:
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1016`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1072`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1597`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1623`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
@@ -79,8 +79,8 @@ LEE:
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:414`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:434`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -96,28 +96,28 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1567`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1585`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:439`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (57)</summary>
 
-- `app.ai_context._corte_unico` — `app/ai_context.py:851`
-- `app.ai_context._dura` — `app/ai_context.py:1427`
-- `app.ai_context._hora` — `app/ai_context.py:1423`
+- `app.ai_context._corte_unico` — `app/ai_context.py:869`
+- `app.ai_context._dura` — `app/ai_context.py:1445`
+- `app.ai_context._hora` — `app/ai_context.py:1441`
 - `app.ai_context._round_number` — `app/ai_context.py:227`
-- `app.ai_context._sin_lado` — `app/ai_context.py:1321`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:743`
-- `app.ai_context.campo_mesa` — `app/ai_context.py:1281`
+- `app.ai_context._sin_lado` — `app/ai_context.py:1339`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:761`
+- `app.ai_context.campo_mesa` — `app/ai_context.py:1299`
 - `app.ai_context.compact_dict` — `app/ai_context.py:254`
 - `app.ai_context.compact_value` — `app/ai_context.py:238`
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1435`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1453`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
-- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1212`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1416`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1442`
-- `app.ai_context.quality_score` — `app/ai_context.py:615`
+- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1230`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1434`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1460`
+- `app.ai_context.quality_score` — `app/ai_context.py:618`
 - `app.config.realtime_leg_fresh` — `app/config.py:178`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
@@ -178,7 +178,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/operacion.py:444` | el propio handler |
+| 422 | — | `app/rutas/operacion.py:445` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

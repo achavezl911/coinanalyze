@@ -20,11 +20,11 @@ Handler `data_confidence` · `app/rutas/contexto.py:358` (cuerpo hasta la 362) �
 | campo | de donde sale |
 |---|---|
 | `rows` | literal en app/rutas/contexto.py:362 |
-| `rows.collectors_stale` | asignado en app/ai_context.py:595 |
-| `rows.flow_8h_complete` | asignado en app/ai_context.py:572 |
-| `rows.quality_score` | asignado en app/ai_context.py:607 |
-| `rows.quality_score_basis` | asignado en app/ai_context.py:608 |
-| `rows.status` | asignado en app/ai_context.py:598 |
+| `rows.collectors_stale` | asignado en app/ai_context.py:598 |
+| `rows.flow_8h_complete` | asignado en app/ai_context.py:575 |
+| `rows.quality_score` | asignado en app/ai_context.py:610 |
+| `rows.quality_score_basis` | asignado en app/ai_context.py:611 |
+| `rows.status` | asignado en app/ai_context.py:601 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,20 +35,20 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:942`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
 - `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1016`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1072`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:414`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:434`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -67,7 +67,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.ai_context.quality_score` — `app/ai_context.py:615`
+- `app.ai_context.quality_score` — `app/ai_context.py:618`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`

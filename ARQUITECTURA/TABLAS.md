@@ -182,15 +182,15 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:997` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:770` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1543` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:1011` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:784` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1569` |
 
 ## Detalle · quien escribe cada una
 
 ### bot_estado
 
-`sql/schema.sql:3829`, 3 columnas.
+`sql/schema.sql:3837`, 3 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2502`, 10 columnas.
+`sql/schema.sql:2510`, 10 columnas.
 
 La escriben:
 
@@ -266,7 +266,7 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1610`, 22 columnas.
+`sql/schema.sql:1618`, 22 columnas.
 
 La escriben:
 
@@ -316,7 +316,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3437`, 10 columnas.
+`sql/schema.sql:3445`, 10 columnas.
 
 La escriben:
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2910`, 8 columnas.
+`sql/schema.sql:2918`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2873`, 26 columnas.
+`sql/schema.sql:2881`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2863`, 6 columnas.
+`sql/schema.sql:2871`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3042`, 12 columnas.
+`sql/schema.sql:3050`, 12 columnas.
 
 La escriben:
 
@@ -420,8 +420,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1775`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:972`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1801`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:986`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -439,7 +439,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:942`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:956`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -716,7 +716,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1048`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1062`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
 
@@ -728,8 +728,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1016`
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1072`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1030`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1094`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -751,7 +751,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3124`, 2 columnas.
+`sql/schema.sql:3132`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -810,7 +810,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1597`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1623`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -869,7 +869,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2684`, 8 columnas.
+`sql/schema.sql:2692`, 8 columnas.
 
 La escriben:
 
@@ -922,8 +922,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:414`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:434`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:428`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:448`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 

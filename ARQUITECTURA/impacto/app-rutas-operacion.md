@@ -15,12 +15,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`ai_context_bundle`](#ai-context-bundle) | 122 | 1 | **0** | 0 | **1** |
 | [`ai_profiles`](#ai-profiles) | 144 | 1 | **0** | 0 | **1** |
 | [`entradas`](#entradas) | 58 | 1 | **0** | 0 | **1** |
-| [`mesa_decide`](#mesa-decide) | 433 | 1 | **0** | 0 | **1** |
-| [`mesa_entradas`](#mesa-entradas) | 472 | 1 | **0** | 0 | **1** |
+| [`mesa_decide`](#mesa-decide) | 434 | 1 | **0** | 0 | **1** |
+| [`mesa_entradas`](#mesa-entradas) | 473 | 1 | **0** | 0 | **1** |
 | [`posicion_abierta`](#posicion-abierta) | 269 | 1 | **0** | 0 | **1** |
 | [`prometheus_metrics`](#prometheus-metrics) | 185 | 1 | **0** | 0 | **1** |
 | [`quality_feeds`](#quality-feeds) | 88 | 1 | **0** | 0 | **1** |
-| [`stream`](#stream) | 424 | 1 | **0** | 0 | **1** |
+| [`stream`](#stream) | 425 | 1 | **0** | 0 | **1** |
 | [`stream_generator`](#stream-generator) | 376 | 1 | **0** | 0 | **1** |
 | [`symbols`](#symbols) | 53 | 1 | **0** | 0 | **1** |
 
@@ -267,7 +267,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_decide
 
-`app/rutas/operacion.py:433` · clave completa `app.rutas.operacion.mesa_decide`
+`app/rutas/operacion.py:434` · clave completa `app.rutas.operacion.mesa_decide`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -290,7 +290,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_entradas
 
-`app/rutas/operacion.py:472` · clave completa `app.rutas.operacion.mesa_entradas`
+`app/rutas/operacion.py:473` · clave completa `app.rutas.operacion.mesa_entradas`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -382,7 +382,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream
 
-`app/rutas/operacion.py:424` · clave completa `app.rutas.operacion.stream`
+`app/rutas/operacion.py:425` · clave completa `app.rutas.operacion.stream`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
