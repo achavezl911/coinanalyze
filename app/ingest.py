@@ -691,15 +691,15 @@ def _cobertura_de(
     para las liquidaciones, donde un cubo vacio no es un dato que falte. Los tramos son rachas de esperados ausentes."""
     orden = sorted(set(esperados))
     tramos: list[tuple[datetime, datetime]] = []
-    seguido = False
+    seguido, ausentes = False, 0
     for cubo in orden:
         falta = cubo not in vueltos
+        ausentes += falta
         if falta and seguido:
             tramos[-1] = (tramos[-1][0], cubo + cadence)
         elif falta:
             tramos.append((cubo, cubo + cadence))
         seguido = falta
-    ausentes = sum(1 for cubo in orden if cubo not in vueltos)
     return CadenceCoverage(start, end, cadence, len(orden), len(orden) - ausentes, ausentes, tuple(tramos), 0)
 
 
@@ -866,11 +866,22 @@ def _lo_que_hay(
     cobertura: CadenceCoverage, *, ya: Collection[datetime] = (), desde: datetime | None = None
 ) -> CadenceCoverage:
     """La misma cobertura contando tambien como presentes los cubos de ``ya`` (lo guardado) y, si se da, solo desde
-    ``desde``. Pura: sale de los tramos ausentes, sin otra consulta."""
-    desde, paso = desde or cobertura.start, cobertura.cadence
-    rejilla = [desde + paso * i for i in range(int((cobertura.end - desde) / paso))]
-    faltan = {a + paso * i for a, b in cobertura.missing_windows for i in range(int((b - a) / paso))}
-    return _cobertura_de(rejilla, (set(rejilla) - faltan).union(ya), desde, cobertura.end, paso)
+    ``desde``. Pura: sale de los tramos ausentes, sin otra consulta y sin recorrer los presentes, que son casi todos."""
+    desde, fin, paso = desde or cobertura.start, cobertura.end, cobertura.cadence
+    tramos: list[tuple[datetime, datetime]] = []
+    ausentes = 0
+    for a, b in cobertura.missing_windows:
+        for i in range(int((b - a) / paso)):
+            cubo = a + paso * i
+            if cubo < desde or cubo in ya:
+                continue
+            ausentes += 1
+            if tramos and tramos[-1][1] == cubo:
+                tramos[-1] = (tramos[-1][0], cubo + paso)
+            else:
+                tramos.append((cubo, cubo + paso))
+    total = int((fin - desde) / paso)
+    return CadenceCoverage(desde, fin, paso, total, total - ausentes, ausentes, tuple(tramos), 0)
 
 
 def _ausentes_al_final(cobertura: CadenceCoverage) -> int:

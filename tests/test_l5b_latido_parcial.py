@@ -12,6 +12,7 @@ mesa y el vigia detras.
 from __future__ import annotations
 
 import os
+import random
 import re
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -101,6 +102,17 @@ def test_ausente_es_que_no_vino_ni_estaba_guardado(ausentes, ya, estado):
     assert ingest._ausentes_al_final(llegado) == ausentes - ya
     # rejected=None: aqui no se mira la serie muda, que tiene su regla (la de antes de L5b).
     assert latido(SerieDelLatido(FUNDING, respuesta, "BTC", None, llegado), rejected=None)[0] == estado
+
+
+def test_lo_que_hay_es_la_rejilla_menos_lo_que_falta():
+    """Contra la cuenta larga, cubo a cubo: respuestas y tablas al azar, y ``desde`` en cualquier punto, en y fuera de un tramo."""
+    azar, r = random.Random(20261218), rejilla()
+    for _ in range(300):
+        vueltos = set(azar.sample(r, azar.choice((0, 1, 18, 144, 287, 288))))
+        ya = set(azar.sample(r, azar.choice((0, 1, 100, 287, 288))))
+        desde = azar.choice((None, r[0], r[azar.randrange(288)]))
+        larga = _cobertura_de([t for t in r if t >= (desde or r[0])], vueltos | ya, desde or r[0], T, M5)
+        assert _lo_que_hay(cobertura(vueltos), ya=ya, desde=desde) == larga
 
 
 def test_la_serie_muda_degrada_aunque_lo_guardado_este_entero():
