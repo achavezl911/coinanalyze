@@ -255,6 +255,10 @@ async def compute_session(
         ON CONFLICT(symbol,session_date) DO UPDATE SET
           -- Si la fila previa es legacy/unverified, EXCLUDED (incluso NULL) manda. Solo una
           -- medicion PR20 ya verificada puede sobrevivir a una recarga posterior sin retencion.
+          -- L15-R1: y una cifra completa no se cambia por una parcial. Mientras la purga se come
+          -- los minutos de la sesion el recalculo ve menos filas y sigue pasando del 95 %: con
+          -- MENOS filas que las guardadas manda lo guardado; con las mismas (un minuto corregido)
+          -- o mas, lo nuevo. Una cuenta guardada NULL (solo cabe en legacy) vale 0.
           cvd_spot_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.cvd_spot_usd,daily_session_agg.cvd_spot_usd)
             ELSE EXCLUDED.cvd_spot_usd END,
@@ -277,6 +281,9 @@ async def compute_session(
           fr_avg=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.fr_avg,daily_session_agg.fr_avg) ELSE EXCLUDED.fr_avg END,
           cvd_fut_2v_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND EXCLUDED.cvd_fut_2v_minutes<daily_session_agg.cvd_fut_2v_minutes
+            THEN COALESCE(daily_session_agg.cvd_fut_2v_usd,EXCLUDED.cvd_fut_2v_usd)
+            WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.cvd_fut_2v_usd,daily_session_agg.cvd_fut_2v_usd)
             ELSE EXCLUDED.cvd_fut_2v_usd END,
           volume_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
@@ -300,7 +307,14 @@ async def compute_session(
             THEN COALESCE(EXCLUDED.oi_low,daily_session_agg.oi_low) ELSE EXCLUDED.oi_low END,
           tx_count=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.tx_count,daily_session_agg.tx_count) ELSE EXCLUDED.tx_count END,
+          -- La cuenta es la de la cifra que queda, no el maximo visto. Sin cifra en ninguno de los
+          -- dos lados si es el maximo: dice cuantas filas llego a haber.
           cvd_fut_2v_minutes=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
+              AND daily_session_agg.cvd_fut_2v_usd IS NOT NULL
+              AND (EXCLUDED.cvd_fut_2v_usd IS NULL
+                OR EXCLUDED.cvd_fut_2v_minutes<daily_session_agg.cvd_fut_2v_minutes)
+            THEN daily_session_agg.cvd_fut_2v_minutes
+            WHEN daily_session_agg.session_coverage_version IN (1,2) AND EXCLUDED.cvd_fut_2v_usd IS NULL
             THEN GREATEST(COALESCE(daily_session_agg.cvd_fut_2v_minutes,0),EXCLUDED.cvd_fut_2v_minutes)
             ELSE EXCLUDED.cvd_fut_2v_minutes END,
           session_coverage_version=EXCLUDED.session_coverage_version,
@@ -393,7 +407,8 @@ async def backfill(conn: asyncpg.Connection, symbols: tuple[str, ...], lookback:
             # completa no se toca: recalcularla no puede mejorarla.
             #
             # Y NO PUEDE PERDER UN DATO BUENO: el upsert usa COALESCE(nuevo, viejo) para
-            # `session_coverage_version IN (1,2)`, que es la version que se escribe hoy (2).
+            # `session_coverage_version IN (1,2)`, que es la version que se escribe hoy (2), y con
+            # menos filas que las guardadas (fuente a medio purgar) se queda con lo guardado.
             # El dia que suba a 3 mandara EXCLUDED y una revision tardia SI podria convertir en
             # NULL lo que una fuente ya podada no puede recalcular; eso tiene que entrar en la
             # decision de subirla.

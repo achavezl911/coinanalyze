@@ -5,6 +5,7 @@ limite de la sesion objetivo esta guardada y price_close es su cierre. Mientras 
 pendiente; si no llega nunca, no hay resultado.
 El flujo 2v (cvd_spot, inst_delta, cvd_fut_2v) se publica con el 95 % de los SEGUNDOS de la
 sesion; las filas se siguen guardando aparte, como cuenta.
+L15-R1: una cifra completa no se cambia por la parcial de una fuente a medio purgar.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import asyncpg
 import pytest
 
 from app import daily_agg as d
+from app import scalp_collector as colector
 from app.ingest import LIQUIDATION_HISTORY_HEARTBEAT, _liquidation_history_observation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -359,3 +361,191 @@ async def test_dentro_del_lookback_lo_verificado_no_se_blanquea(conn, monkeypatc
     assert tuple(fila)[:3] == queda
     assert tuple(fila)[3:] == (1440, 1440)
     assert await conn.fetchval("SELECT updated_at FROM daily_session_agg") > datetime(2026, 1, 12, tzinfo=UTC)
+
+
+# --- L15-R1: mientras la purga se come los minutos, la cifra completa y su cuenta se quedan ----
+
+ULTIMA_CERRADA = d.latest_closed_session_date  # la de verdad: _hoy la sustituye en el modulo
+PAR = "SELECT cvd_fut_2v_usd,cvd_fut_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2"
+SEG_95 = 1440 * 60 * 95 // 100  # 82.080: el 95 % exacto de los segundos de una sesion de 24 h
+
+
+async def _con_reloj(conn, ahora: datetime, borra):
+    """Corre el DELETE real de una purga con now()=ahora: plantado en el esquema de la prueba, solo ahi."""
+    camino = await conn.fetchval("SHOW search_path")
+    await conn.execute(
+        "CREATE OR REPLACE FUNCTION now() RETURNS timestamptz LANGUAGE sql STABLE AS "
+        f"$$ SELECT '{ahora.isoformat()}'::timestamptz $$"
+    )
+    await conn.execute(f"SET search_path TO {camino}, pg_catalog")
+    try:
+        return await borra()
+    finally:
+        await conn.execute(f"SET search_path TO {camino}")
+
+
+async def _purga_futuros(conn, monkeypatch, ahora: datetime) -> int:
+    """cleanup_expired_rows del colector (sin lo que tira particiones). Devuelve las filas vivas."""
+    async def nada(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(colector, "apply_temporal_retention", nada)
+    assert colector.SETTINGS.SCALP_MINUTE_RETENTION_HOURS == 168
+    await _con_reloj(conn, ahora, lambda: colector.cleanup_expired_rows(conn))
+    return await conn.fetchval("SELECT count(*) FROM futures_trades_agg")
+
+
+async def _segundos_de_spot(conn, total: int) -> None:
+    """Las 1440 filas siguen; entre todas certifican `total` segundos."""
+    await conn.execute(
+        """
+        UPDATE spot_trades_agg SET covered_seconds=
+          LEAST(60,GREATEST(0,$2::int-60*(extract(epoch FROM ts-$1::timestamptz)/60)::int))::smallint
+        """,
+        d.session_bounds(H24)[0], total,
+    )
+    assert await conn.fetchval("SELECT sum(covered_seconds) FROM spot_trades_agg") == total
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dia", [5, 6, 7, 8])
+@pytest.mark.parametrize("segundos", [81_994, SEG_95, 82_166])  # 94,9 / 95 / 95,1 %
+async def test_pasadas_y_purgas_horarias_no_degradan_el_flujo_de_futuros(conn, monkeypatch, dia, segundos):
+    """La vela final llega con `dia` sesiones cerradas despues; purga y pasada, cada hora.
+
+    El dia 6 empieza justo a las 168 h del inicio. Con spot por debajo del 95 % la fila esta siempre
+    incompleta y todas las pasadas la rehacen, tambien las que cruzan esa hora."""
+    inicio, fin = d.session_bounds(H24)
+    await _velas(conn, inicio, fin - MIN, 110)
+    await _resto_de_fuentes(conn, H24)
+    await _segundos_de_spot(conn, segundos)
+    llega = (dia + 1) * 24 + 1
+    vivas = []
+    for hora in sorted({24, 25, 48, *range(166, 172), llega - 1, llega, llega + 1, llega + 2, 192, 240}):
+        ahora = inicio + timedelta(hours=hora, seconds=45)
+        if hora == llega:
+            await _velas(conn, fin - MIN, fin, 90)
+        vivas.append(await _purga_futuros(conn, monkeypatch, ahora))
+        ultima = ULTIMA_CERRADA(ahora)
+        assert (ultima - H24).days == hora // 24 - 1
+        _hoy(monkeypatch, ultima)
+        await _pasada(conn)
+        assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == (2880, 1440), (hora, vivas[-1])
+        assert await _cierre_guardado(conn, H24) == (90 if hora >= llega else 110)
+    assert {1440, 1439, 1379, 1319, 0} <= set(vivas)  # la purga se la comio de verdad, por horas
+    diferencial = await conn.fetchval(
+        "SELECT cvd_diff_2v_usd FROM daily_session_agg WHERE session_date=$1", H24
+    )
+    assert diferencial == (None if segundos < SEG_95 else 1440 - 2880)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("pasado", "vivas"),
+    [
+        (timedelta(seconds=0), 1440),  # a las 168 h justas el DELETE (ts < corte) no toca la primera
+        (timedelta(seconds=1), 1439),
+        (timedelta(seconds=60), 1439),
+        (timedelta(seconds=61), 1438),
+        (timedelta(minutes=72), 1368),  # queda el 95 % exacto: el parcial aun se publicaria
+        (timedelta(minutes=72, seconds=1), 1367),
+        (timedelta(hours=12), 720),
+        (timedelta(hours=24), 0),
+    ],
+)
+async def test_una_sola_purga_del_borde_a_la_sesion_entera(conn, monkeypatch, pasado, vivas):
+    inicio, fin = d.session_bounds(H24)
+    await _velas(conn, inicio, fin, 110)
+    await _resto_de_fuentes(conn, H24)
+    await _segundos_de_spot(conn, SEG_95 - 1)
+    _hoy(monkeypatch, H24)
+    await _pasada(conn)
+    assert await _purga_futuros(conn, monkeypatch, inicio + timedelta(hours=168) + pasado) == vivas
+    _hoy(monkeypatch, H24 + timedelta(days=6))
+    for _ in range(3):  # repetida: tampoco va perdiendo de pasada en pasada
+        await _pasada(conn)
+        assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == (2880, 1440)
+
+
+@pytest.mark.asyncio
+async def test_incompleta_por_otra_fuente_tampoco_se_degrada(conn, monkeypatch):
+    """No hace falta el 95 % de segundos de spot: sin funding la fila tambien se rehace cada hora."""
+    inicio, fin = d.session_bounds(H24)
+    await _velas(conn, inicio, fin, 110)
+    await _resto_de_fuentes(conn, H24)
+    await conn.execute("DELETE FROM funding_rate")
+    for hora in (24, 168, 169, 170):
+        ahora = inicio + timedelta(hours=hora, seconds=45)
+        await _purga_futuros(conn, monkeypatch, ahora)
+        _hoy(monkeypatch, ULTIMA_CERRADA(ahora))
+        await _pasada(conn)
+        assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == (2880, 1440), hora
+
+
+async def _guarda_par(conn, version: int | None, cifra: float | None, cuenta: int | None) -> None:
+    await conn.execute(
+        """
+        INSERT INTO daily_session_agg(session_date,symbol,cvd_fut_2v_usd,cvd_fut_2v_minutes,
+          session_coverage_version,session_expected_minutes,futures_ohlcv_minutes,spot_2v_minutes,
+          session_expected_5m_samples,oi_5m_samples,funding_5m_samples)
+        VALUES($1,$2,$3,$4,$5,1440,0,0,288,0,0)
+        """,
+        H24, SYMBOL, cifra, cuenta, version,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("version", "guardado", "filas", "segundos", "queda"),
+    [
+        # borde de la cuenta: una fila menos, las mismas, una mas
+        (2, (9999, 1401), 1400, 60, (9999, 1401)),
+        (2, (9999, 1400), 1400, 60, (2800, 1400)),
+        (2, (9999, 1399), 1400, 60, (2800, 1400)),
+        (1, (9999, 1401), 1400, 60, (9999, 1401)),
+        # NULL guardado vale 0: sin cifra no hay nada que proteger. La cuenta solo puede ser NULL en
+        # una fila sin version (daily_session_agg_pr20_coverage_check)
+        (2, (None, 1440), 1400, 60, (2800, 1400)),
+        (2, (None, 0), 1400, 60, (2800, 1400)),
+        (None, (9999, None), 1400, 60, (2800, 1400)),
+        (None, (None, None), 1400, 60, (2800, 1400)),
+        # lo nuevo no llega al 95 % de segundos: no trae cifra y no se lleva la cuenta de la guardada
+        (2, (9999, 1400), 1440, 50, (9999, 1400)),
+        # sin cifra en ninguno de los dos lados, la cuenta es la mayor vista
+        (2, (None, 1000), 900, 60, (None, 1000)),
+        (2, (None, 1000), 1100, 60, (None, 1100)),
+        # una fila sin version (legacy) no es una medicion verificada: manda lo nuevo, como siempre
+        (None, (9999, 1401), 1400, 60, (2800, 1400)),
+        (None, (9999, 1440), 900, 60, (None, 900)),
+    ],
+)
+async def test_la_cifra_y_su_cuenta_viajan_juntas(conn, version, guardado, filas, segundos, queda):
+    await _guarda_par(conn, version, *guardado)
+    await _fut2v(conn, d.session_bounds(H24)[0], 1440 - filas, filas, segundos)
+    for _ in range(2):
+        assert await d.compute_session(conn, SYMBOL, WS, H24)
+        assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == queda
+
+
+@pytest.mark.asyncio
+async def test_corregir_un_minuto_con_la_misma_cuenta_se_escribe(conn):
+    inicio = d.session_bounds(H24)[0]
+    await _fut2v(conn, inicio, 0, 1440, 60)
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == (2880, 1440)
+    await conn.execute("UPDATE futures_trades_agg SET sell_vol_usd=12 WHERE ts=$1", inicio + 700 * MIN)
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == (2868, 1440)
+
+
+@pytest.mark.asyncio
+async def test_minutos_que_llegan_tarde_y_desordenados_con_la_purga_en_marcha(conn, monkeypatch):
+    """Faltaban los 40 ultimos; llegan (primero los finales) cuando la purga ya se llevo 31."""
+    inicio = d.session_bounds(H24)[0]
+    await _fut2v(conn, inicio, 0, 1400, 60)
+    await d.compute_session(conn, SYMBOL, WS, H24)
+    assert await _purga_futuros(conn, monkeypatch, inicio + timedelta(hours=168, minutes=31)) == 1369
+    for desde, cuantas, queda in ((1420, 20, (2800, 1400)), (1400, 20, (2818, 1409))):
+        await _fut2v(conn, inicio, desde, cuantas, 60)
+        await d.compute_session(conn, SYMBOL, WS, H24)
+        assert tuple(await conn.fetchrow(PAR, SYMBOL, H24)) == queda
