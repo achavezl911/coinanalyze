@@ -5439,24 +5439,24 @@ def execution_assessment(
 ) -> dict[str, Any]:
     """¿Cuanto se come la ejecucion del objetivo y del riesgo de ESTA operacion?
 
-    PURA. La pregunta no es cuanto vale el spread (el viejo `spread > 5 bps` valia igual para un swing
-    de varios dias) sino que FRACCION del objetivo se lleva el coste total de ida y vuelta, y esa
-    fraccion depende del objetivo, del tamano, del venue y de las comisiones.
+    PURA. La pregunta no es cuanto vale el spread sino que FRACCION del objetivo se lleva el coste total de ida y
+    vuelta, y esa fraccion depende del objetivo, del tamano, del venue y de las comisiones.
 
-    Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se
-    enumera y es SIN EVALUAR. No se inventan comisiones "tipicas" ni un objetivo por defecto.
+    Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se enumera y es
+    SIN EVALUAR, y un stop que no mide un riesgo tambien. No se inventan comisiones "tipicas" ni un objetivo.
     """
     spec = EXECUTION_PROFILES.get(profile) or EXECUTION_PROFILES["intradia"]
-    plan = (("entrada", entry), ("objetivo", target), ("stop", stop),
-            ("comision", fee_bps_per_side), ("tamaño", size_usd))
+    # L33-N: lo que no es un numero finito (nan, inf, texto) es no darlo; una comision que doblada no lo es, tampoco vale.
+    entry, target, stop, fee_bps_per_side, funding_bps = map(as_float, (entry, target, stop, fee_bps_per_side, funding_bps))
+    fees_bps = None if fee_bps_per_side is None else as_float(fee_bps_per_side * 2)
+    plan = (("entrada", entry), ("objetivo", target), ("stop", stop), ("comision", fees_bps), ("tamaño", size_usd))
     faltan = [nombre for nombre, valor in plan if valor is None]
     # El coste es el de UN mercado: sin mercado, o sin el spread de su foto, no hay coste.
     if exchange is None and (size_usd is not None or spread_bps is None):
         faltan.append("mercado")
     if spread_bps is None:
         faltan.append("spread de una foto fresca del mercado")
-    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada lado de
-    # ese mercado. Un slippage `declarado` (bps por lado) no lo prueba: vale solo de diagnostico.
+    # Las patas de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada lado. Un slippage `declarado` no lo prueba.
     patas = slippage_bps if isinstance(slippage_bps, dict) else {"declarado": slippage_bps}
     for lado, nombre in (("buy", "compra"), ("sell", "venta")) if size_usd is not None else ():
         pata = patas.get(lado) or {}
@@ -5467,9 +5467,13 @@ def execution_assessment(
             faltan.append(f"profundidad de {nombre} para todo el tamaño{corto}")
     # Una banda es un veredicto: con el COSTE a medias no se pone ninguna. Lo que falte del plan no la quita.
     completo = not set(faltan) - {"entrada", "objetivo", "stop"}
+    # Un stop en la entrada, o del lado del objetivo, no mide ningun riesgo: se dice cual de los dos es.
+    pegado = None not in (entry, stop) and stop == entry
+    cruzado = None not in (entry, target, stop) and target != entry and (stop > entry) == (target > entry)
+    if pegado or cruzado:
+        faltan.append(f"stop ({'es igual a la entrada' if pegado else 'está del mismo lado que el objetivo'})")
 
-    # Coste de IDA Y VUELTA: el spread, una vez; comprar + vender el mismo nominal, cada uno medido en
-    # su lado de la foto; la comision, en las dos patas. El funding solo aplica si se declara.
+    # IDA Y VUELTA: el spread, una vez; comprar + vender, cada uno en su lado; la comision, dos. Funding, si se declara.
     lados = [(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
     declarado = as_float(patas.get("declarado"))
     escrito = "" if declarado is None else f"declarado ({declarado:g} pb por lado)"
@@ -5484,33 +5488,30 @@ def execution_assessment(
         origen += " Sin mercado pedido, el spread es el del resumen: el del mercado mas estrecho."
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
-        "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
+        "fees_bps": fees_bps,
         "slippage_bps": None if None in lados else sum(lados),
         "funding_bps": funding_bps,
     }
     medidos = [v for v in componentes.values() if v is not None]
-    total_cost_bps = round(sum(medidos), 3) if medidos else None
+    total_cost_bps = as_float(round(sum(medidos), 3)) if medidos else None
     componentes_ausentes = [k for k, v in componentes.items() if v is None]
 
-    target_bps = _bps(entry, target)
-    risk_bps = _bps(entry, stop)
-    cost_to_target = total_cost_bps / target_bps if total_cost_bps is not None and (target_bps or 0) > 0 else None
-    cost_to_risk = total_cost_bps / risk_bps if total_cost_bps is not None and (risk_bps or 0) > 0 else None
+    target_bps, risk_bps = as_float(_bps(entry, target)), as_float(_bps(entry, stop))
+    cost_to_target, cost_to_risk = (
+        as_float(total_cost_bps / d) if total_cost_bps is not None and (d or 0) > 0 else None for d in (target_bps, risk_bps))
     banda_objetivo = _banda(cost_to_target if completo else None, COST_TO_TARGET_BANDS)
-    banda_riesgo = _banda(cost_to_risk if completo else None, COST_TO_RISK_BANDS)
+    banda_riesgo = _banda(cost_to_risk if completo and not cruzado else None, COST_TO_RISK_BANDS)
 
-    if faltan or cost_to_target is None:
+    if faltan or cost_to_target is None or cost_to_risk is None:
         status, verdict = "SIN EVALUAR", "SIN EVALUAR"
     else:
         # Manda la peor de las dos: un coste que se come el objetivo no se salva con un stop lejano.
         orden = ("aceptable", "ajustado", "prohibitivo")
-        peor = max((b for b in (banda_objetivo, banda_riesgo) if b is not None), key=orden.index)
-        status, verdict = "EVALUADO", peor
+        status, verdict = "EVALUADO", max(banda_objetivo, banda_riesgo, key=orden.index)
 
     # La coherencia del plan avisa y NO TOCA NADA DE ARRIBA: estado, veredicto, bps y bandas salen igual sin ella.
     plan_estado, plan_fallos, plan_aviso = coherencia_del_plan(side, entry, stop, target)
-    aviso = None
-    umbral = spec["spread_warn_bps"]
+    umbral, aviso = spec["spread_warn_bps"], None
     if spread_bps is not None and spread_bps > umbral:
         aviso = (
             f"spread {spread_bps:.2f} bps por encima del aviso de {umbral:.0f} bps para perfil {profile} "
@@ -5545,8 +5546,7 @@ def execution_assessment(
         },
         "spread_warning": aviso,
         "spread_warn_bps": umbral,
-        # TRES CAMPOS Y NO UNO: estado legible por maquina, NOMBRES de lo que falla y prosa. No van en `verdict`:
-        # cambiaria un campo que ya se consume.
+        # TRES CAMPOS Y NO UNO: estado legible por maquina, NOMBRES de lo que falla y prosa. No van en `verdict`.
         "plan_coherence": plan_estado,
         "plan_incoherencias": plan_fallos,
         "plan_warning": plan_aviso,
