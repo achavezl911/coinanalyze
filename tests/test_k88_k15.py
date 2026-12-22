@@ -98,6 +98,8 @@ def test_c_el_lector_del_check_roto_es_no_medido(tmp_path: Path, rompe: str) -> 
     (tmp_path / "harness/bin").mkdir()
     chk = tmp_path / "harness/checks" / CHECK.name
     shutil.copy(CHECK, chk)
+    # con sus datos: sin ellos el check ya seria NO MEDIDO por si solo y esta prueba no veria el defecto que guarda
+    shutil.copytree(CHECK.parent / "K88-datos", chk.parent / "K88-datos")
     lector = tmp_path / "harness/bin/arquitectura"
     fuente = (ROOT / "harness/bin/arquitectura").read_text()
     if rompe == "sin_funcion":
