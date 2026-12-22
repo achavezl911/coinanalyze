@@ -2851,20 +2851,28 @@ async def _flow_windows(
 
 
 async def spot_flow_windows(
-    conn: asyncpg.Connection,
-    symbol: str,
-    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]],
-    as_of: datetime | None = None,
+    conn: asyncpg.Connection, symbol: str,
+    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]], as_of: datetime | None = None,
 ) -> dict[str, dict[str, dict[str, Any]]]:
-    """Rolling spot flow with a complete 1-minute history plus a non-overlapping live tail."""
-    return await _flow_windows(conn, symbol, windows, as_of)
+    """Rolling spot flow with a complete 1-minute history plus a non-overlapping live tail.
+
+    Z3-08 en el spot: una perdida DECLARADA en data_gap anula la pata de su venue, y la combinada la de cualquiera.
+    """
+    cutoff = await resolve_matrix_as_of(conn, as_of)
+    flows = await _flow_windows(conn, symbol, windows, cutoff)
+    patas = (("binance", "binance"), ("bybit", "bybit"), ("combined", "binance"), ("combined", "bybit"), ("combined", "combined"))
+    pide = [GapRequirement(f"{lab}:{pata}", "spot_trades", venue, "spot", symbol, cutoff - timedelta(seconds=sec), cutoff)
+            for lab, sec in windows for pata, venue in patas]
+    for lab, pata in (clave.split(":") for clave in await blocking_requirement_keys(conn, pide)):
+        estado = "partial" if flows[lab][pata].get("source_rows") else "unavailable"
+        flows[lab][pata].update(delta=None, volume=None, trades=None, complete=False, coverage_status=estado,
+                                coverage_reason="data_gap", gap_reason="data_gap")
+    return flows
 
 
 async def spot_con_guarda(
-    conn: asyncpg.Connection,
-    symbol: str,
-    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]],
-    as_of: datetime | None = None,
+    conn: asyncpg.Connection, symbol: str,
+    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]], as_of: datetime | None = None,
 ) -> dict[str, dict[str, Any]]:
     """LA PATA SPOT DE LAS DOS MATRICES, CON SU GUARDA, EN UN SOLO SITIO.
 
@@ -2922,22 +2930,14 @@ async def spot_con_guarda(
 
 
 async def futures_flow_windows(
-    conn: asyncpg.Connection,
-    symbol: str,
-    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]],
-    as_of: datetime | None = None,
+    conn: asyncpg.Connection, symbol: str,
+    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]], as_of: datetime | None = None,
 ) -> dict[str, dict[str, dict[str, Any]]]:
     """Lo mismo para el perpetuo: futures_trades_agg guarda 1-min mucho mas atras que el
     realtime, y sin este empalme toda ventana por encima de la retencion del realtime salia
     nula teniendo el minuto en la base."""
     return await _flow_windows(
-        conn,
-        symbol,
-        windows,
-        as_of,
-        realtime_table="futures_trades_realtime",
-        agg_table="futures_trades_agg",
-    )
+        conn, symbol, windows, as_of, realtime_table="futures_trades_realtime", agg_table="futures_trades_agg")
 
 
 async def _cvd_src(

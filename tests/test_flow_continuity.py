@@ -63,9 +63,11 @@ async def test_long_spot_windows_stitch_history_and_live_tail_without_overlap():
 
 
 @pytest.mark.asyncio
-async def test_flow_windows_no_pregunta_a_un_feed_de_huecos_sin_escritor():
-    """M-01: el feed «spot_trades» de data_gap no lo escribe nadie (0 filas en 140); la
-    ventana se decide CONTANDO covered_seconds en el agg, no preguntandole a ese feed."""
+@pytest.mark.parametrize("cubierta", [True, False])
+async def test_la_ventana_se_cuenta_y_el_silencio_de_data_gap_no_la_completa(cubierta):
+    """M-01: la ventana se decide CONTANDO covered_seconds en el agg, no preguntandole a data_gap, que del spot no
+    tiene filas en 140. Desde L26-V si se le pregunta por perdidas declaradas, y solo RESTA: sin ninguna, la ventana
+    es lo que diga la cuenta, entera o no."""
     class RecordingFlowConnection(FlowConnection):
         def __init__(self):
             super().__init__()
@@ -73,14 +75,15 @@ async def test_flow_windows_no_pregunta_a_un_feed_de_huecos_sin_escritor():
 
         async def fetch(self, query, *_args):
             self.queries.append(query)
-            return await super().fetch(query, *_args)
+            return [{**fila, "complete": cubierta} for fila in await super().fetch(query, *_args)]
 
     conn = RecordingFlowConnection()
     result = await spot_flow_windows(conn, "BTC", [("4h", 14400), ("8h", 28800)], CUTOFF)
 
-    assert not [q for q in conn.queries if "data_gap" in q]
+    assert ["data_gap" in q for q in conn.queries] == [False, True]  # primero se cuenta, y la cuenta no la mira
     assert "LEAST(COALESCE(t.covered_seconds, 0), 60)" in conn.query
-    assert result["4h"]["combined"]["complete"] is True
+    assert result["4h"]["combined"]["complete"] is cubierta
+    assert result["4h"]["combined"]["coverage_reason"] != "data_gap"
 
 
 @pytest.mark.asyncio
