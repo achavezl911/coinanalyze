@@ -147,7 +147,8 @@ def test_d_cierre_de_imports(tmp_path):
         lr3 = {"app/liq_escucha.py"} if modulo == "app.scalp_collector" else set()
         ganados = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61 | lr3
         # LG1 (K132): Cobertura salio de app/orderflow.py a app/orderflow_cobertura.py; el libro la importa por aquel
-        lg1 = {"app/orderflow_cobertura.py"} if modulo != "app.scalp_collector" else set()
+        # K132: tambien la poda de la cinta y el juicio de los tamanos
+        lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
         assert _cierre(RAIZ, modulo) == base | ganados | lg1, modulo
 
 

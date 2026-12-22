@@ -34,11 +34,8 @@ import asyncio
 import contextlib
 import json
 import logging
-import math
 import os
 import random
-import re
-import shutil
 import signal
 import time
 from collections import defaultdict
@@ -68,7 +65,9 @@ from app.db import (
 from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
 from app.logging_setup import configure_logging
 from app.orderflow_cobertura import Cobertura
-from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija
+from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
+from app.orderflow_poda import _disco_libre_gb, _poda_cinta, espera_vuelta, horas_archivadas  # noqa: F401
+from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija  # noqa: F401 (app/orderflow_poda.py)
 
 LOGGER = logging.getLogger(__name__)
 SERVICIO = "orderflow"
@@ -1349,15 +1348,6 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership, salud: dict[str, Any] 
         await asyncio.sleep(espera_vuelta(time.time(), margen))
 
 
-def espera_vuelta(ahora: float, margen: float) -> float:
-    """Segundos hasta la primera hora en punto + margen estrictamente posterior a ahora (siempre > 0: una vuelta que
-    acaba pasada su hora + margen espera a la siguiente, nunca dos seguidas)."""
-    siguiente = ahora // 3600 * 3600 + margen
-    if siguiente <= ahora:
-        siguiente += 3600
-    return siguiente - ahora
-
-
 async def vuelta_horaria(pool: asyncpg.Pool, own: ServiceOwnership | None, avisados: set[tuple[Any, ...]],
                          salud: dict[str, Any] | None = None) -> None:
     """Una vuelta de poda(). T41-R1 C1: tamanos y umbral van ANTES que las ordenes, para que el lunes las horas de la
@@ -1471,104 +1461,9 @@ SELECT min(h.ts)
 # K108 y K115 leen el numero de ESTA linea del release (con esta forma) y los textos de app/orderflow_lectura.py lo
 # importan.
 CINTA_VENCE = timedelta(hours=72)
-_SHA256 = re.compile(r"[0-9a-fA-F]{64}")
-_ENTERO = re.compile(r"[0-9]+")
-# las filas de cada hora UTC de una hija (C2): un recorrido de la hija, solo para la que se va a tirar. date_bin y la
-# hora sobre las 24 filas: con extract por fila tardaba el doble (2,27 M filas: 1,9 s frente a 0,95 s)
-FILAS_HORA_SQL = """SELECT extract(hour FROM b AT TIME ZONE 'UTC')::int AS h, n
-  FROM (SELECT date_bin(interval '1 hour', ts, timestamptz '2000-01-01 00:00:00+00') AS b, count(*) AS n
-          FROM {hija} GROUP BY 1) x"""
-
-
 def _ahora() -> datetime:
     """El reloj de la poda de la cinta (las pruebas lo plantan)."""
     return datetime.now(UTC)
-
-
-def horas_archivadas(ruta: str, tabla: str = "orderflow_cinta") -> dict[str, int]:
-    """hora (AAAA-MM-DDTHH:00:00Z) -> filas de `tabla` en el MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito; con
-    cabecera). Solo cuenta una linea con sus 6 columnas, filas y bytes enteros >= 0 y sha256 de 64 hex; una mala no
-    cuenta y se dice con su numero. Un fichero que falta o no se lee sale como OSError."""
-    horas: dict[str, int] = {}
-    with open(ruta, encoding="utf-8", errors="replace") as fh:
-        for n, linea in enumerate(fh, 1):
-            c = linea.rstrip("\r\n").split("\t")
-            if c[0] != tabla:
-                continue
-            if len(c) == 6 and _ENTERO.fullmatch(c[2]) and _ENTERO.fullmatch(c[3]) and _SHA256.fullmatch(c[4]):
-                horas[c[1]] = int(c[2])
-            else:
-                LOGGER.warning("orderflow_cinta_manifiesto_linea_mala ruta=%s linea=%d columnas=%d", ruta, n, len(c))
-    return horas
-
-
-def _disco_libre_gb(ruta: str) -> float | None:
-    try:
-        return shutil.disk_usage(ruta).free / 1e9
-    except OSError as exc:
-        LOGGER.error("orderflow_cinta_disco_ilegible ruta=%s error=%s", ruta, exc)
-        return None
-
-
-async def _poda_cinta(conn: asyncpg.Connection, tx: Any, s: Any,
-                      ahora: datetime) -> list[tuple[date, int, bool]]:
-    """Tira entera cada hija de antes de ayer archivada, o vencida con el disco en apuros; devuelve las que conserva:
-    (dia, horas sin copia, vencida)."""
-    ayer = ahora.astimezone(UTC).date() - timedelta(days=1)
-    viejas = [d for d in await hijas_diarias(conn, "orderflow_cinta") if d < ayer]
-    archivadas: dict[str, int] = {}
-    if viejas:
-        try:
-            archivadas = horas_archivadas(s.ORDERFLOW_TAPE_MANIFEST_PATH)
-        except OSError as exc:
-            LOGGER.warning("orderflow_cinta_manifiesto_ilegible ruta=%s error=%s", s.ORDERFLOW_TAPE_MANIFEST_PATH, exc)
-    tiradas, conserva = 0, []
-    for dia in viejas:
-        horas = {h: f"{dia.isoformat()}T{h:02d}:00:00Z" for h in range(24)}
-        faltan = [h for h in range(24) if horas[h] not in archivadas]
-        vencida = ahora - datetime(dia.year, dia.month, dia.day, tzinfo=UTC) - timedelta(days=1) > CINTA_VENCE
-        if not faltan:
-            # contar y tirar en la misma transaccion, con la hija en SHARE: nada entra entre la cuenta y el DROP. Una fila
-            # tardia que llegue justo entonces espera (o choca en deadlock con el DROP): su lote sigue en la cola del
-            # escritor (_lotes) o esta pasada falla y la siguiente vuelve a contar.
-            async with tx():
-                await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':retention:' "
-                                   "|| 'orderflow_cinta', 0))")
-                hija = await conn.fetchval("SELECT format('%I.%I', current_schema(), $1::text)",
-                                           f"orderflow_cinta_p{dia:%Y%m%d}")
-                await conn.execute(f"LOCK TABLE {hija} IN SHARE MODE")
-                t = time.perf_counter()
-                base = {f["h"]: f["n"] for f in await conn.fetch(FILAS_HORA_SQL.format(hija=hija))}
-                LOGGER.info("orderflow_cinta_filas_por_hora dia=%s filas=%d s=%.2f", dia.isoformat(),
-                            sum(base.values()), time.perf_counter() - t)
-                for h, n in sorted(base.items()):
-                    if n > archivadas[horas[h]]:
-                        LOGGER.warning("orderflow_cinta_filas_tardias dia=%s hora=%02d base=%d manifiesto=%d",
-                                       dia.isoformat(), h, n, archivadas[horas[h]])
-                        faltan.append(h)
-                if not faltan:
-                    await tira_hija(conn, "orderflow_cinta", dia, transaccion=conn.transaction)
-                    tiradas += 1
-                    continue
-        if not vencida:
-            LOGGER.warning("orderflow_cinta_sin_archivar dia=%s horas_sin_archivar=%d", dia.isoformat(), len(faltan))
-            conserva.append((dia, len(faltan), False))
-            continue
-        libres, minimo = _disco_libre_gb(s.ORDERFLOW_CINTA_DISCO_RUTA), s.ORDERFLOW_CINTA_DISCO_MIN_GB
-        sin_copia = ",".join(f"{h:02d}" for h in faltan)
-        if libres is None or libres >= minimo:
-            LOGGER.error("orderflow_cinta_vencida dia=%s horas_sin_archivar=%d horas=%s disco_libre_gb=%s min_gb=%d: "
-                         "pasadas %d h sin copia, se conserva", dia.isoformat(), len(faltan), sin_copia,
-                         "?" if libres is None else f"{libres:.1f}", minimo, CINTA_VENCE // timedelta(hours=1))
-            conserva.append((dia, len(faltan), True))
-            continue
-        LOGGER.error("orderflow_cinta_vencida_tirada dia=%s horas_sin_copia=%d horas=%s disco_libre_gb=%.1f min_gb=%d: "
-                     "se tira SIN COPIA por el disco", dia.isoformat(), len(faltan), sin_copia, libres, minimo)
-        await tira_hija(conn, "orderflow_cinta", dia, transaccion=tx)
-        tiradas += 1
-    LOGGER.info("orderflow_retention table=orderflow_cinta tiradas=%d borradas=0 sin_archivar=%d", tiradas,
-                len(conserva))
-    return conserva
 
 
 async def _poda_vuelta(conn: asyncpg.Connection, own: ServiceOwnership | None, s: Any, *,
@@ -1735,54 +1630,6 @@ def suelos_efectivos(umbrales: dict[tuple[str, str], Decimal]) -> dict[tuple[str
             for clave, suelo in SUELOS_ORDEN.items()}
 
 
-def escalon(usd: Decimal) -> int:
-    """El escalon k de una orden de `usd` dolares, exacto: 2^(k/2) <= usd < 2^((k+1)/2), o sea 2^k <= usd^2 < 2^(k+1).
-    Es la referencia en Python de TAMANO_HORA_SQL."""
-    cuadrado = Fraction(usd) ** 2
-    k = math.floor(2 * math.log2(usd))
-    while Fraction(2) ** k > cuadrado:
-        k -= 1
-    while Fraction(2) ** (k + 1) <= cuadrado:
-        k += 1
-    return k
-
-
-def borde_usd(k: int) -> Decimal:
-    """El borde inferior del escalon k redondeado al dolar (el CHECK de orderflow_umbral)."""
-    return Decimal(round(2 ** (k / 2)))
-
-
-def umbral_de(escalones: dict[int, Decimal], fraccion: Decimal) -> int | None:
-    """El escalon mas ALTO tal que el volumen de ese escalon y los de encima llega a `fraccion` del total."""
-    total = sum(escalones.values(), ZERO)
-    if total <= 0:
-        return None
-    acumulado = ZERO
-    for k in sorted(escalones, reverse=True):
-        acumulado += escalones[k]
-        if acumulado >= fraccion * total:
-            return k
-    return None  # inalcanzable: con todos los escalones el acumulado es el total
-
-
-@dataclass(frozen=True)
-class Falta:
-    """Lo que le falta a un tipo o a un venue en un dia, en partes de 1 de su volumen estimado y por causa."""
-
-    segundos: Fraction  # lo que paso sin que nadie escuchara
-    cinta: Fraction  # lo que se oyo (esta en las celdas) y no llego a la cinta
-    sin: tuple[str, ...] = ()  # venues mudos el dia entero, fuera de la cuenta de su tipo
-
-    @property
-    def total(self) -> Fraction:
-        return self.segundos + self.cinta
-
-    def __str__(self) -> str:
-        return (f"{float(self.total) * 100:.3f}%(segundos={float(self.segundos) * 100:.3f},"
-                f"cinta={float(self.cinta) * 100:.3f},pesa={'segundos' if self.segundos >= self.cinta else 'cinta'}"
-                + (f",sin={'+'.join(self.sin)}" if self.sin else "") + ")")
-
-
 def juzga_dia(filas: Iterable[Mapping[str, Any]], cinta: Mapping[str, Decimal], max_tipo: Decimal,
               max_venue: Decimal) -> tuple[dict[str, Falta | None], list[str]]:
     """L3b · Lo que le falta a un dia por tipo y por venue, y quien pasa de su limite (vacio: el dia cuenta).
@@ -1817,13 +1664,6 @@ def juzga_dia(filas: Iterable[Mapping[str, Any]], cinta: Mapping[str, Decimal], 
     fallan = [k for k, v in por.items()
               if v is not None and v.total > Fraction(max_venue if k in venues else max_tipo)]
     return por, fallan
-
-
-def _texto_falta(por: dict[str, Falta | None], fallan: list[str]) -> str:
-    """Los dos tipos siempre; de los venues, los que pasan de su limite o, si no pasa ninguno, el peor."""
-    peores = [k for k in por if k not in ("perp", "spot")]
-    venues = [k for k in peores if k in fallan] or peores[:1]
-    return " ".join(f"{k}={por[k] or 'sin_volumen'}" for k in ("perp", "spot", *venues))
 
 
 async def _hija_con_cinta(conn: asyncpg.Connection, activo: str, inicio: datetime) -> int | None:
