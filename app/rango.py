@@ -250,7 +250,7 @@ _PATAS = (
     ("liquidaciones", "la prueba de liquidaciones",
      {"bajista": "se rompen los largos", "alcista": "se rompen los cortos"}),
     ("interes_abierto", "el interes abierto",
-     {"cierre": "el interes abierto cae", "traspaso": "el interes abierto aguanta"}),
+     {"cierre": "el interes abierto cae", "traspaso": "el interes abierto sube"}),
 )
 
 

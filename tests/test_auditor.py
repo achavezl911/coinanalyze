@@ -202,9 +202,9 @@ def test_a9_calendario_y_su_cobertura():
     g = puerta(c, "A9")
     assert g.severidad == A.AVISO and "CPI" in g.razon and audita(c).estado == "CON RESERVAS"
     ev[:] = [{"title": "PMI", "event_at": en(30), "importance": 1}]
-    assert puerta(c, "A9").severidad == A.AVISO and "sin cubrir" in puerta(c, "A9").razon
+    assert puerta(c, "A9").severidad == A.NO_EVALUABLE and "sin cubrir" in puerta(c, "A9").razon
     ev[:] = []
-    assert puerta(c, "A9").severidad == A.AVISO
+    assert puerta(c, "A9").severidad == A.NO_EVALUABLE and audita(c).estado == "NO EVALUABLE"
     assert puerta(c, "A9").razon == "calendario sin cubrir: sin dato de BLS ni de FOMC mas alla de 240 min"
     # L43-R: cada fuente cubre lo suyo. Con el calendario de BLS acabado, el FOMC de enero daba un OK.
     ev[:] = [fomc]
@@ -214,7 +214,16 @@ def test_a9_calendario_y_su_cobertura():
         "CON RESERVAS", "A9: calendario sin cubrir: sin dato de BLS mas alla de 240 min")
     ev[:] = [{"title": "CPI", "event_at": en(60 * 30), "importance": 3, "source": "BLS calendar"}]
     assert puerta(c, "A9").razon == "calendario sin cubrir: sin dato de FOMC mas alla de 240 min"
-    # Un evento dentro de la ventana se avisa aunque a la otra fuente se le haya acabado el calendario.
+    # Lo que cubra una fuente que no esta en FUENTES_CALENDARIO no cuenta: ni tapa la falta de las dos ni la rebaja.
+    ajeno = {"title": "BCE", "event_at": en(60 * 30), "importance": 3, "source": "ECB calendar"}
+    ev[:] = [ajeno]
+    assert (puerta(c, "A9").severidad, puerta(c, "A9").razon) == (
+        A.NO_EVALUABLE, "calendario sin cubrir: sin dato de BLS ni de FOMC mas alla de 240 min")
+    ev[:] = [ajeno, fomc]
+    assert puerta(c, "A9").severidad == A.AVISO
+    # Un evento dentro de la ventana se avisa cubra quien cubra: aunque no cubra nadie o la fuente sea ajena.
+    ev[:] = [{**ajeno, "event_at": en(30)}]
+    assert puerta(c, "A9").severidad == A.AVISO and "BCE" in puerta(c, "A9").razon
     ev[:] = [{"title": "CPI", "event_at": en(30), "importance": 3, "source": "BLS calendar"}]
     assert puerta(c, "A9").severidad == A.AVISO
     del c["sobre"]["external_macro_context"]

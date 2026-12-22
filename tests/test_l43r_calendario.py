@@ -16,7 +16,7 @@ import pytest
 from app import external_macro as M
 from app.bot import auditor
 
-BLS, FED = M.FUENTES_CALENDARIO
+BLS, BLS_PAGINA, FED = "BLS calendar", "BLS schedule", "Federal Reserve"  # lo que cada lector escribe en macro_event
 FIN_BLS = datetime(2026, 12, 15, 13, 30, tzinfo=UTC)
 FOMC_ENERO = datetime(2027, 1, 27, 19, 0, tzinfo=UTC)
 AHORA = datetime(2026, 12, 22, 4, 0, tzinfo=UTC)
@@ -122,11 +122,32 @@ def test_un_calendario_que_acaba_hoy():
     assert riesgo(eventos, luego)["level"] == "sin dato" and a9(eventos, luego)[0] == auditor.AVISO
 
 
+@pytest.mark.parametrize(("fuente", "cubre"), [
+    (BLS, True), (BLS_PAGINA, True), (None, False), ("BLS calendar 2027", False), ("ECB calendar", False)])
+def test_bls_se_cubre_con_cualquiera_de_sus_dos_lectores_y_con_nadie_mas(fuente, cubre):
+    """El .ics acaba el 2026-12-15 y el 2027 puede venir solo de la pagina anual: horizonte, limitaciones y A9."""
+    enero = AHORA + timedelta(days=20)
+    eventos = [ev(FIN_BLS), ev(FOMC_ENERO, FED)] + ([ev(enero, fuente)] if fuente else [])
+    assert riesgo(eventos)["level"] == ("normal" if cubre else "sin dato")
+    assert any("Calendario de BLS" in x for x in contexto(eventos)["limitations"]) != cubre
+    assert a9(eventos) == ((auditor.OK, "sin eventos de importancia >= 3 en 240 min") if cubre
+                           else (auditor.AVISO, "calendario sin cubrir: sin dato de BLS mas alla de 240 min"))
+
+
+def test_con_los_dos_lectores_de_bls_y_sin_la_fed_falta_una_fuente_de_dos():
+    """La cuenta que separa AVISO de NO_EVALUABLE va por fuentes: los dos `source` de BLS son una."""
+    enero = AHORA + timedelta(days=20)
+    assert a9([ev(enero), ev(enero, BLS_PAGINA)]) == (
+        auditor.AVISO, "calendario sin cubrir: sin dato de FOMC mas alla de 240 min")
+    assert a9([ev(FIN_BLS), ev(FIN_BLS, BLS_PAGINA)])[0] == auditor.NO_EVALUABLE
+    assert a9([ev(enero, "ECB calendar")])[0] == auditor.NO_EVALUABLE
+
+
 def test_un_calendario_vacio():
     r = riesgo([])
     assert (r["level"], r["next_event"], r["upcoming"]) == ("sin dato", None, [])
     assert r["narrative"].startswith("Sin dato de calendario: BLS no tiene ningún evento guardado; FOMC no tiene ningún evento guardado.")
-    assert a9([]) == (auditor.AVISO, "calendario sin cubrir: sin dato de BLS ni de FOMC mas alla de 240 min")
+    assert a9([]) == (auditor.NO_EVALUABLE, "calendario sin cubrir: sin dato de BLS ni de FOMC mas alla de 240 min")
 
 
 def test_un_calendario_de_dos_anos_no_dice_sin_dato_hasta_que_se_acaba():
@@ -197,22 +218,27 @@ async def test_la_consulta_trae_el_ultimo_evento_aunque_ya_haya_pasado(conn):
 
 
 @pytest.mark.parametrize(("dias_bls", "texto"), [
-    (-7, "calendario=BLS acaba 2026-12-15,"), (13.9, "calendario=BLS acaba 2027-01-05,"), (14, ""), (40, ""), (None, "calendario=BLS sin eventos,"),
+    (-7, "fin_cal=BLS,"), (13.9, "fin_cal=BLS,"), (14, ""), (40, ""), (None, "fin_cal=BLS,"),
 ])
-async def test_el_latido_dice_que_fuente_se_acaba(conn, dias_bls, texto):
-    eventos = [ev(FOMC_ENERO, FED)]
+@pytest.mark.parametrize("lector", [BLS, BLS_PAGINA])
+async def test_el_latido_dice_que_fuente_se_acaba(conn, dias_bls, texto, lector):
+    eventos = [ev(FOMC_ENERO, FED), ev(AHORA + timedelta(days=300), "ECB calendar")]
     if dias_bls is not None:
-        eventos += [ev(AHORA + timedelta(days=dias_bls)), ev(AHORA - timedelta(days=60))]
+        eventos += [ev(AHORA + timedelta(days=dias_bls), lector), ev(AHORA - timedelta(days=60))]
     await _guarda(conn, *eventos)
     dicho = await M.con_fin_del_calendario(conn, DETALLE, AHORA)
     assert dicho == DETALLE.replace("coverage=", texto + "coverage=")
 
 
-async def test_el_latido_cabe_en_500_y_no_pierde_lo_que_alarma(conn):
-    largo = DETALLE.replace("source_cutoff", "muda=funding_rate@binance:response24h,source_cutoff") + "x" * 400
-    dicho = await M.con_fin_del_calendario(conn, largo[:500], AHORA)
-    assert len(dicho) == 500 and "muda=funding_rate" in dicho
-    assert "calendario=BLS sin eventos|FOMC sin eventos,coverage=2808/2808,missing=0" in dicho
+@pytest.mark.parametrize(("mide", "marca"), [(482, True), (483, True), (484, False), (500, False)])
+async def test_la_marca_mas_larga_cabe_en_el_detalle_real_y_nunca_se_come_el_final(conn, mide, marca):
+    """El detalle de produccion mide 482 y acaba en el estado de las liquidaciones; las dos fuentes son 17 caracteres."""
+    fin = ",liquidations_history=ok"
+    detalle = DETALLE + "x" * (mide - len(DETALLE) - len(fin)) + fin
+    assert len(detalle) == mide
+    dicho = await M.con_fin_del_calendario(conn, detalle, AHORA)
+    assert dicho.endswith(fin) and len(dicho) == mide + 17 * marca
+    assert dicho.replace("fin_cal=BLS+FOMC,", "") == detalle and ("fin_cal=" in dicho) == marca
 
 
 async def test_un_calendario_que_no_se_puede_leer_no_tumba_el_latido():
@@ -220,4 +246,4 @@ async def test_un_calendario_que_no_se_puede_leer_no_tumba_el_latido():
         async def fetch(self, *_a):
             raise asyncpg.UndefinedTableError("macro_event")
 
-    assert "calendario=no se pudo leer,coverage=" in await M.con_fin_del_calendario(Rota(), DETALLE, AHORA)
+    assert "fin_cal=ilegible,coverage=" in await M.con_fin_del_calendario(Rota(), DETALLE, AHORA)

@@ -5,7 +5,7 @@ Uso:  python3 scripts/sonda_rango_porque.py [--horas 6] [--ventanas 40] [--salid
 Solo lectura: pide `/api/rango/estructura` a PRODUCCION por `harness/bin/api` (GET) para BTC, ETH y
 SOL en ventanas CERRADAS consecutivas de `--horas`, alineadas al ultimo borde multiplo de `--horas`
 en UTC (asi dos corridas dentro del mismo tramo piden las mismas ventanas). En cada respuesta busca
-las frases que afirman un voto -«el precio cae», «el spot vende», «el interes abierto aguanta»...- y
+las frases que afirman un voto -«el precio cae», «el spot vende», «el interes abierto sube»...- y
 cuenta los veredictos en los que alguna afirma un lado que su prueba NO voto.
 
 rc=0  todos los veredictos dicen solo lo que se voto.
@@ -35,7 +35,8 @@ AFIRMA = (
     ("el spot vende", "cvd_spot", "bajista"),
     ("el spot compra", "cvd_spot", "alcista"),
     ("el interes abierto cae", "interes_abierto", "cierre"),
-    ("el interes abierto aguanta", "interes_abierto", "traspaso"),
+    ("el interes abierto sube", "interes_abierto", "traspaso"),
+    ("el interes abierto aguanta", "interes_abierto", "traspaso"),  # la frase de los releases anteriores a L38-R
     ("se rompen los largos", "liquidaciones", "bajista"),
     ("se rompen los cortos", "liquidaciones", "alcista"),
 )
