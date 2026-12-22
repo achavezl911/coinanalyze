@@ -24,7 +24,9 @@ Que hace:
 ```
 lee deployment.json.previous_commit
         ↓
-current -> releases/<previous>
+current -> releases/<previous>   (y se comprueba que apunta ahí)
+        ↓
+unidades systemd de <previous>
         ↓
 systemctl restart (5 servicios)
         ↓
@@ -46,6 +48,39 @@ código: **no se puede volver seis despliegues atrás**, y el rollback fallará 
 `no previous_commit recorded` o con el directorio ausente. Lo que sí queda siempre es
 reconstruir el release desde git.
 
+**`deployment.json` se escribe al final, de una vez (rename) y solo si `current` apunta de verdad al
+release que va a nombrar.** Si el enlace, las unidades, el reinicio, el smoke o la escritura fallan, el
+rollback no dice éxito: sale con rc 13 y vuelve al release del que salía. El motivo queda en
+`/var/lib/coinalyze/ultimo-despliegue.json`. Si `current` no se movió, no se reinicia nada.
+
+## Las unidades systemd
+
+Un rollback deja también las unidades del release anterior, aunque entre medias haya fallado otro candidato:
+
+- El deploy guarda cada unidad que cambia en `<unidad>.prev`, compara la copia y solo entonces la da por
+  cambiada (`/var/lib/coinalyze/unidades-cambiadas.txt`). Si no puede copiarla (disco lleno), no toca la que
+  hay y falla con rc 18.
+- Ese juego de `.prev` es el del **último deploy confirmado**. Mientras se prueba otro candidato espera
+  en `<unidad>.prev-confirmada`, y si el candidato falla vuelve entero a `.prev`.
+- Una unidad que el release anterior **no tenía** no se borra: se deshabilita y sale de systemd. Tras un
+  rollback manual queda en `<unidad>.prev`; tras un candidato fallido, en `<unidad>.retirada`. El log lo dice.
+  El rollback **no la para** si estaba corriendo: avisa, y se para a mano con `systemctl stop <unidad>`.
+- El rollback del rollback la vuelve a poner, y a habilitar si lo estaba. Un deploy posterior que la traiga la
+  instala **sin** habilitarla, y lo dice.
+- Una unidad que el candidato deja de nombrar en `deploy/140/unidades.txt` se queda instalada como estaba.
+
+## Si el deploy o el rollback muere a mitad (kill -9, reinicio de la máquina)
+
+Mientras una orden cambia cosas existe `/var/lib/coinalyze/transicion-en-curso.txt`; `status` lo dice. La
+siguiente orden, `deploy` o `rollback`, lo encuentra y **primero** termina lo que quedó a medias: si
+`deployment.json` ya nombraba al candidato, lo da por bueno; si no, vuelve al release anterior (enlace,
+unidades y servicios) y lo anota como `revertido`. Después hace lo que se le pidió. Un `rollback` va
+adonde decía `previous_commit` al lanzarlo.
+
+Si `current` no se deja devolver, enlace y unidades se quedan en el candidato, `deployment.json` lo nombra (es lo
+que corre) y el desenlace es `critico`. La siguiente orden lo reintenta; si sigue sin poder, sale con rc 11 sin
+tocar nada nuevo.
+
 ## Rollback automático en un deploy fallido
 
 Redesplegar el commit que ya corre no reconstruye nada: el wrapper sale con rc 17 sin tocar el release. Para volver atrás, `rollback`.
@@ -56,7 +91,8 @@ reinicia y verifica, y devuelve código de error a GitHub Actions:
 ```
 CURRENT: releases/A
 NUEVO:   releases/B  (build → schema → switch → restart → smoke)
-smoke B falla → current -> A → restart → smoke A → estado registrado → job falla
+smoke B falla → current -> A → unidades de A → restart → smoke A → job falla
+                (deployment.json no cambia: sigue diciendo A y el anterior a A)
 ```
 
 ## Base de datos (IMPORTANTE)
