@@ -4697,19 +4697,19 @@ async def delta_matrix(
             # interno por encima de REALTIME_STALE_SECONDS, que le pasa a SOL en 4h y 8h --,
             # y taparla aqui seria saltarse esa guarda por la puerta de atras.
             if spliced.get("complete") and spliced.get("source") != "realtime":
+                servido = ("delta", "volume", "trades", "source_rows", "coverage_status", "end_gap_seconds", "source")
                 futures = {
                     **futures,
-                    "delta": spliced.get("delta"),
-                    "volume": spliced.get("volume"),
-                    "trades": spliced.get("trades"),
-                    "source_rows": spliced.get("source_rows"),
-                    "coverage_status": spliced.get("coverage_status"),
-                    "end_gap_seconds": spliced.get("end_gap_seconds"),
-                    "source": spliced.get("source"),
+                    **{clave: spliced.get(clave) for clave in servido},
                     # Se midio sobre el realtime, que no es quien sirve esta ventana.
                     "max_gap_seconds": None,
                     "complete": True,
                 }
+        # Z3-08: la perdida DECLARADA (data_gap) se mira DESPUES de elegir la fuente, empalme incluido. La cobertura
+        # cuenta minutos; esto dice que en la ventana falta flujo: ningun porcentaje devuelve el delta.
+        if futures.get("gap_reason") == "data_gap":
+            estado = "partial" if futures.get("source_rows") else "unavailable"
+            futures = {**futures, "complete": False, "coverage_status": estado, "coverage_reason": "data_gap"}
         # El chequeo de huecos solo aplica a la pata servida por realtime (buckets de 5 s).
         # Cuando spot viene del agg de 1 min el umbral de 30 s no significa nada, y la fila
         # ya lo declara en `spot_source`. Lo decide `spot_con_guarda`, que es el MISMO sitio
