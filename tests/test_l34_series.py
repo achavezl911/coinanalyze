@@ -348,3 +348,117 @@ async def test_liquidaciones_con_todas_las_horas_no_depende_del_barrido(conn, re
     await barrido(conn, T, T + 10 * HORA)
     con = (await liquidaciones(conn))[0]
     assert sin == con and con["coverage"]["served_window"]["complete"] is True
+
+
+# --- Z4-09 · /api/oi -------------------------------------------------------------------------------------------------
+# Doce muestras de 5 min, de 12:00 a 12:55, y a las 13:00 en punto.
+ESCALAS = [("1min", 60), ("3min", 20), ("5min", 12), ("15min", 4)]
+
+
+async def interes(conn, minutos):
+    await conn.executemany(
+        "INSERT INTO open_interest(ts,symbol,interval,oi_open,oi_high,oi_low,oi_close)"
+        " VALUES($1,$2,'5min',$3,$3,$3,$3) ON CONFLICT (symbol,interval,ts) DO UPDATE SET oi_close=EXCLUDED.oi_close",
+        [(T + m * MIN, PERP, 1000.0 + m) for m in minutos],
+    )
+
+
+async def oi(conn, interval, limit):
+    r = await series.oi(peticion(conn), ACTIVO, interval, limit)
+    v = r["coverage"]["served_window"]
+    return r, (v["observed_buckets"], v["expected_buckets"], v["window_start"], v["window_end"], v["complete"],
+               r["data_gaps"]["undeclared_buckets"], r["data_gaps"]["status"])
+
+
+@pytest.mark.parametrize("interval,limit", ESCALAS)
+async def test_oi_entero_cubre_sus_doce_cubos_nativos_a_cualquier_escala(conn, reloj, interval, limit) -> None:
+    reloj(T + HORA)
+    muestras = [5 * i for i in range(12)]
+    random.Random(9).shuffle(muestras)
+    await interes(conn, [*muestras, 25, 25])  # desordenadas y una repetida
+    r, servida = await oi(conn, interval, limit)
+    assert servida == (12, 12, T.isoformat(), (T + HORA).isoformat(), True, 0, "clean")
+    assert (r["data_gaps"]["as_of"], r["data_gaps"]["age_seconds"]) == ((T + HORA).isoformat(), 0)
+    pedida = r["data_gaps"]["requested_window"]
+    assert (pedida["window_start"], pedida["window_end"], pedida["undeclared_buckets"]) == (
+        T.isoformat(), (T + HORA).isoformat(), 0)
+    assert all(set(f) == {"bucket", "oi"} for f in r["rows"])
+    # Cada vela sigue siendo la ultima muestra que cae en ella.
+    paso = series.HISTORICAL_INTERVALS[interval]
+    ultimas = {series.align_down(T + 5 * i * MIN, paso): 1000.0 + 5 * i for i in range(12)}
+    assert {f["bucket"]: f["oi"] for f in r["rows"]} == ultimas
+
+
+@pytest.mark.parametrize("interval,limit", ESCALAS)
+@pytest.mark.parametrize("ausente", [5, 30, 50])
+async def test_oi_una_muestra_ausente_se_ve_a_cualquier_escala(conn, reloj, interval, limit, ausente) -> None:
+    """A 15min las velas estan todas y aun asi falta una muestra de 12."""
+    reloj(T + HORA)
+    await interes(conn, [m for m in range(0, 60, 5) if m != ausente])
+    r, servida = await oi(conn, interval, limit)
+    assert servida == (11, 12, T.isoformat(), (T + HORA).isoformat(), False, 1, "undeclared")
+    assert r["data_gaps"]["requested_window"]["undeclared_buckets"] == 1
+    await interes(conn, [ausente])  # llega tarde
+    assert (await oi(conn, interval, limit))[1][:2] == (12, 12)
+
+
+async def test_oi_a_15min_la_primera_muestra_de_la_ventana(conn, reloj) -> None:
+    """Borde: falta la de 12:00 y la vela de 12:00 se sirve con 12:05 y 12:10; la de 11:55 no es de la ventana."""
+    reloj(T + HORA)
+    await interes(conn, range(5, 60, 5))
+    assert (await oi(conn, "15min", 4))[1] == (11, 12, T.isoformat(), (T + HORA).isoformat(), False, 1, "undeclared")
+    await interes(conn, range(0, 60, 5))
+    assert (await oi(conn, "15min", 4))[1][:2] == (12, 12)
+
+
+@pytest.mark.parametrize("interval,limit", ESCALAS)
+async def test_oi_la_ventana_acaba_donde_acaba_la_ultima_muestra(conn, reloj, interval, limit) -> None:
+    """La vela de 12:45 a 15min solo tiene su primera muestra: lo servido llega a las 12:50, no a las 13:00."""
+    reloj(T + 58 * MIN)
+    await interes(conn, range(-60, 50, 5))
+    r, servida = await oi(conn, interval, limit)
+    assert servida[3:] == ((T + 50 * MIN).isoformat(), True, 0, "clean")
+    assert r["data_gaps"]["age_seconds"] == 8 * 60
+    assert r["data_gaps"]["requested_window"]["undeclared_buckets"] == 1  # el cubo de 12:50, dentro de lo normal
+
+
+@pytest.mark.parametrize("ultima,estado", [(45, "clean"), (40, "undeclared")])
+async def test_oi_el_retraso_tolerado_son_dos_cubos_nativos_tambien_a_15min(conn, reloj, ultima, estado) -> None:
+    reloj(T + HORA)
+    await interes(conn, range(-60, ultima + 5, 5))
+    r, servida = await oi(conn, "15min", 4)
+    assert r["data_gaps"]["requested_window"]["undeclared_buckets"] == (55 - ultima) // 5
+    assert (servida[4], servida[6]) == (estado == "clean", estado)
+
+
+@pytest.mark.parametrize("minuto", [0, 1, 4, 5, 9, 10, 14, 15])
+async def test_oi_a_15min_sano_es_clean_en_cualquier_minuto_de_la_vela(conn, reloj, minuto) -> None:
+    """Con la vela en curso servida, el limite recorta la mas antigua: esas muestras no son una perdida."""
+    ahora = T + HORA + minuto * MIN
+    reloj(ahora)
+    await interes(conn, range(-120, 60 + minuto, 5))  # tambien la muestra del cubo que se esta formando
+    r, servida = await oi(conn, "15min", 4)
+    assert servida[4:] == (True, 0, "clean")
+    pedida = r["data_gaps"]["requested_window"]
+    assert pedida["undeclared_buckets"] == 0
+    assert pedida["window_end"] == series.align_down(ahora, 5 * MIN).isoformat()
+
+
+async def test_oi_hueco_declarado_y_sin_filas(conn, reloj) -> None:
+    reloj(T + HORA)
+    r = await series.oi(peticion(conn), ACTIVO, "15min", 4)
+    assert (r["coverage"]["served_window"], r["data_gaps"]["status"]) == (None, "no_data")
+    await interes(conn, [m for m in range(0, 60, 5) if m != 30])
+    await hueco(conn, "open_interest_5min", "binance", "perpetual", PERP, T + 30 * MIN, T + 35 * MIN)
+    r, servida = await oi(conn, "15min", 4)
+    assert servida[:2] == (11, 12) and servida[4:] == (False, 0, "declared")
+    assert [f["oi"] is None for f in r["rows"]] == [False, False, True, False]
+
+
+async def test_oi_la_peticion_mas_larga_se_recorre_entera(conn, reloj) -> None:
+    """2000 velas de 4hour son 96 000 cubos nativos: el recuento sigue siendo un numero, no null."""
+    reloj(T + 4 * HORA)
+    await interes(conn, [m for m in range(-240, 240, 5) if m != 30])
+    r, servida = await oi(conn, "4hour", 2000)
+    assert servida[:2] == (95, 96) and servida[4:] == (False, 1, "undeclared")
+    assert r["data_gaps"]["requested_window"]["undeclared_buckets"] == 96_000 - 95

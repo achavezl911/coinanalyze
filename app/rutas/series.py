@@ -70,10 +70,10 @@ def unpriced_candles_are_not_covered(rows: list[dict[str, Any]]) -> None:
 
 GAP_STATUS_UNDECLARED = "undeclared"
 # Tope de la comprobacion bucket a bucket. Con los limites de los endpoints la ventana
-# mas larga son 3000 buckets; si alguna vez sale de aqui es que una fila trae un bucket
-# absurdo, y entonces se devuelven las cuentas sin el detalle en vez de barrer un millon
-# de instantes.
-MAX_BUCKET_SWEEP = 20000
+# mas larga son 96 000 buckets (/api/oi con 2000 velas de 4hour, contadas en sus cubos
+# nativos de 5 min); si alguna vez sale de aqui es que una fila trae un bucket absurdo, y
+# entonces se devuelven las cuentas sin el detalle en vez de barrer un millon de instantes.
+MAX_BUCKET_SWEEP = 100_000
 # EL RETRASO NORMAL DE CADA FEED (M-03 paso 2, P08). La ventana PEDIDA acaba en el ultimo cubo
 # cerrado, y un feed sano llega tarde: sus ultimos cubos cerrados aun no tienen fila. Medido en
 # 140 por el operador (sobre servido cada 60 s, 2026-11-24 05:27Z a 11-25 04:22Z, 1367
@@ -94,7 +94,9 @@ RETRASO_TOLERADO = {
     "open_interest_5min": 600,
 }
 # La cadencia a la que EXISTE el dato. Pedido mas fino, cuatro de cada cinco cubos de 1min del
-# OI no pueden tener fila: no es una perdida, asi que el sobre se juzga en el cubo nativo.
+# OI no pueden tener fila: no es una perdida, asi que el sobre se juzga en el cubo nativo. Y
+# pedido mas grueso, una vela de 15min con 2 de sus 3 muestras tiene fila y le falta un dato:
+# /api/oi pasa las horas de sus muestras y se cuentan esas, no las velas (Z4-09).
 CADENCIA_NATIVA = {"open_interest_5min": timedelta(minutes=5)}
 
 
@@ -193,6 +195,7 @@ async def lo_pedido(
     starts: list[datetime],
     *,
     bucket: timedelta,
+    paso: timedelta,
     limit: int | None,
     ahora: datetime | None,
     barrido: dict[str, Any] | None,
@@ -200,6 +203,7 @@ async def lo_pedido(
     exchanges: tuple[str, ...],
     market: str,
     symbol: str,
+    corte: datetime | None = None,
 ) -> dict[str, Any]:
     """La EDAD del sobre y la ventana PEDIDA, al lado de la servida (M-03).
 
@@ -209,15 +213,16 @@ async def lo_pedido(
     cubos de lo que se PIDIO -[fin - limit x bucket, fin), con fin el ultimo cubo cerrado-
     que no traen fila ni hueco declarado; el cubo en formacion no cuenta. El veredicto lo
     pone `declared_series_response` con `cubos_tolerados` (P08). `_faltan` son los cubos
-    sin fila, declarados o no; no sale en el sobre. Pedido mas fino que la CADENCIA_NATIVA
-    del feed, se juzga en la nativa: `undeclared_buckets` cuenta cubos de 5 min en el OI.
+    sin fila, declarados o no; no sale en el sobre. ``starts`` son los comienzos de lo servido y
+    ``paso`` el cubo en que se cuentan: el de la vela, o el nativo del feed cuando es el que
+    manda (el OI, a cualquier escala: `undeclared_buckets` cuenta cubos de 5 min). ``corte`` es
+    donde el limite de velas corto lo servido: lo de antes no se pidio y no puede faltar.
 
     ``barrido`` es el latido de una serie RALA (/api/liquidations: sin fila = cero, pero
     solo donde el latido `ingest:liquidations_history` lo certifica con estado ok). Ahi la
     edad es la del barrido y un cubo sin fila dentro de lo certificado no falta.
     """
     ahora = ahora or datetime.now(UTC)
-    paso = max(bucket, CADENCIA_NATIVA.get(feed, bucket))
     certificado = tramo_certificado(barrido)
     finales = [m for m in (starts[-1] + paso if starts else None, certificado and certificado[1]) if m]
     # El cubo en curso acaba en el futuro: lo servido llega, como mucho, hasta ahora.
@@ -233,6 +238,9 @@ async def lo_pedido(
     pasos = -(-(limit * bucket) // paso)
     fin = align_down(ahora, paso)
     inicio = fin - pasos * paso
+    if corte and inicio < corte < fin:
+        inicio = corte
+        pasos = expected_buckets(inicio, fin, paso)
     declared = await declared_gap_windows(
         conn, feed=feed, exchanges=exchanges, market=market, symbol=symbol, start=inicio, end=fin
     )
@@ -264,6 +272,7 @@ async def declared_series_response(
     limit: int | None = None,
     ahora: datetime | None = None,
     rala: bool = False,
+    nativos: list[datetime] | None = None,
 ) -> dict[str, Any]:
     """El sobre de una serie: las filas, la cobertura de su ventana y sus huecos.
 
@@ -271,16 +280,32 @@ async def declared_series_response(
     el simbolo pedido: las series de spot se guardan con el simbolo de websocket.
     ``limit`` y ``ahora`` van a `lo_pedido`: la edad y la ventana pedida. ``rala`` es
     /api/liquidations: sin fila = cero solo donde lo certifica el latido de su historia.
+    ``nativos`` son las horas de las muestras que hay detras de las filas, para un feed con
+    CADENCIA_NATIVA: con ellas la cobertura no depende de la escala a la que se dibuja.
     """
     barrido = await orderflow_lectura._barrido_liquidaciones(conn) if rala else None
     identidad = gap_symbol or symbol
     starts = sorted(
         row["bucket"].astimezone(UTC) for row in rows if isinstance(row.get("bucket"), datetime)
     )
+    # Pedido mas fino que su cadencia nativa (el OI a 1min), la ventana servida tambien se
+    # cuenta en cubos nativos: los cuatro minutos sin fila de cada cinco no faltan.
+    paso = max(bucket, CADENCIA_NATIVA.get(feed, bucket))
+    corte = None
+    if nativos is not None:
+        paso = CADENCIA_NATIVA[feed]
+        # Desde el primer cubo nativo que cabe en la primera vela: si es el que falta, se ve.
+        primero = align_down(starts[0] + paso - timedelta(microseconds=1), paso) if starts else None
+        starts = sorted(m.astimezone(UTC) for m in nativos)
+        # Con la vela en curso servida, la mas antigua de las pedidas ya no cabe en el limite: sus
+        # muestras nativas no faltan. A 5min o menos no hay vela partida y no hace falta.
+        if limit is not None and len(rows) >= limit and bucket > paso:
+            corte = primero
     pedido = await lo_pedido(
         conn,
         starts,
         bucket=bucket,
+        paso=paso,
         limit=limit,
         ahora=ahora,
         barrido=barrido,
@@ -288,6 +313,7 @@ async def declared_series_response(
         exchanges=exchanges,
         market=market,
         symbol=identidad,
+        corte=corte,
     )
     if not starts:
         return {
@@ -312,11 +338,9 @@ async def declared_series_response(
                 "requested_window": pedido["requested_window"],
             },
         }
-    # Pedido mas fino que su cadencia nativa (el OI a 1min), la ventana servida tambien se
-    # cuenta en cubos nativos: los cuatro minutos sin fila de cada cinco no faltan.
-    paso = max(bucket, CADENCIA_NATIVA.get(feed, bucket))
     starts = sorted({align_down(s, paso) for s in starts})
-    window_start, window_end = starts[0], starts[-1] + paso
+    window_start = starts[0] if nativos is None else primero
+    window_end = starts[-1] + paso
     esperados = expected_buckets(window_start, window_end, paso)
     declared = await declared_gap_windows(
         conn,
@@ -786,7 +810,9 @@ async def oi(
             """
             WITH grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     (array_agg(oi_close ORDER BY ts DESC))[1] AS oi
+                     (array_agg(oi_close ORDER BY ts DESC))[1] AS oi,
+                     -- las horas de las muestras de la vela: con ellas se cuenta la cobertura; no se sirven
+                     array_agg(ts) AS muestras
               FROM open_interest WHERE symbol=$1 AND interval='5min'
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             ) SELECT * FROM grouped ORDER BY bucket
@@ -796,6 +822,7 @@ async def oi(
             limit,
         )
         result = records(rows)
+        nativos = [ts for row in result for ts in row.pop("muestras")]
         # open_interest sale de la fuente binance (upsert_ohlc_metric con la clave
         # "oi"); la de bybit va a su propia tabla y no la sirve este endpoint, asi
         # que enmascarar por bybit aqui bloquearia por un hueco que no afecta al dato
@@ -820,6 +847,7 @@ async def oi(
             market="perpetual",
             symbol=selected,
             limit=limit,
+            nativos=nativos,
         )
 
 
