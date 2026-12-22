@@ -6,10 +6,11 @@ cosas pasan las 00:00Z, la particion de «ayer» o la de «hoy» ya no son las q
 Al importar se ejecuta el cuerpo del modulo y el de sus clases, los decoradores (los argumentos de parametrize) y los
 valores por omision; el cuerpo de una funcion o de una lambda, no, salvo que algo de lo anterior la llame.
 Por eso se sigue a las funciones llamadas, tambien a las de otro modulo de tests/, app/ o tools/ y a las que se
-pasan como argumento (`map(_hace, ...)`).
+pasan como argumento (`map(_hace, ...)`), y crear un objeto es llamar a su `__init__`.
 
-Lo que no ve: un reloj leido a traves de un objeto (`Clase().metodo()`), de `getattr` o de otro proceso, y el de un modulo
-cargado con runpy o importlib.
+Lo que no ve: un reloj leido por un metodo (`Clase().metodo()`), a traves de `getattr` o en otro proceso, y el de un modulo
+cargado con runpy o importlib. Tampoco avisa de lo que un modulo de app/ o scripts/ lee para si al importarse
+(PROCESO_INICIADO de los colectores): eso no lo calcula la prueba.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ RELOJES = {f"datetime.{x}" for x in ("datetime.now", "datetime.utcnow", "datetim
 # con el instante dicho no leen el reloj: cuantos argumentos hacen falta para eso
 CON_INSTANTE = {"time.gmtime": 1, "time.localtime": 1, "time.ctime": 1, "time.strftime": 2}
 FUNCION = (ast.FunctionDef, ast.AsyncFunctionDef)
+AL_CREAR = {"__init__", "__new__", "__post_init__"}  # lo que corre al llamar a una clase
 RAICES = ("tests", "tools", "tests/fixtures", "")  # como quedan en sys.path: un modulo de tests/ se importa por su nombre
 
 
@@ -70,6 +72,8 @@ class Modulo:
                 self.nombres |= {a.asname or a.name: f"{n.module}.{a.name}" for a in n.names}
             elif isinstance(n, FUNCION) and id(n) not in metodos:
                 self.funciones.setdefault(n.name, []).append(n)
+            elif isinstance(n, ast.ClassDef):
+                self.funciones.setdefault(n.name, []).extend(f for f in n.body if isinstance(f, FUNCION) and f.name in AL_CREAR)
             elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Lambda):
                 for t in n.targets:
                     if isinstance(t, ast.Name):
