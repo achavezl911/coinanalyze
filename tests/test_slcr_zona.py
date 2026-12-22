@@ -3,8 +3,11 @@ recibe EXACTAMENTE lo que le daba su propia consulta (la de SL-C, copiada aqui c
 
 from __future__ import annotations
 
+import ast
 import asyncio
+import inspect
 import random
+import textwrap
 from datetime import UTC, date, datetime, timedelta
 
 import asyncpg
@@ -251,6 +254,16 @@ def test_un_valor_no_finito_o_una_sesion_repetida_no_se_pueden_guardar(columna):
                 await c.execute(mete, S, 1.0)
 
     asyncio.run(caso())
+
+
+def test_sin_visitas_la_serie_vacia_tiene_todos_los_campos_que_se_leen():
+    arbol = ast.parse(textwrap.dedent(inspect.getsource(scalp_logic.zone_analysis)))
+    leidos = {n.slice.value for n in ast.walk(arbol)
+              if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id == "serie"}
+    [vacia] = [ast.literal_eval(n.value.orelse) for n in ast.walk(arbol)
+               if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "serie"]
+    assert leidos and set(vacia) == leidos
+    assert all(v == [] for v in vacia.values())
 
 
 def test_el_borde_de_los_90_dias_entra_y_un_microsegundo_antes_no(monkeypatch):
