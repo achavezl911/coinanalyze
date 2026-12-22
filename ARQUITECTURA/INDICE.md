@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 183 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 184 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 185 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 186 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/context/liq-burst` | GET | 4 | 1 | 3 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
@@ -100,7 +100,7 @@
 | `/api/swing-score` | GET | 16 | 4 | 47 | [ficha](rutas/api-swing-score.md) |
 | `/api/symbols` | GET | 2 | 0 | 0 | [ficha](rutas/api-symbols.md) |
 | `/api/trend-matrix` | GET | 8 | 4 | 24 | [ficha](rutas/api-trend-matrix.md) |
-| `/api/verdicts` | GET | 12 | 2 | 7 | [ficha](rutas/api-verdicts.md) |
+| `/api/verdicts` | GET | 13 | 2 | 9 | [ficha](rutas/api-verdicts.md) |
 | `/api/volatility` | GET | 7 | 2 | 9 | [ficha](rutas/api-volatility.md) |
 | `/api/volume-profile` | GET | 17 | 1 | 6 | [ficha](rutas/api-volume-profile.md) |
 | `/api/whale/delta` | GET | 5 | 2 | 17 | [ficha](rutas/api-whale-delta.md) |

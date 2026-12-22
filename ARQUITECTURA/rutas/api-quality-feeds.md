@@ -70,7 +70,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
@@ -154,7 +154,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.data_quality` — `app/scalp_logic.py:4359`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4668`
 - `app.scalp_logic.feed_quality` — `app/scalp_logic.py:4076`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2924`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2932`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
 - `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4516`
 - `app.scalp_logic.metric_quality` — `app/scalp_logic.py:4265`
@@ -162,7 +162,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2863`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2873`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`

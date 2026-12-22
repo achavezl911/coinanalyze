@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `price_barriers_endpoint` · `app/rutas/estructura.py:288` (cuerpo hasta la 291) · decorador en la linea 287.
+Handler `price_barriers_endpoint` · `app/rutas/estructura.py:293` (cuerpo hasta la 296) · decorador en la linea 292.
 
 ## Parametros de entrada
 
@@ -44,8 +44,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1817`

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/rutas/estructura.py:659` (cuerpo hasta la 670) · decorador en la linea 658.
+Handler `setup` · `app/rutas/estructura.py:680` (cuerpo hasta la 691) · decorador en la linea 679.
 
 ## Parametros de entrada
 
@@ -24,8 +24,8 @@ Handler `setup` · `app/rutas/estructura.py:659` (cuerpo hasta la 670) · decora
 | `daily_streak` | literal en app/interpretation.py:201 |
 | `primary` | literal en app/interpretation.py:204 |
 | `setups` | literal en app/interpretation.py:205 |
-| `snapshot_ts` | literal en app/rutas/estructura.py:668 |
-| `symbol` | literal en app/rutas/estructura.py:667 |
+| `snapshot_ts` | literal en app/rutas/estructura.py:689 |
+| `symbol` | literal en app/rutas/estructura.py:688 |
 | `warning` | literal en app/interpretation.py:206 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -37,8 +37,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
@@ -78,7 +78,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 404 | No data | `app/rutas/estructura.py:664` | el propio handler |
+| 404 | No data | `app/rutas/estructura.py:685` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
