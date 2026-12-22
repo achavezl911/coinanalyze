@@ -42,6 +42,7 @@ def test_pronostico_y_rivales_como_m1(activo):
             f = v.camino(logs[i - 30:i], a["pesos"][dia[:7]], v.ESTUDIO)
             mio = (f[0], v.sigma(f, 3) ** 2, v.sigma(f, 9) ** 2, math.exp(logs[i - 1]), math.exp(estado))
             assert mio == pytest.approx(por_dia[dia], rel=1e-9, abs=0), dia
+            assert v.camino(logs[i - 30:i], a["pesos"][dia[:7]], v.CORTOS) == f  # con los 30 enteros, la misma cuenta
             hechos += 1
         estado = v.ewma_log([log], estado)
     assert hechos == len(por_dia) == 452
@@ -86,6 +87,13 @@ def test_una_vela_que_falta_se_lleva_dos_retornos_y_no_se_salta_el_hueco():
     assert v.varianza_dia(d, DIA)[1] == 287
 
 
+def test_sin_velas_no_hay_dia_y_el_precio_parado_no_da_logaritmo():
+    assert v.varianza_dia({}, DIA) == (None, 0)
+    quieto = dict.fromkeys(_cierres(), 100.0)
+    assert v.varianza_dia(quieto, DIA) == (0.0, 288)
+    assert v.log_usable(0.0, 288, v.CORTOS) is None
+
+
 def test_ni_el_orden_ni_lo_que_cae_fuera_del_dia_o_de_la_rejilla_cambian_nada():
     c = _cierres()
     espera = v.varianza_dia(c, DIA)
@@ -97,6 +105,28 @@ def test_ni_el_orden_ni_lo_que_cae_fuera_del_dia_o_de_la_rejilla_cambian_nada():
 
 
 # --------------------------------------------------------------------------------------------------- los días cortos
+def test_el_dia_corto_cuenta_desde_276_y_escalado():
+    assert v.log_usable(0.001, 276, v.CORTOS) == pytest.approx(math.log(0.001 * 288 / 276))
+    assert v.log_usable(0.001, 275, v.CORTOS) is None
+    assert v.log_usable(0.001, 288, v.CORTOS) == math.log(0.001)
+    assert v.log_usable(0.001, 287, v.ESTUDIO) is None
+    assert v.log_usable(None, 0, v.CORTOS) is None
+
+
+def test_hacen_falta_27_de_30_y_ayer():
+    logs = [-7 + 0.1 * math.sin(k) for k in range(30)]
+    w = v.coeficientes()["activos"]["BTC"]["w"]
+    con = lambda *faltan: [None if k in faltan else x for k, x in enumerate(logs)]  # noqa: E731
+    assert v.camino(con(0, 25, 28), w, v.CORTOS) is not None
+    assert v.camino(con(0, 5, 25, 28), w, v.CORTOS) is None
+    assert v.camino(con(29), w, v.CORTOS) is None
+    assert v.camino(con(0), w, v.ESTUDIO) is None
+    semana = [x for k, x in enumerate(logs) if k >= 23 and k != 25]
+    mes = [x for k, x in enumerate(logs) if k != 25]
+    f1 = math.exp(w[0] + w[1] * logs[29] + w[2] * sum(semana) / 6 + w[3] * sum(mes) / 29)
+    assert v.camino(con(25), w, v.CORTOS)[0] == pytest.approx(f1, rel=1e-12)
+    with pytest.raises(ValueError):
+        v.camino(logs[1:], w, v.CORTOS)
 
 
 def test_un_dia_que_no_existe_no_mueve_la_ewma():
@@ -106,6 +136,21 @@ def test_un_dia_que_no_existe_no_mueve_la_ewma():
 
 
 # ------------------------------------------------------------------------------------------------- solo dato cerrado
+def test_el_corte_no_cambia_nada_de_lo_anterior():
+    """Con los cierres cortados en las 00:00Z de cada día, su pronóstico es el mismo que con todo lo que vino después."""
+    c = _cierres(DIA, 45)
+    w = v.coeficientes()["activos"]["ETH"]["w"]
+
+    def pronostico(cierres, dia):
+        return v.camino([v.log_usable(*v.varianza_dia(cierres, dia - timedelta(days=k)), v.CORTOS) for k in range(30, 0, -1)], w, v.CORTOS)
+
+    for k in range(12):
+        dia = DIA - timedelta(days=k)
+        corte = v.medianoche(dia)
+        cortados = {t: x for t, x in c.items() if t + v.PASO <= corte}  # una vela se conoce cuando cierra
+        assert len(cortados) < len(c)
+        otro_futuro = {t: x if t + v.PASO <= corte else 7 * x for t, x in c.items()}
+        assert pronostico(cortados, dia) == pronostico(c, dia) == pronostico(otro_futuro, dia) != None  # noqa: E711
 
 
 # ------------------------------------------------------------------------------------------------- el fichero congelado

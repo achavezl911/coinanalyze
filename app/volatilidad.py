@@ -41,6 +41,9 @@ class Regla:
 
 
 ESTUDIO = Regla(RETORNOS_DIA, HISTORIA)
+CORTOS = Regla(276, 27)
+REGLA = CORTOS  # la que rige: medida el 2026-12-22, < 0,001 de QLIKE en los tres activos (entrega T24-A)
+VERSIONES = {"har": VERSION, "ayer": "ayer-1", "ewma": "ewma-1"}  # cambiar pesos o REGLA es otra versión
 
 
 # --------------------------------------------------------------------------------------------------- la varianza del día
