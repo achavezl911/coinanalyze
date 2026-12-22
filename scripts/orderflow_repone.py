@@ -40,18 +40,27 @@ que creciera entre la cuenta y el cierre se cerraria con un minuto sin cubrir.
     Un minuto sin fila de cobertura (parcial suelto, o solo en una queue_full) deja una fila propia de 1 min, ya
     recovered. Sin cambio de esquema.
 
-Bybit publica el fichero de un dia al dia siguiente: los dias que aun no estan se dicen (PENDIENTE) y quedan para otra
-corrida, que completa sin duplicar (lo repuesto ya tiene 60 s y no se vuelve a elegir). El fichero de un dia se lee
-ENTERO antes de usar una sola fila: si esta vacio, no es el CSV esperado, trae una fila que no se entiende o de otro
-dia, vuelve a un minuto anterior de los que se piden o llega cortado, NO VALE y no certifica nada de ese dia (ni
-operaciones ni ceros): el hueco sigue abierto con el motivo en recovery_metadata.repone.rechazos, y los demas dias se
-reponen. Un fichero valido sin operaciones en un minuto si certifica ese cero. Salida: 0 hecho, 1 algun contraste no
-cuadra, la fuente trae menos que el vivo o un fichero no vale, 2 queda algo pendiente.
+Bybit publica el fichero de un dia al dia siguiente. Un dia (o, en las fuentes que paginan, un activo) que ahora no se
+puede hacer -sin publicar, un codigo HTTP de error, la fuente que no contesta, una bajada cortada- se dice (PENDIENTE,
+con su motivo), no certifica nada y la corrida sigue con los demas; otra corrida lo completa sin duplicar (lo repuesto
+ya tiene 60 s y no se vuelve a elegir). Vale igual para el fichero del contraste: los minutos de ese dia esperan y los
+del siguiente se contrastan con los anteriores a el; sin contraste no se escribe ninguno.
+
+El fichero de un dia se lee ENTERO antes de usar una sola fila: si esta vacio, no es el CSV esperado, trae una fila que
+no se entiende o de otro dia, vuelve a un minuto anterior de los que se piden o esta partido, NO VALE y no certifica nada
+de ese dia (ni operaciones ni ceros): el hueco sigue abierto con el motivo en recovery_metadata.repone.rechazos, y los
+demas dias se reponen. Un fichero valido sin operaciones en un minuto si certifica ese cero, salvo cuando su ultima
+operacion queda a mas de 120 s de medianoche (FIN_FICHERO_MS): puede ser calma o que le falte el final, asi que los
+minutos que siguen al de esa operacion quedan como hueco, pendientes, y la corrida dice a que hora acaba el fichero.
+
+Salida: 0 hecho; 1 algun contraste no cuadra, la fuente trae menos que el vivo o un fichero no vale; 2 nada de eso, pero
+queda algo pendiente. La ultima linea cuenta los minutos hechos, pendientes y fallidos.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import gzip
 import http.client
 import io
@@ -92,6 +101,9 @@ TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y orden
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
+# Lo mas pronto que puede acabar un fichero diario de Bybit sin que su final se de por cortado. Medido en 129 ficheros
+# reales de contado: la ultima operacion cae a 24,6 s de medianoche como mucho.
+FIN_FICHERO_MS = 120_000
 
 PASOS_SQL = "SELECT symbol, paso FROM orderflow_paso"
 GAPS_SQL = """
@@ -135,7 +147,19 @@ RAZON = "repuesto desde el historico publico del venue (scripts/orderflow_repone
 
 
 class Pendiente(Exception):
-    """La fuente aun no publica ese dia (Bybit: el fichero de un dia sale al siguiente)."""
+    """Ahora no se puede, y no es un fallo: la fuente aun no publica ese dia (Bybit: el fichero de un dia sale al
+    siguiente), contesta con un codigo HTTP de error, no contesta o corta la bajada. El texto es el motivo."""
+
+
+class Corto(Pendiente):
+    """El fichero de un dia esta bien pero acaba mucho antes de medianoche. De los minutos que siguen al de su ultima
+    operacion no se sabe si son calma o es que faltan: no se certifican. Los demas, si."""
+
+    def __init__(self, dia: str, ultima_ms: int, fin_dia_ms: int) -> None:
+        self.ultima_ms = ultima_ms
+        hora = datetime.fromtimestamp(ultima_ms / 1000, UTC)
+        super().__init__(f"{dia}: el fichero acaba a las {hora:%H:%M:%S} UTC, {(fin_dia_ms - ultima_ms) // 1000} s antes de "
+                         f"medianoche; de las {hora + MINUTO:%H:%M} en adelante no se certifica")
 
 
 class Invalido(RuntimeError):
@@ -162,6 +186,35 @@ def _vivo(venue: str, msg: dict) -> list[OF.Op]:
 
 
 # ------------------------------------------------------------------------------------------------------- la red
+@contextlib.contextmanager
+def _o_pendiente() -> Iterator[None]:
+    """Un fallo de la red o de la fuente deja pendiente lo que se pedia; no para la corrida."""
+    try:
+        yield
+    except urllib.error.HTTPError as e:
+        raise Pendiente(f"HTTP {e.code}") from e
+    except urllib.error.URLError as e:
+        raise Pendiente(f"no se pudo conectar ({e.reason})") from e
+    except (OSError, http.client.HTTPException) as e:
+        raise Pendiente(f"bajada cortada ({type(e).__name__})") from e
+
+
+class _Bajada:
+    """El cuerpo de una respuesta. Si la conexion se corta antes de los bytes anunciados, read() daria un final normal y
+    el gzip a medias pareceria un fichero malo: aqui es Pendiente. Un gzip cortado que llega con todos sus bytes es el
+    fichero publicado, y ese no vale (Invalido)."""
+
+    def __init__(self, r: Any) -> None:
+        self.r = r
+
+    def read(self, n: int = -1) -> bytes:
+        with _o_pendiente():
+            x = self.r.read(n)
+        if not x and n and self.r.length:
+            raise Pendiente(f"bajada cortada (faltan {self.r.length} bytes)")
+        return x
+
+
 class Red:
     def __init__(self, intentos: int = 8) -> None:
         self.intentos = intentos
@@ -185,19 +238,20 @@ class Red:
         raise RuntimeError("inalcanzable")
 
     def json(self, url: str, params: dict, pausa: float = 0.0) -> Any:
-        with self._abre(f"{url}?{urllib.parse.urlencode(params)}") as r:
+        with _o_pendiente(), self._abre(f"{url}?{urllib.parse.urlencode(params)}") as r:
             datos = lee_json(r.read())
         time.sleep(pausa)
         return datos
 
     def lineas(self, url: str) -> Iterator[str] | None:
         try:
-            r = self._abre(url)
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
+            with _o_pendiente():
+                r = self._abre(url)
+        except Pendiente as p:
+            if isinstance(p.__cause__, urllib.error.HTTPError) and p.__cause__.code == 404:
                 return None
             raise
-        return io.TextIOWrapper(gzip.GzipFile(fileobj=r), encoding="ascii")
+        return io.TextIOWrapper(gzip.GzipFile(fileobj=_Bajada(r)), encoding="ascii")
 
 
 # ---------------------------------------------------------------------------------------------------- las fuentes
@@ -350,14 +404,15 @@ def _fila_bybit(venue: str, inst: str, d: str, cab: list[str], linea: str) -> tu
     return ts, x
 
 
-def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int, sitio: Any) -> list[str]:
-    """Lee el fichero de `dia` ENTERO, deja en `sitio` sus filas de [ini, fin) y devuelve la cabecera. Pendiente si no
-    esta publicado; Invalido si algo no cuadra, sin que haya salido una sola operacion."""
+def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int, sitio: Any) -> tuple[list[str], int]:
+    """Lee el fichero de `dia` ENTERO, deja en `sitio` sus filas de [ini, fin) y devuelve la cabecera y la hora (ms) de su
+    ultima operacion. Pendiente si no esta publicado; Invalido si algo no cuadra, sin que haya salido una sola
+    operacion."""
     d, ini_dia = dia.isoformat(), _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC))
     it = red.lineas(URL_BYBIT[venue].format(i=inst, d=d))
     if it is None:
-        raise Pendiente(d)
-    n = ultimo = 0
+        raise Pendiente("sin publicar")
+    n = ultimo = ultima_ms = 0
     try:
         cab = next(it, "").strip().split(",")
         if cab == [""]:
@@ -370,6 +425,7 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
             ts, _ = _fila_bybit(venue, inst, d, cab, linea)
             if not ini_dia <= ts < ini_dia + 86_400_000:
                 raise ValueError(f"operacion de otro dia ({ts})")
+            ultima_ms = max(ultima_ms, ts)
             if ini <= ts < fin:
                 if ts // 60_000 < ultimo:
                     raise ValueError(f"vuelve a un minuto anterior ({ts})")
@@ -381,24 +437,31 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
         raise Invalido(d, f"no se puede leer entero ({type(e).__name__} tras la fila {n})") from e
     except ValueError as e:
         raise Invalido(d, f"{e}" + (f", fila {n}" if n else "")) from e
-    return cab
+    return cab, ultima_ms
 
 
 def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """Ficheros diarios de public.bybit.com (un dia se publica al siguiente; si no esta: Pendiente), cada uno validado
-    entero antes de dar su primera operacion (si no vale: Invalido).
+    entero antes de dar su primera operacion (si no vale: Invalido). Si acaba a mas de FIN_FICHERO_MS de medianoche y se
+    pidio algun minuto posterior al de su ultima operacion, da lo que trae y al final: Corto.
     trading (lineal): timestamp en s con decimales, side Buy/Sell, size en base, trdMatchID = el i del vivo.
     spot: id (correlativo DEL DIA, no el del vivo), timestamp en ms, side en minusculas: id propio 'fichero:<dia>:<id>'."""
     inst = OF.MERCADOS[venue].instrumentos[activo]
     dia = datetime.fromtimestamp(ini / 1000, UTC).date()
     while dia <= datetime.fromtimestamp((fin - 1) / 1000, UTC).date():
         with tempfile.SpooledTemporaryFile(max_size=EN_MEMORIA, mode="w+", encoding="utf-8") as sitio:
-            cab = _valida_bybit(red, venue, inst, dia, ini, fin, sitio)
+            try:
+                cab, ultima = _valida_bybit(red, venue, inst, dia, ini, fin, sitio)
+            except Pendiente as p:
+                raise Pendiente(f"{dia.isoformat()}: {p}") from p
             sitio.seek(0)
             for linea in sitio:
                 ts, x = _fila_bybit(venue, inst, dia.isoformat(), cab, linea)
                 yield from _vivo(venue, {"topic": f"publicTrade.{inst}", "data": [{"T": ts, **x}]})
         dia += timedelta(days=1)
+        fin_dia = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC))
+        if fin_dia - ultima > FIN_FICHERO_MS and fin > (ultima // 60_000 + 1) * 60_000:
+            raise Corto((dia - timedelta(days=1)).isoformat(), ultima, fin_dia)
 
 
 FUENTES: dict[str, Callable[..., Iterator[OF.Op]]] = {
@@ -455,37 +518,42 @@ def por_minuto(ops: Iterable[OF.Op], ini: int, fin: int, paso: Decimal, umbral: 
     """[ini, fin) en s de epoch -> (minuto, Acum) de CADA minuto, con los filtros de Almacen.anade (precio, base y usd
     > 0, sin repetir id en el minuto). Una fuente que vuelve a un minuto ya cerrado es un error, no se reordena."""
     actual, acc = ini, Acum()
-    for op in ops:
-        m = op.ts_ms // 60_000 * 60
-        if m < ini:
-            continue
-        if m < actual:
-            raise RuntimeError(f"{venue}: la fuente vuelve atras ({op.ts_ms} tras el minuto {actual})")
-        while m > actual and actual < fin:
+    try:
+        for op in ops:
+            m = op.ts_ms // 60_000 * 60
+            if m < ini:
+                continue
+            if m < actual:
+                raise RuntimeError(f"{venue}: la fuente vuelve atras ({op.ts_ms} tras el minuto {actual})")
+            while m > actual and actual < fin:
+                yield actual, acc
+                actual, acc = actual + 60, Acum()
+            if m >= fin:
+                break
+            if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
+                acc.descartadas += 1
+                continue
+            if op.id in acc.ids:
+                continue
+            acc.ids.add(op.id)
+            nivel = OF.nivel_de(op.precio, paso)
+            c = acc.celdas.setdefault(nivel, [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
+            if op.compra:
+                c[0] += op.base
+                c[2] += op.usd
+                c[4] += 1
+            else:
+                c[1] += op.base
+                c[3] += op.usd
+                c[5] += 1
+            acc.ops += 1
+            if op.usd >= umbral:
+                acc.grandes.append((OF.EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base,
+                                    op.usd, op.compra, op.id, umbral))
+    except Corto as e:                       # el de su ultima operacion es el ultimo que el fichero certifica
+        if actual * 1000 <= e.ultima_ms:
             yield actual, acc
-            actual, acc = actual + 60, Acum()
-        if m >= fin:
-            break
-        if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
-            acc.descartadas += 1
-            continue
-        if op.id in acc.ids:
-            continue
-        acc.ids.add(op.id)
-        nivel = OF.nivel_de(op.precio, paso)
-        c = acc.celdas.setdefault(nivel, [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
-        if op.compra:
-            c[0] += op.base
-            c[2] += op.usd
-            c[4] += 1
-        else:
-            c[1] += op.base
-            c[3] += op.usd
-            c[5] += 1
-        acc.ops += 1
-        if op.usd >= umbral:
-            acc.grandes.append((OF.EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base,
-                                op.usd, op.compra, op.id, umbral))
+        raise
     while actual < fin:
         yield actual, acc
         actual, acc = actual + 60, Acum()
@@ -542,29 +610,53 @@ def _cuadra(acc: Acum, filas: list) -> str | None:
 
 
 # ---------------------------------------------------------------------------------------------------- la corrida
-async def contrasta(db: Any, red: Any, venue: str, primeros: dict[str, datetime], n: int, pasos: dict,
+async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[datetime]], n: int, pasos: dict,
                     umbral: dict) -> dict:
-    """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda."""
-    inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}}
-    for activo, primero in sorted(primeros.items()):
-        previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, primero, n))
-        if len(previos) < n:
-            inf["cuadra"] = False
-            inf["difieren"].append(f"{activo}: solo {len(previos)} de {n} minutos enteros en las 6 h anteriores")
-            continue
-        try:
-            for m, acc in reconstruye(red, venue, activo, previos, pasos[activo], umbral[activo]):
-                if m not in previos:
+    """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda. Si la fuente no puede
+    dar ahora los de un grupo (el dia, en Bybit), ese grupo queda en `aplazados` y se prueba con los anteriores al
+    siguiente: en `listos` solo quedan minutos con un contraste hecho."""
+    inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {}}
+    for activo, minutos in sorted(elegidos.items()):
+        grupos, espera = _grupos(venue, minutos), None
+        while grupos:
+            previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, grupos[0][0], n))
+            if len(previos) < n:
+                if espera is not None:           # el de antes no se pudo hacer: sin minutos propios, este tampoco
+                    inf["aplazados"].append((activo, grupos.pop(0), f"sin contraste, {espera}"))
                     continue
-                inf["minutos"] += 1
-                dif = _cuadra(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
-                if dif:
-                    inf["cuadra"] = False
-                    inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
-        except Invalido as e:
-            inf["cuadra"], inf["invalidos"][activo] = False, e
-            inf["difieren"].append(f"{activo}: {e}")
+                inf["cuadra"] = False
+                inf["difieren"].append(f"{activo}: solo {len(previos)} de {n} minutos enteros en las 6 h anteriores")
+                break
+            faltan = set(previos)
+            try:
+                for m, acc in reconstruye(red, venue, activo, previos, pasos[activo], umbral[activo]):
+                    if m not in faltan:
+                        continue
+                    faltan.discard(m)
+                    inf["minutos"] += 1
+                    dif = _cuadra(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
+                    if dif:
+                        inf["cuadra"] = False
+                        inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
+                break
+            except Pendiente as p:
+                espera = str(p)
+                inf["aplazados"].append((activo, grupos.pop(0), f"sin contraste, {espera}"))
+            except Invalido as e:
+                inf["cuadra"], inf["invalidos"][activo] = False, e
+                inf["difieren"].append(f"{activo}: {e}")
+                break
+        if grupos:
+            inf["listos"][activo] = [m for g in grupos for m in g]
     return inf
+
+
+def _aplaza(inf: dict, log: Callable[[str], None], venue: str, activo: str, minutos: list[datetime], motivo: str) -> None:
+    """Minutos que ahora no se pueden hacer: siguen siendo hueco, con su motivo a la vista."""
+    inf["cuenta"]["pendientes"] += len(minutos)
+    inf["pendientes"].append(f"{venue} {activo} {motivo} ({len(minutos)} minutos)")
+    log(f"{venue} {activo}: PENDIENTE, {motivo}: {len(minutos)} minutos ({minutos[0].isoformat()} .. "
+        f"{minutos[-1].isoformat()}) quedan para otra corrida")
 
 
 async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta: datetime, *, contraste_n: int,
@@ -579,7 +671,8 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
            for f in await db.fetch(COB_SQL, list(venues), desde, hasta)}
     elegidos = elige(gaps, cob, desde, hasta, ahora)
     inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": [],
-                           "cerrados": [], "abiertos": {}, "invalidos": []}
+                           "cerrados": [], "abiertos": {}, "invalidos": [], "escribe": escribe,
+                           "cuenta": Counter(hechos=0, por_escribir=0, pendientes=0, fallidos=0)}
     for (v, a), ms in sorted(elegidos.items()):
         inf["elegidos"][f"{v}/{a}"] = len(ms)
         log(f"{v} {a}: {len(ms)} minutos por reponer, {ms[0].isoformat()} .. {ms[-1].isoformat()}")
@@ -590,23 +683,26 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         if not mios:
             continue
         if contraste_n:
-            c = inf["contraste"][venue] = await contrasta(db, red, venue, {a: ms[0] for a, ms in mios.items()},
-                                                          contraste_n, pasos, umbral)
+            c = await contrasta(db, red, venue, mios, contraste_n, pasos, umbral)
+            for activo, ms, motivo in c["aplazados"]:
+                _aplaza(inf, log, venue, activo, ms, motivo)
+            mios = c["listos"]
+            if not mios:
+                continue
+            inf["contraste"][venue] = c
             log(f"{venue}: contraste {'cuadra' if c['cuadra'] else 'NO CUADRA'} ({c['minutos']} minutos)"
                 + "".join(f"\n    {d}" for d in c["difieren"][:10]))
             if not c["cuadra"]:
                 log(f"{venue}: NO se escribe")
+                inf["cuenta"]["fallidos"] += sum(map(len, mios.values()))
                 for activo, e in c["invalidos"].items():
                     await _rechaza(db, venue, activo, mios[activo], e, escribe, inf)
                 continue
         if not escribe:
+            inf["cuenta"]["por_escribir"] += sum(map(len, mios.values()))
             continue
         for activo, ms in sorted(mios.items()):
-            try:
-                await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log)
-            except Pendiente as p:
-                inf["pendientes"].append(f"{venue} {activo} {p}")
-                log(f"{venue} {activo}: PENDIENTE, la fuente aun no publica el dia {p}; se completa en otra corrida")
+            await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log)
     await _cierra(db, venues, desde, hasta, escribe, inf, log)
     return inf
 
@@ -761,24 +857,32 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
 
 async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal, umbral: Decimal,
                    inf: dict, log: Callable[[str], None]) -> None:
-    elegidos, ajenos = set(minutos), 0
+    ajenos = 0
     for grupo in _grupos(venue, minutos):
+        faltan = set(grupo)
         try:
             for m, acc in reconstruye(red, venue, activo, grupo, paso, umbral):
-                if m not in elegidos:
+                if m not in faltan:
                     continue
+                faltan.discard(m)
                 grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral)
                 if falta:
+                    inf["cuenta"]["fallidos"] += 1
                     inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
                     log(f"{venue} {activo} {m.isoformat()}: {falta}; NO se escribe")
                 elif grandes is None:
                     ajenos += 1
                 else:
+                    inf["cuenta"]["hechos"] += 1
                     inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
                                            "grandes": grandes, "escrito": True})
                     if len(inf["minutos"]) % 60 == 0:
                         log(f"{venue} {activo}: repuesto hasta {m.isoformat()} ({acc.ops} operaciones en ese minuto)")
+        except Pendiente as p:                       # lo escrito de este grupo queda; lo que falta, para otra corrida
+            if faltan:
+                _aplaza(inf, log, venue, activo, sorted(faltan), str(p))
         except Invalido as e:
+            inf["cuenta"]["fallidos"] += len(grupo)
             log(f"{venue} {activo}: {e}; NO se repone ninguno de sus {len(grupo)} minutos")
             await _rechaza(db, venue, activo, grupo, e, True, inf)
     if ajenos:
@@ -789,6 +893,13 @@ def codigo(inf: dict) -> int:
     if any(not c["cuadra"] for c in inf["contraste"].values()) or inf["menos"] or inf["invalidos"]:
         return 1
     return 2 if inf["pendientes"] else 0
+
+
+def resumen(inf: dict) -> str:
+    """La ultima linea de la salida: que paso con los minutos elegidos."""
+    c = inf["cuenta"]
+    ensayo = "" if inf["escribe"] else f"ensayo, no se escribe ({c['por_escribir']} minutos listos para --escribe): "
+    return f"{ensayo}minutos hechos {c['hechos']}, pendientes {c['pendientes']}, fallidos {c['fallidos']}"
 
 
 def _momento(texto: str) -> datetime:
@@ -817,6 +928,7 @@ async def _main(args: argparse.Namespace) -> int:
                       "cerrados": len(inf["cerrados"]), "abiertos": inf["abiertos"], "invalidos": inf["invalidos"],
                       "contraste": {v: {"cuadra": c["cuadra"], "minutos": c["minutos"]}
                                     for v, c in inf["contraste"].items()}}, indent=1))
+    print(resumen(inf))
     return codigo(inf)
 
 
