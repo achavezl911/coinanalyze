@@ -316,6 +316,9 @@ def test_absorcion_es_lo_real_menos_lambda_por_flujo_en_sigmas_de_una_hora():
     assert x["habitual_bp"] == pytest.approx(pend * 60, abs=0.005) and x["residuo_bp"] == pytest.approx(-pend * 60, abs=0.005)
     assert x["residuo_sigmas"] == pytest.approx(-pend * 60 / sigma, abs=0.005) and x["calibracion"] == "SIN CALIBRAR"
     assert x["n_bloques"] == N
+    # la ordenada no entra, y el metodo lo dice con lo que moveria
+    assert abs(aj["futuros"]["ordenada"]) * 12 > 0.05 and "ordenada_bp" in r["futuros"]
+    assert "ordenada_bp, por bloque) queda fuera" in I.METODO["absorcion"] and "0,09 y 0,20" in I.METODO["absorcion"]
     assert x["frase"] == ("En futuros entraron 60,00 M USD netos de compra y el precio no se movio; lo habitual eran "
                           f"+{pend * 60:.1f} pb".replace(".", ","))
 

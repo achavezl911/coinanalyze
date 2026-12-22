@@ -462,7 +462,8 @@ METODO = {
                            "errores, porque el tanto por ciento de una pendiente casi 0 no dice nada",
     "comparacion": "porcentaje de los 30 tramos de 24 h anteriores, acabados a la misma hora UTC, con una lambda igual o menor",
     "absorcion": "movimiento real de la ultima hora cerrada menos lambda x flujo neto de esa hora, entre la sigma de los residuos "
-                 "de 5 min x raiz de 12",
+                 "de 5 min x raiz de 12. La ordenada (ordenada_bp, por bloque) queda fuera: es la deriva del dia, no liquidez. Contarla "
+                 "moveria residuo_sigmas entre 0,09 y 0,20 en la mediana (1.595 horas de produccion, medido el 2026-12-22)",
 }
 LIMITACIONES = [
     "Es una medida de liquidez de lo ya ocurrido: no dice que hara el precio.",
