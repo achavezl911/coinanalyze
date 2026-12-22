@@ -11,7 +11,7 @@ from typing import Annotated, Any
 import asyncpg
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from app import flujo_neto
+from app import flujo_neto, impacto_flujo
 from app.ai_context import data_confidence_row, enmascara_para_leer
 from app.carry import matriz_de_carry
 from app.config import SUPPORTED_SYMBOLS
@@ -776,3 +776,9 @@ async def flujo_neto_ruta(
 ) -> dict[str, Any]:
     return await _orderflow(request, ("symbol", "rango", "desde"), flujo_neto.neto,
                             symbol=symbol, rango=rango, desde=desde)
+
+
+@router.get("/api/impacto-flujo")
+async def impacto_flujo_ruta(request: Request, symbol: str) -> dict[str, Any]:
+    """Cuanto se movio el precio por cada millon de flujo neto, futuros y spot aparte. Mide liquidez, no direccion."""
+    return await _orderflow(request, ("symbol",), impacto_flujo.impacto, symbol=symbol)

@@ -3,16 +3,22 @@ sobre minutos, marcas, coberturas, velas y huecos plantados."""
 
 from __future__ import annotations
 
+import json
 import os
 import random
+import re
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import asyncpg
+import httpx
 import numpy as np
 import pytest
 
+import app.api as api
 from app import impacto_flujo as I
-from app.orderflow import VENUES_CELDA, VENUES_SPOT
+from app.orderflow import DESMARCA_SQL, MARCA_MINUTO_SQL, VENUES_CELDA, VENUES_SPOT
 
 MIN = timedelta(minutes=1)
 US = timedelta(microseconds=1)
@@ -264,13 +270,60 @@ async def siembra(conn, semilla=21, fin=FIN, lam=0.5, lam_spot=3.0, reves=False)
     return f, s, bp
 
 
+async def lee(conn, ahora=AHORA):
+    I._COMPARA_CACHE.clear()
+    return await I.impacto(conn, symbol="BTC", ahora=ahora)
 
 
+async def test_de_las_tablas_a_la_lambda(base):
+    f, s, bp = await siembra(base)
+    # la ultima hora se marca a los 11 min de cerrarse: hasta entonces no se sabe y la ventana acaba en la anterior
+    antes = await lee(base, FIN + timedelta(minutes=11) - US)
+    assert antes["hasta"] == I.iso(FIN - I.HORA) and antes["cobertura"]["fuera"]["hora_sin_marca"] == 12
+    r = await lee(base, FIN + timedelta(minutes=11))
+    assert r["hasta"] == I.iso(FIN) and r["edad_s"] == 11 * 60 and r["cobertura"]["bloques_validos"] == N
+    esperado, _ = I.lambdas(serie(f, s, bp))
+    for k in ("futuros", "spot"):
+        c = r["lambda"][k]
+        assert c.pop("comparacion")["estado"] == "SIN CALIBRAR"
+        assert c["bp_por_musd"] == pytest.approx(esperado[k]["bp_por_musd"], abs=2e-4)
+        assert c["ic95"] == pytest.approx(esperado[k]["ic95"], abs=2e-4) and c["r2"] == pytest.approx(esperado[k]["r2"], abs=2e-4)
+        assert r["lambda"]["conjunta"][k]["bp_por_musd"] == pytest.approx(esperado["conjunta"][k]["bp_por_musd"], abs=2e-4)
+    assert r["absorcion"]["futuros"]["neto_musd"] == pytest.approx(sum(f[-12:]), abs=1e-3)
+    texto = json.dumps(r, ensure_ascii=False)
+    assert not re.search(r"alcista|bajista|vende\b|compra ya|\bcierra|\bstop\b|\bsal\b|\bentra\b|subira|bajara|recomend", texto)
 
 
 TARDE = FIN + timedelta(minutes=80)
 
 
+async def test_un_minuto_que_falta_en_un_venue_deja_fuera_su_bloque(base):
+    await siembra(base)
+    t = FIN - timedelta(hours=5)  # inicio de un bloque
+    borra_m = "DELETE FROM orderflow_minuto WHERE venue = 'okx_spot' AND ts = $1"
+    borra_c = "DELETE FROM orderflow_cobertura WHERE venue = 'okx_spot' AND ts = $1"
+
+    async def fuera():
+        c = (await lee(base, TARDE))["cobertura"]
+        return c["fuera"]["total"], c["fuera"]["por_venue"]["okx_spot"], sum(c["fuera"]["por_venue"].values())
+
+    assert await fuera() == (0, 0, 0)
+    await base.execute(borra_m, t)  # oido 60 s y sin operaciones: es flujo 0 medido
+    assert await fuera() == (0, 0, 0)
+    await base.execute("UPDATE orderflow_cobertura SET segundos = 59 WHERE venue = 'okx_spot' AND ts = $1", t + 4 * MIN)
+    assert await fuera() == (1, 1, 1)
+    await base.execute(borra_c, t + 5 * MIN)  # con flujo y sin cobertura dentro de su plazo: no se sabe si es entero
+    assert await fuera() == (2, 2, 2)
+    await base.execute(borra_m, t + 10 * MIN)
+    await base.execute(borra_c, t + 10 * MIN)  # nada de nada
+    assert await fuera() == (3, 3, 3)
+    await base.execute("UPDATE orderflow_cobertura SET definitivo = false WHERE venue = 'okx_spot' AND ts = $1", t + 15 * MIN)
+    assert await fuera() == (4, 4, 4)
+    await base.execute("DELETE FROM orderflow_minuto WHERE venue = 'okx_spot'")
+    await base.execute("DELETE FROM orderflow_cobertura WHERE venue = 'okx_spot'")
+    r = await lee(base, TARDE)
+    assert r["cobertura"]["fuera"]["por_venue"] == {**dict.fromkeys(VENUES_CELDA, 0), "okx_spot": N}
+    assert r["lambda"] is None and r["absorcion"] is None and r["motivo"].startswith("sin dato: 0 de 288")
 
 
 async def test_un_bloque_oido_entero_y_sin_operaciones_es_flujo_cero(base):
@@ -296,20 +349,139 @@ async def test_pasada_la_poda_vale_el_minuto_sin_fila_de_cobertura(base):
     assert N - len(v) == 3
 
 
+async def test_minuto_repuesto(base):
+    """Quien reescribe un minuto quita la marca de su hora: sus doce bloques salen hasta que N1 la rehace, y entonces manda lo nuevo."""
+    await siembra(base)
+    antes = await lee(base, TARDE)
+    t = FIN - timedelta(hours=5)
+    await base.execute(DESMARCA_SQL, ["BTC"], [t], ["binance_usdm"])
+    await base.execute("UPDATE orderflow_minuto SET compra_usd = compra_usd + 90e6 WHERE venue = 'binance_usdm' AND ts = $1", t)
+    medio = await lee(base, TARDE)
+    assert medio["cobertura"]["fuera"] == {**antes["cobertura"]["fuera"], "total": 12, "hora_sin_marca": 12}
+    await base.execute(MARCA_MINUTO_SQL, "BTC", t, 540)
+    await base.execute("UPDATE orderflow_minuto_hecha SET hecha = $1 WHERE ts = $2", TARDE, t)
+    despues = await lee(base, TARDE)
+    assert despues["cobertura"]["bloques_validos"] == N
+    assert despues["lambda"]["futuros"]["bp_por_musd"] != antes["lambda"]["futuros"]["bp_por_musd"]
+    # quien pregunto un instante antes de esa marca no la sabia
+    assert (await lee(base, TARDE - US))["cobertura"]["fuera"]["hora_sin_marca"] == 12
 
 
+async def test_borde_exacto_del_cierre_y_de_la_edad(base):
+    await siembra(base)
+    await base.execute("UPDATE orderflow_minuto_hecha SET hecha = ts")
+    assert (await lee(base, FIN))["hasta"] == I.iso(FIN)  # la hora que acaba justo ahora esta cerrada
+    r = await lee(base, FIN - US)  # un microsegundo antes, no: ni su ultimo bloque
+    assert r["hasta"] == I.iso(FIN - I.HORA)
+    assert (await lee(base, FIN + I.EDAD_MAX))["lambda"] is not None
+    r = await lee(base, FIN + I.EDAD_MAX + US)
+    assert r["lambda"] is None and "3 h" in r["motivo"] and r["cobertura"] is None and r["edad_s"] == 10800
+    await base.execute("DELETE FROM orderflow_minuto_hecha")
+    r = await lee(base, FIN)
+    assert r["hasta"] is None and "ninguna hora" in r["motivo"] and r["edad_s"] is None
 
 
+async def test_lo_posterior_no_cambia_nada(base):
+    await siembra(base)
+    limpia = await lee(base, TARDE)
+    for v in VENUES_CELDA:
+        await base.execute("INSERT INTO orderflow_minuto SELECT $1::timestamptz + g * interval '1 minute', $2, 'BTC', 9e9, 0, 1, 1, 1, 1,"
+                           " 0, 0, 0, 0, NULL FROM generate_series(0, 179) g", FIN, v)
+        await base.execute("INSERT INTO orderflow_cobertura(ts, venue, symbol, segundos, operaciones, definitivo)"
+                           " SELECT $1::timestamptz + g * interval '1 minute', $2, 'BTC', g % 60, 1, true FROM generate_series(0, 179) g", FIN, v)
+    await base.execute("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx)"
+                       " SELECT $1::timestamptz + g * interval '1 minute', $2, '1min', 1, 9, 1, 9, 1, 1, 1, 1 FROM generate_series(0, 179) g", FIN, PERP)
+    await base.execute("INSERT INTO orderflow_minuto_hecha SELECT $1::timestamptz + g * interval '1 hour', 'BTC', $1::timestamptz, 540"
+                       " FROM generate_series(0, 2) g", FIN + I.HORA)
+    await base.execute("INSERT INTO orderflow_minuto_hecha VALUES ($1, 'BTC', $2, 540)", FIN, TARDE + US)
+    await hueco(base, FIN, FIN + I.HORA)
+    assert await lee(base, TARDE) == limpia
 
 
+async def hueco(conn, a, b, estado="unrecoverable", feed="ohlcv_1min"):
+    await conn.execute(
+        "INSERT INTO data_gap(feed, feed_class, exchange, market, symbol, granularity, start_ts, end_ts, expected_cadence, evidence_type, detection_reason,"
+        " detection_source, status, resolved_at, resolution_reason, recovered_at, recovered_by)"
+        " VALUES ($1, 'cadence', 'binance', 'perpetual', $2, '1min', $3, $4, '1 minute', 'missing_interval', 'prueba', 'prueba', $5,"
+        " CASE WHEN $5 <> 'unresolved' THEN $4::timestamptz END, CASE WHEN $5 <> 'unresolved' THEN 'prueba' END,"
+        " CASE WHEN $5 = 'recovered' THEN $4::timestamptz END, CASE WHEN $5 = 'recovered' THEN 'prueba' END)",
+        feed, PERP, a, b, estado)
 
 
+async def test_velas_que_faltan_o_en_un_hueco_declarado(base):
+    await siembra(base)
+    t = FIN - timedelta(hours=4)
+    await base.execute("DELETE FROM ohlcv WHERE ts = $1", t + 2 * MIN)
+    await hueco(base, t + 9 * MIN, t + 11 * MIN)  # toca el segundo bloque y el tercero
+    await hueco(base, t + 20 * MIN, t + 25 * MIN, "unresolved")  # el quinto, exacto: ni el cuarto ni el sexto
+    await hueco(base, t - 60 * MIN, t - 30 * MIN, "recovered")
+    await hueco(base, t - 60 * MIN, t - 30 * MIN, feed="open_interest_5min")
+    fuera = (await lee(base, TARDE))["cobertura"]["fuera"]
+    assert (fuera["total"], fuera["sin_vela"], fuera["vela_en_hueco_declarado"], sum(fuera["por_venue"].values())) == (4, 1, 3, 0)
 
 
+async def test_el_orden_de_llegada_y_marcar_dos_veces_dan_igual(base):
+    await siembra(base)
+    primera = await lee(base, TARDE)
+    for t in ("orderflow_minuto", "orderflow_cobertura", "ohlcv", "orderflow_minuto_hecha"):
+        await base.execute(f"TRUNCATE {t}")
+    await siembra(base, reves=True)
+    await base.execute(MARCA_MINUTO_SQL, "BTC", FIN - 3 * I.HORA, 540)
+    await base.execute("UPDATE orderflow_minuto_hecha SET hecha = $1 WHERE ts = $2", FIN, FIN - 3 * I.HORA)
+    assert await lee(base, TARDE) == primera
 
 
+async def test_comparacion_a_la_misma_hora_y_una_vez_por_hora(base, monkeypatch):
+    """21 dias previos con el flujo de hoy por 1/k: su lambda es k veces la de hoy. Solo los de k <= 1 son iguales o menores."""
+    await siembra(base)
+    await base.execute("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) SELECT ts - d * interval"
+                       " '1 day', symbol, interval, open, high, low, close, volume, buy_volume, tx, btx FROM ohlcv, generate_series(1, 21) d")
+    await base.execute("INSERT INTO orderflow_minuto SELECT ts - d * interval '1 day', venue, symbol, compra_usd / (0.55 + d / 10.0),"
+                       " venta_usd / (0.55 + d / 10.0), 1, 1, 1, 1, 0, 0, 0, 0, NULL FROM orderflow_minuto, generate_series(1, 21) d")
+    await base.execute("INSERT INTO orderflow_cobertura(ts, venue, symbol, segundos, operaciones, definitivo) SELECT ts - d * interval"
+                       " '1 day', venue, symbol, 60, 1, true FROM orderflow_cobertura, generate_series(1, 21) d")
+    await base.execute("INSERT INTO orderflow_minuto_hecha SELECT ts - d * interval '1 day', symbol, hecha - d * interval '1 day', 540"
+                       " FROM orderflow_minuto_hecha, generate_series(1, 21) d")
+    await base.execute("ANALYZE orderflow_minuto, orderflow_cobertura, ohlcv")
+    vistas, de_verdad, reloj = [], I._lee, [1000.0]
+    monkeypatch.setattr(I, "time", SimpleNamespace(monotonic=lambda: reloj[0]))
+
+    async def espia(conn, activo, a, b, ahora):
+        vistas.append((b - a) // I.DIA)
+        return await de_verdad(conn, activo, a, b, ahora)
+
+    monkeypatch.setattr(I, "_lee", espia)
+    r = await lee(base, TARDE)
+    for c in (r["lambda"]["futuros"], r["lambda"]["spot"], r["lambda"]["conjunta"]["futuros"], r["lambda"]["conjunta"]["spot"]):
+        q = c["comparacion"]
+        assert (q["n_dias"], q["estado"], q["percentil"]) == (21, "calibrado", round(100 * 4 / 21, 1))  # d = 1..4: 0,65..0,95
+        assert q["minimo"] == pytest.approx(0.65 * c["bp_por_musd"], abs=2e-4) and q["maximo"] == pytest.approx(2.65 * c["bp_por_musd"], abs=3e-4)
+    assert vistas == [1, 30]
+    reloj[0] += I.COMPARA_TTL_S - 1
+    assert await I.impacto(base, symbol="BTC", ahora=TARDE) == r and vistas == [1, 30, 1]
+    reloj[0] += 1
+    await I.impacto(base, symbol="BTC", ahora=TARDE)
+    assert vistas == [1, 30, 1, 1, 30] and len(I._COMPARA_CACHE) == 1
+    # otra hora de cierre se compara con la suya
+    otra = await I.impacto(base, symbol="BTC", ahora=FIN + timedelta(minutes=10))
+    assert vistas[-2:] == [1, 30] and otra["comparacion"]["hasta"] == I.iso(FIN - I.HORA - I.DIA)
 
 
+async def test_la_ruta(base, monkeypatch):
+    fin = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - 2 * I.HORA
+    await siembra(base, fin=fin)
+    monkeypatch.setattr(api.app.state, "pool", SimpleNamespace(acquire=lambda: nullcontext(base)), raising=False)
+    monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://localhost",
+                                 headers={"X-Internal-Token": "t"}) as cliente:
+        r = await cliente.get(RUTA, params={"symbol": "BTC"})
+        assert r.status_code == 200 and r.json()["hasta"] == I.iso(fin) and r.json()["lambda"]["futuros"]["n_bloques"] == N
+        assert (await cliente.get(RUTA, params={"symbol": "BTCUSDT_PERP.A"})).json()["symbol"] == "BTC"
+        assert (await cliente.get(RUTA, params={"symbol": "NADA"})).status_code == 422
+        assert (await cliente.get(RUTA, params={"symbol": "BTC", "hasta": "x"})).status_code == 422
+        # sin filas de esa moneda: sin dato, con su motivo
+        sol = (await cliente.get(RUTA, params={"symbol": "SOL"})).json()
+        assert sol["lambda"] is None and sol["motivo"].startswith("sin dato")
 
 
 def test_los_nueve_venues_se_reparten_en_futuros_y_spot():

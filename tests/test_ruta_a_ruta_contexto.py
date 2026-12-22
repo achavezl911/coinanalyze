@@ -14,6 +14,7 @@ CASOS = {
     "baselines": Caso(BTC, malo={"metric": "nada"}),
     "flow/spot-vs-perp": Caso({**BTC, "interval": "4hour", "days": 30}, malo={"interval": "7min"}),
     "flujo/neto": Caso(BTC, malo={"rango": "7m"}),
+    "impacto-flujo": Caso(BTC, malo={"symbol": "NADA"}),
     "data-confidence": Caso(BTC, malo={"symbol": "NADA"}, estado_malo=404),
     "market-impact": Caso(BTC, malo={"symbol": "NADA"}, estado_malo=404),
     "positioning": Caso(BTC, malo={"symbol": "NADA"}, estado_malo=404),

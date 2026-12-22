@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 import time
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
@@ -20,7 +20,7 @@ import asyncpg
 from app.config import get_settings
 from app.data_gaps import declared_gap_windows
 from app.orderflow import VENUES_CELDA, VENUES_SPOT
-from app.orderflow_lectura import COINALYZE, iso
+from app.orderflow_lectura import COINALYZE, _instantanea, activo_de, iso
 
 BLOQUE = timedelta(minutes=5)
 MINUTOS = 5
@@ -31,11 +31,17 @@ BLOQUES_HORA = 12
 MIN_PCT = 70  # de los bloques de 24 h; con menos no hay lambda, ni hoy ni en un dia de la comparacion
 DIAS_COMPARA = 30
 MIN_DIAS = 20
+# N1 marca una hora entre 11 y 71 min despues de cerrarse (ORDERFLOW_VUELTA_MARGEN_S y la vuelta horaria). Con dos vueltas
+# perdidas la ventana ya no es «hoy».
+EDAD_MAX = timedelta(hours=3)
 COMPARA_TTL_S = 3600
 Z95 = 1.959964
 SIN_CALIBRAR = "SIN CALIBRAR"
 NOMBRES = ("futuros", "spot")
 
+FIN_SQL = """
+SELECT max(ts) + interval '1 hour' FROM orderflow_minuto_hecha
+ WHERE symbol = $1 AND ts <= $2::timestamptz - interval '1 hour' AND hecha <= $2"""
 
 # Una fila por bloque de 5 min. `sanos`: los venues con sus cinco minutos oidos enteros. La poda borra de orderflow_cobertura
 # solo los minutos de 60 s pasados ORDERFLOW_CELL_RETENTION_DAYS ($6): desde ahi, un minuto con flujo y sin fila de cobertura
@@ -329,5 +335,54 @@ async def _previas(conn: asyncpg.Connection, activo: str, fin: datetime, ahora: 
     return previas, cuando
 
 
+FUENTES = {
+    "flujo": "orderflow_minuto (compra - venta del agresor, USD), solo horas con marca en orderflow_minuto_hecha",
+    "precio": "ohlcv 1min del perpetuo de Binance (Coinalyze .A): de la apertura del primer minuto al cierre del ultimo",
+    "cobertura": "orderflow_cobertura (60 s oidos de cada minuto y venue) y data_gap ohlcv_1min",
+}
+METODO = {
+    "lambda": "pendiente de minimos cuadrados, con ordenada, del movimiento de 5 min (pb) sobre el flujo neto con signo de los "
+              "mismos 5 min (millones de USD), en las 24 h que acaban en hasta; conjunta, con los dos flujos a la vez",
+    "ic95": "Newey-West (nucleo de Bartlett, 4·(n/100)^(2/9) retardos de reloj): los residuos de bloques seguidos se parecen y "
+            "su varianza cambia con la hora, y el error clasico saldria corto",
+    "bloque_que_mas_pesa": "no se recorta ningun bloque: se dice el que mas mueve la pendiente y cuanto valdria sin el",
+    "comparacion": "porcentaje de los 30 tramos de 24 h anteriores, acabados a la misma hora UTC, con una lambda igual o menor",
+    "absorcion": "movimiento real de la ultima hora cerrada menos lambda x flujo neto de esa hora, entre la sigma de los residuos "
+                 "de 5 min x raiz de 12",
+}
+LIMITACIONES = [
+    "Es una medida de liquidez de lo ya ocurrido: no dice que hara el precio.",
+    "Flujo y precio son del mismo bloque: es asociacion, no causa.",
+    "El precio es el del perpetuo de Binance tambien para el flujo spot.",
+]
 
 
+async def impacto(conn: asyncpg.Connection, *, symbol: str, ahora: datetime | None = None) -> dict[str, Any]:
+    """GET /api/impacto-flujo. La ventana acaba en la ultima hora que marco N1: el bloque en curso no entra nunca."""
+    activo = activo_de(symbol)
+    ahora = ahora or datetime.now(UTC)
+    async with _instantanea(conn):
+        # Sin compilar: la lectura de un dia dura menos que su JIT. Con is_local, muere con la transaccion.
+        await conn.execute("SELECT set_config('jit', 'off', true)")
+        fin = await conn.fetchval(FIN_SQL, activo, ahora)
+        sal: dict[str, Any] = {
+            "symbol": activo, "desde": iso(fin - DIA) if fin else None, "hasta": iso(fin) if fin else None,
+            "edad_s": round((ahora - fin).total_seconds(), 3) if fin else None, "motivo": None, "cobertura": None,
+            "lambda": None, "absorcion": None, "comparacion": None, "fuentes": FUENTES, "metodo": METODO,
+            "limitaciones": LIMITACIONES}
+        if fin is None:
+            return {**sal, "motivo": "sin dato: ninguna hora de flujo por minuto marcada"}
+        if ahora - fin > EDAD_MAX:
+            return {**sal, "motivo": f"sin dato: la ultima hora de flujo marcada acabo hace mas de {EDAD_MAX // HORA} h"}
+        validos, sal["cobertura"] = await _lee(conn, activo, fin - DIA, fin, ahora)
+        if not basta(len(validos), BLOQUES_DIA):
+            return {**sal, "motivo": f"sin dato: {len(validos)} de {BLOQUES_DIA} bloques validos, menos del {MIN_PCT} %"}
+        previas, cuando = await _previas(conn, activo, fin, ahora)
+    servidas, ajustes = lambdas(validos)
+    for nombre in NOMBRES:
+        servidas[nombre]["comparacion"] = comparacion(servidas[nombre]["bp_por_musd"], previas[nombre])
+        if junta := servidas["conjunta"][nombre]:
+            junta["comparacion"] = comparacion(junta["bp_por_musd"], previas["conjunta." + nombre])
+    return {**sal, "lambda": servidas, "absorcion": absorcion(validos, ajustes, servidas, fin),
+            "comparacion": {"dias_pedidos": DIAS_COMPARA, "minimo_dias": MIN_DIAS, "calculada": cuando,
+                            "desde": iso(fin - (DIAS_COMPARA + 1) * DIA), "hasta": iso(fin - DIA)}}

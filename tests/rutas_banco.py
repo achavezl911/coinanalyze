@@ -207,6 +207,7 @@ def reloj_de(hoy: datetime) -> datetime:
 async def _lo_que_falta(c: asyncpg.Connection, t: datetime) -> None:
     """Las tablas de dato que ni el corte unico ni el comparador plantan. NADA REAL."""
     from app.config import WS_SYMBOL_MAP
+    from app.orderflow import VENUES_CELDA
 
     columnas = ["price", "oi", "oi_chg_24h_pct", "oi_vol_24h_ratio", "vol_24h", "delta_3min", "cvd_session", "cvd_nyse_session", "cvd_spot_24h", "cvd_spot_session", "oi_bybit", "liq_ratio_24h", "cvd_diff_24h", "cvd_diff_ses", "fr_avg", "pfr_avg", "long_liq_24h", "short_liq_24h", "whale_intensity", "regime_score", "price_dir_1h", "btr_15m", "btr_1h", "btr_24h", "pfr_fr_div", "spot_vol_24h", "cvd_spot_imbalance_24h", "cvd_fut_imbalance_24h", "regime_logic_version"]
     cifras = [100_000.0, 1e9, 1.5, 0.2, 5e9, 1e5, 2e6, 1e6, 3e6, 1e6, 5e8, 2.0, 1e6, 5e5, 0.01, 0.012, 3e6, 1.5e6, 0.3, 40.0,
@@ -220,8 +221,12 @@ async def _lo_que_falta(c: asyncpg.Connection, t: datetime) -> None:
     await c.execute("""INSERT INTO orderflow_minuto SELECT ts, venue, symbol, sum(compra_usd), sum(venta_usd), sum(compra_base),
         sum(venta_base), sum(compras), sum(ventas), 1000, 500, 1, 1, 1000 FROM orderflow_celda
         WHERE ts >= $1::timestamptz - interval '30 hours' GROUP BY 1, 2, 3""", t)
-    await c.execute("""INSERT INTO orderflow_minuto_hecha (ts, symbol, filas) SELECT date_bin('1 hour', ts, '2000-01-01 00:00Z'),
-        symbol, count(*) FROM orderflow_minuto GROUP BY 1, 2""")
+    await c.execute("""INSERT INTO orderflow_minuto_hecha (ts, symbol, hecha, filas) SELECT date_bin('1 hour', ts, '2000-01-01 00:00Z') AS h,
+        symbol, max(ts) + interval '1 minute', count(*) FROM orderflow_minuto GROUP BY h, symbol""")
+    # los demas venues, oidos enteros y sin operaciones: impacto-flujo solo cuenta los bloques con los nueve
+    await c.execute("""INSERT INTO orderflow_cobertura (ts, venue, symbol, segundos, operaciones, definitivo)
+        SELECT m, v, $2, 60, 0, true FROM generate_series(date_trunc('minute', $1::timestamptz) - interval '30 hours', $1::timestamptz
+        - interval '2 minutes', interval '1 minute') m, unnest($3::text[]) v ON CONFLICT DO NOTHING""", t, ACTIVO, list(VENUES_CELDA))
     for k in range(1, 8):
         dia = t.date() - timedelta(days=k)
         await c.executemany("INSERT INTO orderflow_tamano (dia, venue, symbol, compra, escalon, n, usd) VALUES ($1,$2,$3,$4,$5,3,$6)",
