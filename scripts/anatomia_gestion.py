@@ -189,9 +189,13 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
     cache = {} if cache is None else cache
     lim = defn["tipo"] == "limite"
     c_in = C.MAKER if lim else C.TAKER
+    # Z5-15: UN corte para la muestra, sus referencias (t0, distancia mediana) y los desplazamientos: la decision cuenta
+    # solo si su horizonte ENTERO (con limite, la caducidad y despues el camino) cierra antes de `hasta`. Con la salida
+    # realizada entraban las que resolvian pronto y no las lentas del mismo tramo
+    entero = tsg + ((C.LIM_CADUCA if lim else 0) + H + 1) * 60 <= hasta
     if lim:
         arm, L = armadas(x, G, lado, defn["nivel"])
-        arm &= en_capa
+        arm &= en_capa & entero
         f, okf = llenado(x, G, lado, L)
         ex, br, sa, va, mae = (np.zeros(len(G), bool), np.full(len(G), NAN), G + C.LIM_CADUCA,
                                np.zeros(len(G), bool), np.full(len(G), NAN))
@@ -200,16 +204,14 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
         for a, v in zip((ex, br, sa, va, mae), r, strict=True):
             a[j] = v
         cad = arm & okf & (f < 0)
-        fin =(tsg + (np.where(va, sa, G + C.LIM_CADUCA) - G + 1) * 60) <= hasta
-        m = (arm & okf & fin) & (va | cad)
+        m = (arm & okf) & (va | cad)
     else:
         clave = (s, lado, str(defn["stop"]), tp)
         if clave not in cache:
             cache[clave] = salidas(x["o"], x["h"], x["l"], x["c"], G + 1, x["o"][np.minimum(G + 1, len(x["o"]) - 1)],
                                    sg, sl, tp)
         ex, br, sa, va, mae = cache[clave]
-        fin = tsg + (H + 1) * 60 <= hasta
-        va = va & en_capa & fin
+        va = va & en_capa & entero
         mk = entrada_mascara(D, s, defn)
         if mk is None:
             return None, None
@@ -229,7 +231,7 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
     if con_p:
         sem = C.SEMILLA + 11 * C.SIMBOLOS.index(s)
         if lim:
-            JJ = np.flatnonzero(en_capa & (tsg + (2 * H + 2) * 60 <= hasta))
+            JJ = np.flatnonzero(en_capa & entero)
             dd = np.nanmedian(np.abs(1 - L[arm] / x["c"][G[arm]])) if arm.any() else NAN
             v_ = np.zeros(len(G), bool)
             y_ = np.zeros(len(G), bool)
@@ -244,7 +246,7 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
             p, t0, nt, via = (p_circular(mm[JJ], y_[JJ], v_[JJ], desplazamientos(len(JJ), sem), t0)
                               if t0 is not None and len(JJ) else (None, t0, 0, None))
         else:
-            J = np.flatnonzero(en_capa & fin)
+            J = np.flatnonzero(en_capa & entero)
             p, t0, nt, via = p_circular(m[J], (ex & va)[J], va[J], desplazamientos(len(J), sem))
         celda.update(p=p, p_via=via, tasa_todas=t0, n_todas=nt)
     tr = {"ts": tsg[ops], "exito": ex[ops], "R": ne[ops] / (sl[ops] + c_in + C.TAKER), "stop": sl[ops],
