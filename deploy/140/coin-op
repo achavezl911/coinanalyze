@@ -210,9 +210,10 @@ reenable() {
     sistema systemctl show --no-pager --all -p WantedBy -p PartOf "$1"
 }
 
-# Un venue y los días [--desde, --hasta): el último no entra. --deshace recibe el
-# nombre de una copia, no una ruta: solo valen las de su carpeta, que crea systemd
-# para coinalyze (/var/lib/coinalyze es de root) y pasa en STATE_DIRECTORY.
+# Un venue y el tramo [--desde, --hasta), en días o en horas enteras UTC (AAAA-MM-DDTHH):
+# el final no entra. --deshace recibe el nombre de una copia, no una ruta: solo valen las
+# de su carpeta, que crea systemd para coinalyze (/var/lib/coinalyze es de root) y pasa
+# en STATE_DIRECTORY.
 repone_cinta() {
     local opciones=("$@") carpeta=coinalyze/repone-cinta unidad rc=0
     local venues='binance_spot|binance_usdm|bybit_spot|bybit_linear|okx_spot|okx_swap|coinbase_spot|bitget_usdt|deribit_perp'
@@ -223,8 +224,9 @@ repone_cinta() {
         regular "${opciones[1]}" || rechaza "no hay copia $2"
         shift 2
     else
-        [[ $# -ge 6 && $1 == --desde && $3 == --hasta && $5 == --venue ]] && dia "$2" && dia "$4" && [[ $2 < $4 ]] ||
-            rechaza 'faltan --desde, --hasta (un día posterior) o --venue, o una fecha es inválida'
+        [[ $# -ge 6 && $1 == --desde && $3 == --hasta && $5 == --venue ]] && momento "$2" && momento "$4" &&
+            [[ $(en_hora "$2") < $(en_hora "$4") ]] ||
+            rechaza 'faltan --desde, --hasta (posterior) o --venue, o una fecha u hora es inválida (AAAA-MM-DD o AAAA-MM-DDTHH, UTC)'
         [[ $6 =~ ^($venues)$ ]] || rechaza 'venue desconocido'
         shift 6
     fi
@@ -241,6 +243,9 @@ repone_cinta() {
 dia() {
     [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && $1 != 0000-* && $(date -u -d "$1" +%F) == "$1" ]]
 }
+
+momento() { dia "${1%T??}" && [[ $1 != *T* || $1 =~ T([01][0-9]|2[0-3])$ ]]; }
+en_hora() { [[ $1 == *T* ]] && echo "$1" || echo "$1T00"; }
 
 liquidaciones() {
     local verbo=$1 unidad rc=0 programa
