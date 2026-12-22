@@ -170,8 +170,9 @@ def test_la_de_hoy_estropeada_en_el_destino_no_autoriza_a_borrar(banco):
     d = Destino(verificadas(9))
     banco.registra(d.f)
     d.fabrica = lambda **kw: Pierde(d, **kw)
-    assert banco.sube(d) == 0
-    assert _dele(d) == [] and "1 sin verificar" in banco.filas()[-1]["motivo"]
+    # L52-R: antes decia OK con «1 sin verificar» y la siguiente pasada «ya estaba verificada»
+    assert banco.sube(d) == 1
+    assert _dele(d) == [] and banco.filas()[-1]["estado"] == "FALLO" and "sigue sin verificar" in banco.filas()[-1]["motivo"]
 
 
 def test_una_suma_suelta_se_dice_y_no_se_borra(banco):
