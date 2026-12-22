@@ -45808,7 +45808,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_deploy_wrapper.py:310",
+            "tests/test_deploy_wrapper.py:312",
             "tests/test_rutas_mercado.py:53"
           ],
           "menciones": [
@@ -47615,7 +47615,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_deploy_wrapper.py:310",
+            "tests/test_deploy_wrapper.py:312",
             "tests/test_l8_estado_dashboard.py:117",
             "tests/test_metrics_endpoint.py:258",
             "tests/test_rutas_mercado.py:301",
@@ -49334,7 +49334,7 @@
             "tests/test_compara_rutas.py:166",
             "tests/test_compara_rutas.py:172",
             "tests/test_dashboard_layout.py:134",
-            "tests/test_deploy_wrapper.py:310"
+            "tests/test_deploy_wrapper.py:312"
           ],
           "menciones": [
             "tests/test_dashboard_layout.py:130"
@@ -49945,8 +49945,8 @@
             "tests/test_bot_r3.py:343",
             "tests/test_contrato_rutas.py:63",
             "tests/test_deploy_health_gate.py:374",
-            "tests/test_deploy_wrapper.py:302",
-            "tests/test_deploy_wrapper.py:497",
+            "tests/test_deploy_wrapper.py:304",
+            "tests/test_deploy_wrapper.py:499",
             "tests/test_k20_barrido.py:80",
             "tests/test_pg_reinicio.py:223",
             "tests/test_rutas_mercado.py:52",
@@ -60934,7 +60934,7 @@
           "llamadas": [
             "tests/test_compara_rutas.py:412",
             "tests/test_deploy_health_gate.py:172",
-            "tests/test_deploy_wrapper.py:310",
+            "tests/test_deploy_wrapper.py:312",
             "tests/test_rutas_mercado.py:52",
             "tests/test_smoke_arranque.py:40"
           ],
