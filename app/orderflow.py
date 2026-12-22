@@ -570,6 +570,17 @@ def carga_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------------------------- cobertura
+def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Los mismos segundos en tramos que no se pisan, en orden (los que solo se tocan se dejan como estan)."""
+    out: list[tuple[float, float]] = []
+    for a, b in sorted(tramos):
+        if out and a < out[-1][1]:
+            out[-1] = (out[-1][0], max(b, out[-1][1]))
+        else:
+            out.append((a, b))
+    return out
+
+
 class Cobertura:
     """Los tramos en que la conexion de UN venue estuvo entregando. Un minuto esta completo (60) solo si un tramo
     lo cubre entero; si no, son los segundos enteros cubiertos (0-59). A diferencia de segundos_cubiertos() de
@@ -597,9 +608,11 @@ class Cobertura:
         return bool(self.tramos) and self.tramos[-1][1] is None
 
     def segundos(self, minuto: int, ahora: float, menos: Any = ()) -> int:
-        """`menos`: tramos [desde, hasta) en que UN activo estuvo mudo con la conexion abierta (A3); se restan."""
+        """`menos`: tramos [desde, hasta) en que UN activo estuvo mudo con la conexion abierta (A3); se restan. Si el reloj
+        de pared retrocede, dos de esos tramos se pisan: cada segundo mudo se resta UNA vez (L32-P; restado dos veces, el
+        minuto salia negativo y el CHECK de la tabla tiraba ese volcado y todos los siguientes)."""
         fin = minuto + 60
-        menos = [(a, b) for a, b in menos if b > minuto and a < fin]
+        menos = _sin_pisarse([(a, b) for a, b in menos if b > minuto and a < fin])
         total = 0.0
         for desde, hasta in self.tramos:
             h = ahora if hasta is None else hasta
@@ -662,6 +675,8 @@ class Almacen:
         # Medido en produccion (api /api/orderflow/cobertura, 2026-11-14, sabado): el par mas lento, SOL en
         # okx_spot, da 164276 operaciones al dia, 0.53 s de media entre ellas.
         self.oido: dict[tuple[str, str], float] = {}
+        self.visto = 0.0  # cuando llego lo ultimo, de cualquier venue: si lo siguiente llega antes, el reloj retrocedio
+        self.retro: dict[str, float] = {}  # venue -> lo que retrocedio el reloj con su conexion de ahora abierta
         self.mudos: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
 
     def _desde(self, venue: str, activo: str) -> float | None:
@@ -669,9 +684,30 @@ class Almacen:
         cob = self.coberturas[venue]
         if not cob.abierta():
             return None
-        apertura = cob.tramos[-1][0]
+        apertura = cob.tramos[-1][0] - self.retro.get(venue, 0)  # type: ignore[operator]
         ultimo = self.oido.get((venue, activo))
         return apertura if ultimo is None else max(ultimo, apertura)  # type: ignore[type-var,return-value]
+
+    def reloj(self, ahora: float) -> None:
+        """L32-P · el silencio se mide con el reloj de pared. Si retrocede, lo que un activo llevaba callado pasa al reloj
+        nuevo: sin esto su ultima operacion quedaba en el futuro, no se le daba por mudo hasta volver a alcanzarla y los
+        minutos repetidos salian con 60 s oidos. El que ya estaba mudo lo queda tambien en los del reloj viejo. Los
+        tramos de la conexion no se mueven: no se cuenta como oido nada de antes de abrirla."""
+        atras = self.visto - ahora
+        if atras > 0:
+            for venue, cob in self.coberturas.items():
+                for activo in ACTIVOS:
+                    clave, desde = (venue, activo), self._desde(venue, activo)
+                    if desde is None:
+                        if clave in self.oido:
+                            self.oido[clave] = min(self.oido[clave], ahora)
+                        continue
+                    if self.visto - desde > SILENCIO_S:
+                        self.mudos[clave].append((desde, self.visto))
+                    self.oido[clave] = desde - atras
+                if cob.abierta():
+                    self.retro[venue] = self.retro.get(venue, 0) + atras
+        self.visto = ahora
 
     def _oye(self, venue: str, activo: str, ahora: float) -> None:
         desde = self._desde(venue, activo)
@@ -689,6 +725,7 @@ class Almacen:
                 if desde is not None and fin - desde > SILENCIO_S:
                     self.mudos[(venue, activo)].append((desde, fin))
         cob.cierra(t)
+        self.retro.pop(venue, None)
 
     def mudos_de(self, venue: str, activo: str, ahora: float) -> list[tuple[float, float]]:
         mudos = list(self.mudos.get((venue, activo), ()))
@@ -707,6 +744,7 @@ class Almacen:
                 del self.mudos[clave]
 
     def anade(self, venue: str, ops: list[Op], ahora: float) -> None:
+        self.reloj(ahora)
         for activo in {op.activo for op in ops}:
             if activo in ACTIVOS:
                 self._oye(venue, activo, ahora)
