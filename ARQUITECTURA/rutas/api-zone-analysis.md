@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:249` (cuerpo hasta la 272) · decorador en la linea 248.
+Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:261` (cuerpo hasta la 284) · decorador en la linea 260.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:249` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:244 |
+| `as_of` | asignado en app/rutas/estructura.py:256 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -55,7 +55,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:369`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:336`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:232`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:244`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1437`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
@@ -94,8 +94,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/comun.py:361` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:363` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:365` | una funcion de su cierre |
-| 422 | low must be below high | `app/rutas/estructura.py:265` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:267` | el propio handler |
+| 422 | low must be below high | `app/rutas/estructura.py:277` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:279` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

@@ -45,9 +45,13 @@ Acepta `entry`, `target`, `stop`, `size_usd`, `fee_bps_per_side`, `order_type`, 
 `slippage_bps` y `funding_bps`, y publica `execution`. Es la respuesta a **P3.2** —*"¿cual
 es el R:R real, ya con coste?"*—: el R:R y el coste salen de la MISMA llamada, asi que no
 puede haber dos definiciones de coste como avisa **P4.1**.
-Desde L33 (2026-12-22) esta ruta da la CIFRA del coste y no el veredicto: `slippage_bps` es un numero que
-escribe el operador y no prueba que la orden quepa en el libro, asi que `execution.status` es `SIN EVALUAR`
-y `missing_inputs` pide la profundidad de compra y de venta. El veredicto lo da `/api/scalp/execution-cost`.
+Desde L33-R (2026-12-22) la ruta recorre ella misma el libro de `exchange` (sin nombrarlo, `bybit`, y
+`execution.inputs.exchange` lo dice) con las funciones de `/api/scalp/execution-cost`: mismo plan, mercado, tamaño e
+instante, mismo coste, estado, veredicto y bandas. `spread_bps` es el de ese mercado, no el del mas estrecho.
+`slippage_bps` lo escribe quien llama y es un diagnostico: entra en la cifra solo si el libro no da la suya, y nunca da
+veredicto ni mueve las bandas. Una diferencia queda entre las dos rutas: sin `entry`, aqui falta la entrada y alli se
+toma el precio de futuros del resumen. Un `size_usd` que no es un numero entre 0 y 5.000.000 es un 422 que lo dice.
+Lo clavan `tests/test_l33r_hipotesis_coste.py` y K79.
 
 **PROMESA 4 · dice si el plan que le das es POSIBLE en el lado que declaras.**
 Declarada el 2026-09-06, **antes** de que el codigo la cumpla, porque cambia la forma de la
@@ -90,5 +94,5 @@ pantalla aunque esta ruta siga sana.
 
 **Instrumento interno**, medido.
 
-- **checks**: `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:109`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:140`
+- **checks**: `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:69`
 - **tests**: `tests/test_v150_desk_snapshot.py:126`

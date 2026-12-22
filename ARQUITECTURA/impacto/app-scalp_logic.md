@@ -111,15 +111,15 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`scalp_liquidations`](#scalp-liquidations) | 5793 | 3 | **0** | 0 | **3** |
 | [`volatility_context`](#volatility-context) | 3474 | 3 | **0** | 0 | **3** |
 | [`wyckoff_context`](#wyckoff-context) | 1684 | 3 | **0** | 0 | **3** |
+| [`execution_cost`](#execution-cost) | 5572 | 2 | **0** | 0 | **2** |
 | [`horizon_structure`](#horizon-structure) | 1757 | 2 | **0** | 0 | **2** |
 | [`hypothesis_evidence`](#hypothesis-evidence) | 5080 | 2 | **0** | 0 | **2** |
 | [`liquidation_burst`](#liquidation-burst) | 1814 | 2 | **0** | 0 | **2** |
 | [`setup_confirmation_bundle`](#setup-confirmation-bundle) | 2522 | 2 | **0** | 0 | **2** |
-| [`execution_cost`](#execution-cost) | 5572 | 1 | **0** | 0 | **1** |
+| [`walk_book`](#walk-book) | 5268 | 2 | **0** | 0 | **2** |
 | [`level_breakout`](#level-breakout) | 1710 | 1 | **0** | 0 | **1** |
 | [`range_validate`](#range-validate) | 1585 | 1 | **0** | 0 | **1** |
 | [`spot_perp_flow`](#spot-perp-flow) | 6076 | 1 | **0** | 0 | **1** |
-| [`walk_book`](#walk-book) | 5268 | 1 | **0** | 0 | **1** |
 | [`zone_analysis`](#zone-analysis) | 1437 | 1 | **0** | 0 | **1** |
 
 ## swing_score
@@ -352,7 +352,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 113 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 115 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## resolve_matrix_as_of
 
@@ -3874,6 +3874,30 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## execution_cost
+
+`app/scalp_logic.py:5572` · clave completa `app.scalp_logic.execution_cost`
+
+**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
+
+### Por llamada — 2 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## horizon_structure
 
 `app/scalp_logic.py:1757` · clave completa `app.scalp_logic.horizon_structure`
@@ -3970,16 +3994,17 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## execution_cost
+## walk_book
 
-`app/scalp_logic.py:5572` · clave completa `app.scalp_logic.execution_cost`
+`app/scalp_logic.py:5268` · clave completa `app.scalp_logic.walk_book`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
-### Por llamada — 1 rutas
+### Por llamada — 2 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
@@ -3991,7 +4016,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## level_breakout
 
@@ -4061,29 +4086,6 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## walk_book
-
-`app/scalp_logic.py:5268` · clave completa `app.scalp_logic.walk_book`
-
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
-
-### Por llamada — 1 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
-
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## zone_analysis
 

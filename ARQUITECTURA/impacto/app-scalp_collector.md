@@ -24,7 +24,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`flush_trades`](#flush-trades) | 728 | 0 | **0** | 22 ↑ | **0** |
 | [`_corre`](#-corre) | 1774 | 0 | **0** | 20 ↑ | **0** |
 | [`_write_combined_books`](#-write-combined-books) | 1015 | 0 | **15** | 20 ↑ | **15** |
-| [`_write_ladders`](#-write-ladders) | 983 | 0 | **1** | 20 ↑ | **1** |
+| [`_write_ladders`](#-write-ladders) | 983 | 0 | **2** | 20 ↑ | **2** |
 | [`binance_loop`](#binance-loop) | 1104 | 0 | **0** | 20 ↑ | **0** |
 | [`binance_market_loop`](#binance-market-loop) | 1224 | 0 | **0** | 20 ↑ | **0** |
 | [`bybit_loop`](#bybit-loop) | 1278 | 0 | **0** | 20 ↑ | **0** |
@@ -1634,7 +1634,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:983` · clave completa `app.scalp_collector._write_ladders`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 20** (mas ancha)
+**Radio exacto: 2 rutas** de 104 · **cota superior: 20** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1642,17 +1642,18 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 1 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `orderbook_depth`
 
 Y esas tablas las leen:
 
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 
 ### Por tabla · k<=2 — 20 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 1). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (20 contra 2). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 

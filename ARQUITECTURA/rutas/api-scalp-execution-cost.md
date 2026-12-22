@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_execution_cost` · `app/rutas/scalp.py:80` (cuerpo hasta la 139) · decorador en la linea 79.
+Handler `scalp_execution_cost` · `app/rutas/scalp.py:85` (cuerpo hasta la 146) · decorador en la linea 84.
 
 ## Parametros de entrada
 
@@ -17,7 +17,7 @@ Handler `scalp_execution_cost` · `app/rutas/scalp.py:80` (cuerpo hasta la 139) 
 | `entry` | `float | None` | `None` | no |
 | `target` | `float | None` | `None` | no |
 | `stop` | `float | None` | `None` | no |
-| `size_usd` | `float | None` | `None` | no |
+| `size_usd` | `float | str | None` | `None` | no |
 | `fee_bps_per_side` | `float | None` | `None` | no |
 | `order_type` | `str | None` | `None` | no |
 | `exchange` | `str | None` | `None` | no |
@@ -30,9 +30,9 @@ Handler `scalp_execution_cost` · `app/rutas/scalp.py:80` (cuerpo hasta la 139) 
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/scalp_logic.py:5626 |
-| `assessment` | asignado en app/rutas/scalp.py:125 |
+| `assessment` | asignado en app/rutas/scalp.py:132 |
 | `note` | literal en app/scalp_logic.py:5628 |
-| `profiles` | asignado en app/rutas/scalp.py:138 |
+| `profiles` | asignado en app/rutas/scalp.py:145 |
 | `sizes_usd` | literal en app/scalp_logic.py:5625 |
 | `stale_after_seconds` | literal en app/scalp_logic.py:5627 |
 | `status` | literal en app/scalp_logic.py:5630 |
@@ -84,14 +84,15 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-34 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+35 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:166`
-- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:154`
+- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:183`
+- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:171`
+- `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:149`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5429`
@@ -102,7 +103,7 @@ Llamadas directas del handler:
 
 - `app.config.realtime_leg_fresh` — `app/config.py:178`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:142`
+- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:162`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5420`
 - `app.scalp_logic._bps` — `app/scalp_logic.py:5346`
@@ -150,9 +151,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/scalp.py:106` | el propio handler |
-| 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:112` | el propio handler |
-| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/rutas/scalp.py:114` | el propio handler |
+| 422 | — | `app/rutas/scalp.py:113` | el propio handler |
+| 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:119` | el propio handler |
+| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/rutas/scalp.py:121` | el propio handler |
+| 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:156` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -162,9 +164,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
+| **checks** | `harness/checks/K43-foto-unica.sh:165`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:79`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:93` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:356` | — |
-| **tests** | — | `tests/test_l33_coste_ejecucion.py:1` |
+| **tests** | `tests/test_l33r_hipotesis_coste.py:292`, `tests/test_l33r_hipotesis_coste.py:307` | `tests/test_l33_coste_ejecucion.py:1`, `tests/test_l33r_hipotesis_coste.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -224,7 +226,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._coverage_status` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._utc_now` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.setups._sign` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-setups.md) |
-| _… y 10 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 11 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

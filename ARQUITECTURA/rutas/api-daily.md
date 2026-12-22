@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:503` (cuerpo hasta la 585) · decorador en la linea 502.
+Handler `daily` · `app/rutas/estructura.py:515` (cuerpo hasta la 597) · decorador en la linea 514.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `daily` · `app/rutas/estructura.py:503` (cuerpo hasta la 585) · decora
 | campo | de donde sale |
 |---|---|
 | `coverage_note` | literal en app/rutas/comun.py:327 |
-| `data_gaps` | asignado en app/rutas/estructura.py:568 |
+| `data_gaps` | asignado en app/rutas/estructura.py:580 |
 | `knowledge_time_replay` | literal en app/rutas/comun.py:324 |
 | `projection_latest_session_date` | literal en app/rutas/comun.py:320 |
 | `quick_read` | literal en app/rutas/comun.py:325 |
@@ -83,7 +83,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:67`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:69`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -118,7 +118,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:511` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:523` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
