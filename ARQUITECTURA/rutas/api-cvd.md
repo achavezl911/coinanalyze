@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd` · `app/rutas/series.py:484` (cuerpo hasta la 540) · decorador en la linea 483.
+Handler `cvd` · `app/rutas/series.py:491` (cuerpo hasta la 547) · decorador en la linea 490.
 
 ## Parametros de entrada
 
@@ -21,25 +21,25 @@ Handler `cvd` · `app/rutas/series.py:484` (cuerpo hasta la 540) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:388 |
-| `coverage.served_window` | literal en app/rutas/series.py:388 |
-| `coverage.unit` | literal en app/rutas/series.py:325 |
-| `data_gaps` | literal en app/rutas/series.py:389 |
-| `data_gaps.age_seconds` | literal en app/rutas/series.py:400 |
-| `data_gaps.as_of` | literal en app/rutas/series.py:399 |
-| `data_gaps.declared` | literal en app/rutas/series.py:397 |
-| `data_gaps.exchanges` | literal en app/rutas/series.py:391 |
-| `data_gaps.feed` | literal en app/rutas/series.py:390 |
-| `data_gaps.market` | literal en app/rutas/series.py:392 |
-| `data_gaps.requested_window` | literal en app/rutas/series.py:401 |
-| `data_gaps.status` | literal en app/rutas/series.py:396 |
-| `data_gaps.symbol` | literal en app/rutas/series.py:393 |
-| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:398 |
-| `data_gaps.window_end` | literal en app/rutas/series.py:395 |
-| `data_gaps.window_start` | literal en app/rutas/series.py:394 |
-| `interval` | literal en app/rutas/series.py:386 |
-| `rows` | literal en app/rutas/series.py:387 |
-| `symbol` | literal en app/rutas/series.py:385 |
+| `coverage` | literal en app/rutas/series.py:395 |
+| `coverage.served_window` | literal en app/rutas/series.py:395 |
+| `coverage.unit` | literal en app/rutas/series.py:332 |
+| `data_gaps` | literal en app/rutas/series.py:396 |
+| `data_gaps.age_seconds` | literal en app/rutas/series.py:407 |
+| `data_gaps.as_of` | literal en app/rutas/series.py:406 |
+| `data_gaps.declared` | literal en app/rutas/series.py:404 |
+| `data_gaps.exchanges` | literal en app/rutas/series.py:398 |
+| `data_gaps.feed` | literal en app/rutas/series.py:397 |
+| `data_gaps.market` | literal en app/rutas/series.py:399 |
+| `data_gaps.requested_window` | literal en app/rutas/series.py:408 |
+| `data_gaps.status` | literal en app/rutas/series.py:403 |
+| `data_gaps.symbol` | literal en app/rutas/series.py:400 |
+| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:405 |
+| `data_gaps.window_end` | literal en app/rutas/series.py:402 |
+| `data_gaps.window_start` | literal en app/rutas/series.py:401 |
+| `interval` | literal en app/rutas/series.py:393 |
+| `rows` | literal en app/rutas/series.py:394 |
+| `symbol` | literal en app/rutas/series.py:392 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -95,8 +95,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:261`
-- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:268`
+- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
 
 <details><summary>Alcanzables de forma indirecta (13)</summary>
 
@@ -108,11 +108,11 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
-- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:158`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:103`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:193`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:111`
-- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:151`
+- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:165`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:110`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:200`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:118`
+- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:158`
 
 </details>
 
@@ -131,7 +131,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:48` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:55` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -188,10 +188,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.declared_gap_windows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-data_gaps.md) |
-| `app.rutas.comun.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.data_gaps.declared_gap_windows` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
+| `app.rutas.comun.mask_gapped_series_rows` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.series.cubos_sin_fila` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cubos_tolerados` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.declared_series_response` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |

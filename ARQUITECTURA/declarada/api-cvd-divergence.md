@@ -51,10 +51,18 @@ rows = [576] {bucket, cvd_fut, cvd_spot, cvd_diff}
 coverage = {served_window, status}
 ```
 
+**Desde L34-R1 (2026-12-21)** cada fila lleva ademas `tramo` y la respuesta `tramos`: la foto de arriba es anterior.
+
 **PROMESA 1 · publica las DOS series y su diferencia, no solo la diferencia.**
 `cvd_fut`, `cvd_spot` y `cvd_diff` en cada uno de los 576 buckets. Es lo que hace la
-divergencia **auditable**: `cvd_fut - cvd_spot` tiene que dar `cvd_diff`, y eso se comprueba
-sin salir de la respuesta. Una ruta que publicara solo `cvd_diff` obligaria a creersela.
+divergencia **auditable** sin salir de la respuesta. Una ruta que publicara solo `cvd_diff`
+obligaria a creersela.
+
+Hasta el primer corte, `cvd_diff = cvd_spot - cvd_fut` fila a fila. **Detras de un corte, no**: un
+minuto que falta en una pata, este o no en `data_gap`, corta la suma de esa pata y la de la
+diferencia, y el siguiente cubo completo empieza otra desde 0. Lo que se comprueba entonces es el
+CAMBIO entre dos filas del mismo `tramo`: el de `cvd_diff` es el de `cvd_spot` menos el de `cvd_fut`.
+Los valores de dos tramos no se comparan (`divergencia_por_tramos`, en `app/rutas/series.py`).
 
 Y es lo que permite comprobar la afirmacion que la bateria ya midio en **P1.1** —*"el
 diferencial spot-futuros NO vota direccion"*—: con las dos patas publicadas se puede

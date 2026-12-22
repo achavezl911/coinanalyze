@@ -176,8 +176,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.data_gaps.declared_gap_windows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-data_gaps.md) |
-| `app.rutas.comun.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.data_gaps.declared_gap_windows` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-data_gaps.md) |
+| `app.rutas.comun.mask_gapped_series_rows` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.estructura._session_window` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-rutas-estructura.md) |
