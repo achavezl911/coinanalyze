@@ -1435,9 +1435,9 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
     }
 
 
-def _mediana_sql(valores: list[float]) -> float | None:
-    """percentile_cont(0.5) de Postgres, bit a bit: de un numero par de valores, lo + 0.5*(hi - lo)."""
-    v = sorted(valores)
+def _mediana_sql(valores: list[float | None]) -> float | None:
+    """percentile_cont(0.5) de Postgres, bit a bit: salta los NULL; de un numero par de valores, lo + 0.5*(hi - lo)."""
+    v = sorted(x for x in valores if x is not None)
     return v[(len(v) - 1) // 2] + 0.5 * (v[len(v) // 2] - v[(len(v) - 1) // 2]) if v else None
 
 
