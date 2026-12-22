@@ -3491,19 +3491,35 @@ $$;
 -- del exchange (Binance: la hora mas reciente del OI y de la marca; Bybit: la de la respuesta, no da otra); recibido, el
 -- del colector. oi_base en monedas del activo; oi_usd = oi_base x marca. Lo que no se leyo va a data_gap (feed
 -- 'derivados') y no se rellena. Retencion DERIVADOS_RETENTION_DAYS (90).
+-- L68 · tambien los futuros trimestrales (el contrato vigente y el siguiente), una fila por contrato y minuto como mucho,
+-- con el simbolo del venue (BTCUSDT_260327): nunca BTC, ETH ni SOL, que son los perpetuos. Un trimestral no tiene funding:
+-- sus dos columnas van a NULL (no a 0), y en un perpetuo siguen siendo obligatorias (derivados_vivo_funding_check).
 CREATE TABLE IF NOT EXISTS derivados_vivo (
     ts timestamptz NOT NULL,
     recibido timestamptz NOT NULL,
-    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear')),
-    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse')),
+    symbol text NOT NULL CHECK (symbol ~ '^(BTC|ETH|SOL)([A-Z0-9_-]{1,36})?$'),
     oi_base numeric NOT NULL CHECK (oi_base >= 0),
     oi_usd numeric NOT NULL CHECK (oi_usd >= 0),
     marca numeric NOT NULL CHECK (marca > 0),
     indice numeric NOT NULL CHECK (indice > 0),
-    funding_previsto numeric NOT NULL,
-    funding_proximo timestamptz NOT NULL,
+    funding_previsto numeric,
+    funding_proximo timestamptz,
+    CONSTRAINT derivados_vivo_funding_check
+        CHECK ((symbol IN ('BTC', 'ETH', 'SOL')) = (funding_previsto IS NOT NULL)
+           AND (symbol IN ('BTC', 'ETH', 'SOL')) = (funding_proximo IS NOT NULL)),
     PRIMARY KEY (symbol, ts, venue)
 ) PARTITION BY RANGE (ts);
+-- La base que ya tenia la tabla sin los trimestrales. El CHECK del funding entra ANTES de quitar los NOT NULL.
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_funding_check
+    CHECK ((symbol IN ('BTC', 'ETH', 'SOL')) = (funding_previsto IS NOT NULL)
+       AND (symbol IN ('BTC', 'ETH', 'SOL')) = (funding_proximo IS NOT NULL))$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ALTER COLUMN funding_previsto DROP NOT NULL$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ALTER COLUMN funding_proximo DROP NOT NULL$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_venue_check
+    CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse'))$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_symbol_check
+    CHECK (symbol ~ '^(BTC|ETH|SOL)([A-Z0-9_-]{1,36})?$')$ddl$);
 -- <<< T30A
 
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(
