@@ -16,7 +16,7 @@ No se puede medir todavía. En noviembre y diciembre de 2026, con velas de 15 mi
 
 **Ya estoy en largo y sale una divergencia en contra: ¿me salgo o aguanto?**
 
-Con estos datos no se puede decir que una cosa sea mejor que la otra. Cerrar al salir la divergencia dejó de media un 0,12 % más que cerrar en otro momento cualquiera hasta 2023 (4.208 casos) y un 0,10 % más después (3.195 casos), pero esa ventaja todavía puede ser casualidad.
+Con estos datos no se puede decir que una cosa sea mejor que la otra. Cerrar al salir la divergencia dejó de media un 0,12 % más que cerrar en otro momento cualquiera hasta 2023 (4.208 casos) y un 0,10 % más después (3.195 casos), pero esa ventaja todavía puede ser casualidad: muchos casos se solapan y equivalen a unos 640 y 440 independientes.
 
 **Cuando sube por liquidación de cortos y no por compras nuevas, ¿cuánto dura la subida?**
 
@@ -24,7 +24,7 @@ La mitad de esas subidas ya había devuelto la mitad de lo ganado en unas 4 hora
 
 ## Lo demás que salió, en corto
 
-- Ninguna divergencia, ruptura, figura de velas ni nivel de volumen dejó dinero después de comisiones en los dos periodos. Las divergencias, las rupturas y las figuras tampoco lo dejaron al aguantar hasta un día, con el objetivo y el stop del tamaño de lo que se mueve el precio en un día normal.
-- La tendencia que se ve en 3, 9, 15 minutos y 1 hora dura menos de lo que duraría por casualidad. Sirve para saber qué ha pasado, no qué va a pasar.
-- Cuando se sabe que la tendencia ha cambiado, el precio ya se ha movido bastante: en velas de 4 horas, lo típico es un 7,7 % desde el extremo.
+- Ninguna divergencia, ruptura, figura de velas ni nivel de volumen dejó, después de comisiones, más de lo que explica la casualidad. Hubo casos sueltos a favor en los dos periodos, por ejemplo en velas de 4 y 8 horas, pero con pocos casos y después de probar muchas combinaciones. Lo mismo pasó al aguantar hasta un día, con el objetivo y el stop del tamaño de lo que se mueve el precio en un día normal.
+- La tendencia leída por máximos y mínimos en velas de 3, 9 y 15 minutos y de 1 hora dura algo menos de lo que duraría por casualidad, en los dos periodos. En 1 hora, diez velas después sigue igual el 39 % de las veces, y por casualidad sería el 43 % (unos 1.900 cambios de tendencia independientes). Leída por cuánto se ha desplazado el precio, en 15 minutos y 1 hora dura casi lo mismo que por casualidad (uno o dos puntos de diferencia). Sirve para saber qué ha pasado, no qué va a pasar.
+- Cuando se sabe que la tendencia ha cambiado, el precio ya se ha movido: en velas de 4 horas, lo típico es un 2,8 % desde el extremo si se lee por máximos y mínimos (1.184 cambios de 2021 a junio de 2025) y un 7,7 % si se lee por desplazamiento (550 cambios).
 - En 3 y 9 días hay tan pocos casos que no se puede medir todavía.
