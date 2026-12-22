@@ -89,7 +89,7 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
-- `daily_verdict_outcome` — `sql/schema.sql:2631`, 10 columnas
+- `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
   - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:764`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
   - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:607`
@@ -234,7 +234,7 @@ Llamadas directas del handler:
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:288`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:269`
 - `app.ai_context.verdict_history` — `app/ai_context.py:502`
-- `app.config.get_settings` — `app/config.py:452`
+- `app.config.get_settings` — `app/config.py:454`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:104`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:95`
