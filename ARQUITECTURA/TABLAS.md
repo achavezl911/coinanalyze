@@ -182,9 +182,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:945` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:734` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1491` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:961` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:750` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1507` |
 
 ## Detalle · quien escribe cada una
 
@@ -420,8 +420,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1723`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:921`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1739`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:937`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -439,7 +439,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:892`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:908`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -716,7 +716,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:996`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1012`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
 
@@ -728,8 +728,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1020`
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:964`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1036`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:980`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -766,9 +766,9 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 La escriben:
 
-- `app.db.heartbeat` — **INSERT** en `app/db.py:475`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:531`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:604`
+- `app.db.heartbeat` — **INSERT** en `app/db.py:526`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:582`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:655`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -810,7 +810,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1545`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1561`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -922,8 +922,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:380`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:397`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:381`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:398`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
@@ -980,7 +980,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_umbral` — la escriben 2: `app/orderflow.py:1768`, `app/orderflow.py:1771`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:60`
-- `service_ownership` — la escriben 1: `app/db.py:340`
+- `service_ownership` — la escriben 2: `app/db.py:384`, `app/db.py:390`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
 - `symbols` — la escriben 1: `app/db.py:309`
