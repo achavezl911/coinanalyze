@@ -31,6 +31,10 @@ StateDirectoryMode=0755
 WorkingDirectory=/run/coinalyze-verify-noche-vacio
 Environment=HOME=/root
 Environment=PYTHONSAFEPATH=1
+# EL CANAL DE LA NOCHE (MED-6). La copia congelada es un clon de /var/lib/coinalyze-143/main.git: gh no sabe por ella que
+# repositorio es, y K07 y K19 salian NO MEDIDO. K44 busca visitas de las ultimas 6 h y esto corre a las 00:20 de CDMX.
+Environment=GH_REPO=achavezl911/coinanalyze
+Environment=K44_VENTANA_H=24
 TemporaryFileSystem=/srv/coinanalyze:mode=0755
 BindPaths=/srv/coinanalyze/harness
 BindReadOnlyPaths=/opt/coinalyze-143/current:/srv/coinanalyze/repo
