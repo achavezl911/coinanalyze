@@ -4,7 +4,8 @@
 #       corrida guarda su lectura en harness/estado/k133-barridos.tsv; la cifra sale contra la guardada mas cercana a
 #       HORAS y con 20 h o mas de separacion, escalada a HORAS. ROJO si >= 494 M/dia.
 #   (2) CANCELACIONES: lineas «canceling statement due to statement timeout» del log de Postgres de 140 (bin/prod) en
-#       los DIAS dias UTC completos anteriores. ROJO si algun dia tiene 2 o mas. Las de lock_timeout se dicen, no deciden.
+#       los DIAS dias UTC completos anteriores. ROJO si algun dia tiene 2 o mas. Las de lock_timeout se dicen, no deciden;
+#       tampoco las del rol de lectura del arnes (coinalyze_ro), que se cuentan aparte. Las de cualquier otro usuario, si.
 #       La hora de cada linea pasa a UTC con su zona (log_timezone de 140 por prodsql si no dice UTC); prod con TODO=1
 #       (sin el tope de 8000 bytes) y cada salida con su centinela por fichero.
 # Sin canal, sin lectura guardada, con zona dudosa o con el log sin cubrir la ventana sin huecos: NO MEDIDO, nunca VERDE.
