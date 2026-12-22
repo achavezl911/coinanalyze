@@ -202,7 +202,8 @@ async def test_prueba_7_el_cierre_califica_en_filas_nuevas_sin_update_y_el_infor
     assert (med["vidas"], med["recalificadas"]) == (2, 1)
     assert med["fuentes"]["OPUS"] == {"n": 2, "estado": "SIN CALIBRAR · MUESTRA INSUFICIENTE (2/30)"}
     assert med["fuentes"]["DECIDE"]["n"] == 1 and med["pareada"]["n"] == 1
-    assert med["coste_opus"] == {"usd": 0.12, "vidas_evaluadas": 2, "por_vida_evaluada": 0.06}
+    # (L9-C) la vida vieja no tiene su llamada apuntada: su coste no se sabe, y antes entraba en la media como 0 (0.06)
+    assert med["coste_opus"] == {"usd": 0.12, "vidas_evaluadas": 2, "por_vida_evaluada": 0.12, "con_coste": 1, "sin_coste": 1}
     assert med["a_mano"] == {"NO EVALUABLE": 1}
     t = calidad.texto(r)
     assert "OPUS: SIN CALIBRAR · MUESTRA INSUFICIENTE (2/30)" in t and "REGLA SELLADA: 1/60 vidas pareadas, sin lectura" in t
