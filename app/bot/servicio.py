@@ -348,6 +348,19 @@ def errores_vigentes(errores: dict, ahora: datetime) -> str:
     return ", ".join(out) or "ninguno"
 
 
+def cierres_abiertos(guardado) -> dict:
+    """Los errores de closed-pnl sin resolver de un estado guardado (L10-R): siguen abiertos hasta que una pasada llegue al
+    final. Un estado de antes de «errores_cierres» los lleva en «errores»; lo que no se entiende se descarta."""
+    if isinstance(guardado, str):
+        try:
+            guardado = json.loads(guardado)
+        except ValueError:
+            return {}
+    errores = guardado.get("errores_cierres", guardado.get("errores")) if isinstance(guardado, dict) else None
+    return {k: x for k, x in errores.items() if isinstance(x, dict) and x.get("op") == "closed-pnl" and not x.get("resuelto")
+            and isinstance(x.get("texto"), str) and isinstance(x.get("ultima"), str)} if isinstance(errores, dict) else {}
+
+
 def duracion(s: float) -> str:
     return f"{int(max(s, 0)) // 60} min {int(max(s, 0)) % 60} s"
 
@@ -612,14 +625,10 @@ class Bot:
             self.anota("ESTADO", a, "carga")
         cursor = guardado.get("cursor_cierres") if isinstance(guardado, dict) else None
         self.cursor_cierres = cursor if isinstance(cursor, str) and cursor else None
-        if self.cursor_cierres:
+        abiertos = cierres_abiertos(guardado)
+        self.estado["errores"] |= abiertos
+        if self.cursor_cierres or abiertos:
             self.libro.sin_cierres = True
-        if self.libro.sin_cierres and isinstance(guardado, dict):
-            errores = guardado.get("errores_cierres", guardado.get("errores"))
-            for k, x in errores.items() if isinstance(errores, dict) else ():
-                if (isinstance(x, dict) and x.get("op") == "closed-pnl" and not x.get("resuelto")
-                        and isinstance(x.get("texto"), str) and isinstance(x.get("ultima"), str)):
-                    self.estado["errores"][k] = x
         pend = guardado.get("cierres_pendientes") if isinstance(guardado, dict) else None
         self.cierres_pendientes = {i: x for i, x in pend.items() if i in self.evaluadas and isinstance(x, dict) and "pnl" in x
                                    and "ordenes" in x and "nota" in x} if isinstance(pend, dict) else {}
@@ -670,7 +679,11 @@ class Bot:
         # (remate 9) sin cargar, lo que el bot lleva en memoria esta VACIO: el latido sale igual (su hora y sus errores, que
         # el vigia y K117 leen) y lo guardado se queda como estaba, para que la carga lo recupere identico. Si lo guardado no
         # es un objeto, entero: lo que no se entiende tampoco se pisa
-        # Un latido sin cargar publica sus propios errores. Los de la pasada viajan protegidos con su cursor.
+        # Un latido sin cargar publica sus propios errores y (L10-R) los de closed-pnl que la base tiene abiertos: antes el
+        # primero los borraba de «errores», y no volvian hasta la carga
+        if not self.cargado:
+            f = await self.db.fetchrow("SELECT estado FROM bot_estado WHERE clave = 'bot'")
+            self.estado["errores"] = (cierres_abiertos(f["estado"]) if f else {}) | self.estado["errores"]
         pendientes = {k: x for k, x in self.estado["errores"].items() if x.get("op") == "closed-pnl" and not x.get("resuelto")}
         propio = {"libro": self.libro.estado(), "cursor_cierres": self.cursor_cierres, "errores_cierres": pendientes,
                   "cierres_pendientes": self.cierres_pendientes,
