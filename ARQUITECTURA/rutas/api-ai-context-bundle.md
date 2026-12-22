@@ -44,12 +44,12 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:270`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:981`
 - `daily_verdict_outcome` — `sql/schema.sql:2631`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:764`
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:767`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:607`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:610`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
@@ -101,7 +101,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1117`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1120`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
@@ -193,8 +193,8 @@ Llamadas directas del handler:
 - `app.ai_context.verdict_history` — `app/ai_context.py:502`
 - `app.config.get_settings` — `app/config.py:452`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
-- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:104`
-- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:95`
+- `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:107`
+- `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:98`
 - `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
 - `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1771`
@@ -439,19 +439,19 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.config.get_settings` | 3 | **0** | 53 ↑ | **3** | [impacto](../impacto/app-config.md) |
-| `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.config.get_settings` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-config.md) |
+| `app.interpretation.evaluate_setups` | 4 | **0** | 51 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.external_macro._acaban_antes` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
-| `app.external_macro._calendario_hasta` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
-| `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.external_macro._acaban_antes` | 3 | **0** | 34 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
+| `app.external_macro._calendario_hasta` | 3 | **0** | 34 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
+| `app.scalp_logic.resolve_matrix_as_of` | 26 | **0** | 12 ↑ | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._explicit_as_of` | 27 | **0** | 0 | **27** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_context` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |

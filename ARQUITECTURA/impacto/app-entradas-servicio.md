@@ -8,10 +8,10 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_latido_suelto`](#-latido-suelto) | 92 | 0 | **0** | 16 ↑ | **0** |
-| [`_pasada_async`](#-pasada-async) | 235 | 0 | **0** | 16 ↑ | **0** |
-| [`plan_de_marcha`](#plan-de-marcha) | 76 | 0 | **0** | 16 ↑ | **0** |
-| [`pasada`](#pasada) | 104 | 0 | **0** | 14 ↑ | **0** |
+| [`_latido_suelto`](#-latido-suelto) | 92 | 0 | **0** | 17 ↑ | **0** |
+| [`_pasada_async`](#-pasada-async) | 235 | 0 | **0** | 17 ↑ | **0** |
+| [`plan_de_marcha`](#plan-de-marcha) | 76 | 0 | **0** | 17 ↑ | **0** |
+| [`pasada`](#pasada) | 104 | 0 | **0** | 15 ↑ | **0** |
 | [`_alineada`](#-alineada) | 153 | 0 | **0** | 2 ↑ | **0** |
 | [`_conexion_kw`](#-conexion-kw) | 63 | 0 | **0** | 2 ↑ | **0** |
 | [`_hasta`](#-hasta) | 171 | 0 | **0** | 2 ↑ | **0** |
@@ -22,7 +22,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/entradas/servicio.py:92` · clave completa `app.entradas.servicio._latido_suelto`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 16** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -35,9 +35,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 16 rutas · **cota superior**
+### Por tabla · k<=2 — 17 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (16 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (17 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -51,6 +51,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -66,11 +67,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**16 rutas se enteran SOLO por el dato**, sin
+**17 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -92,7 +94,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:235` · clave completa `app.entradas.servicio._pasada_async`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 16** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -105,9 +107,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 16 rutas · **cota superior**
+### Por tabla · k<=2 — 17 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (16 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (17 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -122,6 +124,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -137,11 +140,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**16 rutas se enteran SOLO por el dato**, sin
+**17 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -163,7 +167,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:76` · clave completa `app.entradas.servicio.plan_de_marcha`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 16** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -176,9 +180,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 16 rutas · **cota superior**
+### Por tabla · k<=2 — 17 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (16 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (17 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -193,6 +197,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -208,11 +213,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**16 rutas se enteran SOLO por el dato**, sin
+**17 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -234,7 +240,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:104` · clave completa `app.entradas.servicio.pasada`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 15** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -247,9 +253,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 14 rutas · **cota superior**
+### Por tabla · k<=2 — 15 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (15 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -262,6 +268,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -275,11 +282,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**14 rutas se enteran SOLO por el dato**, sin
+**15 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -299,7 +307,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:153` · clave completa `app.entradas.servicio._alineada`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -341,7 +349,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:63` · clave completa `app.entradas.servicio._conexion_kw`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -382,7 +390,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:171` · clave completa `app.entradas.servicio._hasta`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -424,7 +432,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:157` · clave completa `app.entradas.servicio._pendientes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -465,7 +473,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/servicio.py:178` · clave completa `app.entradas.servicio.evaluar_vela`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 

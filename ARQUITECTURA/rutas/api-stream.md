@@ -108,7 +108,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.operacion.stream` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 | `app.rutas.operacion.stream_generator` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 

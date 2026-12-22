@@ -50,8 +50,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:270`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:981`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -125,7 +125,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K31-cubos.py:41` |
-| **tests** | `tests/test_duenos_tabla_2_r1.py:48`, `tests/test_duenos_tabla_2_r1.py:54`, `tests/test_rutas_mercado.py:42` | `tests/test_duenos_tabla_2_r1.py:46`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l34_series.py:497`, `tests/test_l34c_series.py:267` _(+3)_ |
+| **tests** | `tests/test_duenos_tabla_2_r1.py:48`, `tests/test_duenos_tabla_2_r1.py:56`, `tests/test_rutas_mercado.py:42` | `tests/test_duenos_tabla_2_r1.py:46`, `tests/test_duenos_tabla_2_r1.py:54`, `tests/test_l34_series.py:497`, `tests/test_l34c_series.py:267` _(+3)_ |
 
 **No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -163,8 +163,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.records` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |

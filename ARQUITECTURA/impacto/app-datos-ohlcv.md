@@ -9,8 +9,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`retencion`](#retencion) | 198 | 0 | **42** | 57 ↑ | **42** |
-| [`rollup_5m`](#rollup-5m) | 176 | 0 | **42** | 50 ↑ | **42** |
-| [`upsert`](#upsert) | 172 | 0 | **42** | 50 ↑ | **42** |
+| [`rollup_5m`](#rollup-5m) | 176 | 0 | **42** | 51 ↑ | **42** |
+| [`upsert`](#upsert) | 172 | 0 | **42** | 51 ↑ | **42** |
 | [`finales`](#finales) | 143 | 22 | **0** | 15 ↑ | **22** |
 | [`tabla_finales`](#tabla-finales) | 166 | 18 | **0** | 0 | **18** |
 
@@ -18,7 +18,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/ohlcv.py:198` · clave completa `app.datos.ohlcv.retencion`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 57** (mas ancha)
+**Radio exacto: 42 rutas** de 106 · **cota superior: 57** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -222,7 +222,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:176` · clave completa `app.datos.ohlcv.rollup_5m`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 42 rutas** de 106 · **cota superior: 51** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -279,9 +279,9 @@ Y esas tablas las leen:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-### Por tabla · k<=2 — 50 rutas · **cota superior**
+### Por tabla · k<=2 — 51 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (50 contra 42). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (51 contra 42). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -298,6 +298,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -347,11 +348,12 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**50 rutas se enteran SOLO por el dato**, sin
+**51 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -407,7 +409,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:172` · clave completa `app.datos.ohlcv.upsert`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 42 rutas** de 106 · **cota superior: 51** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -464,9 +466,9 @@ Y esas tablas las leen:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-### Por tabla · k<=2 — 50 rutas · **cota superior**
+### Por tabla · k<=2 — 51 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (50 contra 42). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (51 contra 42). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -483,6 +485,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -532,11 +535,12 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**50 rutas se enteran SOLO por el dato**, sin
+**51 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -592,7 +596,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:143` · clave completa `app.datos.ohlcv.finales`
 
-**Radio exacto: 22 rutas** de 105 · **cota superior: 30** (mas ancha)
+**Radio exacto: 22 rutas** de 106 · **cota superior: 30** (mas ancha)
 
 ### Por llamada — 22 rutas
 
@@ -672,7 +676,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:166` · clave completa `app.datos.ohlcv.tabla_finales`
 
-**Radio exacto: 18 rutas** de 105 · **cota superior: 18** (igual al exacto)
+**Radio exacto: 18 rutas** de 106 · **cota superior: 18** (igual al exacto)
 
 ### Por llamada — 18 rutas
 

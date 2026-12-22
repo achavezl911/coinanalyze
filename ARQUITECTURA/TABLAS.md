@@ -18,6 +18,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
 | [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
+| [`cambio`](#cambio) | 1 | 1 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 2 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
@@ -44,7 +45,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
-| [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
+| [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 15 | 1 |
 | [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
 | [`scalp_signal_snapshot`](#scalp-signal-snapshot) | 1 | 5 | 0 |
 | [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 2 | 0 |
@@ -69,7 +70,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 76 tablas del esquema |
+| | de 77 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
@@ -226,14 +227,26 @@ La escriben:
 - [`/api/healthz`](rutas/api-healthz.md)
 - [`/api/posicion`](rutas/api-posicion.md)
 
+### cambio
+
+`sql/schema.sql:4262`, 12 columnas.
+
+La escriben:
+
+- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:118`
+
+**Si cambia el contenido o el esquema de `cambio`, estas 1 rutas lo notan:**
+
+- [`/api/cambios`](rutas/api-cambios.md)
+
 ### daily_session_agg
 
 `sql/schema.sql:1237`, 37 columnas.
 
 La escriben:
 
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:267`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:978`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:270`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:981`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
@@ -272,7 +285,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:764`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:767`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -286,7 +299,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:607`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:610`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -598,7 +611,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1117`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1120`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -803,10 +816,11 @@ La escriben:
 - `app.db.heartbeat_component` — **INSERT** en `app/db.py:582`
 - `app.db.heartbeat_shard` — **INSERT** en `app/db.py:655`
 
-**Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
+**Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 15 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](rutas/api-cambios.md)
 - [`/api/cvd`](rutas/api-cvd.md)
 - [`/api/cvd/spot`](rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](rutas/api-data-confidence.md)
@@ -989,7 +1003,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1204`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:648`, `app/daily_agg.py:982`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:651`, `app/daily_agg.py:985`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:74`, `app/coinalyze.py:93`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1168`, `app/libro.py:917`
 - `libro_foto` — la escriben 1: `app/libro.py:913`
@@ -999,7 +1013,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 2: `app/daily_agg.py:832`, `app/daily_agg.py:832`
+- `open_interest_daily` — la escriben 2: `app/daily_agg.py:835`, `app/daily_agg.py:835`
 - `orderflow_celda` — la escriben 6: `app/orderflow.py:1032`, `app/orderflow.py:1037`, `app/orderflow.py:889`, `app/orderflow.py:892`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:140`, `app/orderflow.py:1512`
 - `orderflow_cobertura` — la escriben 7: `app/orderflow.py:1003`, `app/orderflow.py:1040`, `app/orderflow.py:1047`, `app/orderflow.py:1110`

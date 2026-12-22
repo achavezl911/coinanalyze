@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-105 rutas descubiertas en el arbol. Para trabajar sobre una,
+106 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -13,6 +13,7 @@
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 11 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
+| `/api/cambios` | GET | 17 | 2 | 18 | [ficha](rutas/api-cambios.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 12 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
@@ -115,7 +116,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 105. Cada una con su motivo en la ficha.
+10 de 106. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -133,6 +134,7 @@
 | tabla | la leen | la escriben |
 |---|---|---|
 | `bot_estado` | 2 | 0 |
+| `cambio` | 1 | 0 |
 | `daily_session_agg` | 28 | 0 |
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
@@ -159,7 +161,7 @@
 | `orderbook_depth` | 2 | 0 |
 | `orderbook_snapshot` | 15 | 0 |
 | `orderflow_paso` | 1 | 0 |
-| `pipeline_heartbeat` | 14 | 1 |
+| `pipeline_heartbeat` | 15 | 1 |
 | `predicted_funding_rate` | 3 | 0 |
 | `scalp_signal_snapshot` | 5 | 0 |
 | `signal_execution_snapshot` | 2 | 0 |

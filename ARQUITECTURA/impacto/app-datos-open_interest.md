@@ -9,13 +9,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`retencion`](#retencion) | 33 | 0 | **20** | 57 ↑ | **20** |
-| [`upsert`](#upsert) | 29 | 0 | **20** | 33 ↑ | **20** |
+| [`upsert`](#upsert) | 29 | 0 | **20** | 34 ↑ | **20** |
 
 ## retencion
 
 `app/datos/open_interest.py:33` · clave completa `app.datos.open_interest.retencion`
 
-**Radio exacto: 20 rutas** de 105 · **cota superior: 57** (mas ancha)
+**Radio exacto: 20 rutas** de 106 · **cota superior: 57** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -197,7 +197,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/open_interest.py:29` · clave completa `app.datos.open_interest.upsert`
 
-**Radio exacto: 20 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 20 rutas** de 106 · **cota superior: 34** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -232,9 +232,9 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 34 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 20). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (34 contra 20). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -254,6 +254,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -286,11 +287,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**34 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)

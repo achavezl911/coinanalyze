@@ -11,13 +11,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_restore_liquidation_heartbeat`](#-restore-liquidation-heartbeat) | 774 | 0 | **12** | 35 ↑ | **12** |
 | [`declare_liquidation_silence`](#declare-liquidation-silence) | 540 | 0 | **19** | 35 ↑ | **19** |
 | [`reset_liquidation_feed_health`](#reset-liquidation-feed-health) | 738 | 0 | **0** | 35 ↑ | **0** |
-| [`owns_global_cleanup`](#owns-global-cleanup) | 1807 | 0 | **0** | 33 ↑ | **0** |
-| [`all_expected_fresh`](#all-expected-fresh) | 786 | 0 | **0** | 28 ↑ | **0** |
-| [`monitor`](#monitor) | 1691 | 0 | **0** | 28 ↑ | **0** |
-| [`persist_liquidation_health_snapshot`](#persist-liquidation-health-snapshot) | 677 | 0 | **0** | 28 ↑ | **0** |
-| [`vigila_canal_mudo`](#vigila-canal-mudo) | 1766 | 0 | **0** | 28 ↑ | **0** |
+| [`owns_global_cleanup`](#owns-global-cleanup) | 1807 | 0 | **0** | 34 ↑ | **0** |
+| [`all_expected_fresh`](#all-expected-fresh) | 786 | 0 | **0** | 29 ↑ | **0** |
+| [`monitor`](#monitor) | 1691 | 0 | **0** | 29 ↑ | **0** |
+| [`persist_liquidation_health_snapshot`](#persist-liquidation-health-snapshot) | 677 | 0 | **0** | 29 ↑ | **0** |
+| [`vigila_canal_mudo`](#vigila-canal-mudo) | 1766 | 0 | **0** | 29 ↑ | **0** |
+| [`_write_liquidation_health`](#-write-liquidation-health) | 607 | 0 | **0** | 26 ↑ | **0** |
 | [`persist_scalp_signals`](#persist-scalp-signals) | 1579 | 0 | **5** | 26 ↑ | **5** |
-| [`_write_liquidation_health`](#-write-liquidation-health) | 607 | 0 | **0** | 25 ↑ | **0** |
 | [`_write_combined_minute`](#-write-combined-minute) | 994 | 0 | **7** | 23 ↑ | **7** |
 | [`_write_combined_realtime`](#-write-combined-realtime) | 965 | 0 | **17** | 23 ↑ | **17** |
 | [`_write_trade_rows`](#-write-trade-rows) | 894 | 0 | **0** | 23 ↑ | **0** |
@@ -38,14 +38,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`mark_exchange_disconnected`](#mark-exchange-disconnected) | 781 | 0 | **0** | 21 ↑ | **0** |
 | [`persist_liquidation_feed_state`](#persist-liquidation-feed-state) | 648 | 0 | **0** | 21 ↑ | **0** |
 | [`segundos_cubiertos`](#segundos-cubiertos) | 842 | 0 | **0** | 18 ↑ | **0** |
-| [`persist_liquidation_event_loss`](#persist-liquidation-event-loss) | 714 | 0 | **0** | 14 ↑ | **0** |
-| [`reconecta_liquidaciones`](#reconecta-liquidaciones) | 1792 | 0 | **0** | 14 ↑ | **0** |
+| [`persist_liquidation_event_loss`](#persist-liquidation-event-loss) | 714 | 0 | **0** | 15 ↑ | **0** |
+| [`reconecta_liquidaciones`](#reconecta-liquidaciones) | 1792 | 0 | **0** | 15 ↑ | **0** |
 
 ## _restore_liquidation_heartbeat
 
 `app/scalp_collector.py:774` · clave completa `app.scalp_collector._restore_liquidation_heartbeat`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 12 rutas** de 106 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -171,7 +171,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:540` · clave completa `app.scalp_collector.declare_liquidation_silence`
 
-**Radio exacto: 19 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 19 rutas** de 106 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -304,7 +304,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:738` · clave completa `app.scalp_collector.reset_liquidation_feed_health`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -416,7 +416,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1807` · clave completa `app.scalp_collector.owns_global_cleanup`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 34** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -429,9 +429,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 33 rutas · **cota superior**
+### Por tabla · k<=2 — 34 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (33 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (34 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -449,6 +449,7 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -480,12 +481,13 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**33 rutas se enteran SOLO por el dato**, sin
+**34 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -523,7 +525,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:786` · clave completa `app.scalp_collector.all_expected_fresh`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -536,9 +538,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 28 rutas · **cota superior**
+### Por tabla · k<=2 — 29 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (28 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (29 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -555,6 +557,7 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -581,12 +584,13 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**28 rutas se enteran SOLO por el dato**, sin
+**29 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -619,7 +623,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1691` · clave completa `app.scalp_collector.monitor`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -632,9 +636,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 28 rutas · **cota superior**
+### Por tabla · k<=2 — 29 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (28 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (29 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -651,6 +655,7 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -677,12 +682,13 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**28 rutas se enteran SOLO por el dato**, sin
+**29 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -715,7 +721,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:677` · clave completa `app.scalp_collector.persist_liquidation_health_snapshot`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -728,9 +734,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 28 rutas · **cota superior**
+### Por tabla · k<=2 — 29 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (28 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (29 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -747,6 +753,7 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -773,12 +780,13 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**28 rutas se enteran SOLO por el dato**, sin
+**29 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -811,7 +819,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1766` · clave completa `app.scalp_collector.vigila_canal_mudo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -824,9 +832,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 28 rutas · **cota superior**
+### Por tabla · k<=2 — 29 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (28 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (29 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -843,6 +851,7 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -869,12 +878,13 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**28 rutas se enteran SOLO por el dato**, sin
+**29 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -903,11 +913,100 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _write_liquidation_health
+
+`app/scalp_collector.py:607` · clave completa `app.scalp_collector._write_liquidation_health`
+
+**Radio exacto: 0 rutas** de 106 · **cota superior: 26** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 26 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (26 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `data_gap` — la escribe `app.scalp_collector.declare_liquidation_silence`
+- `pipeline_heartbeat` — la escribe `app.db.heartbeat_shard`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+**26 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## persist_scalp_signals
 
 `app/scalp_collector.py:1579` · clave completa `app.scalp_collector.persist_scalp_signals`
 
-**Radio exacto: 5 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 5 rutas** de 106 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1002,98 +1101,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## _write_liquidation_health
-
-`app/scalp_collector.py:607` · clave completa `app.scalp_collector._write_liquidation_health`
-
-**Radio exacto: 0 rutas** de 105 · **cota superior: 25** (mas ancha)
-
-### Por llamada — 0 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-_ninguna ruta la ejecuta._
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 25 rutas · **cota superior**
-
-**Esta cota es MAS ANCHA que el dato exacto** (25 contra 0). Parte de la diferencia puede entrar por un bucle
-de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
-**de afectadas.**
-
-Ella o alguien que la llama hasta k=2 escribe:
-
-- `data_gap` — la escribe `app.scalp_collector.declare_liquidation_silence`
-- `pipeline_heartbeat` — la escribe `app.db.heartbeat_shard`
-
-Y esas tablas las leen:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/data-confidence`](../rutas/api-data-confidence.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/entradas`](../rutas/api-entradas.md)
-- [`/api/external-macro`](../rutas/api-external-macro.md)
-- [`/api/healthz`](../rutas/api-healthz.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/liquidations`](../rutas/api-liquidations.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/profile`](../rutas/api-profile.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
-- [`/api/swing-score`](../rutas/api-swing-score.md)
-- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
-
-**25 rutas se enteran SOLO por el dato**, sin
-ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/data-confidence`](../rutas/api-data-confidence.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/entradas`](../rutas/api-entradas.md)
-- [`/api/external-macro`](../rutas/api-external-macro.md)
-- [`/api/healthz`](../rutas/api-healthz.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/liquidations`](../rutas/api-liquidations.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/profile`](../rutas/api-profile.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
-- [`/api/swing-score`](../rutas/api-swing-score.md)
-- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-- [`/metrics`](../rutas/metrics.md)
-
-<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
 ## _write_combined_minute
 
 `app/scalp_collector.py:994` · clave completa `app.scalp_collector._write_combined_minute`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 7 rutas** de 106 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1189,7 +1201,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:965` · clave completa `app.scalp_collector._write_combined_realtime`
 
-**Radio exacto: 17 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 17 rutas** de 106 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1295,7 +1307,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:894` · clave completa `app.scalp_collector._write_trade_rows`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1382,7 +1394,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:794` · clave completa `app.scalp_collector.flush_trades`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1469,7 +1481,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1872` · clave completa `app.scalp_collector._corre`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1550,7 +1562,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1097` · clave completa `app.scalp_collector._write_combined_books`
 
-**Radio exacto: 15 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 15 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1649,7 +1661,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1065` · clave completa `app.scalp_collector._write_ladders`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1735,7 +1747,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1198` · clave completa `app.scalp_collector.binance_loop`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1816,7 +1828,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1318` · clave completa `app.scalp_collector.binance_market_loop`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1897,7 +1909,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1372` · clave completa `app.scalp_collector.bybit_loop`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1978,7 +1990,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1842` · clave completa `app.scalp_collector.cleanup`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2060,7 +2072,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1811` · clave completa `app.scalp_collector.cleanup_expired_rows`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 7 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2151,7 +2163,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:865` · clave completa `app.scalp_collector.drenar_minutos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2233,7 +2245,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1022` · clave completa `app.scalp_collector.flush_books`
 
-**Radio exacto: 15 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 15 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2332,7 +2344,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1167` · clave completa `app.scalp_collector.flush_liquidations`
 
-**Radio exacto: 16 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 16 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2431,7 +2443,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1257` · clave completa `app.scalp_collector.handle_binance`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2512,7 +2524,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1463` · clave completa `app.scalp_collector.handle_bybit`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2593,7 +2605,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:781` · clave completa `app.scalp_collector.mark_exchange_disconnected`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2674,7 +2686,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:648` · clave completa `app.scalp_collector.persist_liquidation_feed_state`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2755,7 +2767,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:842` · clave completa `app.scalp_collector.segundos_cubiertos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2828,7 +2840,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:714` · clave completa `app.scalp_collector.persist_liquidation_event_loss`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 15** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2841,9 +2853,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 14 rutas · **cota superior**
+### Por tabla · k<=2 — 15 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (15 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2855,6 +2867,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -2868,11 +2881,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**14 rutas se enteran SOLO por el dato**, sin
+**15 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -2892,7 +2906,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1792` · clave completa `app.scalp_collector.reconecta_liquidaciones`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 15** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2905,9 +2919,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 14 rutas · **cota superior**
+### Por tabla · k<=2 — 15 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (15 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2919,6 +2933,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -2932,11 +2947,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**14 rutas se enteran SOLO por el dato**, sin
+**15 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)

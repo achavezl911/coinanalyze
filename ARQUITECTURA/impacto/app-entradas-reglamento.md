@@ -8,9 +8,9 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`cargar_valido`](#cargar-valido) | 387 | 2 | **0** | 16 ↑ | **2** |
-| [`valores`](#valores) | 119 | 2 | **0** | 16 ↑ | **2** |
-| [`versiones_en_curso`](#versiones-en-curso) | 395 | 2 | **0** | 16 ↑ | **2** |
+| [`cargar_valido`](#cargar-valido) | 387 | 2 | **0** | 17 ↑ | **2** |
+| [`valores`](#valores) | 119 | 2 | **0** | 17 ↑ | **2** |
+| [`versiones_en_curso`](#versiones-en-curso) | 395 | 2 | **0** | 17 ↑ | **2** |
 | [`_texto`](#-texto) | 127 | 2 | **0** | 0 | **2** |
 | [`_valida_apuestas`](#-valida-apuestas) | 308 | 2 | **0** | 0 | **2** |
 | [`_valida_bloque`](#-valida-bloque) | 131 | 2 | **0** | 0 | **2** |
@@ -37,7 +37,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/entradas/reglamento.py:387` · clave completa `app.entradas.reglamento.cargar_valido`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 16** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -51,9 +51,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 16 rutas · **cota superior**
+### Por tabla · k<=2 — 17 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (16 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (17 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -68,6 +68,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -83,11 +84,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**14 rutas se enteran SOLO por el dato**, sin
+**15 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -107,7 +109,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/reglamento.py:119` · clave completa `app.entradas.reglamento.valores`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 16** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -121,9 +123,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 16 rutas · **cota superior**
+### Por tabla · k<=2 — 17 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (16 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (17 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -139,6 +141,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -154,11 +157,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**14 rutas se enteran SOLO por el dato**, sin
+**15 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -178,7 +182,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/reglamento.py:395` · clave completa `app.entradas.reglamento.versiones_en_curso`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 16** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -192,9 +196,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 16 rutas · **cota superior**
+### Por tabla · k<=2 — 17 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (16 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (17 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -210,6 +214,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -225,11 +230,12 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**14 rutas se enteran SOLO por el dato**, sin
+**15 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -249,7 +255,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/entradas/reglamento.py:127` · clave completa `app.entradas.reglamento._texto`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -273,7 +279,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:308` · clave completa `app.entradas.reglamento._valida_apuestas`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -297,7 +303,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:131` · clave completa `app.entradas.reglamento._valida_bloque`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -321,7 +327,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:229` · clave completa `app.entradas.reglamento._valida_calendario`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -345,7 +351,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:150` · clave completa `app.entradas.reglamento._valida_version`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -369,7 +375,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:340` · clave completa `app.entradas.reglamento.apuestas`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -393,7 +399,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:57` · clave completa `app.entradas.reglamento.canonico`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -430,7 +436,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:383` · clave completa `app.entradas.reglamento.cargar`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -466,7 +472,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:302` · clave completa `app.entradas.reglamento.celdas`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -490,7 +496,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:75` · clave completa `app.entradas.reglamento.contenido_bloque`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -527,7 +533,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:92` · clave completa `app.entradas.reglamento.contenido_revision`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -551,7 +557,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:418` · clave completa `app.entradas.reglamento.diferencia_con_padre`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -575,7 +581,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:64` · clave completa `app.entradas.reglamento.huella`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -612,7 +618,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:88` · clave completa `app.entradas.reglamento.huella_bloque`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -636,7 +642,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:115` · clave completa `app.entradas.reglamento.huella_revision`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -660,7 +666,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:68` · clave completa `app.entradas.reglamento.instante`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -695,7 +701,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:444` · clave completa `app.entradas.reglamento.registros_esperados`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -730,7 +736,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:409` · clave completa `app.entradas.reglamento.revision_vigente`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -767,7 +773,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:357` · clave completa `app.entradas.reglamento.validar`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -803,7 +809,7 @@ Y esas tablas las leen:
 
 `app/entradas/reglamento.py:405` · clave completa `app.entradas.reglamento.version`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -827,7 +833,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/reglamento.py:400` · clave completa `app.entradas.reglamento.version_activa`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
