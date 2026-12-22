@@ -154,8 +154,8 @@ Llamadas directas del handler:
 - `app.entradas.resolutor.ventana` — `app/entradas/resolutor.py:201`
 - `app.entradas.resultados._con_foto` — `app/entradas/resultados.py:119`
 - `app.entradas.resultados.al_corte` — `app/entradas/resultados.py:125`
-- `app.entradas.resultados.barrido` — `app/entradas/resultados.py:169`
-- `app.entradas.resultados.de_filas` — `app/entradas/resultados.py:149`
+- `app.entradas.resultados.barrido` — `app/entradas/resultados.py:174`
+- `app.entradas.resultados.de_filas` — `app/entradas/resultados.py:154`
 - `app.entradas.resultados.guardar` — `app/entradas/resultados.py:104`
 - `app.entradas.resultados.resolver_fila` — `app/entradas/resultados.py:89`
 - `app.entradas.ruta._hipotesis` — `app/entradas/ruta.py:371`

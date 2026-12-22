@@ -1335,13 +1335,13 @@
     },
     "app.entradas.resultados.barrido": {
       "fichero": "app/entradas/resultados.py",
-      "linea": 169,
-      "sitio": "`app/entradas/resultados.py:169`"
+      "linea": 174,
+      "sitio": "`app/entradas/resultados.py:174`"
     },
     "app.entradas.resultados.de_filas": {
       "fichero": "app/entradas/resultados.py",
-      "linea": 149,
-      "sitio": "`app/entradas/resultados.py:149`"
+      "linea": 154,
+      "sitio": "`app/entradas/resultados.py:154`"
     },
     "app.entradas.resultados.guardar": {
       "fichero": "app/entradas/resultados.py",
@@ -22815,7 +22815,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/resultados.py:210",
+        "sitio": "app/entradas/resultados.py:215",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -22856,7 +22856,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/resultados.py:169",
+        "sitio": "app/entradas/resultados.py:174",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -22883,7 +22883,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/resultados.py:149",
+        "sitio": "app/entradas/resultados.py:154",
         "solo_por_tabla": [],
         "tablas_escritas": {
           "entrada_resultado": [
@@ -64323,7 +64323,7 @@
         {
           "funcion": "app.entradas.resultados.asentar_pendientes",
           "origen": "constante _PAREJA_SIN_GUARDAR",
-          "sitio": "app/entradas/resultados.py:198"
+          "sitio": "app/entradas/resultados.py:203"
         },
         {
           "funcion": "app.entradas.resultados.asentar_pendientes",
@@ -64420,7 +64420,7 @@
         {
           "funcion": "app.entradas.resultados.asentar_pendientes",
           "origen": "constante _PAREJA_SIN_GUARDAR",
-          "sitio": "app/entradas/resultados.py:198"
+          "sitio": "app/entradas/resultados.py:203"
         },
         {
           "funcion": "app.entradas.resultados.de_filas",
