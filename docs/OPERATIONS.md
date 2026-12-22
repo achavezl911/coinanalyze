@@ -60,6 +60,17 @@ cat /var/lib/coinalyze/deployment.json
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
 | Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
 
+### La puerta de las 72 horas
+
+`harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
+nueve se cumplen, 1 si alguna no y 2 si alguna no se puede contestar (una fuente que no contesta, viene cortada o no
+llega 72 h atrás no es un sí). `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
+mismo para máquinas; `--hasta 2026-12-28T10:00` (hora de CDMX) mira otra ventana, hasta donde lleguen las fuentes: la
+serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están en `TOPES`, al principio del guion, y siguen
+por aprobar. Un control rojo solo cuenta como explicado si `harness/checks/rojos-explicados.tsv` trae su nombre entero, su
+tarea, hasta qué noche vale y la razón; la lista la lleva el operador y una línea caducada no explica nada. Lo que ninguna
+regla sabe atribuir cuenta como nuestro; lo del venue, la línea y el proveedor sale siempre aparte.
+
 ## Mantenimiento del LXC DEV
 
 - Actualizaciones: `sudo apt update && sudo apt upgrade` (Claude Code se actualiza por apt;
