@@ -189,10 +189,14 @@ def test_un_py_que_no_se_lee_es_no_medido(banco):
 
 
 @pytest.mark.parametrize(("dias", "rc_esperado"), [(-1, 1), (0, 0), (1, 0)])
-def test_la_lista_de_saltos_caduca_tambien_en_verify(banco, dias, rc_esperado):
-    dia = (datetime.now(UTC).date() + timedelta(days=dias)).isoformat()
+def test_la_lista_de_saltos_caduca_tambien_en_verify(banco, capsys, dias, rc_esperado):
+    hoy = datetime.now(UTC).date()
+    dia = (hoy + timedelta(days=dias)).isoformat()
     (banco.raiz / "tests" / "saltadas-permitidas.tsv").write_text(f"tests/test_x.py\tm\t{dia}\n")
-    rc, salida = banco({"a.py": UNA}, LINEA)
+    banco({"a.py": UNA}, LINEA)
+    # en este proceso y con ese `hoy`: el del guion es el del reloj, y a medianoche ya no seria el mismo dia
+    copia = runpy.run_path(str(banco.raiz / "harness" / "checks" / PY), run_name="k134")
+    rc, salida = copia["comprueba"](banco.raiz, hoy), capsys.readouterr().out
     assert rc == rc_esperado and (f"caducada el {dia}: tests/test_x.py (m)" in salida) == (rc == 1), salida
     assert (K_LISTA.QUE_HACER in salida) == (rc == 1), salida
 

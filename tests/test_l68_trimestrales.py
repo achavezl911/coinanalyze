@@ -594,11 +594,13 @@ def _dsn() -> str:
 
 
 @asynccontextmanager
-async def esquema(sql: str):
+async def esquema(sql: str, reloj=None):
     schema = f"l68_{uuid.uuid4().hex}"
     conn = await asyncpg.connect(_dsn())
     await conn.execute(f'CREATE SCHEMA "{schema}"; SET search_path TO "{schema}", public; SET TIME ZONE \'UTC\'')
     try:
+        if reloj:
+            await reloj.en(conn)  # antes de cargarlo: las particiones que crea salen de now()
         await conn.execute(sql)
         yield conn
     finally:
@@ -698,10 +700,11 @@ SELECT c.relname, k.conname, pg_get_constraintdef(k.oid), k.convalidated FROM pg
  WHERE c.relnamespace = current_schema()::regnamespace AND c.relname LIKE 'derivados_vivo%' ORDER BY 1, 2"""
 
 
-async def test_la_base_de_antes_acaba_igual_que_una_nueva_y_sin_tocar_sus_filas(base):
-    nueva = [[tuple(f) for f in await base.fetch(q)] for q in (FORMA_SQL, RESTRICCIONES_SQL)]
+async def test_la_base_de_antes_acaba_igual_que_una_nueva_y_sin_tocar_sus_filas(reloj):
+    async with esquema(SCHEMA_SQL, reloj) as base:  # con el mismo dia que la de abajo: son las mismas particiones
+        nueva = [[tuple(f) for f in await base.fetch(q)] for q in (FORMA_SQL, RESTRICCIONES_SQL)]
     antiguo = re.sub(r"-- T30A >>>\n.*?-- <<< T30A\n", lambda _: VIEJA, SCHEMA_SQL, flags=re.S)
-    async with esquema(antiguo) as conn:
+    async with esquema(antiguo, reloj) as conn:
         ahora = await reloj_base(conn)
         await conn.execute(d.FILA_SQL, *fila(BI, "BTC", ahora, True))
         filas = await conn.fetch("SELECT ctid, xmin, * FROM derivados_vivo")
