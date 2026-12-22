@@ -150,9 +150,9 @@ CUBO_5S = ("Z3-27: los cubos de 5 s de *_trades_realtime entran con ts <= corte 
 MINUTO_AGG = ("los minutos de *_trades_agg entran con ts <= corte aunque cierren despues (mismo arreglo que Z3-27, en las "
               "mismas consultas: _flow_windows y _cvd_src)")
 CONOCIDOS_RUTAS: Fallos = {
-    "entradas": [F(TODOS, "cuentas generador papel por_lado reglamento resultados",
-                   "app/entradas/ruta.py: el rango solo acota la lista de la ventana; vivos, cuentas, latidos, papel y el "
-                   "resultado de cada plan son el estado de AHORA")],
+    "entradas": [F(TODOS, "cuentas generador papel por_lado.largo.vivos reglamento",
+                   "app/entradas/ruta.py: el rango acota la ventana, sus resultados y el barrido; vivos, cuentas, latidos, "
+                   "reglamento y papel son el estado de AHORA")],
     "orderflow/grandes-capa": [
         F(A_MINUTO - {"cierre"}, "fuentes[] ultimo_dato",
           "app/orderflow_lectura.py _fuentes: la hora abierta en T sale de la cinta y, cuando se marca despues, de "
@@ -187,7 +187,7 @@ CONOCIDOS_LECTORAS: Fallos = {
 # (corte, campo) conocidos por nombre. SOLO BAJA: al arreglar uno se quita de arriba y se baja aqui; subirla es anadir
 # una mirada al futuro.
 TOPE = {
-    "entradas": 48, "orderflow/grandes-capa": 6,
+    "entradas": 40, "orderflow/grandes-capa": 6,
     "orderflow/indicadores": 4, "cvd_matrix": 8, "delta_matrix": 90, "feed_quality_view": 12,
     "futures_flow_windows": 24, "market_structure": 24, "passive_flow": 114, "scalp_absorption": 54,
     "scalp_context": 48, "spot_con_guarda": 24, "spot_flow_windows": 24, "trend_matrix": 96,
