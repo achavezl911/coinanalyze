@@ -379,6 +379,7 @@ class Mercado:
     unidad: str
     agresor: str
     suscribir: str | None = None
+    vida: str | None = None  # otra suscripcion, por activo, que dice que el venue lo sirve aunque nadie opere (LG1)
     ping: str | None = None
     cada: float = 20.0
     multiplicador: dict[str, Decimal] = field(default_factory=dict)  # contratos -> base
@@ -454,6 +455,10 @@ MERCADOS: dict[str, Mercado] = {
             suscribir=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "public/subscribe", "params": {
                 "channels": [f"trades.{i}.100ms" for i in
                              ("BTC-PERPETUAL", "ETH-PERPETUAL", "SOL_USDC-PERPETUAL")]}}),
+            # ticker.agg2: uno por segundo y activo, ~0,9 KB (medido el 2026-12-22). Aparte, para que un canal que el
+            # venue retirase no se llevara las operaciones.
+            vida=json.dumps({"jsonrpc": "2.0", "id": 3, "method": "public/subscribe", "params": {
+                "channels": [f"ticker.{i}.agg2" for i in ("BTC-PERPETUAL", "ETH-PERPETUAL", "SOL_USDC-PERPETUAL")]}}),
             ping='{"jsonrpc":"2.0","id":9,"method":"public/test","params":{}}', cada=25,
         ),
     )
@@ -542,7 +547,10 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
     elif venue == "deribit_perp":
         if msg.get("method") != "subscription":
             return []
-        for x in (msg.get("params") or {}).get("data") or []:
+        datos = (msg.get("params") or {}).get("data") or []
+        if isinstance(datos, dict):  # ticker (senal_de_vida): uno, y no una lista de operaciones
+            return []
+        for x in datos:
             inst = x.get("instrument_name")
             activo = activo_de.get(inst)
             if activo is None:
@@ -555,6 +563,15 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
             out.append(Op(activo, int(x["timestamp"]), precio, base, usd, x["direction"] == "buy",
                           str(x["trade_id"])))
     return out
+
+
+def senal_de_vida(m: Mercado, raw: str | bytes) -> tuple[str, Decimal] | None:
+    """(activo, precio de su ultima operacion segun el venue) si el mensaje es del canal `vida`; None si no."""
+    if not isinstance(raw, str) or raw.find('"channel":"ticker.', 0, 120) < 0:
+        return None
+    x = json.loads(raw, parse_float=Decimal)["params"]["data"]
+    activo = next((a for a, i in m.instrumentos.items() if i == x.get("instrument_name")), None)
+    return None if activo is None or x.get("last_price") is None else (activo, _d(x["last_price"]))
 
 
 def nivel_de(precio: Decimal, paso: Decimal) -> Decimal:
@@ -689,6 +706,8 @@ class Almacen:
         # su ultima operacion (o desde que abrio la conexion) hasta la siguiente, y esos segundos no cuentan.
         # Medido en produccion (api /api/orderflow/cobertura, 2026-11-14, sabado): el par mas lento, SOL en
         # okx_spot, da 164276 operaciones al dia, 0.53 s de media entre ellas.
+        # LG1: ETH de Deribit si pasa minutos sin una operacion (47 de los 48 mudos de 12-08..12-22 eran falsos). Oir de
+        # ese activo otra cosa por la misma conexion (Mercado.vida) tambien es oirlo.
         self.oido: dict[tuple[str, str], float] = {}
         self.visto = 0.0  # cuando llego lo ultimo, de cualquier venue: si lo siguiente llega antes, el reloj retrocedio
         self.retro: dict[str, float] = {}  # venue -> lo que retrocedio el reloj con su conexion de ahora abierta
@@ -739,6 +758,11 @@ class Almacen:
         if desde is not None and ahora - desde > SILENCIO_S:
             self.mudos[(venue, activo)].append((desde, ahora))
         self.oido[(venue, activo)] = ahora
+
+    def vive(self, venue: str, activo: str, ahora: float) -> None:
+        """El venue sirve `activo` por esta conexion aunque nadie opere (LG1)."""
+        self.reloj(ahora)
+        self._oye(venue, activo, ahora)
 
     def cierra(self, venue: str, t: float) -> None:
         """Cierra la conexion de `venue` y apunta el silencio final de cada activo que llevaba mudo."""
@@ -1207,9 +1231,11 @@ async def _pinga(ws: Any, texto: str, cada: float) -> None:
 async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
     """Una conexion por venue con sus tres activos. Reconecta con espera exponencial y jitter. La cobertura
     empieza con el primer mensaje tras suscribirse y termina en el ultimo que llego antes de cerrarse la conexion, o -si
-    se queda muda SILENCIO_S- en la ultima operacion recibida: una conexion abierta que no entrega no cubre nada."""
+    se queda muda SILENCIO_S- en la ultima operacion recibida: una conexion abierta que no entrega no cubre nada.
+    Donde el venue tiene canal `vida`, su aviso de un activo vale como oirlo (LG1), salvo que diga que la ultima operacion
+    fue a otro precio que la ultima que llego aqui: entonces hay operaciones que no estan llegando, y eso es estar mudo."""
     m = MERCADOS[venue]
-    cob = alm.coberturas[venue]
+    cob, recibido, con_vida = alm.coberturas[venue], alm.recibido, m.vida is not None
     intento = 0
     while True:
         conectado = time.time()
@@ -1217,8 +1243,10 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
         try:
             async with connect(m.url, open_timeout=30, close_timeout=5, ping_interval=20, ping_timeout=20,
                                max_size=4_000_000, max_queue=1024) as ws:
-                if m.suscribir:
-                    await ws.send(m.suscribir)
+                for peticion in (m.suscribir, m.vida):
+                    if peticion:
+                        await ws.send(peticion)
+                precios: dict[str, Decimal] = {}  # activo -> el de su ultima operacion en esta conexion
                 pinger = asyncio.create_task(_pinga(ws, m.ping, m.cada)) if m.ping else None
                 LOGGER.info("orderflow_connected venue=%s", venue)
                 try:
@@ -1228,19 +1256,28 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                         except TimeoutError:
                             raw = None
                         ahora = time.time()
-                        ultimo = min(ultimo, ahora)  # el reloj retrocedio: lo que lleva callada se cuenta en el nuevo
+                        if ahora < ultimo:  # el reloj retrocedio: lo que lleva callada se cuenta en el nuevo
+                            ultimo = ahora
                         if raw is None:
-                            alm.recibido[venue] = alm.hasta(venue, ahora)
+                            recibido[venue] = alm.hasta(venue, ahora)
                         else:
-                            alm.recibido[venue] = ahora
+                            recibido[venue] = ahora
                             cob.abre(ahora)
+                            ops: list[Op] = []
                             try:
-                                ops = interpreta(venue, raw)
+                                if con_vida and (vida := senal_de_vida(m, raw)):
+                                    if precios.get(vida[0], vida[1]) == vida[1]:
+                                        ultimo = ahora
+                                        alm.vive(venue, vida[0], ahora)
+                                else:
+                                    ops = interpreta(venue, raw)
                             except Exception:  # noqa: BLE001
                                 salud["mal_formados"][venue] += 1
-                                ops = []
                             if ops:
                                 ultimo = ahora
+                                if con_vida:  # un mensaje de operaciones es de un solo activo
+                                    op = ops[-1]
+                                    precios[op.activo] = op.precio
                                 alm.anade(venue, ops, ahora)
                                 salud["ultimo"][venue] = ahora
                         if ahora - ultimo > SILENCIO_S:
