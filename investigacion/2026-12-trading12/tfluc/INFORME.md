@@ -1,8 +1,8 @@
 # T50, T55, T58: who pushes the price, the book, and estimated liquidation zones
 
 1. **Nothing here is a trade.** 80 preregistered tests (197 things tried in all, `HIPOTESIS.tsv`): 0 CANDIDATA. What survives describes who pushed and how much price moves, never where to.
-2. **Futures explain more of the move than spot**: 60-68 % in BTC, 64-75 % in ETH, 56-74 % in SOL, on every frame from 1 minute to 1 day, in all three samples.
-3. **"The long leans on spot" is almost never true**: 13 of 2,989 four-hour rises pass the test; shuffled flow would have passed about 170. Refuting threshold: spot below ~65 % of the move.
+2. **Futures explain more than spot**: 60-68 % in BTC, 64-75 % in ETH, 56-74 % in SOL **of the part that both flows explain**, on every frame from 1 minute to 1 day, in all three samples. Of the whole move: futures 28-62 %, spot 13-31 %, neither 12-60 %. The share depends on the order of entry (futures first 88-99.9 %, last 23-51 %).
+3. **"The long leans on spot" is almost never proven**: 13 of 2,989 four-hour rises pass the test (12 of 2,985 without the broken SOL tape of 2025-07-16 17:00-17:05Z, sizes x100); shuffled flow would have passed about 170. Below ~65 % of the explained part it is not proven, and not refuted either: futures clearly lead in 46 % of the rises and 54 % are undecided.
 4. **The live indicator works but is mostly silent**: it names a leader in 10-17 % of hours (6-8 % with shuffled flow). "Futures 70 %" is the normal hour, so the normal range must be shown next to it.
 5. **A loaded book announces size, not direction** (BTC): the next hour moves 10-15 % more than usual, still true at equal recent volatility. Trading the loaded side loses 6-12 bp net.
 6. **Estimated liquidation zones catch no more real liquidations than chance** in BTC, ETH or SOL. No rule beats both controls. Recommendation: do not build them.
