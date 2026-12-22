@@ -47,7 +47,7 @@ LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:989`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
@@ -55,10 +55,14 @@ LEE:
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `oi_bybit` — `sql/schema.sql:198`, 7 columnas
   - la llena `app.datos.oi_bybit.upsert` (INSERT) — `app/datos/oi_bybit.py:16`
-  - la llena `app.datos.oi_bybit.retencion` (DELETE) — `app/datos/oi_bybit.py:26`
+  - la llena `app.datos.oi_bybit.repone` (INSERT) — `app/datos/oi_bybit.py:27`
+  - la llena `app.datos.oi_bybit.quita` (DELETE) — `app/datos/oi_bybit.py:35`
+  - la llena `app.datos.oi_bybit.retencion` (DELETE) — `app/datos/oi_bybit.py:43`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
-  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
+  - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
+  - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
 
 ## Funciones que la componen
 

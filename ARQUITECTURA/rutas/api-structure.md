@@ -36,7 +36,7 @@ LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:989`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
@@ -52,7 +52,9 @@ LEE:
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
-  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
+  - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
+  - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
+  - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

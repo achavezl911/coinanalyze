@@ -8,22 +8,22 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_retention`](#apply-retention) | 958 | 0 | **57** | 58 ↑ | **57** |
-| [`retencion_o_aplazar`](#retencion-o-aplazar) | 988 | 0 | **0** | 58 ↑ | **0** |
+| [`apply_retention`](#apply-retention) | 969 | 0 | **57** | 58 ↑ | **57** |
+| [`retencion_o_aplazar`](#retencion-o-aplazar) | 999 | 0 | **0** | 58 ↑ | **0** |
 | [`_cierre_por_corregir`](#-cierre-por-corregir) | 440 | 0 | **0** | 54 ↑ | **0** |
 | [`backfill`](#backfill) | 462 | 0 | **0** | 54 ↑ | **0** |
 | [`compute_session`](#compute-session) | 201 | 0 | **28** | 54 ↑ | **28** |
 | [`latest_closed_session_date`](#latest-closed-session-date) | 62 | 0 | **0** | 54 ↑ | **0** |
 | [`vela_de_cierre`](#vela-de-cierre) | 122 | 0 | **0** | 54 ↑ | **0** |
-| [`_store_baseline`](#-store-baseline) | 1061 | 0 | **15** | 53 ↑ | **15** |
-| [`refresh_baselines`](#refresh-baselines) | 1047 | 0 | **0** | 53 ↑ | **0** |
-| [`cycle`](#cycle) | 1136 | 0 | **0** | 50 ↑ | **0** |
+| [`_store_baseline`](#-store-baseline) | 1072 | 0 | **15** | 53 ↑ | **15** |
+| [`refresh_baselines`](#refresh-baselines) | 1058 | 0 | **0** | 53 ↑ | **0** |
+| [`cycle`](#cycle) | 1147 | 0 | **0** | 50 ↑ | **0** |
 | [`fotos_distintas_del_cierre`](#fotos-distintas-del-cierre) | 692 | 0 | **0** | 50 ↑ | **0** |
 | [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 728 | 0 | **3** | 50 ↑ | **3** |
 | [`persist_verdicts`](#persist-verdicts) | 524 | 0 | **3** | 50 ↑ | **3** |
-| [`retencion_senales`](#retencion-senales) | 908 | 0 | **0** | 50 ↑ | **0** |
+| [`retencion_senales`](#retencion-senales) | 919 | 0 | **0** | 50 ↑ | **0** |
 | [`rollup_open_interest_daily`](#rollup-open-interest-daily) | 807 | 0 | **0** | 50 ↑ | **0** |
-| [`ventana_barrido_5m`](#ventana-barrido-5m) | 866 | 0 | **0** | 50 ↑ | **0** |
+| [`ventana_barrido_5m`](#ventana-barrido-5m) | 877 | 0 | **0** | 50 ↑ | **0** |
 | [`_coverage_complete`](#-coverage-complete) | 118 | 1 | **0** | 28 ↑ | **1** |
 | [`_expected_session_samples`](#-expected-session-samples) | 109 | 1 | **0** | 28 ↑ | **1** |
 | [`sesiones_por_version`](#sesiones-por-version) | 104 | 3 | **0** | 0 | **3** |
@@ -31,7 +31,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 ## apply_retention
 
-`app/daily_agg.py:958` · clave completa `app.daily_agg.apply_retention`
+`app/daily_agg.py:969` · clave completa `app.daily_agg.apply_retention`
 
 **Radio exacto: 57 rutas** de 105 · **cota superior: 58** (mas ancha)
 
@@ -256,7 +256,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## retencion_o_aplazar
 
-`app/daily_agg.py:988` · clave completa `app.daily_agg.retencion_o_aplazar`
+`app/daily_agg.py:999` · clave completa `app.daily_agg.retencion_o_aplazar`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 58** (mas ancha)
 
@@ -1204,7 +1204,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _store_baseline
 
-`app/daily_agg.py:1061` · clave completa `app.daily_agg._store_baseline`
+`app/daily_agg.py:1072` · clave completa `app.daily_agg._store_baseline`
 
 **Radio exacto: 15 rutas** de 105 · **cota superior: 53** (mas ancha)
 
@@ -1369,7 +1369,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## refresh_baselines
 
-`app/daily_agg.py:1047` · clave completa `app.daily_agg.refresh_baselines`
+`app/daily_agg.py:1058` · clave completa `app.daily_agg.refresh_baselines`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
 
@@ -1518,7 +1518,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cycle
 
-`app/daily_agg.py:1136` · clave completa `app.daily_agg.cycle`
+`app/daily_agg.py:1147` · clave completa `app.daily_agg.cycle`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
@@ -2096,7 +2096,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## retencion_senales
 
-`app/daily_agg.py:908` · clave completa `app.daily_agg.retencion_senales`
+`app/daily_agg.py:919` · clave completa `app.daily_agg.retencion_senales`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
@@ -2268,7 +2268,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
-- `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
+- `open_interest_daily` — la escribe `app.daily_agg.rehace_open_interest_daily`, `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
@@ -2379,11 +2379,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## ventana_barrido_5m
 
-`app/daily_agg.py:866` · clave completa `app.daily_agg.ventana_barrido_5m`
+`app/daily_agg.py:877` · clave completa `app.daily_agg.ventana_barrido_5m`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
