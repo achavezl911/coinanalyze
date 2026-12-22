@@ -72,7 +72,7 @@ async def corre(bd, red, venue, desde, hasta, copias, *, n=1):  # noqa: F811
 
 async def deshace(bd, ruta, escribe=True):  # noqa: F811
     lineas: list[str] = []
-    n = await R.deshace(bd, ruta, escribe=escribe, log=lineas.append)
+    n, _ = await R.deshace(bd, ruta, escribe=escribe, log=lineas.append)
     return n, "\n".join(lineas)
 
 
@@ -200,9 +200,11 @@ async def test_4_un_fichero_por_dia_y_cada_uno_se_deshace_solo(base, tmp_path):
 
 # -------------------------------------------------------------------------------------------------- las muertes
 @pytest.mark.parametrize(("punto", "n"), [("sin huella", 0), *((p, n) for p in ("copia", "borrado", "apuntado", "a medias")
-                                                              for n in (0, 2, 4))])
+                                                              for n in (0, 2, 4)),
+                                         ("sin cierre", 5), ("cierre a medias", 5), ("cerrada", 5)])
 async def test_4_muerta_a_medias_no_se_pierde_nada(base, dsn, tmp_path, punto, n):  # noqa: F811
-    """SIGKILL entre la copia y el borrado, entre el borrado y las celdas nuevas, y con el minuto apuntado sin confirmar."""
+    """SIGKILL entre la copia y el borrado, entre el borrado y las celdas nuevas, con el minuto apuntado sin confirmar, y al
+    cerrar .escrito. Sin la linea de cierre, --deshace lo dice y sale con su codigo."""
     red = await planta(base)
     antes = await todo(base)
     p = await asyncio.create_subprocess_exec(
@@ -225,7 +227,12 @@ async def test_4_muerta_a_medias_no_se_pierde_nada(base, dsn, tmp_path, punto, n
             await deshace(base, c)
         assert await todo(base) == antes
     else:
-        assert (await deshace(base, c))[0] == n and await todo(base) == antes
+        lineas: list[str] = []
+        assert await R.deshace(base, c, escribe=True, log=lineas.append) == (n, 0 if punto == "cerrada" else 3)
+        assert await todo(base) == antes
+        enteras = n + (punto in ("apuntado", "cerrada"))
+        assert [x.endswith(f"no tiene la linea de cierre y vale hasta la linea {enteras}") for x in lineas] == (
+            [False] if punto == "cerrada" else [False, True])
     await corre(base, red, V, M, FIN, tmp_path)                                # y otra corrida la completa
     assert await base.fetchval("SELECT count(*) FROM orderflow_cobertura WHERE ts >= $1 AND segundos = 60", M) == 5
     await deshace(base, copias(tmp_path)[1])
@@ -276,6 +283,7 @@ ESTROPEOS = {
     "con el .sha256 vacio": lambda c: R._sha256(c).write_text(""),
     "sin su .escrito": lambda c: R._escrito(c).unlink(),
     "una linea de .escrito que no se entiende": lambda c: R._escrito(c).write_text("{\n" + R._escrito(c).read_text()),
+    "un .escrito sin su primera linea": lambda c: R._escrito(c).write_text(R._escrito(c).read_text().split("\n", 1)[1]),
     "un .escrito de otro dia": lambda c: R._escrito(c).write_text(R._escrito(c).read_text().replace("2026-10-10", "2026-10-11")),
     "no esta": lambda c: c.unlink(),
 }

@@ -1035,9 +1035,10 @@ async def repone_minuto(conn: asyncpg.Connection, activo: str, minuto: datetime,
 
 
 async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, minutos: list[dict],
-                            grandes: list[tuple[str, str]]) -> None:
+                            grandes: list[tuple[str, str]]) -> int:
     """scripts/orderflow_repone.py --deshace: las celdas y la cobertura de la copia en lugar
-    de las repuestas, y fuera las grandes que anadio la corrida. De la cobertura solo lo que la reposicion cambia."""
+    de las repuestas, y fuera las grandes que anadio la corrida. De la cobertura solo lo que la reposicion cambia.
+    Devuelve cuantas grandes ha quitado."""
     activos, ts = [x["activo"] for x in minutos], [datetime.fromisoformat(x["ts"]) for x in minutos]
     await conn.execute(DESMARCA_SQL, activos, ts, [venue] * len(ts))
     await conn.execute("""
@@ -1059,10 +1060,11 @@ async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, m
         DELETE FROM orderflow_cobertura c USING unnest($1::text[], $2::timestamptz[]) AS m(symbol, ts)
          WHERE c.symbol = m.symbol AND c.ts = m.ts AND c.venue = $3""",
                        [activos[i] for i in nuevos], [ts[i] for i in nuevos], venue)
-    await conn.execute("""
+    quitadas = await conn.execute("""
         DELETE FROM orderflow_grande g USING unnest($1::text[], $2::text[]) AS m(symbol, id)
          WHERE g.venue = $3 AND g.symbol = m.symbol AND g.id = m.id""",
                        [a for a, _ in grandes], [i for _, i in grandes], venue)
+    return int(quitadas.split()[-1])
 
 
 def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
