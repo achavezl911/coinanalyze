@@ -34,7 +34,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `metric_baseline` — `sql/schema.sql:1466`, 14 columnas
+- `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
@@ -90,7 +90,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:221` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:357` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:367` | — |
 
 **La llama el panel: es superficie de producto.**
 

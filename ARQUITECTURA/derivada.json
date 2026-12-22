@@ -36,78 +36,78 @@
     }
   },
   "catalogo_lineas": {
-    "bot_crudo": "`sql/schema.sql:3973`, 4 columnas",
-    "bot_estado": "`sql/schema.sql:3925`, 3 columnas",
-    "bot_evaluacion": "`sql/schema.sql:3881`, 9 columnas",
-    "bot_evento": "`sql/schema.sql:3847`, 8 columnas",
-    "bot_llamada": "`sql/schema.sql:3894`, 11 columnas",
-    "bot_operacion": "`sql/schema.sql:3909`, 12 columnas",
-    "bot_sombra": "`sql/schema.sql:4012`, 15 columnas",
-    "bot_sombra_candidata": "`sql/schema.sql:4002`, 6 columnas",
-    "daily_session_agg": "`sql/schema.sql:1238`, 14 columnas",
-    "daily_verdict": "`sql/schema.sql:1279`, 17 columnas",
-    "daily_verdict_outcome": "`sql/schema.sql:2555`, 10 columnas",
-    "daily_verdict_snapshot": "`sql/schema.sql:1305`, 26 columnas",
-    "data_gap": "`sql/schema.sql:1616`, 22 columnas",
-    "derivados_vivo": "`sql/schema.sql:3520`, 10 columnas",
-    "entrada_latido": "`sql/schema.sql:2980`, 8 columnas",
-    "entrada_registro": "`sql/schema.sql:2943`, 26 columnas",
-    "entrada_reglamento": "`sql/schema.sql:2933`, 6 columnas",
-    "entrada_resultado": "`sql/schema.sql:3122`, 12 columnas",
-    "external_api_rate_event": "`sql/schema.sql:1513`, 3 columnas",
-    "external_macro_observation": "`sql/schema.sql:1435`, 5 columnas",
+    "bot_crudo": "`sql/schema.sql:4009`, 4 columnas",
+    "bot_estado": "`sql/schema.sql:3961`, 3 columnas",
+    "bot_evaluacion": "`sql/schema.sql:3917`, 9 columnas",
+    "bot_evento": "`sql/schema.sql:3883`, 8 columnas",
+    "bot_llamada": "`sql/schema.sql:3930`, 11 columnas",
+    "bot_operacion": "`sql/schema.sql:3945`, 12 columnas",
+    "bot_sombra": "`sql/schema.sql:4048`, 15 columnas",
+    "bot_sombra_candidata": "`sql/schema.sql:4038`, 6 columnas",
+    "daily_session_agg": "`sql/schema.sql:1237`, 14 columnas",
+    "daily_verdict": "`sql/schema.sql:1278`, 17 columnas",
+    "daily_verdict_outcome": "`sql/schema.sql:2591`, 10 columnas",
+    "daily_verdict_snapshot": "`sql/schema.sql:1304`, 26 columnas",
+    "data_gap": "`sql/schema.sql:1615`, 22 columnas",
+    "derivados_vivo": "`sql/schema.sql:3556`, 10 columnas",
+    "entrada_latido": "`sql/schema.sql:3016`, 8 columnas",
+    "entrada_registro": "`sql/schema.sql:2979`, 26 columnas",
+    "entrada_reglamento": "`sql/schema.sql:2969`, 6 columnas",
+    "entrada_resultado": "`sql/schema.sql:3158`, 12 columnas",
+    "external_api_rate_event": "`sql/schema.sql:1512`, 3 columnas",
+    "external_macro_observation": "`sql/schema.sql:1434`, 5 columnas",
     "funding_rate": "`sql/schema.sql:247`, 7 columnas",
     "futures_trades_agg": "`sql/schema.sql:374`, 9 columnas",
     "futures_trades_realtime": "`sql/schema.sql:357`, 10 columnas",
-    "libro_cobertura": "`sql/schema.sql:3758`, 9 columnas",
-    "libro_foto": "`sql/schema.sql:3716`, 13 columnas",
-    "libro_honda": "`sql/schema.sql:3788`, 17 columnas",
-    "libro_minuto": "`sql/schema.sql:3737`, 14 columnas",
+    "libro_cobertura": "`sql/schema.sql:3794`, 9 columnas",
+    "libro_foto": "`sql/schema.sql:3752`, 13 columnas",
+    "libro_honda": "`sql/schema.sql:3824`, 17 columnas",
+    "libro_minuto": "`sql/schema.sql:3773`, 14 columnas",
     "liquidations": "`sql/schema.sql:275`, 5 columnas",
     "liquidations_realtime": "`sql/schema.sql:440`, 9 columnas",
     "long_short_ratio": "`sql/schema.sql:288`, 6 columnas",
-    "macro_event": "`sql/schema.sql:1446`, 6 columnas",
+    "macro_event": "`sql/schema.sql:1445`, 6 columnas",
     "market_assets": "`sql/schema.sql:114`, 2 columnas",
-    "market_feed_health": "`sql/schema.sql:1522`, 7 columnas",
-    "market_feed_health_shard": "`sql/schema.sql:1536`, 9 columnas",
-    "metric_baseline": "`sql/schema.sql:1466`, 14 columnas",
-    "metrics_snapshot": "`sql/schema.sql:1151`, 35 columnas",
+    "market_feed_health": "`sql/schema.sql:1521`, 7 columnas",
+    "market_feed_health_shard": "`sql/schema.sql:1535`, 9 columnas",
+    "metric_baseline": "`sql/schema.sql:1465`, 14 columnas",
+    "metrics_snapshot": "`sql/schema.sql:1150`, 35 columnas",
     "ohlcv": "`sql/schema.sql:156`, 13 columnas",
     "oi_bybit": "`sql/schema.sql:198`, 7 columnas",
-    "opciones_oi": "`sql/schema.sql:3355`, 14 columnas",
-    "opciones_oi_foto": "`sql/schema.sql:3376`, 7 columnas",
+    "opciones_oi": "`sql/schema.sql:3391`, 14 columnas",
+    "opciones_oi_foto": "`sql/schema.sql:3412`, 7 columnas",
     "open_interest": "`sql/schema.sql:184`, 7 columnas",
     "open_interest_daily": "`sql/schema.sql:229`, 10 columnas",
     "orderbook_depth": "`sql/schema.sql:430`, 6 columnas",
     "orderbook_snapshot": "`sql/schema.sql:388`, 18 columnas",
-    "orderflow_celda": "`sql/schema.sql:3211`, 10 columnas",
-    "orderflow_celda_hora": "`sql/schema.sql:3283`, 10 columnas",
-    "orderflow_cinta": "`sql/schema.sql:3227`, 8 columnas",
-    "orderflow_cobertura": "`sql/schema.sql:3263`, 10 columnas",
-    "orderflow_grande": "`sql/schema.sql:3246`, 9 columnas",
-    "orderflow_hora_hecha": "`sql/schema.sql:3299`, 6 columnas",
-    "orderflow_minuto": "`sql/schema.sql:3319`, 14 columnas",
-    "orderflow_minuto_hecha": "`sql/schema.sql:3339`, 4 columnas",
-    "orderflow_orden": "`sql/schema.sql:3395`, 11 columnas",
-    "orderflow_orden_hecha": "`sql/schema.sql:3411`, 5 columnas",
-    "orderflow_paso": "`sql/schema.sql:3204`, 2 columnas",
-    "orderflow_tamano": "`sql/schema.sql:3446`, 7 columnas",
-    "orderflow_tamano_hecha": "`sql/schema.sql:3458`, 5 columnas",
-    "orderflow_umbral": "`sql/schema.sql:3473`, 11 columnas",
-    "pipeline_heartbeat": "`sql/schema.sql:1485`, 5 columnas",
+    "orderflow_celda": "`sql/schema.sql:3247`, 10 columnas",
+    "orderflow_celda_hora": "`sql/schema.sql:3319`, 10 columnas",
+    "orderflow_cinta": "`sql/schema.sql:3263`, 8 columnas",
+    "orderflow_cobertura": "`sql/schema.sql:3299`, 10 columnas",
+    "orderflow_grande": "`sql/schema.sql:3282`, 9 columnas",
+    "orderflow_hora_hecha": "`sql/schema.sql:3335`, 6 columnas",
+    "orderflow_minuto": "`sql/schema.sql:3355`, 14 columnas",
+    "orderflow_minuto_hecha": "`sql/schema.sql:3375`, 4 columnas",
+    "orderflow_orden": "`sql/schema.sql:3431`, 11 columnas",
+    "orderflow_orden_hecha": "`sql/schema.sql:3447`, 5 columnas",
+    "orderflow_paso": "`sql/schema.sql:3240`, 2 columnas",
+    "orderflow_tamano": "`sql/schema.sql:3482`, 7 columnas",
+    "orderflow_tamano_hecha": "`sql/schema.sql:3494`, 5 columnas",
+    "orderflow_umbral": "`sql/schema.sql:3509`, 11 columnas",
+    "pipeline_heartbeat": "`sql/schema.sql:1484`, 5 columnas",
     "predicted_funding_rate": "`sql/schema.sql:261`, 7 columnas",
-    "ratio_posiciones_grandes": "`sql/schema.sql:3428`, 7 columnas",
-    "rutas_marcadas_uso": "`sql/schema.sql:4135`, 6 columnas",
+    "ratio_posiciones_grandes": "`sql/schema.sql:3464`, 7 columnas",
+    "rutas_marcadas_uso": "`sql/schema.sql:4171`, 6 columnas",
     "scalp_signal_snapshot": "`sql/schema.sql:487`, 16 columnas",
-    "schema_migration": "`sql/schema.sql:1906`, 2 columnas",
-    "service_ownership": "`sql/schema.sql:1497`, 5 columnas",
-    "signal_execution_snapshot": "`sql/schema.sql:993`, 21 columnas",
+    "schema_migration": "`sql/schema.sql:1942`, 2 columnas",
+    "service_ownership": "`sql/schema.sql:1496`, 5 columnas",
+    "signal_execution_snapshot": "`sql/schema.sql:992`, 21 columnas",
     "signal_observation": "`sql/schema.sql:521`, 34 columnas",
     "signal_outcome": "`sql/schema.sql:750`, 27 columnas",
-    "signal_outcome_final_visibility": "`sql/schema.sql:2745`, 8 columnas",
-    "signal_replay_frame": "`sql/schema.sql:946`, 7 columnas",
-    "signal_research_bundle_visibility": "`sql/schema.sql:2663`, 9 columnas",
-    "signal_walk_forward_manifest": "`sql/schema.sql:1098`, 12 columnas",
+    "signal_outcome_final_visibility": "`sql/schema.sql:2781`, 8 columnas",
+    "signal_replay_frame": "`sql/schema.sql:945`, 7 columnas",
+    "signal_research_bundle_visibility": "`sql/schema.sql:2699`, 9 columnas",
+    "signal_walk_forward_manifest": "`sql/schema.sql:1097`, 12 columnas",
     "spot_trades_agg": "`sql/schema.sql:299`, 13 columnas",
     "spot_trades_realtime": "`sql/schema.sql:329`, 10 columnas",
     "symbols": "`sql/schema.sql:122`, 5 columnas"
@@ -47345,7 +47345,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:239"
+            "static/js/07-decision-y-ciclos.js:249"
           ],
           "menciones": [
             "static/js/10-contexto-y-estructura.js:373"
@@ -48073,7 +48073,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:332"
+            "static/js/07-decision-y-ciclos.js:342"
           ],
           "menciones": []
         },
@@ -48451,9 +48451,9 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:233",
-            "static/js/07-decision-y-ciclos.js:335",
-            "static/js/07-decision-y-ciclos.js:445"
+            "static/js/07-decision-y-ciclos.js:243",
+            "static/js/07-decision-y-ciclos.js:345",
+            "static/js/07-decision-y-ciclos.js:455"
           ],
           "menciones": []
         },
@@ -48904,12 +48904,12 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:257"
+            "static/js/07-decision-y-ciclos.js:267"
           ],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:44",
-            "static/js/07-decision-y-ciclos.js:51",
-            "static/js/07-decision-y-ciclos.js:249"
+            "static/js/07-decision-y-ciclos.js:54",
+            "static/js/07-decision-y-ciclos.js:61",
+            "static/js/07-decision-y-ciclos.js:259"
           ]
         },
         "tests": {
@@ -48922,7 +48922,7 @@
             "tests/test_v150_desk_snapshot.py:140"
           ],
           "menciones": [
-            "tests/js/tasa_base_lectura.test.js:17",
+            "tests/js/tasa_base_lectura.test.js:19",
             "tests/test_l35_diario_mascara.py:307",
             "tests/test_l8_estado_dashboard.py:1"
           ]
@@ -49734,7 +49734,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:245"
+            "static/js/07-decision-y-ciclos.js:255"
           ],
           "menciones": []
         },
@@ -49943,7 +49943,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:448"
+            "static/js/07-decision-y-ciclos.js:458"
           ],
           "menciones": []
         }
@@ -50628,8 +50628,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:234",
-            "static/js/07-decision-y-ciclos.js:447"
+            "static/js/07-decision-y-ciclos.js:244",
+            "static/js/07-decision-y-ciclos.js:457"
           ],
           "menciones": []
         },
@@ -51102,7 +51102,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:399"
+            "static/js/07-decision-y-ciclos.js:409"
           ],
           "menciones": []
         },
@@ -51247,8 +51247,8 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:259",
-            "static/js/07-decision-y-ciclos.js:420"
+            "static/js/07-decision-y-ciclos.js:269",
+            "static/js/07-decision-y-ciclos.js:430"
           ],
           "menciones": []
         },
@@ -53025,7 +53025,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:323"
+            "static/js/07-decision-y-ciclos.js:333"
           ],
           "menciones": []
         },
@@ -53353,8 +53353,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:367",
-            "static/js/07-decision-y-ciclos.js:446"
+            "static/js/07-decision-y-ciclos.js:377",
+            "static/js/07-decision-y-ciclos.js:456"
           ],
           "menciones": []
         },
@@ -53482,7 +53482,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:357"
+            "static/js/07-decision-y-ciclos.js:367"
           ],
           "menciones": []
         }
@@ -54351,7 +54351,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:258"
+            "static/js/07-decision-y-ciclos.js:268"
           ],
           "menciones": []
         },
@@ -54562,13 +54562,13 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:333",
-            "static/js/07-decision-y-ciclos.js:392",
+            "static/js/07-decision-y-ciclos.js:343",
+            "static/js/07-decision-y-ciclos.js:402",
             "static/js/09-ejecucion-y-calidad.js:118",
             "static/js/09-ejecucion-y-calidad.js:119"
           ],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:401",
+            "static/js/07-decision-y-ciclos.js:411",
             "static/js/09-ejecucion-y-calidad.js:103"
           ]
         },
@@ -57169,7 +57169,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:368"
+            "static/js/07-decision-y-ciclos.js:378"
           ],
           "menciones": []
         }
@@ -57434,7 +57434,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:400"
+            "static/js/07-decision-y-ciclos.js:410"
           ],
           "menciones": []
         }
@@ -57985,12 +57985,12 @@
         "panel": {
           "llamadas": [],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:417"
+            "static/js/07-decision-y-ciclos.js:427"
           ]
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:421"
+            "static/js/07-decision-y-ciclos.js:431"
           ],
           "menciones": []
         },
@@ -58441,7 +58441,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:240",
+            "static/js/07-decision-y-ciclos.js:250",
             "static/js/10-contexto-y-estructura.js:714"
           ],
           "menciones": []
@@ -58709,7 +58709,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:341"
+            "static/js/07-decision-y-ciclos.js:351"
           ],
           "menciones": []
         },
@@ -58988,7 +58988,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:393"
+            "static/js/07-decision-y-ciclos.js:403"
           ],
           "menciones": []
         },
@@ -59160,7 +59160,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:340"
+            "static/js/07-decision-y-ciclos.js:350"
           ],
           "menciones": []
         },
@@ -59371,7 +59371,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:356"
+            "static/js/07-decision-y-ciclos.js:366"
           ],
           "menciones": []
         },
@@ -59589,7 +59589,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:398"
+            "static/js/07-decision-y-ciclos.js:408"
           ],
           "menciones": []
         },
@@ -59729,7 +59729,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:394"
+            "static/js/07-decision-y-ciclos.js:404"
           ],
           "menciones": []
         }
@@ -59987,7 +59987,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:437"
+            "static/js/07-decision-y-ciclos.js:447"
           ],
           "menciones": []
         },
@@ -60532,7 +60532,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:435"
+            "static/js/07-decision-y-ciclos.js:445"
           ],
           "menciones": []
         },
@@ -60743,7 +60743,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:433"
+            "static/js/07-decision-y-ciclos.js:443"
           ],
           "menciones": []
         },
@@ -61142,7 +61142,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:434"
+            "static/js/07-decision-y-ciclos.js:444"
           ],
           "menciones": []
         },
@@ -61349,7 +61349,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:436"
+            "static/js/07-decision-y-ciclos.js:446"
           ],
           "menciones": []
         },
@@ -61795,7 +61795,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:366"
+            "static/js/07-decision-y-ciclos.js:376"
           ],
           "menciones": []
         }
@@ -61936,8 +61936,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:231",
-            "static/js/07-decision-y-ciclos.js:371"
+            "static/js/07-decision-y-ciclos.js:241",
+            "static/js/07-decision-y-ciclos.js:381"
           ],
           "menciones": []
         },
@@ -62157,8 +62157,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:230",
-            "static/js/07-decision-y-ciclos.js:370"
+            "static/js/07-decision-y-ciclos.js:240",
+            "static/js/07-decision-y-ciclos.js:380"
           ],
           "menciones": []
         },
@@ -62433,8 +62433,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:229",
-            "static/js/07-decision-y-ciclos.js:369"
+            "static/js/07-decision-y-ciclos.js:239",
+            "static/js/07-decision-y-ciclos.js:379"
           ],
           "menciones": []
         },
@@ -62590,7 +62590,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:432"
+            "static/js/07-decision-y-ciclos.js:442"
           ],
           "menciones": []
         },
@@ -63008,7 +63008,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:334"
+            "static/js/07-decision-y-ciclos.js:344"
           ],
           "menciones": []
         },
@@ -63204,8 +63204,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:232",
-            "static/js/07-decision-y-ciclos.js:372"
+            "static/js/07-decision-y-ciclos.js:242",
+            "static/js/07-decision-y-ciclos.js:382"
           ],
           "menciones": []
         },

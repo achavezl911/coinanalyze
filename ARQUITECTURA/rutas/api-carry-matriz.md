@@ -46,7 +46,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1238`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 
@@ -101,7 +101,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:147`, `harness/checks/K43-foto-unica.sh:167`, `harness/checks/K43-foto-unica.sh:470` | `harness/checks/K43-control.bash:142`, `harness/checks/K43-foto-unica.sh:88`, `harness/checks/K43-foto-unica.sh:467` |
 | **herramientas** | `tools/compara_rutas.py:112`, `tools/dato_sintetico.py:64` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:239` | `static/js/10-contexto-y-estructura.js:373` |
+| **panel** | `static/js/07-decision-y-ciclos.js:249` | `static/js/10-contexto-y-estructura.js:373` |
 | **panel-html** | — | `static/index.html:243` |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:136`, `tests/test_compara_rutas.py:163`, `tests/test_contrato_rutas.py:74` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
 

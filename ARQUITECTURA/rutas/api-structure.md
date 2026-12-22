@@ -34,7 +34,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1238`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
@@ -107,7 +107,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:155`, `harness/checks/K43-foto-unica.sh:217` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:366` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:376` | — |
 
 **La llama el panel: es superficie de producto.**
 

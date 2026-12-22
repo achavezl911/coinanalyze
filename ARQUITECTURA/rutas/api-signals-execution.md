@@ -42,7 +42,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `signal_execution_snapshot` — `sql/schema.sql:993`, 21 columnas
+- `signal_execution_snapshot` — `sql/schema.sql:992`, 21 columnas
   - la llena `app.signal_execution.persist_signal_execution_snapshots` (INSERT) — `app/signal_execution.py:483`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K23-coste-de-ejecucion.sh:42`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | `harness/checks/K96-la-auditoria-no-inventa.sh:4` |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:59` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:435` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:445` | — |
 | **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:107`, `tests/test_compara_rutas.py:153`, `tests/test_compara_rutas.py:161` | `tests/test_signals_execution.py:1` |
 
 **La llama el panel: es superficie de producto.**

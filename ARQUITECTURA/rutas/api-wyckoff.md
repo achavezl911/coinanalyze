@@ -42,7 +42,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1238`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
@@ -109,7 +109,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:187`, `harness/checks/K43-foto-unica.sh:159`, `harness/checks/K43-foto-unica.sh:223`, `harness/checks/K44-control.bash:259` _(+9)_ | `harness/checks/K44-control.bash:256`, `harness/checks/K44-control.bash:586` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:232`, `static/js/07-decision-y-ciclos.js:372` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:242`, `static/js/07-decision-y-ciclos.js:382` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:170`, `tests/test_wyckoff.py:112` | `tests/test_l40_wyckoff_dos_bordes.py:1` |
 
 **La llama el panel: es superficie de producto.**

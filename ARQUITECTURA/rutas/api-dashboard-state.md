@@ -196,7 +196,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1238`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
@@ -207,14 +207,14 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
-- `market_feed_health` — `sql/schema.sql:1522`, 7 columnas
+- `market_feed_health` — `sql/schema.sql:1521`, 7 columnas
   - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
   - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
-- `metric_baseline` — `sql/schema.sql:1466`, 14 columnas
+- `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
-- `metrics_snapshot` — `sql/schema.sql:1151`, 35 columnas
+- `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
@@ -228,7 +228,7 @@ LEE:
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
-- `signal_execution_snapshot` — `sql/schema.sql:993`, 21 columnas
+- `signal_execution_snapshot` — `sql/schema.sql:992`, 21 columnas
   - la llena `app.signal_execution.persist_signal_execution_snapshots` (INSERT) — `app/signal_execution.py:483`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
@@ -341,8 +341,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:228`, `harness/checks/K43-foto-unica.sh:229`, `harness/checks/K43-foto-unica.sh:230` _(+20)_ | `harness/checks/K43-foto-unica.sh:236`, `harness/checks/K44-control.bash:254`, `harness/checks/K44-control.bash:628`, `harness/checks/K44-control.bash:720` _(+7)_ |
-| **panel** | `static/js/07-decision-y-ciclos.js:257` | `static/js/07-decision-y-ciclos.js:44`, `static/js/07-decision-y-ciclos.js:51`, `static/js/07-decision-y-ciclos.js:249` |
-| **tests** | `tests/test_deploy_wrapper.py:310`, `tests/test_l8_estado_dashboard.py:128`, `tests/test_metrics_endpoint.py:258`, `tests/test_rutas_mercado.py:304` _(+2)_ | `tests/js/tasa_base_lectura.test.js:17`, `tests/test_l35_diario_mascara.py:307`, `tests/test_l8_estado_dashboard.py:1` |
+| **panel** | `static/js/07-decision-y-ciclos.js:267` | `static/js/07-decision-y-ciclos.js:54`, `static/js/07-decision-y-ciclos.js:61`, `static/js/07-decision-y-ciclos.js:259` |
+| **tests** | `tests/test_deploy_wrapper.py:310`, `tests/test_l8_estado_dashboard.py:128`, `tests/test_metrics_endpoint.py:258`, `tests/test_rutas_mercado.py:304` _(+2)_ | `tests/js/tasa_base_lectura.test.js:19`, `tests/test_l35_diario_mascara.py:307`, `tests/test_l8_estado_dashboard.py:1` |
 
 **La llama el panel: es superficie de producto.**
 

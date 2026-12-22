@@ -70,7 +70,7 @@ Tipo declarado en la firma: `Any`.
 
 LEE:
 
-- `metrics_snapshot` — `sql/schema.sql:1151`, 35 columnas
+- `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 

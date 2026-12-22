@@ -42,7 +42,7 @@ LEE:
 
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
-- `signal_replay_frame` — `sql/schema.sql:946`, 7 columnas
+- `signal_replay_frame` — `sql/schema.sql:945`, 7 columnas
   - la llena `app.signal_replay.persist_signal_replay_frame` (INSERT) — `app/signal_replay.py:113`
 
 ## Funciones que la componen
@@ -97,7 +97,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K24-replay-del-contexto.sh:87`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:163` | — |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:60` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:434` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:444` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:137`, `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:110`, `tests/test_compara_rutas.py:153` _(+1)_ | `tests/test_signals_replay.py:1` |
 
 **La llama el panel: es superficie de producto.**

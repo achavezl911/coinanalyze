@@ -32,10 +32,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1238`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
-- `data_gap` — `sql/schema.sql:1616`, 22 columnas
+- `data_gap` — `sql/schema.sql:1615`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -55,10 +55,10 @@ LEE:
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
-- `external_macro_observation` — `sql/schema.sql:1435`, 5 columnas
+- `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:659`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:680`
-- `macro_event` — `sql/schema.sql:1446`, 6 columnas
+- `macro_event` — `sql/schema.sql:1445`, 6 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:670`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:683`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
@@ -179,7 +179,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:209` | `harness/checks/K20-cincoxx.sh:2` |
 | **herramientas** | `tools/dato_sintetico.py:69`, `tools/dato_sintetico.py:70` | `tools/dato_sintetico.py:46` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:234`, `static/js/07-decision-y-ciclos.js:447` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:244`, `static/js/07-decision-y-ciclos.js:457` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:127`, `tests/test_compara_rutas.py:155` _(+5)_ | `tests/test_dashboard_layout.py:130` |
 
 **La llama el panel: es superficie de producto.**

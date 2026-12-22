@@ -190,7 +190,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3925`, 3 columnas.
+`sql/schema.sql:3961`, 3 columnas.
 
 La escriben:
 
@@ -204,7 +204,7 @@ La escriben:
 
 ### daily_session_agg
 
-`sql/schema.sql:1238`, 14 columnas.
+`sql/schema.sql:1237`, 14 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2555`, 10 columnas.
+`sql/schema.sql:2591`, 10 columnas.
 
 La escriben:
 
@@ -252,7 +252,7 @@ La escriben:
 
 ### daily_verdict_snapshot
 
-`sql/schema.sql:1305`, 26 columnas.
+`sql/schema.sql:1304`, 26 columnas.
 
 La escriben:
 
@@ -266,7 +266,7 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1616`, 22 columnas.
+`sql/schema.sql:1615`, 22 columnas.
 
 La escriben:
 
@@ -316,7 +316,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3520`, 10 columnas.
+`sql/schema.sql:3556`, 10 columnas.
 
 La escriben:
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2980`, 8 columnas.
+`sql/schema.sql:3016`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2943`, 26 columnas.
+`sql/schema.sql:2979`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2933`, 6 columnas.
+`sql/schema.sql:2969`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3122`, 12 columnas.
+`sql/schema.sql:3158`, 12 columnas.
 
 La escriben:
 
@@ -382,7 +382,7 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 ### external_macro_observation
 
-`sql/schema.sql:1435`, 5 columnas.
+`sql/schema.sql:1434`, 5 columnas.
 
 La escriben:
 
@@ -523,7 +523,7 @@ La escriben:
 
 ### macro_event
 
-`sql/schema.sql:1446`, 6 columnas.
+`sql/schema.sql:1445`, 6 columnas.
 
 La escriben:
 
@@ -538,7 +538,7 @@ La escriben:
 
 ### market_feed_health
 
-`sql/schema.sql:1522`, 7 columnas.
+`sql/schema.sql:1521`, 7 columnas.
 
 La escriben:
 
@@ -563,7 +563,7 @@ La escriben:
 
 ### metric_baseline
 
-`sql/schema.sql:1466`, 14 columnas.
+`sql/schema.sql:1465`, 14 columnas.
 
 La escriben:
 
@@ -589,7 +589,7 @@ La escriben:
 
 ### metrics_snapshot
 
-`sql/schema.sql:1151`, 35 columnas.
+`sql/schema.sql:1150`, 35 columnas.
 
 La escriben:
 
@@ -752,7 +752,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3204`, 2 columnas.
+`sql/schema.sql:3240`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -763,7 +763,7 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 ### pipeline_heartbeat
 
-`sql/schema.sql:1485`, 5 columnas.
+`sql/schema.sql:1484`, 5 columnas.
 
 La escriben:
 
@@ -823,7 +823,7 @@ La escriben:
 
 ### signal_execution_snapshot
 
-`sql/schema.sql:993`, 21 columnas.
+`sql/schema.sql:992`, 21 columnas.
 
 La escriben:
 
@@ -871,7 +871,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2745`, 8 columnas.
+`sql/schema.sql:2781`, 8 columnas.
 
 La escriben:
 
@@ -883,7 +883,7 @@ La escriben:
 
 ### signal_replay_frame
 
-`sql/schema.sql:946`, 7 columnas.
+`sql/schema.sql:945`, 7 columnas.
 
 La escriben:
 
