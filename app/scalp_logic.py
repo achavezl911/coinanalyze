@@ -1514,7 +1514,7 @@ async def zone_analysis(
                (SELECT array_agg(session_date) AS dias, array_agg(abs(cvd_spot_usd)) AS cvd, array_agg(fr_avg) AS fr
                   FROM (SELECT session_date, cvd_spot_usd, fr_avg FROM daily_session_agg
                          WHERE symbol=$1 ORDER BY session_date) o) d
-        """, symbol, fines, as_of) if visits else {"desde": []}
+        """, symbol, fines, as_of) if visits else {"desde": [], "aperturas": [], "usd": [], "esfuerzo": [], "dias": [], "cvd": [], "fr": []}
     sesiones = await conn.fetch(
         """
         SELECT s.* FROM unnest($2::date[], $3::date[]) WITH ORDINALITY AS u(desde, hasta, i), LATERAL (
