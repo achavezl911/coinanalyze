@@ -105,9 +105,9 @@ def test_a_k130_un_modulo_por_tabla():
         "liquidations_realtime": [["app/datos/liquidations_realtime.py", "2"]],
         "bot_estado": [["app/datos/bot.py", "2"]],
         "bot_evento": [["app/datos/bot.py", "2"]],
-        "orderflow_celda": [["app/orderflow.py", "4"]],
-        "orderflow_cobertura": [["app/orderflow.py", "5"]],
-        "orderflow_grande": [["app/orderflow.py", "2"]],
+        "orderflow_celda": [["app/orderflow.py", "6"]],
+        "orderflow_cobertura": [["app/orderflow.py", "7"]],
+        "orderflow_grande": [["app/orderflow.py", "3"]],
         "orderflow_hora_hecha": [["app/orderflow.py", "3"]],
         "orderflow_minuto_hecha": [["app/orderflow.py", "3"]],
     }

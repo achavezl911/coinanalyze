@@ -390,3 +390,22 @@ async def repone(conn: Any, gap_id: int, meta: str, completo: bool, fuente: str,
 async def repone_suelto(conn: Any, venue: str, mercado: str, activo: str, ts: datetime, motivo: str, fuente: str,
                         meta: str) -> Any:
     return await conn.execute(GAP_SUELTO_SQL, venue, mercado, activo, ts, motivo, fuente, meta)
+
+
+async def reabre_repuesto(conn: asyncpg.Connection, antes: str, meta: str) -> None:
+    """El estado que la fila tenia en la copia, con su origen contado de nuevo. El final no: el vivo pudo alargarla."""
+    await conn.execute("""
+        UPDATE data_gap d SET status = v.status, recovered_at = v.recovered_at, recovered_by = v.recovered_by,
+               resolution_reason = v.resolution_reason, recovery_attempts = v.recovery_attempts,
+               last_recovery_attempt_at = v.last_recovery_attempt_at, recovery_metadata = $2::jsonb
+          FROM json_populate_record(NULL::data_gap, $1::json) v WHERE d.id = v.id""", antes, meta)
+
+
+async def quita_sueltos(conn: asyncpg.Connection, venue: str, claves: list[tuple[str, datetime]], fuente: str,
+                        habia: list[int]) -> None:
+    """Las filas propias de un minuto que la reposicion anadio (repone_suelto), menos las que ya habia."""
+    await conn.execute("""
+        DELETE FROM data_gap g USING unnest($1::text[], $2::timestamptz[]) AS m(symbol, ts)
+         WHERE g.feed = 'orderflow' AND g.exchange = $3 AND g.symbol = m.symbol AND g.start_ts = m.ts
+           AND g.detection_source = $4 AND g.id <> ALL($5::bigint[])""",
+                       [c[0] for c in claves], [c[1] for c in claves], venue, fuente, habia)

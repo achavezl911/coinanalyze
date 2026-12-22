@@ -62,9 +62,9 @@ async def _enteros(bd) -> list[int]:  # noqa: F811
 @pytest.mark.parametrize(("antes_ms", "primero", "hora"), [
     pytest.param(1, None, None, id="1 ms"), pytest.param(1_000, None, None, id="1 s"),
     pytest.param(3_000, None, None, id="3 s"), pytest.param(30_000, None, None, id="30 s"),
-    pytest.param(120_000, None, None, id="120 s justos"), pytest.param(120_001, 13, "23:57:59", id="120 s y 1 ms"),
-    pytest.param(600_000, 6, "23:50:00", id="600 s"), pytest.param(600_001, 5, "23:49:59", id="600 s y 1 ms")])
-async def test_2_los_minutos_que_siguen_a_la_ultima_operacion(bd, v, antes_ms, primero, hora):  # noqa: F811
+    pytest.param(120_000, None, None, id="120 s justos"), pytest.param(120_001, 12, "23:57:59", id="120 s y 1 ms"),
+    pytest.param(600_000, 5, "23:50:00", id="600 s"), pytest.param(600_001, 4, "23:49:59", id="600 s y 1 ms")])
+async def test_2_desde_el_minuto_de_la_ultima_operacion_no_se_certifica(bd, v, antes_ms, primero, hora):  # noqa: F811
     await cubre(bd, v, NOCHE - MIN, 60)
     await hueco(bd, v, NOCHE, FIN)
     inf, log = await corre(bd, acaba(v, antes_ms), v, NOCHE, FIN)
@@ -77,28 +77,29 @@ async def test_2_los_minutos_que_siguen_a_la_ultima_operacion(bd, v, antes_ms, p
     assert not await bd.fetchval("SELECT count(*) FROM orderflow_celda WHERE ts >= $1", NOCHE + primero * MIN)
     assert R.codigo(inf) == 2 and len(inf["pendientes"]) == 1 and f"acaba a las {hora} UTC" in log
     assert R.resumen(inf) == f"minutos hechos {primero}, pendientes {15 - primero}, fallidos 0"
-    # el mismo fichero otra vez no cambia nada; el entero lo completa
+    # el mismo fichero otra vez no cambia nada; el entero, que trae otra operacion de ese minuto, lo completa
     antes = await foto(bd)
     inf, _ = await corre(bd, acaba(v, antes_ms), v, NOCHE, FIN, n=0, escribe=False)
     assert await foto(bd) == antes
     red = acaba(v, antes_ms)
-    red.dias[DIA.date().isoformat()].append(fila(v, "d", ms(FIN, -1), 100000, 1))
+    red.dias[DIA.date().isoformat()] += [fila(v, "c2", ms(FIN, -antes_ms), 100002, 2), fila(v, "d", ms(FIN, -1), 100000, 1)]
     inf, _ = await corre(bd, red, v, NOCHE, FIN)
     assert R.codigo(inf) == 0 and await _enteros(bd) == list(range(15))
+    assert await bd.fetchval("SELECT sum(compra_base) FROM orderflow_celda WHERE ts = $1", NOCHE + primero * MIN) == 3
     assert await como(bd) == [(NOCHE, "recovered", 15, None)]
 
 
-async def test_2_un_mercado_en_calma_se_repone_hasta_su_ultima_operacion(bd):  # noqa: F811
+async def test_2_un_mercado_en_calma_se_repone_hasta_el_minuto_de_su_ultima_operacion(bd):  # noqa: F811
     """La ultima del dia es de las 09:03: lo anterior, ceros incluidos, se certifica sin mas y no se avisa de nada."""
     await cubre(bd, V, M - MIN, 60)
     await hueco(bd, V, M, M + 3 * MIN)
     red = Ficheros({DIA.date().isoformat(): [CAB[V], fila(V, 1, ms(M, 5), 100000, 1), fila(V, 2, ms(M + 3 * MIN), 100000, 1)]})
     inf, log = await corre(bd, red, V, M, M + 3 * MIN)
     assert R.codigo(inf) == 0 and "acaba" not in log and await como(bd) == [(M, "recovered", 3, None)]
-    await hueco(bd, V, M + 3 * MIN, M + 5 * MIN)                  # el de la ultima, si; el siguiente, no
+    await hueco(bd, V, M + 3 * MIN, M + 5 * MIN)                  # ni el de la ultima ni el siguiente
     inf, log = await corre(bd, red, V, M, M + 5 * MIN)
-    assert R.codigo(inf) == 2 and "09:04 en adelante no se certifica" in log
-    assert R.resumen(inf) == "minutos hechos 1, pendientes 1, fallidos 0"
+    assert R.codigo(inf) == 2 and "09:03 en adelante no se certifica" in log
+    assert R.resumen(inf) == "minutos hechos 0, pendientes 2, fallidos 0"
 
 
 async def test_2_el_contraste_no_compara_con_lo_que_el_fichero_no_trae(bd):  # noqa: F811
@@ -286,7 +287,8 @@ async def test_6_una_fuente_que_cae_a_mitad_deja_lo_escrito_y_cuenta_lo_que_falt
     ("los dos", 1, "minutos hechos 3, pendientes 2, fallidos 3"),
     ("ensayo", 0, "ensayo, no se escribe (8 minutos listos para --escribe): minutos hechos 0, pendientes 0, fallidos 0"),
 ])
-async def test_6_el_codigo_de_salida_y_la_ultima_linea(bd, dsn, monkeypatch, capsys, caso, rc, ultima):  # noqa: F811
+async def test_6_el_codigo_de_salida_y_la_ultima_linea(bd, dsn, monkeypatch, capsys, tmp_path, caso, rc, ultima):  # noqa: F811
+    monkeypatch.setenv("STATE_DIRECTORY", str(tmp_path))          # el mandato guarda ahi la copia de lo que borra (LR2)
     await tres_dias(bd, V)
     dias = {x.date().isoformat(): bueno(V, x) for x in DIAS}
     if caso in ("fallido", "los dos"):

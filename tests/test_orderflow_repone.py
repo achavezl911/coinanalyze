@@ -327,7 +327,9 @@ MUESTRAS = {
         "https://public.bybit.com/trading/BTCUSDT/BTCUSDT2026-12-04.csv.gz": _gz(
             "timestamp,symbol,side,size,price,tickDirection,trdMatchID,grossValue,homeNotional,foreignNotional,RPI\n"
             f"{(M0 + 25) / 1000:.3f},BTCUSDT,Buy,0.001,58901.40,ZeroPlusTick,67ff3715-689c-5270-b683-c79746336ed3,"
-            "5.89014e+09,0.001,58.9014,0\n")}),
+            "5.89014e+09,0.001,58.9014,0\n"
+            # otra del minuto siguiente: un fichero que acabara en esta no daria su minuto por entero (LR2)
+            f"{M1 / 1000:.3f},BTCUSDT,Buy,0.001,58901.40,ZeroPlusTick,siguiente,5.89014e+09,0.001,58.9014,0\n")}),
         {"topic": "publicTrade.BTCUSDT", "type": "snapshot", "ts": M0 + 30, "data": [
             {"T": M0 + 25, "s": "BTCUSDT", "S": "Buy", "v": "0.001", "p": "58901.40", "L": "ZeroPlusTick",
              "i": "67ff3715-689c-5270-b683-c79746336ed3", "BT": False, "RPI": False}]}),
@@ -381,7 +383,7 @@ def test_c_bybit_spot_el_fichero_no_trae_el_id_del_vivo_y_lleva_uno_propio():
     usd, precio y hora coinciden; el id no se puede derivar: va con prefijo propio y las grandes se cotejan por
     contenido con las que ya hubiera."""
     red = RedMuestra("bybit_spot", [], {"https://public.bybit.com/spot/SOLUSDT/SOLUSDT_2026-12-04.csv.gz": _gz(
-        f"id,timestamp,price,volume,side,rpi\n392929,{M0 + 7974},60.98,2570.4195,sell,0\n")})
+        f"id,timestamp,price,volume,side,rpi\n392929,{M0 + 7974},60.98,2570.4195,sell,0\n392930,{M1},61,1,buy,0\n")})
     vivo = OF.interpreta("bybit_spot", json.dumps({"topic": "publicTrade.SOLUSDT", "data": [
         {"T": M0 + 7974, "s": "SOLUSDT", "S": "Sell", "v": "2570.4195", "p": "60.98", "L": "MinusTick",
          "i": "2210000001676276202", "BT": False}]}))[0]

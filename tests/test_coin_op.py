@@ -296,3 +296,83 @@ def test_no_admite_una_raiz_de_prueba_insegura(m, prefijo):
     env = dict(PATH=f"{m.bin}:/usr/bin:/bin", COINOP_RAIZ=prefijo, TRAZA=str(m.traza))
     r = subprocess.run([DEPLOY / "coin-op", "estado"], env=env, capture_output=True, timeout=10)
     assert r.returncode == 2 and not m.traza.exists()
+
+
+# ---------------------------------------------------------------------------------- repone-cinta (LR2)
+COPIA = "repone-20261222T061500123456Z-bybit_spot-2026-12-20.jsonl.gz"
+VENUES = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap", "coinbase_spot",
+          "bitget_usdt", "deribit_perp")
+
+
+def _copia(m, nombre=COPIA):
+    f = m.raiz / "var/lib/coinalyze/repone-cinta" / nombre
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(b"copia")
+    return f
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    *((f"--desde 2026-12-20 --hasta 2026-12-21 --venue {v}", 0) for v in VENUES),
+    ("--desde 2024-02-29 --hasta 2024-03-01 --venue bybit_spot --escribe", 2),
+    ("--desde 2026-12-31 --hasta 2027-01-01 --venue okx_swap --escribe", 1),
+    (f"--deshace {COPIA}", 0), (f"--deshace {COPIA} --escribe", 1),
+])
+def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
+    copia = _copia(m)
+    texto = m.llama("repone-cinta", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-cinta-[0-9TZ]+) ", orden)[1]
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} "
+        f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 "
+        f"{m.actual}/.venv/bin/python scripts/orderflow_repone.py {opciones.replace(COPIA, str(copia))}"
+    )
+    assert ("--escribe" in orden) == opciones.endswith("--escribe")  # sin pedirlo, no escribe
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+    assert "salida del diario" in texto
+
+
+def test_repone_cinta_los_venues_y_el_nombre_son_los_de_la_herramienta():
+    raiz = DEPLOY.parents[1]
+    venues = re.search(r"local venues='([^']+)'", (DEPLOY / "coin-op").read_text())[1]
+    of = re.search(r"^VENUES_CELDA = \(([^)]+)\)", (raiz / "app/orderflow.py").read_text(), re.M)[1]
+    assert tuple(venues.split("|")) == tuple(re.findall(r'"(\w+)"', of)) == VENUES
+    herramienta = (raiz / "scripts/orderflow_repone.py").read_text()
+    assert 'f"repone-{corrida}-{venue}-{dia.isoformat()}.jsonl.gz"' in herramienta and "%Y%m%dT%H%M%S%fZ" in herramienta
+    assert 'CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-cinta")' in herramienta
+
+
+def test_repone_cinta_solo_deshace_copias_de_su_carpeta(m):
+    m.rechaza("repone-cinta", "--deshace", COPIA)  # no esta
+    copia = _copia(m)
+    fuera = copia.parent.parent / COPIA
+    copia.rename(fuera)
+    copia.symlink_to(fuera)
+    m.rechaza("repone-cinta", "--deshace", COPIA)
+    copia.unlink()
+    copia.mkdir()
+    m.rechaza("repone-cinta", "--deshace", COPIA)
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--escribe",), ("--desde", "2026-12-20"), ("--desde", "2026-12-20", "--hasta", "2026-12-21"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-20", "--venue", "bybit_spot"),
+    ("--desde", "2026-12-21", "--hasta", "2026-12-20", "--venue", "bybit_spot"),
+    ("--hasta", "2026-12-21", "--desde", "2026-12-20", "--venue", "bybit_spot"),
+    ("--desde", "2026-02-29", "--hasta", "2026-03-01", "--venue", "bybit_spot"),
+    ("--desde", "2026-12-20T00:00Z", "--hasta", "2026-12-21", "--venue", "bybit_spot"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot|okx_spot"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--dsn"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--escribe", "--escribe"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--contraste", "0"),
+    ("--deshace",), ("--deshace", ""), ("--deshace", "../" + COPIA), ("--deshace", "/tmp/" + COPIA), ("--deshace", COPIA + "\n"),
+    ("--deshace", COPIA[:-3]), ("--deshace", COPIA + ".sha256"), ("--deshace", COPIA.replace("bybit_spot", "otro")),
+    ("--deshace", COPIA.replace("12-20.", "02-30.")), ("--deshace", COPIA, "--dsn"), ("--deshace", COPIA, "--escribe", "--escribe"),
+    ("--deshace", COPIA, "--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe"), ("--escribe", "--deshace", COPIA),
+])
+def test_repone_cinta_rechaza_sin_efectos(m, args):
+    _copia(m)
+    m.rechaza("repone-cinta", *args)

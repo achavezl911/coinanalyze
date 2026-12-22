@@ -1034,6 +1034,37 @@ async def repone_minuto(conn: asyncpg.Connection, activo: str, minuto: datetime,
         await conn.execute(GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
 
 
+async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, minutos: list[dict],
+                            grandes: list[tuple[str, str]]) -> None:
+    """scripts/orderflow_repone.py --deshace: las celdas y la cobertura de la copia en lugar
+    de las repuestas, y fuera las grandes que anadio la corrida. De la cobertura solo lo que la reposicion cambia."""
+    activos, ts = [x["activo"] for x in minutos], [datetime.fromisoformat(x["ts"]) for x in minutos]
+    await conn.execute(DESMARCA_SQL, activos, ts, [venue] * len(ts))
+    await conn.execute("""
+        DELETE FROM orderflow_celda d USING unnest($1::text[], $2::timestamptz[]) AS m(symbol, ts)
+         WHERE d.symbol = m.symbol AND d.ts = m.ts AND d.venue = $3 AND d.ts >= $4 AND d.ts < $4 + interval '1 day'""",
+                       activos, ts, venue, dia)
+    for i in range(0, len(minutos), 60):
+        celdas = [c for x in minutos[i:i + 60] if (c := x["celdas"][1:-1].strip())]
+        await conn.execute("INSERT INTO orderflow_celda SELECT * FROM json_populate_recordset(NULL::orderflow_celda, $1::json)",
+                           f"[{','.join(celdas)}]")
+    await conn.execute("""
+        UPDATE orderflow_cobertura c SET segundos = v.segundos, operaciones = v.operaciones, definitivo = v.definitivo,
+                                           escrito = v.escrito
+          FROM json_populate_recordset(NULL::orderflow_cobertura, $1::json) v
+         WHERE c.symbol = v.symbol AND c.ts = v.ts AND c.venue = v.venue""",
+                       f"[{','.join(x['cobertura'] for x in minutos if x['cobertura'])}]")
+    nuevos = [i for i, x in enumerate(minutos) if not x["cobertura"]]
+    await conn.execute("""
+        DELETE FROM orderflow_cobertura c USING unnest($1::text[], $2::timestamptz[]) AS m(symbol, ts)
+         WHERE c.symbol = m.symbol AND c.ts = m.ts AND c.venue = $3""",
+                       [activos[i] for i in nuevos], [ts[i] for i in nuevos], venue)
+    await conn.execute("""
+        DELETE FROM orderflow_grande g USING unnest($1::text[], $2::text[]) AS m(symbol, id)
+         WHERE g.venue = $3 AND g.symbol = m.symbol AND g.id = m.id""",
+                       [a for a, _ in grandes], [i for _, i in grandes], venue)
+
+
 def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
     """Minutos enteros, seguidos, hasta ~LOTE_FILAS filas (celdas + cobertura) por grupo."""
     celdas: dict[int, int] = defaultdict(int)

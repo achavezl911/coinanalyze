@@ -146,7 +146,7 @@ L1-M2	-	abierto	L1	-	-	Quedan sesiones sin liquidaciones anteriores al arreglo d
 L32-P4	-	cerrado	L32	tren6	test_l53r_volcado.py::test_4_declarar_dos_veces_el_mismo_hueco	Declarar dos veces el mismo hueco del order-flow paraba los volcados siguientes.	-
 L32-P5	-	cerrado	L32	tren6	test_l53r_reloj.py::test_5_un_activo_mudo_a_los_dos_lados_del_salto	Con el reloj hacia atras un activo callado daba segundos negativos.	-
 L53-R1	-	cerrado	L53	tren6	test_l53r_carrera.py::test_1_el_vivo_alarga_el_hueco_entre_la_cuenta_y_el_cierre	La reposicion cerraba un hueco que la captura viva estaba alargando.	-
-L53-R2	-	cerrado	L53	tren6	test_l53r_ficheros.py::test_2_los_minutos_que_siguen_a_la_ultima_operacion	Un fichero diario corto certificaba los minutos que siguen a su ultima operacion.	-
+L53-R2	-	cerrado	L53	tren6	test_l53r_ficheros.py::test_2_desde_el_minuto_de_la_ultima_operacion_no_se_certifica	Un fichero diario corto certificaba los minutos que siguen a su ultima operacion.	-
 L53-P6	-	cerrado	L53	tren6	test_l53r_ficheros.py::test_6_un_dia_que_ahora_no_se_puede_espera_y_los_demas_se_hacen	Un dia sin publicar paraba la reposicion de los demas.	-
 L55-P7	-	cerrado	L55	tren6	test_l53r_dias.py::test_7_un_dia_sin_carpetas_sale_como_hueco	El extractor callaba los dias pedidos que no tenian carpeta.	-
 L53R-N1	-	abierto	L53	-	-	El minuto de la ultima operacion de un fichero corto se certifica aunque pueda estar a medias.	Rama impl/lr2, fuera de este arbol.
