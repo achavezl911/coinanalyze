@@ -1,9 +1,13 @@
 """Los segundos en que una conexion estuvo entregando, por minuto. Lo usan app/orderflow.py y app/libro.py. Salio de
-app/orderflow.py tal cual (LG1): aquel no puede pasar de 2000 lineas (K132)."""
+app/orderflow.py tal cual (LG1): aquel no puede pasar de 2000 lineas (K132). _escritos salio despues por lo mismo:
+apunta en la memoria del almacen lo que la base confirmo, y no escribe ninguna tabla."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.orderflow import Almacen
 
 
 def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -79,3 +83,39 @@ class Cobertura:
     def poda(self, antes_de: float) -> None:
         self.tramos = [t for t in self.tramos if t[1] is None or t[1] >= antes_de]  # type: ignore[operator]
         self.aperturas = [t for t in self.aperturas if t >= antes_de]
+
+
+def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
+    """El grupo se confirmo: queda escrito lo que se MANDO (`enviada`), no lo que haya ahora en memoria. Un minuto que
+    cambio mientras la base escribia queda sucio (o sin escribir, si nacio entonces) y su cierre reescribe celdas y
+    cobertura juntas. El cierre (`final`) saca de la memoria los minutos confirmados hasta el primero que cambio: ese y
+    los que le siguen se vuelven a cerrar en la llamada siguiente."""
+    hechos = set(grupo)
+    cambiados = set()
+    for (_v, _a, m), mi in alm.minutos.items():
+        if m not in hechos:
+            continue
+        if mi.enviada is None:  # nacio despues de la copia: en la base no hay nada suyo
+            cambiados.add(m)
+            continue
+        revision, segundos = mi.enviada
+        if not mi.escrito:
+            mi.tardias += mi.revision - revision  # llegaron con su primera escritura ya mandada
+        mi.escrito, mi.sucio, mi.segundos = True, mi.revision != revision, segundos
+        if mi.sucio:
+            cambiados.add(m)
+    alm.proximo_primera = max(alm.proximo_primera, grupo[-1] + 60)
+    if not final:
+        return
+    alm.proximo_final = min(cambiados, default=grupo[-1] + 60)
+    hechos = {m for m in hechos if m < alm.proximo_final}
+    alm.minutos = {k: v for k, v in alm.minutos.items() if k[2] not in hechos}
+    alm.perdidos -= hechos
+    alm.cerrados = {m for m in (alm.cerrados | set(grupo)) if m >= alm.proximo_final}
+    for clave in [k for k in alm.rota if k[2] in hechos]:
+        del alm.rota[clave]
+    for clave in [k for k in alm.heredado if k[2] in hechos]:
+        del alm.heredado[clave]
+    for cob in alm.coberturas.values():
+        cob.poda(alm.proximo_final - 120)
+    alm.poda_mudos(alm.proximo_final - 120)

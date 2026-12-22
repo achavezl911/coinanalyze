@@ -64,7 +64,7 @@ from app.db import (
 )
 from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
 from app.logging_setup import configure_logging
-from app.orderflow_cobertura import Cobertura
+from app.orderflow_cobertura import Cobertura, _escritos
 from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
 from app.orderflow_poda import _disco_libre_gb, _poda_cinta, espera_vuelta, horas_archivadas  # noqa: F401
 from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija  # noqa: F401 (app/orderflow_poda.py)
@@ -1073,42 +1073,6 @@ def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
     return grupos
 
 
-def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
-    """El grupo se confirmo: queda escrito lo que se MANDO (`enviada`), no lo que haya ahora en memoria. Un minuto que
-    cambio mientras la base escribia queda sucio (o sin escribir, si nacio entonces) y su cierre reescribe celdas y
-    cobertura juntas. El cierre (`final`) saca de la memoria los minutos confirmados hasta el primero que cambio: ese y
-    los que le siguen se vuelven a cerrar en la llamada siguiente."""
-    hechos = set(grupo)
-    cambiados = set()
-    for (_v, _a, m), mi in alm.minutos.items():
-        if m not in hechos:
-            continue
-        if mi.enviada is None:  # nacio despues de la copia: en la base no hay nada suyo
-            cambiados.add(m)
-            continue
-        revision, segundos = mi.enviada
-        if not mi.escrito:
-            mi.tardias += mi.revision - revision  # llegaron con su primera escritura ya mandada
-        mi.escrito, mi.sucio, mi.segundos = True, mi.revision != revision, segundos
-        if mi.sucio:
-            cambiados.add(m)
-    alm.proximo_primera = max(alm.proximo_primera, grupo[-1] + 60)
-    if not final:
-        return
-    alm.proximo_final = min(cambiados, default=grupo[-1] + 60)
-    hechos = {m for m in hechos if m < alm.proximo_final}
-    alm.minutos = {k: v for k, v in alm.minutos.items() if k[2] not in hechos}
-    alm.perdidos -= hechos
-    alm.cerrados = {m for m in (alm.cerrados | set(grupo)) if m >= alm.proximo_final}
-    for clave in [k for k in alm.rota if k[2] in hechos]:
-        del alm.rota[clave]
-    for clave in [k for k in alm.heredado if k[2] in hechos]:
-        del alm.heredado[clave]
-    for cob in alm.coberturas.values():
-        cob.poda(alm.proximo_final - 120)
-    alm.poda_mudos(alm.proximo_final - 120)
-
-
 async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: list[tuple[Any, ...]], sql: str, *,
                  reintenta_ambiguo: bool) -> None:
     """Saca `cola` por delante en lotes de LOTE_FILAS, cada uno en su transaccion; un lote sale de la cola cuando la
@@ -1731,7 +1695,7 @@ async def _dias_tamano(
                 continue
             hija = await _hija_con_cinta(conn, activo, inicio)
         vence = min(inicio + timedelta(days=1) + espera, inicio + retencion - timedelta(hours=1))
-        ultima = min(vence, inicio + timedelta(hours=47))  # a las 48 h de su inicio _poda_cinta ya puede tirarla
+        ultima = min(vence, inicio + timedelta(hours=45))  # tres vueltas antes de las 48 h, cuando _poda_cinta ya la tira
         if hija is not None and ahora >= ultima:
             pide = ZERO
         falta = await _falta_para_juzgar(conn, activo, inicio, pide)

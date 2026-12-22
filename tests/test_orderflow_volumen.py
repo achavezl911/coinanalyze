@@ -407,7 +407,7 @@ async def _quita_velas(conn, desde, n) -> None:
     await conn.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", desde, desde + n * MIN)
 
 
-ESPERA_VELAS = "orderflow_tamano_espera symbol=BTC dia=2026-12-20 falta=velas_del_dia:{}/1440 hasta=2026-12-21T23:00:00+00:00"
+ESPERA_VELAS = "orderflow_tamano_espera symbol=BTC dia=2026-12-20 falta=velas_del_dia:{}/1440 hasta=2026-12-21T21:00:00+00:00"
 
 
 @pytest.mark.parametrize(("velas", "marca"), [(1, None), (1368, None), (1425, None), (1426, CUENTA), (1427, CUENTA),
@@ -455,7 +455,7 @@ async def test_las_velas_que_llegan_entre_dos_vueltas(conn, caplog):
 ])
 @pytest.mark.parametrize("llegan", [True, False])
 async def test_el_veredicto_no_se_da_antes_que_las_velas_que_lo_cambian(conn, caplog, usd, sin_oir, tarde, nunca, llegan):
-    """Faltan las velas de 14:00 a 16:00. Si llegan, deciden ellas; si no, a las 23 h del final se juzga con las que hay."""
+    """Faltan las velas de 14:00 a 16:00. Si llegan, deciden ellas; si no, a las 21 h del final se juzga con las que hay."""
     await _dia(conn)
     a = DOMINGO + 14 * HORA
     await _calla(conn, of.VENUES_CELDA, a, a + sin_oir * HORA)
@@ -468,8 +468,8 @@ async def test_el_veredicto_no_se_da_antes_que_las_velas_que_lo_cambian(conn, ca
         await _velas(conn, a + sin_oir * HORA, a + 2 * HORA)
         lineas = await _vueltas(conn, caplog, 5, 6, avisados)
     else:
-        assert await _vueltas(conn, caplog, 5, 23, avisados) == [] and await _marca(conn) is None
-        lineas = await _vueltas(conn, caplog, 23, 24, avisados)
+        assert await _vueltas(conn, caplog, 5, 21, avisados) == [] and await _marca(conn) is None
+        lineas = await _vueltas(conn, caplog, 21, 22, avisados)
     marca, pct = tarde if llegan else nunca
     assert await _marca(conn) == marca and len(lineas) == 1
     assert f" perp={pct}%(segundos={pct},cinta=0.000,pesa=segundos) " in lineas[0]
@@ -477,8 +477,8 @@ async def test_el_veredicto_no_se_da_antes_que_las_velas_que_lo_cambian(conn, ca
     assert await _vueltas(conn, caplog, 24, 50, avisados) == [] and await _marca(conn) == marca
 
 
-@pytest.mark.parametrize(("espera", "final"), [(48, 23), (24, 23), (23, 23), (22, 22), (5, 5)])
-async def test_la_espera_a_las_velas_que_faltan_acaba_a_las_23_horas_o_con_el_ajuste(conn, caplog, monkeypatch, espera,
+@pytest.mark.parametrize(("espera", "final"), [(48, 21), (24, 21), (22, 21), (21, 21), (20, 20), (5, 5)])
+async def test_la_espera_a_las_velas_que_faltan_acaba_a_las_21_horas_o_con_el_ajuste(conn, caplog, monkeypatch, espera,
                                                                                    final):
     ajustes = of.get_settings().model_copy(update={"ORDERFLOW_DIA_ESPERA_H": espera})
     monkeypatch.setattr(of, "get_settings", lambda: ajustes)
@@ -492,7 +492,7 @@ async def test_la_espera_a_las_velas_que_faltan_acaba_a_las_23_horas_o_con_el_aj
 
 @pytest.mark.parametrize("llega", [True, False])
 async def test_sin_una_hora_y_con_pocas_velas_manda_la_hora(conn, caplog, llega):
-    """Con la cinta sin archivar la hora se espera hasta las 48 h; las velas que falten ya no cuentan desde las 23."""
+    """Con la cinta sin archivar la hora se espera hasta las 48 h; las velas que falten ya no cuentan desde las 21."""
     await _dia(conn)
     await _quita_velas(conn, DOMINGO, 740)
     await conn.execute("DELETE FROM orderflow_minuto_hecha WHERE ts = $1", DOMINGO + 7 * HORA)
@@ -665,25 +665,26 @@ async def test_la_espera_la_acaba_la_cinta_y_el_ajuste_solo_si_no_se_archiva(
         f"orderflow_tamano_perdido symbol=BTC dia=2026-12-20 hasta=2026-12-20 n=1 motivo={motivo}{falta}"]
 
 
-@pytest.mark.parametrize("a_las_23", [True, False])
-async def test_el_dia_de_la_poda_con_pocas_velas(conn, monkeypatch, caplog, tmp_path, a_las_23):
-    """Con 700 velas el dia se juzga en la vuelta de las 23:11, la ultima con su cinta. Si esa vuelta no se dio, la de las
-    00:11 tira la cinta antes de mirar el dia: se pierde, y se dice que esperaba velas."""
+@pytest.mark.parametrize("vuelta", [21, 22, 23, None])
+async def test_el_dia_de_la_poda_con_pocas_velas(conn, monkeypatch, caplog, tmp_path, vuelta):
+    """Con 700 velas el dia se juzga en la primera de las tres vueltas que quedan con su cinta (21:11, 22:11 y 23:11):
+    basta con que se de una (L3BR-N1). Si no se dio ninguna, la de las 00:11 tira la cinta antes de mirar el dia: se
+    pierde, y se dice que esperaba velas."""
     await _dia(conn)
     await _quita_velas(conn, DOMINGO, 740)
     avisados: set = set()
-    assert await _ronda(conn, monkeypatch, caplog, tmp_path, FIN + 22 * HORA + 11 * MIN, avisados) == [
+    assert await _ronda(conn, monkeypatch, caplog, tmp_path, FIN + 20 * HORA + 11 * MIN, avisados) == [
         ESPERA_VELAS.format(700)]
-    if a_las_23:
-        lineas = await _ronda(conn, monkeypatch, caplog, tmp_path, FIN + 23 * HORA + 11 * MIN, avisados)
+    if vuelta:
+        lineas = await _ronda(conn, monkeypatch, caplog, tmp_path, FIN + vuelta * HORA + 11 * MIN, avisados)
         assert len(lineas) == 1 and lineas[0].startswith("orderflow_tamano_dia symbol=BTC dia=2026-12-20 cuenta=si ")
         assert lineas[0].endswith(" velas=700/1440") and await _marca(conn) == CUENTA
     assert await conn.fetchval("SELECT count(*) FROM orderflow_cinta") == 9
     lineas = await _ronda(conn, monkeypatch, caplog, tmp_path, FIN + 24 * HORA + 11 * MIN, avisados)
     assert await conn.fetchval("SELECT count(*) FROM orderflow_cinta") == 0
-    assert lineas == ([] if a_las_23 else [
+    assert lineas == ([] if vuelta else [
         "orderflow_tamano_perdido symbol=BTC dia=2026-12-20 hasta=2026-12-20 n=1 motivo=sin_cinta+velas_del_dia:700/1440"])
-    assert await _marca(conn) == (CUENTA if a_las_23 else PERDIDO)
+    assert await _marca(conn) == (CUENTA if vuelta else PERDIDO)
 
 
 async def test_la_poda_de_las_celdas_tambien_acaba_la_espera(conn, caplog, monkeypatch):

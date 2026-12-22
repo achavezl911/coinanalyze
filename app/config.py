@@ -319,9 +319,9 @@ class Settings(BaseSettings):
     # Con 0,95 podian faltar 72 velas sin esperar a nadie: la cuenta las ve como un 5,00 %, que pasa el limite de tipo, y
     # los 72 minutos seguidos mas movidos de un dia pesan hasta un 17,5 %. Las 14 que deja faltar 0,99 pesan como mucho un
     # 8,1 % (18 dias enteros de la muestra, los tres activos).
-    # Un dia marcado no se vuelve a juzgar, asi que con menos velas se espera a las que faltan hasta la ultima vuelta que
-    # aun tiene la cinta segura (la de las 23 h del final del dia, o antes si acaba ORDERFLOW_DIA_ESPERA_H); esa lo juzga
-    # con las que haya, y el log dice cuantas. Hasta 14 velas que falten no hacen esperar a nadie.
+    # Un dia marcado no se vuelve a juzgar, asi que con menos velas se espera a las que faltan hasta las 21 h del final
+    # del dia (o antes si acaba ORDERFLOW_DIA_ESPERA_H); desde ahi lo juzga con las que haya la primera de las tres vueltas
+    # que aun tienen la cinta segura (21:11, 22:11 y 23:11), y el log dice cuantas. Hasta 14 velas que falten no hacen esperar a nadie.
     ORDERFLOW_DIA_VELAS_MIN: Decimal = Field(default=Decimal("0.99"), gt=0, le=1)
     # Horas desde el FINAL del dia UTC que se espera, como mucho, a sus 24 horas sumadas por minuto y a su primera vela;
     # despues se da por perdido y se dice que faltaba. LO QUE ACABA LA ESPERA DE VERDAD ES LA CINTA, no este numero: con el
