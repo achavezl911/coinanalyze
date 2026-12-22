@@ -50,6 +50,14 @@ def hipotesis() -> pd.DataFrame:
         pon("votos", f["votos"], f["marco"], "DIR", "exploratoria", f, f["dir_A"], f["li"], f["ls"], np.nan, np.nan, "EXPLORATORIO")
     for f in lee("exploratorio_marco_arriba").to_dict("records"):
         pon(f["familia"], f["variante"], f["marco"], "marco de arriba", "exploratoria", f, f["dif_r"], f["li"], f["ls"], f["p"], np.nan, "EXPLORATORIO")
+    for f in lee("B24").to_dict("records"):  # la lectura literal de las barreras: familia propia, preregistrada en la continuacion
+        pon("B24 " + f["familia"], f["variante"], f["marco"], "DIR 24 h", "preregistrada", f, f["dir_A"], f["dir_A_li"], f["dir_A_ls"], f["p_dir"], f["h_dir"], f["clase"], f.get("dir_B", np.nan))
+    for f in lee("F5_ultimo_pivote").to_dict("records"):
+        pon("F5", f["variante"], f["marco"], "solo el ultimo pivote", "exploratoria", f | {"n": f["n_ultimo"]}, f["dir_A"], f["li"], f["ls"], np.nan, np.nan, "EXPLORATORIO")
+    for f in lee("Q1_literal").to_dict("records"):
+        pon("Q", "Q1 contra cualquier pivote", "1h", "sensibilidad de Q1", "exploratoria", f, f["dif"], f["li"], f["ls"], f["p"], np.nan, "EXPLORATORIO")
+    for f in lee("Q4_patron").to_dict("records"):
+        pon("Q", f"Q4 contra maximo confirmado, objetivo {f['objetivo']}", "1h", "sensibilidad de Q4", "exploratoria", f, f["dif"], f["li"], f["ls"], f["p"], np.nan, "EXPLORATORIO")
     for nom, ef, ley in (("Q1", "dif", ["familia", "variante", "marco"]), ("Q2", "mejora", ["clase", "marco"]), ("Q4", "dif", ["familia", "variante", "marco", "objetivo"])):
         for f in lee(nom).to_dict("records"):
             pon("Q", nom + " " + " ".join(str(f[k]) for k in ley if k != "marco"), f["marco"], "descriptiva de " + nom, "exploratoria", f, f[ef], f["li"], f["ls"], f["p"], np.nan, "EXPLORATORIO")

@@ -43,13 +43,13 @@ def velas_crudas(s: str) -> pd.DataFrame:
 
 
 def derivados(s: str) -> tuple[pd.Series, pd.Series, pd.Series]:
-    """Delta de contado, OI en monedas (ambos por minuto) y pagos de funding (por su hora)."""
+    """Delta de contado, OI en monedas (ambos por minuto; un OI publicado a 0 es un hueco) y pagos de funding (por su hora)."""
     con = duckdb.connect()
     con.execute("SET memory_limit='2GB'; SET threads=2; SET TimeZone='UTC'")
     raiz = "/datos/derivados/v2/velas_1m/bolsa=binance/mercado={}/simbolo=" + s + "/*/*.parquet"
     q = "select epoch_ms(ts) t, {} x from read_parquet('{}') where cobertura = 1 and ts < timestamptz '2025-07-01' order by 1"
     out = []
-    for m, x in (("spot", "compra_base - venta_base"), ("perpetuo", "oi_base")):
+    for m, x in (("spot", "compra_base - venta_base"), ("perpetuo", "case when oi_base > 0 then oi_base end")):
         d = con.execute(q.format(x, raiz.format(m))).df()
         out.append(pd.Series(d["x"].to_numpy(float), index=pd.to_datetime(d["t"], unit="ms", utc=True)))
     f = con.execute(f"select distinct epoch_ms(funding_ts) t, funding_tasa x from read_parquet('{raiz.format('perpetuo')}') where funding_tasa is not null order by 1").df()
@@ -156,7 +156,7 @@ def tramo(i: int, plazo: int) -> str | None:
 
 def casilla(s: str, i: int, lado: int) -> tuple:
     t = CERO + i * MINUTO
-    return s, t.year, t.quarter, t.hour, t.dayofweek >= 5, lado
+    return s, t.year, t.quarter, t.hour, t.day_of_week >= 5, lado
 
 
 def estado_e(d: pd.DataFrame) -> list:
