@@ -49,3 +49,50 @@ BEGIN
     RETURN NEW;
 END
 $$;
+
+-- L51 cadencia >>>
+-- Z2-23 · un hueco de cadencia (missing_interval) exige su cadencia, y positiva. El CHECK de clase de data_gap da
+-- NULL si la cadencia falta, y un CHECK que da NULL deja pasar la fila. Este no puede dar NULL. Se suma al viejo.
+-- Dos transacciones, para que el AccessExclusive del ADD no dure lo que dura leer la tabla: el ADD va NOT VALID (no
+-- lee filas) y VALIDATE lee con ShareUpdateExclusive (se sigue leyendo y escribiendo). Con filas viejas que no
+-- cumplen no falla: las cuenta, avisa y la deja NOT VALID; el siguiente despliegue lo intenta de nuevo. Una fila
+-- vieja mala no admite ningun UPDATE hasta corregirla. No va por esquema_ddl(): compararia «NOT VALID» con la ya
+-- validada, y la quitaria y pondria en cada despliegue. Validada, solo se mira el catalogo.
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'data_gap'::regclass
+                   AND conname = 'data_gap_cadencia_positiva_check') THEN
+        ALTER TABLE data_gap ADD CONSTRAINT data_gap_cadencia_positiva_check CHECK (
+            feed_class <> 'cadence' OR evidence_type <> 'missing_interval'
+            OR (expected_cadence IS NOT NULL AND expected_cadence > interval '0 seconds')
+        ) NOT VALID;
+    END IF;
+END
+$$;
+COMMIT;
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+DO $$
+DECLARE
+    malas bigint;
+    primeras bigint[];
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'data_gap'::regclass
+               AND conname = 'data_gap_cadencia_positiva_check' AND convalidated) THEN
+        RETURN;
+    END IF;
+    SELECT count(*), (array_agg(id ORDER BY id))[1:10] INTO malas, primeras FROM data_gap
+    WHERE feed_class = 'cadence' AND evidence_type = 'missing_interval'
+      AND (expected_cadence IS NULL OR expected_cadence <= interval '0 seconds');
+    IF malas > 0 THEN
+        RAISE WARNING 'L51: % huecos de cadencia sin cadencia positiva en data_gap (primeros id: %); '
+            'data_gap_cadencia_positiva_check queda NOT VALID', malas, primeras;
+        RETURN;
+    END IF;
+    ALTER TABLE data_gap VALIDATE CONSTRAINT data_gap_cadencia_positiva_check;
+END
+$$;
+COMMIT;
+-- <<< L51 cadencia

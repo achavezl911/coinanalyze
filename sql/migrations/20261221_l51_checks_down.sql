@@ -37,3 +37,9 @@ BEGIN
     RETURN NEW;
 END
 $$;
+
+-- Z2-23 · quita solo la restriccion nueva; el CHECK de clase de data_gap no se toco.
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+ALTER TABLE data_gap DROP CONSTRAINT IF EXISTS data_gap_cadencia_positiva_check;
+COMMIT;
