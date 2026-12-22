@@ -134,7 +134,7 @@ dueno-2	-	descartado	L7	-	test_l0_filtro_ip.py::test_la_unidad_de_la_api_solo_co
 apagon-1	-	cerrado	L64	tren6	test_l64_vela_nativa.py::test_la_vela_enmascarada_se_sirve_con_la_nativa	La vela de cuatro horas con un minuto perdido se quedaba sin precio aunque el proveedor la tuviera.	-
 apagon-2	-	abierto	L62	-	-	Los huecos de liquidaciones e interes abierto del proveedor no se rellenan con la captura propia.	Rama impl/l62r, fuera de este arbol.
 apagon-3	-	cerrado	L4	#366	test_l4_hueco_contra_tabla.py::test_c_dos_detectores_el_mismo_minuto_se_cierran_las_dos	Un minuto anterior al corte seguia declarado como hueco con su dato ya en la tabla.	-
-apagon-4	-	abierto	L63	-	-	Los tramos perdidos de cinta y libro no se rellenan desde los archivos publicos.	L63 sin entregar; L53 repone solo el order-flow por dias.
+apagon-4	-	abierto	L63	-	-	Los tramos perdidos de cinta y libro no se rellenan desde los archivos publicos.	L63 sin entregar; L53 repone solo el order-flow, por dias u horas.
 apagon-5	-	cerrado	L17	#378	test_vigia143_unidades.py::test_f_k49_el_aviso_sale_en_la_primera_pasada_tras_las_0010_y_nunca_despues_de_las_0015	Una unidad en fallo del servidor de pruebas no avisaba a nadie.	-
 apagon-6	-	abierto	L50	-	-	El aviso de la copia externa tiene pendiente su arreglo.	L50, fuera de este arbol.
 apagon-7	-	abierto	D1	-	-	Continuidad del equipo ante un corte de luz: pendiente.	No es codigo.
@@ -149,7 +149,7 @@ L53-R1	-	cerrado	L53	tren6	test_l53r_carrera.py::test_1_el_vivo_alarga_el_hueco_
 L53-R2	-	cerrado	L53	tren6	test_l53r_ficheros.py::test_2_desde_el_minuto_de_la_ultima_operacion_no_se_certifica	Un fichero diario corto certificaba los minutos que siguen a su ultima operacion.	-
 L53-P6	-	cerrado	L53	tren6	test_l53r_ficheros.py::test_6_un_dia_que_ahora_no_se_puede_espera_y_los_demas_se_hacen	Un dia sin publicar paraba la reposicion de los demas.	-
 L55-P7	-	cerrado	L55	tren6	test_l53r_dias.py::test_7_un_dia_sin_carpetas_sale_como_hueco	El extractor callaba los dias pedidos que no tenian carpeta.	-
-L53R-N1	-	abierto	L53	-	-	El minuto de la ultima operacion de un fichero corto se certifica aunque pueda estar a medias.	Rama impl/lr2, fuera de este arbol.
+L53R-N1	-	cerrado	LR2	tren7	test_lr2_minuto_a_medias.py::test_1_el_fichero_entero_completa_el_dia test_lr2_minuto_a_medias.py::test_1_veinticinco_dias_cortados_en_cualquier_sitio	El minuto de la ultima operacion de un fichero corto se certificaba aunque pudiera estar a medias.	-
 L53R-N2	-	abierto	L53	-	-	Una conexion cerrada durante un salto del reloj hacia atras no declara su corte.	Sin tarea: medido como muy raro por el analizador.
 SLA-N1	-	cerrado	L27	#380	test_corte_unico.py::test_d_ninguna_lectora_ve_lo_posterior_a_su_corte	El minuto abierto del agregado entraba en las ventanas de flujo largas.	-
 SLA-N2	-	cerrado	L26	#380	test_l26v_perdida_spot.py::test_una_perdida_declarada_anula_el_spot_en_las_dos_matrices	Una perdida declarada en contado no anulaba la pata de contado del delta.	-
@@ -178,8 +178,12 @@ SLA-N8	-	descartado	L27	-	-	La perdida que vigila Z3-08 no la escribe hoy nadie.
 SLB-N3	-	descartado	L26	-	-	Cuantas filas guardadas cambian de lado con L26.	Medida del analizador, no un defecto.
 SLB-N4	-	descartado	L26	-	-	Una linea de la grafica deja de salir cuando el horizonte es mixto.	Consecuencia pedida por L26.
 SLB-N5	-	abierto	L26	-	-	Sin datos, el reparto neutral del swing dice que todo es neutral.	Sin tarea: lo guarda tests/rutas_sin_medir.py hasta que se arregle.
-L53R-N3	-	abierto	L53	-	-	Cinco sitios de la reposicion y la captura no tienen prueba propia.	Falta la prueba, no el arreglo: rama impl/lr2, fuera de este arbol.
+L53R-N3	-	cerrado	LR2	tren7	test_lr2_n3.py::test_n3_1_cierra_cuenta_otra_vez_bajo_el_cerrojo test_lr2_n3.py::test_n3_2_un_tramo_que_empieza_donde_acaba_el_fichero_no_certifica_nada test_lr2_n3.py::test_n3_3_la_hora_de_un_venue_cerrado_no_se_queda_en_el_futuro test_lr2_n3.py::test_n3_4_la_apertura_se_corre_con_el_reloj test_lr2_n3.py::test_n3_5_los_ceros_de_las_liquidaciones_no_son_un_activo_con_archivo	Cinco sitios de la reposicion y la captura no tenian prueba propia.	-
 L53R-N4	-	descartado	L53	-	-	Al unir el remate de L53 solo chocaba ARQUITECTURA.	Resuelto al integrarlo en el tren 6; no era un defecto.
+LR2-N1	-	cerrado	LR2R	tren7	test_lr2r_diario.py::test_n1_ningun_cambio_de_un_caracter_pasa test_lr2r_diario.py::test_n1_cortado_deshace_hasta_donde_llega_y_lo_dice test_lr2r_diario.py::test_n1_si_faltan_grandes_vuelve_todo_atras	Con un caracter cambiado en lo que apunto la reposicion, deshacerla salia bien y dejaba una grande de mas.	-
+LR2-N2	-	cerrado	LR2R	tren7	test_lr2r_horas.py::test_n2_por_horas_se_repone_lo_que_por_dias_se_para test_lr2r_horas.py::test_n2_un_tramo_no_da_por_bueno_el_hueco_ni_el_dia	Un minuto dado por entero sin serlo no dejaba reponer el resto del dia.	-
+LR2-N3	-	abierto	LR2	-	-	La captura da por entero el minuto justo anterior a algunos cortes.	Sin arreglo en la captura: la reposicion por horas lo evita, no lo corrige.
+LR2-P8	-	cerrado	LR2R	tren7	test_lr2r_guardas.py::test_2_lo_devuelto_se_compara_con_la_copia test_lr2r_guardas.py::test_2_la_copia_sale_de_una_sola_foto test_lr2r_guardas.py::test_2_la_fila_propia_que_dejo_otra_corrida_en_ese_mismo_minuto test_coin_op.py::test_repone_cinta_el_nombre_acaba_donde_acaba	Cuatro segundas guardas de la copia y de deshacer no tenian prueba.	-
 L18-N1	-	cerrado	LR3	tren7	test_lr3_liquidaciones.py::test_el_canal_caido_8_minutos_no_es_un_cero test_lr3_liquidaciones.py::test_la_ruta_y_el_bot_dicen_el_minimo_como_minimo	Con el canal en directo caido, la rafaga de liquidaciones daba cero como si hubiera escuchado.	-
 L35M-N1	-	cerrado	LR3	tren7	test_lr3_liquidaciones.py::test_un_hueco_del_canal_en_directo_no_calla_la_serie_del_historico test_lr3_liquidaciones.py::test_un_punto_sin_fila_es_cero_solo_si_lo_cubre_un_barrido	La serie de liquidaciones callaba velas con su cifra guardada por huecos de otra tabla.	-
 L35M-N2	-	cerrado	LR3	tren7	test_lr3_diario_una_consulta.py::test_una_sola_consulta_a_data_gap_y_ninguna_sin_sesiones test_lr3_diario_una_consulta.py::test_las_mismas_filas_y_los_mismos_huecos_byte_a_byte	La ruta del diario preguntaba diez veces por los mismos huecos.	-
