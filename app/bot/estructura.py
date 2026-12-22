@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -48,6 +49,7 @@ _PASIVO = {"reacumulacion_silenciosa": "ventas agresivas absorbidas y contado co
            "redistribucion_silenciosa": "compras agresivas absorbidas y contado vendiendo"}
 
 LADOS = ("largos", "cortos")
+PAUSAS = (15.0, 30.0, 60.0, 120.0)  # s tras cada envio que Telegram no recibio (AV-LIQ R5)
 VENTANA = "5m"  # la de la suma cuando la fila no la dice (liq_burst.window, app/scalp_logic.py liquidation_burst)
 
 
@@ -210,7 +212,8 @@ def mensaje(generado: str, lineas: list[str]) -> str:
     return "\n".join([f"ESTRUCTURA / LIQUIDACIONES ({generado})", "", *lineas, "", PIE])
 
 
-def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: float, edad: float = 0.0) -> str | None:
+def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: float, edad: float = 0.0,
+              reservadas: Iterable[str] = ()) -> str | None:
     """build_structural_alert (analyzer.py:401): el texto, o None. Apunta YA el flujo pasivo, como el bridge."""
     kv, t, lineas = est["kv"], est["t"], []
     for s in estructuras(filas):
@@ -219,7 +222,7 @@ def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: f
             grupo = "medio" if s["group"] == "med" else "largo"
             lineas.append(f"- {s['symbol']} · estructura {s['horizon']} ({grupo}): "
                           f"{_GIRO[s['bias']]} (patron {s['structure']}, cierre {_px(s['close'])})")
-    lineas += [linea_rafaga(r) for r in pendientes(filas, u, t, ahora, edad)]
+    lineas += [linea_rafaga(r) for r in pendientes(filas, u, t, ahora, edad, reservadas)]
     for p in pasivos(filas):
         k = f"passive:{p['symbol']}:{p['horizon']}"
         antes, ahora_es = kv.get(k), p["state"]
@@ -248,12 +251,14 @@ def _libre(simbolo: str, lado: str, ventana: str, u: Umbrales, t: dict, ahora: f
     return pasado >= u.enfriamiento and pasado >= segundos(ventana) + max(edad, 0.0)
 
 
-def pendientes(filas: list[dict], u: Umbrales, t: dict, ahora: float, edad: float = 0.0) -> list[dict]:
+def pendientes(filas: list[dict], u: Umbrales, t: dict, ahora: float, edad: float = 0.0,
+               reservadas: Iterable[str] = ()) -> list[dict]:
     """La misma elegibilidad al reservar, escribir el texto y marcar la entrega. Decide la suma de los DOS lados, como el
     bridge, y sale un aviso con el total, que calla al lado que llega solo al umbral, o a los dos si no llega ninguno
     (marca sin lado: la de las versiones anteriores, que tambien calla a los dos). Si llegan los dos, o el otro ya se
-    aviso, cada lado que llega solo va aparte y con SUS liquidaciones."""
-    out = []
+    aviso, cada lado que llega solo va aparte y con SUS liquidaciones. `reservadas`: las marcas de los avisos que esperan
+    su reintento, que callan igual que una entregada hace un instante."""
+    out, t = [], t | dict.fromkeys(reservadas, math.inf)
     for r in rafagas(filas, u):
         libres = [x for x in LADOS if _libre(r["symbol"], x, r["ventana"], u, t, ahora, edad)]
         solos = [x for x in LADOS if r[x] >= r["umbral"]]
@@ -266,12 +271,33 @@ def pendientes(filas: list[dict], u: Umbrales, t: dict, ahora: float, edad: floa
     return out
 
 
-def marca(filas: list[dict], est: dict, u: Umbrales, ahora: float, edad: float = 0.0) -> dict[str, float]:
+def marca(filas: list[dict], est: dict, u: Umbrales, ahora: float, edad: float = 0.0,
+          reservadas: Iterable[str] = ()) -> dict[str, float]:
     """mark_structural_alert_sent (analyzer.py:443): solo despues de entregar el aviso."""
     registra(filas, est)
-    marcas = {r["clave"]: float(ahora) for r in pendientes(filas, u, est["t"], ahora, edad)}
+    marcas = {r["clave"]: float(ahora) for r in pendientes(filas, u, est["t"], ahora, edad, reservadas)}
     est["t"].update(marcas)
     return marcas
+
+
+def aplazado(generado: str, nuevas: list[dict], ahora: float, aviso: list) -> dict:
+    """AV-LIQ R5: las rafagas de un mensaje que Telegram NO recibio. Vale lo que la ventana de su suma. El giro y el flujo
+    del mismo mensaje no van aqui: el giro lo recalcula la lectura siguiente del contexto, como siempre."""
+    return {"generado": generado, "rafagas": nuevas, "creado": ahora, "caduca": ahora + max(segundos(r["ventana"]) for r in nuevas),
+            "intentos": 0, "proximo": ahora, "aviso": aviso}
+
+
+def aplaza(p: dict, ahora: float) -> None:
+    """La pausa tras un intento: PAUSAS y, gastadas o si ya no caben, un ultimo intento 1 s antes de caducar."""
+    p["intentos"] += 1
+    ultimo = p["caduca"] - 1.0
+    pausa = PAUSAS[p["intentos"] - 1] if p["intentos"] <= len(PAUSAS) else math.inf
+    p["proximo"] = math.inf if ahora >= ultimo else min(ahora + pausa, ultimo)
+
+
+def vivas(p: dict, t: dict) -> list[dict]:
+    """Las rafagas del aplazado que nadie ha entregado desde que se aplazo (otra instancia deja su marca en el registro)."""
+    return [r for r in p["rafagas"] if not any(t.get(k, -math.inf) > p["creado"] for k in (r["clave"], f"liqburst:{r['symbol']}"))]
 
 
 def restaura(guardado: Any) -> dict | None:

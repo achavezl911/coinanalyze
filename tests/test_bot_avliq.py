@@ -187,11 +187,14 @@ async def test_apagado_no_lee_ni_registra(base):  # noqa: F811
     assert not await base.fetchval("SELECT count(*) FROM bot_evento")
 
 
-async def test_envio_fallido_no_gasta_el_enfriamiento(base):  # noqa: F811
+async def test_envio_fallido_no_gasta_el_enfriamiento(base, monkeypatch):  # noqa: F811
     bot = _bot(base)
+    ahora = T0
+    monkeypatch.setattr(sv.time, "time", lambda: ahora)
     bot.manda.side_effect = [False, True]
     await bot.tic_liquidaciones()
     assert not bot.estructura["t"]
+    ahora += 15  # R5: el reintento espera su pausa; antes, el tic siguiente volvia a mandar al momento
     await bot.tic_liquidaciones()
     await bot.tic_estructura()
     assert bot.manda.await_count == 2
