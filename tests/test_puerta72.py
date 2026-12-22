@@ -386,6 +386,17 @@ def test_repuesto_un_minuto_que_se_escribio_despues_es_un_corte(corre, texto, ba
     assert out[0].endswith(f"(CDMX). {int(minutos)} minutos repuestos después: cuentan como cortes.")
 
 
+@pytest.mark.parametrize("recuperado,repone,minutos,bien", [(True, False, 3, True), (True, False, 4, False), (False, False, 4, True)])
+def test_lg2t_5_una_fila_recuperada_sin_la_marca_de_reposicion_tambien_es_repuesta(corre, texto, banco, recuperado, repone, minutos, bien):
+    """Cerrada (recovered) y sin recovery_metadata.repone: sus minutos estan enteros y faltaron en directo. Ni cerrada ni con
+    marca, y con sus minutos enteros, no es un corte: no la repuso nadie."""
+    banco.hueco("orderflow", "okx_swap", "BTC", A + 6000, A + 6000 + 60 * minutos, "collector_outage", "orderflow: x", None, recuperado, repone)
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    assert d["condiciones"][0]["datos"]["segundos"] == (60 * minutos if recuperado else 0)
+    assert (f"{minutos} minutos repuestos" in texto()[1][0]) is recuperado
+
+
 def test_repuesto_medio_por_ciento_justo_y_un_minuto_mas(corre, texto, banco):
     """194 minutos sueltos son 11,640 s de los 11,664 del tope de un dia; 195, 11,700. Sin Deribit, que callado no es de nadie."""
     for i in range(194):
