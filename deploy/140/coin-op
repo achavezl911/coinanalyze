@@ -6,7 +6,8 @@
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
 # y aceptar rutas del operador. Solo se retira la configuración indicada.
 # repone-cinta sustituye minutos del order-flow que quedaron a medias; guarda antes
-# lo que quita, y --deshace lo devuelve. Sin --escribe solo dice lo que haría.
+# lo que quita, y --deshace lo devuelve. Sin --escribe solo dice lo que haría, y sin
+# argumentos lista las copias que hay. Nada las borra.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -215,11 +216,11 @@ reenable() {
 # de su carpeta, que crea systemd para coinalyze (/var/lib/coinalyze es de root) y pasa
 # en STATE_DIRECTORY.
 repone_cinta() {
-    local opciones=("$@") carpeta=coinalyze/repone-cinta unidad rc=0
+    local opciones=("$@") carpeta=coinalyze/repone-cinta unidad rc=0 venue fecha
     local venues='binance_spot|binance_usdm|bybit_spot|bybit_linear|okx_spot|okx_swap|coinbase_spot|bitget_usdt|deribit_perp'
+    if [[ $# == 0 ]]; then lista_copias "$raiz/var/lib/$carpeta"; return; fi
     if [[ $1 == --deshace ]]; then
-        [[ $2 =~ ^repone-[0-9]{8}T[0-9]{12}Z-($venues)-([0-9-]{10})\.jsonl\.gz$ ]] && dia "${BASH_REMATCH[2]}" ||
-            rechaza 'nombre de copia inválido'
+        es_copia "$2" || rechaza 'nombre de copia inválido'
         opciones[1]=$raiz/var/lib/$carpeta/$2
         regular "${opciones[1]}" || rechaza "no hay copia $2"
         shift 2
@@ -242,6 +243,37 @@ repone_cinta() {
 
 dia() {
     [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && $1 != 0000-* && $(date -u -d "$1" +%F) == "$1" ]]
+}
+
+# $venues es el de repone_cinta; deja en venue y fecha los de la copia.
+es_copia() {
+    [[ $1 =~ ^repone-[0-9]{8}T[0-9]{12}Z-($venues)-([0-9-]{10})\.jsonl\.gz$ ]] || return 1
+    venue=${BASH_REMATCH[1]} fecha=${BASH_REMATCH[2]}
+    dia "$fecha"
+}
+
+# Solo lee. Los bytes de una copia incluyen los de sus ficheros (.sha256, .escrito y
+# .deshecho); el total es el de la carpeta entera, con lo que no sea de ninguna.
+lista_copias() {
+    local dir=$1 f x tronco nombre bytes estado quedan n=0 total=0
+    if [[ -d $dir ]]; then
+        for f in "$dir"/repone-*.jsonl.gz; do
+            nombre=${f##*/}
+            es_copia "$nombre" 2>/dev/null && regular "$f" || continue
+            tronco=${f%.jsonl.gz} bytes=0 quedan= n=$((n + 1))
+            for x in "$f" "$f.sha256" "$tronco.escrito" "$tronco.deshecho"; do
+                if regular "$x"; then bytes=$((bytes + $(stat -c %s -- "$x"))); fi
+            done
+            if regular "$tronco.deshecho"; then read -rn 20 quedan < "$tronco.deshecho" || :; fi
+            if ! regular "$f.sha256"; then estado='sin terminar: no vale y no se escribió nada con ella'
+            elif [[ $quedan == 0 ]]; then estado=deshecha
+            elif [[ $quedan =~ ^[1-9][0-9]*$ ]]; then estado="deshecha en parte: $quedan minutos no volvieron"
+            else estado='sin deshacer'; fi
+            printf '%s día=%s venue=%s bytes=%s %s\n' "$nombre" "$fecha" "$venue" "$bytes" "$estado"
+        done
+        total=$(find "$dir" -maxdepth 1 -type f -printf '%s\n' | awk '{s += $1} END {printf "%.0f", s}')
+    fi
+    printf '%s copias; la carpeta %s ocupa %s bytes\n' "$n" "$dir" "$total"
 }
 
 momento() { dia "${1%T??}" && [[ $1 != *T* || $1 =~ T([01][0-9]|2[0-3])$ ]]; }
@@ -278,7 +310,7 @@ case "$#:${1-}" in
     1:pg-ensayo|1:pg-reinicia|1:pg-revierte) reinicia_pg "$1" ;;
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
-    [3478]:repone-cinta) repone_cinta "${@:2}" ;;
+    [13478]:repone-cinta) repone_cinta "${@:2}" ;;
     2:pg-conf-retira)
         [[ $2 =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
         bloquea_conf

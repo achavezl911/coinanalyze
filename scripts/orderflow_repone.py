@@ -59,7 +59,8 @@ siguen exactamente como esa corrida los dejo: celdas, cobertura, grandes y hueco
 ninguno. Los que no llegaron a escribirse, o ya se deshicieron, se quedan como estan. La marca de la hora se quita, y las
 sumas por hora y por minuto las rehace el servicio. Una linea de .escrito que no encadena para todo antes de escribir, y se
 dice cual es. Un .escrito sin cierre es de una corrida que se corto: se deshace lo que dicen sus lineas enteras, y se dice.
-Si en la base hay menos grandes de las apuntadas, no se deshace nada.
+Si en la base hay menos grandes de las apuntadas, no se deshace nada. Al acabar deja al lado .deshecho, con cuantos minutos
+de la copia siguen sin volver (0: todos volvieron). Nada borra las copias: «coin-op repone-cinta», sin mas, las lista.
 
 Bybit publica el fichero de un dia al dia siguiente. Un dia (o, en las fuentes que paginan, un activo) que ahora no se
 puede hacer -sin publicar, un codigo HTTP de error, la fuente que no contesta, una bajada cortada- se dice (PENDIENTE,
@@ -723,6 +724,10 @@ def _escrito(ruta: Path) -> Path:
     return ruta.with_name(ruta.name.removesuffix(".jsonl.gz") + ".escrito")
 
 
+def _deshecho(ruta: Path) -> Path:
+    return ruta.with_name(ruta.name.removesuffix(".jsonl.gz") + ".deshecho")
+
+
 def _sha256(ruta: Path) -> Path:
     return ruta.with_name(ruta.name + ".sha256")
 
@@ -916,6 +921,12 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
     if not cerrado:
         log(f"{venue} {cabecera['dia']}: la corrida se corto: {_escrito(ruta).name} no tiene la linea de cierre y vale hasta "
             f"la linea {enteras}")
+    if escribe:
+        try:
+            _a_disco(_deshecho(ruta), f"{otros}\n".encode())              # ya confirmado: solo para la lista de copias
+        except OSError as e:
+            log(f"{venue} {cabecera['dia']}: deshecho, pero no se pudo apuntar en {_deshecho(ruta).name} ({type(e).__name__}): "
+                "la lista de copias no lo sabra")
     return len(hechos), 1 if otros else 0 if cerrado else SIN_CIERRE
 
 
