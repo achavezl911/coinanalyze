@@ -5180,9 +5180,7 @@
    "estado": {"conteos,umbral": "texto"},
    "fuentes": {"[]": {"desde,fuente,hasta": "texto"}},
    "tramos_sin_dato": "[]",
-   "umbrales": {
-    "[]": {"calibrada": "bool", "desde,estado,nivel,origen,tipo,usd": "texto", "dias,escalon": "num", "hasta": "null"}
-   },
+   "umbrales": {"[]": {"calibrada": "bool", "desde,estado,hasta,nivel,origen,tipo,usd": "texto", "dias,escalon": "num"}},
    "velas": {
     "[]": {
      "estado,ts": "texto",
@@ -5205,7 +5203,7 @@
    "tramos_sin_dato": {"[]": {"desde,estado,hasta,motivo": "texto"}},
    "umbrales": {
     "(o)": "[]",
-    "[]": {"calibrada": "bool", "desde,estado,nivel,origen,tipo,usd": "texto", "dias": 0, "escalon": "num", "hasta": "null"}
+    "[]": {"calibrada": "bool", "desde,estado,hasta,nivel,origen,tipo,usd": "texto", "dias": 0, "escalon": "num"}
    },
    "velas": {"[]": {"estado,ts": "texto", "niveles": "[]"}},
    "venues": {"[]": "texto"}
@@ -5250,7 +5248,7 @@
      "perp,spot": {"compra,venta": {"n": "num", "usd": "texto"}}
     }
    },
-   "umbrales": {"[]": {"calibrada": "bool", "desde,estado,origen,tipo,usd": "texto", "dias,escalon": "num", "hasta": "null"}}
+   "umbrales": {"[]": {"calibrada": "bool", "desde,estado,hasta,origen,tipo,usd": "texto", "dias,escalon": "num"}}
   },
   "vacia": {
    "as_of,definicion,desde,fuente,hasta,paso,paso_base,precio,que,regla,regla_desglose,regla_nivel,symbol": "texto",
@@ -5261,7 +5259,7 @@
    "tope_niveles": 20000,
    "umbrales": {
     "(o)": "[]",
-    "[]": {"calibrada": "bool", "desde,estado,origen,tipo,usd": "texto", "dias": 0, "escalon": "num", "hasta": "null"}
+    "[]": {"calibrada": "bool", "desde,estado,hasta,origen,tipo,usd": "texto", "dias": 0, "escalon": "num"}
    }
   }
  },
