@@ -15,6 +15,7 @@ from app import flujo_neto
 from app.ai_context import data_confidence_row
 from app.carry import matriz_de_carry
 from app.config import SUPPORTED_SYMBOLS
+from app.daily_agg import BASELINE_METRICS
 from app.datos.ohlcv import tabla_finales
 from app.external_macro import align_with_internal, external_macro_context
 from app.interpretation import cvd_swing_read, evaluate_setups
@@ -242,6 +243,8 @@ async def desk_state(
 async def metric_baselines(request: Request, symbol: str, metric: str = "delta_ratio") -> dict[str, Any]:
     """Distribucion medida que sustenta cada umbral. Sin esto el score seria caja negra."""
     selected = validate_symbol(symbol)
+    if metric not in BASELINE_METRICS:
+        raise HTTPException(status_code=422, detail=f"metric debe ser una de: {', '.join(BASELINE_METRICS)}")
     async with request.app.state.pool.acquire() as conn:
         rows = await load_baselines(conn, selected, metric)
     return {
