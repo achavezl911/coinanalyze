@@ -60,6 +60,22 @@ cat /var/lib/coinalyze/deployment.json
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
 | Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
 
+## Reparar filas viejas de los resúmenes diarios
+
+`coin-op repara-diario` cambia cifras de `open_interest_daily` y `daily_session_agg` desde un fichero de cambios que se
+deja en `/var/tmp/repara-diario/filas.tsv` (legible por `coinalyze`; nunca en el repositorio) y que vale por su huella:
+`coin-op repara-diario --sha256 <huella>` solo mira y dice, por tabla y columna, cuántas cambiarían, cuántas ya están,
+cuántas no valen lo esperado y el mayor cambio; con `--escribe` lo hace en una transacción, y si una sola cifra no vale lo
+que el fichero espera no escribe ninguna (rc 3). Antes guarda cada valor en `reparacion_diaria`: `--deshace <lote>`
+(también solo mira sin `--escribe`) lo devuelve, y esa tabla responde si una cifra se midió o se reconstruyó: tiene línea
+con `deshecha_en` NULL y la fila sigue valiendo `valor_nuevo`. Las liquidaciones reconstruidas llevan
+`liquidation_coverage_version = 2`; la 1 sigue siendo solo la observación publicada. **Lo que no se deshace:** con precio en
+las sesiones del 2026-08-29 y el 2026-11-17, la siguiente pasada de `daily` registra resultados en `daily_verdict_outcome`,
+que es inmutable (la muestra dice cuántos); `--sin-precio` deja fuera el precio y los futuros de esas dos sesiones, y sin
+el del 11-17 la lectura de medio plazo sigue «datos incompletos» hasta la sesión del 2027-02-16. El fichero lo monta, en una
+base de trabajo que no es producción, `tools/archivo/repara_diario.py extrae` (series y filas actuales en CSV con cabecera).
+Si dice «otra transacción tiene alguna de estas filas», es la pasada horaria de `daily`: repetir.
+
 ## Mantenimiento del LXC DEV
 
 - Actualizaciones: `sudo apt update && sudo apt upgrade` (Claude Code se actualiza por apt;
