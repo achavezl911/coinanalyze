@@ -115,3 +115,5 @@ Not a PR, but first in line for the studies: repair the Binance perpetual days o
 | 7 | L | Screens: vertical lines, panel and profile | after 3, 4 and 5; every figure on screen shows source, hour and n |
 
 Decisions for the owner: the importance of JOLTS (1.2, point 4), whether to look for a forecast source, and whether the notices leave shadow mode.
+
+**Correction, 2026-12-22, to the repair of the tape:** SOL 2025-07-16 is not repeated trades but sizes about 100 times too large from 17:00 to 17:05Z; dropping repeated trade numbers does not repair it. See the operator's notes at the end of INFORME.md.

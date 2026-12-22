@@ -203,3 +203,11 @@ Here volume comes from the published candles, and the 1-second bars are used onl
 
 ## 11. Confirmation
 31 cells are frozen in `preregistro/CONGELADO.tsv`, with one reading date each, set before any future data exists. `scripts/confirma.py` shows nothing before that date. First readings 2028-01-01; those that need more data to have 80 % power wait until 2028-2032 (for example, the dollar 2031). None of the 31 says where the price will go.
+
+## Operator's notes after the audit (2026-12-22)
+- **The stop figure needs its distance.** 11.7 % against 3.2 % (394 positions, 61 CPIs) is for a stop at one typical daily move (median 3.1 %). At half that distance 28.4 % against 12.4 %; at double 3.3 % against 0.7 %.
+- **The averages hide the period.** 2020-21 / 2022-23 / 2024 to mid-2025, first 5 minutes of BTC: CPI x1.2 / x7.3 / x5.1, payrolls x1.8 / x3.3 / x4.0, Fed x3.0 / x5.0 / x3.3. Stop at CPI: 4.3 % against 3.7, 20.7 against 3.1, 9.6 against 2.8.
+- **«No direction» means none larger than what the test can see:** a planted BTC edge comes out from about 45 bp gross at 1 h (Fed 95), 95-140 at 4 h and 185-275 at 24 h.
+- **SOL 2025-07-16 is not trades counted twice.** No trade number is repeated: the source has sizes about 100 times too large from 17:00 to 17:05Z. Section 8 says otherwise, and so does the repair proposed in DISENO.md.
+- **HIPOTESIS.tsv leaves out 10 secondary tables with intervals (212 rows)**, `q54_2_aguantar` among them. None is directional.
+- **T34b was recomputed apart by the operator** from the published candles and the same external file: 538 days, correlations +0.496 and -0.205, and the four cells of the table equal (-82, -149, +117, +39 bp).
