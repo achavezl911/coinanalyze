@@ -3992,7 +3992,7 @@
           "/api/healthz",
           "/api/posicion"
         ],
-        "sitio": "app/bot/servicio.py:661",
+        "sitio": "app/bot/servicio.py:677",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4029,7 +4029,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:155",
+        "sitio": "app/bot/servicio.py:160",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4077,7 +4077,34 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:284",
+        "sitio": "app/bot/servicio.py:289",
+        "solo_por_tabla": [
+          "/api/healthz",
+          "/api/posicion"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.servicio.Bot.latido",
+            "app.datos.bot.latido"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.cierres_abiertos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.carga",
+          "app.bot.servicio.Bot.latido"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz",
+          "/api/posicion"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:351",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4104,7 +4131,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:327",
+        "sitio": "app/bot/servicio.py:332",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4139,7 +4166,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:165",
+        "sitio": "app/bot/servicio.py:170",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4205,7 +4232,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:142",
+        "sitio": "app/bot/servicio.py:147",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4253,7 +4280,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:295",
+        "sitio": "app/bot/servicio.py:300",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4283,7 +4310,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:312",
+        "sitio": "app/bot/servicio.py:317",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -63223,7 +63250,12 @@
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:570"
+          "sitio": "app/bot/servicio.py:590"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.latido",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:685"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -66147,13 +66179,13 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1114",
+          "sitio": "app/bot/servicio.py:1134",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.bot.servicio.Bot.en_crudo",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1122",
+          "sitio": "app/bot/servicio.py:1142",
           "verbo": "INSERT"
         }
       ],
@@ -66161,7 +66193,7 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1114"
+          "sitio": "app/bot/servicio.py:1134"
         }
       ]
     },
@@ -66170,19 +66202,19 @@
         {
           "funcion": "app.bot.servicio.Bot.evalua",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1291",
+          "sitio": "app/bot/servicio.py:1330",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.servicio.Bot.cierre",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1349",
+          "sitio": "app/bot/servicio.py:1388",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1402",
+          "sitio": "app/bot/servicio.py:1441",
           "verbo": "INSERT"
         }
       ],
@@ -66190,42 +66222,42 @@
         {
           "funcion": "app.bot.servicio.Bot.cierre",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1346"
+          "sitio": "app/bot/servicio.py:1385"
         },
         {
           "funcion": "app.bot.servicio.Bot.apertura_de",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1368"
+          "sitio": "app/bot/servicio.py:1407"
         },
         {
           "funcion": "app.bot.servicio.Bot.apertura_de",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1374"
+          "sitio": "app/bot/servicio.py:1413"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1392"
+          "sitio": "app/bot/servicio.py:1431"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1395"
+          "sitio": "app/bot/servicio.py:1434"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1544"
+          "sitio": "app/bot/servicio.py:1583"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:557"
+          "sitio": "app/bot/servicio.py:577"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:586"
+          "sitio": "app/bot/servicio.py:606"
         }
       ]
     },
@@ -66248,57 +66280,57 @@
         {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1467"
+          "sitio": "app/bot/servicio.py:1506"
         },
         {
           "funcion": "app.bot.servicio.Bot.alertas_24h",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1475"
+          "sitio": "app/bot/servicio.py:1514"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1536"
+          "sitio": "app/bot/servicio.py:1575"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1555"
+          "sitio": "app/bot/servicio.py:1594"
         },
         {
           "funcion": "app.bot.servicio.Bot._reserva_rafagas",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1752"
+          "sitio": "app/bot/servicio.py:1791"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:552"
+          "sitio": "app/bot/servicio.py:572"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:567"
+          "sitio": "app/bot/servicio.py:587"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:626"
+          "sitio": "app/bot/servicio.py:642"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:628"
+          "sitio": "app/bot/servicio.py:644"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:630"
+          "sitio": "app/bot/servicio.py:646"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:641"
+          "sitio": "app/bot/servicio.py:657"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -66327,7 +66359,7 @@
         {
           "funcion": "app.bot.servicio.Bot.opus",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:741",
+          "sitio": "app/bot/servicio.py:761",
           "verbo": "INSERT"
         }
       ],
@@ -66335,22 +66367,22 @@
         {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1465"
+          "sitio": "app/bot/servicio.py:1504"
         },
         {
           "funcion": "app.bot.servicio.Bot.gasto",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1526"
+          "sitio": "app/bot/servicio.py:1565"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1553"
+          "sitio": "app/bot/servicio.py:1592"
         },
         {
           "funcion": "app.bot.servicio.Bot.gastado_hoy",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:547"
+          "sitio": "app/bot/servicio.py:567"
         }
       ]
     },
@@ -66359,7 +66391,7 @@
         {
           "funcion": "app.bot.servicio.Bot._registra_cierres",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1195",
+          "sitio": "app/bot/servicio.py:1234",
           "verbo": "INSERT"
         }
       ],
@@ -66367,12 +66399,12 @@
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1551"
+          "sitio": "app/bot/servicio.py:1590"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:579"
+          "sitio": "app/bot/servicio.py:599"
         }
       ]
     },
