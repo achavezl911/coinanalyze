@@ -302,6 +302,12 @@ def test_la_que_tarda_un_momento_en_morir_consta(tmp_path, tarda, nombra):
     assert (U in _nombradas(_resultado(b)["motivo"])) == nombra, (time.monotonic() - t, _resultado(b))
 
 
+def test_el_asiento_de_verdad_ni_falta_ni_alarga_una_orden_sana_mas_de_5_s():
+    """El banco lo pone a 0 para no esperar: aqui se mira el del fichero. Con lo que tardan las preguntas a systemd, 5 ya se pasaba."""
+    texto = (Path(__file__).parents[1] / "deploy/140/deploy-coinalyze").read_text(encoding="utf-8")
+    assert re.findall(r"(?m)^ASIENTO=(.*)$", texto) == ["4"]
+
+
 @pytest.mark.parametrize("orden", ["parcial", "completo"])
 def test_systemd_que_no_da_la_cuenta_no_es_que_corra(tmp_path, orden):
     b = _con_b(tmp_path / "sb", HUMO)
