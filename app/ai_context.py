@@ -1401,12 +1401,15 @@ MEMORIA_REGLA = {
     "frescura_s": MEMORIA_FRESCURA_S,
     "busqueda_s": MEMORIA_BUSQUEDA_S,
     "texto": (
-        "La palabra grande es LONG (o SHORT) si al menos el 60 % de las evaluaciones que el colector "
-        "registro en los 5 min que acaban en la ultima son LONG (o SHORT); si no, NO OPERAR. Antes "
+        f"La palabra grande es LONG (o SHORT) si al menos el {MEMORIA_UMBRAL * 100:g} % de las evaluaciones que el "
+        f"colector registro en los {MEMORIA_VENTANA_S / 60:g} min que acaban en la ultima son LONG (o SHORT); si no, "
+        "NO OPERAR. Antes "
         "mandan tres puertas, y cualquiera da NO EVALUABLE: la del instante (la palabra de esta "
-        "peticion es NO EVALUABLE), la del colector (su ultima evaluacion tiene mas de 60 s) y la de "
-        "la ventana (menos de 10 evaluaciones, o la ultima no evaluable). Cada evaluacion registrada "
-        "se clasifica como la del instante, por su estado y su libro"
+        f"peticion es NO EVALUABLE), la del colector (su ultima evaluacion tiene mas de {MEMORIA_FRESCURA_S:g} s) y "
+        f"la de la ventana (menos de {MEMORIA_MINIMO} evaluaciones, o la ultima no evaluable). Cada evaluacion "
+        "registrada se clasifica como la del instante, por su estado y su libro. La edad es la de la palabra sin "
+        f"interrupcion: un hueco de mas de {MEMORIA_FRESCURA_S:g} s sin evaluaciones la reinicia, y cuenta desde la "
+        "primera evaluacion tras el hueco"
     ),
 }
 
