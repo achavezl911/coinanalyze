@@ -47,5 +47,12 @@ The holes are written in TBAL_DATOS after `rejilla.py`: buys and sells = NaN in 
 a futures day that includes the price the forecast uses. Its rules then drop the 7
 days without a threshold and draw the random controls from the days that remain. Tested by the auditor on 2026-12-22 on an invented tape with two days masked: the code of 0d11dfb8, untouched, runs F1, F2 and F3.
 
+## 6. Changes of text after the audits, and the count of the carry
+- tctxc is confirmed from b3d86f46 or eb5b7a05: only INFORME.md, RESPUESTAS.md and DISENO.md differ. tdisc, from the tip of its branch on 2026-12-22 or 880333be: only INFORME.md, RESPUESTAS.md and their two rows of HASHES.tsv differ.
+  No script, threshold, definition nor pre-registration changes.
+- tdisc, `carry_7d_neto`: its 14 past cases were 7-day windows of only 3 episodes. Its figure is read when there are 30 windows that do not overlap AND they come from at least 10 episodes (an episode ends when the 3-day funding
+  stays under the threshold for 7 days). Stricter than what was frozen; nothing else of the rule changes.
+
 Version 2 of this file, 2026-12-22, still before the first future day: section 4 rewritten after the audit of tbalc (version 1 left out more than half of the signals of one study for one bad day).
 Version 3, same day: it says from which venue a price becomes a hole.
+Version 4, same day: section 6.
