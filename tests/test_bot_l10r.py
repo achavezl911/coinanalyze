@@ -161,3 +161,69 @@ async def test_una_fila_ilegible_no_es_una_pagina_sin_lista(base, monkeypatch): 
     paginas["dos"] = mala
     await _tic(bot, monkeypatch, t + 4 * M)
     assert await _registradas(base) == list(range(6))
+
+
+# ------------------------------------------------------------------------------------------ b. la cadena sin fin
+def _cadena(t, total=None):
+    """Una orden por pagina y un cursor distinto en cada una; con `total`, la ultima no lleva cursor."""
+    def pagina(cursor):
+        n = int(cursor or 0)
+        return _pagina(_filas(t, n, n + 1), "" if n + 1 == total else str(n + 1))
+    return pagina
+
+
+def _cursores(desde, hasta) -> list:
+    return [str(n) if n else None for n in range(desde, hasta)]
+
+
+async def _hasta_el_fin(bot, monkeypatch, t, tics) -> list:
+    """Un tic por minuto; tras cada uno, los textos de los errores de closed-pnl abiertos en la base."""
+    vistos = []
+    for n in range(tics):
+        await _tic(bot, monkeypatch, t + n * M)
+        vistos.append(_abiertos((await _estado(bot.db))["errores"]))
+    return vistos
+
+
+TOPE = "closed-pnl: 50 paginas sin llegar a la ultima"
+
+
+@pytest.mark.parametrize("total", [49, 50])
+async def test_una_pasada_de_hasta_cincuenta_paginas_termina_bien(base, monkeypatch, total):  # noqa: F811
+    t = _t0()
+    bolsa = Bolsa(monkeypatch, _cadena(t, total))
+    bot = bolsa.bot(base)
+    assert await _hasta_el_fin(bot, monkeypatch, t, 5) == [[]] * 5
+    assert bolsa.pedidos == _cursores(0, total) and not bot.libro.sin_cierres
+    assert await _registradas(base) == list(range(total))
+
+
+@pytest.mark.parametrize("total", [51, 60, None])
+async def test_una_cadena_de_cursores_distintos_abre_error_y_la_siguiente_empieza_de_cero(base, monkeypatch, total):  # noqa: F811
+    t = _t0()
+    bolsa = Bolsa(monkeypatch, _cadena(t, total))
+    bot = bolsa.bot(base)
+    assert await _hasta_el_fin(bot, monkeypatch, t, 5) == [[]] * 4 + [[TOPE]]
+    estado = await _estado(base)
+    assert estado["cursor_cierres"] is None and estado["libro"]["sin_cierres"]
+    await _tic(bot, monkeypatch, t + 5 * M)
+    assert bolsa.pedidos == _cursores(0, 50) + _cursores(0, 10)
+    assert await _registradas(base) == list(range(50))  # las repetidas no se registran otra vez
+    # la bolsa vuelve a terminar su cadena: la pasada llega al final y cierra el error
+    bolsa.paginas = _cadena(t, 12)
+    await _tic(bot, monkeypatch, t + 6 * M)
+    assert bolsa.pedidos[-2:] == ["10", "11"] and not bot.libro.sin_cierres
+    assert not _abiertos((await _estado(base))["errores"])
+
+
+async def test_reinicio_a_mitad_de_la_cadena(base, monkeypatch):  # noqa: F811
+    """El reinicio sigue por el cursor guardado y cuenta de cero: la cadena se corta igual, un tope despues."""
+    t = _t0()
+    bolsa = Bolsa(monkeypatch, _cadena(t))
+    await _hasta_el_fin(bolsa.bot(base), monkeypatch, t, 2)
+    otro = bolsa.bot(base)
+    await otro.carga()
+    assert (await _hasta_el_fin(otro, monkeypatch, t + 2 * M, 5))[3:] == [[], [TOPE]]
+    await _tic(otro, monkeypatch, t + 7 * M)
+    assert bolsa.pedidos == _cursores(0, 70) + _cursores(0, 10)
+    assert await _registradas(base) == list(range(70))

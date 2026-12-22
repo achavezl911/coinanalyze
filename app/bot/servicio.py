@@ -56,6 +56,9 @@ RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de
 CLAVE_VALE_S = 7200  # sin una lectura buena de query-api en 2 h, «solo lectura» deja de valer (BOT-SEGURIDAD B4)
 INTENTOS_PAGINA = 3  # veces seguidas que se pide una pagina de closed-pnl que vuelve sin lista; luego, desde la primera (L10-R)
 ESPERA_PAGINA_S = 15  # s entre dos de esas veces: las dos esperas de un tic (30 s) caben en su minuto
+# paginas de una pasada entera de closed-pnl (L10-R): sin startTime Bybit da 7 dias, a 100 ordenes por pagina; 50 son 5000
+# ordenes, una cada 2 min los 7 dias, lejos de lo que opera una persona. Mas que eso es una cadena de cursores sin fin
+TOPE_PAGINAS_CIERRES = 50
 MARGEN_CADA = 600  # s que vale la lectura buena de account/info (el modo de margen, MARGEN R1): cambia a mano, rara vez
 RUTAS = {"escala": "low", "pregunta": "medium", "evalua": "high"}  # de partida (Alejandro, 2026-10-24); se cambia por entorno
 
@@ -445,6 +448,7 @@ class Bot:
         self.turno = None  # la tarea de la ultima respuesta: la siguiente sale despues (en orden)
         self.clave_proxima = self.ops_leidas = 0.0
         self.cursor_cierres: str | None = None  # pagina aun por registrar, incluso tras un reinicio
+        self.paginas_pasada = 0  # las registradas desde la primera; un reinicio cuenta de cero, con el tope otra vez entero
         self.paginas_malas = 0  # veces seguidas que la pagina de ese cursor vino sin lista (L10-R)
         self.clave_espera, self.clave_juzgada, self.tg_espera = 30.0, False, 0.0
         self.bybit_aviso: dict | None = None  # (R1 H1) el ACTIVO/APAGADO que Telegram aun no entrego
@@ -1134,7 +1138,7 @@ class Bot:
         """Una pasada de closed-pnl, sin startTime (7 dias). Solo la pagina sin cursor la termina.
         El cursor avanza DESPUES de registrar la pagina entera: si se interrumpe, repetirla es seguro.
         Una pagina que vuelve sin lista tras un cursor se pide INTENTOS_PAGINA veces; luego la pasada vuelve a la primera.
-        El tope de diez paginas es por tic. Devuelve los simbolos con operaciones nuevas."""
+        El tope de diez paginas es por tic; el de la pasada entera, TOPE_PAGINAS_CIERRES. Devuelve los simbolos con operaciones nuevas."""
         nuevas, vistos, esperas = set(), set(), 0
         reanuda = self.libro.sin_cierres
         self.libro.sin_cierres = True  # conserva la ventana de tardias mientras falten paginas
@@ -1143,7 +1147,7 @@ class Bot:
                 await self.latido()  # cursor y libro juntos antes de pedir la siguiente
             cursor, filas = self.cursor_cierres, None
             if not cursor:
-                self.paginas_malas = 0
+                self.paginas_malas = self.paginas_pasada = 0
             try:
                 d = bb.objeto(await self.bybit.get("/v5/position/closed-pnl", category="linear", limit=100,
                                                    **({"cursor": cursor} if cursor else {})))
@@ -1185,6 +1189,11 @@ class Bot:
                 self.libro.sin_cierres = False
                 self.ops_leidas = time.time()
                 self.bien("closed-pnl")
+                break
+            self.paginas_pasada += 1
+            if self.paginas_pasada >= TOPE_PAGINAS_CIERRES:
+                self.cursor_cierres = None
+                self.anota("BYBIT", f"closed-pnl: {TOPE_PAGINAS_CIERRES} paginas sin llegar a la ultima", "closed-pnl")
                 break
             vistos.add(siguiente)
         if reanuda or vistos or self.libro.sin_cierres:
