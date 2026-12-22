@@ -168,11 +168,23 @@ SELECT 'libro','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.libro','unrecove
  WHERE NOT EXISTS (SELECT 1 FROM ext)
 ON CONFLICT DO NOTHING
 """
+# L32-P: declarar dos veces el mismo hueco no cambia nada. El volcado repite el minuto entero si la respuesta de su COMMIT
+# se pierde (y el arranque, su parada): si una fila abierta ya cubre [$5,$6) es esa (`ya`) y no se toca; si llega a $5 o
+# lo pasa sin llegar a $6, se alarga. Se alarga UNA, la que mas lejos llega: dos filas pisadas que acababan a la vez y
+# empezaban igual chocaban con la clave unica, y con ella caian todos los volcados siguientes. El estado y los bordes van
+# tambien fuera del subselect: si la herramienta de reposicion cierra la fila entre tanto, no se alarga y se abre otra.
 HUECO_ORDERFLOW_SQL = """
-WITH ext AS (
-  UPDATE data_gap SET end_ts=$6
+WITH suyas AS (
+  SELECT id, end_ts, start_ts FROM data_gap
    WHERE feed='orderflow' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
-     AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable' AND end_ts=$5
+     AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable'
+     AND start_ts<=$5 AND end_ts>=$5
+), ya AS (
+  SELECT 1 FROM suyas WHERE end_ts>=$6
+), ext AS (
+  UPDATE data_gap SET end_ts=$6
+   WHERE id=(SELECT id FROM suyas ORDER BY end_ts DESC, start_ts LIMIT 1) AND NOT EXISTS (SELECT 1 FROM ya)
+     AND status='unrecoverable' AND end_ts>=$5 AND end_ts<$6
   RETURNING id
 )
 INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
@@ -180,7 +192,7 @@ INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts
 SELECT 'orderflow','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.orderflow','unrecoverable',now(),
        'decision OF-1: un flujo de operaciones no se rellena; el minuto queda declarado incompleto',
        '{"method": "orderflow_sin_cobertura", "tabla": "orderflow_cobertura"}'::jsonb
- WHERE NOT EXISTS (SELECT 1 FROM ext)
+ WHERE NOT EXISTS (SELECT 1 FROM ext) AND NOT EXISTS (SELECT 1 FROM ya)
 ON CONFLICT DO NOTHING
 """
 
