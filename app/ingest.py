@@ -20,7 +20,7 @@ from app.coinalyze import (
 )
 from app.config import BYBIT_SYMBOL_MAP, Settings, get_settings
 from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
-from app.data_gaps import CadenceCoverage, reconcile_cadence_coverage
+from app.data_gaps import CadenceCoverage, reconcile_cadence_coverage, sin_pisar_captura
 from app.datos import funding_rate as datos_funding_rate
 from app.datos import liquidations as datos_liquidations
 from app.datos import long_short_ratio as datos_long_short_ratio
@@ -255,6 +255,10 @@ async def upsert_ohlc_metric(
             continue
     if not records:
         return 0
+    aceptadas = len(records)
+    records = await sin_pisar_captura(conn, table, records)
+    if not records:
+        return aceptadas
     if table == "open_interest":
         await datos_open_interest.upsert(conn, records)
     elif table == "oi_bybit":
@@ -263,7 +267,7 @@ async def upsert_ohlc_metric(
         await datos_funding_rate.upsert(conn, records)
     elif table == "predicted_funding_rate":
         await datos_predicted_funding_rate.upsert(conn, records)
-    return len(records)
+    return aceptadas
 
 
 async def upsert_liquidations(
