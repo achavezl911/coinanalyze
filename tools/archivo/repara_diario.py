@@ -68,6 +68,8 @@ CLAVE_SQL = {
 CABECERA = ("tabla", "clave", "columna", "viejo", "nuevo", "fuente")
 # La reconstruida de la serie propia: la 1 es el certificado de la observacion publicada y no se pone a mano.
 VERSION_RECONSTRUIDA = 2
+# La cuenta de minutos no es una cifra medida mas: dice sobre cuantos se hizo la suya, y va con ella o no va.
+CUENTA_DE = {"spot_2v_minutes": "cvd_spot_usd", "futures_ohlcv_minutes": "cvd_fut_usd"}
 # MED-4: del 28 de agosto falta el 81-89 % de las liquidaciones; esas dos sesiones siguen «sin dato».
 LIQ_SIN_FUENTE = {date(2026, 8, 28), date(2026, 8, 29)}
 # Con cierre en estas dos, la pasada horaria de daily registra resultados de veredicto que ya nadie puede quitar.
@@ -159,7 +161,7 @@ def _cambio(n: int, linea: str) -> Cambio:
                          f"{VERSION_RECONSTRUIDA} y no sustituye a una observacion publicada")
     if columna in LIQUIDACIONES and c.dia in LIQ_SIN_FUENTE:
         raise ValueError(f"las liquidaciones de la sesion {c.dia} no tienen fuente: se quedan sin dato")
-    if tabla == "daily_session_agg" and c.viejo is not None:
+    if tabla == "daily_session_agg" and c.viejo is not None and (columna not in CUENTA_DE or c.nuevo <= c.viejo):
         raise ValueError(f"{columna} vale hoy {viejo_txt}: una cifra medida no se cambia por una reconstruida")
     return c
 
@@ -186,6 +188,8 @@ def cambios_de(contenido: str, nombre: str) -> list[Cambio]:
         raise Para(2, f"{nombre}: ninguna fila")
     # El CHECK de la tabla tambien lo rechaza, pero solo en las filas de la version 2 de la cobertura: el 08-10 es de la 1.
     for c in cambios:
+        if c.viejo is not None and (cifra := CUENTA_DE.get(c.columna)) and (c.tabla, c.clave, cifra) not in vistas:
+            raise Para(2, f"{nombre}:{c.linea}: {c.clave} {c.columna} sin la linea de {cifra}: una cuenta medida no se cambia sola")
         if c.columna in LIQUIDACIONES and (c.tabla, c.clave, "liquidation_coverage_version") not in vistas:
             raise Para(2, f"{nombre}:{c.linea}: {c.clave} {c.columna} sin la linea de liquidation_coverage_version: una "
                           "suma reconstruida no se escribe sin decir que lo es")
@@ -629,8 +633,8 @@ def diferencias(actuales: dict[str, dict[str, dict[str, Any]]], hechas: dict[str
                 sin[f"{tabla} {clave}"] = "; ".join(faltan)
             for columna in (c for g in grupos for c in g):
                 nuevo = VERSION_RECONSTRUIDA if columna == "liquidation_coverage_version" else h[columna]
-                if tabla == "daily_session_agg" and a[columna] is not None:
-                    continue  # medida: la cuenta de minutos del grupo trae hoy su numero, y repara no lo cambiaria
+                if tabla == "daily_session_agg" and a[columna] is not None and (columna not in CUENTA_DE or nuevo <= a[columna]):
+                    continue  # medida; la cuenta de minutos si sale, con la cifra que cuenta
                 if nuevo != a[columna]:
                     lineas.append("\t".join((tabla, clave, columna, texto(a[columna]) or "\\N", texto(nuevo), fuente)))
     return lineas, sin

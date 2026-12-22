@@ -179,9 +179,9 @@ async def test_cada_fuente_repara_lo_suyo_y_lo_que_no_sale_dice_por_que(entradas
     assert {k: set(v) for k, v in hechas.items()} == {
         (OI, f"{BTC}/coinalyze/2026-08-12"): set(rd.OI), (OI, f"{BTC}/bybit/2026-08-12"): set(rd.OI),
         (OI, f"{BTC}/coinalyze/2026-08-13"): set(rd.OI), (OI, f"{BTC}/bybit/2026-08-14"): set(rd.OI),
-        (S, f"{BTC}/2026-08-10"): set(rd.SPOT[:2]), (S, f"{BTC}/2026-08-12"): {*rd.LIQUIDACIONES, *rd.SPOT[:2]},
-        (S, f"{BTC}/2026-08-14"): set(rd.LIQUIDACIONES), (S, f"{BTC}/2026-09-24"): set(rd.SPOT[:2]),
-        (S, f"{BTC}/2026-11-01"): set(rd.LIQUIDACIONES), (S, f"{BTC}/2026-11-17"): set(rd.PRECIO[:-1])}
+        (S, f"{BTC}/2026-08-10"): set(rd.SPOT), (S, f"{BTC}/2026-08-12"): {*rd.LIQUIDACIONES, *rd.SPOT},
+        (S, f"{BTC}/2026-08-14"): set(rd.LIQUIDACIONES), (S, f"{BTC}/2026-09-24"): set(rd.SPOT),
+        (S, f"{BTC}/2026-11-01"): set(rd.LIQUIDACIONES), (S, f"{BTC}/2026-11-17"): set(rd.PRECIO)}
     assert set(p.informe.fuera) == {(OI, f"{BTC}/coinalyze/2026-08-18", "oi"), (S, f"{BTC}/2026-08-28", "liquidaciones")}
     assert "falta open_interest-viva.csv.gz" in p.informe.fuera[OI, f"{BTC}/coinalyze/2026-08-18", "oi"]
     # las cifras, con la cuenta hecha aparte. El dia del cambio de hora la sesion dura 25 horas
