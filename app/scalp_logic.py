@@ -5077,6 +5077,9 @@ HYPOTHESES = {
 }
 
 _BIAS_DIRECTION = {"alcista": 1, "bajista": -1}
+# Absorber VENTAS favorece al comprador; absorber COMPRAS, al vendedor. Etiqueta que no este aqui, sin lado (Z3-13).
+_ABSORPTION_DIRECTION = {"Absorción de ventas": 1, "Absorción fuerte de ventas": 1,
+                         "Absorción de compras": -1, "Absorción fuerte de compras": -1}
 
 
 def hypothesis_evidence(
@@ -5160,20 +5163,17 @@ def hypothesis_evidence(
             add("en_contra", f"Capa {name}", detail, "perfil")
 
     absorption = str(scalp.get("absorption") or "")
+    lado = _ABSORPTION_DIRECTION.get(absorption)
     if absorption in ("No evaluable", "Sin datos", ""):
         add("no_evaluable", "Absorción 3m", absorption or "sin lectura", "scalp")
     elif absorption == "Sin señal":
         add("neutral", "Absorción 3m", "delta por debajo del umbral medido", "scalp")
+    elif lado is None:  # "Neutra" es una medida sin lado; una etiqueta desconocida no se sabe leer
+        add("neutral" if absorption == "Neutra" else "no_evaluable", "Absorción 3m", absorption, "scalp")
     elif direction_sign is None or direction_sign == 0:
         add("pendiente", "Absorción 3m", absorption, "scalp")
     else:
-        # Absorcion de VENTAS favorece al comprador; la de COMPRAS, al vendedor.
-        add(
-            "a_favor" if (1 if "ventas" in absorption else -1) == direction_sign else "en_contra",
-            "Absorción 3m",
-            absorption,
-            "scalp",
-        )
+        add("a_favor" if lado == direction_sign else "en_contra", "Absorción 3m", absorption, "scalp")
 
     basis_status = scalp.get("basis_status")
     if basis_status != "VALID":
