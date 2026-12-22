@@ -235,6 +235,9 @@ async def test_pr20_known_raw_htf_consumers_have_close_gates(monkeypatch, lector
                 v = 10 + (k * 37 % 160) / 16
                 await vela(c, CORTE_4H + k * VELA_4H, 100 if k >= -40 else 110, v, "4hour", compra=v * (0.5 + (k * 53 % 160) / 400))
         cerrada = CORTE_4H + VELA_4H
+        # L39-P: la siguiente, en curso, como la deja la pasada de daily: sin ella la ultima guardada no es definitiva
+        for s in scalp_logic.WS_SYMBOL_MAP:
+            await vela(c, cerrada, 110, 10, "4hour", simbolo=s)
         momentos = (CORTE_4H, CORTE_4H + timedelta(hours=1), cerrada - timedelta(microseconds=1))
         antes = [await pregunta(c, t) for t in (*momentos, cerrada, cerrada + timedelta(microseconds=1))]
         await vela(c, CORTE_4H, planta[0], planta[1], "4hour", compra=planta[2])

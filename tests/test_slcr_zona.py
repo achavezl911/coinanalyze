@@ -274,7 +274,8 @@ def test_el_borde_de_los_90_dias_entra_y_un_microsegundo_antes_no(monkeypatch):
 
     async def caso(ts: datetime):
         async with mercado("ohlcv", "daily_session_agg") as c:
-            for t, p, v in ((ultima, 100, 1.0), (ts, 130, 7.0)):
+            # la tercera, en curso: sin ella la ultima guardada no es definitiva (L39-P)
+            for t, p, v in ((ultima, 100, 1.0), (ts, 130, 7.0), (ultima + VELA, 130, 1.0)):
                 await c.execute("INSERT INTO ohlcv (ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx)"
                                 " VALUES ($1, $2, '4hour', $3, $3, $3, $3, $4, 0, 1, 0)", t, S, p, v)
             await scalp_logic.zone_analysis(c, S, 99, 101, 365, None, ultima + VELA)
