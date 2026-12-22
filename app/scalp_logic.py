@@ -6218,8 +6218,7 @@ async def passive_flow(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
             "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-            symbol,
-            cutoff,
+            symbol, cutoff,
         )
     )
     if px_now and poc is not None and vah is not None and val is not None:
@@ -6231,9 +6230,7 @@ async def passive_flow(
     counts = {"reacumulacion_silenciosa": 0, "redistribucion_silenciosa": 0, "neutral": 0}
     out = {}
     for lab, sec in _PF_HORIZONS:
-        futures = await _realtime_flow(
-            conn, "futures_trades_realtime", symbol, sec, cutoff
-        )
+        futures = await _realtime_flow(conn, "futures_trades_realtime", symbol, sec, cutoff)
         spot = (spot_flows.get(lab) or {}).get("combined") or {}
         flow_complete = bool(futures.get("complete")) and bool(spot.get("complete"))
         fut_delta = as_float(futures.get("delta")) if futures.get("complete") else None
@@ -6353,8 +6350,7 @@ async def trend_matrix(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
             "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-            symbol,
-            cutoff,
+            symbol, cutoff,
         )
     )
     drows = [
@@ -6383,9 +6379,7 @@ async def trend_matrix(
         if kind == "intra":
             sec = unit
             px_ago = await _precio_al_empezar(conn, symbol, sec, cutoff)
-            bars = await _resample_highs_lows(
-                conn, symbol, sec, 60, as_of=cutoff
-            )
+            bars = await _resample_highs_lows(conn, symbol, sec, 60, as_of=cutoff)
             if len(bars) >= 7 and px_ago is not None:  # sin una vela en la ventana, los pivotes son de otro dia
                 st = _structure_from_swings(
                     [as_float(b["high"]) for b in bars],
@@ -6394,9 +6388,7 @@ async def trend_matrix(
                     as_float(bars[-1]["close"]),
                     k=2,
                 )["state"]
-            futures = await _realtime_flow(
-                conn, "futures_trades_realtime", symbol, sec, cutoff
-            )
+            futures = await _realtime_flow(conn, "futures_trades_realtime", symbol, sec, cutoff)
             spot = (spot_flows.get(lab) or {}).get("combined") or {}
             flow_complete = bool(futures.get("complete")) and bool(spot.get("complete"))
             flow_status = "complete" if flow_complete else "partial"
