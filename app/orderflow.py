@@ -320,14 +320,17 @@ HIJA_TAMANO_SQL = """
 SELECT c.tableoid FROM orderflow_cinta c
  WHERE c.symbol = $1 AND c.ts >= $2::timestamptz AND c.ts < $2::timestamptz + interval '24 hours'
  LIMIT 1"""
-# L3b · lo que un dia necesita para poder juzgarse: sus 24 horas sumadas en orderflow_minuto y alguna vela con volumen.
+# L3b · lo que un dia necesita para poder juzgarse: sus 24 horas sumadas en orderflow_minuto y velas de sus minutos.
+# `velas` son las que hay, las mismas que cuenta JUICIO_TAMANO_SQL; 0 si ninguna tiene volumen, que no pesan nada.
 FALTA_TAMANO_SQL = """
 SELECT ARRAY(SELECT to_char(h.ts AT TIME ZONE 'UTC', 'HH24')
                FROM generate_series($2::timestamptz, $2::timestamptz + interval '23 hours', interval '1 hour') h(ts)
               WHERE NOT EXISTS (SELECT 1 FROM orderflow_minuto_hecha d WHERE d.symbol = $1 AND d.ts = h.ts)
               ORDER BY h.ts) AS horas,
-       EXISTS (SELECT 1 FROM ohlcv v WHERE v.symbol = $3 AND v.interval = '1min' AND v.ts >= $2
-                  AND v.ts < $2 + interval '24 hours' AND v.volume > 0) AS velas"""
+       (SELECT CASE WHEN max(v.volume) > 0 THEN count(*) ELSE 0 END FROM ohlcv v
+         WHERE v.symbol = $3 AND v.interval = '1min' AND v.ts >= $2 AND v.ts < $2 + interval '24 hours'
+           AND v.ts = date_trunc('minute', v.ts)) AS velas"""
+VELAS_DIA = 1440
 # L3b · los datos del juicio, por venue: los segundos perdidos de cada minuto pesados con el volumen de la vela de 1 min
 # del perpetuo de Binance (`con_vela`), los de los minutos sin vela sin pesar (`sin_vela`: juzga_dia les da el peso medio
 # del dia), el volumen y el numero de velas, y los USD de las celdas. Un minuto sin fila de cobertura definitiva se
@@ -1757,13 +1760,15 @@ async def _hija_con_cinta(conn: asyncpg.Connection, activo: str, inicio: datetim
     return await conn.fetchval(HIJA_TAMANO_SQL, activo, inicio)
 
 
-async def _falta_para_juzgar(conn: asyncpg.Connection, activo: str, inicio: datetime) -> str:
-    """Lo que el dia espera todavia, para el log; vacio si ya se puede juzgar."""
+async def _falta_para_juzgar(conn: asyncpg.Connection, activo: str, inicio: datetime, velas_min: Decimal) -> str:
+    """Lo que el dia espera todavia, para el log; vacio si ya se puede juzgar. `velas_min` es la parte de sus velas que se
+    le pide; con 0 basta una, pero nunca ninguna."""
     f = await conn.fetchrow(FALTA_TAMANO_SQL, activo, inicio, SIMBOLO_POR_NOMBRE.get(activo, activo))
     horas = f["horas"]
     cuales = "todas" if len(horas) == 24 else ",".join(horas)
     return "+".join(([f"horas_sin_sumar:{len(horas)}({cuales})"] if horas else [])
-                    + ([] if f["velas"] else ["velas_del_dia"]))
+                    + ([] if f["velas"] and f["velas"] >= velas_min * VELAS_DIA else
+                       [f"velas_del_dia:{f['velas']}/{VELAS_DIA}" if f["velas"] else "velas_del_dia"]))
 
 
 async def _guarda_tamano(conn: asyncpg.Connection, activo: str, dia: date,
@@ -1781,16 +1786,19 @@ async def _guarda_tamano(conn: asyncpg.Connection, activo: str, dia: date,
 
 
 async def _dias_tamano(
-    conn: asyncpg.Connection, ahora: datetime, retencion: timedelta, espera: timedelta,
-) -> tuple[list[tuple[str, datetime, int]], dict[tuple[str, str], list[date]], list[tuple[str, date, str, datetime]]]:
-    """Bajo TAMANO_CERROJO. Marca las perdidas una sola vez y devuelve los dias que se pueden sumar, los perdidos por
-    (activo, motivo) y los que esperan: (activo, dia, lo que falta, hasta cuando).
+    conn: asyncpg.Connection, ahora: datetime, retencion: timedelta, espera: timedelta, velas_min: Decimal,
+) -> tuple[list[tuple[str, datetime, int, Decimal]], dict[tuple[str, str], list[date]],
+           list[tuple[str, date, str, datetime]]]:
+    """Bajo TAMANO_CERROJO. Marca las perdidas una sola vez y devuelve los dias que se pueden sumar (con la parte de sus
+    velas que se les pide), los perdidos por (activo, motivo) y los que esperan: (activo, dia, lo que falta, hasta cuando).
 
     L3b · Un dia sin sus 24 horas sumadas o sin una vela espera y se vuelve a mirar en cada vuelta. La espera acaba a las
     ORDERFLOW_DIA_ESPERA_H del final del dia, medidas con el reloj y no con lo que lleve el proceso (un reinicio no la
     alarga), o antes: en la ultima vuelta que aun tiene su cobertura y sus celdas, o en la primera que ya no encuentra su
     cinta. La cinta vive hoy y ayer: con el archivo al dia, _poda_cinta la tira en la vuelta de las 00:11 UTC de dos dias
-    despues, a las 24 h 11 min del final del dia; sin archivar, se queda y manda el ajuste."""
+    despues, a las 24 h 11 min del final del dia; sin archivar, se queda y manda el ajuste.
+    Con velas pero menos de velas_min tambien espera, y su final es otro porque se juzga con las que haya y eso pide la
+    cinta: la vuelta de las 23:11, la ultima antes de que pueda irse."""
     hasta = (ahora - HORA_MARGEN).date()
     hijas = set(await hijas_diarias(conn, "orderflow_cinta"))
     # Hasta donde llega una espera, aunque su hija ya no este: el primer dia de la captura no tiene marca anterior.
@@ -1800,7 +1808,7 @@ async def _dias_tamano(
     for fila in await conn.fetch(PENDIENTES_TAMANO_SQL, list(ACTIVOS), desde, hasta):
         activo, inicio = fila["symbol"], fila["ts"]
         dia = inicio.astimezone(UTC).date()
-        hija, falta = None, await _falta_para_juzgar(conn, activo, inicio)
+        hija, pide = None, velas_min
         if dia in hijas:
             # Pasada la retencion se borran los minutos de 60 s. Ya no se puede juzgar la escucha.
             if inicio < ahora - retencion:
@@ -1808,13 +1816,17 @@ async def _dias_tamano(
                              activo, dia, (ahora - retencion).isoformat())
                 continue
             hija = await _hija_con_cinta(conn, activo, inicio)
+        vence = min(inicio + timedelta(days=1) + espera, inicio + retencion - timedelta(hours=1))
+        ultima = min(vence, inicio + timedelta(hours=47))  # a las 48 h de su inicio _poda_cinta ya puede tirarla
+        if hija is not None and ahora >= ultima:
+            pide = ZERO
+        falta = await _falta_para_juzgar(conn, activo, inicio, pide)
         if hija is not None:
-            vence = min(inicio + timedelta(days=1) + espera, inicio + retencion - timedelta(hours=1))
             if not falta:
-                pendientes.append((activo, inicio, hija))
+                pendientes.append((activo, inicio, hija, pide))
                 continue
             if ahora < vence:
-                esperan.append((activo, dia, falta, vence))
+                esperan.append((activo, dia, falta, ultima if falta.startswith("velas_del_dia:") else vence))
                 continue
         await _guarda_tamano(conn, activo, dia, None)
         perdidos[activo, "+".join((["sin_cinta"] if hija is None else []) + ([falta] if falta else []))].append(dia)
@@ -1823,7 +1835,7 @@ async def _dias_tamano(
 
 async def suma_tamanos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: int, ahora: datetime | None = None,
                        avisados: set[tuple[Any, ...]] | None = None) -> list[tuple[str, date, float, int]]:
-    """Juzga hasta `tope` pares (activo, dia cerrado) con cinta, sus 24 horas sumadas y velas, el mas reciente primero.
+    """Juzga hasta `tope` pares (activo, dia cerrado) con cinta, sus 24 horas sumadas y sus velas, el mas reciente primero.
     Lee 24 trozos de una hora, decide con lo leido (juzga_dia) y escribe el histograma y su marca, o solo la marca de
     perdido, en una transaccion corta. `avisados` recuerda entre vueltas que dias se dijo ya que esperan; el final lo
     dice la linea de su juicio o la de perdido. Devuelve (activo, dia, segundos, filas) de los que cuentan."""
@@ -1835,7 +1847,8 @@ async def suma_tamanos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: i
             await conn.execute(TAMANO_CERROJO)
             corte = (ahora or await conn.fetchval("SELECT now()")).astimezone(UTC)
             pendientes, perdidos, esperan = await _dias_tamano(
-                conn, corte, timedelta(days=s.ORDERFLOW_CELL_RETENTION_DAYS), timedelta(hours=s.ORDERFLOW_DIA_ESPERA_H))
+                conn, corte, timedelta(days=s.ORDERFLOW_CELL_RETENTION_DAYS), timedelta(hours=s.ORDERFLOW_DIA_ESPERA_H),
+                s.ORDERFLOW_DIA_VELAS_MIN)
         for (activo, motivo), dias in sorted(perdidos.items()):
             LOGGER.warning("orderflow_tamano_perdido symbol=%s dia=%s hasta=%s n=%d motivo=%s", activo,
                            min(dias).isoformat(), max(dias).isoformat(), len(dias), motivo)
@@ -1845,13 +1858,13 @@ async def suma_tamanos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: i
                 LOGGER.warning("orderflow_tamano_espera symbol=%s dia=%s falta=%s hasta=%s", activo, dia.isoformat(),
                                falta, vence.isoformat())
         caidos: set[str] = set()  # T41-R1 C2: como en suma_ordenes
-        for activo, inicio, hija in pendientes[:tope]:
+        for activo, inicio, hija, pide in pendientes[:tope]:
             if activo in caidos:
                 continue
             dia = inicio.astimezone(UTC).date()
             t = time.perf_counter()
             try:
-                claves = await _tamano_dia(conn, own, activo, inicio, dia, hija, s)
+                claves = await _tamano_dia(conn, own, activo, inicio, dia, hija, pide, s)
             except ServiceOwnershipLost:
                 raise
             except Exception:
@@ -1865,7 +1878,7 @@ async def suma_tamanos(pool: asyncpg.Pool, own: ServiceOwnership | None, tope: i
 
 
 async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, activo: str, inicio: datetime,
-                      dia: date, hija: int, s: Any) -> int | None:
+                      dia: date, hija: int, pide: Decimal, s: Any) -> int | None:
     """Devuelve las claves escritas o None: el dia no cuenta, otra vuelta ya lo marco o sus datos cambiaron."""
     suma: dict[tuple[str, bool, int], list] = defaultdict(lambda: [0, ZERO])
     for h in range(24):
@@ -1885,7 +1898,8 @@ async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, ac
         # Si la poda retiro la hija durante las 24 lecturas, o alguien reescribio un minuto y le quito la marca a su hora
         # (DESMARCA_SQL), la siguiente vuelta resolvera el dia. Las marcas se miran DESPUES de leer los datos: la
         # reescritura las quita en su misma transaccion, asi que si siguen ahi lo leido es de antes.
-        if await _hija_con_cinta(conn, activo, inicio) != hija or await _falta_para_juzgar(conn, activo, inicio):
+        if await _hija_con_cinta(conn, activo, inicio) != hija or await _falta_para_juzgar(
+                conn, activo, inicio, pide):
             LOGGER.warning("orderflow_tamano_dia_cambiado symbol=%s dia=%s", activo, dia.isoformat())
             return None
         cinta: dict[str, Decimal] = defaultdict(lambda: ZERO)
@@ -1893,13 +1907,14 @@ async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, ac
             cinta[venue] += usd
         por, fallan = juzga_dia(filas, cinta, s.ORDERFLOW_DIA_FALTA_TIPO_MAX, s.ORDERFLOW_DIA_FALTA_VENUE_MAX)
         claves = await _guarda_tamano(conn, activo, dia, None if fallan else suma)
+    velas = filas[0]["velas"]
+    texto = _texto_falta(por, fallan) + (f" velas={velas}/{VELAS_DIA}" if velas < VELAS_DIA else "")
     if fallan:
         LOGGER.warning("orderflow_tamano_perdido symbol=%s dia=%s hasta=%s n=1 motivo=volumen falla=%s max_tipo=%s "
                        "max_venue=%s %s", activo, dia.isoformat(), dia.isoformat(), ",".join(fallan),
-                       s.ORDERFLOW_DIA_FALTA_TIPO_MAX, s.ORDERFLOW_DIA_FALTA_VENUE_MAX, _texto_falta(por, fallan))
+                       s.ORDERFLOW_DIA_FALTA_TIPO_MAX, s.ORDERFLOW_DIA_FALTA_VENUE_MAX, texto)
     else:
-        LOGGER.info("orderflow_tamano_dia symbol=%s dia=%s cuenta=si %s", activo, dia.isoformat(),
-                    _texto_falta(por, fallan))
+        LOGGER.info("orderflow_tamano_dia symbol=%s dia=%s cuenta=si %s", activo, dia.isoformat(), texto)
     return claves
 
 

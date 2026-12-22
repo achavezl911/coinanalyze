@@ -58,7 +58,7 @@ async def _juicio(conn: asyncpg.Connection) -> None:
     for activo in ACTIVOS:
         args = (activo, DIA, of.SIMBOLO_POR_NOMBRE[activo], list(of.VENUES_CELDA))
         t = time.perf_counter()
-        assert await of._falta_para_juzgar(conn, activo, DIA) == ""
+        assert await of._falta_para_juzgar(conn, activo, DIA, of.Decimal(1)) == ""
         por, _ = of.juzga_dia(await conn.fetch(of.JUICIO_TAMANO_SQL, *args), {}, of.Decimal("0.05"), of.Decimal("0.10"))
         total += (s := time.perf_counter() - t)
         print(f"{activo} juicio {s:.3f} s {por['perp']}", flush=True)
