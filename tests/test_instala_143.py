@@ -101,7 +101,7 @@ def _banco(tmp_path: Path, extra: dict | None = None) -> dict:
     rutas = {"ORIGEN": repo, "ROOT_GIT": sb / "var-lib-143/main.git", "PY": bin_ / "python3-venv",
              "BASE": sb / "opt143", "UNIT_DIR": units, "CRON_FILE": sb / "cron.d-capta",
              "AVISO_ENV": sb / "etc143/aviso.env", "K01B_TS": sb / "k01b-ts",
-             "COPIA_CONF": sb / "etc-copia", "APAGADOS": sb / "etc143/apagados"}
+             "COPIA_CONF": sb / "etc-copia"}
     texto = (ROOT / "deploy/143/instala.sh").read_text(encoding="utf-8")
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
@@ -466,17 +466,3 @@ def test_r4_d_si_pip_falla_rc_distinto_de_0_y_no_queda_ninguna_nueva(tmp_path):
     assert r.returncode != 0 and "pip: requirements.lock" in r.stderr, r.stderr[-2000:]
     assert "pip install" in (b["sb"] / "orden.log").read_text(encoding="utf-8")  # pip SI se llego a correr
     assert [x.name for x in b["BASE"].iterdir()] == [] and not (b["BASE"] / "current").exists()
-
-
-def test_reinstalar_no_enciende_lo_que_el_dueno_apago(tmp_path):
-    b = _banco(tmp_path)
-    b["APAGADOS"].parent.mkdir(exist_ok=True)
-    b["APAGADOS"].write_text("# comentario\ncoinalyze-bot-semanal.timer\nbot-semanal\n", encoding="utf-8")
-    r = _corre(b)
-    assert r.returncode == 0, r.stderr[-2000:]
-    ordenes = (b["sb"] / "systemctl.log").read_text().splitlines()
-    enc = [x for x in ordenes if "enable --now" in x]
-    assert len(enc) == 1 and "coinalyze-bot-semanal.timer" not in enc[0]
-    assert all(t in enc[0] for t in ("coinalyze-libretas.timer", "coinalyze-vigia143.timer", "coinalyze-verify-noche.timer"))
-    assert [x for x in ordenes if "disable --now" in x and "coinalyze-bot-semanal.timer" in x]
-    assert "APAGADO a proposito" in r.stdout and (b["units"] / "coinalyze-bot-semanal.timer").exists()

@@ -31,7 +31,6 @@ UNIT_DIR=/etc/systemd/system
 CRON_FILE=/etc/cron.d/coinalyze-capta-healthz
 AVISO_ENV=/etc/coinalyze-143/aviso.env
 COPIA_CONF=/etc/coinalyze-copia
-APAGADOS=/etc/coinalyze-143/apagados  # un timer por linea: el dueno lo quiere apagado y reinstalar no lo enciende
 UNITS=(coinalyze-bot-semanal.service coinalyze-bot-semanal.timer coinalyze-libretas.service coinalyze-libretas.timer
        coinalyze-diario-cuarto.service coinalyze-diario-cuarto.timer coinalyze-diario-dia.service coinalyze-diario-dia.timer
        coinalyze-vigia143.service coinalyze-vigia143.timer coinalyze-k01b.service coinalyze-k01b.timer
@@ -136,14 +135,8 @@ for u in "${UNITS[@]}"; do
   install -m 644 "$src" "$UNIT_DIR/$u"
 done
 systemctl daemon-reload
-ENCENDER=()
-for t in coinalyze-bot-semanal.timer coinalyze-libretas.timer coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer \
-  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer coinalyze-verify-noche.timer; do
-  if [ -f "$APAGADOS" ] && grep -qxF "$t" "$APAGADOS"; then
-    systemctl disable --now "$t"; log "APAGADO a proposito ($APAGADOS): $t"
-  else ENCENDER+=("$t"); fi
-done
-[ "${#ENCENDER[@]}" -eq 0 ] || systemctl enable --now "${ENCENDER[@]}"
+systemctl enable --now coinalyze-bot-semanal.timer coinalyze-libretas.timer coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer \
+  coinalyze-vigia143.timer coinalyze-k01b.timer coinalyze-copia-fuera.timer coinalyze-verify-noche.timer
 log "unidades instaladas: ${UNITS[*]}"
 # El vigia de 143 lee /etc/coinalyze-143/aviso.env (SIN «-»): sin el, cada pasada queda en failed (P19). Se dice aqui.
 [ -f "$AVISO_ENV" ] || log "AVISO: falta $AVISO_ENV (TELEGRAM_BOT_TOKEN, TELEGRAM_OUTPUT_CHAT_ID; 600 root): coinalyze-vigia143 quedara en failed"
