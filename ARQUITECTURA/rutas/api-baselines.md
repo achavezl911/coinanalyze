@@ -49,7 +49,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 
 </details>
 

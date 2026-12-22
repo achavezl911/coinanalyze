@@ -19,13 +19,13 @@ Handler `structure_detail_endpoint` · `app/rutas/estructura.py:384` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:2483 |
-| `canonical_for` | literal en app/scalp_logic.py:2509 |
-| `closed_bar_rule` | literal en app/scalp_logic.py:2492 |
-| `distinct_from` | literal en app/scalp_logic.py:2500 |
-| `horizons` | literal en app/scalp_logic.py:2484 |
-| `state_method` | literal en app/scalp_logic.py:2488 |
-| `symbol` | literal en app/scalp_logic.py:2482 |
+| `as_of` | literal en app/scalp_logic.py:2476 |
+| `canonical_for` | literal en app/scalp_logic.py:2502 |
+| `closed_bar_rule` | literal en app/scalp_logic.py:2485 |
+| `distinct_from` | literal en app/scalp_logic.py:2493 |
+| `horizons` | literal en app/scalp_logic.py:2477 |
+| `state_method` | literal en app/scalp_logic.py:2481 |
+| `symbol` | literal en app/scalp_logic.py:2475 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,20 +57,20 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2433`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2426`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2425`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._dsr` — `app/scalp_logic.py:2418`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 
 </details>
 

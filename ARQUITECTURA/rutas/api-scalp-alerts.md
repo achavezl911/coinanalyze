@@ -72,8 +72,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:252`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5892`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5885`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
 
 <details><summary>Alcanzables de forma indirecta (21)</summary>
@@ -84,7 +84,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:564`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`

@@ -14,7 +14,7 @@
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 10 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
-| `/api/cross-asset` | GET | 8 | 1 | 9 | [ficha](rutas/api-cross-asset.md) |
+| `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
 | `/api/cvd` | GET | 19 | 3 | 16 | [ficha](rutas/api-cvd.md) |
 | `/api/cvd-matrix` | GET | 18 | 1 | 20 | [ficha](rutas/api-cvd-matrix.md) |
 | `/api/cvd/divergence` | GET | 12 | 3 | 9 | [ficha](rutas/api-cvd-divergence.md) |
@@ -28,7 +28,7 @@
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 50 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
-| `/api/external-macro` | GET | 1 | 6 | 52 | [ficha](rutas/api-external-macro.md) |
+| `/api/external-macro` | GET | 1 | 6 | 54 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 6 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
@@ -96,7 +96,7 @@
 | `/api/stream` | GET | **0 · PENDIENTE** | 3 | 2 | [ficha](rutas/api-stream.md) |
 | `/api/structure` | GET | 6 | 6 | 11 | [ficha](rutas/api-structure.md) |
 | `/api/structure-detail` | GET | 7 | 2 | 12 | [ficha](rutas/api-structure-detail.md) |
-| `/api/swing-score` | GET | 16 | 4 | 44 | [ficha](rutas/api-swing-score.md) |
+| `/api/swing-score` | GET | 16 | 4 | 46 | [ficha](rutas/api-swing-score.md) |
 | `/api/symbols` | GET | 2 | 0 | 0 | [ficha](rutas/api-symbols.md) |
 | `/api/trend-matrix` | GET | 8 | 4 | 23 | [ficha](rutas/api-trend-matrix.md) |
 | `/api/verdicts` | GET | 12 | 2 | 7 | [ficha](rutas/api-verdicts.md) |

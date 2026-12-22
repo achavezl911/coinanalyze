@@ -23,18 +23,18 @@ Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:257` (cuerpo hasta la 280)
 
 | campo | de donde sale |
 |---|---|
-| `buckets` | literal en app/scalp_logic.py:6165 |
-| `buckets_with_both_legs` | literal en app/scalp_logic.py:6166 |
-| `coverage_pct` | literal en app/scalp_logic.py:6167 |
-| `interval` | literal en app/scalp_logic.py:6163 |
-| `reason` | literal en app/scalp_logic.py:6097 |
-| `rows` | literal en app/scalp_logic.py:6170 |
-| `spot_symbol` | literal en app/scalp_logic.py:6161 |
-| `state_counts` | literal en app/scalp_logic.py:6169 |
-| `status` | literal en app/scalp_logic.py:6168 |
-| `symbol` | literal en app/scalp_logic.py:6160 |
-| `unit` | literal en app/scalp_logic.py:6164 |
-| `venue` | literal en app/scalp_logic.py:6162 |
+| `buckets` | literal en app/scalp_logic.py:6158 |
+| `buckets_with_both_legs` | literal en app/scalp_logic.py:6159 |
+| `coverage_pct` | literal en app/scalp_logic.py:6160 |
+| `interval` | literal en app/scalp_logic.py:6156 |
+| `reason` | literal en app/scalp_logic.py:6090 |
+| `rows` | literal en app/scalp_logic.py:6163 |
+| `spot_symbol` | literal en app/scalp_logic.py:6154 |
+| `state_counts` | literal en app/scalp_logic.py:6162 |
+| `status` | literal en app/scalp_logic.py:6161 |
+| `symbol` | literal en app/scalp_logic.py:6153 |
+| `unit` | literal en app/scalp_logic.py:6157 |
+| `venue` | literal en app/scalp_logic.py:6155 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -60,12 +60,12 @@ Llamadas directas del handler:
 - `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:369`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:336`
-- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:6076`
+- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:6069`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4802`
 
 </details>
 

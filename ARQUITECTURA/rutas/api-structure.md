@@ -74,12 +74,12 @@ Llamadas directas del handler:
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
 - `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1026`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 - `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:941`
 - `app.scalp_logic._sign_vote` — `app/scalp_logic.py:959`
 - `app.scalp_logic._structure_layer` — `app/scalp_logic.py:994`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 
 </details>
 

@@ -19,16 +19,16 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:284` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3775 |
-| `coverage` | literal en app/scalp_logic.py:3777 |
-| `current_pct` | literal en app/scalp_logic.py:3770 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3772 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3776 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3778 |
-| `note` | literal en app/scalp_logic.py:3786 |
-| `predicted_pct` | literal en app/scalp_logic.py:3771 |
-| `regime` | literal en app/scalp_logic.py:3779 |
-| `symbol` | literal en app/scalp_logic.py:3769 |
+| `annualized_pct` | literal en app/scalp_logic.py:3768 |
+| `coverage` | literal en app/scalp_logic.py:3770 |
+| `current_pct` | literal en app/scalp_logic.py:3763 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3765 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3769 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3771 |
+| `note` | literal en app/scalp_logic.py:3779 |
+| `predicted_pct` | literal en app/scalp_logic.py:3764 |
+| `regime` | literal en app/scalp_logic.py:3772 |
+| `symbol` | literal en app/scalp_logic.py:3762 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,7 +53,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3717`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3710`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
@@ -131,11 +131,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.align_down` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic.funding_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.contexto.funding_context_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 

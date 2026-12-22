@@ -19,13 +19,13 @@ Handler `quality_feeds` · `app/rutas/operacion.py:88` (cuerpo hasta la 100) · 
 
 | campo | de donde sale |
 |---|---|
-| `collectors` | literal en app/scalp_logic.py:5689 |
-| `contexts` | literal en app/scalp_logic.py:5690 |
-| `contexts.intraday` | literal en app/scalp_logic.py:5692 |
-| `contexts.macro` | literal en app/scalp_logic.py:5693 |
-| `contexts.scalp` | literal en app/scalp_logic.py:5691 |
-| `metrics` | literal en app/scalp_logic.py:4357 |
-| `note` | literal en app/scalp_logic.py:4358 |
+| `collectors` | literal en app/scalp_logic.py:5682 |
+| `contexts` | literal en app/scalp_logic.py:5683 |
+| `contexts.intraday` | literal en app/scalp_logic.py:5685 |
+| `contexts.macro` | literal en app/scalp_logic.py:5686 |
+| `contexts.scalp` | literal en app/scalp_logic.py:5684 |
+| `metrics` | literal en app/scalp_logic.py:4350 |
+| `note` | literal en app/scalp_logic.py:4351 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -116,7 +116,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.feed_quality_view` — `app/scalp_logic.py:5655`
+- `app.scalp_logic.feed_quality_view` — `app/scalp_logic.py:5648`
 
 <details><summary>Alcanzables de forma indirecta (46)</summary>
 
@@ -129,40 +129,40 @@ Llamadas directas del handler:
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:564`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._feed_status` — `app/scalp_logic.py:4243`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
+- `app.scalp_logic._feed_status` — `app/scalp_logic.py:4236`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2608`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2616`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4464`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4208`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2616`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2601`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2609`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2646`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4457`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4427`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4201`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4561`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4638`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4554`
 - `app.scalp_logic._utc_now` — `app/scalp_logic.py:81`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
-- `app.scalp_logic.data_quality` — `app/scalp_logic.py:4366`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4673`
-- `app.scalp_logic.feed_quality` — `app/scalp_logic.py:4083`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2931`
+- `app.scalp_logic.data_quality` — `app/scalp_logic.py:4359`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4666`
+- `app.scalp_logic.feed_quality` — `app/scalp_logic.py:4076`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2924`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4517`
-- `app.scalp_logic.metric_quality` — `app/scalp_logic.py:4272`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4510`
+- `app.scalp_logic.metric_quality` — `app/scalp_logic.py:4265`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2870`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2863`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
