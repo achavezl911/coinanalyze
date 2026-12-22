@@ -9,6 +9,10 @@ El libro (<D>/entradas.jsonl) se VERIFICA antes de escribir: tocado, no se escri
 pudo hacer (canal caido, hueco de velas) va a <D>/estado.json y al marcador; un canal caido no es un dato.
 --ahora planta el reloj (s Unix), SOLO con DIARIO_PRUEBA=1 en el entorno (sin ella, rc 2): con --sin-red sirve para
 rehacer una corrida sobre la cache en una carpeta de prueba. El libro rechaza ademas un sello anterior a su ultima linea.
+LA HORA DE ADMISION: una por corrida, leida del reloj DESPUES de refrescar las velas, de resolver y de leer el contenido del
+buzon. Es el sello de reglas, rejilla y buzon, y con ella se juzgan el precio y la caducidad: nada se sella con una hora
+anterior a su llegada (Z1-06). Lo ya sellado se resuelve con la hora de arranque. Si entre las dos cierra una vela de 4 h
+o el dia, la cache no trae esa vela: ni las reglas ni la rejilla proponen desde la anterior (fuentes.py).
 python -m app.diario ciego plan|foto|corre ...: el SIMULADOR CIEGO sobre el pasado (ciego.py), en su propia carpeta.
 """
 from __future__ import annotations
@@ -113,14 +117,17 @@ def sella(L: lb.Libro, ps: list, v5: dict, ahora: int, vistos: set) -> tuple[int
     return s, r
 
 
-def corre(orden: str, carpeta: str, ahora: int, red: bool, entregar: bool) -> dict:
-    """Una corrida cada vez (cerrojo en <D>/.corrida): dos a la vez resolverian dos veces la misma propuesta."""
+def corre(orden: str, carpeta: str, ahora: int | None, red: bool, entregar: bool) -> dict:
+    """Una corrida cada vez (cerrojo en <D>/.corrida): dos a la vez resolverian dos veces la misma propuesta.
+    ahora=None: el reloj, leido ya CON el cerrojo (la corrida que lo tenia pudo sellar despues de que esta arrancara, y el
+    libro no admite una linea anterior a la ultima). Con un numero, el reloj esta parado ahi."""
     with open(os.path.join(carpeta, ".corrida"), "w") as cerrojo:
         fcntl.flock(cerrojo, fcntl.LOCK_EX)
         return _corre(orden, carpeta, ahora, red, entregar)
 
 
-def _corre(orden: str, carpeta: str, ahora: int, red: bool, entregar: bool) -> dict:
+def _corre(orden: str, carpeta: str, fija: int | None, red: bool, entregar: bool) -> dict:
+    ahora = int(time.time()) if fija is None else fija
     ruta = os.path.join(carpeta, "entradas.jsonl")
     malos = lb.verifica(ruta, lb.cabezas(carpeta)) if os.path.exists(ruta) or lb.cabezas(carpeta) else []
     if malos:
@@ -133,16 +140,19 @@ def _corre(orden: str, carpeta: str, ahora: int, red: bool, entregar: bool) -> d
     v5r, publicas = con_publico(carpeta, filas, v5, ahora, red, errores, est)
     resueltas, huecos = resuelve_todo(L, filas, v5r, ahora, publicas)
     est.update(resueltas=resueltas, huecos=huecos)
+    buzon = os.path.join(carpeta, "buzon")
+    fichs = fu.buzon(buzon) if orden == "cuarto" else []
+    admision = max(ahora, int(time.time())) if fija is None else fija  # nunca antes de lo que esta corrida ya escribio
     if orden == "cuarto":
         props, res = mc.operaciones(L.lee())
         abiertas = {(p["fuente"][6:], p["activo"]) for i, p in props.items() if p["fuente"].startswith("regla:") and i not in res}
-        ps, est["notas"] = fu.reglas(v4, ahora, abiertas)
-        est["reglas"] = sella(L, ps, v5, ahora, vistos)
-        precios = {a: fu.precio(v5.get(a, {}), ahora) for a in vl.ACTIVOS}
-        est["buzon"] = fu.sella_buzon(L, os.path.join(carpeta, "buzon"), precios, ahora, vistos)
+        ps, est["notas"] = fu.reglas(v4, admision, abiertas)
+        est["reglas"] = sella(L, ps, v5, admision, vistos)
+        precios = {a: fu.precio(v5.get(a, {}), admision) for a in vl.ACTIVOS}
+        est["buzon"] = fu.sella_buzon(L, buzon, precios, admision, vistos, fichs)
     else:
         est["rejilla_errores"] = []
-        est["rejilla"] = sella(L, fu.rejilla(v4, ahora, est["rejilla_errores"]), v5, ahora, vistos)
+        est["rejilla"] = sella(L, fu.rejilla(v4, admision, est["rejilla_errores"]), v5, admision, vistos)
         t = mc.texto(L.lee(), L.cabeza(), ahora, huecos)
         for e in est["rejilla_errores"]:
             t += f"\nERROR {e}"
@@ -190,7 +200,7 @@ def main(argv: list[str]) -> int:
         print("--ahora solo con DIARIO_PRUEBA=1: el diario en vivo sella con el reloj", file=sys.stderr)
         return 2
     os.makedirs(a.dir, exist_ok=True)
-    est = corre(a.orden, a.dir, a.ahora or int(time.time()), not a.sin_red, not a.sin_entrega)
+    est = corre(a.orden, a.dir, a.ahora, not a.sin_red, not a.sin_entrega)
     print(json.dumps({k: v for k, v in est.items() if k != "notas"}, separators=(",", ":"))[:2000])
     return est["rc"]
 

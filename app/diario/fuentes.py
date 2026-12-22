@@ -210,7 +210,7 @@ def rejilla(velas4h: dict[str, dict], ahora: int, errores: list | None = None) -
             errores.append(f"rejilla {act}: sin ningun dia con sus seis velas de 4 h; el {ayer} queda sin rejilla")
             continue
         d = max(dd)
-        if ahora - (d + DIA) > DIA or d + DIA > ahora:
+        if ahora - (d + DIA) >= DIA or d + DIA > ahora:  # a las 24 h justas ya cerro otro dia
             ult = datetime.fromtimestamp(d, UTC).strftime("%Y-%m-%d")
             errores.append(f"rejilla {act}: el ultimo dia con sus seis velas de 4 h es el {ult}; el {ayer} queda sin rejilla")
             continue
@@ -237,7 +237,7 @@ def _cuando(v) -> int | None:
     return None
 
 
-def buzon(carpeta: str, ahora: int) -> list[tuple[str, dict | None, str | None]]:
+def buzon(carpeta: str) -> list[tuple[str, dict | None, str | None]]:
     """(fichero, contenido, error) de cada JSON del buzon, en orden de nombre. No mueve nada."""
     out = []
     if not os.path.isdir(carpeta):
@@ -268,11 +268,12 @@ def de_fable(cruda: dict, ahora: int) -> dict:
             "riesgo_usd": cruda.get("riesgo_usd", PERDIDA_MAX), "sello": ahora, "porque": str(cruda.get("porque", ""))[:300]}
 
 
-def sella_buzon(libro, carpeta: str, precios: dict, ahora: int, vistos: set) -> dict:
+def sella_buzon(libro, carpeta: str, precios: dict, ahora: int, vistos: set, fichs: list | None = None) -> dict:
     """Sella o rechaza cada propuesta del buzon y mueve el fichero a leidos/. Sin precio fresco de los tres activos no
-    toca nada: los ficheros esperan a la siguiente corrida (y si caducan entretanto, se rechazan por caducadas)."""
+    toca nada: los ficheros esperan a la siguiente corrida (y si caducan entretanto, se rechazan por caducadas).
+    fichs: lo que dio `buzon` ANTES de leer `ahora`; lo que llegue despues de esa lectura espera a la siguiente."""
     n = {"selladas": 0, "rechazadas": 0, "ficheros": 0}
-    fichs = buzon(carpeta, ahora)
+    fichs = buzon(carpeta) if fichs is None else fichs
     if not fichs or any(precios.get(a) is None for a in ("BTC", "ETH", "SOL")):
         return n
     leidos = os.path.join(carpeta, "leidos")
