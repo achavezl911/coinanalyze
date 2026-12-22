@@ -45,14 +45,17 @@ que creciera entre la cuenta y el cierre se cerraria con un minuto sin cubrir.
 LA COPIA (LR2). Con --escribe, antes de tocar el primer minuto de un venue se guarda, por cada dia que se le va a reponer,
 CARPETA_COPIAS/repone-<hora de la corrida>-<venue>-<dia>.jsonl.gz: las celdas y la cobertura de cada minuto elegido y las
 filas de data_gap que lo cubren, tal como estan. A su lado, .sha256 (lo ultimo que se escribe: sin el la copia no vale) y
-.escrito, donde cada minuto apunta, antes de confirmarse, la huella de lo que deja y los id de sus grandes. La cinta no
-esta en la copia porque la herramienta no la toca, y las grandes solo se anaden. Sin sitio para la copia, o si el disco
-quedara con menos de RESERVA libre, no se empieza. Un minuto que ya no esta como en la copia no se escribe: espera a otra
-corrida.
+.escrito, donde cada minuto apunta, antes de confirmarse, la huella de lo que deja y los id de sus grandes. Cada linea de
+.escrito lleva su numero y un sha256 encadenado con el de la linea anterior (la primera, con el de la copia), y la corrida
+que acaba el venue pone una ultima linea, la de cierre. La cinta no esta en la copia porque la herramienta no la toca, y
+las grandes solo se anaden. Sin sitio para la copia, o si el disco quedara con menos de RESERVA libre, no se empieza. Un
+minuto que ya no esta como en la copia no se escribe: espera a otra corrida.
 --deshace comprueba la copia entera y, en UNA transaccion (un fichero es un dia de un venue), devuelve los minutos que
 siguen exactamente como esa corrida los dejo: celdas, cobertura, grandes y huecos. Si UNO solo ya no lo esta, no toca
 ninguno. Los que no llegaron a escribirse, o ya se deshicieron, se quedan como estan. La marca de la hora se quita, y las
-sumas por hora y por minuto las rehace el servicio.
+sumas por hora y por minuto las rehace el servicio. Una linea de .escrito que no encadena para todo antes de escribir, y se
+dice cual es. Un .escrito sin cierre es de una corrida que se corto: se deshace lo que dicen sus lineas enteras, y se dice.
+Si en la base hay menos grandes de las apuntadas, no se deshace nada.
 
 Bybit publica el fichero de un dia al dia siguiente. Un dia (o, en las fuentes que paginan, un activo) que ahora no se
 puede hacer -sin publicar, un codigo HTTP de error, la fuente que no contesta, una bajada cortada- se dice (PENDIENTE,
@@ -70,7 +73,8 @@ hora acaba el fichero.
 
 Salida: 0 hecho; 1 algun contraste no cuadra, la fuente trae menos que el vivo o un fichero no vale; 2 nada de eso, pero
 queda algo pendiente. La ultima linea cuenta los minutos hechos, pendientes y fallidos. Sin copia no se escribe: 1.
-Con --deshace: 0 deshecho (o nada que deshacer), 1 no se puede y no se ha tocado nada.
+Con --deshace: 0 todo como en la copia; 1 no se puede y no se ha tocado nada, o quedan minutos de la copia cambiados que
+esta corrida no apunto (los suyos si vuelven); 3 deshecho, pero la corrida se corto y .escrito no tiene cierre.
 """
 from __future__ import annotations
 
@@ -83,6 +87,7 @@ import http.client
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -128,7 +133,8 @@ FIN_FICHERO_MS = 120_000
 # servicio (StateDirectory en el verbo repone-cinta de deploy/140/coin-op), como las de las demas unidades del proyecto.
 CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-cinta")
 RESERVA = 2**30          # lo que tiene que quedar libre tras la copia: es el disco de la base
-COPIA_V = 1
+COPIA_V = 2              # 2: las lineas de .escrito van encadenadas
+SIN_CIERRE = 3           # la salida de --deshace cuando la corrida que se deshace se corto
 
 PASOS_SQL = "SELECT symbol, paso FROM orderflow_paso"
 GAPS_SQL = """
@@ -182,6 +188,9 @@ SELECT id, row_to_json(g)::text AS fila FROM data_gap g
  ORDER BY id"""
 GAP_POR_ID_SQL = """
 SELECT id, exchange AS venue, symbol, start_ts, end_ts, recovery_metadata FROM data_gap WHERE id = $1 FOR UPDATE"""
+GRANDES_CUENTA_SQL = """
+SELECT count(*) FROM orderflow_grande g JOIN unnest($1::text[], $2::text[]) AS m(symbol, id) USING (symbol, id)
+ WHERE g.venue = $3"""
 # Que perdio cada tipo de fila (evidence_type) que escribe app/orderflow.py. Decide el tipo y no el motivo, que es texto y
 # no cambia cuando la fila se alarga con otros minutos:
 #   disconnect        el minuto se cerro con menos de 60 s                                     -> 60 s la reparan
@@ -680,14 +689,30 @@ class Copia:
     ruta: Path
     huellas: dict[Clave, str]
     huecos: set[int]
+    cadena: str                              # el eslabon de la ultima linea de .escrito; al empezar, el sha256 de la copia
+    lineas: int = 0
 
     def apunta(self, activo: str, m: datetime, huella: str, grandes: list[str]) -> None:
         """Lo que deja un minuto, en disco ANTES de confirmarlo: si la corrida muere en medio, --deshace encuentra el
         minuto como dice aqui o como estaba en la copia."""
-        with _escrito(self.ruta).open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"activo": activo, "ts": m.isoformat(), "huella": huella, "grandes": grandes}) + "\n")
+        self._linea(activo=activo, ts=m.isoformat(), huella=huella, grandes=grandes)
+
+    def cierra(self) -> None:
+        """La ultima linea: la corrida acabo este venue y no falta ninguna."""
+        self._linea(cierre=True)
+
+    def _linea(self, **x: Any) -> None:
+        cuerpo = json.dumps({"n": self.lineas + 1, **x}).encode()
+        eslabon = _eslabon(self.cadena, cuerpo)
+        with _escrito(self.ruta).open("ab") as f:
+            f.write(cuerpo + f" {eslabon}\n".encode())
             f.flush()
             os.fsync(f.fileno())
+        self.lineas, self.cadena = self.lineas + 1, eslabon
+
+
+def _eslabon(anterior: str, cuerpo: bytes) -> str:
+    return hashlib.sha256(anterior.encode() + cuerpo).hexdigest()
 
 
 def _escrito(ruta: Path) -> Path:
@@ -751,8 +776,9 @@ async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[s
     _cabe(ruta.parent, len(datos))
     _a_disco(ruta, datos)
     _a_disco(_escrito(ruta), b"")
-    _a_disco(_sha256(ruta), f"{hashlib.sha256(datos).hexdigest()}  {ruta.name}\n".encode())      # lo ultimo: la da por buena
-    return Copia(ruta, huellas, huecos)
+    suma = hashlib.sha256(datos).hexdigest()
+    _a_disco(_sha256(ruta), f"{suma}  {ruta.name}\n".encode())      # lo ultimo: la da por buena
+    return Copia(ruta, huellas, huecos, suma)
 
 
 async def _copia(db: Any, carpeta: Path, corrida: str, venue: str, elegidos: dict[str, list[datetime]],
@@ -779,8 +805,8 @@ async def _copia(db: Any, carpeta: Path, corrida: str, venue: str, elegidos: dic
     return copias
 
 
-def _lee_copia(ruta: Path) -> tuple[dict, dict[Clave, dict], dict[int, dict]]:
-    """(cabecera, minutos, huecos) de una copia entera, o NoDeshace."""
+def _lee_copia(ruta: Path) -> tuple[dict, dict[Clave, dict], dict[int, dict], str]:
+    """(cabecera, minutos, huecos, sha256) de una copia entera, o NoDeshace."""
     try:
         esperada = _sha256(ruta).read_text(encoding="ascii").split()[0]
         datos = ruta.read_bytes()
@@ -793,17 +819,31 @@ def _lee_copia(ruta: Path) -> tuple[dict, dict[Clave, dict], dict[int, dict]]:
     if cabecera.get("v") != COPIA_V:
         raise NoDeshace(f"la copia {ruta.name} es de otra version ({cabecera.get('v')})")
     return (cabecera, {(x["activo"], datetime.fromisoformat(x["ts"])): x for x in lineas if x["que"] == "minuto"},
-            {x["id"]: json.loads(x["fila"]) for x in lineas if x["que"] == "hueco"})
+            {x["id"]: json.loads(x["fila"]) for x in lineas if x["que"] == "hueco"}, esperada)
 
 
-def _lee_escrito(ruta: Path) -> dict[Clave, dict]:
-    """Lo que la corrida apunto de cada minuto. La ultima linea puede estar a medias si la corrida murio al escribirla: ese
-    minuto no llego a confirmarse. Cualquier otra que no se entienda es que el fichero no es el suyo."""
+def _lee_escrito(ruta: Path, cadena: str) -> tuple[dict[Clave, dict], int, bool]:
+    """(lo que la corrida apunto de cada minuto, cuantas lineas enteras, si esta la de cierre). `cadena`: el sha256 de su
+    copia. El numero de cada linea va dentro de lo que cubre su eslabon. Lo que queda tras el ultimo salto de linea es una
+    linea a medias, de una corrida que murio al escribirla: ese minuto no llego a confirmarse. Pero si lleva un eslabon
+    entero y algo detras no es eso, es un salto de linea cambiado. Cualquier linea que no encadena: NoDeshace."""
+    nombre = _escrito(ruta).name
     try:
-        lineas = _escrito(ruta).read_text(encoding="utf-8").split("\n")[:-1]
-        return {(x["activo"], datetime.fromisoformat(x["ts"])): x for x in map(json.loads, lineas)}
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        raise NoDeshace(f"no se puede leer {_escrito(ruta).name}, lo que la corrida escribio ({type(e).__name__})") from e
+        *lineas, cola = _escrito(ruta).read_bytes().split(b"\n")
+    except OSError as e:
+        raise NoDeshace(f"no se puede leer {nombre}, lo que la corrida escribio ({type(e).__name__})") from e
+    x: dict[str, Any] = {}
+    escritos: dict[Clave, dict] = {}
+    for n, linea in enumerate([*lineas, *([cola] if cola else [])], 1):
+        cuerpo, _, eslabon = linea.rpartition(b" ")
+        if eslabon != (siguiente := _eslabon(cadena, cuerpo)).encode() or "cierre" in x:
+            if n > len(lineas) and "cierre" not in x and not re.search(rb"\} [0-9a-f]{64}.", linea, re.S):
+                return escritos, x.get("n", 0), False
+            raise NoDeshace(f"la linea {n} de {nombre} no es la que la corrida apunto: no encadena con la anterior")
+        cadena, x = siguiente, json.loads(cuerpo)
+        if "cierre" not in x:
+            escritos[x["activo"], datetime.fromisoformat(x["ts"])] = x
+    return escritos, x.get("n", 0), "cierre" in x
 
 
 async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dict[int, dict]) -> int:
@@ -831,11 +871,12 @@ async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dic
     return n
 
 
-async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], None] = print) -> int:
+async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], None] = print) -> tuple[int, int]:
     """Devuelve lo que habia antes de una corrida, desde su copia. Todo o nada, bajo el cerrojo de la suma horaria: el vivo
-    y otra corrida esperan. Devuelve cuantos minutos deshace (o desharia)."""
-    cabecera, minutos, huecos = _lee_copia(ruta)
-    escritos, venue = _lee_escrito(ruta), cabecera["venue"]
+    y otra corrida esperan. Devuelve (cuantos minutos deshace o desharia, la salida del mandato)."""
+    cabecera, minutos, huecos, suma = _lee_copia(ruta)
+    escritos, enteras, cerrado = _lee_escrito(ruta, suma)
+    venue = cabecera["venue"]
     dia = datetime.fromisoformat(cabecera["dia"]).replace(tzinfo=UTC)
     if escritos.keys() - minutos.keys():
         raise NoDeshace(f"{_escrito(ruta).name} nombra minutos que la copia no tiene: no es el suyo")
@@ -851,18 +892,27 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
                             f"({', '.join(f'{a} {m:%H:%M}' for a, m in ajenos[:10])}); no se deshace ninguno")
         otros = len(minutos.keys() - como_antes - escritos.keys())
         n = 0
+        grandes = [(c[0], i) for c in hechos for i in escritos[c]["grandes"]]
         if escribe and hechos:
-            await OF.deshace_minutos(db, venue, dia, [minutos[c] for c in hechos],
-                                    [(c[0], i) for c in hechos for i in escritos[c]["grandes"]])
+            hay = await OF.deshace_minutos(db, venue, dia, [minutos[c] for c in hechos], grandes)
+        else:
+            hay = await db.fetchval(GRANDES_CUENTA_SQL, [a for a, _ in grandes], [i for _, i in grandes], venue)
+        if hay < len(grandes):
+            raise NoDeshace(f"{venue} {cabecera['dia']}: en la base hay {hay} de las {len(grandes)} grandes que esta corrida "
+                            "apunto; no se deshace nada")
+        if escribe and hechos:
             n = await _devuelve_huecos(db, venue, hechos, huecos)
             if (await _huellas(db, venue, hechos)) != {c: minutos[c]["huella"] for c in hechos}:
                 raise NoDeshace(f"{venue} {cabecera['dia']}: lo devuelto no es lo de la copia; no se deshace nada")
     log(f"{venue} {cabecera['dia']}: {len(hechos)} minutos " + (f"deshechos, {n} huecos abiertos otra vez" if escribe else
         "por deshacer; sin --escribe no se toca nada") + f"; {len(escritos) - len(hechos)} ya estaban como en la copia")
     if otros:
-        log(f"{venue} {cabecera['dia']}: otros {otros} minutos de la copia han cambiado y no los escribio esta corrida; no "
-            "se tocan")
-    return len(hechos)
+        log(f"{venue} {cabecera['dia']}: otros {otros} minutos de la copia han cambiado y esta corrida no los tiene "
+            "apuntados; no se tocan")
+    if not cerrado:
+        log(f"{venue} {cabecera['dia']}: la corrida se corto: {_escrito(ruta).name} no tiene la linea de cierre y vale hasta "
+            f"la linea {enteras}")
+    return len(hechos), 1 if otros else 0 if cerrado else SIN_CIERRE
 
 
 # ---------------------------------------------------------------------------------------------------- la corrida
@@ -965,6 +1015,8 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         guardado = await _copia(db, copias, corrida, venue, mios, log) if copias else None
         for activo, ms in sorted(mios.items()):
             await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log, guardado)
+        for c in (guardado or {}).values():
+            c.cierra()
     await _cierra(db, venues, desde, hasta, escribe, inf, log)
     return inf
 
@@ -1201,11 +1253,10 @@ async def _conexion(dsn: str | None) -> AsyncIterator[Any]:
 async def _main_deshace(args: argparse.Namespace) -> int:
     async with _conexion(args.dsn) as conn:
         try:
-            await deshace(conn, args.deshace, escribe=args.escribe)
+            return (await deshace(conn, args.deshace, escribe=args.escribe))[1]
         except NoDeshace as e:
             print(f"NO se deshace: {e}")
             return 1
-    return 0
 
 
 async def _main(args: argparse.Namespace) -> int:
