@@ -113,7 +113,7 @@ def test_mientras_valida_se_sigue_leyendo_la_anterior(lista):
 CLAVE_API = "CLAVE-API-plantada-NO-DEBE-SALIR"
 
 
-def _guion_entero(tmp: Path, cidr_nginx: str, sitio: bool = True) -> tuple[subprocess.CompletedProcess, Path, Path]:
+def _guion_entero(tmp: Path, cidr_nginx: str, sitio: bool = True, *, cidr_api: str = "", ordenes: dict | None = None) -> tuple[subprocess.CompletedProcess, Path, Path]:
     raiz, falsos = tmp / "raiz", tmp / "falsos"
     (raiz / "nginx/snippets").mkdir(parents=True)
     (raiz / "nginx/sites-available").mkdir()
@@ -124,13 +124,15 @@ def _guion_entero(tmp: Path, cidr_nginx: str, sitio: bool = True) -> tuple[subpr
     lista.write_text(ORIGINAL)
     for n, cuerpo in {"chown": "exit 0", "nginx": f'echo nginx >> "{tmp}/recarga"', "systemctl": "exit 0",
                       "install": 'a=(); while [ $# -gt 0 ]; do case $1 in -o|-g) shift 2;; *) a+=("$1"); shift;; esac; done; '
-                                 'exec /usr/bin/install "${a[@]}"'}.items():
+                                 'exec /usr/bin/install "${a[@]}"', **(ordenes or {})}.items():
+        if cuerpo is None:  # esa orden no esta en la maquina
+            continue
         (falsos / n).write_text(f"#!/bin/bash\n{cuerpo}\n")
         (falsos / n).chmod(0o755)
     texto = GUION.read_text().replace("/etc/nginx", str(raiz / "nginx")).replace('"/etc/coinalyze"', f'"{raiz}/conf"')
     texto, n = re.subn(r"(?m)^\[\[ \$EUID -eq 0 \]\].*$", "", texto)
     assert n == 1 and "/etc/" not in texto
-    respuestas = [CLAVE_API, *[""] * 11, cidr_nginx]
+    respuestas = [CLAVE_API, *[""] * 10, cidr_api, cidr_nginx]
     r = subprocess.run(["bash", "-c", texto], cwd=ROOT, input="\n".join(respuestas) + "\n", text=True, capture_output=True,
                        timeout=120, env={**os.environ, "PATH": f"{falsos}:{os.environ['PATH']}"})
     return r, lista, raiz / "conf/coinalyze.env"
@@ -167,3 +169,52 @@ def test_un_secreto_pegado_en_la_pregunta_de_los_cidr_no_se_repite(tmp_path):
     r, lista, env = _guion_entero(tmp_path, f"127.0.0.1/32,{CLAVE_API}")
     assert r.returncode != 0 and "la entrada 2 de 2" in r.stderr and lista.read_text() == ORIGINAL
     _sin_secretos(r, env)
+
+
+# ---- L52-R: nginx no la recarga ----
+FALLOS = {
+    "sin-nginx": ({"nginx": None}, "no encuentro la orden nginx"),
+    "configuracion-rota": ({"nginx": "echo '[emerg] unknown directive' >&2; exit 1"}, "nginx -t no da por buena"),
+    "recarga-rechazada": ({"systemctl": "echo 'nginx.service is not active, cannot reload.' >&2; exit 1"}, "systemctl reload nginx ha fallado"),
+}
+
+
+@pytest.mark.parametrize("ordenes,por", FALLOS.values(), ids=FALLOS)
+def test_si_nginx_no_recarga_sale_con_error_y_dice_que_manda_la_anterior(tmp_path, ordenes, por):
+    r, lista, env = _guion_entero(tmp_path, "10.0.0.0/8", ordenes={"chmod": f'echo "$@" >> "{tmp_path}/chmod"; exec /usr/bin/chmod "$@"', **ordenes})
+    assert r.returncode == 1 and f"ERROR: {por}" in r.stderr, r.stderr
+    assert "NO está en vigor: nginx, si está en marcha, sigue con la ANTERIOR" in r.stderr
+    assert lista.read_text() == "allow 10.0.0.0/8;\ndeny all;\n" and _valor(env, "NGINX_ALLOWED_CIDRS") == "10.0.0.0/8"
+    assert "Configuración escrita en" in r.stdout and "coinalyze-daily nginx" not in r.stdout  # no manda reiniciar un nginx roto
+    assert f"0640 {env}" in (tmp_path / "chmod").read_text()  # lo de despues se hace igual
+    _sin_secretos(r, env)
+
+
+def test_con_nginx_bien_la_salida_es_la_de_siempre(tmp_path):
+    r, _, _ = _guion_entero(tmp_path, "")
+    assert r.returncode == 0 and "restart coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily nginx\n" in r.stdout
+    assert "vigor" not in r.stdout + r.stderr
+
+
+# ---- L52-R: la lista de la API, con el mismo examen y antes de guardarla ----
+@pytest.mark.parametrize("cidrs", [
+    "10.0.0.0/33", "127.0.0.1/32,10.0.0.0/33", '["::1/129"]', '["127.0.0.1/32"', "[]", " , ", "oficina", "fe80::1%x/64",
+    "'10.0.0.0/8'", '"10.0.0.0/8"',  # con comillas dentro: la de nginx las limpia, la API no arrancaria
+])
+def test_una_lista_mala_de_la_api_no_se_guarda(tmp_path, cidrs):
+    r, lista, env = _guion_entero(tmp_path, "10.0.0.0/8", cidr_api=cidrs)
+    assert r.returncode != 0 and "API_INTERNAL_ALLOWED_CIDRS" in r.stderr, r.stderr
+    assert _valor(env, "API_INTERNAL_ALLOWED_CIDRS") == _valor(ROOT / ".env.example", "API_INTERNAL_ALLOWED_CIDRS")
+    assert lista.read_text() == ORIGINAL and not (tmp_path / "recarga").exists()
+    _sin_secretos(r, env)
+
+
+@pytest.mark.parametrize("cidrs", ["", "10.0.0.0/32", "::1/128", "10.0.0.7/8, ,::1/128", '["127.0.0.1/32","","2001:db8::/32"]', "10.0.0.5"])
+def test_una_lista_buena_de_la_api_se_guarda_como_se_tecleo_y_la_api_arranca(tmp_path, cidrs):
+    from app.config import Settings
+
+    r, _, env = _guion_entero(tmp_path, "", cidr_api=cidrs)
+    assert r.returncode == 0, r.stderr
+    guardada = subprocess.run(["bash", "-c", f'. "{env}"; printf %s "$API_INTERNAL_ALLOWED_CIDRS"'], capture_output=True, text=True).stdout
+    assert guardada == (cidrs or '["127.0.0.1/32","::1/128","10.10.100.0/28"]')
+    assert Settings(_env_file=None, API_INTERNAL_ALLOWED_CIDRS=guardada).API_INTERNAL_ALLOWED_CIDRS
