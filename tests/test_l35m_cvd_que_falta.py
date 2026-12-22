@@ -23,6 +23,7 @@ from app.interpretation import CVD_LOOKBACK_SESSIONS, _cvd_missing, cvd_swing_re
 
 DIA = timedelta(days=1)
 HOY = date(2026, 12, 11)
+# LR7: hasta 3 de las 91 pueden no contar; una sola apaga la lectura si es una de las 4 de hoy (el flujo de 3 y su cierre)
 PREFIJO = "La ventana contiene datos incompletos: falta "
 PATAS = {"cvd_spot_usd": "el CVD spot", "cvd_fut_usd": "el CVD de futuros", "price_close": "el cierre"}
 FIXTURE = RAIZ / "tests" / "js" / "fixtures" / "l35m_cvd_swing.json"
@@ -50,16 +51,16 @@ def anula(serie: list[dict], atras: list[int], campo: str, valor=None) -> list[d
 @pytest.mark.parametrize("campo", PATAS)
 @pytest.mark.parametrize("valor", [None, float("nan")])
 def test_una_pata_sin_medir_se_nombra_con_su_sesion(campo, valor):
-    r = cvd_swing_read(anula(filas(), [8], campo, valor))
-    assert r == {"available": False, "reason": f"{PREFIJO}{PATAS[campo]} de la sesión 2026-12-03."}
+    r = cvd_swing_read(anula(filas(), [2], campo, valor))
+    assert r == {"available": False, "reason": f"{PREFIJO}{PATAS[campo]} de la sesión 2026-12-09."}
 
 
 def test_un_cierre_que_no_es_un_precio_es_un_cierre_que_falta():
     for valor, disponible in ((0.0, False), (-1.0, False), (0.01, True)):
-        r = cvd_swing_read(anula(filas(), [8], "price_close", valor))
+        r = cvd_swing_read(anula(filas(), [2], "price_close", valor))
         assert r["available"] is disponible
         if not disponible:
-            assert r["reason"] == f"{PREFIJO}el cierre de la sesión 2026-12-03."
+            assert r["reason"] == f"{PREFIJO}el cierre de la sesión 2026-12-09."
 
 
 def test_varias_sesiones_y_varias_patas_dicen_desde_cuando_hasta_cuando():
@@ -70,13 +71,15 @@ def test_varias_sesiones_y_varias_patas_dicen_desde_cuando_hasta_cuando():
 
 @pytest.mark.parametrize("campo", PATAS)
 def test_borde_la_sesion_90_atras_cuenta_y_la_91_no(campo):
-    dentro = cvd_swing_read(anula(filas(), [CVD_LOOKBACK_SESSIONS], campo))
-    assert dentro["reason"] == f"{PREFIJO}{PATAS[campo]} de la sesión {HOY - CVD_LOOKBACK_SESSIONS * DIA}."
-    assert cvd_swing_read(anula(filas(), [CVD_LOOKBACK_SESSIONS + 1], campo))["available"] is True
+    tres = [20, 30, 40]
+    dentro = cvd_swing_read(anula(filas(), [CVD_LOOKBACK_SESSIONS, *tres], campo))
+    assert dentro["reason"] == (f"{PREFIJO}{PATAS[campo]} de 4 sesiones, desde la {HOY - CVD_LOOKBACK_SESSIONS * DIA} "
+                                f"hasta la {HOY - 20 * DIA}.")
+    assert cvd_swing_read(anula(filas(), [CVD_LOOKBACK_SESSIONS + 1, *tres], campo))["available"] is True
 
 
 def test_tarde_repetido_y_en_desorden():
-    serie = anula(filas(), [8], "cvd_spot_usd")
+    serie = anula(filas(), [2], "cvd_spot_usd")
     esperado = cvd_swing_read(serie)
     barajada = random.Random(37).sample(serie, len(serie))
     assert cvd_swing_read(barajada) == cvd_swing_read(barajada) == esperado
@@ -103,7 +106,7 @@ def casos() -> dict:
         "entera": cvd_swing_read(filas()),
         "largo": cvd_swing_read(filas(ultimo_spot=50.0)),
         "corto": cvd_swing_read(filas(ultimo_spot=-50.0, ultimo_cierre=103.0)),
-        "sin_una_sesion": cvd_swing_read(anula(filas(), [8], "cvd_spot_usd")),
+        "sin_una_sesion": cvd_swing_read(anula(filas(), [2], "cvd_spot_usd")),
         "historia_corta": cvd_swing_read(filas(20)),
     }
 

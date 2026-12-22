@@ -14,13 +14,12 @@ from app.daily_agg import (
     sesiones_por_version,
     versiones_de_veredicto,
 )
-from app.data_gaps import enmascara_diario
 from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbeat_failures
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
 from app.interpretation import cvd_swing_read, evaluate_setups, notas_de_lo_callado
-from app.metrics import sesiones_con_hueco, session_bounds
+from app.metrics import enmascara_para_leer, sesiones_con_hueco
 from app.scalp_logic import (
     _ALERT_HORIZONS,
     _DIVERGENCE_WINDOWS,
@@ -323,7 +322,7 @@ async def daily_data(conn: asyncpg.Connection, symbol: str, days: int = 60) -> l
         )
         SELECT session_date,symbol,cvd_spot_usd,cvd_fut_usd,cvd_diff_usd,
                inst_delta_usd,price_open,price_close,price_chg_pct,
-               oi_open,oi_close,oi_chg_usd,fr_avg,
+               oi_open,oi_close,oi_chg_usd,fr_avg,futures_ohlcv_minutes,spot_2v_minutes,
                CASE WHEN cvd_diff_usd IS NULL THEN NULL
                     ELSE SUM(cvd_diff_usd) OVER (
                       PARTITION BY diff_gap_group ORDER BY session_date)
@@ -346,17 +345,14 @@ WITH base AS (
   -- AQUI, antes de acumular y de ordenar: ni el acumulado ni el percentil usan una cifra que /api/daily no sirve.
   SELECT session_date,long_liq_usd,short_liq_usd,
          session_date = ANY($3::date[]) AS velas_callada, session_date = ANY($5::date[]) AS spot_callada,
-         CASE WHEN session_date <> ALL($3::date[]) THEN price_open END AS price_open,
-         CASE WHEN session_date <> ALL($3::date[]) THEN price_close END AS price_close,
-         CASE WHEN session_date <> ALL($3::date[]) THEN price_chg_pct END AS price_chg_pct,
-         CASE WHEN session_date <> ALL($3::date[]) THEN volume_usd END AS volume_usd,
+         CASE WHEN session_date <> ALL($3::date[]) THEN price_open END AS price_open, CASE WHEN session_date <> ALL($3::date[]) THEN price_close END AS price_close,
+         CASE WHEN session_date <> ALL($3::date[]) THEN price_chg_pct END AS price_chg_pct, CASE WHEN session_date <> ALL($3::date[]) THEN volume_usd END AS volume_usd,
          CASE WHEN session_date <> ALL($3::date[]) THEN cvd_fut_usd END AS cvd_fut_usd,
          CASE WHEN session_date <> ALL($4::date[]) THEN cvd_fut_2v_usd END AS cvd_fut_2v_usd,
          CASE WHEN session_date <> ALL($5::date[]) THEN cvd_spot_usd END AS cvd_spot_usd,
          CASE WHEN session_date <> ALL($3::date[] || $5::date[]) THEN cvd_diff_usd END AS cvd_diff_usd,
          CASE WHEN session_date <> ALL($4::date[] || $5::date[]) THEN cvd_diff_2v_usd END AS cvd_diff_2v_usd,
-         CASE WHEN session_date <> ALL($6::date[]) THEN oi_close END AS oi_close,
-         CASE WHEN session_date <> ALL($6::date[]) THEN oi_chg_usd END AS oi_chg_usd,
+         CASE WHEN session_date <> ALL($6::date[]) THEN oi_close END AS oi_close, CASE WHEN session_date <> ALL($6::date[]) THEN oi_chg_usd END AS oi_chg_usd,
          CASE WHEN session_date <> ALL($7::date[]) THEN fr_avg END AS fr_avg
   FROM daily_session_agg WHERE symbol=$1
 ), spot_hist AS (
@@ -961,15 +957,6 @@ async def build_ai_symbol_context(
         )
 
 
-async def enmascara_para_leer(conn: asyncpg.Connection, symbol: str, filas: list[dict[str, Any]]) -> None:
-    """La regla de /api/daily (enmascara_diario) para quien solo LEE las filas (evaluate_setups, cvd_swing_read).
-
-    Cambia una cosa: el acumulado calla en la sesion del hueco y no en las siguientes. Ahi solo se usa la pendiente de las
-    ultimas 5 sesiones, una resta que no depende de donde empezo la suma; callando tambien las siguientes, un hueco de
-    hace un ano la dejaba en 0, que se lee como «plano» y no como «sin dato»."""
-    await enmascara_diario(conn, symbol, WS_SYMBOL_MAP[symbol], filas, session_bounds, acumulados=())
-
-
 async def _armar_sobre(
     conn: asyncpg.Connection,
     symbol: str,
@@ -993,7 +980,7 @@ async def _armar_sobre(
     summary = compute_scalp_summary(ctx)
     confidence = await data_confidence_row(conn, symbol)
     daily_rows = await daily_data(conn, symbol, 730)
-    await enmascara_para_leer(conn, symbol, daily_rows)
+    await enmascara_para_leer(conn, symbol, daily_rows, lectura_90=True)
     setup = None
     if snap and limits["include_setup"]:
         setup = evaluate_setups(snap, daily_rows[-60:])
