@@ -138,3 +138,23 @@ async def test_una_fila_archivada_que_el_relleno_cierra_mientras_el_barrido_mira
     sigue.set()
     await tarea
     await _comprueba_que_sigue_siendo_nuestro(relleno, gid)
+
+
+async def test_la_cerrada_al_leer_que_otro_reabre_y_el_relleno_cierra_no_se_reabre(base, monkeypatch) -> None:
+    """LR5 (AUD-L62R, 6): el barrido la leyo cerrada por el proveedor. Mientras mira, otro barrido la reabre y el relleno la
+    cierra. Esta entre las leidas y vuelve a estar `recovered`, pero ya no es la que leyo: reabrirla borraba recovered_by."""
+    barrido, relleno = base
+    await _barre(barrido, [B - P5, B + P5])
+    gid = await barrido.fetchval("SELECT id FROM data_gap")
+    assert (await _barre(barrido, [B - P5, B, B + P5])).recovered_gaps == 1
+    leida = await fila(barrido, gid)
+    assert (leida["status"], leida["recovered_by"]) == ("recovered", "cadence_reconciliation")
+    llego, sigue = _pausa(monkeypatch, "record_data_gap", barrido, antes=True)  # ya ha leido y aun no ha apuntado
+    tarea = asyncio.create_task(_barre(barrido, [B - P5, B + P5]))
+    await asyncio.wait_for(llego.wait(), 30)
+    await _barre(relleno, [B - P5, B + P5])
+    assert (await fila(relleno, gid))["status"] == "unresolved"
+    assert (await corre(relleno, Proveedor(), TARDE))["rellenados_captura"] == 1
+    sigue.set()
+    await tarea
+    await _comprueba_que_sigue_siendo_nuestro(relleno, gid)
