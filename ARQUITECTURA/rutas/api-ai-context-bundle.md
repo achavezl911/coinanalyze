@@ -156,7 +156,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-182 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+184 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -165,7 +165,7 @@ Llamadas directas del handler:
 - `app.ai_context.normalize_profile` — `app/ai_context.py:220`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (179)</summary>
+<details><summary>Alcanzables de forma indirecta (181)</summary>
 
 - `app.ai_context._armar_sobre` — `app/ai_context.py:934`
 - `app.ai_context._corte_unico` — `app/ai_context.py:880`
@@ -209,19 +209,21 @@ Llamadas directas del handler:
 - `app.external_macro.build_external_macro_context` — `app/external_macro.py:312`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:543`
 - `app.field_disambiguation.build` — `app/field_disambiguation.py:72`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
-- `app.interpretation._consecutive_run` — `app/interpretation.py:535`
-- `app.interpretation._cvd_observation` — `app/interpretation.py:549`
-- `app.interpretation._cvd_side` — `app/interpretation.py:604`
-- `app.interpretation._memory_features` — `app/interpretation.py:374`
-- `app.interpretation._percentile` — `app/interpretation.py:370`
-- `app.interpretation._session_days` — `app/interpretation.py:523`
-- `app.interpretation.cvd_swing_read` — `app/interpretation.py:612`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:768`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:863`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:536`
+- `app.interpretation._cvd_missing` — `app/interpretation.py:613`
+- `app.interpretation._cvd_observation` — `app/interpretation.py:550`
+- `app.interpretation._cvd_side` — `app/interpretation.py:605`
+- `app.interpretation._memory_features` — `app/interpretation.py:375`
+- `app.interpretation._percentile` — `app/interpretation.py:371`
+- `app.interpretation._session_days` — `app/interpretation.py:524`
+- `app.interpretation._since` — `app/interpretation.py:643`
+- `app.interpretation.cvd_swing_read` — `app/interpretation.py:651`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:141`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:402`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:403`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:961`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -441,7 +443,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._first_present` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._liquidation_window_measured` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._measured_event_sum` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 158 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 160 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

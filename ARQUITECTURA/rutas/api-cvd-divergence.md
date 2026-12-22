@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:841` (cuerpo hasta la 971) · decorador en la linea 840.
+Handler `cvd_divergence` · `app/rutas/series.py:954` (cuerpo hasta la 1084) · decorador en la linea 953.
 
 ## Parametros de entrada
 
@@ -21,19 +21,19 @@ Handler `cvd_divergence` · `app/rutas/series.py:841` (cuerpo hasta la 971) · d
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:970 |
-| `coverage.served_window` | literal en app/rutas/series.py:970 |
+| `coverage` | literal en app/rutas/series.py:1083 |
+| `coverage.served_window` | literal en app/rutas/series.py:1083 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
-| `coverage.status` | literal en app/rutas/series.py:970 |
-| `interval` | literal en app/rutas/series.py:967 |
-| `rows` | literal en app/rutas/series.py:968 |
-| `symbol` | literal en app/rutas/series.py:966 |
-| `tramos` | literal en app/rutas/series.py:969 |
+| `coverage.status` | literal en app/rutas/series.py:1083 |
+| `interval` | literal en app/rutas/series.py:1080 |
+| `rows` | literal en app/rutas/series.py:1081 |
+| `symbol` | literal en app/rutas/series.py:1079 |
+| `tramos` | literal en app/rutas/series.py:1082 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -93,15 +93,15 @@ Llamadas directas del handler:
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:788`
+- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:901`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:712`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:734`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:825`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:847`
 
 </details>
 
@@ -135,7 +135,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:160` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:332` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:407` | — |
 | **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:105` |
 
 **La llama el panel: es superficie de producto.**

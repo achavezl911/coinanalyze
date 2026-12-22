@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 181 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 182 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 183 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 184 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/context/liq-burst` | GET | 4 | 1 | 3 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
@@ -21,7 +21,7 @@
 | `/api/cvd/divergence` | GET | 13 | 3 | 12 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 6 | 3 | 22 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 2 | 14 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 168 | 14 | 48 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/dashboard/state` | GET | 168 | 14 | 50 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 14 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
@@ -49,7 +49,7 @@
 | `/api/market-memory` | GET | 13 | 1 | 5 | [ficha](rutas/api-market-memory.md) |
 | `/api/mesa/decide` | GET | 3 | 15 | 60 | [ficha](rutas/api-mesa-decide.md) |
 | `/api/mesa/entradas` | GET | 8 | 8 | 79 | [ficha](rutas/api-mesa-entradas.md) |
-| `/api/ohlcv` | GET | 19 | 3 | 19 | [ficha](rutas/api-ohlcv.md) |
+| `/api/ohlcv` | GET | 6 | 3 | 20 | [ficha](rutas/api-ohlcv.md) |
 | `/api/oi` | GET | 19 | 3 | 18 | [ficha](rutas/api-oi.md) |
 | `/api/oi-context` | GET | 17 | 4 | 12 | [ficha](rutas/api-oi-context.md) |
 | `/api/orderflow/cinta` | GET | 1 | 0 | 4 | [ficha](rutas/api-orderflow-cinta.md) |

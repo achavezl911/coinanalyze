@@ -15,6 +15,9 @@ app/ai_context.py	quality_score	confidence.get('book_venues_live') or 0	1	0 es v
 app/ai_context.py	quality_score	confidence.get('futures_venues_live') or 0	1	0 es verdad	cuenta
 app/ai_context.py	quality_score	confidence.get('spot_venues_live') or 0	1	0 es verdad	cuenta
 app/bot/calc.py	liquidacion	t.get('mmDeduction') or 0	1	por revisar	tramo sin mmDeduction: mueve el precio de liquidacion
+app/bot/calidad.py	_texto_coste	c.get('con_coste', 0)	1	0 es verdad	la clave solo viene si falta algun importe: sin ella, no falta ninguno (L9-C)
+app/bot/calidad.py	_texto_coste	c.get('sin_coste', 0)	2	0 es verdad	la clave solo viene si falta algun importe: sin ella, no falta ninguno (L9-C)
+app/bot/calidad.py	_texto_operaciones	o.get('sin_pnl', 0)	1	0 es verdad	la clave solo viene si falta algun importe: sin ella, no falta ninguno (L9-C)
 app/bot/calidad.py	resumen	falsas.get(d, 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('BARRIDO', 0)	1	0 es verdad	cuenta
 app/bot/calidad.py	texto	r['de_verdad'].get('CASCADA', 0)	1	0 es verdad	cuenta
@@ -119,7 +122,6 @@ app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
-app/rutas/series.py	declarar_tramo_no_medible	fila.get('whale_delta') or 0	1	por revisar	whale_delta ausente cuenta como cero medido
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_logic.py	_conditional_outcome	_pct_rank(values, v) or 0.0	1	por revisar	rango ausente = percentil 0

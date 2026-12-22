@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `whale_delta` · `app/rutas/series.py:1163` (cuerpo hasta la 1270) · decorador en la linea 1162.
+Handler `whale_delta` · `app/rutas/series.py:1276` (cuerpo hasta la 1383) · decorador en la linea 1275.
 
 ## Parametros de entrada
 
@@ -21,11 +21,11 @@ Handler `whale_delta` · `app/rutas/series.py:1163` (cuerpo hasta la 1270) · de
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:400 |
-| `data_gaps` | literal en app/rutas/series.py:401 |
-| `interval` | literal en app/rutas/series.py:398 |
-| `rows` | literal en app/rutas/series.py:399 |
-| `symbol` | literal en app/rutas/series.py:397 |
+| `coverage` | literal en app/rutas/series.py:503 |
+| `data_gaps` | literal en app/rutas/series.py:504 |
+| `interval` | literal en app/rutas/series.py:501 |
+| `rows` | literal en app/rutas/series.py:502 |
+| `symbol` | literal en app/rutas/series.py:500 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -58,8 +58,8 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:1104`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:268`
+- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:1217`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:371`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
@@ -71,11 +71,11 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1054`
-- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:165`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:110`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:200`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:118`
-- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:158`
+- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:268`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:213`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:303`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:221`
+- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:261`
 
 </details>
 
@@ -106,7 +106,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K52b-la-ruta-no-falla-abierta.sh:57` | `harness/checks/K52b-la-ruta-no-falla-abierta.sh:6`, `harness/checks/K59-whale-vota-cero.sh:15` |
-| **panel** | `static/js/07-decision-y-ciclos.js:334` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:409` | — |
 | **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_l34_series.py:686`, `tests/test_l34c_series.py:267`, `tests/test_sobre_unidad_bucket.py:3` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**

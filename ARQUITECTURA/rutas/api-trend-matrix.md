@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:437` (cuerpo hasta la 440) · decorador en la linea 436.
+Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:440` (cuerpo hasta la 443) · decorador en la linea 439.
 
 ## Parametros de entrada
 
@@ -146,7 +146,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:156`, `harness/checks/K43-foto-unica.sh:220` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:229`, `static/js/07-decision-y-ciclos.js:369` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:304`, `static/js/07-decision-y-ciclos.js:444` | — |
 | **tests** | `tests/test_v150_desk_snapshot.py:140` | — |
 
 **La llama el panel: es superficie de producto.**

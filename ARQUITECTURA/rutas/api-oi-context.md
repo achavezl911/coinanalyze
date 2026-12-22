@@ -108,7 +108,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:47`, `harness/checks/K38-referencia-por-tiempo.sh:33`, `harness/checks/K38-referencia-por-tiempo.sh:34` | `harness/checks/K03-hueco-declarado.sh:30`, `harness/checks/K38-referencia-por-tiempo.sh:7`, `harness/checks/K43-control.bash:246` |
-| **tests** | `tests/js/mesa_f12a.test.js:165` | `tests/test_l6oc_oi_context_edad.py:1`, `tests/test_oi_context_referencia.py:1` |
+| **tests** | `tests/js/mesa_f12a.test.js:165` | `tests/js/oi_reparto_sin_dato.test.js:30`, `tests/test_l6oc_oi_context_edad.py:1`, `tests/test_oi_context_referencia.py:1` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

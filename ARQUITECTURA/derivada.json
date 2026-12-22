@@ -1565,48 +1565,58 @@
     },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
-      "linea": 728,
-      "sitio": "`app/interpretation.py:728`"
+      "linea": 768,
+      "sitio": "`app/interpretation.py:768`"
     },
     "app.interpretation._barrier_zones": {
       "fichero": "app/interpretation.py",
-      "linea": 823,
-      "sitio": "`app/interpretation.py:823`"
+      "linea": 863,
+      "sitio": "`app/interpretation.py:863`"
     },
     "app.interpretation._consecutive_run": {
       "fichero": "app/interpretation.py",
-      "linea": 535,
-      "sitio": "`app/interpretation.py:535`"
+      "linea": 536,
+      "sitio": "`app/interpretation.py:536`"
+    },
+    "app.interpretation._cvd_missing": {
+      "fichero": "app/interpretation.py",
+      "linea": 613,
+      "sitio": "`app/interpretation.py:613`"
     },
     "app.interpretation._cvd_observation": {
       "fichero": "app/interpretation.py",
-      "linea": 549,
-      "sitio": "`app/interpretation.py:549`"
+      "linea": 550,
+      "sitio": "`app/interpretation.py:550`"
     },
     "app.interpretation._cvd_side": {
       "fichero": "app/interpretation.py",
-      "linea": 604,
-      "sitio": "`app/interpretation.py:604`"
+      "linea": 605,
+      "sitio": "`app/interpretation.py:605`"
     },
     "app.interpretation._memory_features": {
       "fichero": "app/interpretation.py",
-      "linea": 374,
-      "sitio": "`app/interpretation.py:374`"
+      "linea": 375,
+      "sitio": "`app/interpretation.py:375`"
     },
     "app.interpretation._percentile": {
       "fichero": "app/interpretation.py",
-      "linea": 370,
-      "sitio": "`app/interpretation.py:370`"
+      "linea": 371,
+      "sitio": "`app/interpretation.py:371`"
     },
     "app.interpretation._session_days": {
       "fichero": "app/interpretation.py",
-      "linea": 523,
-      "sitio": "`app/interpretation.py:523`"
+      "linea": 524,
+      "sitio": "`app/interpretation.py:524`"
+    },
+    "app.interpretation._since": {
+      "fichero": "app/interpretation.py",
+      "linea": 643,
+      "sitio": "`app/interpretation.py:643`"
     },
     "app.interpretation.cvd_swing_read": {
       "fichero": "app/interpretation.py",
-      "linea": 612,
-      "sitio": "`app/interpretation.py:612`"
+      "linea": 651,
+      "sitio": "`app/interpretation.py:651`"
     },
     "app.interpretation.daily_flow_read": {
       "fichero": "app/interpretation.py",
@@ -1620,8 +1630,8 @@
     },
     "app.interpretation.market_memory_read": {
       "fichero": "app/interpretation.py",
-      "linea": 402,
-      "sitio": "`app/interpretation.py:402`"
+      "linea": 403,
+      "sitio": "`app/interpretation.py:403`"
     },
     "app.interpretation.number": {
       "fichero": "app/interpretation.py",
@@ -1630,8 +1640,8 @@
     },
     "app.interpretation.price_barrier_read": {
       "fichero": "app/interpretation.py",
-      "linea": 921,
-      "sitio": "`app/interpretation.py:921`"
+      "linea": 961,
+      "sitio": "`app/interpretation.py:961`"
     },
     "app.libro_lectura._escalera": {
       "fichero": "app/libro_lectura.py",
@@ -1800,13 +1810,13 @@
     },
     "app.rutas.comun.declara_ventana": {
       "fichero": "app/rutas/comun.py",
-      "linea": 392,
-      "sitio": "`app/rutas/comun.py:392`"
+      "linea": 398,
+      "sitio": "`app/rutas/comun.py:398`"
     },
     "app.rutas.comun.fin_servido": {
       "fichero": "app/rutas/comun.py",
-      "linea": 382,
-      "sitio": "`app/rutas/comun.py:382`"
+      "linea": 388,
+      "sitio": "`app/rutas/comun.py:388`"
     },
     "app.rutas.comun.latest_snapshot": {
       "fichero": "app/rutas/comun.py",
@@ -1830,8 +1840,8 @@
     },
     "app.rutas.comun.scalp_persistence": {
       "fichero": "app/rutas/comun.py",
-      "linea": 466,
-      "sitio": "`app/rutas/comun.py:466`"
+      "linea": 472,
+      "sitio": "`app/rutas/comun.py:472`"
     },
     "app.rutas.comun.validate_symbol": {
       "fichero": "app/rutas/comun.py",
@@ -1840,8 +1850,8 @@
     },
     "app.rutas.comun.ventana_pedida": {
       "fichero": "app/rutas/comun.py",
-      "linea": 349,
-      "sitio": "`app/rutas/comun.py:349`"
+      "linea": 355,
+      "sitio": "`app/rutas/comun.py:355`"
     },
     "app.rutas.comun.ventana_por_defecto": {
       "fichero": "app/rutas/comun.py",
@@ -1960,123 +1970,123 @@
     },
     "app.rutas.estructura._campos_diarios": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 106,
-      "sitio": "`app/rutas/estructura.py:106`"
+      "linea": 109,
+      "sitio": "`app/rutas/estructura.py:109`"
     },
     "app.rutas.estructura._session_window": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 115,
-      "sitio": "`app/rutas/estructura.py:115`"
+      "linea": 118,
+      "sitio": "`app/rutas/estructura.py:118`"
     },
     "app.rutas.estructura.daily": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 563,
-      "sitio": "`app/rutas/estructura.py:563`"
+      "linea": 566,
+      "sitio": "`app/rutas/estructura.py:566`"
     },
     "app.rutas.estructura.delta_profile_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 254,
-      "sitio": "`app/rutas/estructura.py:254`"
+      "linea": 257,
+      "sitio": "`app/rutas/estructura.py:257`"
     },
     "app.rutas.estructura.divergences_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 451,
-      "sitio": "`app/rutas/estructura.py:451`"
+      "linea": 454,
+      "sitio": "`app/rutas/estructura.py:454`"
     },
     "app.rutas.estructura.estructura_cerrada_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 663,
-      "sitio": "`app/rutas/estructura.py:663`"
+      "linea": 675,
+      "sitio": "`app/rutas/estructura.py:675`"
     },
     "app.rutas.estructura.hypothesis": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 135,
-      "sitio": "`app/rutas/estructura.py:135`"
+      "linea": 138,
+      "sitio": "`app/rutas/estructura.py:138`"
     },
     "app.rutas.estructura.level_breakout_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 371,
-      "sitio": "`app/rutas/estructura.py:371`"
+      "linea": 374,
+      "sitio": "`app/rutas/estructura.py:374`"
     },
     "app.rutas.estructura.market_memory_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 458,
-      "sitio": "`app/rutas/estructura.py:458`"
+      "linea": 461,
+      "sitio": "`app/rutas/estructura.py:461`"
     },
     "app.rutas.estructura.price_barriers_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 285,
-      "sitio": "`app/rutas/estructura.py:285`"
+      "linea": 288,
+      "sitio": "`app/rutas/estructura.py:288`"
     },
     "app.rutas.estructura.range_validate_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 336,
-      "sitio": "`app/rutas/estructura.py:336`"
+      "linea": 339,
+      "sitio": "`app/rutas/estructura.py:339`"
     },
     "app.rutas.estructura.rango_estructura": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 396,
-      "sitio": "`app/rutas/estructura.py:396`"
+      "linea": 399,
+      "sitio": "`app/rutas/estructura.py:399`"
     },
     "app.rutas.estructura.reference_levels_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 423,
-      "sitio": "`app/rutas/estructura.py:423`"
+      "linea": 426,
+      "sitio": "`app/rutas/estructura.py:426`"
     },
     "app.rutas.estructura.sella_respuesta": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 291,
-      "sitio": "`app/rutas/estructura.py:291`"
+      "linea": 294,
+      "sitio": "`app/rutas/estructura.py:294`"
     },
     "app.rutas.estructura.setup": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 647,
-      "sitio": "`app/rutas/estructura.py:647`"
+      "linea": 659,
+      "sitio": "`app/rutas/estructura.py:659`"
     },
     "app.rutas.estructura.structure": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 556,
-      "sitio": "`app/rutas/estructura.py:556`"
+      "linea": 559,
+      "sitio": "`app/rutas/estructura.py:559`"
     },
     "app.rutas.estructura.structure_detail_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 444,
-      "sitio": "`app/rutas/estructura.py:444`"
+      "linea": 447,
+      "sitio": "`app/rutas/estructura.py:447`"
     },
     "app.rutas.estructura.swing_score_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 430,
-      "sitio": "`app/rutas/estructura.py:430`"
+      "linea": 433,
+      "sitio": "`app/rutas/estructura.py:433`"
     },
     "app.rutas.estructura.trading_profile": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 227,
-      "sitio": "`app/rutas/estructura.py:227`"
+      "linea": 230,
+      "sitio": "`app/rutas/estructura.py:230`"
     },
     "app.rutas.estructura.trend_matrix_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 437,
-      "sitio": "`app/rutas/estructura.py:437`"
+      "linea": 440,
+      "sitio": "`app/rutas/estructura.py:440`"
     },
     "app.rutas.estructura.verdicts": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 465,
-      "sitio": "`app/rutas/estructura.py:465`"
+      "linea": 468,
+      "sitio": "`app/rutas/estructura.py:468`"
     },
     "app.rutas.estructura.volume_profile_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 247,
-      "sitio": "`app/rutas/estructura.py:247`"
+      "linea": 250,
+      "sitio": "`app/rutas/estructura.py:250`"
     },
     "app.rutas.estructura.wyckoff_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 388,
-      "sitio": "`app/rutas/estructura.py:388`"
+      "linea": 391,
+      "sitio": "`app/rutas/estructura.py:391`"
     },
     "app.rutas.estructura.zone_analysis_endpoint": {
       "fichero": "app/rutas/estructura.py",
-      "linea": 308,
-      "sitio": "`app/rutas/estructura.py:308`"
+      "linea": 311,
+      "sitio": "`app/rutas/estructura.py:311`"
     },
     "app.rutas.libro.cada_para": {
       "fichero": "app/rutas/libro.py",
@@ -2405,53 +2415,53 @@
     },
     "app.rutas.series.acumula_por_tramos": {
       "fichero": "app/rutas/series.py",
-      "linea": 817,
-      "sitio": "`app/rutas/series.py:817`"
+      "linea": 930,
+      "sitio": "`app/rutas/series.py:930`"
     },
     "app.rutas.series.cubos_sin_dato": {
       "fichero": "app/rutas/series.py",
-      "linea": 812,
-      "sitio": "`app/rutas/series.py:812`"
+      "linea": 925,
+      "sitio": "`app/rutas/series.py:925`"
     },
     "app.rutas.series.cubos_sin_fila": {
-      "fichero": "app/rutas/series.py",
-      "linea": 165,
-      "sitio": "`app/rutas/series.py:165`"
-    },
-    "app.rutas.series.cubos_tolerados": {
-      "fichero": "app/rutas/series.py",
-      "linea": 110,
-      "sitio": "`app/rutas/series.py:110`"
-    },
-    "app.rutas.series.cvd": {
-      "fichero": "app/rutas/series.py",
-      "linea": 497,
-      "sitio": "`app/rutas/series.py:497`"
-    },
-    "app.rutas.series.cvd_divergence": {
-      "fichero": "app/rutas/series.py",
-      "linea": 841,
-      "sitio": "`app/rutas/series.py:841`"
-    },
-    "app.rutas.series.cvd_spot": {
-      "fichero": "app/rutas/series.py",
-      "linea": 585,
-      "sitio": "`app/rutas/series.py:585`"
-    },
-    "app.rutas.series.declarar_tramo_no_medible": {
-      "fichero": "app/rutas/series.py",
-      "linea": 1104,
-      "sitio": "`app/rutas/series.py:1104`"
-    },
-    "app.rutas.series.declared_series_response": {
       "fichero": "app/rutas/series.py",
       "linea": 268,
       "sitio": "`app/rutas/series.py:268`"
     },
+    "app.rutas.series.cubos_tolerados": {
+      "fichero": "app/rutas/series.py",
+      "linea": 213,
+      "sitio": "`app/rutas/series.py:213`"
+    },
+    "app.rutas.series.cvd": {
+      "fichero": "app/rutas/series.py",
+      "linea": 610,
+      "sitio": "`app/rutas/series.py:610`"
+    },
+    "app.rutas.series.cvd_divergence": {
+      "fichero": "app/rutas/series.py",
+      "linea": 954,
+      "sitio": "`app/rutas/series.py:954`"
+    },
+    "app.rutas.series.cvd_spot": {
+      "fichero": "app/rutas/series.py",
+      "linea": 698,
+      "sitio": "`app/rutas/series.py:698`"
+    },
+    "app.rutas.series.declarar_tramo_no_medible": {
+      "fichero": "app/rutas/series.py",
+      "linea": 1217,
+      "sitio": "`app/rutas/series.py:1217`"
+    },
+    "app.rutas.series.declared_series_response": {
+      "fichero": "app/rutas/series.py",
+      "linea": 371,
+      "sitio": "`app/rutas/series.py:371`"
+    },
     "app.rutas.series.divergencia_por_tramos": {
       "fichero": "app/rutas/series.py",
-      "linea": 788,
-      "sitio": "`app/rutas/series.py:788`"
+      "linea": 901,
+      "sitio": "`app/rutas/series.py:901`"
     },
     "app.rutas.series.historical_interval_value": {
       "fichero": "app/rutas/series.py",
@@ -2460,43 +2470,48 @@
     },
     "app.rutas.series.liquidation_series": {
       "fichero": "app/rutas/series.py",
-      "linea": 1041,
-      "sitio": "`app/rutas/series.py:1041`"
+      "linea": 1154,
+      "sitio": "`app/rutas/series.py:1154`"
     },
     "app.rutas.series.lo_pedido": {
       "fichero": "app/rutas/series.py",
-      "linea": 200,
-      "sitio": "`app/rutas/series.py:200`"
+      "linea": 303,
+      "sitio": "`app/rutas/series.py:303`"
     },
     "app.rutas.series.minutos_de_las_filas": {
       "fichero": "app/rutas/series.py",
-      "linea": 118,
-      "sitio": "`app/rutas/series.py:118`"
+      "linea": 221,
+      "sitio": "`app/rutas/series.py:221`"
     },
     "app.rutas.series.minutos_que_faltan": {
       "fichero": "app/rutas/series.py",
-      "linea": 712,
-      "sitio": "`app/rutas/series.py:712`"
+      "linea": 825,
+      "sitio": "`app/rutas/series.py:825`"
     },
     "app.rutas.series.ohlcv": {
       "fichero": "app/rutas/series.py",
-      "linea": 419,
-      "sitio": "`app/rutas/series.py:419`"
+      "linea": 522,
+      "sitio": "`app/rutas/series.py:522`"
     },
     "app.rutas.series.oi": {
       "fichero": "app/rutas/series.py",
-      "linea": 975,
-      "sitio": "`app/rutas/series.py:975`"
+      "linea": 1088,
+      "sitio": "`app/rutas/series.py:1088`"
+    },
+    "app.rutas.series.sirve_velas_nativas": {
+      "fichero": "app/rutas/series.py",
+      "linea": 87,
+      "sitio": "`app/rutas/series.py:87`"
     },
     "app.rutas.series.suma_por_tramos": {
       "fichero": "app/rutas/series.py",
-      "linea": 734,
-      "sitio": "`app/rutas/series.py:734`"
+      "linea": 847,
+      "sitio": "`app/rutas/series.py:847`"
     },
     "app.rutas.series.tramo_certificado": {
       "fichero": "app/rutas/series.py",
-      "linea": 158,
-      "sitio": "`app/rutas/series.py:158`"
+      "linea": 261,
+      "sitio": "`app/rutas/series.py:261`"
     },
     "app.rutas.series.unpriced_candles_are_not_covered": {
       "fichero": "app/rutas/series.py",
@@ -2505,8 +2520,8 @@
     },
     "app.rutas.series.whale_delta": {
       "fichero": "app/rutas/series.py",
-      "linea": 1163,
-      "sitio": "`app/rutas/series.py:1163`"
+      "linea": 1276,
+      "sitio": "`app/rutas/series.py:1276`"
     },
     "app.scalp_logic._as_utc_datetime": {
       "fichero": "app/scalp_logic.py",
@@ -9182,6 +9197,7 @@
           "app.ingest._reconcile_response_cadence",
           "app.rutas.series.declared_series_response",
           "app.rutas.series.lo_pedido",
+          "app.rutas.series.sirve_velas_nativas",
           "app.scalp_logic._buckets_observados",
           "app.scalp_logic.cross_asset",
           "app.scalp_logic.funding_context",
@@ -9780,6 +9796,7 @@
           "app.rutas.series.lo_pedido",
           "app.rutas.series.ohlcv",
           "app.rutas.series.oi",
+          "app.rutas.series.sirve_velas_nativas",
           "app.rutas.series.whale_delta",
           "app.scalp_logic._buckets_observados",
           "app.scalp_logic._oi_coverage",
@@ -28731,7 +28748,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:728",
+        "sitio": "app/interpretation.py:768",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28757,7 +28774,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:823",
+        "sitio": "app/interpretation.py:863",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28778,7 +28795,28 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:535",
+        "sitio": "app/interpretation.py:536",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.interpretation._cvd_missing": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.ai_context._armar_sobre",
+          "app.interpretation.cvd_swing_read",
+          "app.rutas.contexto.dashboard_state"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/dashboard/state"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/interpretation.py:613",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28799,7 +28837,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:549",
+        "sitio": "app/interpretation.py:550",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28820,7 +28858,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:604",
+        "sitio": "app/interpretation.py:605",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28841,7 +28879,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:374",
+        "sitio": "app/interpretation.py:375",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28861,7 +28899,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:370",
+        "sitio": "app/interpretation.py:371",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28882,7 +28920,27 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:523",
+        "sitio": "app/interpretation.py:524",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.interpretation._since": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.interpretation._cvd_missing",
+          "app.interpretation.cvd_swing_read"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/dashboard/state"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/interpretation.py:643",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28903,7 +28961,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:612",
+        "sitio": "app/interpretation.py:651",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29092,7 +29150,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:402",
+        "sitio": "app/interpretation.py:403",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29114,6 +29172,7 @@
           "app.daily_agg.persist_verdicts",
           "app.entradas.motor.construir_zonas",
           "app.interpretation._barrier_candidates",
+          "app.interpretation._cvd_missing",
           "app.interpretation._cvd_observation",
           "app.interpretation._memory_features",
           "app.interpretation.cvd_swing_read",
@@ -29205,7 +29264,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:921",
+        "sitio": "app/interpretation.py:961",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32848,7 +32907,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:392",
+        "sitio": "app/rutas/comun.py:398",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -32869,7 +32928,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:382",
+        "sitio": "app/rutas/comun.py:388",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33108,7 +33167,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:466",
+        "sitio": "app/rutas/comun.py:472",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33282,7 +33341,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:349",
+        "sitio": "app/rutas/comun.py:355",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33676,7 +33735,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:106",
+        "sitio": "app/rutas/estructura.py:109",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33695,7 +33754,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:115",
+        "sitio": "app/rutas/estructura.py:118",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33710,7 +33769,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:563",
+        "sitio": "app/rutas/estructura.py:566",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33725,7 +33784,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:254",
+        "sitio": "app/rutas/estructura.py:257",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33740,7 +33799,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:451",
+        "sitio": "app/rutas/estructura.py:454",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33755,7 +33814,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:663",
+        "sitio": "app/rutas/estructura.py:675",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33770,7 +33829,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:135",
+        "sitio": "app/rutas/estructura.py:138",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33785,7 +33844,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:371",
+        "sitio": "app/rutas/estructura.py:374",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33800,7 +33859,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:458",
+        "sitio": "app/rutas/estructura.py:461",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33815,7 +33874,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:285",
+        "sitio": "app/rutas/estructura.py:288",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33830,7 +33889,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:336",
+        "sitio": "app/rutas/estructura.py:339",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33845,7 +33904,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:396",
+        "sitio": "app/rutas/estructura.py:399",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33860,7 +33919,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:423",
+        "sitio": "app/rutas/estructura.py:426",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33881,7 +33940,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:291",
+        "sitio": "app/rutas/estructura.py:294",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33896,7 +33955,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:647",
+        "sitio": "app/rutas/estructura.py:659",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33911,7 +33970,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:556",
+        "sitio": "app/rutas/estructura.py:559",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33926,7 +33985,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:444",
+        "sitio": "app/rutas/estructura.py:447",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33941,7 +34000,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:430",
+        "sitio": "app/rutas/estructura.py:433",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33956,7 +34015,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:227",
+        "sitio": "app/rutas/estructura.py:230",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33971,7 +34030,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:437",
+        "sitio": "app/rutas/estructura.py:440",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33986,7 +34045,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:465",
+        "sitio": "app/rutas/estructura.py:468",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -34001,7 +34060,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:247",
+        "sitio": "app/rutas/estructura.py:250",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -34016,7 +34075,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:388",
+        "sitio": "app/rutas/estructura.py:391",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -34031,7 +34090,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/estructura.py:308",
+        "sitio": "app/rutas/estructura.py:311",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35119,7 +35178,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:817",
+        "sitio": "app/rutas/series.py:930",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35138,7 +35197,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:812",
+        "sitio": "app/rutas/series.py:925",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35167,7 +35226,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:165",
+        "sitio": "app/rutas/series.py:268",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35195,7 +35254,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:110",
+        "sitio": "app/rutas/series.py:213",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35210,7 +35269,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:497",
+        "sitio": "app/rutas/series.py:610",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35225,7 +35284,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:841",
+        "sitio": "app/rutas/series.py:954",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35240,7 +35299,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:585",
+        "sitio": "app/rutas/series.py:698",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35257,7 +35316,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:1104",
+        "sitio": "app/rutas/series.py:1217",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35284,7 +35343,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:268",
+        "sitio": "app/rutas/series.py:371",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35301,7 +35360,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:788",
+        "sitio": "app/rutas/series.py:901",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35345,7 +35404,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:1041",
+        "sitio": "app/rutas/series.py:1154",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35373,7 +35432,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:200",
+        "sitio": "app/rutas/series.py:303",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35401,7 +35460,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:118",
+        "sitio": "app/rutas/series.py:221",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35422,7 +35481,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:712",
+        "sitio": "app/rutas/series.py:825",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35437,7 +35496,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:419",
+        "sitio": "app/rutas/series.py:522",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35452,7 +35511,24 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:975",
+        "sitio": "app/rutas/series.py:1088",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.series.sirve_velas_nativas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.series.ohlcv"
+        ],
+        "por_llamada": [
+          "/api/ohlcv"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/series.py:87",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35475,7 +35551,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:734",
+        "sitio": "app/rutas/series.py:847",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35504,7 +35580,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:158",
+        "sitio": "app/rutas/series.py:261",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35514,7 +35590,8 @@
       "app.rutas.series.unpriced_candles_are_not_covered": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.rutas.series.ohlcv"
+          "app.rutas.series.ohlcv",
+          "app.rutas.series.sirve_velas_nativas"
         ],
         "por_llamada": [
           "/api/ohlcv"
@@ -35536,7 +35613,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:1163",
+        "sitio": "app/rutas/series.py:1276",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -46448,11 +46525,11 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 517,
+    "funciones_alcanzables": 520,
     "rutas": 105,
     "rutas_con_campos": 95,
     "rutas_sin_campos": 10,
-    "sin_clave_temporal": 32,
+    "sin_clave_temporal": 33,
     "sin_consumidor": 5,
     "sin_declarar": 37,
     "sin_llamada": 13,
@@ -46622,11 +46699,13 @@
         "app.interpretation._barrier_candidates",
         "app.interpretation._barrier_zones",
         "app.interpretation._consecutive_run",
+        "app.interpretation._cvd_missing",
         "app.interpretation._cvd_observation",
         "app.interpretation._cvd_side",
         "app.interpretation._memory_features",
         "app.interpretation._percentile",
         "app.interpretation._session_days",
+        "app.interpretation._since",
         "app.interpretation.cvd_swing_read",
         "app.interpretation.evaluate_setups",
         "app.interpretation.market_memory_read",
@@ -46803,11 +46882,13 @@
         "app.interpretation._barrier_candidates",
         "app.interpretation._barrier_zones",
         "app.interpretation._consecutive_run",
+        "app.interpretation._cvd_missing",
         "app.interpretation._cvd_observation",
         "app.interpretation._cvd_side",
         "app.interpretation._memory_features",
         "app.interpretation._percentile",
         "app.interpretation._session_days",
+        "app.interpretation._since",
         "app.interpretation.cvd_swing_read",
         "app.interpretation.evaluate_setups",
         "app.interpretation.market_memory_read",
@@ -47252,11 +47333,13 @@
         "app.interpretation._barrier_candidates",
         "app.interpretation._barrier_zones",
         "app.interpretation._consecutive_run",
+        "app.interpretation._cvd_missing",
         "app.interpretation._cvd_observation",
         "app.interpretation._cvd_side",
         "app.interpretation._memory_features",
         "app.interpretation._percentile",
         "app.interpretation._session_days",
+        "app.interpretation._since",
         "app.interpretation.cvd_swing_read",
         "app.interpretation.evaluate_setups",
         "app.interpretation.market_memory_read",
@@ -47434,11 +47517,13 @@
         "app.interpretation._barrier_candidates",
         "app.interpretation._barrier_zones",
         "app.interpretation._consecutive_run",
+        "app.interpretation._cvd_missing",
         "app.interpretation._cvd_observation",
         "app.interpretation._cvd_side",
         "app.interpretation._memory_features",
         "app.interpretation._percentile",
         "app.interpretation._session_days",
+        "app.interpretation._since",
         "app.interpretation.cvd_swing_read",
         "app.interpretation.evaluate_setups",
         "app.interpretation.market_memory_read",
@@ -48155,7 +48240,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:239"
+            "static/js/07-decision-y-ciclos.js:314"
           ],
           "menciones": [
             "static/js/10-contexto-y-estructura.js:373"
@@ -48466,12 +48551,12 @@
     {
       "camino": "/api/cvd",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:400",
-        "data_gaps": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:398",
-        "rows": "literal en app/rutas/series.py:399",
-        "symbol": "literal en app/rutas/series.py:397",
-        "tramos": "asignado en app/rutas/series.py:567"
+        "coverage": "literal en app/rutas/series.py:503",
+        "data_gaps": "literal en app/rutas/series.py:504",
+        "interval": "literal en app/rutas/series.py:501",
+        "rows": "literal en app/rutas/series.py:502",
+        "symbol": "literal en app/rutas/series.py:500",
+        "tramos": "asignado en app/rutas/series.py:680"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -48572,19 +48657,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 496,
+      "decorador_linea": 609,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 568,
+      "fin": 681,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.cvd",
       "impacto_del_handler": 1,
-      "linea": 497,
+      "linea": 610,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
@@ -48829,19 +48914,19 @@
     {
       "camino": "/api/cvd/divergence",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:970",
-        "coverage.served_window": "literal en app/rutas/series.py:970",
+        "coverage": "literal en app/rutas/series.py:1083",
+        "coverage.served_window": "literal en app/rutas/series.py:1083",
         "coverage.served_window.complete": "literal en app/data_gaps.py:283",
         "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:281",
         "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:282",
         "coverage.served_window.sources": "literal en app/data_gaps.py:284",
         "coverage.served_window.window_end": "literal en app/data_gaps.py:280",
         "coverage.served_window.window_start": "literal en app/data_gaps.py:279",
-        "coverage.status": "literal en app/rutas/series.py:970",
-        "interval": "literal en app/rutas/series.py:967",
-        "rows": "literal en app/rutas/series.py:968",
-        "symbol": "literal en app/rutas/series.py:966",
-        "tramos": "literal en app/rutas/series.py:969"
+        "coverage.status": "literal en app/rutas/series.py:1083",
+        "interval": "literal en app/rutas/series.py:1080",
+        "rows": "literal en app/rutas/series.py:1081",
+        "symbol": "literal en app/rutas/series.py:1079",
+        "tramos": "literal en app/rutas/series.py:1082"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -48892,7 +48977,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:332"
+            "static/js/07-decision-y-ciclos.js:407"
           ],
           "menciones": []
         },
@@ -48924,19 +49009,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 840,
+      "decorador_linea": 953,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 971,
+      "fin": 1084,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.cvd_divergence",
       "impacto_del_handler": 1,
-      "linea": 841,
+      "linea": 954,
       "llama_directo": [
         "app.data_gaps.blocking_requirement_keys",
         "app.data_gaps.coverage_entry",
@@ -49005,12 +49090,12 @@
     {
       "camino": "/api/cvd/spot",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:400",
-        "data_gaps": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:398",
-        "rows": "literal en app/rutas/series.py:399",
-        "symbol": "literal en app/rutas/series.py:397",
-        "tramos": "asignado en app/rutas/series.py:705"
+        "coverage": "literal en app/rutas/series.py:503",
+        "data_gaps": "literal en app/rutas/series.py:504",
+        "interval": "literal en app/rutas/series.py:501",
+        "rows": "literal en app/rutas/series.py:502",
+        "symbol": "literal en app/rutas/series.py:500",
+        "tramos": "asignado en app/rutas/series.py:818"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -49114,19 +49199,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 584,
+      "decorador_linea": 697,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 706,
+      "fin": 819,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.cvd_spot",
       "impacto_del_handler": 1,
-      "linea": 585,
+      "linea": 698,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
@@ -49190,7 +49275,7 @@
       "camino": "/api/daily",
       "campos": {
         "coverage_note": "literal en app/rutas/comun.py:340",
-        "data_gaps": "asignado en app/rutas/estructura.py:626",
+        "data_gaps": "asignado en app/rutas/estructura.py:638",
         "knowledge_time_replay": "literal en app/rutas/comun.py:337",
         "projection_latest_session_date": "literal en app/rutas/comun.py:333",
         "quick_read": "literal en app/rutas/comun.py:338",
@@ -49238,7 +49323,7 @@
         {
           "codigo": 400,
           "detalle": "PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection",
-          "donde": "app/rutas/estructura.py:571",
+          "donde": "app/rutas/estructura.py:574",
           "propio": true
         },
         {
@@ -49274,9 +49359,9 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:233",
-            "static/js/07-decision-y-ciclos.js:335",
-            "static/js/07-decision-y-ciclos.js:445"
+            "static/js/07-decision-y-ciclos.js:308",
+            "static/js/07-decision-y-ciclos.js:410",
+            "static/js/07-decision-y-ciclos.js:520"
           ],
           "menciones": []
         },
@@ -49290,6 +49375,8 @@
           "menciones": [
             "tests/test_data_gaps.py:129",
             "tests/test_l35_diario_mascara.py:1",
+            "tests/test_l35m_diario_oi_funding.py:1",
+            "tests/test_l35m_texto_cobertura.py:1",
             "tests/test_rutas_estructura.py:202",
             "tests/test_rutas_estructura.py:203"
           ]
@@ -49298,7 +49385,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 14,
-        "n_menciones": 9,
+        "n_menciones": 11,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -49314,19 +49401,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 562,
+      "decorador_linea": 565,
       "familia_ventana": {
         "candidata": 3,
         "por": "pide ['as_of']: el operador elige el momento"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 643,
+      "fin": 655,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.daily",
       "impacto_del_handler": 1,
-      "linea": 563,
+      "linea": 566,
       "llama_directo": [
         "app.data_gaps.declared_gap_windows",
         "app.rutas.comun.daily_data",
@@ -49400,51 +49487,51 @@
       "camino": "/api/dashboard/state",
       "campos": {
         "barriers": "literal en app/rutas/contexto.py:731",
-        "barriers.active_zone": "literal en app/interpretation.py:1045",
-        "barriers.available": "literal en app/interpretation.py:1042",
-        "barriers.current_price": "literal en app/interpretation.py:1043",
-        "barriers.decision": "literal en app/interpretation.py:1044",
+        "barriers.active_zone": "literal en app/interpretation.py:1085",
+        "barriers.available": "literal en app/interpretation.py:1082",
+        "barriers.current_price": "literal en app/interpretation.py:1083",
+        "barriers.decision": "literal en app/interpretation.py:1084",
         "barriers.intraday_source_interval": "literal en app/scalp_logic.py:1427",
-        "barriers.live_pressure": "literal en app/interpretation.py:1048",
-        "barriers.long_case": "literal en app/interpretation.py:1065",
-        "barriers.method": "literal en app/interpretation.py:1079",
-        "barriers.nearest_resistance": "literal en app/interpretation.py:1047",
-        "barriers.nearest_support": "literal en app/interpretation.py:1046",
-        "barriers.reason": "literal en app/interpretation.py:930",
-        "barriers.short_case": "literal en app/interpretation.py:1072",
+        "barriers.live_pressure": "literal en app/interpretation.py:1088",
+        "barriers.long_case": "literal en app/interpretation.py:1105",
+        "barriers.method": "literal en app/interpretation.py:1119",
+        "barriers.nearest_resistance": "literal en app/interpretation.py:1087",
+        "barriers.nearest_support": "literal en app/interpretation.py:1086",
+        "barriers.reason": "literal en app/interpretation.py:970",
+        "barriers.short_case": "literal en app/interpretation.py:1112",
         "barriers.symbol": "literal en app/scalp_logic.py:1426",
-        "barriers.warning": "literal en app/interpretation.py:1101",
-        "barriers.warnings": "literal en app/interpretation.py:1092",
+        "barriers.warning": "literal en app/interpretation.py:1141",
+        "barriers.warnings": "literal en app/interpretation.py:1132",
         "cvd_swing": "literal en app/rutas/contexto.py:730",
-        "cvd_swing.as_of": "literal en app/interpretation.py:687",
-        "cvd_swing.available": "literal en app/interpretation.py:686",
-        "cvd_swing.backtest": "literal en app/interpretation.py:705",
-        "cvd_swing.evidence": "literal en app/interpretation.py:694",
-        "cvd_swing.horizon": "literal en app/interpretation.py:691",
-        "cvd_swing.invalidation": "literal en app/interpretation.py:693",
-        "cvd_swing.method": "literal en app/interpretation.py:717",
-        "cvd_swing.reason": "literal en app/interpretation.py:628",
-        "cvd_swing.reference_levels": "literal en app/interpretation.py:704",
-        "cvd_swing.score": "literal en app/interpretation.py:689",
-        "cvd_swing.sessions": "literal en app/interpretation.py:629",
-        "cvd_swing.signal": "literal en app/interpretation.py:688",
-        "cvd_swing.strength": "literal en app/interpretation.py:690",
-        "cvd_swing.thesis": "literal en app/interpretation.py:692",
-        "cvd_swing.warning": "literal en app/interpretation.py:724",
+        "cvd_swing.as_of": "literal en app/interpretation.py:727",
+        "cvd_swing.available": "literal en app/interpretation.py:726",
+        "cvd_swing.backtest": "literal en app/interpretation.py:745",
+        "cvd_swing.evidence": "literal en app/interpretation.py:734",
+        "cvd_swing.horizon": "literal en app/interpretation.py:731",
+        "cvd_swing.invalidation": "literal en app/interpretation.py:733",
+        "cvd_swing.method": "literal en app/interpretation.py:757",
+        "cvd_swing.reason": "literal en app/interpretation.py:667",
+        "cvd_swing.reference_levels": "literal en app/interpretation.py:744",
+        "cvd_swing.score": "literal en app/interpretation.py:729",
+        "cvd_swing.sessions": "literal en app/interpretation.py:669",
+        "cvd_swing.signal": "literal en app/interpretation.py:728",
+        "cvd_swing.strength": "literal en app/interpretation.py:730",
+        "cvd_swing.thesis": "literal en app/interpretation.py:732",
+        "cvd_swing.warning": "literal en app/interpretation.py:764",
         "market_memory": "literal en app/rutas/contexto.py:732",
-        "market_memory.analog_summary": "literal en app/interpretation.py:510",
-        "market_memory.analogs": "literal en app/interpretation.py:509",
-        "market_memory.available": "literal en app/interpretation.py:493",
-        "market_memory.coverage": "literal en app/interpretation.py:494",
-        "market_memory.current": "literal en app/interpretation.py:502",
-        "market_memory.historical_tilt": "literal en app/interpretation.py:501",
-        "market_memory.method": "literal en app/interpretation.py:517",
-        "market_memory.phase": "literal en app/interpretation.py:500",
-        "market_memory.reason": "literal en app/interpretation.py:414",
-        "market_memory.sessions": "literal en app/interpretation.py:413",
-        "market_memory.source": "literal en app/interpretation.py:518",
+        "market_memory.analog_summary": "literal en app/interpretation.py:511",
+        "market_memory.analogs": "literal en app/interpretation.py:510",
+        "market_memory.available": "literal en app/interpretation.py:494",
+        "market_memory.coverage": "literal en app/interpretation.py:495",
+        "market_memory.current": "literal en app/interpretation.py:503",
+        "market_memory.historical_tilt": "literal en app/interpretation.py:502",
+        "market_memory.method": "literal en app/interpretation.py:518",
+        "market_memory.phase": "literal en app/interpretation.py:501",
+        "market_memory.reason": "literal en app/interpretation.py:415",
+        "market_memory.sessions": "literal en app/interpretation.py:414",
+        "market_memory.source": "literal en app/interpretation.py:519",
         "market_memory.symbol": "literal en app/scalp_logic.py:1754",
-        "market_memory.warning": "literal en app/interpretation.py:519",
+        "market_memory.warning": "literal en app/interpretation.py:520",
         "scalp": "literal en app/rutas/contexto.py:724",
         "scalp.absorption": "literal en app/scalp_logic.py:919",
         "scalp.absorption_context": "literal en app/scalp_logic.py:921",
@@ -49506,16 +49593,16 @@
         "scalp.wall_down_pct": "literal en app/scalp_logic.py:882",
         "scalp.wall_up_pct": "literal en app/scalp_logic.py:881",
         "scalp_persistence": "literal en app/rutas/contexto.py:726",
-        "scalp_persistence.as_of": "literal en app/rutas/comun.py:501",
-        "scalp_persistence.available": "literal en app/rutas/comun.py:492",
-        "scalp_persistence.dias": "literal en app/rutas/comun.py:500",
-        "scalp_persistence.episodios": "literal en app/rutas/comun.py:496",
-        "scalp_persistence.etiqueta": "literal en app/rutas/comun.py:502",
-        "scalp_persistence.maximo_min": "literal en app/rutas/comun.py:495",
-        "scalp_persistence.mediana_min": "literal en app/rutas/comun.py:493",
-        "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:497",
-        "scalp_persistence.p90_min": "literal en app/rutas/comun.py:494",
-        "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:498",
+        "scalp_persistence.as_of": "literal en app/rutas/comun.py:507",
+        "scalp_persistence.available": "literal en app/rutas/comun.py:498",
+        "scalp_persistence.dias": "literal en app/rutas/comun.py:506",
+        "scalp_persistence.episodios": "literal en app/rutas/comun.py:502",
+        "scalp_persistence.etiqueta": "literal en app/rutas/comun.py:508",
+        "scalp_persistence.maximo_min": "literal en app/rutas/comun.py:501",
+        "scalp_persistence.mediana_min": "literal en app/rutas/comun.py:499",
+        "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:503",
+        "scalp_persistence.p90_min": "literal en app/rutas/comun.py:500",
+        "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:504",
         "setup": "literal en app/rutas/contexto.py:729",
         "setup.daily_flow_source": "literal en app/interpretation.py:203",
         "setup.daily_slope": "literal en app/interpretation.py:202",
@@ -49574,11 +49661,13 @@
         "app.interpretation._barrier_candidates",
         "app.interpretation._barrier_zones",
         "app.interpretation._consecutive_run",
+        "app.interpretation._cvd_missing",
         "app.interpretation._cvd_observation",
         "app.interpretation._cvd_side",
         "app.interpretation._memory_features",
         "app.interpretation._percentile",
         "app.interpretation._session_days",
+        "app.interpretation._since",
         "app.interpretation.cvd_swing_read",
         "app.interpretation.daily_flow_read",
         "app.interpretation.evaluate_setups",
@@ -49624,11 +49713,13 @@
         "app.interpretation._barrier_candidates",
         "app.interpretation._barrier_zones",
         "app.interpretation._consecutive_run",
+        "app.interpretation._cvd_missing",
         "app.interpretation._cvd_observation",
         "app.interpretation._cvd_side",
         "app.interpretation._memory_features",
         "app.interpretation._percentile",
         "app.interpretation._session_days",
+        "app.interpretation._since",
         "app.interpretation.daily_flow_read",
         "app.interpretation.market_memory_read",
         "app.interpretation.number",
@@ -49721,12 +49812,12 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:257"
+            "static/js/07-decision-y-ciclos.js:332"
           ],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:44",
-            "static/js/07-decision-y-ciclos.js:51",
-            "static/js/07-decision-y-ciclos.js:249"
+            "static/js/07-decision-y-ciclos.js:103",
+            "static/js/07-decision-y-ciclos.js:110",
+            "static/js/07-decision-y-ciclos.js:324"
           ]
         },
         "tests": {
@@ -50021,37 +50112,37 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:366",
+          "donde": "app/rutas/comun.py:372",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:369",
+          "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:374",
+          "donde": "app/rutas/comun.py:380",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:376",
+          "donde": "app/rutas/comun.py:382",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:378",
+          "donde": "app/rutas/comun.py:384",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/estructura.py:272",
+          "donde": "app/rutas/estructura.py:275",
           "propio": true
         }
       ],
@@ -50096,19 +50187,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 253,
+      "decorador_linea": 256,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days', 'interval']: coverage de su propia serie"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 281,
+      "fin": 284,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.delta_profile_endpoint",
       "impacto_del_handler": 1,
-      "linea": 254,
+      "linea": 257,
       "llama_directo": [
         "app.delta_profile.delta_profile",
         "app.rutas.comun.declara_ventana",
@@ -50553,7 +50644,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:245"
+            "static/js/07-decision-y-ciclos.js:320"
           ],
           "menciones": []
         },
@@ -50764,7 +50855,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:448"
+            "static/js/07-decision-y-ciclos.js:523"
           ],
           "menciones": []
         }
@@ -50790,19 +50881,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 450,
+      "decorador_linea": 453,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 454,
+      "fin": 457,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.divergences_endpoint",
       "impacto_del_handler": 1,
-      "linea": 451,
+      "linea": 454,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.divergence_scan"
@@ -51241,19 +51332,19 @@
         "fichero": "declarada/api-estructura-cerrada.md",
         "secciones": []
       },
-      "decorador_linea": 662,
+      "decorador_linea": 674,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['n', 'symbol', 'tf']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 670,
+      "fin": 682,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.estructura_cerrada_endpoint",
       "impacto_del_handler": 1,
-      "linea": 663,
+      "linea": 675,
       "llama_directo": [
         "app.estructura_cerrada.leer",
         "app.rutas.comun.rechaza_parametros_desconocidos",
@@ -51455,8 +51546,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:234",
-            "static/js/07-decision-y-ciclos.js:447"
+            "static/js/07-decision-y-ciclos.js:309",
+            "static/js/07-decision-y-ciclos.js:522"
           ],
           "menciones": []
         },
@@ -51606,31 +51697,31 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:366",
+          "donde": "app/rutas/comun.py:372",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:369",
+          "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:374",
+          "donde": "app/rutas/comun.py:380",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:376",
+          "donde": "app/rutas/comun.py:382",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:378",
+          "donde": "app/rutas/comun.py:384",
           "propio": false
         },
         {
@@ -51929,7 +52020,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:399"
+            "static/js/07-decision-y-ciclos.js:474"
           ],
           "menciones": []
         },
@@ -52074,8 +52165,8 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:259",
-            "static/js/07-decision-y-ciclos.js:420"
+            "static/js/07-decision-y-ciclos.js:334",
+            "static/js/07-decision-y-ciclos.js:495"
           ],
           "menciones": []
         },
@@ -52196,7 +52287,7 @@
     {
       "camino": "/api/hypothesis",
       "campos": {
-        "as_of": "literal en app/rutas/estructura.py:197",
+        "as_of": "literal en app/rutas/estructura.py:200",
         "context": "literal en app/scalp_logic.py:5237",
         "counts": "literal en app/scalp_logic.py:5246",
         "data_coverage_pct": "literal en app/scalp_logic.py:5239",
@@ -52277,7 +52368,7 @@
         "setup_zone.zone_high": "literal en app/scalp_logic.py:5252",
         "setup_zone.zone_low": "literal en app/scalp_logic.py:5251",
         "spread_bps": "literal en app/scalp_logic.py:5244",
-        "symbol": "literal en app/rutas/estructura.py:196",
+        "symbol": "literal en app/rutas/estructura.py:199",
         "timing": "literal en app/scalp_logic.py:5238"
       },
       "campos_pendientes": [],
@@ -52467,25 +52558,25 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/estructura.py:166",
+          "donde": "app/rutas/estructura.py:169",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/estructura.py:170",
+          "donde": "app/rutas/estructura.py:173",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/estructura.py:174",
+          "donde": "app/rutas/estructura.py:177",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/estructura.py:178",
+          "donde": "app/rutas/estructura.py:181",
           "propio": true
         },
         {
@@ -52549,19 +52640,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 134,
+      "decorador_linea": 137,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['direction', 'entry', 'exchange', 'fee_bps_per_side', 'funding_bps', 'hypothesis', 'order_type', 'profile', 'setup', 'size_usd', 'slippage_bps', 'stop', 'symbol', 'target']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 223,
+      "fin": 226,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.hypothesis",
       "impacto_del_handler": 1,
-      "linea": 135,
+      "linea": 138,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.rutas.scalp._slippage_para",
@@ -52735,7 +52826,7 @@
     {
       "camino": "/api/level/breakout",
       "campos": {
-        "as_of": "asignado en app/rutas/estructura.py:303"
+        "as_of": "asignado en app/rutas/estructura.py:306"
       },
       "campos_pendientes": [
         "devuelve la variable 'payload', cuyo contenido no se resuelve estaticamente"
@@ -52786,7 +52877,7 @@
         {
           "codigo": 422,
           "detalle": "direction must be 'up' or 'down'",
-          "donde": "app/rutas/estructura.py:380",
+          "donde": "app/rutas/estructura.py:383",
           "propio": true
         }
       ],
@@ -52846,17 +52937,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 370,
+      "decorador_linea": 373,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['direction', 'level', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 384,
+      "fin": 387,
       "forma": [],
       "handler": "app.rutas.estructura.level_breakout_endpoint",
       "impacto_del_handler": 1,
-      "linea": 371,
+      "linea": 374,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.rutas.estructura.sella_respuesta",
@@ -53887,7 +53978,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:323"
+            "static/js/07-decision-y-ciclos.js:398"
           ],
           "menciones": []
         },
@@ -53974,25 +54065,25 @@
     {
       "camino": "/api/liquidations",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:400",
-        "coverage.served_window": "literal en app/rutas/series.py:400",
-        "coverage.unit": "literal en app/rutas/series.py:337",
-        "data_gaps": "literal en app/rutas/series.py:401",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:412",
-        "data_gaps.as_of": "literal en app/rutas/series.py:411",
-        "data_gaps.declared": "literal en app/rutas/series.py:409",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:403",
-        "data_gaps.feed": "literal en app/rutas/series.py:402",
-        "data_gaps.market": "literal en app/rutas/series.py:404",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:413",
-        "data_gaps.status": "literal en app/rutas/series.py:408",
-        "data_gaps.symbol": "literal en app/rutas/series.py:405",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:410",
-        "data_gaps.window_end": "literal en app/rutas/series.py:407",
-        "data_gaps.window_start": "literal en app/rutas/series.py:406",
-        "interval": "literal en app/rutas/series.py:398",
-        "rows": "literal en app/rutas/series.py:399",
-        "symbol": "literal en app/rutas/series.py:397"
+        "coverage": "literal en app/rutas/series.py:503",
+        "coverage.served_window": "literal en app/rutas/series.py:503",
+        "coverage.unit": "literal en app/rutas/series.py:440",
+        "data_gaps": "literal en app/rutas/series.py:504",
+        "data_gaps.age_seconds": "literal en app/rutas/series.py:515",
+        "data_gaps.as_of": "literal en app/rutas/series.py:514",
+        "data_gaps.declared": "literal en app/rutas/series.py:512",
+        "data_gaps.exchanges": "literal en app/rutas/series.py:506",
+        "data_gaps.feed": "literal en app/rutas/series.py:505",
+        "data_gaps.market": "literal en app/rutas/series.py:507",
+        "data_gaps.requested_window": "literal en app/rutas/series.py:516",
+        "data_gaps.status": "literal en app/rutas/series.py:511",
+        "data_gaps.symbol": "literal en app/rutas/series.py:508",
+        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:513",
+        "data_gaps.window_end": "literal en app/rutas/series.py:510",
+        "data_gaps.window_start": "literal en app/rutas/series.py:509",
+        "interval": "literal en app/rutas/series.py:501",
+        "rows": "literal en app/rutas/series.py:502",
+        "symbol": "literal en app/rutas/series.py:500"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -54090,19 +54181,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1040,
+      "decorador_linea": 1153,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 1101,
+      "fin": 1214,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.liquidation_series",
       "impacto_del_handler": 1,
-      "linea": 1041,
+      "linea": 1154,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
@@ -54222,8 +54313,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:367",
-            "static/js/07-decision-y-ciclos.js:446"
+            "static/js/07-decision-y-ciclos.js:442",
+            "static/js/07-decision-y-ciclos.js:521"
           ],
           "menciones": []
         },
@@ -54351,7 +54442,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:357"
+            "static/js/07-decision-y-ciclos.js:432"
           ],
           "menciones": []
         }
@@ -54429,19 +54520,19 @@
     {
       "camino": "/api/market-memory",
       "campos": {
-        "analog_summary": "literal en app/interpretation.py:510",
-        "analogs": "literal en app/interpretation.py:509",
-        "available": "literal en app/interpretation.py:493",
-        "coverage": "literal en app/interpretation.py:494",
-        "current": "literal en app/interpretation.py:502",
-        "historical_tilt": "literal en app/interpretation.py:501",
-        "method": "literal en app/interpretation.py:517",
-        "phase": "literal en app/interpretation.py:500",
-        "reason": "literal en app/interpretation.py:414",
-        "sessions": "literal en app/interpretation.py:413",
-        "source": "literal en app/interpretation.py:518",
+        "analog_summary": "literal en app/interpretation.py:511",
+        "analogs": "literal en app/interpretation.py:510",
+        "available": "literal en app/interpretation.py:494",
+        "coverage": "literal en app/interpretation.py:495",
+        "current": "literal en app/interpretation.py:503",
+        "historical_tilt": "literal en app/interpretation.py:502",
+        "method": "literal en app/interpretation.py:518",
+        "phase": "literal en app/interpretation.py:501",
+        "reason": "literal en app/interpretation.py:415",
+        "sessions": "literal en app/interpretation.py:414",
+        "source": "literal en app/interpretation.py:519",
         "symbol": "literal en app/scalp_logic.py:1754",
-        "warning": "literal en app/interpretation.py:519"
+        "warning": "literal en app/interpretation.py:520"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -54492,19 +54583,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 457,
+      "decorador_linea": 460,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 461,
+      "fin": 464,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.market_memory_endpoint",
       "impacto_del_handler": 1,
-      "linea": 458,
+      "linea": 461,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.market_memory"
@@ -55120,25 +55211,12 @@
     {
       "camino": "/api/ohlcv",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:400",
-        "coverage.served_window": "literal en app/rutas/series.py:400",
-        "coverage.unit": "literal en app/rutas/series.py:337",
-        "data_gaps": "literal en app/rutas/series.py:401",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:412",
-        "data_gaps.as_of": "literal en app/rutas/series.py:411",
-        "data_gaps.declared": "literal en app/rutas/series.py:409",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:403",
-        "data_gaps.feed": "literal en app/rutas/series.py:402",
-        "data_gaps.market": "literal en app/rutas/series.py:404",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:413",
-        "data_gaps.status": "literal en app/rutas/series.py:408",
-        "data_gaps.symbol": "literal en app/rutas/series.py:405",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:410",
-        "data_gaps.window_end": "literal en app/rutas/series.py:407",
-        "data_gaps.window_start": "literal en app/rutas/series.py:406",
-        "interval": "literal en app/rutas/series.py:398",
-        "rows": "literal en app/rutas/series.py:399",
-        "symbol": "literal en app/rutas/series.py:397"
+        "coverage": "literal en app/rutas/series.py:503",
+        "data_gaps": "literal en app/rutas/series.py:504",
+        "interval": "literal en app/rutas/series.py:501",
+        "nativas": "asignado en app/rutas/series.py:605",
+        "rows": "literal en app/rutas/series.py:502",
+        "symbol": "literal en app/rutas/series.py:500"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -55159,6 +55237,7 @@
         "app.rutas.series.historical_interval_value",
         "app.rutas.series.lo_pedido",
         "app.rutas.series.minutos_de_las_filas",
+        "app.rutas.series.sirve_velas_nativas",
         "app.rutas.series.tramo_certificado",
         "app.rutas.series.unpriced_candles_are_not_covered"
       ],
@@ -55177,12 +55256,7 @@
         "app.rutas.series.minutos_de_las_filas",
         "app.rutas.series.tramo_certificado"
       ],
-      "claves_temporales": [
-        "coverage.served_window",
-        "data_gaps.requested_window",
-        "data_gaps.window_end",
-        "data_gaps.window_start"
-      ],
+      "claves_temporales": [],
       "codigos": [
         {
           "codigo": 404,
@@ -55224,7 +55298,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:258"
+            "static/js/07-decision-y-ciclos.js:333"
           ],
           "menciones": []
         },
@@ -55245,6 +55319,7 @@
             "tests/test_k20_barrido.py:200",
             "tests/test_k20_barrido.py:261",
             "tests/test_k20_verdad.py:39",
+            "tests/test_l64_vela_nativa.py:3",
             "tests/test_ohlcv_sin_precio.py:1",
             "tests/test_p1_timeframes_and_spot.py:55",
             "tests/test_recupera_r1_postgres.py:5",
@@ -55256,7 +55331,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 19,
-        "n_menciones": 18,
+        "n_menciones": 19,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -55272,25 +55347,26 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 418,
+      "decorador_linea": 521,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 493,
+      "fin": 606,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.ohlcv",
       "impacto_del_handler": 1,
-      "linea": 419,
+      "linea": 522,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol",
         "app.rutas.series.declared_series_response",
         "app.rutas.series.historical_interval_value",
+        "app.rutas.series.sirve_velas_nativas",
         "app.rutas.series.unpriced_candles_are_not_covered"
       ],
       "llama_fuera": [
@@ -55348,25 +55424,25 @@
     {
       "camino": "/api/oi",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:400",
-        "coverage.served_window": "literal en app/rutas/series.py:400",
-        "coverage.unit": "literal en app/rutas/series.py:337",
-        "data_gaps": "literal en app/rutas/series.py:401",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:412",
-        "data_gaps.as_of": "literal en app/rutas/series.py:411",
-        "data_gaps.declared": "literal en app/rutas/series.py:409",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:403",
-        "data_gaps.feed": "literal en app/rutas/series.py:402",
-        "data_gaps.market": "literal en app/rutas/series.py:404",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:413",
-        "data_gaps.status": "literal en app/rutas/series.py:408",
-        "data_gaps.symbol": "literal en app/rutas/series.py:405",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:410",
-        "data_gaps.window_end": "literal en app/rutas/series.py:407",
-        "data_gaps.window_start": "literal en app/rutas/series.py:406",
-        "interval": "literal en app/rutas/series.py:398",
-        "rows": "literal en app/rutas/series.py:399",
-        "symbol": "literal en app/rutas/series.py:397"
+        "coverage": "literal en app/rutas/series.py:503",
+        "coverage.served_window": "literal en app/rutas/series.py:503",
+        "coverage.unit": "literal en app/rutas/series.py:440",
+        "data_gaps": "literal en app/rutas/series.py:504",
+        "data_gaps.age_seconds": "literal en app/rutas/series.py:515",
+        "data_gaps.as_of": "literal en app/rutas/series.py:514",
+        "data_gaps.declared": "literal en app/rutas/series.py:512",
+        "data_gaps.exchanges": "literal en app/rutas/series.py:506",
+        "data_gaps.feed": "literal en app/rutas/series.py:505",
+        "data_gaps.market": "literal en app/rutas/series.py:507",
+        "data_gaps.requested_window": "literal en app/rutas/series.py:516",
+        "data_gaps.status": "literal en app/rutas/series.py:511",
+        "data_gaps.symbol": "literal en app/rutas/series.py:508",
+        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:513",
+        "data_gaps.window_end": "literal en app/rutas/series.py:510",
+        "data_gaps.window_start": "literal en app/rutas/series.py:509",
+        "interval": "literal en app/rutas/series.py:501",
+        "rows": "literal en app/rutas/series.py:502",
+        "symbol": "literal en app/rutas/series.py:500"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -55440,13 +55516,13 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:333",
-            "static/js/07-decision-y-ciclos.js:392",
+            "static/js/07-decision-y-ciclos.js:408",
+            "static/js/07-decision-y-ciclos.js:467",
             "static/js/09-ejecucion-y-calidad.js:118",
             "static/js/09-ejecucion-y-calidad.js:119"
           ],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:401",
+            "static/js/07-decision-y-ciclos.js:476",
             "static/js/09-ejecucion-y-calidad.js:103"
           ]
         },
@@ -55485,19 +55561,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 974,
+      "decorador_linea": 1087,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 1037,
+      "fin": 1150,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.oi",
       "impacto_del_handler": 1,
-      "linea": 975,
+      "linea": 1088,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
@@ -55634,6 +55710,7 @@
             "tests/js/mesa_f12a.test.js:165"
           ],
           "menciones": [
+            "tests/js/oi_reparto_sin_dato.test.js:30",
             "tests/test_l6oc_oi_context_edad.py:1",
             "tests/test_oi_context_referencia.py:1"
           ]
@@ -55642,7 +55719,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 4,
-        "n_menciones": 5,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -58057,7 +58134,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:368"
+            "static/js/07-decision-y-ciclos.js:443"
           ],
           "menciones": []
         }
@@ -58322,7 +58399,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:400"
+            "static/js/07-decision-y-ciclos.js:475"
           ],
           "menciones": []
         }
@@ -58400,21 +58477,21 @@
     {
       "camino": "/api/price-barriers",
       "campos": {
-        "active_zone": "literal en app/interpretation.py:1045",
-        "available": "literal en app/interpretation.py:1042",
-        "current_price": "literal en app/interpretation.py:1043",
-        "decision": "literal en app/interpretation.py:1044",
+        "active_zone": "literal en app/interpretation.py:1085",
+        "available": "literal en app/interpretation.py:1082",
+        "current_price": "literal en app/interpretation.py:1083",
+        "decision": "literal en app/interpretation.py:1084",
         "intraday_source_interval": "literal en app/scalp_logic.py:1427",
-        "live_pressure": "literal en app/interpretation.py:1048",
-        "long_case": "literal en app/interpretation.py:1065",
-        "method": "literal en app/interpretation.py:1079",
-        "nearest_resistance": "literal en app/interpretation.py:1047",
-        "nearest_support": "literal en app/interpretation.py:1046",
-        "reason": "literal en app/interpretation.py:930",
-        "short_case": "literal en app/interpretation.py:1072",
+        "live_pressure": "literal en app/interpretation.py:1088",
+        "long_case": "literal en app/interpretation.py:1105",
+        "method": "literal en app/interpretation.py:1119",
+        "nearest_resistance": "literal en app/interpretation.py:1087",
+        "nearest_support": "literal en app/interpretation.py:1086",
+        "reason": "literal en app/interpretation.py:970",
+        "short_case": "literal en app/interpretation.py:1112",
         "symbol": "literal en app/scalp_logic.py:1426",
-        "warning": "literal en app/interpretation.py:1101",
-        "warnings": "literal en app/interpretation.py:1092"
+        "warning": "literal en app/interpretation.py:1141",
+        "warnings": "literal en app/interpretation.py:1132"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -58464,19 +58541,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 284,
+      "decorador_linea": 287,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 288,
+      "fin": 291,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.price_barriers_endpoint",
       "impacto_del_handler": 1,
-      "linea": 285,
+      "linea": 288,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.price_barriers"
@@ -58519,7 +58596,7 @@
     {
       "camino": "/api/profile",
       "campos": {
-        "as_of": "literal en app/rutas/estructura.py:241",
+        "as_of": "literal en app/rutas/estructura.py:244",
         "bias": "literal en app/scalp_logic.py:5038",
         "confidence": "literal en app/scalp_logic.py:5040",
         "contradictions": "literal en app/scalp_logic.py:5044",
@@ -58531,7 +58608,7 @@
         "profile": "literal en app/scalp_logic.py:5036",
         "profile_label": "literal en app/scalp_logic.py:5037",
         "reference_only": "literal en app/scalp_logic.py:5043",
-        "symbol": "literal en app/rutas/estructura.py:240",
+        "symbol": "literal en app/rutas/estructura.py:243",
         "weights_note": "literal en app/scalp_logic.py:5046"
       },
       "campos_pendientes": [],
@@ -58613,7 +58690,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/estructura.py:231",
+          "donde": "app/rutas/estructura.py:234",
           "propio": true
         }
       ],
@@ -58663,19 +58740,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 226,
+      "decorador_linea": 229,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['profile', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 243,
+      "fin": 246,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.trading_profile",
       "impacto_del_handler": 1,
-      "linea": 227,
+      "linea": 230,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.delta_matrix",
@@ -58877,12 +58954,12 @@
         "panel": {
           "llamadas": [],
           "menciones": [
-            "static/js/07-decision-y-ciclos.js:417"
+            "static/js/07-decision-y-ciclos.js:492"
           ]
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:421"
+            "static/js/07-decision-y-ciclos.js:496"
           ],
           "menciones": []
         },
@@ -58990,7 +59067,7 @@
     {
       "camino": "/api/range/validate",
       "campos": {
-        "as_of": "asignado en app/rutas/estructura.py:303"
+        "as_of": "asignado en app/rutas/estructura.py:306"
       },
       "campos_pendientes": [
         "devuelve la variable 'payload', cuyo contenido no se resuelve estaticamente"
@@ -59029,37 +59106,37 @@
         {
           "codigo": 422,
           "detalle": "low must be below high",
-          "donde": "app/rutas/estructura.py:352",
+          "donde": "app/rutas/estructura.py:355",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "range spans more than 3x; narrow it",
-          "donde": "app/rutas/estructura.py:354",
+          "donde": "app/rutas/estructura.py:357",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "start_date and end_date must come together",
-          "donde": "app/rutas/estructura.py:356",
-          "propio": true
-        },
-        {
-          "codigo": 422,
-          "detalle": "start_date must be before end_date",
           "donde": "app/rutas/estructura.py:359",
           "propio": true
         },
         {
           "codigo": 422,
+          "detalle": "start_date must be before end_date",
+          "donde": "app/rutas/estructura.py:362",
+          "propio": true
+        },
+        {
+          "codigo": 422,
           "detalle": "span exceeds the 730 days of history",
-          "donde": "app/rutas/estructura.py:361",
+          "donde": "app/rutas/estructura.py:364",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "days + end_days_ago exceeds daily history",
-          "donde": "app/rutas/estructura.py:363",
+          "donde": "app/rutas/estructura.py:366",
           "propio": true
         }
       ],
@@ -59108,17 +59185,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 335,
+      "decorador_linea": 338,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days']: coverage de su propia serie"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 367,
+      "fin": 370,
       "forma": [],
       "handler": "app.rutas.estructura.range_validate_endpoint",
       "impacto_del_handler": 1,
-      "linea": 336,
+      "linea": 339,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.rutas.estructura.sella_respuesta",
@@ -59290,31 +59367,31 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:366",
+          "donde": "app/rutas/comun.py:372",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:369",
+          "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:374",
+          "donde": "app/rutas/comun.py:380",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:376",
+          "donde": "app/rutas/comun.py:382",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:378",
+          "donde": "app/rutas/comun.py:384",
           "propio": false
         }
       ],
@@ -59333,7 +59410,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:240",
+            "static/js/07-decision-y-ciclos.js:315",
             "static/js/10-contexto-y-estructura.js:714"
           ],
           "menciones": []
@@ -59370,19 +59447,19 @@
         "fichero": "declarada/api-rango-estructura.md",
         "secciones": []
       },
-      "decorador_linea": 395,
+      "decorador_linea": 398,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'hasta', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 419,
+      "fin": 422,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.rango_estructura",
       "impacto_del_handler": 1,
-      "linea": 396,
+      "linea": 399,
       "llama_directo": [
         "app.rango.estructura_de_rango",
         "app.rutas.comun.rechaza_parametros_desconocidos",
@@ -59489,7 +59566,7 @@
         "panel": {
           "llamadas": [],
           "menciones": [
-            "static/js/09-ejecucion-y-calidad.js:252"
+            "static/js/09-ejecucion-y-calidad.js:261"
           ]
         }
       },
@@ -59512,19 +59589,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 422,
+      "decorador_linea": 425,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 426,
+      "fin": 429,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.reference_levels_endpoint",
       "impacto_del_handler": 1,
-      "linea": 423,
+      "linea": 426,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.reference_levels"
@@ -59603,7 +59680,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:341"
+            "static/js/07-decision-y-ciclos.js:416"
           ],
           "menciones": []
         },
@@ -59882,7 +59959,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:393"
+            "static/js/07-decision-y-ciclos.js:468"
           ],
           "menciones": []
         },
@@ -60056,7 +60133,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:340"
+            "static/js/07-decision-y-ciclos.js:415"
           ],
           "menciones": []
         },
@@ -60276,7 +60353,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:356"
+            "static/js/07-decision-y-ciclos.js:431"
           ],
           "menciones": []
         },
@@ -60499,7 +60576,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:398"
+            "static/js/07-decision-y-ciclos.js:473"
           ],
           "menciones": []
         },
@@ -60639,7 +60716,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:394"
+            "static/js/07-decision-y-ciclos.js:469"
           ],
           "menciones": []
         }
@@ -60896,7 +60973,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:437"
+            "static/js/07-decision-y-ciclos.js:512"
           ],
           "menciones": []
         },
@@ -61222,8 +61299,8 @@
         "daily_streak": "literal en app/interpretation.py:201",
         "primary": "literal en app/interpretation.py:204",
         "setups": "literal en app/interpretation.py:205",
-        "snapshot_ts": "literal en app/rutas/estructura.py:656",
-        "symbol": "literal en app/rutas/estructura.py:655",
+        "snapshot_ts": "literal en app/rutas/estructura.py:668",
+        "symbol": "literal en app/rutas/estructura.py:667",
         "warning": "literal en app/interpretation.py:206"
       },
       "campos_pendientes": [],
@@ -61256,7 +61333,7 @@
         {
           "codigo": 404,
           "detalle": "No data",
-          "donde": "app/rutas/estructura.py:652",
+          "donde": "app/rutas/estructura.py:664",
           "propio": true
         }
       ],
@@ -61300,19 +61377,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 646,
+      "decorador_linea": 658,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 658,
+      "fin": 670,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.setup",
       "impacto_del_handler": 1,
-      "linea": 647,
+      "linea": 659,
       "llama_directo": [
         "app.interpretation.evaluate_setups",
         "app.rutas.comun.daily_data",
@@ -61441,7 +61518,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:435"
+            "static/js/07-decision-y-ciclos.js:510"
           ],
           "menciones": []
         },
@@ -61652,7 +61729,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:433"
+            "static/js/07-decision-y-ciclos.js:508"
           ],
           "menciones": []
         },
@@ -62051,7 +62128,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:434"
+            "static/js/07-decision-y-ciclos.js:509"
           ],
           "menciones": []
         },
@@ -62258,7 +62335,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:436"
+            "static/js/07-decision-y-ciclos.js:511"
           ],
           "menciones": []
         },
@@ -62706,7 +62783,7 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:366"
+            "static/js/07-decision-y-ciclos.js:441"
           ],
           "menciones": []
         }
@@ -62732,19 +62809,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 555,
+      "decorador_linea": 558,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 559,
+      "fin": 562,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.structure",
       "impacto_del_handler": 1,
-      "linea": 556,
+      "linea": 559,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.market_structure"
@@ -62847,8 +62924,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:231",
-            "static/js/07-decision-y-ciclos.js:371"
+            "static/js/07-decision-y-ciclos.js:306",
+            "static/js/07-decision-y-ciclos.js:446"
           ],
           "menciones": []
         },
@@ -62880,19 +62957,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 443,
+      "decorador_linea": 446,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 447,
+      "fin": 450,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.structure_detail_endpoint",
       "impacto_del_handler": 1,
-      "linea": 444,
+      "linea": 447,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.structure_detail"
@@ -63074,8 +63151,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:230",
-            "static/js/07-decision-y-ciclos.js:370"
+            "static/js/07-decision-y-ciclos.js:305",
+            "static/js/07-decision-y-ciclos.js:445"
           ],
           "menciones": []
         },
@@ -63109,19 +63186,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 429,
+      "decorador_linea": 432,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 433,
+      "fin": 436,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.swing_score_endpoint",
       "impacto_del_handler": 1,
-      "linea": 430,
+      "linea": 433,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.swing_score"
@@ -63353,8 +63430,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:229",
-            "static/js/07-decision-y-ciclos.js:369"
+            "static/js/07-decision-y-ciclos.js:304",
+            "static/js/07-decision-y-ciclos.js:444"
           ],
           "menciones": []
         },
@@ -63386,19 +63463,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 436,
+      "decorador_linea": 439,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 440,
+      "fin": 443,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.trend_matrix_endpoint",
       "impacto_del_handler": 1,
-      "linea": 437,
+      "linea": 440,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.trend_matrix"
@@ -63453,18 +63530,18 @@
     {
       "camino": "/api/verdicts",
       "campos": {
-        "coverage": "literal en app/rutas/estructura.py:545",
-        "coverage.served_window": "literal en app/rutas/estructura.py:545",
+        "coverage": "literal en app/rutas/estructura.py:548",
+        "coverage.served_window": "literal en app/rutas/estructura.py:548",
         "coverage.served_window.complete": "literal en app/data_gaps.py:283",
         "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:281",
         "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:282",
         "coverage.served_window.sources": "literal en app/data_gaps.py:284",
         "coverage.served_window.window_end": "literal en app/data_gaps.py:280",
         "coverage.served_window.window_start": "literal en app/data_gaps.py:279",
-        "logic_version": "literal en app/rutas/estructura.py:543",
-        "note": "literal en app/rutas/estructura.py:546",
-        "rows": "literal en app/rutas/estructura.py:544",
-        "symbol": "literal en app/rutas/estructura.py:542"
+        "logic_version": "literal en app/rutas/estructura.py:546",
+        "note": "literal en app/rutas/estructura.py:549",
+        "rows": "literal en app/rutas/estructura.py:547",
+        "symbol": "literal en app/rutas/estructura.py:545"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -63510,7 +63587,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:432"
+            "static/js/07-decision-y-ciclos.js:507"
           ],
           "menciones": []
         },
@@ -63547,19 +63624,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 464,
+      "decorador_linea": 467,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 552,
+      "fin": 555,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.verdicts",
       "impacto_del_handler": 1,
-      "linea": 465,
+      "linea": 468,
       "llama_directo": [
         "app.data_gaps.coverage_entry",
         "app.rutas.comun.records",
@@ -63813,19 +63890,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 246,
+      "decorador_linea": 249,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 250,
+      "fin": 253,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.volume_profile_endpoint",
       "impacto_del_handler": 1,
-      "linea": 247,
+      "linea": 250,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.volume_profile"
@@ -63862,11 +63939,11 @@
     {
       "camino": "/api/whale/delta",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:400",
-        "data_gaps": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:398",
-        "rows": "literal en app/rutas/series.py:399",
-        "symbol": "literal en app/rutas/series.py:397"
+        "coverage": "literal en app/rutas/series.py:503",
+        "data_gaps": "literal en app/rutas/series.py:504",
+        "interval": "literal en app/rutas/series.py:501",
+        "rows": "literal en app/rutas/series.py:502",
+        "symbol": "literal en app/rutas/series.py:500"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -63932,7 +64009,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:334"
+            "static/js/07-decision-y-ciclos.js:409"
           ],
           "menciones": []
         },
@@ -63968,19 +64045,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1162,
+      "decorador_linea": 1275,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 1270,
+      "fin": 1383,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.whale_delta",
       "impacto_del_handler": 1,
-      "linea": 1163,
+      "linea": 1276,
       "llama_directo": [
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol",
@@ -64133,8 +64210,8 @@
         },
         "panel-sobre": {
           "llamadas": [
-            "static/js/07-decision-y-ciclos.js:232",
-            "static/js/07-decision-y-ciclos.js:372"
+            "static/js/07-decision-y-ciclos.js:307",
+            "static/js/07-decision-y-ciclos.js:447"
           ],
           "menciones": []
         },
@@ -64169,19 +64246,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 387,
+      "decorador_linea": 390,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 392,
+      "fin": 395,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.estructura.wyckoff_endpoint",
       "impacto_del_handler": 1,
-      "linea": 388,
+      "linea": 391,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.wyckoff_context"
@@ -64219,7 +64296,7 @@
     {
       "camino": "/api/zone/analysis",
       "campos": {
-        "as_of": "asignado en app/rutas/estructura.py:303"
+        "as_of": "asignado en app/rutas/estructura.py:306"
       },
       "campos_pendientes": [
         "devuelve la variable 'payload', cuyo contenido no se resuelve estaticamente"
@@ -64271,43 +64348,43 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:366",
+          "donde": "app/rutas/comun.py:372",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "«hasta» sin «desde» no acota nada",
-          "donde": "app/rutas/comun.py:369",
+          "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:374",
+          "donde": "app/rutas/comun.py:380",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:376",
+          "donde": "app/rutas/comun.py:382",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:378",
+          "donde": "app/rutas/comun.py:384",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "low must be below high",
-          "donde": "app/rutas/estructura.py:324",
+          "donde": "app/rutas/estructura.py:327",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": "zone spans more than 3x; narrow it",
-          "donde": "app/rutas/estructura.py:326",
+          "donde": "app/rutas/estructura.py:329",
           "propio": true
         }
       ],
@@ -64356,17 +64433,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 307,
+      "decorador_linea": 310,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days']: coverage de su propia serie"
       },
       "fichero": "app/rutas/estructura.py",
-      "fin": 332,
+      "fin": 335,
       "forma": [],
       "handler": "app.rutas.estructura.zone_analysis_endpoint",
       "impacto_del_handler": 1,
-      "linea": 308,
+      "linea": 311,
       "llama_directo": [
         "app.rutas.comun.declara_ventana",
         "app.rutas.comun.fin_servido",
@@ -65501,7 +65578,7 @@
         {
           "funcion": "app.rutas.estructura.verdicts",
           "origen": "literal",
-          "sitio": "app/rutas/estructura.py:482"
+          "sitio": "app/rutas/estructura.py:485"
         }
       ],
       "leida_por": [
@@ -65539,7 +65616,7 @@
         {
           "funcion": "app.rutas.estructura.verdicts",
           "origen": "literal",
-          "sitio": "app/rutas/estructura.py:482"
+          "sitio": "app/rutas/estructura.py:485"
         }
       ],
       "leida_por": [
@@ -66311,7 +66388,7 @@
         {
           "funcion": "app.rutas.series.liquidation_series",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:1052"
+          "sitio": "app/rutas/series.py:1165"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -66841,19 +66918,24 @@
           "sitio": "app/rutas/scalp.py:398"
         },
         {
+          "funcion": "app.rutas.series.sirve_velas_nativas",
+          "origen": "literal",
+          "sitio": "app/rutas/series.py:138"
+        },
+        {
           "funcion": "app.rutas.series.ohlcv",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:430"
+          "sitio": "app/rutas/series.py:533"
         },
         {
           "funcion": "app.rutas.series.cvd",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:508"
+          "sitio": "app/rutas/series.py:621"
         },
         {
           "funcion": "app.rutas.series.cvd_divergence",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:853"
+          "sitio": "app/rutas/series.py:966"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -67155,7 +67237,7 @@
         {
           "funcion": "app.rutas.series.oi",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:986"
+          "sitio": "app/rutas/series.py:1099"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -67615,7 +67697,7 @@
         {
           "funcion": "app.rutas.comun.scalp_persistence",
           "origen": "constante PERSISTENCIA_SQL",
-          "sitio": "app/rutas/comun.py:442"
+          "sitio": "app/rutas/comun.py:448"
         },
         {
           "funcion": "app.rutas.contexto.signal_base_rate",
@@ -68172,17 +68254,17 @@
         {
           "funcion": "app.rutas.series.whale_delta",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:1175"
+          "sitio": "app/rutas/series.py:1288"
         },
         {
           "funcion": "app.rutas.series.cvd_spot",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:597"
+          "sitio": "app/rutas/series.py:710"
         },
         {
           "funcion": "app.rutas.series.cvd_divergence",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:853"
+          "sitio": "app/rutas/series.py:966"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
