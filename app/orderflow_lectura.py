@@ -1281,17 +1281,20 @@ SELECT count(*) FILTER (WHERE c.usd >= g.usd)::int AS ng, sum(c.usd) FILTER (WHE
 ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
 # L41 (Z4-05): solo las horas con marca (no perdida). Al retirar una marca (RESUMA_ORDEN_SQL de app/orderflow.py) las filas
 # de su hora siguen ahi, sumadas con el suelo viejo, hasta que se rehace: esa hora sale en horas_sin_dato y no se suma.
+# L41-R: las marcas van en UN valor (h: los tramos de horas con marca; sin ninguna, null y no se suma nada), no en un JOIN.
+# Con el plan generico, desde la 6a llamada de una conexion, el JOIN volvia a leer las ordenes de toda la ventana por cada
+# hora marcada. El CASE deja la pregunta de la hora para las ordenes que ya pasan su U, ~1 de cada 12 en BTC.
 ZONA_SQL = f"""
 SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd,
        count(*) FILTER (WHERE o.venue <> ALL($5::text[]))::int AS n_perp,
        sum(o.usd) FILTER (WHERE o.venue <> ALL($5::text[])) AS usd_perp,
        count(*) FILTER (WHERE o.venue = ANY($5::text[]))::int AS n_spot,
        sum(o.usd) FILTER (WHERE o.venue = ANY($5::text[])) AS usd_spot
-  FROM orderflow_orden o
-  JOIN orderflow_orden_hecha d ON d.symbol = $1 AND NOT d.perdida AND d.ts >= $2 AND d.ts < $3
-       AND d.ts = date_bin(interval '1 hour', o.ts, '{ORIGEN.isoformat()}'::timestamptz),
-       LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
- WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
+  FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
+ WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3
+   AND CASE WHEN o.usd >= u.usd THEN o.ts <@ (
+       SELECT range_agg(tstzrange(h.ts, h.ts + interval '1 hour')) FROM orderflow_orden_hecha h
+        WHERE h.symbol = $1 AND NOT h.perdida AND h.ts >= $2 AND h.ts < $3) END
  GROUP BY 1, 2 ORDER BY 1, 2
  LIMIT {2 * TOPE_NIVELES + 1}
 """
