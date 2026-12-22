@@ -142,8 +142,9 @@ async def _checks_de_tipo(c: asyncpg.Connection) -> list[tuple[str, str]]:
 
 # L56-R: la version 2 del resultado (la siembra y el brazo de la visibilidad 3 en los dos CHECK, sus dos sitios cada uno).
 def sin_l56r(sql: str) -> str:
-    sql = re.sub(r"-- L56-R: lo que falta se siembra.*?ON CONFLICT DO NOTHING\.\n", "", sql, flags=re.S)
-    sql = re.sub(r"  CASE WHEN obs\.observation_id > COALESCE\(.*?THEN 2 ELSE 1 END\n", "  1\n", sql, flags=re.S)
+    sql = re.sub(r"-- L56-R: la siembra corre UNA vez.*?ON CONFLICT DO NOTHING\.\n", "", sql, flags=re.S)
+    sql = sql.replace("  2\nFROM signal_observation AS obs", "  1\nFROM signal_observation AS obs")
+    sql = re.sub(r"WHERE \((obs\.is_periodic OR \(.*?\))\)\n  AND NOT EXISTS \(SELECT 1 FROM signal_outcome\)\n", r"WHERE \1\n", sql)
     sql = re.sub(r" +-- L56-R: la v3 es [^\n]*\n", "", sql).replace("NOT IN (1, 2, 3)", "NOT IN (1, 2)")
     sql = re.sub(r" +OR \(\n +visibility_version = 3\n.*?\n +\)\n", "", sql, flags=re.S)
     sql = re.sub(r" +OR \(visibility_version = 3 AND outcome_version = 2\)\n", "", sql)

@@ -907,10 +907,10 @@ SELECT esquema_ddl($ddl$CREATE TRIGGER signal_outcome_no_truncate
 BEFORE TRUNCATE ON signal_outcome
 FOR EACH STATEMENT EXECUTE FUNCTION guard_signal_outcome_mutation()$ddl$);
 
--- L56-R: lo que falta se siembra con la version VIGENTE (OUTCOME_VERSION de app/signal_outcomes.py; una prueba asevera
--- que coinciden) solo si la observacion es NUEVA: posterior a la ultima que tiene un resultado de la version 1. Una mas
--- antigua es de la epoca de la version 1 (un mes a medio purgar) y lo que se siembra es de la version 1. Lo que ya
--- existe no se toca: ON CONFLICT DO NOTHING.
+-- L56-R: la siembra corre UNA vez, con la tabla vacia (una base recien restaurada con observaciones y sin resultados), y
+-- con la version VIGENTE (OUTCOME_VERSION de app/signal_outcomes.py; una prueba asevera que coinciden). Despues cada
+-- observacion trae los suyos en su misma transaccion (app/signal_ledger.py). No es un barrido: un hueco posterior NO se
+-- tapa aqui. Si dos sesiones siembran a la vez queda un solo juego, por el ON CONFLICT DO NOTHING.
 INSERT INTO signal_outcome(
   observation_id,horizon_minutes,window_start,window_end,due_at,next_attempt_at,
   path_start_delay_seconds,bars_expected,outcome_version
@@ -929,13 +929,12 @@ SELECT
       date_trunc('minute',obs.observed_at) + interval '1 minute' - obs.observed_at
   )),
   horizon.minutes,
-  CASE WHEN obs.observation_id > COALESCE(
-      (SELECT max(previa.observation_id) FROM signal_outcome AS previa WHERE previa.outcome_version=1), 0
-  ) THEN 2 ELSE 1 END
+  2
 FROM signal_observation AS obs
 CROSS JOIN (VALUES (1),(3),(5),(15),(30),(60),(120),(240))
     AS horizon(minutes)
-WHERE obs.is_periodic OR (obs.is_transition AND obs.actionable)
+WHERE (obs.is_periodic OR (obs.is_transition AND obs.actionable))
+  AND NOT EXISTS (SELECT 1 FROM signal_outcome)
 ON CONFLICT(observation_id,horizon_minutes) DO NOTHING;
 -- PR5_SIGNAL_OUTCOMES_END
 
