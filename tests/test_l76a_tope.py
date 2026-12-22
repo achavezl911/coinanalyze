@@ -14,7 +14,7 @@ from decimal import Decimal as D
 
 import pytest
 from fixtures.data_gap_sql_5c3a4305 import HUECO_ORDERFLOW_SQL as HUECO_DE_ANTES
-from l76a_base import AYER, esquema, k04, nombre  # noqa: F401 -- las fixtures
+from l76a_base import ayer, esquema, k04, nombre  # noqa: F401 -- las fixtures
 
 from app import orderflow as of
 from app.datos import data_gap as DG
@@ -24,7 +24,11 @@ TOPE, SIN = "orderflow_tope", "orderflow_sin_cobertura"
 MIN = timedelta(minutes=1)
 
 
-T0 = AYER + 7 * 3600
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global T0
+    T0 = ayer() + 7 * 3600
 
 
 def _op(activo: str, t: float) -> of.Op:
