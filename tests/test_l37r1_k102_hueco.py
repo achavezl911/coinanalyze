@@ -4,6 +4,7 @@ La sonda recalcula la edad con SU implementacion: aqui se le da la respuesta de 
 (`vieja`), y se exige que condene la segunda justo cuando un hueco de mas de la frescura cae dentro de la racha.
 """
 
+import ast
 import copy
 import json
 import random
@@ -15,6 +16,7 @@ import pytest
 
 from app import ai_context as A
 from app.ai_context import palabra_sostenida
+from app.entradas import vista
 
 RAIZ = Path(__file__).resolve().parents[1]
 CHECKS = RAIZ / "harness/checks"
@@ -244,3 +246,35 @@ def test_con_la_ventana_sola_tambien_se_ve_el_hueco():
     # la racha empieza antes que la ventana y no hay hueco
     seguida = _tramo(T0, L, 90)
     assert juzga(ventana(nueva(seguida)), cadena=False) == []
+
+
+# --- el texto servido de la regla -----------------------------------------------------------------
+
+
+def _regla_con(**constantes):
+    """MEMORIA_REGLA evaluada con otras constantes: lo que el texto dice tiene que moverse con ellas."""
+    arbol = ast.parse((RAIZ / "app/ai_context.py").read_text(encoding="utf-8"))
+    nodo = next(n for n in arbol.body if isinstance(n, ast.Assign) and n.targets[0].id == "MEMORIA_REGLA")
+    ns = {**vars(A), **constantes}
+    exec(compile(ast.Module([nodo], []), "regla", "exec"), ns)
+    return ns["MEMORIA_REGLA"]["texto"]
+
+
+def test_el_texto_dice_que_un_hueco_reinicia_la_edad_y_sus_numeros_son_los_del_codigo():
+    texto = A.MEMORIA_REGLA["texto"]
+    assert "un hueco de mas de 60 s sin evaluaciones la reinicia" in texto
+    assert _regla_con() == texto
+    otro = _regla_con(MEMORIA_FRESCURA_S=45.0, MEMORIA_UMBRAL=0.75, MEMORIA_VENTANA_S=420.0, MEMORIA_MINIMO=12)
+    for dicho, ahora in (("60 s", "45 s"), ("60 %", "75 %"), ("5 min", "7 min"), ("menos de 10", "menos de 12")):
+        assert dicho in texto and dicho not in otro
+        assert texto.count(dicho) == otro.count(ahora)
+
+
+def test_la_regla_llega_entera_a_decide_y_sin_texto_a_entradas():
+    m, corte = nueva(_con_hueco(90))
+    assert m["regla"] == A.MEMORIA_REGLA and json.loads(json.dumps(m["regla"])) == m["regla"]
+    payload = {"envelope_cut": {"as_of": corte.isoformat()},
+               "lectura_scalp": {"bias": {"value": L}, "instante": {"value": L}, "memoria": m}}
+    rec = vista._decide(payload, None)["perfiles"]["intradia"]["recalculo"]
+    assert rec["regla"] == {k: v for k, v in A.MEMORIA_REGLA.items() if k != "texto"}
+    assert SONDA.juzga_memoria(rec, rec["instante"], rec["as_of"], cadena=False) == (L, [])
