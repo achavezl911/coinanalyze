@@ -1,0 +1,359 @@
+"""L43-B: el calendario de BLS no acaba en diciembre: el año en curso y el siguiente salen tambien de su pagina anual.
+
+fixtures/bls_anual_2027.html es un corte de https://www.bls.gov/schedule/2027/home.htm (leida el 2026-12-22): los doce
+meses, las filas de los cuatro nombres y las de los que se les parecen. El refresco se prueba entero, contra Postgres y
+con el cliente HTTP de verdad sobre un transporte de mentira que apunta cada peticion.
+"""
+
+from __future__ import annotations
+
+import functools
+import os
+import re
+from collections import Counter
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import asyncpg
+import httpx
+import pytest
+
+from app import external_macro as em
+from app.config import get_settings
+from app.entradas.insumos import _EVENTOS_SQL
+
+PAGINA = (Path(__file__).parent / "fixtures" / "bls_anual_2027.html").read_text(encoding="utf-8")
+NFP, CPI, PPI, JOLTS = "NFP / Empleo EE.UU.", "CPI EE.UU.", "PPI EE.UU.", "JOLTS EE.UU."
+AHORA = datetime(2026, 12, 22, 12, tzinfo=UTC)
+FILA = ('<tr class="release-list-odd-row">\n<td class="date-cell"><p>{}</p></td>\n<td class="time-cell"><p>{}</p></td>\n'
+        '<td class="desc-cell"><p><strong>{}</strong> for December 2026</p></td></tr>\n')
+CPI_ENERO = '<td class="date-cell"><p>Wednesday, January 13, 2027</p></td>\n<td class="time-cell"><p>08:30 AM</p></td>\n<td class="desc-cell"><p><strong>Consumer'
+
+
+def corto(v: object) -> str | None:
+    """El id de un caso: una pagina entera no cabe en el nombre de la prueba."""
+    return "pagina" if isinstance(v, str) and len(v) > 200 else None
+
+
+def utc(*a: int) -> datetime:
+    return datetime(*a, tzinfo=UTC)
+
+
+def fechas(eventos, nombre: str) -> list[datetime]:
+    return sorted(e[1] for e in eventos if e[2] == nombre)
+
+
+def mueve_cpi(fecha: str, hora: str = "08:30 AM", pagina: str = PAGINA) -> str:
+    assert pagina.count(CPI_ENERO) == 1
+    return pagina.replace(CPI_ENERO, CPI_ENERO.replace("Wednesday, January 13, 2027", fecha).replace("08:30 AM", hora))
+
+
+def de_otro_anio(anio: int) -> str:
+    """La misma forma con las fechas de otro año: el dia de la semana se recalcula."""
+    def fecha(m: re.Match) -> str:
+        d = datetime.strptime(m.group(1), "%B %d, %Y").replace(year=anio)
+        return f"<p>{d:%A, %B %d, %Y}</p>"
+    cuerpo = re.sub(r"<p>\w+, (\w+ \d+, 2027)</p>", fecha, PAGINA)
+    return re.sub(r"(\w+) 2027</h1>", rf"\1 {anio}</h1>", cuerpo)
+
+
+def ics(*eventos: tuple[str, datetime]) -> str:
+    return "BEGIN:VCALENDAR\r\n" + "".join(
+        f"BEGIN:VEVENT\r\nDTSTART;TZID=US-Eastern:{t.astimezone(em.EASTERN):%Y%m%dT%H%M%S}\r\nSUMMARY:{n}\r\nEND:VEVENT\r\n"
+        for n, t in eventos) + "END:VCALENDAR\r\n"
+
+
+ICS_2026 = ics(("Consumer Price Index", utc(2026, 12, 10, 13, 30)), ("Producer Price Index", utc(2026, 12, 15, 13, 30)))
+
+
+# ------------------------------------------------------------------------------------------------ la pagina
+def test_la_pagina_guardada_da_los_cuatro_nombres_y_nada_mas():
+    eventos, falta = em.parse_bls_pagina(PAGINA, 2027)
+    assert falta is None
+    assert Counter(e[2] for e in eventos) == {NFP: 12, CPI: 12, PPI: 12, JOLTS: 12}
+    assert fechas(eventos, NFP)[0] == utc(2027, 1, 8, 13, 30) and fechas(eventos, CPI)[0] == utc(2027, 1, 13, 13, 30)
+    assert fechas(eventos, JOLTS)[0] == utc(2027, 1, 5, 15) and fechas(eventos, PPI)[-1] == utc(2027, 12, 15, 13, 30)
+    # estan en la pagina y no son eventos
+    assert "Employment Situation of Veterans" in PAGINA and utc(2027, 4, 6, 14) not in {e[1] for e in eventos}
+    assert {e[3] for e in eventos} == {3} and {e[4] for e in eventos} == {"BLS schedule"}
+
+
+@pytest.mark.parametrize("nombre", ["State Job Openings and Labor Turnover", "Employment Situation of Veterans",
+                                    "Consumer Price Indexes", "Real Consumer Price Index", "Employment"])
+def test_un_nombre_que_se_parece_no_es_el_evento(nombre):
+    con = PAGINA.replace("</tbody></table>\n", FILA.format("Tuesday, January 19, 2027", "10:00 AM", nombre) + "</tbody></table>\n", 1)
+    assert em.parse_bls_pagina(con, 2027) == em.parse_bls_pagina(PAGINA, 2027)
+
+
+@pytest.mark.parametrize("nombre", ["Employment Situation", "Consumer Price Index", "Producer Price Index",
+                                    "Job Openings and Labor Turnover Survey"])
+def test_la_clave_el_nombre_y_la_hora_son_los_del_ics(nombre):
+    for evento in em.parse_bls_pagina(PAGINA, 2027)[0]:
+        if evento[2] == em.BLS_NOMBRES[nombre.lower()]:
+            del_ics, = em.parse_bls_calendar(ics((nombre, evento[1])))
+            assert del_ics[:4] == evento[:4] and del_ics[4] == em.FUENTE_BLS
+
+
+@pytest.mark.parametrize(("dia", "hora_utc"), [
+    ("Friday, March 12, 2027", utc(2027, 3, 12, 13, 30)), ("Monday, March 15, 2027", utc(2027, 3, 15, 12, 30)),
+    ("Friday, November 05, 2027", utc(2027, 11, 5, 12, 30)), ("Monday, November 08, 2027", utc(2027, 11, 8, 13, 30)),
+    # los dos domingos del cambio, a las 8:30 el cambio ya paso
+    ("Sunday, March 14, 2027", utc(2027, 3, 14, 12, 30)), ("Sunday, November 07, 2027", utc(2027, 11, 7, 13, 30)),
+])
+def test_cada_fecha_lleva_su_horario_de_verano(dia, hora_utc):
+    pagina = mueve_cpi(dia)
+    assert hora_utc in fechas(em.parse_bls_pagina(pagina, 2027)[0], CPI)
+
+
+@pytest.mark.parametrize(("pagina", "anio"), [
+    ("", 2027), ("<title>Sorry, the page you are looking for cannot be found.</title>", 2028), ("Access Denied", 2027),
+    (PAGINA, 2028),  # se pide un año que no existe y contestan con la pagina de otro
+    (re.sub(r"(\w+) 2027</h1>", r"\1 2031</h1>", PAGINA), 2031),
+    (PAGINA.replace("date-cell", "fecha"), 2027),  # otra forma
+    (re.sub(r"<p>\d\d:\d\d [AP]M</p>", "<p>&nbsp;</p>", PAGINA), 2027),  # sin horas: no se inventa ninguna
+], ids=corto)
+def test_sin_ningun_evento_leido_es_un_fallo_y_no_una_lista_vacia(pagina, anio):
+    with pytest.raises(em.PaginaBlsNoLeida, match=f"ningun evento de {anio}"):
+        em.parse_bls_pagina(pagina, anio)
+
+
+@pytest.mark.parametrize(("pagina", "falta"), [
+    (PAGINA.replace("May 2027</h1>", "</h1>"), "sin may 2027"),
+    (mueve_cpi("Wednesday, January 13, 2027", "&nbsp;"), "1 eventos sin dia u hora legibles"),
+    (mueve_cpi("Thursday, January 13, 2027"), "1 eventos sin dia u hora legibles"),  # el dia no es ese
+    (mueve_cpi("Thursday, January 13, 2028"), "1 eventos sin dia u hora legibles"),  # otro año
+    (mueve_cpi("TBD"), "1 eventos sin dia u hora legibles"),
+    (PAGINA.replace("<strong>Producer Price Index</strong>", "<strong>Producer Prices</strong>"), f"sin {PPI}"),
+    (PAGINA.replace("<p><strong>New Year's Day", "<p><b>New Year's Day"), "filas con otra forma"),
+], ids=corto)
+def test_una_pagina_a_medias_da_lo_que_se_lee_y_dice_lo_que_le_falta(pagina, falta):
+    eventos, dicho = em.parse_bls_pagina(pagina, 2027)
+    assert dicho == falta and len(eventos) >= 36
+
+
+# ------------------------------------------------------------------------------------- el refresco, contra Postgres
+class Banco:
+    """El refresco de verdad con las respuestas de `web` (ruta -> texto, codigo de error o excepcion)."""
+
+    def __init__(self, conn: asyncpg.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.conn, self.mp = conn, monkeypatch
+        self.web: dict[str, object] = {"bls.ics": ICS_2026, "2026": de_otro_anio(2026), "2027": PAGINA}
+        self.pedidas: list[httpx.Request] = []
+        self.mp.setattr(em.httpx, "AsyncClient",
+                        functools.partial(httpx.AsyncClient, transport=httpx.MockTransport(self._responde)))
+        self.reloj(AHORA)
+
+    def reloj(self, ahora: datetime) -> None:
+        class Reloj(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return ahora.astimezone(tz)
+        self.mp.setattr(em, "datetime", Reloj)
+
+    def _responde(self, pet: httpx.Request) -> httpx.Response:
+        self.pedidas.append(pet)
+        if pet.url.host != "www.bls.gov":
+            return httpx.Response(500)
+        r = self.web.get(pet.url.path.split("/")[2] if pet.url.path.endswith("home.htm") else pet.url.path.split("/")[-1], 404)
+        if isinstance(r, Exception):
+            raise r
+        return httpx.Response(r) if isinstance(r, int) else httpx.Response(200, text=r)
+
+    def acquire(self):
+        banco = self
+
+        class _Adq:
+            async def __aenter__(self):
+                return banco.conn
+
+            async def __aexit__(self, *_exc):
+                return False
+        return _Adq()
+
+    async def refresca(self, **web: object) -> dict:
+        self.web |= {k.lstrip("_").replace("ics", "bls.ics"): v for k, v in web.items()}
+        settings = get_settings().model_copy(update={"EXTERNAL_MACRO_ENABLED": True, "COINGLASS_API_KEY": ""})
+        self.pedidas.clear()
+        r = await em.refresh_external_macro(self, settings, force=True)
+        r["bls"] = [e for e in r["errors"] if e.startswith("bls")]
+        return r
+
+    async def filas(self, nombre: str = CPI, desde: datetime = AHORA) -> list[tuple[datetime, str]]:
+        return [(f["event_at"], f["source"]) for f in await self.conn.fetch(
+            "SELECT event_at, source FROM macro_event WHERE title=$1 AND event_at >= $2 ORDER BY 1", nombre, desde)]
+
+
+@pytest.fixture
+async def banco(monkeypatch):
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
+    tx = conn.transaction()
+    await tx.start()
+    try:
+        await conn.execute("DELETE FROM macro_event")
+        yield Banco(conn, monkeypatch)
+    finally:
+        await tx.rollback()
+        await conn.close()
+
+
+ENERO = (utc(2027, 1, 13, 13, 30), "BLS schedule")
+
+
+async def test_el_refresco_lee_una_vez_cada_pagina_y_el_calendario_pasa_de_diciembre(banco):
+    r = await banco.refresca()
+    assert r["bls"] == [] and r["status"] == "partial"  # aqui solo contesta BLS; las demas fuentes dan 500
+    pedidas = Counter(p.url.path for p in banco.pedidas if p.url.host == "www.bls.gov")
+    assert pedidas == {"/schedule/news_release/bls.ics": 1, "/schedule/2026/home.htm": 1, "/schedule/2027/home.htm": 1}
+    assert {p.headers["user-agent"] for p in banco.pedidas} == {em.USER_AGENT}
+    assert (await banco.filas(NFP))[0] == (utc(2027, 1, 8, 13, 30), "BLS schedule")
+    assert (await banco.filas())[0] == ENERO and len(await banco.filas()) == 12
+    # y lo ven los dos lectores: la ruta (180 dias) y las entradas (su ventana)
+    ventana = await banco.conn.fetch(_EVENTOS_SQL, utc(2027, 1, 13, 13), utc(2027, 1, 13, 14), 3)
+    assert [v["title"] for v in ventana] == [CPI]
+
+
+async def test_todas_las_fuentes_bien_es_ok_y_la_pagina_que_no_esta_es_partial(banco, monkeypatch):
+    responde = banco._responde
+    fomc = '<h4>2027 FOMC Meetings</h4><p class="fomc-meeting__month">January</div><p class="fomc-meeting__date">26-27</div>'
+
+    def todo(pet: httpx.Request) -> httpx.Response:
+        if pet.url.host == "www.bls.gov":
+            return responde(pet)
+        return httpx.Response(200, text="[]" if "llama" in pet.url.host else fomc if "fomc" in pet.url.path else "DATE,X\n")
+    monkeypatch.setattr(em.httpx, "AsyncClient",
+                        functools.partial(httpx.AsyncClient.func, transport=httpx.MockTransport(todo)))
+    r = await banco.refresca()
+    assert (r["status"], r["errors"]) == ("ok", [])
+    r = await banco.refresca(_2027=404)
+    assert (r["status"], r["errors"]) == ("partial", ["bls_pagina_2027: PaginaBlsNoLeida HTTP 404"])
+
+
+@pytest.mark.parametrize(("falla", "dice"), [
+    (404, "bls_pagina_2027: PaginaBlsNoLeida HTTP 404"), (403, "bls_pagina_2027: PaginaBlsNoLeida HTTP 403"),
+    ("Access Denied", "bls_pagina_2027: PaginaBlsNoLeida ningun evento de 2027 en 0 filas"),
+    (httpx.ConnectTimeout("t"), "bls_pagina_2027: ConnectTimeout"),
+])
+async def test_si_la_pagina_falla_lo_guardado_se_queda_y_se_dice_cual(banco, caplog, falla, dice):
+    await banco.refresca()
+    antes = await banco.conn.fetch("SELECT * FROM macro_event WHERE event_at >= '2027-01-01' ORDER BY 1, 2")
+    r = await banco.refresca(_2027=falla)
+    assert r["bls"] == [dice] and r["status"] == "partial" and dice in caplog.text
+    assert await banco.conn.fetch("SELECT * FROM macro_event WHERE event_at >= '2027-01-01' ORDER BY 1, 2") == antes
+    assert sum("/2027/" in p.url.path for p in banco.pedidas) == 1  # sin reintento
+
+
+async def test_repetido_no_duplica_y_el_ics_que_llega_despues_se_queda_con_la_fila(banco):
+    await banco.refresca()
+    await banco.refresca()
+    assert len(await banco.filas()) == 12
+    await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", ENERO[0])))
+    assert (await banco.filas())[0] == (ENERO[0], "BLS calendar") and len(await banco.filas()) == 12
+    # sin .ics, la pagina la confirma y la fila sigue siendo del .ics
+    r = await banco.refresca(ics=500)
+    assert r["bls"] == ["bls: HTTPStatusError"] and (await banco.filas())[0] == (ENERO[0], "BLS calendar")
+
+
+@pytest.mark.parametrize(("fecha", "hora", "nueva"), [
+    ("Friday, January 15, 2027", "08:30 AM", utc(2027, 1, 15, 13, 30)),
+    ("Wednesday, January 13, 2027", "10:00 AM", utc(2027, 1, 13, 15)),  # el mismo dia a otra hora
+    ("Monday, January 11, 2027", "08:30 AM", utc(2027, 1, 11, 13, 30)),  # hacia atras
+    ("Friday, January 29, 2027", "08:30 AM", utc(2027, 1, 29, 13, 30)),  # 16 dias: lo dice la pagina entera, no la distancia
+])
+async def test_un_evento_movido_no_deja_su_fecha_vieja(banco, caplog, fecha, hora, nueva):
+    await banco.refresca()
+    assert ENERO in await banco.filas()
+    await banco.refresca(_2027=mueve_cpi(fecha, hora))
+    filas = await banco.filas()
+    assert ENERO not in filas and filas[0] == (nueva, "BLS schedule") and len(filas) == 12
+    assert "bls_fecha_retirada evento='CPI EE.UU.' fecha=2027-01-13T13:30:00+00:00" in caplog.text
+
+
+async def test_dos_publicaciones_de_verdad_cercanas_se_quedan_las_dos(banco):
+    """PPI, 14 y 30 de enero de 2026: 16 dias. Las dos estan en la pagina a la vez; una movida, no."""
+    dos = PAGINA.replace("</tbody></table>\n", FILA.format("Saturday, January 30, 2027", "08:30 AM", "Producer Price Index")
+                         + "</tbody></table>\n", 1)
+    await banco.refresca()
+    await banco.refresca(_2027=dos)
+    assert [f for f, _ in await banco.filas(PPI)][:2] == [utc(2027, 1, 14, 13, 30), utc(2027, 1, 30, 13, 30)]
+    await banco.refresca(_2027=dos)
+    assert len(await banco.filas(PPI)) == 13
+
+
+@pytest.mark.parametrize(("pagina", "queda"), [
+    (PAGINA.replace("May 2027</h1>", "</h1>"), True),
+    (mueve_cpi("TBD"), True),
+    (PAGINA.replace("<strong>Consumer Price Index</strong>", "<strong>Consumer Prices</strong>"), True),
+    (PAGINA.replace(CPI_ENERO, CPI_ENERO.replace("Consumer", "Old")), False),  # entera, y ya no la lista
+], ids=corto)
+async def test_lo_que_falta_solo_se_retira_si_la_pagina_se_leyo_entera(banco, pagina, queda):
+    if "May 2027" not in pagina:
+        pagina = pagina.replace(CPI_ENERO, CPI_ENERO.replace("Consumer", "Old"))
+    await banco.refresca()
+    r = await banco.refresca(_2027=pagina)
+    assert (ENERO in await banco.filas()) is queda and bool(r["bls"]) is queda
+
+
+@pytest.mark.parametrize(("dias", "quedan"), [(15, 1), (16, 2)])
+async def test_borde_de_la_misma_publicacion_sin_pagina_que_lo_diga(banco, dias, quedan):
+    """El .ics mueve una fecha y las paginas no contestan: a 15 dias es la misma; a 16 podrian ser dos y no se borra."""
+    vieja = utc(2027, 2, 2, 13, 30)
+    await banco.refresca(ics=ics(("Consumer Price Index", vieja)), _2026=403, _2027=403)
+    nueva = vieja + timedelta(days=dias)
+    await banco.refresca(ics=ics(("Consumer Price Index", nueva)))
+    assert [f for f, _ in await banco.filas()] == ([nueva] if quedan == 1 else [vieja, nueva])
+
+
+async def test_si_difieren_vale_la_del_ics_y_se_dice(banco, caplog):
+    await banco.refresca()
+    r = await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 14, 13, 30))))
+    filas = await banco.filas()
+    assert filas[0] == (utc(2027, 1, 14, 13, 30), "BLS calendar") and len(filas) == 12 and r["bls"] == []
+    assert ("bls_fechas_distintas evento='CPI EE.UU.' ics=2027-01-14T13:30:00+00:00 pagina=2027-01-13T13:30:00+00:00 vale=ics"
+            in caplog.text)
+    # con el .ics caido, su fecha guardada sigue valiendo contra la de la pagina, y la fila no se toca
+    leida = utc(2026, 12, 1)
+    await banco.conn.execute("UPDATE macro_event SET fetched_at = $1", leida)
+    await banco.refresca(ics=500)
+    assert await banco.filas() == filas
+    assert await banco.conn.fetchval("SELECT fetched_at FROM macro_event WHERE event_at = $1", filas[0][0]) == leida
+
+
+async def test_lo_que_ya_paso_y_lo_que_no_es_de_bls_no_se_retira(banco):
+    pone = "INSERT INTO macro_event(event_key, event_at, title, importance, source) VALUES($1,$2,$3,3,$4)"
+    await banco.conn.execute(pone, "pasado", AHORA - timedelta(microseconds=1), CPI, "BLS schedule")
+    await banco.conn.execute(pone, "ahora", AHORA, CPI, "BLS schedule")
+    await banco.conn.execute(pone, "ajeno", utc(2027, 1, 20), CPI, "Federal Reserve")
+    await banco.refresca()
+    quedan = {f["event_key"] for f in await banco.conn.fetch("SELECT event_key FROM macro_event")}
+    assert {"pasado", "ajeno"} <= quedan and "ahora" not in quedan
+
+
+@pytest.mark.parametrize(("ahora", "anios"), [
+    (utc(2026, 12, 28), {"2026", "2027"}),
+    (utc(2027, 1, 1, 4, 59, 59), {"2026", "2027"}),  # en UTC ya es 2027; en Nueva York son las 23:59:59 del 31
+    (utc(2027, 1, 1, 5), {"2027", "2028"}),
+])
+async def test_la_ultima_semana_de_diciembre_vista_desde_utc(banco, ahora, anios):
+    banco.reloj(ahora)
+    r = await banco.refresca()
+    assert {p.url.path.split("/")[2] for p in banco.pedidas if p.url.path.endswith("home.htm")} == anios
+    assert (await banco.filas())[0] == ENERO  # enero esta, se pida como año siguiente o como año en curso
+    assert r["bls"] == (["bls_pagina_2028: PaginaBlsNoLeida HTTP 404"] if "2028" in anios else [])
+
+
+async def test_el_contexto_que_se_sirve_solo_gana_eventos(banco, monkeypatch):
+    """Diferencial: mismas claves de respuesta, y con la pagina caida lo mismo que sin ella."""
+    await banco.refresca(_2026=403, _2027=403)
+    guardados = [dict(f) for f in await banco.conn.fetch("SELECT * FROM macro_event")]
+    sin = em.build_external_macro_context([], guardados, [], now=AHORA)
+    assert sin["event_risk"]["next_event"] is None  # el defecto: despues del 15 de diciembre no hay nada
+    await banco.refresca(_2026=de_otro_anio(2026), _2027=PAGINA)
+    guardados = [dict(f) for f in await banco.conn.fetch("SELECT * FROM macro_event")]
+    con = em.build_external_macro_context([], guardados, [], now=AHORA)
+    assert con.keys() == sin.keys() and con["event_risk"].keys() == sin["event_risk"].keys()
+    assert con["event_risk"]["next_event"] == {
+        "title": JOLTS, "event_at": "2027-01-05T15:00:00+00:00", "hours": 339.0, "importance": 3, "source": "BLS schedule"}
+    assert {k: v for k, v in con.items() if k != "event_risk"} == {k: v for k, v in sin.items() if k != "event_risk"}
