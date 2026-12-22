@@ -1226,6 +1226,9 @@ SELECT * FROM orderflow_umbral
 # La ventana de m minutos son las ordenes con milisegundo en (hasta - m, hasta], como `ordenes`. La cinta se lee desde
 # el borde de 60 min ENTERO (ts >= hasta - 60 min) para que el milisegundo del borde salga completo y el WHERE de fuera
 # lo deje fuera; hasta es un milisegundo entero y su orden acaba antes de hasta + 1 ms.
+# L41 (Z4-04): cada orden, con umbral_vigente en SU milisegundo; una ventana que cruza el lunes tiene dos U. Preguntarlo
+# por cada orden de la hora (~209 mil en BTC, muestra del 12-14) costaria de mas: la pasada junta en `ms` y `usds` solo las
+# que llegan al MENOR U que ha tenido su tipo (por debajo ninguna puede ser grande en ningun momento) y se juzgan esas.
 AHORA_SQL = f"""
 WITH o AS (
 SELECT date_trunc('milliseconds', ts) AS ms, venue = ANY($3::text[]) AS spot, compra, sum(usd) AS usd
@@ -1233,14 +1236,22 @@ SELECT date_trunc('milliseconds', ts) AS ms, venue = ANY($3::text[]) AS spot, co
  WHERE symbol = $1 AND ts >= $2::timestamptz - interval '{max(VENTANAS_AHORA)} minutes'
    AND ts < $2::timestamptz + interval '1 millisecond'
  GROUP BY 1, venue, 3)
+, s AS (
+SELECT min(usd) FILTER (WHERE tipo = 'perp') AS perp, min(usd) FILTER (WHERE tipo = 'spot') AS spot
+  FROM orderflow_umbral WHERE symbol = $1), v AS (
 SELECT m.m AS minutos, o.spot, o.compra, sum(o.usd) AS vol,
-       count(*) FILTER (WHERE o.usd >= g.g)::int AS ng, sum(o.usd) FILTER (WHERE o.usd >= g.g) AS ug,
-       count(*) FILTER (WHERE o.usd >= g.mg)::int AS nmg, sum(o.usd) FILTER (WHERE o.usd >= g.mg) AS umg
-  FROM o, unnest($4::int[]) AS m(m),
-       LATERAL (SELECT CASE WHEN o.spot THEN $6::numeric ELSE $5::numeric END AS g,
-                       CASE WHEN o.spot THEN $8::numeric ELSE $7::numeric END AS mg) g
+       array_agg(o.ms) FILTER (WHERE o.usd >= CASE WHEN o.spot THEN s.spot ELSE s.perp END) AS ms,
+       array_agg(o.usd) FILTER (WHERE o.usd >= CASE WHEN o.spot THEN s.spot ELSE s.perp END) AS usds
+  FROM o, s, unnest($4::int[]) AS m(m)
  WHERE o.ms > $2::timestamptz - make_interval(mins => m.m)
- GROUP BY 1, 2, 3
+ GROUP BY 1, 2, 3)
+SELECT v.minutos, v.spot, v.compra, v.vol, j.*
+  FROM v, LATERAL (
+SELECT count(*) FILTER (WHERE c.usd >= g.usd)::int AS ng, sum(c.usd) FILTER (WHERE c.usd >= g.usd) AS ug,
+       count(*) FILTER (WHERE c.usd >= mg.usd)::int AS nmg, sum(c.usd) FILTER (WHERE c.usd >= mg.usd) AS umg
+  FROM unnest(v.ms, v.usds) AS c(ms, usd)
+  LEFT JOIN LATERAL umbral_vigente($1, CASE WHEN v.spot THEN 'spot' ELSE 'perp' END, 'grande', c.ms) g ON true
+  LEFT JOIN LATERAL umbral_vigente($1, CASE WHEN v.spot THEN 'spot' ELSE 'perp' END, 'muy_grande', c.ms) mg ON true) j
 """
 ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
 ZONA_SQL = f"""
@@ -1321,14 +1332,21 @@ def _n_usd(n: int, usd: Decimal) -> dict[str, Any]:
 
 
 async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
-    """C1 · la barra «Ahora»: ordenes grandes y muy grandes en VENTANAS_AHORA hasta (ahora - MARGEN_ORDENES)."""
+    """C1 · la barra «Ahora»: ordenes grandes y muy grandes en VENTANAS_AHORA hasta (ahora - MARGEN_ORDENES), cada una con
+    el U de su momento. `umbrales` son los vigentes en hasta; estado.umbral, el de todos los que rigen en la hora."""
     activo, ahora = activo_de(symbol), _ahora()
     b = ahora - MARGEN_ORDENES
     b = b.replace(microsecond=b.microsecond // 1000 * 1000)
-    u = await _vigentes(conn, activo, b)
-    cortes = [u[t, n]["usd"] if (t, n) in u else None for n in NIVELES_U for t in TIPOS]
-    filas = await conn.fetch(AHORA_SQL, activo, b, list(VENUES_SPOT_CANON), list(VENTANAS_AHORA), *cortes)
-    ultimo = await conn.fetchval(ULTIMO_CINTA_SQL, activo, b)
+    ms = timedelta(milliseconds=1)
+    async with _instantanea(conn):
+        u = await _vigentes(conn, activo, b)
+        usados = await conn.fetch(UMBRALES_CAPA_SQL, activo, list(TIPOS), b - timedelta(minutes=max(VENTANAS_AHORA)) + ms,
+                                  b + ms)
+        filas = await conn.fetch(AHORA_SQL, activo, b, list(VENUES_SPOT_CANON), list(VENTANAS_AHORA))
+        ultimo = await conn.fetchval(ULTIMO_CINTA_SQL, activo, b)
+    u_desde: dict[tuple[str, str], datetime] = {}
+    for f in usados:  # por vigencia: la primera de cada tipo y nivel es la que ya regia, si habia, al empezar la hora
+        u_desde.setdefault((f["tipo"], f["nivel"]), f["desde"])
     por = {(f["minutos"], "spot" if f["spot"] else "perp", f["compra"]): f for f in filas}
     ventanas = []
     for m in VENTANAS_AHORA:
@@ -1342,6 +1360,10 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
                 if (t, nivel) not in u:
                     de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "no hay U vigente para este tipo y nivel"}
                     continue
+                if u_desde[t, nivel] > b - timedelta(minutes=m) + ms:  # sin U no se sabe si una orden es grande: no es 0
+                    de_tipo[nivel] = {"estado": FALTA_DATO, "por_que": "la ventana empieza antes del primer U de este tipo "
+                                                                       "y nivel"}
+                    continue
                 cuenta = {lado: (por[m, t, c][cn], por[m, t, c][cu] or Decimal(0)) if (m, t, c) in por
                           else (0, Decimal(0)) for lado, c in LADOS}
                 cuenta["total"] = (sum(x[0] for x in cuenta.values()), sum((x[1] for x in cuenta.values()), Decimal(0)))
@@ -1354,7 +1376,7 @@ async def grandes_ahora(conn: Any, *, symbol: str) -> dict[str, Any]:
             "symbol": activo, "hasta": iso(b), "margen_s": MARGEN_ORDENES // timedelta(seconds=1),
             "ventana": "ordenes con milisegundo en (hasta - minutos, hasta]",
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
-            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(list(u.values()))},
+            "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
             "umbrales": {t: {n: _umbral_json(u[t, n]) if (t, n) in u else None for n in NIVELES_U} for t in TIPOS},
             "ventanas": ventanas}
 
