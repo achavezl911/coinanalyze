@@ -228,6 +228,15 @@ SILENCIO_LIQ_SQL = (
     "SELECT count(*) FROM ext"
 )
 
+# ---------------------------------------------------------------------------------- scripts/recupera_huecos.py
+SIN_EVENTOS_SQL = """
+UPDATE data_gap SET
+  status='unrecoverable', resolved_at=clock_timestamp(), recovered_at=NULL,
+  recovery_attempts=recovery_attempts+1, last_recovery_attempt_at=clock_timestamp(),
+  resolution_reason='sin eventos del venue en el intervalo y sin liquidaciones en el agregado de 5 min',
+  recovery_metadata=$2::jsonb || jsonb_build_object('method','liquidaciones_sin_eventos','checked_at',clock_timestamp())
+ WHERE id=$1 AND status='unresolved' AND feed='liquidations' AND evidence_type <> 'queue_full'"""
+
 # ---------------------------------------------------------------------------------- scripts/orderflow_repone.py
 GAP_REPUESTO_SQL = """
 UPDATE data_gap SET
@@ -343,6 +352,11 @@ async def archiva_ausencia(conn: asyncpg.Connection, feed: str, exchange: str, m
         feed, exchange, market, symbol, granularity, window_start, window_end, reason, proof_source, first, last,
         window_rows, response_rows,
     )
+
+
+async def archiva_sin_eventos(conn: asyncpg.Connection, gap_id: int, prueba: str) -> str:
+    """Un hueco de liquidaciones en el que no hubo nada que perder. La prueba la re-deriva K04."""
+    return await conn.execute(SIN_EVENTOS_SQL, gap_id, prueba)
 
 
 async def cierra_partido(conn: asyncpg.Connection, gap_id: int, reason: str, proof_source: str,

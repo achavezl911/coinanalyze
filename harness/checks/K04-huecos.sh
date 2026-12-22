@@ -297,6 +297,34 @@ mudos=$(leer mudos "SELECT count(*) FROM data_gap
 # no se contaria, o sea que un metadata a medias se colaria como bueno. Si algun dia
 # hay un metadata con basura donde va una fecha, el cast revienta, la consulta no
 # devuelve numero y `leer` saca NOMED: "no pude medir" no es "no hay problema".
+#
+# v10, 2026-12-22 (L76-A): EL OCTAVO CAMINO, las liquidaciones en que no hubo nada que perder. Un hueco de ese canal no se
+# puede volver a pedir, y cerrarlo sin prueba es lo que este check rechaza. scripts/recupera_huecos.py lo cierra asi:
+#   liquidaciones_sin_eventos   0 eventos de ese venue en el intervalo Y 0 USD en el agregado de 5 min de ese simbolo, en
+#                               todo cubo que lo toque. La fila guarda las dos cuentas y las cuatro marcas de alrededor
+#                               (evento y cubo, antes y despues): dicen que las tablas llegaban ahi cuando se cerro.
+# Las dos cuentas se repiten contra las TABLAS: un evento o un cubo con liquidaciones dentro lo desmiente, aunque la fila
+# diga cero. Un queue_full nunca entra: es un evento concreto que se tiro. LO QUE NO EXIGE, dicho: con las tablas ya
+# podadas en ese tramo no quedan filas que lo desmientan, y solo se juzga lo que la fila guarda.
+LIQ_RAMA=""
+liq_tabla=$(leer liq_tabla "SELECT (to_regclass('liquidations_realtime') IS NOT NULL
+                                    AND to_regclass('liquidations') IS NOT NULL)::int") || exit 2
+if [ "$liq_tabla" -eq 1 ]; then
+  LIQ_RAMA="WHEN 'liquidaciones_sin_eventos' THEN
+              g.feed = 'liquidations' AND g.feed_class = 'event_stream' AND g.evidence_type <> 'queue_full'
+          AND (g.recovery_metadata->>'eventos')::bigint = 0
+          AND (g.recovery_metadata->>'agregado_usd')::float8 = 0
+          AND (g.recovery_metadata->>'evento_antes')::timestamptz < g.start_ts
+          AND (g.recovery_metadata->>'evento_despues')::timestamptz >= g.end_ts
+          AND (g.recovery_metadata->>'agregado_antes')::timestamptz <= g.start_ts - interval '5 minutes'
+          AND (g.recovery_metadata->>'agregado_despues')::timestamptz >= g.end_ts
+          AND NOT EXISTS (SELECT 1 FROM liquidations_realtime e
+                           WHERE e.exchange = g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts)
+          AND NOT EXISTS (SELECT 1 FROM liquidations a
+                           WHERE a.symbol = g.symbol AND a.interval = '5min'
+                             AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < g.end_ts
+                             AND a.long_liq + a.short_liq > 0)"
+fi
 sin_prueba=$(leer sin_prueba "SELECT count(*) FROM data_gap g
   WHERE status='unrecoverable'
     AND NOT coalesce(
@@ -344,6 +372,7 @@ sin_prueba=$(leer sin_prueba "SELECT count(*) FROM data_gap g
                    AND a.detection_source=g.recovery_metadata->>'partition_detection_source'
                    AND a.id <> g.id AND a.start_ts < g.end_ts AND a.end_ts > g.start_ts)
         $OF_RAMA
+        $LIQ_RAMA
         ELSE false
       END, false)") || exit 2
 
