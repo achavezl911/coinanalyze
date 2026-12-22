@@ -43,7 +43,7 @@ Cada colector es un proceso aparte con su unidad systemd (`deploy/systemd/`, `de
 | `app.scalp_collector` | operaciones de futuros, libro y liquidaciones en tiempo real | `futures_trades_*`, `orderbook_snapshot`, `liquidations_realtime`, `scalp_signal_snapshot` |
 | `app.daily_agg` | sesiones diarias y velas diaria/4 h | `daily_session_agg`, `daily_verdict*` |
 | `app.orderflow` | cada operación de nueve mercados (spot y perpetuos de Binance, Bybit y OKX, Coinbase spot, Bitget USDT, Deribit) | `orderflow_celda`, `orderflow_cinta`, `orderflow_grande`, `orderflow_cobertura` |
-| `app.libro` | el libro de esos nueve mercados, reconstruido en local; foto cada pocos segundos | `libro_foto`, `libro_cobertura`, `libro_honda` |
+| `app.libro` | el libro de esos nueve mercados, reconstruido en local; foto cada pocos segundos, y por minuto cuánto se añadió y cuánto se retiró a menos de 10 pb del precio | `libro_foto`, `libro_cobertura`, `libro_honda`, `libro_reposicion` |
 
 Lo que no se escuchó **no se inventa**: los minutos sin cobertura completa se apuntan en
 `data_gap` y nunca se rellenan. La salud de cada proceso va a `pipeline_heartbeat` y
