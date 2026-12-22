@@ -490,15 +490,19 @@ SELECT g.id, g.feed, g.feed_class, g.exchange, g.market, g.symbol, g.granularity
 
 # Lo que se sabe de cada hueco de liquidaciones. Los eventos son del VENUE, de cualquier simbolo; el agregado, de su
 # simbolo y de todo cubo de 5 min que toque el intervalo. Las cuatro marcas de alrededor dicen que las dos tablas llegan
-# ahi: una tabla podada tambien tiene cero filas dentro.
+# ahi: una tabla podada tambien tiene cero filas dentro. Las de eventos se buscan simbolo a simbolo, que es como esta el
+# indice; y sin JIT, que compilaba una vez por particion diaria. Medido con 404 particiones y 301 huecos: 27 s con max() y
+# JIT, 0,7 s asi; la conexion corta a los 20 (statement_timeout) y la corrida moriria sin latido.
 LIQUIDACIONES_SQL = """
 SELECT g.id, g.exchange, g.symbol, g.start_ts, g.end_ts, g.evidence_type,
        (SELECT count(*) FROM liquidations_realtime e
          WHERE e.exchange=g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts) AS eventos,
-       (SELECT max(e.ts) FROM liquidations_realtime e WHERE e.exchange=g.exchange
-           AND e.ts < g.start_ts AND e.ts >= g.start_ts - interval '7 days') AS evento_antes,
-       (SELECT min(e.ts) FROM liquidations_realtime e WHERE e.exchange=g.exchange
-           AND e.ts >= g.end_ts AND e.ts < g.end_ts + interval '7 days') AS evento_despues,
+       (SELECT max(x.ts) FROM symbols s CROSS JOIN LATERAL (
+           SELECT e.ts FROM liquidations_realtime e WHERE e.symbol=s.symbol AND e.exchange=g.exchange
+              AND e.ts < g.start_ts AND e.ts >= g.start_ts - interval '7 days' ORDER BY e.ts DESC LIMIT 1) x) AS evento_antes,
+       (SELECT min(x.ts) FROM symbols s CROSS JOIN LATERAL (
+           SELECT e.ts FROM liquidations_realtime e WHERE e.symbol=s.symbol AND e.exchange=g.exchange
+              AND e.ts >= g.end_ts AND e.ts < g.end_ts + interval '7 days' ORDER BY e.ts LIMIT 1) x) AS evento_despues,
        (SELECT coalesce(sum(a.long_liq + a.short_liq), 0) FROM liquidations a WHERE a.symbol=g.symbol
            AND a.interval='5min' AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < g.end_ts) AS agregado_usd,
        (SELECT max(a.ts) FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
@@ -619,8 +623,15 @@ def decide_liquidaciones(f, corte: datetime | None) -> str:
 async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter) -> list[int]:
     """Las de un venue y un dia. Devuelve los ids en que los eventos y el agregado no concuerdan."""
     corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
+    tx = conn.transaction(readonly=True)
+    await tx.start()
+    try:
+        await conn.execute("SET LOCAL jit = off")
+        filas = await conn.fetch(LIQUIDACIONES_SQL, ids)
+    finally:
+        await tx.rollback()  # y no commit: el controlador puede dejar jit cambiado en la sesion (app/flujo_neto.py)
     abiertos = []
-    for f in await conn.fetch(LIQUIDACIONES_SQL, ids):
+    for f in filas:
         motivo = decide_liquidaciones(f, corte)
         if motivo:
             cuenta[motivo] += 1
