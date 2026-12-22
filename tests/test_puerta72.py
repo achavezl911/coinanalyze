@@ -97,10 +97,75 @@ def test_las_tres_lineas(texto, banco):
     banco.fuera = [(B - 8 * DIA, "OK", "subida"), (B - 3600, "SIN JUZGAR", "destino no responde (TimeoutError)")]
     banco.noches["2026-12-27"].append(("K99-x", "ROJO"))
     rc, out = texto()
-    assert rc == 1 and out[0].startswith("PUERTA 72 h: NO (7 de 9).") and len(out) == 3
-    assert out[1] == ("Nuestro: hueco mayor 84 s (tope 180) · peor día 0 % de segundos (0.5), 0 % de volumen y 0 % de cinta "
-                      "(1). Falla: edad de la copia fuera del nodo, 8 días; controles rojos sin su tarea, 1.")
+    assert rc == 1 and out[0].startswith("PUERTA 72 h: NO (7 de 9).") and len(out) == 5
+    assert out[1] == "Nuestro: hueco mayor 84 s (tope 180) · peor día 0 % de segundos (0.5), 0 % de volumen y 0 % de cinta (1)."
     assert out[2].endswith("Sin tarea: K99-x.")
+    assert out[3:] == ["8. Edad de la copia fuera del nodo: 8 días (tope 4 días) · última pasada 28-12 09:00: SIN JUZGAR, destino no "
+                       "responde (TimeoutError)", "9. Controles rojos sin su tarea: 1 (tope 0) · K99-x"]
+
+
+def _todo_mal(banco: Banco, servicios: int = 0, rojos: int = 0) -> None:
+    """Fallan 1, 2, 3, 5, 6, 7 y 8; 4 con `servicios` arranques solos y 9 con `rojos` controles."""
+    for t in (A + 7200, A + 60_000):
+        for i in range(60):
+            for venue, activo in TODAS:
+                banco.falta("libro", venue, activo, t + 60 * i, None, "collector_outage")
+    for i in range(servicios):
+        banco.unidades += ciclo(A + 9000 + 60 * i, p72.UNIDADES[i % 11], solo=True)
+    _serie(banco, 100, 200, SCALP)
+    banco.tamano = [{**f, "perdida": True} for f in banco.tamano]
+    banco.copias = banco.copias[-1:]
+    banco.fuera = [(B - 8 * DIA, "OK", "subida"), (B - 3600, "SIN JUZGAR", "destino no responde (TimeoutError) " + "x" * 200)]
+    banco.noches["2026-12-27"] += [(f"K{n}-un-control-cualquiera-de-los-largos-que-hay", "ROJO") for n in range(100, 100 + rojos)]
+
+
+@pytest.mark.parametrize("servicios,rojos,lineas,resto", [(0, 0, 12, 9 - 5), (1, 1, 12, 9 - 3), (22, 100, 12, 9 + 22 + 100 - 3)])
+def test_f4_lo_que_falla_uno_por_linea_con_su_numero_y_su_cifra(texto, banco, servicios, rojos, lineas, resto):
+    """Siempre salen todas las condiciones que fallan; doce lineas como mucho, y lo que no cabe se cuenta."""
+    _todo_mal(banco, servicios, rojos)
+    _, out = texto()
+    falla = out[3:]
+    malas = [1, 2, 3, *[4] * bool(servicios), 5, 6, 7, 8, *[9] * bool(rojos)]
+    assert [int(ln[0]) for ln in falla if ln[0] != " "] == malas and out[0].startswith(f"PUERTA 72 h: NO ({9 - len(malas)} de 9).")
+    assert len(falla) == lineas + 1 and falla[-1] == f"   y {resto} más"
+    assert "1. Hueco nuestro más largo: 60 min (tope 180 s) · libro, 27 venue-activos, 25-12 12:00, servicio parado o arrancando" in falla
+    assert "6. Trabajo de la noche sin hacer o perdido: 9 (tope 0)" in falla and "   6 · BTC 25-12 perdido (tamaños)" in falla
+    assert "7. Copias diarias de 140: 1 de 3 (tope 3) · sin copia: 26-12, 27-12" in falla
+    assert max(map(len, texto("--detalle")[1])) <= 160 and max(map(len, out)) <= 160
+
+
+@pytest.mark.parametrize("rojos,sale", [(11, None), (12, "   y 1 más")])
+def test_f4_doce_lineas_justas_y_una_mas(texto, banco, rojos, sale):
+    banco.noches["2026-12-27"] += [(f"K{n}-x", "ROJO") for n in range(100, 100 + rojos)]
+    falla = texto()[1][3:]
+    assert falla[:2] == [f"9. Controles rojos sin su tarea: {rojos} (tope 0)", "   9 · K100-x"]
+    assert len(falla) == 12 + bool(sale) and (falla[-1] == sale or falla[-1] == "   9 · K110-x")
+
+
+def test_f4_el_que_no_volvio_sale_antes_que_los_que_volvieron(texto, banco):
+    for i in range(20):
+        banco.unidades += ciclo(A + 9000 + 60 * i, "coinalyze-ws", solo=True)
+    banco.activas["coinalyze-derivados"] = "failed"
+    falla = texto("--detalle")[1][3:]
+    assert falla[:2] == ["4. Servicios que arrancaron solos: 21 (tope 0)", "   4 · coinalyze-derivados 28-12 10:15, systemd dice ahora failed"]
+    assert falla[12] == "   y 10 más"
+
+
+def test_f4_lo_que_no_se_puede_contestar_va_detras_y_con_su_motivo(texto, banco):
+    (banco.d / "copia.rc").write_text("6")
+    banco.noches["2026-12-27"].append(("K99-x", "ROJO"))
+    falla = texto()[1][3:]
+    assert falla[0] == "9. Controles rojos sin su tarea: 1 (tope 0) · K99-x"
+    assert falla[1].startswith("7. Copias diarias de 140: no se puede contestar · ") and len(falla) == 2
+
+
+@pytest.mark.parametrize("n", [159, 160, 161, 400])
+def test_f4_el_ancho_justo_y_uno_mas(n):
+    ln = "ab " * 200
+    [*antes, ultima] = p72.ajusta([ln[:n - 1] + "z"])
+    assert (antes == []) == (n <= 160) and all(len(x) <= 160 for x in antes) and len(ultima) <= 160
+    assert "".join("".join([*antes, ultima]).split()) == "".join((ln[:n - 1] + "z").split())
+    assert all(len(x) <= 160 for x in p72.ajusta(["x" * n]))
 
 
 def test_se_corre_como_guion_y_su_salida_es_la_misma(banco, texto):
@@ -116,6 +181,7 @@ def test_se_corre_como_guion_y_su_salida_es_la_misma(banco, texto):
 def test_el_detalle_y_el_json_dicen_lo_mismo(banco, texto, corre):
     stuck(banco, A + 6000, 60, 60, 60, 60)
     _, out = texto("--detalle")
+    out = out[out.index(""):]  # el detalle, detras de lo que sale siempre (que ya nombra lo que falla)
     _, d = corre()
     for c in d["condiciones"]:
         [ln] = [x for x in out if x.startswith(f"{c['n']}. ")]

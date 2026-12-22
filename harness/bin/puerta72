@@ -31,6 +31,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import textwrap
 import time
 from bisect import bisect_left
 from collections import defaultdict
@@ -577,6 +578,7 @@ class Condicion:
     tope: str = ""
     peor: str = ""
     datos: dict = field(default_factory=dict)
+    partes: list = field(default_factory=list)  # lo que falla, uno a uno, cuando la cifra es una cuenta
 
 
 def pct(x: Fraction, tope: Fraction | None = None) -> str:
@@ -790,11 +792,12 @@ def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, 
     for u, estado in (activas or {}).items():
         if estado not in VIVAS:
             abajo.setdefault(u, (ahora, f"systemd dice ahora {estado}"))
-    malos += [(t, u, por) for u, (t, por) in sorted(abajo.items(), key=lambda x: x[1][0])]
-    peor = _unos([f"{u} {cdmx(t)}, {por}" for t, u, por in malos], 3, "; ")
-    return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), False), str(len(malos)), "0", peor,
-                     {} if lineas is None and not malos else
-                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": None if lineas is None else buenos})
+    faltan = [(t, u, por) for u, (t, por) in sorted(abajo.items(), key=lambda x: x[1][0])]
+    partes = [f"{u} {cdmx(t)}, {por}" for t, u, por in faltan + malos]  # lo que sigue caido, lo primero que se ve
+    malos += faltan
+    return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), False), str(len(malos)), "0",
+                     _unos(partes, 3, "; "), {} if lineas is None and not malos else
+                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": None if lineas is None else buenos}, partes)
 
 
 # ---- 5 · healthz ----
@@ -923,7 +926,7 @@ def cond_noche(tamano: list, minuto: list, diaria: list, a: int, b: int) -> Cond
                 malos.append(f"{x} sesión {d:%d-%m} {'sin fila' if m is None else 'sin flujo medido'}")
     return Condicion(6, "Trabajo de la noche sin hacer o perdido", junta(bool(malos), False), str(len(malos)), "0",
                      _unos(malos, 3, "; "),
-                     {"faltan": malos, "dias": len(dias), "sesiones": len(sesiones), "horas": len(horas)})
+                     {"faltan": malos, "dias": len(dias), "sesiones": len(sesiones), "horas": len(horas)}, malos)
 
 
 # ---- 7 y 8 · las copias ----
@@ -1010,7 +1013,8 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
     if faltan and not sueltos:
         peor = "sin una tabla entera de la noche del " + ", ".join(f"{n:%d-%m}" for n in faltan)
     return Condicion(9, "Controles rojos sin su tarea", junta(bool(sueltos), bool(faltan)), str(len(sueltos)), "0", peor,
-                     {"sueltos": sorted(sueltos), "con_tarea": con, "sin_medir": sin_medir, "lineas_malas": malas})
+                     {"sueltos": sorted(sueltos), "con_tarea": con, "sin_medir": sin_medir, "lineas_malas": malas},
+                     sorted(sueltos))
 
 
 # ---- juntarlo todo ----
@@ -1220,6 +1224,34 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
 
 # ---- lo que se imprime ----
 DICE = {SI: "SÍ", NO: "NO", NC: "NO SE PUEDE CONTESTAR"}
+ANCHO, LINEAS_MAX = 160, 12
+
+
+def ajusta(lineas: list[str]) -> list[str]:
+    """Ninguna linea pasa de ANCHO: la que no cabe sigue en la siguiente, con sangria."""
+    out = []
+    for ln in lineas:
+        out += [ln] if len(ln) <= ANCHO else textwrap.wrap(ln, ANCHO, subsequent_indent="      ", break_on_hyphens=False)
+    return out
+
+
+def lo_que_falla(p: Puerta) -> list[str]:
+    """Una linea por condicion que falla, con su numero y su cifra, y luego las que no se pueden contestar; debajo de cada
+    una, lo que la hace fallar, uno por linea, repartiendo lo que quede hasta LINEAS_MAX. Lo demas, «y N más»."""
+    suyas = [c for v in (NO, NC) for c in p.condiciones if c.veredicto == v]
+    listas = {c.n: c.partes for c in suyas if c.veredicto == NO and len(c.partes) > 1}
+    dichas, quedan = dict.fromkeys(listas, 0), LINEAS_MAX - len(suyas)
+    while quedan > 0 and any(dichas[n] < len(x) for n, x in listas.items()):
+        for n, x in listas.items():
+            if quedan > 0 and dichas[n] < len(x):
+                dichas[n], quedan = dichas[n] + 1, quedan - 1
+    out = []
+    for c in suyas:
+        que = f"{c.cifra} (tope {c.tope})" if c.veredicto == NO else DICE[NC].lower()
+        out.append(f"{c.n}. {c.nombre}: {que}" + (f" · {c.peor}" if c.peor and c.n not in listas else ""))
+        out += [f"   {c.n} · {x}" for x in listas.get(c.n, [])[:dichas.get(c.n, 0)]]
+    resto = sum(len(x) - dichas[n] for n, x in listas.items())
+    return [ln if len(ln) <= ANCHO else ln[:ANCHO - 3] + "..." for ln in out] + ([f"   y {resto} más"] if resto else [])
 
 
 def lo_ajeno(p: Puerta) -> dict:
@@ -1230,7 +1262,8 @@ def lo_ajeno(p: Puerta) -> dict:
     return {"casas": casas, "linea": sum(p.medida.linea.values()) if p.medida else None, "proveedor": p.proveedor}
 
 
-def tres_lineas(p: Puerta) -> list[str]:
+def resumen(p: Puerta) -> list[str]:
+    """El veredicto, lo nuestro y lo ajeno; y si no es un si, lo que falla."""
     c = {x.n: x for x in p.condiciones}
     bien = sum(x.veredicto == SI for x in p.condiciones)
     uno = f"PUERTA 72 h: {DICE[p.veredicto]} ({bien} de 9). Desde el {cdmx(p.a)} hasta el {cdmx(p.b)} (CDMX)."
@@ -1242,11 +1275,6 @@ def tres_lineas(p: Puerta) -> list[str]:
     dos = (f"Nuestro: hueco mayor {c[1].cifra} (tope {TOPES['hueco'].valor}) · peor día {corto(2, 'pct', 'segundos')} de "
            f"segundos ({pct(TOPES['segundos'].valor)[:-2]}), {corto(3, 'pct', 'volumen')} de volumen y "
            f"{corto(3, 'pct_cinta', 'volumen')} de cinta ({pct(TOPES['volumen'].valor)[:-2]}).")
-    for v, titulo in ((NO, "Falla"), (NC, "Sin contestar")):
-        suyas = [x for x in p.condiciones if x.veredicto == v]
-        if suyas:
-            dos += f" {titulo}: " + "; ".join(
-                f"{x.nombre[0].lower()}{x.nombre[1:]}" + (f", {x.cifra}" if v == NO else "") for x in suyas) + "."
     if p.veredicto == SI:
         dos += " No falla nada."
     aj = lo_ajeno(p)
@@ -1258,8 +1286,9 @@ def tres_lineas(p: Puerta) -> list[str]:
     fuera.append("proveedor sin dato" if aj["proveedor"] is None else f"proveedor {aj['proveedor']} datos sin enviar")
     rojos = c[9].datos.get("sueltos")
     tres = "Ajeno, aparte: " + ", ".join(fuera) + ". Sin tarea: " + (
-        "sin dato" if rojos is None or (not rojos and c[9].veredicto == NC) else _unos(rojos) if rojos else "ningún control rojo") + "."
-    return [uno, dos, tres]
+        "sin dato" if rojos is None or (not rojos and c[9].veredicto == NC) else rojos[0] if len(rojos) == 1 else f"{len(rojos)} controles rojos" if rojos
+        else "ningún control rojo") + "."
+    return [uno, dos, tres, *lo_que_falla(p)]
 
 
 def detalle(p: Puerta) -> list[str]:
@@ -1348,7 +1377,7 @@ def main(argv: list[str] | None = None, ahora: float | None = None) -> int:
     if o.json:
         print(json.dumps(en_json(r), ensure_ascii=False))
     else:
-        print("\n".join(tres_lineas(r) + (detalle(r) if o.detalle else [])))
+        print("\n".join(ajusta(resumen(r) + (detalle(r) if o.detalle else []))))
     return {SI: 0, NO: 1, NC: 2}[r.veredicto]
 
 
