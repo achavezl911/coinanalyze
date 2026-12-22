@@ -42,7 +42,9 @@ CAMBIAN = {
 }
 # Lectoras posteriores al fixture, por tabla. 2026-12-21 (AV-LIQ): solo GET /api/ai/context/liq-burst, y solo como
 # lectora de liquidations_realtime. Cualquier otra lectora nueva, o esta en otra tabla, tiene que seguir cayendo.
-LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"]}
+# 2026-12-22 (L56-R): GET /api/dashboard/state, por la tasa base: la version 2 del resultado parte del mid_px del libro.
+LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
+                       "signal_execution_snapshot": ["/api/dashboard/state"]}
 # Retiradas a proposito despues del fixture, con quien hace ahora su trabajo. Solo valen si no escribian en ninguna tabla.
 # 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
 RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete"}

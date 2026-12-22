@@ -907,6 +907,10 @@ SELECT esquema_ddl($ddl$CREATE TRIGGER signal_outcome_no_truncate
 BEFORE TRUNCATE ON signal_outcome
 FOR EACH STATEMENT EXECUTE FUNCTION guard_signal_outcome_mutation()$ddl$);
 
+-- L56-R: la siembra corre UNA vez, con la tabla vacia (una base recien restaurada con observaciones y sin resultados), y
+-- con la version VIGENTE (OUTCOME_VERSION de app/signal_outcomes.py; una prueba asevera que coinciden). Despues cada
+-- observacion trae los suyos en su misma transaccion (app/signal_ledger.py). No es un barrido: un hueco posterior NO se
+-- tapa aqui. Si dos sesiones siembran a la vez queda un solo juego, por el ON CONFLICT DO NOTHING.
 INSERT INTO signal_outcome(
   observation_id,horizon_minutes,window_start,window_end,due_at,next_attempt_at,
   path_start_delay_seconds,bars_expected,outcome_version
@@ -925,11 +929,12 @@ SELECT
       date_trunc('minute',obs.observed_at) + interval '1 minute' - obs.observed_at
   )),
   horizon.minutes,
-  1
+  2
 FROM signal_observation AS obs
 CROSS JOIN (VALUES (1),(3),(5),(15),(30),(60),(120),(240))
     AS horizon(minutes)
-WHERE obs.is_periodic OR (obs.is_transition AND obs.actionable)
+WHERE (obs.is_periodic OR (obs.is_transition AND obs.actionable))
+  AND NOT EXISTS (SELECT 1 FROM signal_outcome)
 ON CONFLICT(observation_id,horizon_minutes) DO NOTHING;
 -- PR5_SIGNAL_OUTCOMES_END
 
@@ -1923,6 +1928,43 @@ $$;
 COMMIT;
 -- <<< L26V componentes
 
+-- L56-E guarda >>>
+-- LA VUELTA ATRAS. El codigo anterior a la version 2 del resultado termina TODA fila pendiente desde reference_price,
+-- sin mirar su version, y una fila terminada ya no se corrige. Aqui una fila de la version 2 solo se termina con SU
+-- regla: evaluada, desde el punto medio de su libro valido de Binance; sin ese libro, no evaluable y con el motivo del
+-- libro. Lo que no la cumple no se guarda: sigue pendiente, vuelve a la cola 15 min despues (MISSING_DATA_RETRY) y la
+-- pasada sigue con las demas; una excepcion pararia tambien las de la version 1. `attempts` cuenta los rechazos;
+-- last_attempt_at NO se mueve, porque la retencion lo lee. Los BEFORE corren por orden de nombre: primero
+-- signal_outcome_guard_update_delete (final o identidad tocada: excepcion) y despues este.
+-- Transaccion propia: el candado del CREATE TRIGGER dura lo que el CREATE, no lo que el bloque grande.
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+CREATE OR REPLACE FUNCTION signal_outcome_regla_de_su_version()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    medio double precision := (
+        SELECT libro.mid_px FROM signal_execution_snapshot AS libro
+        WHERE libro.observation_id = NEW.observation_id AND libro.exchange = 'binance' AND libro.status = 'valid');
+BEGIN
+    IF (NEW.status = 'evaluated' AND NEW.entry_reference_price IS DISTINCT FROM medio)
+       OR (NEW.status = 'not_evaluable' AND NOT starts_with(NEW.final_reason, 'own_market_book')
+           AND (medio IS NULL OR NEW.final_reason = 'missing_reference_price')) THEN
+        NEW := OLD;
+        NEW.attempts := OLD.attempts + 1;
+        NEW.next_attempt_at := clock_timestamp() + interval '15 minutes';
+    END IF;
+    RETURN NEW;
+END
+$$;
+SELECT esquema_ddl($ddl$CREATE TRIGGER signal_outcome_regla_de_su_version
+BEFORE UPDATE ON signal_outcome
+FOR EACH ROW WHEN (NEW.outcome_version = 2 AND NEW.status <> 'pending')
+EXECUTE FUNCTION signal_outcome_regla_de_su_version()$ddl$);
+COMMIT;
+-- <<< L56-E guarda
+
 -- psql deployment entry point: CREATE TABLE IF NOT EXISTS cannot convert legacy
 -- ordinary tables. This include executes the verified transactional conversion.
 -- Inlined from sql/migrations/20260809_temporal_partitioning.sql.
@@ -2715,7 +2757,8 @@ CREATE TABLE IF NOT EXISTS signal_research_bundle_visibility (
         -- no se hace. NO es una relajacion, es lo contrario -- medido: con la forma
         -- anterior "visibility_version <> 1 OR ...", una fila v2 hacia TRUE el primer
         -- disyuntivo y el CHECK pasaba TRIVIALMENTE, asi que la v2 nacia SIN GUARDIA.
-        visibility_version NOT IN (1, 2)
+        -- L56-R: la v3 es la misma evidencia 7 con el resultado de la version 2; la v2 sigue siendo la del 1.
+        visibility_version NOT IN (1, 2, 3)
         OR (
             visibility_version = 1
             AND evidence_version = 6
@@ -2728,6 +2771,13 @@ CREATE TABLE IF NOT EXISTS signal_research_bundle_visibility (
             AND evidence_version = 7
             AND context_version = 1
             AND outcome_version = 1
+            AND execution_snapshot_version = 1
+        )
+        OR (
+            visibility_version = 3
+            AND evidence_version = 7
+            AND context_version = 1
+            AND outcome_version = 2
             AND execution_snapshot_version = 1
         )
     )
@@ -2787,9 +2837,10 @@ CREATE TABLE IF NOT EXISTS signal_outcome_final_visibility (
         -- K75 · PUERTA CONCEDIDA 2026-08-31. Mismo caso y misma cura que el de bundles:
         -- el brazo de la v1 queda intacto y el de la v2 se anade para que la version
         -- nueva NAZCA CON GUARDIA en vez de pasar por el hueco del "<> 1".
-        visibility_version NOT IN (1, 2)
+        visibility_version NOT IN (1, 2, 3)
         OR (visibility_version = 1 AND outcome_version = 1)
         OR (visibility_version = 2 AND outcome_version = 1)
+        OR (visibility_version = 3 AND outcome_version = 2)
     )
 );
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_final_visibility_outcome_idx
@@ -2886,7 +2937,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE signal_observation
 -- la prueba pasaria justo donde el guardia no existe.
 SELECT esquema_ddl($ddl$ALTER TABLE signal_research_bundle_visibility
   ADD CONSTRAINT signal_research_bundle_visibility_pr25_frozen_tuple_check CHECK (
-    visibility_version NOT IN (1, 2)
+    visibility_version NOT IN (1, 2, 3)
     OR (
       visibility_version = 1
       AND evidence_version = 6
@@ -2901,21 +2952,29 @@ SELECT esquema_ddl($ddl$ALTER TABLE signal_research_bundle_visibility
       AND outcome_version = 1
       AND execution_snapshot_version = 1
     )
+    OR (
+      visibility_version = 3
+      AND evidence_version = 7
+      AND context_version = 1
+      AND outcome_version = 2
+      AND execution_snapshot_version = 1
+    )
   )$ddl$);
 
 SELECT esquema_ddl($ddl$ALTER TABLE signal_outcome_final_visibility
   ADD CONSTRAINT signal_outcome_final_visibility_pr25_frozen_tuple_check CHECK (
-    visibility_version NOT IN (1, 2)
+    visibility_version NOT IN (1, 2, 3)
     OR (visibility_version = 1 AND outcome_version = 1)
     OR (visibility_version = 2 AND outcome_version = 1)
+    OR (visibility_version = 3 AND outcome_version = 2)
   )$ddl$);
 
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_research_bundle_visibility_pr25_frozen_tuple_check
   ON signal_research_bundle_visibility IS
-  'Visibility v1 freezes evidence 6 + context/outcome/snapshot 1; v2 freezes evidence 7 with the same other three. Any other visibility_version is unconstrained here BY DESIGN and must declare its own arm before being written'$ddl$);
+  'Visibility v1 freezes evidence 6 + context/outcome/snapshot 1; v2 freezes evidence 7 with the same other three; v3 freezes evidence 7 with outcome 2. Any other visibility_version is unconstrained here BY DESIGN and must declare its own arm before being written'$ddl$);
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_outcome_final_visibility_pr25_frozen_tuple_check
   ON signal_outcome_final_visibility IS
-  'Visibility v1 and v2 both certify only outcome_version 1; a new visibility_version must declare its own arm before being written'$ddl$);
+  'Visibility v1 and v2 both certify only outcome_version 1; v3 certifies only outcome_version 2; a new visibility_version must declare its own arm before being written'$ddl$);
 
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_observation_pr25_regime_provenance_check
   ON signal_observation IS

@@ -61,13 +61,22 @@ from app.db import ServiceOwnership, ServiceOwnershipLost, fenced_transaction
 # mover el contrato: esta DRENADA. 785684 outcomes finales con cero sin certificado y
 # 68868 bundles completos con cero sin certificar. Cambiar el objetivo del certificador
 # de la 6 a la 7 no abandona trabajo a medias.
+#
+# L56-R · LA v3 ES LA EVIDENCIA 7 CON EL RESULTADO DE LA VERSION 2 (parte del punto medio de Binance), y NO retira a
+# la v2: al cambiar el codigo quedan resultados de la version 1 por terminar -hasta 240 min de horizonte mas la
+# liquidacion- y por certificar, y los certifica la v2, que es la suya. La version del RESULTADO decide que
+# visibilidad lleva cada fila; las dos salen de la misma pasada, con un solo cursor, porque una observacion tiene
+# sus ocho resultados de una sola version y por tanto un solo certificado posible.
 # ---------------------------------------------------------------------------
 
-RESEARCH_VISIBILITY_VERSION = 2
+RESEARCH_VISIBILITY_VERSION = 3
 
 _CERTIFIED_EVIDENCE_VERSION = 7
 _CERTIFIED_CONTEXT_VERSION = 1
-_CERTIFIED_OUTCOME_VERSION = 1
+# version del resultado -> visibilidad que lo certifica. Literales: una version nueva del resultado no se certifica
+# hasta que alguien declare aqui (y en los dos CHECK de sql/schema.sql) con cual.
+_VISIBILITY_BY_OUTCOME_VERSION: dict[int, int] = {1: 2, 2: RESEARCH_VISIBILITY_VERSION}
+_CERTIFIED_OUTCOME_VERSION = 2
 _CERTIFIED_EXECUTION_SNAPSHOT_VERSION = 1
 
 # EL CONTRATO, EXPUESTO PARA QUE SE PUEDA EJECUTAR EN VEZ DE LEERSE.
@@ -93,13 +102,16 @@ _CERTIFIED_EXECUTION_SNAPSHOT_VERSION = 1
 # finales y no entran en el conjunto elegible. Si algun dia se evaluasen, apareceran en
 # (b) como version sin contrato y PARADA -- visibles, sin gatear -- que es exactamente
 # donde tienen que salir.
-_CERTIFICATION_CONTRACT: dict[int, int] = {
-    _CERTIFIED_EVIDENCE_VERSION: RESEARCH_VISIBILITY_VERSION,
+_CERTIFICATION_CONTRACT: dict[tuple[int, int], int] = {
+    (_CERTIFIED_EVIDENCE_VERSION, outcome_version): visibility_version
+    for outcome_version, visibility_version in _VISIBILITY_BY_OUTCOME_VERSION.items()
 }
 
 
-def visibility_version_for_evidence(evidence_version: int) -> int | None:
-    """La visibility_version que certifica esa evidencia, o None si NO HAY CONTRATO.
+def visibility_version_for_evidence(
+    evidence_version: int, outcome_version: int = _CERTIFIED_OUTCOME_VERSION
+) -> int | None:
+    """La visibility_version que certifica esa evidencia con esa version del resultado, o None si NO HAY CONTRATO.
 
     None no es "todavia no le ha tocado": es que nadie ha declarado como se certifica esa
     forma. La cabecera de este modulo lo dice para v1-v5 y vale igual hacia adelante --
@@ -109,7 +121,7 @@ def visibility_version_for_evidence(evidence_version: int) -> int | None:
     que en realidad era "contrato que nadie ha escrito", y con la evidencia 7 viva eso
     crecia a ~1600/h sin que el check dijera que estaba acelerando.
     """
-    return _CERTIFICATION_CONTRACT.get(int(evidence_version))
+    return _CERTIFICATION_CONTRACT.get((int(evidence_version), int(outcome_version)))
 
 # Frozen v1 bundle-completeness shape. Literal, not imported from
 # app.signal_outcomes.OUTCOME_HORIZONS_MINUTES / app.signal_execution.
@@ -202,6 +214,9 @@ async def _certify_research_bundles_once(
     reads the PostgreSQL clock only AFTER that read, then appends certificate
     rows. An incomplete bundle is silently skipped this pass -- it becomes
     eligible on a later run once the rest of the bundle has committed.
+
+    La version de sus ocho resultados decide el certificado (_VISIBILITY_BY_OUTCOME_VERSION); una mezcla de
+    versiones no completa ninguno.
     """
 
     desde = cursor.observation_id if cursor is not None else 0
@@ -221,7 +236,7 @@ async def _certify_research_bundles_once(
             AND NOT EXISTS (
               SELECT 1 FROM signal_research_bundle_visibility AS v
               WHERE v.observation_id=obs.observation_id
-                AND v.visibility_version=$2
+                AND v.visibility_version=ANY($2::smallint[])
             )
           ORDER BY obs.observation_id
           LIMIT $10
@@ -233,26 +248,28 @@ async def _certify_research_bundles_once(
               AND frame.context_version=$3
           )
           AND (
-            SELECT COUNT(DISTINCT out.horizon_minutes)
-            FROM signal_outcome AS out
-            WHERE out.observation_id=p.observation_id
-              AND out.outcome_version=$4
-              AND out.horizon_minutes=ANY($5::integer[])
-          ) = $6
-          AND (
             SELECT COUNT(DISTINCT snap.exchange)
             FROM signal_execution_snapshot AS snap
             WHERE snap.observation_id=p.observation_id
               AND snap.snapshot_version=$7
               AND snap.exchange=ANY($8::text[])
-          ) = $9 AS completo
+          ) = $9 AS completo,
+          (
+            SELECT out.outcome_version
+            FROM signal_outcome AS out
+            WHERE out.observation_id=p.observation_id
+              AND out.outcome_version=ANY($4::smallint[])
+              AND out.horizon_minutes=ANY($5::integer[])
+            GROUP BY out.outcome_version
+            HAVING COUNT(DISTINCT out.horizon_minutes) = $6
+          ) AS outcome_version
         FROM pendientes AS p
         ORDER BY p.observation_id
         """,
         _CERTIFIED_EVIDENCE_VERSION,
-        RESEARCH_VISIBILITY_VERSION,
+        list(_VISIBILITY_BY_OUTCOME_VERSION.values()),
         _CERTIFIED_CONTEXT_VERSION,
-        _CERTIFIED_OUTCOME_VERSION,
+        list(_VISIBILITY_BY_OUTCOME_VERSION),
         list(_CERTIFIED_OUTCOME_HORIZONS),
         len(_CERTIFIED_OUTCOME_HORIZONS),
         _CERTIFIED_EXECUTION_SNAPSHOT_VERSION,
@@ -275,10 +292,11 @@ async def _certify_research_bundles_once(
         )
         primera = int(pendientes[0]["observation_id"]) if pendientes else None
         cursor.observation_id = _avanza(desde, primera, ultima_vieja)
-    candidates = [row for row in pendientes if row["completo"]][:batch_size]
+    candidates = [row for row in pendientes if row["completo"] and row["outcome_version"] is not None][:batch_size]
     if not candidates:
         return 0
     observation_ids = [int(row["observation_id"]) for row in candidates]
+    outcome_versions = [int(row["outcome_version"]) for row in candidates]
 
     verified_visible_at = await conn.fetchval("SELECT clock_timestamp()")
     if not isinstance(verified_visible_at, datetime):
@@ -291,16 +309,17 @@ async def _certify_research_bundles_once(
           observation_id,visibility_version,evidence_version,context_version,
           outcome_version,execution_snapshot_version,verified_visible_at
         )
-        SELECT t.observation_id,$2,$3,$4,$5,$6,$7::timestamptz
-        FROM unnest($1::bigint[]) AS t(observation_id)
+        SELECT t.observation_id,t.visibility_version,$3,$4,t.outcome_version,$6,$7::timestamptz
+        FROM unnest($1::bigint[],$2::smallint[],$5::smallint[])
+          AS t(observation_id,visibility_version,outcome_version)
         ON CONFLICT (observation_id,visibility_version) DO NOTHING
         RETURNING bundle_visibility_id
         """,
         observation_ids,
-        RESEARCH_VISIBILITY_VERSION,
+        [_VISIBILITY_BY_OUTCOME_VERSION[version] for version in outcome_versions],
         _CERTIFIED_EVIDENCE_VERSION,
         _CERTIFIED_CONTEXT_VERSION,
-        _CERTIFIED_OUTCOME_VERSION,
+        outcome_versions,
         _CERTIFIED_EXECUTION_SNAPSHOT_VERSION,
         verified_visible_at,
     )
@@ -331,12 +350,12 @@ async def _certify_final_outcomes_once(
               ON obs.observation_id=p.observation_id
             WHERE p.outcome_id >= $3
               AND p.status='pending'
-              AND p.outcome_version=$1
+              AND p.outcome_version=ANY($1::smallint[])
               AND obs.evidence_version=$2
             ORDER BY p.outcome_id
             LIMIT 1
             """,
-            _CERTIFIED_OUTCOME_VERSION,
+            list(_VISIBILITY_BY_OUTCOME_VERSION),
             _CERTIFIED_EVIDENCE_VERSION,
             desde,
         )
@@ -350,7 +369,7 @@ async def _certify_final_outcomes_once(
     # contra un recorrido entero de signal_outcome. Y la busqueda empieza en el cursor.
     candidates = await conn.fetch(
         """
-        SELECT out.outcome_id, out.status, out.finalized_at
+        SELECT out.outcome_id, out.status, out.finalized_at, out.outcome_version
         FROM signal_outcome AS out
         WHERE out.outcome_id = ANY (ARRAY(
           SELECT fin.outcome_id
@@ -358,22 +377,22 @@ async def _certify_final_outcomes_once(
           JOIN signal_observation AS obs
             ON obs.observation_id=fin.observation_id
           WHERE fin.outcome_id >= $5
-            AND fin.outcome_version=$1
+            AND fin.outcome_version=ANY($1::smallint[])
             AND fin.status IN ('evaluated','not_evaluable')
             AND obs.evidence_version=$2
             AND NOT EXISTS (
               SELECT 1 FROM signal_outcome_final_visibility AS v
               WHERE v.outcome_id=fin.outcome_id
-                AND v.visibility_version=$3
+                AND v.visibility_version=ANY($3::smallint[])
             )
           ORDER BY fin.outcome_id
           LIMIT $4
         ))
         ORDER BY out.outcome_id
         """,
-        _CERTIFIED_OUTCOME_VERSION,
+        list(_VISIBILITY_BY_OUTCOME_VERSION),
         _CERTIFIED_EVIDENCE_VERSION,
-        RESEARCH_VISIBILITY_VERSION,
+        list(_VISIBILITY_BY_OUTCOME_VERSION.values()),
         batch_size,
         desde,
     )
@@ -395,6 +414,7 @@ async def _certify_final_outcomes_once(
         return 0
 
     outcome_ids: list[int] = []
+    outcome_versions: list[int] = []
     statuses: list[str] = []
     finalized_ats: list[datetime] = []
     for row in candidates:
@@ -405,6 +425,7 @@ async def _certify_final_outcomes_once(
             # an assumption if that ever fails to hold -- skip, retry later.
             continue
         outcome_ids.append(int(row["outcome_id"]))
+        outcome_versions.append(int(row["outcome_version"]))
         statuses.append(str(row["status"]))
         finalized_ats.append(_aware_utc(finalized_at))
     if not outcome_ids:
@@ -421,15 +442,16 @@ async def _certify_final_outcomes_once(
           outcome_id,visibility_version,outcome_version,source_status,
           source_finalized_at,verified_visible_at
         )
-        SELECT t.outcome_id,$2,$3,t.source_status,t.source_finalized_at,$4::timestamptz
-        FROM unnest($1::bigint[],$5::text[],$6::timestamptz[])
-          AS t(outcome_id,source_status,source_finalized_at)
+        SELECT t.outcome_id,t.visibility_version,t.outcome_version,
+               t.source_status,t.source_finalized_at,$4::timestamptz
+        FROM unnest($1::bigint[],$2::smallint[],$3::smallint[],$5::text[],$6::timestamptz[])
+          AS t(outcome_id,visibility_version,outcome_version,source_status,source_finalized_at)
         ON CONFLICT (outcome_id,visibility_version) DO NOTHING
         RETURNING final_visibility_id
         """,
         outcome_ids,
-        RESEARCH_VISIBILITY_VERSION,
-        _CERTIFIED_OUTCOME_VERSION,
+        [_VISIBILITY_BY_OUTCOME_VERSION[version] for version in outcome_versions],
+        outcome_versions,
         verified_visible_at,
         statuses,
         finalized_ats,

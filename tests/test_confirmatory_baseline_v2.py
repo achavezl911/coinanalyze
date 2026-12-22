@@ -19,7 +19,6 @@ import pytest
 
 from app import signal_confirmatory as sc
 from app import signal_walk_forward as wf
-from app.signal_outcomes import OUTCOME_VERSION
 
 SYMBOL, HORIZON, SIGMA_BPS = "BTCUSDT", 60, 50.0
 T0 = datetime(2026, 1, 5, tzinfo=UTC)
@@ -36,7 +35,7 @@ def _row(obs_id: int, minute: int, entry: float, end: float, direction: str) -> 
         "state": "Long Setup" if direction == "long" else "Short Setup", "direction": direction,
         "regime_label": "alza", "actionable": True, "reference_price": entry,
         "horizon_minutes": HORIZON, "status": "evaluated", "usable": True,
-        "outcome_version": OUTCOME_VERSION, "window_end": at + timedelta(minutes=HORIZON + 1),
+        "outcome_version": 1, "window_end": at + timedelta(minutes=HORIZON + 1),
         "end_price": end, "directional_return_pct": directional,
         "mfe_pct": max(directional, 0.0), "mae_pct": min(directional, 0.0),
         "market_return_pct": market,

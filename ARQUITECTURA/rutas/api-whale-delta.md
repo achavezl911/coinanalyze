@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
@@ -106,7 +106,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K52b-la-ruta-no-falla-abierta.sh:57` | `harness/checks/K52b-la-ruta-no-falla-abierta.sh:6`, `harness/checks/K59-whale-vota-cero.sh:15` |
-| **panel** | `static/js/07-decision-y-ciclos.js:409` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:419` | — |
 | **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_l34_series.py:686`, `tests/test_l34c_series.py:267`, `tests/test_sobre_unidad_bucket.py:3` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**

@@ -37,6 +37,7 @@ from app.signal_walk_forward import (
     WALK_FORWARD_SPEC_VERSION,
     WALK_FORWARD_SPEC_VERSION_V2,
     WALK_FORWARD_SPEC_VERSION_V3,
+    WALK_FORWARD_SPEC_VERSION_V4,
     WalkForwardManifestOptions,
     freeze_walk_forward_manifest,
 )
@@ -162,12 +163,12 @@ def _build_options(args: argparse.Namespace) -> WalkForwardManifestOptions:
         )
         if args.research_visibility_version is not None:
             raise SystemExit(
-                "--research-visibility-version requires --spec-version 2 or 3"
+                "--research-visibility-version requires --spec-version 2, 3 or 4"
             )
         research_visibility_version = None
         _reject_confirmatory_flags_outside_v3(args)
-    elif spec_version == WALK_FORWARD_SPEC_VERSION_V2:
-        # Spec v2: fail closed unless every scientific version flag was
+    elif spec_version in (WALK_FORWARD_SPEC_VERSION_V2, WALK_FORWARD_SPEC_VERSION_V4):
+        # Spec v2 (y el 4, que es el 2 con otra tupla): fail closed unless every scientific version flag was
         # explicitly supplied. No default, no inference, no mapping from v1.
         missing = [
             flag
@@ -176,7 +177,7 @@ def _build_options(args: argparse.Namespace) -> WalkForwardManifestOptions:
         ]
         if missing:
             raise SystemExit(
-                "--spec-version 2 requires explicit "
+                f"--spec-version {spec_version} requires explicit "
                 f"{', '.join(missing)}; refusing to infer a scientific version tuple"
             )
         logic_version = args.logic_version
@@ -322,7 +323,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=SUPPORTED_WALK_FORWARD_SPEC_VERSIONS,
         default=WALK_FORWARD_SPEC_VERSION,
         help=(
-            "PR11 evaluation spec version. Defaults to the frozen spec v1 "
+            "PR11 evaluation spec version. Spec v4 is spec v2 with outcome "
+            "version 2 and research visibility 3. Defaults to the frozen spec v1 "
             "contract. Spec v2 (the certificate-gated knowledge-time "
             "contract) requires every scientific version flag below to be "
             "supplied explicitly. Spec v3 (PR26, the confirmatory "
@@ -373,7 +375,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--research-visibility-version",
         type=int,
         default=None,
-        help="Required under --spec-version 2 or 3; must not be set under spec v1.",
+        help="Required under --spec-version 2, 3 or 4; must not be set under spec v1.",
     )
 
     # PR26: spec v3 confirmatory contract. Every flag below is required

@@ -49,7 +49,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `data_gap` — `sql/schema.sql:1618`, 22 columnas
+- `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -72,7 +72,7 @@ LEE:
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
-- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
@@ -141,7 +141,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K72-campos.js:64` | `harness/checks/K43-control.bash:246`, `harness/checks/K43-foto-unica.sh:45`, `harness/checks/K43-foto-unica.sh:128` |
-| **panel** | `static/js/07-decision-y-ciclos.js:408`, `static/js/07-decision-y-ciclos.js:467`, `static/js/09-ejecucion-y-calidad.js:118`, `static/js/09-ejecucion-y-calidad.js:119` | `static/js/07-decision-y-ciclos.js:476`, `static/js/09-ejecucion-y-calidad.js:103` |
+| **panel** | `static/js/07-decision-y-ciclos.js:418`, `static/js/07-decision-y-ciclos.js:477`, `static/js/09-ejecucion-y-calidad.js:118`, `static/js/09-ejecucion-y-calidad.js:119` | `static/js/07-decision-y-ciclos.js:486`, `static/js/09-ejecucion-y-calidad.js:103` |
 | **panel-html** | — | `static/index.html:491` |
 | **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:572`, `tests/test_l34c_series.py:267` |
 

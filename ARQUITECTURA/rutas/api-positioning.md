@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `positioning` · `app/rutas/contexto.py:120` (cuerpo hasta la 124) · decorador en la linea 119.
+Handler `positioning` · `app/rutas/contexto.py:121` (cuerpo hasta la 125) · decorador en la linea 120.
 
 ## Parametros de entrada
 
@@ -94,7 +94,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:222` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:475` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:485` | — |
 
 **La llama el panel: es superficie de producto.**
 

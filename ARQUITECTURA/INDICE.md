@@ -21,7 +21,7 @@
 | `/api/cvd/divergence` | GET | 13 | 3 | 12 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 6 | 3 | 22 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 2 | 14 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 168 | 14 | 50 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/dashboard/state` | GET | 168 | 15 | 53 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 14 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
@@ -162,7 +162,7 @@
 | `pipeline_heartbeat` | 14 | 1 |
 | `predicted_funding_rate` | 3 | 0 |
 | `scalp_signal_snapshot` | 5 | 0 |
-| `signal_execution_snapshot` | 1 | 0 |
+| `signal_execution_snapshot` | 2 | 0 |
 | `signal_observation` | 7 | 0 |
 | `signal_outcome` | 3 | 0 |
 | `signal_outcome_final_visibility` | 1 | 0 |

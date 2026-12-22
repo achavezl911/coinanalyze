@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/rutas/contexto.py:360` (cuerpo hasta la 364) · decorador en la linea 359.
+Handler `data_confidence` · `app/rutas/contexto.py:361` (cuerpo hasta la 365) · decorador en la linea 360.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `data_confidence` · `app/rutas/contexto.py:360` (cuerpo hasta la 364) �
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/rutas/contexto.py:364 |
+| `rows` | literal en app/rutas/contexto.py:365 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:620 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:597 |
 | `rows.quality_score` | asignado en app/ai_context.py:632 |
@@ -36,13 +36,13 @@ LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
-- `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
+- `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
-- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:207` | — |
 | **panel-sobre** | `static/js/02-canal.js:72` | — |
-| **tests** | — | `tests/test_ai_context.py:51`, `tests/test_rutas_contexto.py:180` |
+| **tests** | — | `tests/test_ai_context.py:51`, `tests/test_rutas_contexto.py:181` |
 
 **La llama el panel: es superficie de producto.**
 

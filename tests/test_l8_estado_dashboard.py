@@ -50,7 +50,18 @@ TABLAS = """
 CREATE TABLE {e}.signal_observation (observation_id bigint PRIMARY KEY, symbol text, is_periodic boolean,
   direction text, actionable boolean, reference_price float8, observed_at timestamptz, observed_minute timestamptz);
 CREATE TABLE {e}.signal_outcome (observation_id bigint, status text, horizon_minutes int, end_price float8,
-  directional_return_pct float8, market_return_pct float8, window_start timestamptz);
+  directional_return_pct float8, market_return_pct float8, window_start timestamptz,
+  outcome_id bigint GENERATED ALWAYS AS IDENTITY, outcome_version smallint NOT NULL DEFAULT 1, final_reason text,
+  window_end timestamptz, due_at timestamptz, finalized_at timestamptz, entry_reference_price float8, max_high float8,
+  min_low float8, up_excursion_pct float8, down_excursion_pct float8, mfe_pct float8, mae_pct float8);
+CREATE TABLE {e}.signal_execution_snapshot (observation_id bigint, exchange text, status text, reason text, mid_px float8);
+"""
+
+# L56-R: la tasa base parte del punto medio de Binance. Aqui el libro da el mismo precio que el ultimo cruce, asi que las
+# dos versiones del resultado son la misma cifra y lo que se prueba sigue siendo la tasa, no el precio de partida.
+LIBROS = """
+INSERT INTO signal_execution_snapshot
+SELECT observation_id, 'binance', 'valid', NULL, reference_price FROM signal_observation;
 """
 
 # 150 bloques de una hora con dos senales y dos neutrales cada uno (la siembra de K95): arco de 149 h -> ventana de 6 d.
@@ -64,7 +75,7 @@ INSERT INTO signal_outcome
 SELECT o.observation_id, 'evaluated', 60, o.reference_price * (1 + 0.001 * sin(o.observation_id)),
        0.05 * cos(o.observation_id), 0.03 * sin(o.observation_id * 2), o.observed_at
 FROM signal_observation o;
-"""
+""" + LIBROS
 
 DAILY = """
 INSERT INTO public.ohlcv (ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx)
@@ -140,6 +151,7 @@ async def _z4(c, *extra_obs) -> None:
         SELECT observation_id, 'evaluated', 60, 100000, CASE WHEN actionable THEN 0::float8 END, 0,
                observed_at + interval '1 min'
         FROM signal_observation""")
+    await c.execute(LIBROS)
 
 
 async def _tasa_z4(c, monkeypatch) -> dict:
@@ -254,7 +266,8 @@ FILA_FIJA_SQL = """
 SELECT 150::bigint AS bloques, 300::bigint AS observaciones, 300::bigint AS pares_bloque_lado,
        0.01::numeric AS ventaja_bruta_pct, 0.001::numeric AS ventaja_neta_pct, {entrada}::numeric AS coste_entrada_pct,
        {entrada}::numeric AS coste_entrada_por_obs_pct, {t}::numeric AS t_neta,
-       $2::timestamptz AS arco_desde, $3::timestamptz AS arco_hasta, $1::text AS s, $4::int AS h
+       $2::timestamptz AS arco_desde, $3::timestamptz AS arco_hasta, $1::text AS s, $4::int AS h,
+       300::bigint AS filas_resultado, 200::bigint AS filas_calculadas, 7::bigint AS filas_sin_libro
 """
 
 
@@ -272,7 +285,10 @@ async def test_d_la_ruta_da_el_codigo_de_cada_salida(conn, monkeypatch, t, entra
     assert status == 200, estado
     tb = estado["signal_base_rate"]
     assert tb["available"] and tb["lectura_codigo"] == codigo
-    assert tb["lectura"] == contexto.LECTURAS_TASA_BASE[codigo]
+    # L56-R: la frase de siempre y, detras, con que version del resultado se midio y con cuantas filas.
+    assert tb["lectura"] == contexto.LECTURAS_TASA_BASE[codigo] + (
+        " · resultado version 2, desde el punto medio de Binance: 300 filas, 100 guardadas y 200 calculadas sobre filas "
+        "de la version 1; 7 sin libro valido de Binance, no evaluables")
     assert sorted(contexto.LECTURAS_TASA_BASE) == ["desventaja", "se_come", "sin_dato", "ventaja"]
 
 
