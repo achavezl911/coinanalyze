@@ -1,0 +1,940 @@
+"""puerta72 (LG2): las nueve condiciones, una a una (falla sola, en el tope justo y una unidad por encima), de quien es cada
+hueco con los ejemplos reales de MED-5, y lo que no se puede contestar. El banco, en tests/puerta72_banco.py."""
+
+import json
+import os
+import random
+import re
+import subprocess
+import sys
+import time
+from datetime import date
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from tests.puerta72_banco import (
+    AHORA,
+    GUION,
+    SCALP,
+    SIN_VELA,
+    TODAS,
+    A,
+    B,
+    Banco,
+    _h,
+    app,
+    ciclo,
+    ep,
+    linea,
+    p72,
+    sql,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+DIA = 86400
+VACIO = "un lado vacio"
+
+
+@pytest.fixture
+def banco(tmp_path, monkeypatch):
+    b = Banco(tmp_path)
+    for k, v in b.entorno().items():
+        monkeypatch.setenv(k, v)
+    return b
+
+
+@pytest.fixture
+def corre(banco, capsys):
+    def _corre(*extra: str) -> tuple[int, dict]:
+        banco.escribe()
+        rc = p72.main(banco.args("--json", *extra), AHORA)
+        d = json.loads(capsys.readouterr().out)
+        assert rc == {"si": 0, "no": 1, "no se puede contestar": 2}[d["veredicto"]]
+        return rc, d
+    return _corre
+
+
+@pytest.fixture
+def texto(banco, capsys):
+    def _texto(*extra: str) -> tuple[int, list[str]]:
+        banco.escribe()
+        rc = p72.main(banco.args(*extra), AHORA)
+        return rc, capsys.readouterr().out.splitlines()
+    return _texto
+
+
+def v(d: dict) -> dict[int, str]:
+    return {c["n"]: c["veredicto"] for c in d["condiciones"]}
+
+
+def solo_falla(d: dict, n: int, con: str = "no") -> None:
+    assert v(d) == {i: con if i == n else "si" for i in range(1, 10)}
+
+
+def stuck(b: Banco, t: int, *segundos: int, venue="coinbase_spot", activo="ETH") -> None:
+    """Un libro invalido con la conexion viva (nuestro): lo que falta en minutos seguidos."""
+    for i, s in enumerate(segundos):
+        b.falta("libro", venue, activo, t + 60 * i, s, "disconnect" if i else "source_failure", VACIO)
+
+
+# ---------------------------------------------------------------- la puerta entera
+def test_nueve_condiciones_bien_es_si_y_rc_0(corre, banco):
+    rc, d = corre()
+    assert rc == 0 and v(d) == dict.fromkeys(range(1, 10), "si") and d["sin_leer"] == []
+
+
+def test_las_tres_lineas(texto, banco):
+    rc, out = texto()
+    assert rc == 0 and out == [
+        "PUERTA 72 h: SÍ (9 de 9). Desde el 25-12 10:00 hasta el 28-12 10:00 (CDMX).",
+        "Nuestro: hueco mayor 0 s (tope 180) · peor día 0 % de segundos (0.5), 0 % de volumen y 0 % de cinta (1). "
+        "No falla nada.",
+        "Ajeno, aparte: venues 0 %, línea 0 s, proveedor 0 datos sin enviar. Sin tarea: ningún control rojo."]
+    stuck(banco, A + 6000, 60, 24)
+    banco.fuera = [(B - 8 * DIA, "OK", "subida"), (B - 3600, "SIN JUZGAR", "destino no responde (TimeoutError)")]
+    banco.noches["2026-12-27"].append(("K99-x", "ROJO"))
+    rc, out = texto()
+    assert rc == 1 and out[0].startswith("PUERTA 72 h: NO (7 de 9).") and len(out) == 3
+    assert out[1] == ("Nuestro: hueco mayor 84 s (tope 180) · peor día 0 % de segundos (0.5), 0 % de volumen y 0 % de cinta "
+                      "(1). Falla: edad de la copia fuera del nodo, 8 días; controles rojos sin su tarea, 1.")
+    assert out[2].endswith("Sin tarea: K99-x.")
+
+
+def test_se_corre_como_guion_y_su_salida_es_la_misma(banco, texto):
+    _, dentro = texto("--detalle")
+    r = subprocess.run([sys.executable, "-I", str(GUION), *banco.args("--detalle")], capture_output=True, text=True, timeout=60,
+                       env=dict(os.environ, **banco.entorno()))
+    if time.time() < B + 600:  # antes de esa fecha el fin de la ventana aun no ha pasado: mal uso, y lo dice
+        assert r.returncode == 2 and "--hasta" in r.stderr
+    else:
+        assert r.returncode == 0 and r.stdout.splitlines() == dentro
+
+
+def test_el_detalle_y_el_json_dicen_lo_mismo(banco, texto, corre):
+    stuck(banco, A + 6000, 60, 60, 60, 60)
+    _, out = texto("--detalle")
+    _, d = corre()
+    for c in d["condiciones"]:
+        [ln] = [x for x in out if x.startswith(f"{c['n']}. ")]
+        assert c["nombre"] in ln and c["cifra"] in ln and c["tope"] in ln and c["peor"] in ln
+    assert "  25-12 11:40  240 s  libro  coinbase_spot ETH  libro invalido con su conexion viva" in out
+    assert d["huecos_nuestros"] == [{"feed": "libro", "desde": "2026-12-25T17:40:00Z", "segundos": 240,
+                                     "series": ["coinbase_spot ETH"], "causa": "libro invalido con su conexion viva"}]
+
+
+def test_los_tres_numeros_en_un_sitio_con_unidad_y_razon_y_sin_aprobar(texto):
+    assert {k: (float(t.valor), t.unidad) for k, t in p72.TOPES.items()} == {
+        "hueco": (180, "s"), "segundos": (.5, "%"), "volumen": (1, "%")} and all(t.razon for t in p72.TOPES.values())
+    assert p72.APROBADOS is False
+    _, out = texto("--detalle")
+    assert any("Pendientes de tu aprobación" in ln for ln in out)
+    fuente = GUION.read_text(encoding="utf-8")
+    assert len(re.findall(r"\b180\b", fuente.split("TOPES = {")[1].split("}\n")[0])) == 1
+
+
+def test_sin_emojis_ni_iconos(banco, texto):
+    banco.noches["2026-12-27"].append(("K99-x", "ROJO"))
+    _, out = texto("--detalle")
+    assert set(re.findall(r"[^\x00-\x7f]", "\n".join(out))) <= set("áéíóúñÁÉÍÓÚÑ·")
+
+
+# ---------------------------------------------------------------- 1, 2 y 3 · en el tope y uno mas
+@pytest.mark.parametrize("ultimo,bien", [(59, True), (60, True), (None, False)])
+def test_1_el_hueco_mas_largo_179_180_y_181(corre, banco, ultimo, bien):
+    if ultimo is None:
+        stuck(banco, A + 6000, 1, 60, 60, 60)
+    else:
+        stuck(banco, A + 6000, 60, 60, ultimo)
+    _, d = corre()
+    assert d["condiciones"][0]["datos"]["segundos"] == (181 if ultimo is None else 120 + ultimo)
+    solo_falla(d, 1) if not bien else solo_falla(d, 0)
+
+
+def test_1_si_el_minuto_de_en_medio_tiene_algo_no_es_un_solo_hueco(corre, banco):
+    stuck(banco, A + 6000, 60, 59, 60)
+    assert corre()[1]["condiciones"][0]["datos"]["segundos"] == 119
+
+
+@pytest.mark.parametrize("de_mas,bien", [(-1, True), (0, True), (1, False)])
+def test_2_el_medio_por_ciento_de_los_segundos_por_dia(corre, banco, de_mas, bien):
+    quedan = 27 * DIA // 200 + de_mas  # 11664 s
+    huecos = ((venue, activo, A + DIA + 120 * i) for i in range(20) for venue, activo in TODAS)
+    while quedan:
+        venue, activo, t = next(huecos)
+        s = min(60, quedan)
+        quedan -= s
+        if venue != "deribit_perp":
+            banco.falta("libro", venue, activo, t, s, "source_failure", VACIO)
+        else:
+            quedan += s
+    _, d = corre()
+    solo_falla(d, 0 if bien else 2)
+    assert d["condiciones"][1]["cifra"] == {-1: "0.499957 %", 0: "0.5 %", 1: "0.500043 %"}[de_mas]
+
+
+@pytest.mark.parametrize("vela,bien", [(899, True), (900, True), (901, False)])
+def test_3_el_uno_por_ciento_del_volumen_pesa_con_la_vela(corre, banco, vela, bien):
+    banco.velas = {k: 0 for k in banco.velas}
+    for d in range(3):
+        banco.velas[("BTC", A + d * DIA)] = 9100
+    t = A + 2 * DIA + 6000
+    banco.velas[("ETH", t)] = vela
+    banco.velas[("BTC", A + 2 * DIA)] = 10_000 - vela
+    # 1/9 del volumen del minuto (un venue de nueve): para el 1 % tienen que faltar 9 de cada 100
+    stuck(banco, t, 60)
+    _, d = corre()
+    solo_falla(d, 0 if bien else 3)
+
+
+@pytest.mark.parametrize("perdidas,bien", [(9_999, True), (10_000, True), (10_001, False)])
+def test_3_el_uno_por_ciento_de_la_cinta(corre, banco, perdidas, bien):
+    banco.ops = dict.fromkeys(range(A, B, 1200), 0) | {A + i * DIA: 1_000_000 for i in range(3)}
+    for i, n in enumerate((perdidas - 5000, 5000)):
+        banco.hueco("orderflow", "binance_usdm", p72.ACTIVOS[i], A + DIA, A + DIA + 60, "queue_full",
+                    f"orderflow: {n} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras")
+    _, d = corre()
+    solo_falla(d, 0 if bien else 3)
+
+
+def test_3_una_fila_de_cinta_de_dos_minutos_solo_guarda_la_cuenta_del_primero(corre, banco):
+    banco.ops = {A + i * DIA: 1_000_000 for i in range(3)}
+    banco.hueco("orderflow", "binance_usdm", "BTC", A + 60, A + 180, "queue_full", "orderflow: 4000 operaciones sin cinta o "
+                "grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras", cola=6000)
+    solo_falla(corre()[1], 0)
+    banco.huecos[0]["cola"] = 6001
+    _, d = corre()
+    solo_falla(d, 3, "no se puede contestar")
+    assert "pudo llegar al 1.0001 %" in d["condiciones"][2]["peor"]
+
+
+def test_3_sin_la_vela_del_minuto_no_se_cuenta_como_cero(corre, banco):
+    banco.velas = {k: 0 for k in banco.velas}
+    for d in range(3):
+        banco.velas[("ETH", A + d * DIA)] = 1000
+    t = A + 6000
+    del banco.velas[("ETH", t)]
+    stuck(banco, t, 60)
+    solo_falla(corre()[1], 3, "no se puede contestar")
+    banco.velas[("ETH", t)] = 0
+    solo_falla(corre()[1], 0)
+
+
+def test_3_lo_que_falta_del_perpetuo_de_binance_lo_dice_su_vela(corre, banco):
+    """12-21 17:34Z: la cobertura decia 56 s de 60 y teniamos 423 de 912 operaciones."""
+    t = A + 6000
+    banco.ops[t] = 92_001
+    banco.falta("orderflow", "binance_usdm", "BTC", t, 4)
+    banco.velas = {k: 0 for k in banco.velas}
+    for d in range(3):
+        banco.velas[("BTC", A + d * DIA)] = 1000
+    banco.velas[("BTC", t)] = 1000
+    banco.medido = [{"symbol": "BTC", "t": t, "parte": 423 / 912}]
+    _, d = corre()
+    assert d["condiciones"][2]["datos"]["pct"] == pytest.approx(100 * (1 - 423 / 912) / 18, abs=1e-3)
+
+
+# ---------------------------------------------------------------- el cambio de bloque de 24 h
+def test_un_hueco_que_cruza_de_un_dia_a_otro_se_mide_entero_y_sus_segundos_van_a_cada_dia(corre, banco):
+    stuck(banco, A + DIA - 120, 60, 60, 60, 1)
+    _, d = corre()
+    solo_falla(d, 1)
+    assert d["condiciones"][0]["datos"]["segundos"] == 181
+    assert d["condiciones"][1]["datos"]["pct"] == pytest.approx(100 * 120 / (27 * DIA))
+
+
+def test_el_primer_minuto_y_el_ultimo_son_de_la_ventana(corre, banco):
+    stuck(banco, A, 60)
+    stuck(banco, B - 60, 60)
+    _, d = corre()
+    assert d["segundos_por_causa"] == [{"dueno": "nuestro", "causa": "libro invalido con su conexion viva", "segundos": 120}]
+
+
+# ---------------------------------------------------------------- un despliegue dentro
+def _despliegue(b: Banco, t: int) -> None:
+    for u in ("coinalyze-api", "coinalyze-orderflow", "coinalyze-libro"):
+        b.unidades += ciclo(t + 40, u)
+    for feed in p72.FEEDS:
+        for venue, activo in TODAS:
+            for i, s in enumerate((40, 60, 19)):
+                b.falta(feed, venue, activo, t + 60 * i, s if s < 60 else None, "collector_outage")
+
+
+def test_un_despliegue_sus_arranques_son_ordenados_pero_sus_segundos_cuentan(corre, texto, banco):
+    _despliegue(banco, A + 6000)
+    _, d = corre()
+    solo_falla(d, 0)
+    assert d["condiciones"][0]["datos"]["segundos"] == 119 and d["condiciones"][3]["datos"] == {"solos": [], "ordenados": 3}
+    assert d["condiciones"][1]["datos"]["pct"] == pytest.approx(100 * 119 / DIA)
+    assert [(h["feed"], h["segundos"], len(h["series"])) for h in d["huecos_nuestros"]] == [("libro", 119, 27), ("orderflow", 119, 27)]
+    _, out = texto("--detalle")
+    assert sum("27 venue-activos" in ln and "119 s" in ln for ln in out) == 3  # la condicion 1 y los dos huecos
+
+
+def test_cuatro_despliegues_en_un_dia_pasan_del_medio_por_ciento(corre, banco):
+    for i in range(3):
+        _despliegue(banco, A + 6000 + 7200 * i)
+    assert v(corre()[1])[2] == "si"
+    _despliegue(banco, A + 60_000)
+    _, d = corre()
+    solo_falla(d, 2)
+
+
+# ---------------------------------------------------------------- 4 · servicios
+def test_4_se_cayo_y_systemd_lo_rearranco(corre, banco):
+    banco.unidades += ciclo(A + 6000, "coinalyze-ws") + ciclo(A + 9000, "coinalyze-scalp", solo=True)
+    _, d = corre()
+    solo_falla(d, 4)
+    assert [x[1] for x in d["condiciones"][3]["datos"]["solos"]] == ["coinalyze-scalp"]
+
+
+def test_4_el_arranque_de_la_maquina_aunque_no_se_diga(corre, banco):
+    """12-19 22:02Z. Con la marca de journalctl («-- Boot»), y sin ella: un arranque sin su parada a la vista."""
+    t = A + 6000
+    banco.unidades += [(t - 1, "-- Boot 0a1b2c3d4e5f60718293a4b5c6d7e8f9 --\n"),
+                       (t, linea(t, "systemd[1]", "Started coinalyze-libro.service - Coinalyze."))]
+    _, d = corre()
+    solo_falla(d, 4)
+    assert d["condiciones"][3]["datos"]["solos"][0][2] == "arrancó con la máquina"
+    del banco.unidades[0]
+    _, d = corre()
+    solo_falla(d, 4)
+    assert "sin una parada ordenada" in d["condiciones"][3]["datos"]["solos"][0][2]
+
+
+def test_4_los_bordes_de_la_ventana_y_las_unidades_de_timer(corre, banco):
+    banco.unidades += ciclo(A - 5.3, "coinalyze-bot", solo=True)  # arranca 0.1 s antes
+    banco.unidades += ciclo(A - 6, "coinalyze-daily")  # parado antes, arranca dentro: ordenado
+    s = "systemd[1]"
+    banco.unidades += [(A + 50, linea(A + 50, s, "Started coinalyze-bot-vigia.service - x.")),
+                       (A + 51, linea(A + 51, s, "Started coinalyze-orderflow-otra.service - x."))]
+    _, d = corre()
+    solo_falla(d, 0)
+    assert d["condiciones"][3]["datos"]["ordenados"] == 1
+    banco.unidades += ciclo(A - 5.2, "coinalyze-api", solo=True)
+    solo_falla(corre()[1], 4)
+
+
+# ---------------------------------------------------------------- 5 · healthz
+def _serie(b: Banco, desde: int, hasta: int, h) -> None:
+    """Las muestras de los minutos [desde, hasta] pasan a h; con None, faltan."""
+    b.serie = [(t, h if desde <= (t - A) // 60 <= hasta else x) for t, x in b.serie]
+    b.serie = [x for x in b.serie if x[1] is not None]
+
+
+@pytest.mark.parametrize("ultimo,bien", [(129, True), (130, True), (131, False)])
+def test_5_treinta_minutos_seguidos(corre, banco, ultimo, bien):
+    _serie(banco, 100, ultimo, SCALP)
+    solo_falla(corre()[1], 0 if bien else 5)
+
+
+@pytest.mark.parametrize("ultima,con", [(1800, p72.SI), (1801, p72.NO)])
+def test_5_un_segundo_por_encima_de_la_media_hora(ultima, con):
+    """Las muestras no caen siempre en el segundo 0: el tope se mide en segundos, no en minutos."""
+    malas = {A + 600 + s for s in (*range(0, 1800, 60), ultima)}
+    sanas = {t for t in range(A, B, 60) if not A + 600 <= t <= A + 600 + ultima}
+    muestras = [(t, "nuestro") for t in malas] + [(t, "ok") for t in sanas]
+    c = p72.cond_healthz(muestras, A, B)
+    assert (c.veredicto, c.datos["segundos"], c.datos["pudo"]) == (con, ultima, ultima)
+
+
+def test_5_lo_del_proveedor_no_cuenta_y_se_dice(corre, banco):
+    _serie(banco, 100, 1540, SIN_VELA)
+    _, d = corre()
+    solo_falla(d, 0)
+    assert d["condiciones"][4]["datos"]["minutos_proveedor"] == 1441
+
+
+@pytest.mark.parametrize("roto", ['{"error":"sin respuesta"}', "", "<html><head><title>502 Bad Gateway</title></head></html>",
+                                  SIN_VELA.replace('"missing_services": []', '"missing_services": ["ws"]'),
+                                  SIN_VELA.replace("missing=1,", "missing=1,rejected=3,"),
+                                  SIN_VELA.replace("feed=ohlcv_1m,", "feed=ohlcv_1m,muda=ohlcv_1min@binance,"),
+                                  SIN_VELA.replace('"service": "ws", "updated_at": "2026-12-25T16:00:00Z", "status": "ok", '
+                                                   '"detail": null, "lag_seconds": 12.5',
+                                                   '"service": "ws", "status": "ok", "detail": null, "lag_seconds": 90.5'),
+                                  _h("degraded")])
+def test_5_lo_que_no_es_solo_una_vela_sin_enviar_es_nuestro(corre, banco, roto):
+    assert roto != SIN_VELA
+    _serie(banco, 100, 131, roto)
+    solo_falla(corre()[1], 5)
+
+
+@pytest.mark.parametrize("ultimo,con", [(128, "si"), (129, "no se puede contestar")])
+def test_5_un_agujero_en_la_serie_solo_vale_si_no_cabe_en_el_media_hora(corre, banco, ultimo, con):
+    """Entre la muestra 99 y la siguiente: 30 min justos caben sin haber pasado del tope; 31, no se sabe."""
+    _serie(banco, 100, ultimo, None)
+    _, d = corre()
+    solo_falla(d, 5, con)
+    if con != "si":
+        assert "no tiene muestras de 25-12 11:39 a 25-12 12:10" in d["condiciones"][4]["peor"]
+
+
+def test_5_un_agujero_pegado_a_una_racha_se_suma_a_lo_que_pudo_ser(corre, banco):
+    _serie(banco, 100, 115, SCALP)
+    _serie(banco, 116, 129, None)
+    solo_falla(corre()[1], 0)
+    _serie(banco, 130, 130, SCALP)
+    solo_falla(corre()[1], 0)  # de la 100 a la 130, 30 min justos
+    _serie(banco, 131, 131, SCALP)
+    solo_falla(corre()[1], 5, "no se puede contestar")
+
+
+def test_5_la_serie_recien_recortada_empieza_unos_minutos_tarde_y_vale(corre, banco):
+    """capta-healthz se queda con 4320 lineas (72 h justas) y la ventana acaba hace 10 min."""
+    _serie(banco, 0, 10, None)
+    solo_falla(corre()[1], 0)
+    _serie(banco, 0, 40, None)
+    solo_falla(corre()[1], 5, "no se puede contestar")
+    _serie(banco, 0, 4320, None)
+    assert "ninguna muestra" in corre()[1]["condiciones"][4]["peor"]
+
+
+# ---------------------------------------------------------------- 6 · la noche
+def test_6_cada_trabajo_que_falta(corre, banco):
+    sanas = banco.tamano, banco.minuto, banco.diaria
+    banco.tamano = [{**f, "perdida": f["dia"] == "2026-12-25" and f["symbol"] == "SOL"} for f in sanas[0]]
+    _, d = corre()
+    solo_falla(d, 6)
+    assert d["condiciones"][5]["peor"] == "SOL 25-12 perdido (tamaños)"
+    banco.tamano = [f for f in sanas[0] if (f["dia"], f["symbol"]) != ("2026-12-27", "BTC")]
+    assert corre()[1]["condiciones"][5]["peor"] == "BTC 27-12 sin sumar (tamaños)"
+    banco.tamano, banco.minuto = sanas[0], [f for f in sanas[1] if (f["symbol"], f["t"]) != ("ETH", A + 3600)]
+    assert corre()[1]["condiciones"][5]["peor"] == "1 h sin sumar por minuto, la primera 25-12 11:00"
+    banco.minuto, banco.diaria = sanas[1], [{**f, "medida": f["dia"] != "2026-12-27"} for f in sanas[2]]
+    _, d = corre()
+    solo_falla(d, 6)
+    assert d["condiciones"][5]["cifra"] == "3" and "sin flujo medido" in d["condiciones"][5]["peor"]
+
+
+def test_6_lo_que_aun_no_tocaba_y_lo_de_antes_de_la_ventana_no_cuentan(corre, banco):
+    banco.minuto = [f for f in banco.minuto if f["t"] + 3600 - 1 >= A and f["t"] + 7200 <= B]
+    banco.tamano = [f for f in banco.tamano if "2026-12-25" <= f["dia"] <= "2026-12-27"]
+    banco.diaria = [f for f in banco.diaria if "2026-12-26" <= f["dia"] <= "2026-12-27"]
+    _, d = corre()
+    solo_falla(d, 0)
+    assert d["condiciones"][5]["datos"] == {"faltan": [], "dias": 3, "sesiones": 2, "horas": 71}
+    banco.minuto = [f for f in banco.minuto if f["t"] + 7200 < B]
+    solo_falla(corre()[1], 6)
+
+
+# ---------------------------------------------------------------- 7 y 8 · las copias
+def test_7_un_dia_sin_copia_y_una_copia_tardia(corre, banco):
+    t = banco.copias[2]
+    del banco.copias[2]
+    _, d = corre()
+    solo_falla(d, 7)
+    assert d["condiciones"][6]["peor"] == "sin copia: 27-12" and d["condiciones"][6]["cifra"] == "2 de 3"
+    banco.copias.append(t - 52 * 60 + DIA - 1)  # 23 h 59 min 59 s despues de su cita: aun es la de su dia
+    solo_falla(corre()[1], 0)
+
+
+def test_7_la_que_aun_corre_no_falta(corre, banco):
+    """A las 13:24:59Z vence la cita de las 09:15Z (4 h de tope y 10 min de azar); un minuto antes, la de hoy no tocaba."""
+    assert [d.day for d, _ in p72.citas(ep("2026-12-28T13:24:00+00:00"), p72.COPIA_HORA, p72.CDMX, p72.COPIA_PLAZO_S)] == [25, 26, 27]
+    assert [d.day for d, _ in p72.citas(ep("2026-12-28T13:25:00+00:00"), p72.COPIA_HORA, p72.CDMX, p72.COPIA_PLAZO_S)] == [26, 27, 28]
+
+
+@pytest.mark.parametrize("edad,bien", [(4 * DIA - 1, True), (4 * DIA, True), (4 * DIA + 1, False)])
+def test_8_cuatro_dias(corre, banco, edad, bien):
+    banco.fuera = [(B - edad, "OK", "subida"), (B - 60, "SIN JUZGAR", "destino no responde (TimeoutError)"), (B + 5, "OK", "luego")]
+    _, d = corre()
+    solo_falla(d, 0 if bien else 8)
+    assert ("TimeoutError" in d["condiciones"][7]["peor"])
+
+
+def test_8_sin_ninguna_buena(corre, banco):
+    banco.fuera = [(B - 3 * DIA, "FALLO", "x")]
+    solo_falla(corre()[1], 8, "no se puede contestar")
+    banco.fuera = [(B - 5 * DIA, "NADA", "x")]
+    solo_falla(corre()[1], 8)
+
+
+# ---------------------------------------------------------------- 9 · los rojos
+def test_9_rojo_sin_tarea_con_tarea_y_con_la_linea_caducada(corre, banco):
+    banco.noches["2026-12-27"].append(("K126-la-copia-fuera-del-nodo", "ROJO"))
+    solo_falla(corre()[1], 9)
+    fila = "K126-la-copia-fuera-del-nodo\tL72\t{}\tel destino no responde\n"
+    for hasta, bien in (("2026-12-26", False), ("2026-12-27", True), ("2027-01-10", True), ("pronto", False)):
+        banco.lista = fila.format(hasta)
+        _, d = corre()
+        solo_falla(d, 0 if bien else 9)
+    assert d["condiciones"][8]["datos"]["lineas_malas"] == ["rojos-explicados.tsv:1"]
+    banco.lista = "K126-la-copia-fuera-del-nodo\t\t2027-01-10\tsin tarea\nK12\tL72\t2027-01-10\totro\n"
+    solo_falla(corre()[1], 9)
+    banco.lista = fila.format("2026-12-26") + fila.format("2026-12-28")  # repetida: la que sigue viva explica
+    solo_falla(corre()[1], 0)
+
+
+def test_9_cada_noche_tiene_que_tener_su_tabla_entera(corre, banco):
+    fuera = banco.noches.pop("2026-12-27")
+    _, d = corre()
+    solo_falla(d, 9, "no se puede contestar")
+    assert "27-12" in d["condiciones"][8]["peor"]
+    banco.noches["2026-12-27"], banco.rc_noche["2026-12-27"] = fuera, "124"
+    solo_falla(corre()[1], 9, "no se puede contestar")
+    fuera.append(("K05-x", "ROJO"))  # una tabla a medias tambien ensena rojos
+    solo_falla(corre()[1], 9)
+    banco.rc_noche["2026-12-27"] = "0"
+    fuera[:] = [("K05-x", "NOMED")]  # nada medido
+    solo_falla(corre()[1], 9, "no se puede contestar")
+
+
+def test_9_los_que_no_pudieron_medir_se_dicen_y_no_son_rojos(corre, banco):
+    banco.noches["2026-12-27"].append(("K20-x", "NOMED"))
+    _, d = corre()
+    solo_falla(d, 0)
+    assert d["condiciones"][8]["datos"]["sin_medir"] == 1
+
+
+def test_9_la_lista_del_repo_se_entiende_y_solo_trae_lo_probado():
+    explicados, malas = p72.lee_explicados(p72.LISTA.read_text(encoding="utf-8"))
+    assert malas == [] and explicados == {"K126-la-copia-fuera-del-nodo": [(date(2026, 12, 25), "L72")]}
+    assert all((ROOT / f"harness/checks/{c}.sh").is_file() for c in explicados)
+
+
+# ---------------------------------------------------------------- de quien es cada hueco
+def causas(d: dict) -> dict[tuple[str, str], int]:
+    return {(x["dueno"], x["causa"]): x["segundos"] for x in d["segundos_por_causa"]}
+
+
+def test_regla_parada_el_apagon(corre, banco):
+    """12-19 19:03-22:02Z: tres horas sin fila en los 27, y al volver con los venues aun sin contestar."""
+    t = A + 7200
+    for venue, activo in TODAS:
+        for i in range(179):
+            banco.falta("orderflow", venue, activo, t + 60 * i, None, None)
+        banco.hueco("orderflow", venue, activo, t, t + 179 * 60, "collector_outage", "orderflow: el servicio no corria")
+    for venue in p72.VENUES:
+        banco.cae("orderflow", venue, t + 178 * 60 + 5, "gaierror", "None")
+    _, d = corre()
+    assert causas(d) == {("nuestro", "servicio parado o arrancando"): 27 * 179 * 60} and v(d)[1] == v(d)[2] == "no"
+    assert d["condiciones"][0]["cifra"] == "2 h 59 min"
+
+
+def test_regla_todos_a_la_vez_proceso_tarde_y_cinta_llena(corre, banco):
+    """12-20 14:00Z: 23-31 s en los 27 libros (fila 1178025) y 27 filas queue_full (1178111, 16972 operaciones)."""
+    t = A + 7200
+    banco.ops[t] = 491_593
+    for venue, activo in TODAS:
+        banco.falta("libro", venue, activo, t, 31)
+        banco.falta("orderflow", venue, activo, t, 5, None)
+        banco.hueco("orderflow", venue, activo, t, t + 60, "queue_full", "orderflow: 16972 operaciones sin cinta o grande "
+                    "(CINTA_TOPE/GRANDES_TOPE); celdas enteras")
+    _, d = corre()
+    assert causas(d) == {("nuestro", "los 27 a la vez"): 27 * 31, ("nuestro", "memoria llena (queue_full)"): 27 * 5}
+    assert [h for h in d["huecos_nuestros"]] == [] and v(d)[3] == "no"
+    banco.tarde = [(t + 6.4, app(t + 6.4, "libro", "libro_fotografo_tarde retraso=4.43s"))]
+    assert ("nuestro", "proceso tarde") in causas(corre()[1])
+
+
+def test_dos_huecos_del_mismo_segundo_en_los_27_son_dos_huecos_y_no_54(corre, banco):
+    t = A + 7200
+    for feed in p72.FEEDS:
+        for venue, activo in TODAS:
+            banco.falta(feed, venue, activo, t, 60)
+            banco.falta(feed, venue, activo, t + 60, 30)
+    _, d = corre()
+    solo_falla(d, 0)
+    assert [(h["feed"], h["segundos"], len(h["series"])) for h in d["huecos_nuestros"]] == [("libro", 90, 27), ("orderflow", 90, 27)]
+
+
+def test_regla_linea_cuatro_venues_en_sesenta_segundos(corre, banco):
+    """12-17 16:23Z, 186 s. Tres venues, o el cuarto a 61 s, no son la linea."""
+    t = A + 7200
+    cuatro = ("bybit_linear", "okx_swap", "bitget_usdt", "deribit_perp")
+    for venue in cuatro:
+        for i, s in enumerate((50, 60, 60, 16)):
+            banco.falta("orderflow", venue, "BTC", t + 60 * i, s)
+    for i, venue in enumerate(cuatro):
+        for r in range(3):
+            banco.cae("orderflow", venue, t + 10 + 15 * i + 62 * r)
+    _, d = corre()
+    solo_falla(d, 0)
+    assert causas(d) == {("linea", "4 o mas venues en 60 s"): 4 * 186} and d["ajeno"]["linea_s"] == 186
+    banco.caidas.clear()
+    for venue in cuatro[:3]:
+        banco.cae("orderflow", venue, t + 10)
+    assert not any(k[0] == "linea" for k in causas(corre()[1]))
+
+
+@pytest.mark.parametrize("cuarto,es", [(59.9, True), (60, True), (60.1, False)])
+def test_sesenta_segundos_justos_y_de_los_dos_colectores(cuarto, es):
+    sucesos = {("orderflow", "okx_swap"): [(100.0, "1006")], ("libro", "okx_spot"): [(100.0, "1006")],
+               ("orderflow", "bybit_spot"): [(100.0, "rechazo")], ("libro", "deribit_perp"): [(100.0 + cuarto, "silencio")]}
+    assert len(p72.marca_linea(sucesos)) == (4 if es else 0)
+    sucesos[("libro", "okx_swap")] = sucesos.pop(("libro", "deribit_perp"))  # el mismo venue en los dos no son dos
+    assert not p72.marca_linea(sucesos)
+
+
+def test_regla_linea_sin_dns(corre, banco):
+    t = A + 7200
+    banco.falta("libro", "okx_spot", "BTC", t, 40, motivo="la conexion se cerro")
+    banco.cae("libro", "okx_spot", t + 5, "gaierror", "None")
+    assert causas(corre()[1]) == {("linea", "sin DNS"): 40}
+
+
+@pytest.mark.parametrize("otro_feed,dueno", [(True, "linea"), (False, "nuestro")])
+def test_los_27_a_la_vez_con_los_venues_caidos_es_la_linea_solo_si_el_otro_colector_tambien_perdio(corre, banco, otro_feed, dueno):
+    t = A + 7200
+    for venue, activo in TODAS:
+        banco.falta("orderflow", venue, activo, t, 30)
+    for i, venue in enumerate(p72.VENUES):
+        banco.cae("orderflow", venue, t + i)
+    if otro_feed:
+        banco.falta("libro", "okx_spot", "BTC", t + 60, 3, motivo="la conexion se cerro")
+        banco.cae("libro", "okx_spot", t + 58)
+    assert {k[0]: s for k, s in causas(corre()[1]).items()} == {dueno: 27 * 30 + 3 * otro_feed}
+
+
+@pytest.mark.parametrize("ops,libro_entero,dueno", [(92_000, True, "venue"), (92_001, True, "nuestro"), (92_001, False, "venue")])
+def test_regla_rafaga_binance_solo_en_order_flow(corre, banco, ops, libro_entero, dueno):
+    t = A + 7200
+    banco.ops[t] = ops
+    banco.falta("orderflow", "binance_usdm", "BTC", t, 20)
+    banco.cae("orderflow", "binance_usdm", t + 3)
+    if not libro_entero:
+        banco.falta("libro", "binance_usdm", "BTC", t, 1, motivo="la conexion se cerro")
+        banco.cae("libro", "binance_usdm", t + 3)
+    assert {k[0] for k in causas(corre()[1])} == {dueno}
+
+
+@pytest.mark.parametrize("casa,dueno", [("binance_spot", "nuestro"), ("bybit_linear", "venue"), ("deribit_perp", "venue")])
+def test_regla_rafaga_solo_de_binance(corre, banco, casa, dueno):
+    """El lector lento se midio en Binance: en la misma rafaga, el 1006 de otra casa sigue siendo de esa casa."""
+    t = A + 7200
+    banco.ops[t] = 160_000
+    banco.falta("orderflow", casa, "BTC", t, 20)
+    banco.cae("orderflow", casa, t + 3)
+    assert {k[0] for k in causas(corre()[1])} == {dueno}
+
+
+def test_regla_libro_invalido_con_la_conexion_viva_siete_horas(corre, banco):
+    """12-17 23:49:49Z, coinbase_spot ETH: fila 1123156 de 23:50 a 06:54, 0 s de 60; acaba cuando cae el socket."""
+    t = A + 7200
+    banco.falta("libro", "coinbase_spot", "ETH", t, 11, "source_failure", VACIO)
+    for i in range(1, 424):
+        banco.falta("libro", "coinbase_spot", "ETH", t + 60 * i, 60, None)
+    banco.hueco("libro", "coinbase_spot", "ETH", t + 60, t + 424 * 60, "disconnect",
+                f"libro: minuto con 0 s de 60 con libro valido de coinbase_spot ({VACIO})")
+    banco.falta("libro", "coinbase_spot", "ETH", t + 424 * 60, 42, motivo=VACIO)
+    banco.cae("libro", "coinbase_spot", t + 424 * 60 + 41)
+    _, d = corre()
+    assert {n for n, x in v(d).items() if x == "no"} == {1, 2, 3}  # y son el 1.09 % de su dia
+    assert d["condiciones"][0]["cifra"] == "7 h 3 min" and causas(d)[("venue", "se corto (1006)")] == 42
+
+
+@pytest.mark.parametrize("error,code,causa", [
+    ("ConnectionClosedError", "1006", "se corto (1006)"), ("ConnectionRefusedError", "None", "no acepta la conexion"),
+    ("InvalidStatus", "None", "no acepta la conexion"), ("TimeoutError", "None", "no acepta la conexion"),
+    ("ConnectionClosedOK", "1000", "cerro la conexion"), ("OSError", "None", None), ("ConnectionClosedError", "1011", None)])
+def test_regla_venue_un_venue_solo(corre, banco, error, code, causa):
+    """12-21 17:34:40Z: orderflow_disconnected venue=binance_usdm code=1006 -> fila 1191734, 56 s de 60."""
+    t = A + 7200
+    banco.falta("orderflow", "binance_usdm", "BTC", t, 4)
+    banco.cae("orderflow", "binance_usdm", t + 40, error, code)
+    _, d = corre()
+    assert causas(d) == {("venue", causa) if causa else ("nuestro", "sin clasificar"): 4}
+    assert ("Binance" in d["ajeno"]["casas_pct"]) == bool(causa)
+
+
+def test_regla_venue_en_silencio_se_dice_despues(corre, banco):
+    """El order flow cierra el tramo en la ultima operacion y lo dice 60 s mas tarde."""
+    t = A + 7200
+    for a in p72.ACTIVOS:
+        banco.falta("orderflow", "bybit_spot", a, t, 30)
+        banco.falta("orderflow", "bybit_spot", a, t + 60, 33)
+    banco.silencios = [(t + 90, app(t + 90, "orderflow", "orderflow_silencio venue=bybit_spot bybit_spot sin una operacion en 60 s"))]
+    assert causas(corre()[1]) == {("venue", "en silencio"): 3 * 63}
+
+
+@pytest.mark.parametrize("segundo,dueno", [(-91, "nuestro"), (-90, "venue"), (59.9, "venue"), (60, "nuestro")])
+def test_que_tan_lejos_llega_una_caida(corre, banco, segundo, dueno):
+    t = A + 7200
+    banco.falta("orderflow", "okx_spot", "BTC", t, 4)
+    banco.cae("orderflow", "okx_spot", t + segundo)
+    assert {k[0] for k in causas(corre()[1])} == {dueno}
+
+
+def test_regla_deribit_sin_operaciones_no_es_de_nadie_y_se_dice(corre, banco, texto):
+    """Deribit ETH, 60 s sin una operacion: 47 de 48 minutos tenian el libro entero."""
+    t = A + 7200
+    for i in range(4):
+        banco.falta("orderflow", "deribit_perp", "ETH", t + 60 * i, 60)
+    _, d = corre()
+    solo_falla(d, 0)
+    assert causas(d) == {("nadie", "sin operaciones que oir"): 240}
+    assert any("nadie" in ln for ln in texto("--detalle")[1])
+    banco.falta("libro", "deribit_perp", "ETH", t, 1)  # si su libro tampoco esta entero, no se sabe: nuestro
+    assert causas(corre()[1])[("nuestro", "sin clasificar")] == 61
+    banco.faltas = {("orderflow", "okx_spot", "ETH", t): 60}  # y fuera de Deribit no se midio
+    assert causas(corre()[1]) == {("nuestro", "sin clasificar"): 60}
+
+
+def test_lo_que_nadie_sabe_explicar_es_nuestro(corre, banco):
+    for i in range(4):
+        banco.falta("orderflow", "okx_spot", "BTC", A + 7200 + 60 * i, 60, None)
+    _, d = corre()
+    solo_falla(d, 1)
+    assert causas(d) == {("nuestro", "sin clasificar"): 240}
+
+
+def test_las_reglas_son_estas_y_cada_una_trae_su_ejemplo():
+    assert [(d, f.__name__) for d, f in p72.REGLAS] == [
+        ("nuestro", "es_parada"), ("nuestro", "es_memoria_llena"), ("nuestro", "es_proceso_tarde"),
+        ("nuestro", "es_todos_a_la_vez"), ("linea", "es_linea"), ("nuestro", "es_rafaga_binance"),
+        ("nuestro", "es_libro_invalido"), ("venue", "es_venue"), ("nadie", "es_sin_operaciones")]
+    assert all(re.search(r"12-\d\d|\d+ de esos \d+", f.__doc__) for _, f in p72.REGLAS)
+
+
+def test_lo_ajeno_se_imprime_aunque_todo_este_bien(texto, banco):
+    t = A + 7200
+    for i in range(200):
+        for a in p72.ACTIVOS:
+            banco.falta("orderflow", "binance_usdm", a, t + 60 * i, 60)
+        banco.cae("orderflow", "binance_usdm", t + 60 * i)
+    banco.ajenos = [
+        {"feed": "long_short_ratio", "clase": "cadence", "prueba": "missing_interval", "estado": "unrecoverable", "n": 9, "datos": 31, "mayor": 1500},
+        {"feed": "ohlcv_1min", "clase": "cadence", "prueba": "missing_interval", "estado": "recovered", "n": 1, "datos": 5, "mayor": 300},
+        {"feed": "derivados", "clase": "event_stream", "prueba": "source_failure", "estado": "unrecoverable", "n": 2, "datos": 0, "mayor": 700}]
+    rc, out = texto("--detalle")
+    assert rc == 0
+    assert out[2] == ("Ajeno, aparte: Binance 1.54 %, línea 0 s, proveedor 31 datos sin enviar. Sin tarea: ningún control rojo.")
+    assert any("derivados" in ln and "la mayor 11 min" in ln for ln in out) and any("venue: 1.54 %" in ln and "del volumen" in ln for ln in out)
+
+
+# ---------------------------------------------------------------- la poda del libro
+def test_un_minuto_completo_que_ya_se_podo_no_falta(corre, banco):
+    """libro_cobertura guarda los minutos completos 3 dias y los incompletos siempre: con el fin de la ventana hace 10 min,
+    los 10 primeros ya no tienen fila. Los que un hueco declara si faltan."""
+    podado = A + 600
+    filas = [{**f, "ant": None if f["t"] <= podado else f["ant"], "t": max(f["t"], podado), "entero": podado}
+             for f in (json.loads(x) for x in _limpia(banco, "libro"))]
+    banco.cambia["libro_cobertura"] = lambda _: sql(filas)
+    solo_falla(corre()[1], 0)
+    for i in range(4):
+        banco.hueco("libro", "okx_spot", "BTC", A + 60 * i, A + 60 * i + 60, "collector_outage", "libro: el servicio no corria")
+    _, d = corre()
+    solo_falla(d, 1)
+    assert causas(d) == {("nuestro", "servicio parado o arrancando"): 240}
+    filas[:] = [{**f, "entero": A} for f in filas]  # si hay un completo mas viejo, no fue la poda: faltan
+    assert causas(corre()[1])[("nuestro", "servicio parado o arrancando")] == 27 * 600
+
+
+def _limpia(banco: Banco, feed: str) -> list[str]:
+    return [ln for ln in sql(banco._cobertura(feed)).splitlines() if '"fin"' not in ln]
+
+
+# ---------------------------------------------------------------- lo que no se puede contestar
+FUENTES = {"libro_cobertura": {1, 2, 3}, "orderflow_cobertura": {1, 2, 3}, "operaciones": {1, 2, 3}, "data_gap": {1, 2, 3},
+           "ohlcv": {3}, "orderflow_minuto": {3}, "data_gap_otros": set(), "orderflow_tamano_hecha": {6},
+           "orderflow_minuto_hecha": {6}, "daily_session_agg": {6}}
+CORTES = {"vacia": lambda t: "", "sin_fin": lambda t: "".join(t.splitlines(True)[:-1]) or "", "a_media_linea": lambda t: t[: len(t) * 2 // 3],
+          "le_falta_una": lambda t: "".join(t.splitlines(True)[1:]) if t.count("\n") > 1 else "[]\n" + t,
+          "filtro": lambda t: t[:80] + "\n[CORTADO: 8000 bytes de 90000. Acota la consulta; no pongas TODO=1 por inercia]\n"}
+
+
+@pytest.mark.parametrize("como", CORTES)
+@pytest.mark.parametrize("fuente", FUENTES)
+def test_una_consulta_vacia_o_cortada_no_es_un_si(corre, banco, fuente, como):
+    banco.cambia[fuente] = CORTES[como]
+    rc, d = corre()
+    assert {n for n, x in v(d).items() if x != "si"} == FUENTES[fuente] and rc == (2 if FUENTES[fuente] else 0)
+    assert set(v(d).values()) <= {"si", "no se puede contestar"} and d["sin_leer"]
+    assert fuente != "data_gap_otros" or d["ajeno"]["proveedor_datos"] is None
+
+
+@pytest.mark.parametrize("fuente,suyas", [("caidas", {1, 2, 3}), ("silencios", {1, 2, 3}), ("tarde", {1, 2, 3}), ("unidades", {4}),
+                                          ("copia", {7}), ("alcance", {1, 2, 3, 4, 7}), ("ohlcv", {3}), ("daily_session_agg", {6})])
+def test_un_canal_que_falla(corre, banco, fuente, suyas):
+    (banco.d / f"{fuente}.rc").write_text("255")
+    _, d = corre()
+    assert {n for n, x in v(d).items() if x == "no se puede contestar"} == suyas and "no" not in v(d).values()
+
+
+@pytest.mark.parametrize("nombre,n", [("healthz-serie.jsonl", 5), ("copia-fuera.tsv", 8), ("noche", 9), ("lista", 9)])
+@pytest.mark.parametrize("vacio", [False, True])
+def test_un_fichero_que_falta_o_esta_vacio(banco, capsys, nombre, n, vacio):
+    banco.escribe()
+    f = banco.tmp / "lista.tsv" if nombre == "lista" else banco.estado / nombre
+    if nombre == "noche":
+        for x in f.iterdir():
+            x.unlink()
+        if not vacio:
+            f.rmdir()
+    elif vacio:
+        f.write_text("")
+    else:
+        f.unlink()
+    rc = p72.main(banco.args("--json"), AHORA)
+    d = json.loads(capsys.readouterr().out)
+    if nombre == "lista" and vacio:
+        assert rc == 0  # una lista vacia es una respuesta: ninguno explicado
+    else:
+        assert rc == 2
+        solo_falla(d, n, "no se puede contestar")
+
+
+def test_una_tabla_que_no_llega_72_h_atras(corre, banco):
+    for fuente, suyas in (("libro_cobertura", {1, 2, 3}), ("ohlcv", {3}), ("data_gap", {1, 2, 3})):
+        banco.cambia = {fuente: lambda t: t.replace(f'"desde": {A - DIA}', f'"desde": {A}')}
+        assert set(v(corre()[1]).values()) == {"si"}
+        for desde in (A + 60, "null"):
+            banco.cambia = {fuente: lambda t, d=desde: t.replace(f'"desde": {A - DIA}', f'"desde": {d}')}
+            _, d = corre()
+            assert {n for n, x in v(d).items() if x == "no se puede contestar"} == suyas
+
+
+def test_un_diario_que_no_llega_72_h_atras(corre, banco):
+    banco.cambia["alcance"] = lambda t: ""
+    _, d = corre()
+    assert {n for n, x in v(d).items() if x == "no se puede contestar"} == {1, 2, 3, 4, 7}
+    assert any("no llega a 25-12 10:00" in x for x in d["sin_leer"])
+
+
+def test_sin_diario_lo_seguro_sigue_siendo_un_no(corre, banco):
+    """Un hueco que seguro es nuestro ya falla aunque el diario no conteste; el que no se sabe, no se puede contestar."""
+    (banco.d / "caidas.rc").write_text("255")
+    for i in range(4):
+        banco.falta("libro", "okx_spot", "BTC", A + 7200 + 60 * i, 60)
+    solo = v(corre()[1])
+    assert solo[1] == "no se puede contestar" and solo[2] == "no se puede contestar"
+    for i in range(4):
+        banco.falta("libro", "okx_spot", "ETH", A + 7200 + 60 * i, 60, "collector_outage")
+    rc, d = corre()
+    assert rc == 1 and v(d)[1] == "no" and v(d)[2] == "no se puede contestar"
+
+
+def test_un_no_y_un_no_se_sabe_es_un_no(corre, banco):
+    (banco.d / "copia.rc").write_text("6")
+    banco.noches["2026-12-27"].append(("K99-x", "ROJO"))
+    rc, d = corre()
+    assert rc == 1 and v(d)[7] == "no se puede contestar" and v(d)[9] == "no"
+
+
+def test_un_canal_colgado_no_pasa_de_su_plazo(banco, corre, monkeypatch):
+    monkeypatch.setattr(p72, "LLAMADA_S", 0.5)
+    (banco.d / "ohlcv.lento").touch()
+    _, d = corre()
+    solo_falla(d, 3, "no se puede contestar")
+    monkeypatch.setattr(p72, "TOTAL_S", 0.0)
+    t0 = time.monotonic()
+    _, d = corre()
+    assert time.monotonic() - t0 < 5 and {n for n, x in v(d).items() if x == "si"} == {5, 8, 9}
+    assert p72.LLAMADA_S < 60 and p72.CONSULTA_MS == 9500
+
+
+# ---------------------------------------------------------------- tarde, repetido y desordenado
+def test_lo_desordenado_y_lo_repetido_da_lo_mismo(corre, banco):
+    _despliegue(banco, A + 6000)
+    stuck(banco, A + 90_000, 60, 60, 30)
+    banco.falta("orderflow", "binance_usdm", "BTC", A + 50_000, 4)
+    banco.cae("orderflow", "binance_usdm", A + 50_010)
+    _, bien = corre()
+
+    def revuelve(t: str) -> str:
+        *filas, fin = t.splitlines()
+        filas = filas + filas[: len(filas) // 2]
+        random.Random(7).shuffle(filas)
+        return "".join(x + "\n" for x in [*filas, json.dumps({**json.loads(fin), "fin": len(filas)})])
+
+    banco.cambia = {f: revuelve for f in FUENTES if f not in ("data_gap_otros",)}
+    banco.caidas *= 2
+    banco.serie = banco.serie[::-1] + banco.serie[:50]
+    banco.fuera = banco.fuera * 2
+    assert corre()[1] == bien
+
+
+def test_hasta_no_puede_ser_lo_que_aun_se_escribe(banco, capsys):
+    banco.escribe()
+    with pytest.raises(SystemExit) as e:
+        p72.main(["--hasta", "2026-12-28T10:01", *banco.args()[2:]], B + 600)
+    assert e.value.code == 2 and "28-12 10:00" in capsys.readouterr().err
+    assert p72.main(["--hasta", "2026-12-28T10:00", *banco.args()[2:]], B + 600) == 0  # sin zona: CDMX
+    assert p72.main(banco.args()[2:], B + 659) == 0  # sin --hasta: hace diez minutos, al minuto
+    assert all("Desde el 25-12 10:00 hasta el 28-12 10:00" in ln for ln in capsys.readouterr().out.splitlines()[::3])
+
+
+# ---------------------------------------------------------------- como llega a produccion
+def test_una_consulta_por_llamada_sin_comillas_ni_barras_y_con_su_tope(corre, banco):
+    corre()
+    lineas = (banco.d / "argv").read_text(encoding="utf-8").splitlines()
+    ordenes = [(int(n), x) for n, x in zip(lineas[::2], lineas[1::2], strict=True)]
+    for _, x in ordenes:
+        assert not set("'\"|`\\&") & set(x), x
+        assert x.startswith("SET ") or not set("<>;$") & set(x), x  # la orden de prod la lee una shell
+    sqls = [x for n, x in ordenes if x.startswith("SET ")]
+    assert len(sqls) == 10 and all(n == 1 and x.count(";") == 1 and x.startswith("SET statement_timeout=9500; ")
+                                   for n, x in ordenes if x.startswith("SET "))
+    assert not any(re.search(r"\b(insert|update|delete|create|drop|truncate|alter|copy)\b", x, re.I) for x in sqls)
+    assert all(x.startswith("journalctl --no-pager ") for _, x in ordenes if x not in sqls) and len(ordenes) <= 20
+    ventana = re.compile(rf">= to_timestamp\({A}\) AND \S+ < to_timestamp\({B}\)")
+    assert all(ventana.search(x) for x in sqls if "data_gap" not in x and any(t in x for t in ("_cobertura", "FROM ohlcv")))
+
+
+def test_las_ordenes_pasan_el_freno_de_prod(corre, banco):
+    """Los patrones que harness/bin/prod deniega, sobre las ordenes de verdad."""
+    corre()
+    freno = (ROOT / "harness/bin/prod").read_text(encoding="utf-8")
+    vetos = [x.strip("*").strip('"') for x in re.findall(r'\*" ?[^"]+"\*', freno.split("case \" $cmd \"")[1].split("DENEGADO")[0])]
+    assert len(vetos) > 15
+    for ln in (banco.d / "argv").read_text(encoding="utf-8").splitlines():
+        if ln.startswith("journalctl"):
+            assert not [x for x in vetos if x in f" {ln} "] and ">" not in ln
+
+
+# ---------------------------------------------------------------- lo que copia de otros sitios sigue siendo asi
+def test_los_numeros_y_nombres_que_son_de_otros():
+    from app import db, libro, orderflow
+    from app.rutas import operacion
+    assert db.healthz_required_max_ages() == p72.EDAD_LATIDO_S and p72.EDAD_OTROS_S == db.DEFAULT_HEARTBEAT_MAX_AGE
+    assert db.EDADES_MAX_S["metrics_snapshot"] == p72.EDAD_SIMBOLO_S and p72.INFORMATIVOS == operacion.HEALTHZ_INFORMATIVOS
+    assert p72.VENUES == orderflow.VENUES_CELDA and set(p72.VENUES) == set(libro.VENUES) == set(orderflow.MERCADOS)
+    assert max(orderflow.SILENCIO_S, libro.SILENCIO_S) == p72.SILENCIO_S
+    for modulo in (orderflow, libro):
+        fuente = Path(modulo.__file__).read_text(encoding="utf-8")
+        assert "open_timeout=30," in fuente and "min(60.0, 2.0 ** intento)" in fuente  # REINTENTO_S
+        for forma in ("_disconnected venue=%s error=%s code=%s", "_silencio venue=%s %s"):
+            assert modulo.__name__.split(".")[1] + forma in fuente
+    assert "libro_fotografo_tarde retraso=%.2fs" in fuente
+    assert orderflow.HORA_MARGEN.total_seconds() == p72.ESCRITO_S
+
+
+def test_las_unidades_y_las_horas_son_las_del_repo():
+    lista = [ln.split() for ln in (ROOT / "deploy/140/unidades.txt").read_text(encoding="utf-8").splitlines()
+             if ln.strip() and not ln.startswith("#")]
+    vivas = {d.removesuffix(".service") for o, d in lista if d.endswith(".service")
+             and "Type=simple" in (ROOT / o).read_text(encoding="utf-8").splitlines()}
+    vivas |= {d.split(".service.d/")[0] for _, d in lista if ".service.d/" in d} - {"coinalyze-backup"}
+    assert set(p72.UNIDADES) == vivas
+    copia = (ROOT / "deploy/systemd/coinalyze-backup.timer").read_text(encoding="utf-8").splitlines()
+    tope = (ROOT / "deploy/140/coinalyze-backup.service.d/20-tope.conf").read_text(encoding="utf-8").splitlines()
+    assert {"OnCalendar=*-*-* 03:15:00", "RandomizedDelaySec=10m"} <= set(copia) and "TimeoutStartSec=4h" in tope
+    assert (p72.COPIA_HORA.isoformat(), p72.COPIA_PLAZO_S) == ("03:15:00", 4 * 3600 + 600)
+    noche = (ROOT / "deploy/143/coinalyze-verify-noche.timer").read_text(encoding="utf-8").splitlines()
+    srv = (ROOT / "deploy/143/coinalyze-verify-noche.service").read_text(encoding="utf-8").splitlines()
+    assert "OnCalendar=*-*-* 06:20:00 UTC" in noche and "TimeoutStartSec=2h45min" in srv
+    assert (p72.VERIFY_HORA.isoformat(), p72.VERIFY_PLAZO_S) == ("06:20:00", 9900)
+
+
+def test_healthz_de_verdad():
+    """Las muestras reales del repo: el 12-05, una vela sin enviar; el 12-04, scalp sin Binance; un 502 y un hueco."""
+    caso = json.loads((ROOT / "tests/fixtures/healthz_hueco_20261205.json").read_text(encoding="utf-8"))
+    formas = {n: caso[n].get("h", caso[n]) for n in ("antes", "despues")}
+    assert {n: p72.estado_healthz(h) for n, h in formas.items()} == {"antes": "proveedor", "despues": "proveedor"}
+    caso = json.loads((ROOT / "tests/fixtures/healthz_degradado_20261204.json").read_text(encoding="utf-8"))
+    assert p72.estado_healthz(caso["h"]) == "nuestro"
+    serie = (ROOT / "tests/fixtures/healthz_serie_20261207.jsonl").read_bytes().splitlines()
+    vistas = p72.lee_healthz(serie, ep("2026-12-07T00:00:00+00:00"), ep("2026-12-08T00:00:00+00:00"))
+    assert [e for _, e in vistas] == ["nuestro", "nuestro", "ok"]  # por hora: 00:06 (502), 10:14 (degraded), 11:24
+
+
+def test_pct_no_dice_el_tope_cuando_no_lo_es():
+    assert p72.pct(Fraction(1, 2), Fraction(1, 2)) == "0.5 %" and p72.pct(Fraction(0)) == "0 %"
+    assert p72.pct(Fraction(500001, 1000000), Fraction(1, 2)) == "0.500001 %"
+    assert p72.pct(Fraction(5004, 10000), Fraction(1, 2)) == "0.5004 %"
+
+
+def test_docs_dice_como_se_usa():
+    doc = (ROOT / "docs/OPERATIONS.md").read_text(encoding="utf-8")
+    assert "harness/bin/puerta72" in doc and "rojos-explicados.tsv" in doc
