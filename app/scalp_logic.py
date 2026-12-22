@@ -3785,10 +3785,9 @@ async def funding_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
         "coverage": funding_coverage,
         "next_funding_time_utc": nxt.isoformat(),
         "regime": (
-            "longs pagan (sesgo largo apalancado)"
-            if (cur or 0) > 0
-            else "shorts pagan (sesgo corto)"
-            if (cur or 0) < 0
+            None if cur is None or hist["8h"] is None  # sin tasa, o sin una sola en su propio periodo de 8 h
+            else "longs pagan (sesgo largo apalancado)" if cur > 0
+            else "shorts pagan (sesgo corto)" if cur < 0
             else "neutro"
         ),
         "note": "funding % por periodo 8h; anualizado = fr x 3 x 365",
