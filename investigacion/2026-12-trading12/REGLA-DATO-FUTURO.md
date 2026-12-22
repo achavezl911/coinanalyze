@@ -29,7 +29,20 @@ Prices (open, high, low, close) of a day that fails 1 or 2 because trades are re
 A reading of 0 or less is a failure of the source: dropped, never filled. After a run of such readings, the readings of the next 30 minutes that differ by more than 10 % from the last valid one before the run are dropped too.
 
 ## 4. How it is applied
-- A window (signal, waiting time, outcome or the reference it is compared with) that touches a day not valid for what it uses is left out, and counted.
-- The list of days left out is computed and committed BEFORE any outcome of the future sample is read, from the tape and the candles only.
-- The result that decides is the one with those days out. The one with all the days is published next to it, and does not decide.
+- A day not valid for what a study uses becomes a HOLE in its data, between the script that builds the data and `confirma.py`: the quantities of section 2 are set to «no datum» (never 0), and the prices too when the day is
+  not valid for prices. The frozen code is not touched: it applies its own rules for holes, to the signals, to the waiting times, to the outcomes and to the random controls it draws.
+- If a study has no rule for a hole in one of those places, there the window that touches the hole is left out, and counted. A control or reference drawn at random that touches a hole is left out by itself; it does not take
+  the signal with it.
+- Where a study adds several venues, a day not valid in one of them is a hole for that coin and market in all of them.
+- Whatever is fitted on the whole past (the volatility forecast, for example) is not a window: it is fitted as the frozen code does, with the holes in place.
+- The list of days covers the look-back the study needs before its first future day, not only the future days. For tbalc it starts on 2026-11-13. A day before 2026-12-23 can only enter the list by sections 2 and 3.
+- Committed together, BEFORE any outcome of the future sample is read: the list of days, the script that makes the holes, the commit of investigacion/historia that extends the tape (its base is main 572ca7b4) and the sha256 of
+  each tape file used. The list comes from the tape and the candles only.
+- The result that decides is the one with the holes. The one with all the days is published next to it, and does not decide.
 - Nothing else is excluded after 2026-12-23T00:00Z for any reason that depends on the data. If the capture or the public files have another defect, it is reported and the days stay in, or the confirmation is declared void.
+
+## 5. tbalc, in detail
+The holes are written in TBAL_DATOS after `rejilla.py`: buys and sells = NaN in `min/`, that day = 0 in `d1_hist.npz` (its own mark of «no histogram»), and prices = NaN too when trades are missing. Its rules then drop the 7
+days without a threshold and draw the random controls from the days that remain. Tested by the auditor on 2026-12-22 on an invented tape with two days masked: the code of 0d11dfb8, untouched, runs F1, F2 and F3.
+
+Version 2 of this file, 2026-12-22, still before the first future day: section 4 rewritten after the audit of tbalc (version 1 left out more than half of the signals of one study for one bad day).
