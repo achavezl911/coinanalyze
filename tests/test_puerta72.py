@@ -753,6 +753,49 @@ def test_lg2rc_f1_la_lectura_de_systemd_tiene_tope(corre, banco, monkeypatch):
     solo_falla(corre()[1], 0)
 
 
+@pytest.mark.parametrize("u", p72.UNIDADES)
+def test_lg2t_4_la_que_arranca_un_segundo_despues_de_la_primera_pregunta_se_ve(banco, capsys, u):
+    """140 cambia entre las dos preguntas: sea is-active o el journal lo primero que se pide, la unidad estaba parada en ese
+    instante y arranca un segundo despues. Sin una linea en 35 dias, solo la ve quien pregunta antes is-active."""
+    banco.activas[u] = "inactive"
+    banco.escribe()
+    antes, mando = (banco.tmp / "prod").read_text(encoding="utf-8"), banco.tmp / "prod"
+    (banco.tmp / "prod-de-antes").write_text(antes, encoding="utf-8")
+    (banco.d / "luego.unidades").write_text(linea(AHORA + 1, "systemd[1]", f"Started {u}.service - Coinalyze."), encoding="utf-8")
+    (banco.d / "luego.activas").write_text("".join(f"{x}.service active\n" for x in p72.UNIDADES), encoding="utf-8")
+    mando.write_text(f"""#!/bin/sh
+sh {banco.tmp}/prod-de-antes "$@"
+case "$*" in *is-active*|*_PID=1*--since=*nginx*|*nginx*_PID=1*--since=*)
+  for x in unidades activas; do cp {banco.d}/luego.$x {banco.d}/$x.out; done ;; esac
+""", encoding="utf-8")
+    p72.main(banco.args("--json"), AHORA + 3600)
+    d = json.loads(capsys.readouterr().out)
+    solo_falla(d, 4)
+    assert _solos(d) == [(u, "arrancó después de la ventana: al acabar no corría")]
+
+
+def test_lg2t_4_la_que_arranca_detras_del_journal_sale_parada(banco, capsys):
+    """Si arranca cuando el journal ya se leyo, lo que vale es lo que se pregunto antes: volver a preguntar despues la da por viva."""
+    banco.activas["coinalyze-bot"] = "inactive"
+    banco.escribe()
+    mando = banco.tmp / "prod"
+    (banco.tmp / "prod-de-antes").write_text(mando.read_text(encoding="utf-8"), encoding="utf-8")
+    mando.write_text(f"""#!/bin/sh
+sh {banco.tmp}/prod-de-antes "$@"
+case "$*" in *_PID=1*nginx*|*nginx*_PID=1*) echo "coinalyze-bot.service active" >> {banco.d}/activas.out ;; esac
+""", encoding="utf-8")
+    p72.main(banco.args("--json"), AHORA)
+    d = json.loads(capsys.readouterr().out)
+    solo_falla(d, 4)
+    assert _solos(d) == [("coinalyze-bot", "systemd dice ahora inactive")]
+
+
+def test_lg2t_4_la_que_para_entre_las_dos_preguntas_corria_al_acabar(banco, capsys):
+    """El otro lado: viva al preguntar, y su primera linea de despues es una parada. No es un NO."""
+    banco.unidades = ciclo(B + 7200, "coinalyze-bot")[:3]
+    assert v(cuando(banco, capsys, B + 7199))[4] == "si"
+
+
 def test_el_doble_del_journal_obedece(banco):
     """--since y --until, con los dos bordes; -n, las mas nuevas; «-- Boot», solo entre dos lineas de las que salen; y
     systemctl, por las unidades que se le nombran y en su orden. Sin esto un mutante que lee otra ventana pasaba."""

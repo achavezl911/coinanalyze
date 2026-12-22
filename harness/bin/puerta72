@@ -1277,6 +1277,9 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
             raise SinRespuesta(falta)
         return valor
 
+    # is-active, ANTES que el journal: la que arranca entre las dos preguntas sale parada en la primera y con su «Started»
+    # en la segunda. Al reves salia viva y sin una linea, que es como se ve la que corre desde hace meses.
+    activas = r("activas", lambda: canal.activas("activas"))
     r("alcance_systemd", lambda: diario_desde(a, "alcance_systemd", *UNIDADES))
     unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - VUELTA_S}",
                           "-n", str(SYSTEMD_LINEAS))
@@ -1289,7 +1292,6 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     r("diario_systemd", cabe_systemd)
     if unidades and r.falta("diario_systemd") and unidades[0][0] > b:
         unidades = None  # empiezan despues de la ventana: ni lo primero desde b se sabe
-    activas = r("activas", lambda: canal.activas("activas"))
     copia = int(citas(b, COPIA_HORA, CDMX, COPIA_PLAZO_S)[0][1])
     r("alcance_copia", lambda: diario_desde(copia, "alcance_copia", *colectores, "coinalyze-backup"))
     copias = del_diario("diario_copia", "-u", "coinalyze-backup", "_PID=1", f"--since=@{copia}", f"--until=@{b}")
