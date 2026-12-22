@@ -44,6 +44,10 @@ CONTRATO (P1)
                    si no vio ninguno, el fin de la primera corrida que se le escapo) tiene mas de 2 x tope, salta y dice
                    que no se ha podido ver el resultado de ninguna pasada desde entonces. Una corrida de mas de 10 min
                    se juzga como siempre. Si hubo corridas que el vigia no vio acabar, los textos lo dicen
+                   L17-R4: tras un arranque de 143 systemd no guarda nada de las corridas anteriores, y alguna pudo acabar
+                   sin verse: los textos dicen que pudo haberla. Sin ningun resultado visto desde el arranque, la edad de
+                   unidad_fallo y unidad_vieja (y la de los 2 x tope) cuenta desde el arranque, con el mismo tope; hasta
+                   entonces, sin_juzgar. El arranque se reconoce por su identidad (lee_arranque), no por la hora
                    Lectura (L17-R1): el vigia NO llama a systemctl (en 143 el bus del sistema rechaza el uid dinamico,
                    medido). La FOTO la saca el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service: root, sin bus
                    (socket privado de PID 1), `systemctl show --no-pager --timestamp=unix -p <PROPS> <NOMBRES>` con las
@@ -55,8 +59,10 @@ CONTRATO (P1)
                    vigia, o mas de 1 min despues): las 12 claves a sin_juzgar, nunca resueltas. Dentro de una foto
                    entera, una marca que no es @<segundos UTC> o un estado desconocido: las dos claves de esa unidad
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}, "unidades": {u: {"exito": iso, "fallo_desde":
-    iso, "visto": iso, "sin_ver": iso}}} (cada marca, solo si la hay: ver _memoria), solo lo escribe este programa y solo
-    tras entregar el aviso (un envio fallido se reintenta en la pasada siguiente). Uno ilegible: se empieza de cero.
+    iso, "visto": iso, "sin_ver": iso, "reinicio": iso}}, "arranque": identidad} (cada marca, solo si la hay: ver _memoria),
+    solo lo escribe este programa y solo tras entregar el aviso (un envio fallido se reintenta en la pasada siguiente).
+    Uno ilegible: se empieza de cero. "arranque" (L17-R4) es el de 143 en la ultima pasada guardada (lee_arranque); uno
+    distinto, o un estado sin el (de antes de L17-R4): pudo haber corridas sin ver.
     "unidades" es lo que el vigia vio de cada unidad (systemd solo guarda la ULTIMA corrida, y nada tras un reinicio).
   Salida: rc 0 pasada hecha; rc 1 aviso no entregado o faltan las variables (la unidad queda en failed, P19).
   Entorno (de /etc/coinalyze-143/aviso.env, 600 root, lo pone el dueno): TELEGRAM_BOT_TOKEN y TELEGRAM_OUTPUT_CHAT_ID o,
@@ -126,6 +132,7 @@ UNIDADES = {
 # L17-R1: la foto de systemctl show que escribe el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service (root). Las
 # PROPS y los NOMBRES (en este orden) estan escritos a mano tambien en esa linea: tests/test_vigia143_foto.py los coteja.
 FOTO = pathlib.Path("/run/coinalyze-vigia143/unidades.show")
+BOOT_ID, INIT = pathlib.Path("/proc/sys/kernel/random/boot_id"), pathlib.Path("/proc/1/stat")  # L17-R4: lee_arranque
 PROPS = ("Id", "LoadState", "ActiveState", "Result", "InactiveEnterTimestamp", "InactiveExitTimestamp",
          "ActiveEnterTimestamp")
 NOMBRES = tuple(f"{u}.{s}" for u in UNIDADES for s in ("service", "timer"))
@@ -355,17 +362,31 @@ def _memoria(m) -> dict:
     """La memoria de UNA unidad en estado.json; lo ilegible se olvida. exito = fin de la ultima pasada buena vista;
     fallo_desde = fin del primer fallo visto tras ella. L17-R3, solo hasta la siguiente buena: visto = fin de la ultima
     pasada con resultado visto, si es posterior a esas dos (o, sin ningun resultado visto, el de la primera corrida que
-    acabo sin verse); sin_ver = hasta cuando puede haber corridas cuyo resultado no se vio."""
+    acabo sin verse); sin_ver = hasta cuando puede haber corridas cuyo resultado no se vio. L17-R4, tambien hasta la
+    siguiente buena: reinicio = el sin_ver que puso _duda(): si sin_ver sigue siendo ese, solo se sabe que PUDO haberlas."""
     out = {}
-    for k in ("exito", "fallo_desde", "visto", "sin_ver"):
+    for k in ("exito", "fallo_desde", "visto", "sin_ver", "reinicio"):
         t = _hora(m.get(k)) if isinstance(m, dict) and isinstance(m.get(k), str) else None
         if t is not None:
             out[k] = t
     return out
 
 
+def _ultimo(m: dict) -> datetime | None:
+    """El fin de la ultima pasada de la que sabe la memoria."""
+    return max((m[k] for k in ("exito", "fallo_desde", "visto") if k in m), default=None)
+
+
+def _duda(m: dict, arranque: datetime | None) -> None:
+    """L17-R4: systemd perdio las marcas de las corridas de antes: tras la ultima vista pudo acabar otra sin verse, como
+    tarde en el arranque de 143. Sin nada en la memoria no hay nada que matizar."""
+    visto = _ultimo(m)
+    if visto is not None:
+        m["sin_ver"] = m["reinicio"] = max(arranque or visto, visto + timedelta(seconds=1))
+
+
 def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv: dict | None, tim: dict | None,
-            m: dict) -> tuple[dict, dict, dict]:
+            m: dict, arranque: datetime | None = None) -> tuple[dict, dict, dict]:
     fk, vk = f"unidad_fallo:{u}", f"unidad_vieja:{u}"
     if srv is None or any(k not in srv for k in PROPS):
         raise ValueError(f"systemctl show no trae {u}.service con sus propiedades")
@@ -375,13 +396,17 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
     estado, result = srv["ActiveState"], srv["Result"]
     fin, inicio = _ts(srv["InactiveEnterTimestamp"]), _ts(srv["InactiveExitTimestamp"])
     exito, en_curso = m.get("exito"), estado in _EN_CURSO
-    visto = max((m[k] for k in ("exito", "fallo_desde", "visto") if k in m), default=None)
+    visto = _ultimo(m)
+    if fin is None and visto is not None and m.get("sin_ver", visto) <= visto:
+        _duda(m, arranque)  # el vigia ya la habia visto y systemd no tiene marca de ningun fin
+    # el hueco se mide desde el arranque si 143 arranco en medio: apagado no hubo corridas
+    antes = max(visto, arranque) if visto is not None and arranque is not None and "reinicio" in m else visto
     if estado == "failed" or (estado == "inactive" and result != "success"):
         if fin is None:
             raise ValueError(f"{u}: ActiveState={estado} sin InactiveEnterTimestamp")
         if exito is None or fin > exito:  # el fallo es posterior a la ultima pasada buena conocida: la racha sigue
             m["fallo_desde"] = min(m.get("fallo_desde", fin), fin)
-            if visto is not None and inicio is not None and inicio - visto > periodo + _M:
+            if antes is not None and inicio is not None and inicio - antes > periodo + _M:
                 m["sin_ver"] = inicio  # mas de un periodo (+ AccuracySec) entre las dos: pudo haber otras en medio
             if fin > max(visto or fin, m["fallo_desde"]):
                 m["visto"] = fin
@@ -391,7 +416,7 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
             raise ValueError(f"{u}: ActiveState={estado} sin la marca de su fin")
         if t is not None and (exito is None or t >= exito):
             m["exito"] = exito = t
-            for k in ("fallo_desde", "visto", "sin_ver"):
+            for k in ("fallo_desde", "visto", "sin_ver", "reinicio"):
                 m.pop(k, None)
     elif en_curso:  # systemd ya puso Result=success al arrancar: vale la memoria, y la anterior pudo acabar sin verse
         if fin is not None and (visto is None or fin > visto):
@@ -401,16 +426,31 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
     else:
         raise ValueError(f"{u}: ActiveState={estado[:40]} desconocido")
     out, sj = {}, {}
-    fd, sin_ver = m.get("fallo_desde"), m.get("sin_ver")
-    if fd is not None and ahora - fd > UMBRALES["unidad_fallo"]:
-        hueco = ", sin haber visto el resultado de todas las pasadas desde entonces" if sin_ver and sin_ver > fd else ""
-        out[fk] = (f"{fk}: {u}.service falla desde {fd:%Y-%m-%dT%H:%M:%SZ} ({_dura(ahora - fd)}; tope 10 min){hueco}; "
+    fd, sin_ver, ultimo = m.get("fallo_desde"), m.get("sin_ver"), _ultimo(m)
+    pudo = " que pudo haber" if sin_ver is not None and sin_ver == m.get("reinicio") else ""
+    # L17-R4: 143 arranco y desde entonces no se ha visto ningun resultado de <u>: la edad cuenta desde el arranque
+    mudo = arranque if "reinicio" in m and arranque is not None and ultimo is not None and ultimo < arranque else None
+    tras = espera = ""
+    if mudo:
+        arr = f"143 arranco {mudo:%Y-%m-%dT%H:%M:%SZ}, hace {_dura(ahora - mudo)}"
+        tras = f"; {arr}, y desde entonces no se ha visto ningun resultado"
+        espera = f"{u}: {arr}, y desde entonces aun no se ha visto el resultado de ninguna pasada"
+
+    def edad(t: datetime) -> timedelta:
+        return ahora - (max(t, mudo) if mudo else t)
+
+    if fd is not None and edad(fd) > UMBRALES["unidad_fallo"]:
+        hueco = (f", sin haber visto el resultado de todas las pasadas{pudo} desde entonces"
+                 if sin_ver and sin_ver > fd else "")
+        out[fk] = (f"{fk}: {u}.service falla desde {fd:%Y-%m-%dT%H:%M:%SZ} ({_dura(ahora - fd)}; tope 10 min){hueco}{tras}; "
                    f"ahora ActiveState={estado} Result={result}: journalctl -u {u}")
+    elif fd is not None and ahora - fd > UMBRALES["unidad_fallo"]:
+        sj[fk] = espera  # ni salta ni se da por resuelta
     tope = 2 * periodo + margen
     ciega = None  # L17-R3: en curso y sin ver el resultado de ninguna pasada en 2 x tope
-    if en_curso and visto is not None and ahora - visto > 2 * tope:
+    if en_curso and visto is not None and edad(visto) > 2 * tope:
         ciega = (f"{vk}: no se ha podido ver el resultado de ninguna pasada de {u} desde {visto:%Y-%m-%dT%H:%M:%SZ}, hace "
-                 f"{_dura(ahora - visto)} (tope {_dura(2 * tope)}); ahora ActiveState={estado}: journalctl -u {u}")
+                 f"{_dura(ahora - visto)} (tope {_dura(2 * tope)}){tras}; ahora ActiveState={estado}: journalctl -u {u}")
     if (en_curso and inicio is not None and ahora - inicio <= EN_CURSO_MAX and fin is not None and ahora - fin <= tope):
         if ciega:
             out[vk] = ciega
@@ -418,20 +458,23 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
             sj[vk] = f"{u}: pasada en curso desde {inicio:%Y-%m-%dT%H:%M:%SZ}: su resultado aun no se puede ver"
         return out, sj, m
     if exito is not None:
-        if ahora - exito > tope:
-            vio, hueco = ((" que vio este vigia", "; no vio el resultado de todas las posteriores")
+        if edad(exito) > tope:
+            vio, hueco = ((" que vio este vigia", f"; no vio el resultado de todas las posteriores{pudo}")
                           if sin_ver and sin_ver > exito else ("", ""))
             out[vk] = (f"{vk}: la ultima pasada buena de {u}{vio} acabo {exito:%Y-%m-%dT%H:%M:%SZ}, hace "
-                       f"{_dura(ahora - exito)} (tope {_dura(tope)} = 2 x {_dura(periodo)} + {_dura(margen)}){hueco}")
+                       f"{_dura(ahora - exito)} (tope {_dura(tope)} = 2 x {_dura(periodo)} + {_dura(margen)}){hueco}{tras}")
+        elif ahora - exito > tope:
+            sj[vk] = espera  # ni salta ni se da por resuelta
         return out, sj, m
     corridas = [t for t in (fd, inicio) if t is not None]  # corridas sin exito: la ultima buena acabo antes que ellas
     if corridas or fin is not None:
         cota = min(corridas or [fin])
         hueco = sin_ver is not None and sin_ver > cota  # hubo corridas tras cota que nadie vio acabar
-        if ahora - cota > tope:
+        todas = f"; no se vio el resultado de todas{' las' + pudo if pudo else ''}" if hueco else ""
+        if edad(cota) > tope:
             out[vk] = (f"{vk}: ninguna pasada buena {'vista ' if hueco else ''}de {u} desde antes de "
                        f"{cota:%Y-%m-%dT%H:%M:%SZ}, hace {_dura(ahora - cota)} (tope {_dura(tope)} = 2 x {_dura(periodo)} + "
-                       f"{_dura(margen)}){'; no se vio el resultado de todas' if hueco else ''}")
+                       f"{_dura(margen)}){todas}{tras}")
         elif ciega:
             out[vk] = ciega
         else:
@@ -442,7 +485,8 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
     if tim is None or any(k not in tim for k in ("LoadState", "ActiveState", "ActiveEnterTimestamp")):
         raise ValueError(f"systemctl show no trae {u}.timer con sus propiedades")
     if tim["LoadState"] != "loaded" or tim["ActiveState"] != "active":
-        out[vk] = (f"{vk}: {u} no consta que haya corrido nunca y {u}.timer no esta activo "
+        nunca = "nunca" if ultimo is None else "desde el arranque de 143"
+        out[vk] = (f"{vk}: {u} no consta que haya corrido {nunca} y {u}.timer no esta activo "
                    f"(LoadState={tim['LoadState'][:40]} ActiveState={tim['ActiveState'][:40]})")
         return out, sj, m
     desde = _ts(tim["ActiveEnterTimestamp"])
@@ -454,12 +498,18 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
     return out, sj, m
 
 
-def unidades(ahora: datetime, vista: dict | str, memoria: dict) -> tuple[dict, dict, dict]:
+def unidades(ahora: datetime, vista: dict | str, memoria: dict, arranque: datetime | None = None,
+             otro: bool = False) -> tuple[dict, dict, dict]:
     """Nucleo puro (L17, D2). vista = foto(): parsea_show() de la foto de esta pasada, o el motivo si no la hay;
     memoria = estado.json["unidades"]: {unidad: {"exito": iso, "fallo_desde": iso}}, lo que el vigia vio en pasadas
     anteriores (systemd solo guarda la ULTIMA corrida: un timer que falla cada 5 min no dice desde cuando).
+    L17-R4: arranque = cuando arranco 143 (None: no se sabe); otro = no consta que sea el mismo arranque que el de la
+    memoria (se apunta en ella aunque no haya foto: la pasada siguiente ya no lo notaria).
     -> (problemas, sin_juzgar, memoria nueva) con unidad_fallo:<u> y unidad_vieja:<u> por unidad de UNIDADES."""
     nueva = {u: _memoria(memoria.get(u)) for u in UNIDADES} if isinstance(memoria, dict) else {u: {} for u in UNIDADES}
+    if otro:
+        for m in nueva.values():
+            _duda(m, arranque)
     claves = {u: (f"unidad_fallo:{u}", f"unidad_vieja:{u}") for u in UNIDADES}
     if isinstance(vista, str):
         return {}, {k: vista for u in UNIDADES for k in claves[u]}, nueva
@@ -467,7 +517,7 @@ def unidades(ahora: datetime, vista: dict | str, memoria: dict) -> tuple[dict, d
     for u, (periodo, margen, _fuente) in UNIDADES.items():
         try:
             p, s, m = _unidad(ahora, u, periodo, margen, vista.get(f"{u}.service"), vista.get(f"{u}.timer"),
-                              dict(nueva[u]))
+                              dict(nueva[u]), arranque)
         except (ValueError, OverflowError) as e:
             sj.update({k: str(e) for k in claves[u]})
             continue
@@ -648,6 +698,23 @@ def lee_foto(f: pathlib.Path) -> tuple[bytes, datetime] | str:
     return datos, datetime.fromtimestamp(st.st_mtime, UTC)
 
 
+def lee_arranque(ahora: datetime) -> tuple[str | None, datetime | None]:
+    """L17-R4: (identidad, hora) del arranque de 143; None lo que no se pueda leer. Identidad: boot_id y el arranque de
+    PID 1 en tics (/proc/1/stat, campo 22): 143 es un contenedor, y si su boot_id fuera el del nodo, un arranque solo de
+    143 no lo cambiaria. Ninguno depende del reloj. Hora: ahora menos lo que lleva vivo PID 1 (CLOCK_BOOTTIME, la misma
+    escala que esos tics)."""
+    try:
+        nodo = BOOT_ID.read_text(encoding="ascii").strip()
+    except (OSError, ValueError):
+        nodo = ""
+    try:
+        tics = int(INIT.read_bytes().rpartition(b")")[2].split()[19])  # el nombre (campo 2) puede traer espacios
+        vivo = max(time.clock_gettime(time.CLOCK_BOOTTIME) - tics / os.sysconf("SC_CLK_TCK"), 0)
+        hora = (ahora - timedelta(seconds=vivo)).replace(microsecond=0)
+    except (OSError, ValueError, IndexError, OverflowError):
+        tics, hora = None, None
+    return (f"{nodo}/{tics}" if nodo and tics is not None else nodo or None), hora
+
 
 def lee_estado(f: pathlib.Path) -> dict:
     try:
@@ -707,7 +774,9 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
         motivo = f"no puedo leer {o.noche} con tools/verify_noche.py ({type(e).__name__})"
         vo, vsj = {}, {"verify_noche": motivo, "copia_vieja": motivo}  # Z5-25: tampoco se da por resuelta
     estado = lee_estado(o.estado)
-    uo, usj, memoria = unidades(ahora, foto(ahora, lee_foto(o.unidades)), estado.get("unidades"))
+    boot, arranque = lee_arranque(ahora)
+    uo, usj, memoria = unidades(ahora, foto(ahora, lee_foto(o.unidades)), estado.get("unidades"), arranque,
+                                otro=boot is None or boot != estado.get("arranque"))
     actuales, sj = {**actuales, **fo, **vo, **uo}, {**sj, **fsj, **vsj, **usj}
     notificados = estado["notificados"]
     nuevos, resueltos = transicion(notificados, actuales, frozenset(sj))
@@ -732,7 +801,8 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     if not all([envia(token, chat, t, base) for t in textos]):
         return 1  # sin guardar: la pasada siguiente lo reintenta
     escribe_estado(o.estado, {"notificados": {**{k: v for k, v in notificados.items() if k not in resueltos}, **nuevos},
-                              "pasada": f"{ahora:%Y-%m-%dT%H:%M:%SZ}", "unidades": memoria_json(memoria)})
+                              "pasada": f"{ahora:%Y-%m-%dT%H:%M:%SZ}", "unidades": memoria_json(memoria),
+                              **({"arranque": boot} if boot else {})})  # sin ella, la siguiente vuelve a dudar
     return 0
 
 
