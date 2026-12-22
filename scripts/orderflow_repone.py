@@ -20,7 +20,8 @@ reescribir (cerrado hace menos de REESCRIBE_S).
 Escritura, por minuto y en UNA transaccion, con el cerrojo de la suma horaria (app.orderflow.HORA_CERROJO). Bajo el
 cerrojo se vuelve a leer todo lo que decide (la cobertura del minuto, lo oido en vivo, las filas de data_gap y sus
 conteos): dos corridas a la vez, o una repetida tras una caida, acaban igual que una sola. Un minuto que otra corrida
-cubrio entre tanto no se toca.
+cubrio entre tanto no se toca. Las filas de data_gap se leen con FOR UPDATE: el servicio las alarga sin ese cerrojo, y una
+que creciera entre la cuenta y el cierre se cerraria con un minuto sin cubrir.
   - quita la marca de su hora en orderflow_hora_hecha: la suma la rehace el servicio;
   - DELETE + INSERT de las celdas de ese (minuto, venue, activo), con la definicion del servicio: interpreta() con el
     mensaje EN VIVO equivalente a cada fila historica, nivel_de() y los filtros de Almacen.anade;
@@ -98,6 +99,16 @@ SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, r
  WHERE feed = 'orderflow' AND detection_source = 'app.orderflow' AND status = 'unrecoverable'
    AND exchange = ANY($1::text[]) AND start_ts < $3 AND end_ts > $2
  ORDER BY exchange, symbol, start_ts"""
+# Las de un (venue, activo) que la herramienta puede anotar y cerrar, bloqueadas hasta el final de la transaccion. El cierre
+# en vivo de un minuto alarga su fila sin tomar HORA_CERROJO (solo lo toma si reescribe celdas): leida sin bloquear, la
+# fila podia crecer entre la cuenta y el cierre, y se cerraba con un minuto sin cubrir. Con FOR UPDATE, o se lee ya
+# alargada, o el vivo espera a este COMMIT (milisegundos: es lo ultimo de cada minuto) y, si la fila se cerro, abre otra.
+# En el orden en que las toca el vivo (primero las de la parada, luego las desconexiones): sin abrazo mortal.
+GAPS_BLOQUEA_SQL = """
+SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, recovery_metadata FROM data_gap
+ WHERE feed = 'orderflow' AND detection_source = 'app.orderflow' AND status = 'unrecoverable'
+   AND exchange = $1 AND symbol = $2 AND start_ts < $4 AND end_ts > $3 AND evidence_type = ANY($5::text[])
+ ORDER BY evidence_type, start_ts FOR UPDATE"""
 COB_SQL = """
 SELECT ts, venue, symbol, segundos, operaciones, definitivo FROM orderflow_cobertura
  WHERE venue = ANY($1::text[]) AND ts >= $2 AND ts < $3"""
@@ -663,9 +674,9 @@ async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
 
 
 async def _filas(db: Any, venue: str, activo: str, desde: datetime, hasta: datetime) -> list:
-    """Las filas abiertas que esta herramienta puede anotar y cerrar: las de COBERTURA."""
-    return [g for g in await db.fetch(GAPS_SQL, [venue], desde, hasta)
-            if g["symbol"] == activo and g["evidence_type"] in COBERTURA]
+    """Las filas abiertas que esta herramienta puede anotar y cerrar (las de COBERTURA), BLOQUEADAS: dentro de una
+    transaccion, y lo que se decida se decide con lo que devuelve."""
+    return await db.fetch(GAPS_BLOQUEA_SQL, venue, activo, desde, hasta, list(COBERTURA))
 
 
 async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: datetime, escribe: bool, inf: dict,
@@ -681,12 +692,16 @@ async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: date
         if not (await _cuenta(db, g))[1]:
             continue
         if escribe:
+            cerrado = False
             async with db.transaction():
                 await db.execute(OF.HORA_CERROJO)
                 for ahora in await _filas(db, g["venue"], g["symbol"], g["start_ts"], g["end_ts"]):
                     if ahora["id"] == g["id"]:
-                        k, completo = await _cuenta(db, ahora)
-                        await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
+                        k, cerrado = await _cuenta(db, ahora)
+                        if cerrado:
+                            await DG.repone(db, g["id"], json.dumps(k), True, FUENTE, RAZON)
+            if not cerrado:        # entre tanto el vivo la alargo u otra corrida la cerro
+                continue
         inf["cerrados"].append(g["id"])
         log(f"{g['venue']} {g['symbol']}: el hueco {g['id']} ({g['start_ts'].isoformat()} .. {g['end_ts'].isoformat()}) "
             f"{'se cierra' if escribe else 'se cerraria'}, todos sus minutos tienen ya 60 s")
