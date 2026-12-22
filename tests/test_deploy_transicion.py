@@ -1,7 +1,7 @@
 """L24 (Z5-05, Z5-06, Z5-29): enlace, unidades, .prev y deployment.json cuentan lo mismo pase lo que pase en un despliegue.
 
 deploy/140/deploy-coinalyze corrido ENTERO sobre el banco R1 (systemctl, psql y curl dobles). Tres releases, A -> B -> C,
-con juegos de unidades distintos; cp, mv, ln, rm, cmp, mkdir, chmod, systemctl y psql pasan por un inyector que apunta
+con juegos de unidades distintos; las ordenes de INYECTADAS pasan por un inyector que apunta
 cada llamada DEL ENVOLTORIO y hace que la n-esima falle, o que un kill -9 caiga justo antes o justo despues de ella.
 """
 
@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from test_deploy_reinicio import SERVICIOS, _arbol, _banco_r1, _efectos
+from test_deploy_reinicio import PARTOF, SERVICIOS, _arbol, _banco_r1, _efectos
 from test_deploy_wrapper import VIEJO, _current, _log, _resultado, _tar, _x
 
 A, B, C = VIEJO, "c" * 40, "d" * 40
@@ -32,7 +32,7 @@ MANIF = {
 # Lo instalado con cada release activo: lo que un manifiesto deja de nombrar se queda como estaba.
 PUESTO = {A: MANIF[A], B: MANIF[B], C: {QU: "quitada\n", **MANIF[C]}}
 NOMBRES = sorted({d for m in MANIF.values() for d in m})
-INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psql")
+INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psql", "awk", "readlink", "base64")
 
 INYECTOR = """#!/usr/bin/env bash
 real=REAL
@@ -48,6 +48,7 @@ if [[ "${quien[*]}" == *deploy-coinalyze* ]]; then
     if [ "$n" = "$k" ] || { [ "$k" = casa ] && [[ "NOMBRE $*" == $patron ]]; }; then
       case "$modo" in
         falla) echo "NOMBRE: fallo inyectado" >&2; [ NOMBRE != cmp ] || exit 2; exit 1 ;;
+        mata) kill -9 $$ ;;
         nada) exit 0 ;;
         parte) head -c 3 "${@: -2:1}" > "${@: -1}"; echo "cp: No queda espacio en el dispositivo" >&2; exit 1 ;;
         trunca) head -c 3 "${@: -2:1}" > "${@: -1}"; exit 0 ;;
@@ -63,10 +64,12 @@ exec "$real" "$@"
 
 # En los barridos el humo no es lo que se prueba y es casi todo el tiempo (unos 20 curl por humo): uno que mira lo mismo
 # que decide aqui, que los servicios corran y la API sea la de current. Los demas casos usan el smoke_test.sh de verdad.
+# VENENO es el release que no pasa.
 HUMO = """#!/usr/bin/env bash
 # smoke-contract: 2 (el de los barridos)
 # smoke-captura: 1
 if [ "$1" = --captura ]; then echo '{}' > "$2"; exit 0; fi
+if [ "$SB/opt/current" -ef "$SB/opt/releases/${VENENO:-ninguno}" ]; then echo "$VENENO no pasa"; exit 86; fi
 for u in $REQUIRED_SYSTEMD_SERVICES; do [ ! -e "$SB/parado-$u" ] || { echo "$u parada"; exit 86; }; done
 read -r pid < "$SB/pid-coinalyze-api"
 [ "$SB/proc/$pid/cwd/app" -ef "$SB/opt/current/app" ] || { echo "la API corre de otro release"; exit 86; }
@@ -176,8 +179,9 @@ def _coherente(b: dict, activo: str, anterior: str, *, fuera: tuple[str, ...] = 
     restos += [p.name for p in (sb / "opt").iterdir() if p.name == "current.new"]
     assert restos == [] or not cerrada, log
     corren = {u: Path(os.readlink(sb / "proc" / (sb / f"pid-{u}").read_text().strip() / "cwd")).name
-              for u in SERVICIOS if (sb / f"pid-{u}").read_text().strip() != "0"}
-    assert set(corren) == set(SERVICIOS) and corren["coinalyze-api"] == activo, (corren, log)
+              for u in (*SERVICIOS, *PARTOF) if (sb / f"pid-{u}").read_text().strip() != "0"}
+    # Tambien los colectores que el smoke no mira: uno parado tras un «OK» pierde datos que nadie puede volver a pedir.
+    assert set(corren) == {*SERVICIOS, *PARTOF} and corren["coinalyze-api"] == activo, (corren, log)
     assert not set(corren.values()) & set(fuera), (corren, log)
 
 
@@ -193,7 +197,7 @@ def _pasos(b: dict) -> list[str]:
 # --- cada paso, uno a uno -------------------------------------------------------------------------------------------
 TODOS = bool(os.environ.get("L24_TODOS"))  # todos los pasos (50 + 65), y el kill tambien antes de cada uno
 # Lo que el camino completo tiene de suyo, o en otro orden que el parcial (cambia el enlace ANTES que las unidades).
-DEL_COMPLETO = re.compile(r"systemctl (stop|start|is-active|daemon-reload)|psql|mv -Tf|mv -f U.new U$|mv .* deployment.json$")
+DEL_COMPLETO = re.compile(r"systemctl (stop|start|is-active|is-enabled|daemon-reload)|psql|mv -Tf|mv -f U.new U$|mv .* deployment.json$")
 
 
 def _clase(paso: str) -> str:
@@ -284,6 +288,158 @@ def test_kill_9_en_cada_paso_y_despues_otro_despliegue(tmp_path, completo, cuand
                 _coherente(b, B, C, fuera=(C,))
         except AssertionError as e:
             raise AssertionError(f"kill {cuando} del paso {n}: {paso}\n{e}") from e
+
+
+def _orden_que_no_pasa(b: dict, orden: str, **env: str) -> subprocess.CompletedProcess:
+    """C por el camino parcial o el completo, o la vuelta a A: el destino no pasa el humo y la guarda recupera B."""
+    if orden == "rollback":
+        return _orden(b, "rollback", VENENO=A, **env)
+    return _despliega(b, C, completo=orden == "completo", VENENO=C, **env)
+
+
+@pytest.mark.parametrize("orden,parte,partes", [("parcial", 0, 2), ("parcial", 1, 2), ("completo", 0, 1), ("rollback", 0, 2),
+                                                ("rollback", 1, 2)])
+def test_la_recuperacion_de_la_guarda_falla_en_cada_paso(tmp_path, orden, parte, partes):
+    """El fallo cae cuando la guarda ya esta volviendo a B. O vuelve entera, o dice «critico» y la siguiente orden lo arregla."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    shutil.copytree(b["sb"], tmp_path / "copia", symlinks=True)
+    assert _orden_que_no_pasa(b, orden, inyecta="falla 0").returncode in (10, 13)
+    _coherente(b, B, A)
+    pasos = _pasos(b)
+    desde = max(i for i, p in enumerate(pasos, 1) if re.match(rf"ln -sfn \S*/{B} ", p))
+    assert any(p.startswith("awk ") for p in pasos[desde:]), pasos
+    clases = {_clase(p): i for i, p in enumerate(pasos, 1) if i >= desde}
+    for n in (range(desde, len(pasos) + 1) if TODOS else sorted(clases.values()))[parte::partes]:
+        shutil.rmtree(b["sb"])
+        shutil.copytree(tmp_path / "copia", b["sb"], symlinks=True)
+        r = _orden_que_no_pasa(b, orden, inyecta=f"falla {n}")
+        try:
+            assert len(_pasos(b)) >= n and r.returncode in (10, 13), r.stderr[-1500:]
+            if "WARNING: could not write" not in r.stderr:
+                if _resultado(b)["resultado"] == "revertido":
+                    _coherente(b, B, A, fuera=(C,))
+                else:
+                    assert "CRITICAL: " in r.stderr and f"automatic recovery to {B} OK" not in r.stderr
+            destino = _estado(b)["previous_commit"]
+            _vuelve(b, destino)
+            _coherente(b, *((A, B) if destino == A else (B, A)), fuera=(C,))
+        except AssertionError as e:
+            raise AssertionError(f"paso {n} de {len(pasos)}: {pasos[n - 1]}\n{e}") from e
+
+
+def _sin_awk(b: dict) -> None:
+    """awk no existe: un PATH con todo lo demas."""
+    todo = b["sb"] / "sin-awk"
+    todo.mkdir()
+    for d in ("/usr/bin", "/bin", "/usr/sbin", "/sbin"):
+        for p in Path(d).iterdir():
+            if "awk" not in p.name and not (todo / p.name).is_symlink():
+                (todo / p.name).symlink_to(p)
+    (b["sb"] / "bin/awk").unlink()
+    b["env"]["PATH"] = f"{b['sb'] / 'bin'}:{todo}"
+    assert shutil.which("awk", path=b["env"]["PATH"]) is None and shutil.which("cp", path=str(todo))
+
+
+@pytest.mark.parametrize("modo", ["falla", "mata", "ausente"])
+@pytest.mark.parametrize("orden", ["parcial", "completo", "rollback", "siguiente"])
+def test_awk_que_no_contesta_no_borra_la_unica_copia_buena(tmp_path, orden, modo):
+    """rc 1, 137 y 127: «no se pudo mirar si estaba anotada» no es «no estaba»."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    path = b["env"]["PATH"]
+    if orden == "siguiente":  # la recuperacion la hace la orden que viene detras de un kill -9
+        assert _despliega(b, C, inyecta="despues casa mv -Tf *").returncode == -9
+    if modo == "ausente":
+        _sin_awk(b)
+    env = {} if modo == "ausente" else {"inyecta": f"{modo} casa awk *"}
+    r = _orden(b, "rollback", **env) if orden == "siguiente" else _orden_que_no_pasa(b, orden, **env)
+    ultima = EX if orden == "rollback" else OF
+    assert MANIF[B][ultima] in (_instaladas(b).get(ultima), _instaladas(b, ".prev").get(ultima)), "la unidad de B, perdida"
+    assert r.returncode == {"rollback": 13, "siguiente": 11}.get(orden, 10), r.stderr[-2000:]
+    rc = {"falla": 1, "mata": 137, "ausente": 127}[modo]
+    assert f"no se sabe si {ultima} llego a anotarse (awk rc={rc}): su .prev no se toca" in _resultado(b)["motivo"]
+    assert _resultado(b)["resultado"] == "critico" and "automatic recovery" not in r.stderr
+    assert _instaladas(b, ".prev")[ultima] == MANIF[B][ultima], "la unica copia buena de la unidad de B"
+    # Con awk otra vez, la siguiente orden termina la vuelta.
+    if modo == "ausente":
+        b["env"]["PATH"] = path
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(C,))
+
+
+# --- «no se pudo preguntar» no es «no» ------------------------------------------------------------------------------
+def _parchea(b: dict, antes: str, despues: str) -> str:
+    texto = b["wrapper"].read_text(encoding="utf-8")
+    assert texto.count(antes) == 1, (texto.count(antes), antes)
+    _x(b["wrapper"], texto.replace(antes, despues))
+    return texto
+
+
+@pytest.mark.parametrize("vez", [1, 2])
+@pytest.mark.parametrize("orden", ["parcial", "rollback", "pasa"])
+def test_un_lector_muerto_no_es_una_lista_vacia(tmp_path, orden, vez):
+    """Muere quien lee el juego confirmado, la primera vez o la segunda: ni se pisa un .prev ni se dice que no habia nada."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    sano = _parchea(b, "\nunits_confirmed(){\n", """
+units_confirmed(){
+  echo x >> "$SB/lecturas"; [ "$(grep -c x "$SB/lecturas")" != "$MUERE" ] || kill -9 "$BASHPID"
+""")
+    r = _despliega(b, C, MUERE=str(vez)) if orden == "pasa" else _orden_que_no_pasa(b, orden, MUERE=str(vez))
+    assert r.returncode in (10, 13, 18), r.stderr[-2000:]
+    assert "no se pudo leer" in r.stderr and "unidades-cambiadas.txt" in r.stderr and "nothing to restore" not in r.stderr
+    _x(b["wrapper"], sano)
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(C,))
+
+
+def test_si_systemd_no_dice_de_que_release_corre_una_unidad_no_se_poda(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    _parchea(b, "\nKEEP_RELEASES=5\n", "\nKEEP_RELEASES=1\n")
+    r = _despliega(b, C, inyecta="falla casa systemctl show *coinalyze-orderflow")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "systemd no dice si coinalyze-orderflow corre -> stop all" in r.stderr, "sin saberlo, el plan es el completo"
+    assert "prune skipped: cannot tell which release running coinalyze-orderflow executes" in r.stderr
+    assert (b["app"] / "releases" / B).is_dir() and (b["app"] / "releases" / A).is_dir()
+
+
+def test_medio_esquema_no_se_aplica(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    _x(b["sb"] / "bin/install", '#!/bin/sh\nfor d; do :; done\nprintf SEL > "$d"\necho "$d" > "$SB/copia"\nexit 1\n')
+    r = _despliega(b, C, completo=True)
+    assert r.returncode == 6 and "schema applied" not in r.stderr, r.stderr[-2000:]
+    assert " -f " not in _log(b, "psql.log") and not Path(_log(b, "copia").strip()).exists()
+    _coherente(b, B, A, fuera=(C,))
+
+
+@pytest.mark.parametrize("siguiente", ["rollback", "deploy"])
+def test_si_no_se_sabe_si_estaba_confirmada_no_se_deshace(tmp_path, siguiente):
+    """Muere entre escribir deployment.json y cerrar; base64, que dice si ya decia lo mismo antes, no contesta."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    assert _despliega(b, C, inyecta="despues casa mv *deployment.json").returncode == -9
+    r = _orden(b, *((siguiente, B) if siguiente == "deploy" else (siguiente,)), inyecta="falla casa base64 *")
+    assert r.returncode == 11 and "no se pudo saber si la transicion" in r.stderr, r.stderr[-2000:]
+    assert _current(b) == C and _instaladas(b) == PUESTO[C] and _estado(b)["commit"] == C
+    _vuelve(b, B)
+    _coherente(b, B, C, fuera=(C,))
+
+
+def test_si_no_se_lee_current_no_se_reconstruye_el_release_que_corre(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    r = _despliega(b, B, inyecta="falla casa readlink -f *current")
+    assert r.returncode == 11 and "nada se ha tocado" in r.stderr
+    _coherente(b, B, A)
+    assert _despliega(b, B).returncode == 17
+
+
+@pytest.mark.parametrize("respuesta,rc", [("rc 0", 0), ("rc 1", 1), ("rc 3", 1), ("rc 1 con error", 2), ("rc 4", 2), ("rc 137", 2),
+                                          ("ausente", 2)])
+def test_lo_que_contesta_systemd(tmp_path, respuesta, rc):
+    texto = (Path(__file__).resolve().parents[1] / "deploy/140/deploy-coinalyze").read_text(encoding="utf-8")
+    funcion = re.search(r"^unidad_esta\(\)\{\n.*?^\}$", texto, flags=re.M | re.S).group(0)
+    error = "echo 'Failed to connect to bus: No such file or directory' >&2;" if "error" in respuesta else ""
+    doble = "" if respuesta == "ausente" else f"systemctl(){{ {error} return {respuesta.split()[1]}; }}"
+    r = subprocess.run(["/bin/bash", "-c", f"{doble}\n{funcion}\nunidad_esta is-active --quiet x"], check=False, capture_output=True,
+                       env={"PATH": str(tmp_path)})
+    assert r.returncode == rc, (r.returncode, r.stderr)
 
 
 @pytest.mark.parametrize("patron,destino", [

@@ -95,8 +95,41 @@ die(){ FAIL_REASON="$1"; log "ERROR: $*" || true; exit "${2:-1}"; }
 exec 9>"$LOCKFILE"
 flock -n 9 || die "another deploy-coinalyze operation is already running" 14
 
+# UN FALLO NO ES UN «NO» (L24-R). Donde de la respuesta depende borrar, mover o decir que todo fue bien, «no se pudo
+# preguntar» (sin memoria para un proceso, orden ausente, lector muerto) se separa de «no», de «nada» y de «no estaba».
+
+# El release activo; nada si no hay enlace, y rc 1 si lo hay y no se pudo leer.
 active_sha(){
-  [ -L "$CURRENT" ] && basename "$(readlink -f "$CURRENT")" || true
+  local r
+  [ -L "$CURRENT" ] || return 0
+  r="$(readlink -f "$CURRENT")" || return 1
+  printf '%s\n' "${r##*/}"
+}
+
+# lee_lista <array> <funcion> [args]: sus lineas en el array. Si el lector cae deja lo que llego y da su rc, que
+# «mapfile < <(...)» tira: una lista vacia seria entonces una respuesta que nadie ha dado.
+lee_lista(){
+  local -n _lista="$1"
+  local _texto _rc=0
+  shift
+  _lista=()
+  _texto="$("$@")" || _rc=$?
+  [ -z "$_texto" ] || mapfile -t _lista <<< "$_texto" || _rc=1
+  return "$_rc"
+}
+
+# unidad_esta <is-enabled|is-active> [--quiet] <unidad>: 0 si, 1 no, 2 systemd no contesto. «No» es rc 1 (is-enabled) o 3
+# (is-active) SIN mensaje: sin bus tambien sale con 1, pero lo dice. El rc va en el texto: un subshell que no llego a
+# correr da 1 y no lo trae.
+unidad_esta(){
+  local r
+  r="$(systemctl "$@" 2>&1; printf ' rc=%s' "$?")" || return 2
+  case "$r" in
+    *' rc=0') return 0 ;;
+    *' '*' rc='*) return 2 ;;
+    *' rc=1'|*' rc=3') return 1 ;;
+  esac
+  return 2
 }
 
 load_env(){
@@ -221,8 +254,10 @@ smoke(){
       bash "$script" "$SMOKE_URL" 2>&1)" || rc=$?
     if [ "$rc" -eq 0 ]; then
       log "smoke OK ($script)"
-      mapfile -t SMOKE_TOLERATED < <(printf '%s\n' "$out" | sed -n 's/^smoke: tolerated pre-existing: //p')
-      for t in "${SMOKE_TOLERATED[@]}"; do log "smoke: tolerated pre-existing: $t"; done
+      while IFS= read -r t; do
+        case "$t" in 'smoke: tolerated pre-existing: '*) ;; *) continue ;; esac
+        SMOKE_TOLERATED+=("${t#smoke: tolerated pre-existing: }"); log "$t"
+      done <<< "$out"
       return 0
     fi
     SMOKE_LAST="$(printf '%s' "$out" | tail -n 1)"
@@ -264,14 +299,15 @@ installed_units(){
 stop_services(){
   log "stopping application services before schema"
   local opt=()
-  mapfile -t opt < <(installed_units "${OPTIONAL_STOP[@]}")
+  lee_lista opt installed_units "${OPTIONAL_STOP[@]}" || { log "no se pudieron listar las unidades opcionales"; return 1; }
   [ "${#opt[@]}" -eq 0 ] || systemctl stop "${opt[@]}" || log "optional units did not stop: ${opt[*]}"
-  local s units=()
-  mapfile -t units < <(deploy_units)
+  local s est units=()
+  lee_lista units deploy_units || { log "no se pudieron listar las unidades del despliegue"; return 1; }
   systemctl stop "${units[@]}"
   for s in "${units[@]}"; do
-    if systemctl is-active --quiet "$s"; then
-      log "service failed to stop: $s"
+    est=0; unidad_esta is-active --quiet "$s" || est=$?
+    if [ "$est" != 1 ]; then
+      log "service failed to stop: $s$([ "$est" = 0 ] || echo ' (systemd no contesta)')"
       return 1
     fi
   done
@@ -280,7 +316,7 @@ stop_services(){
 
 start_optional(){
   local opt=()
-  mapfile -t opt < <(installed_units "${OPTIONAL_START[@]}")
+  lee_lista opt installed_units "${OPTIONAL_START[@]}" || log "WARNING: no se pudieron listar las unidades opcionales"
   [ "${#opt[@]}" -gt 0 ] || return 0
   if systemctl start "${opt[@]}"; then
     REINICIADAS+=("${opt[@]}")
@@ -290,36 +326,48 @@ start_optional(){
   return 0
 }
 
+# Si de una no se supo si esta habilitada, las demas arrancan igual y sale con rc 1 y START_DUDA: el smoke solo mira
+# SERVICES, y un colector que se queda parado no lo veria nadie.
+START_DUDA=""
 start_services(){
   local units=()
-  mapfile -t units < <(deploy_units start)
+  START_DUDA=""
+  lee_lista units deploy_units start || START_DUDA="no se supo que unidades hay que arrancar; puede quedar alguna parada"
+  [ "${#units[@]}" -gt 0 ] || units=("${SERVICES[@]}")
   SMOKE_SINCE="$(date +%s)"
   systemctl "${1:-start}" "${units[@]}" || return 1
   REINICIADAS+=("${units[@]}")
   start_optional
+  [ -z "$START_DUDA" ] || { FAIL_REASON="${FAIL_REASON:-$START_DUDA}"; return 1; }
 }
 
 restart_services(){
   start_services restart
 }
 
-# Las unidades del despliegue: SERVICES y las tres independientes que esten instaladas.
+# Las unidades del despliegue: SERVICES y las independientes que esten instaladas; con «start», solo las habilitadas, y rc 1
+# si de alguna no se pudo saber: esa no sale (puede estar deshabilitada a proposito).
 deploy_units(){
   printf '%s\n' "${SERVICES[@]}"
-  local u
+  local u est rc=0
   for u in "${PARTOF_API[@]}"; do
     [ -f "$UNIT_DIR/$u.service" ] || continue
-    if [ "${1:-}" = start ] && ! systemctl is-enabled --quiet "$u"; then continue; fi
+    if [ "${1:-}" = start ]; then
+      est=0; unidad_esta is-enabled --quiet "$u" || est=$?
+      [ "$est" != 2 ] || { log "no se sabe si $u esta habilitada: no se arranca"; rc=1; }
+      [ "$est" = 0 ] || continue
+    fi
     printf '%s\n' "$u"
   done
-  return 0
+  return "$rc"
 }
 
 # El release del que corre de verdad una unidad viva: el cwd de su MainPID (systemd entra en current y el kernel
-# resuelve el enlace). Nada si no corre; «?» si corre y su cwd no se lee o no esta en un release.
+# resuelve el enlace). Nada si no corre; «?» si corre y su cwd no se lee o no esta en un release; «?» y rc 2 si systemd no
+# contesto y ni siquiera se sabe si corre.
 running_release(){
   local pid cwd r
-  pid="$(systemctl show -p MainPID --value "$1" 2>/dev/null || true)"
+  pid="$(systemctl show -p MainPID --value "$1" 2>/dev/null)" || { echo '?'; return 2; }
   case "$pid" in ''|0|*[!0-9]*) return 0 ;; esac
   cwd="$(readlink -f "$PROC/$pid/cwd" 2>/dev/null)" || cwd=""
   case "$cwd" in
@@ -332,18 +380,19 @@ running_release(){
 # Ninguna release de la que corra una unidad viva se borra, este donde este en el orden; si de una unidad viva no se
 # sabe de que release corre, no se poda nada (no se sabe cual protege).
 prune_releases(){
-  local d r u kept=0 all=() vivos=" "
-  while IFS= read -r u; do
-    r="$(running_release "$u")"
+  local d r u kept=0 all=() units=() vivos=" "
+  lee_lista units deploy_units || { log "prune skipped: no se pudieron listar las unidades del despliegue"; return 0; }
+  for u in "${units[@]}"; do
+    r="$(running_release "$u")" || r='?'
     [ "$r" != '?' ] || { log "prune skipped: cannot tell which release running $u executes"; return 0; }
     [ -z "$r" ] || vivos+="$r "
-  done < <(deploy_units)
+  done
   while IFS= read -r d; do all+=("$d"); done < <(ls -1dt "$RELEASES"/*/ 2>/dev/null || true)
   for d in "${all[@]}"; do
     case "$d" in */legacy-*/) continue ;; esac
     kept=$((kept+1))
     [ "$kept" -gt "$KEEP_RELEASES" ] || continue
-    r="$(basename "$d")"
+    r="${d%/}"; r="${r##*/}"
     case "$vivos" in *" $r "*) log "prune: keeping $r (a running service executes it)"; continue ;; esac
     rm -rf "$d"
   done
@@ -355,15 +404,16 @@ prune_releases(){
 # La API se reinicia siempre (sirve static/ de su release). Cada linea del plan va al log con su motivo.
 PLAN=()
 plan_restarts(){
-  local cand="$1" cur="$2" u r out ver why specs=()
+  local cand="$1" cur="$2" u r out ver why specs=() units=()
   PLAN=()
   if ! cmp -s "$cur/sql/schema.sql" "$cand/sql/schema.sql"; then
     log "restart plan: sql/schema.sql changed -> stop all, apply schema, restart all"
     return 1
   fi
   [ -f "$cand/$CIERRE" ] || { log "restart plan: candidate has no $CIERRE -> stop all, restart all"; return 1; }
-  while IFS= read -r u; do
-    r="$(running_release "$u")"
+  lee_lista units deploy_units || { log "restart plan: no se listaron las unidades -> stop all, restart all"; return 1; }
+  for u in "${units[@]}"; do
+    r="$(running_release "$u")" || { log "restart plan: systemd no dice si $u corre -> stop all, restart all"; return 1; }
     if [ "$u" = coinalyze-api ]; then
       PLAN+=("$u"); log "restart plan: $u restart (always: the API serves static/ from its release)"
     elif [ "$r" = '?' ] || { [ -n "$r" ] && [ ! -d "$RELEASES/$r" ]; }; then
@@ -377,7 +427,7 @@ plan_restarts(){
     else
       specs+=("$u=${ENTRY[$u]:?no ENTRY for $u}=$RELEASES/$r")
     fi
-  done < <(deploy_units)
+  done
   [ "${#specs[@]}" -eq 0 ] && return 0
   out="$(python3 -I "$cand/$CIERRE" decide "$cand" "${specs[@]}")" \
     || { log "restart plan: $CIERRE failed -> stop all, apply schema, restart all"; return 1; }
@@ -394,9 +444,9 @@ restart_units(){
   local u rc=0
   for u in "$@"; do
     if [ "$u" = coinalyze-api ]; then
-      systemctl restart --job-mode=ignore-requirements "$u" || { rc=1; continue; }
+      systemctl restart --job-mode=ignore-requirements "$u" || { log "systemctl no pudo reiniciar $u"; rc=1; continue; }
     else
-      systemctl restart "$u" || { rc=1; continue; }
+      systemctl restart "$u" || { log "systemctl no pudo reiniciar $u"; rc=1; continue; }
     fi
     REINICIADAS+=("$u")
   done
@@ -463,16 +513,18 @@ units_confirmed(){
 
 # Abre el juego en curso y aparta el confirmado.
 units_open(){
-  local dst est
+  local linea dst juego=()
   ! existe "$UNITS_WIP" || { units_fail "hay un cambio de unidades sin cerrar ($UNITS_WIP)"; return 1; }
   if existe "$UNITS_CHANGED_FILE" && [ ! -f "$UNITS_CHANGED_FILE" ]; then
     units_fail "$UNITS_CHANGED_FILE no es un fichero"; return 1
   fi
+  lee_lista juego units_confirmed || { units_fail "no se pudo leer $UNITS_CHANGED_FILE"; return 1; }
   : > "$UNITS_WIP" || { units_fail "no se pudo escribir $UNITS_WIP"; return 1; }
-  while read -r dst est; do
+  for linea in "${juego[@]}"; do
+    dst="${linea%% *}"
     ! existe "$UNIT_DIR/$dst.prev" || mv -f "$UNIT_DIR/$dst.prev" "$UNIT_DIR/$dst.prev-confirmada" \
       || { units_fail "no se pudo apartar $dst.prev"; return 1; }
-  done < <(units_confirmed)
+  done
 }
 
 # units_record <destino> <estado>
@@ -512,15 +564,27 @@ units_enable(){
 
 # Deshace el juego en curso y devuelve el confirmado a sus .prev. Solo renames: vale con el disco lleno.
 units_undo(){
-  local dst est f rc=0
+  local linea dst est f rc=0 juego=() curso=()
   existe "$UNITS_WIP" || return 0
+  # Las dos listas, antes de mover nada: la que no se puede leer no es una vacia.
+  lee_lista juego units_confirmed || { units_fail "no se pudo leer $UNITS_CHANGED_FILE"; return 1; }
+  mapfile -t curso < "$UNITS_WIP" || { units_fail "no se pudo leer $UNITS_WIP"; return 1; }
   dst=""
-  if [ -f "$UNITS_WIP.copia" ]; then read -r dst < "$UNITS_WIP.copia" || true; fi
-  if [ -n "$dst" ] && ! awk -v d="$dst" '$1 == d { e = 1 } END { exit !e }' "$UNITS_WIP"; then
-    rm -f "$UNIT_DIR/$dst.prev" || rc=1
+  if [ -f "$UNITS_WIP.copia" ]; then
+    { read -r dst || true; } < "$UNITS_WIP.copia" || { units_fail "no se pudo leer $UNITS_WIP.copia"; return 1; }
+  fi
+  if [ -n "$dst" ]; then
+    # 3 y solo 3 es «no llego a anotarse»: ese .prev es una copia a medias. Con cualquier otro rc puede ser la unica buena.
+    awk -v d="$dst" '$1 == d { e = 1 } END { exit e ? 0 : 3 }' "$UNITS_WIP" || rc=$?
+    case "$rc" in
+      0) ;;
+      3) rc=0; rm -f "$UNIT_DIR/$dst.prev" || rc=1 ;;
+      *) units_fail "no se sabe si $dst llego a anotarse (awk rc=$rc): su .prev no se toca"; return 1 ;;
+    esac
   fi
   rm -f "$UNITS_WIP.copia" || rc=1
-  while read -r dst est; do
+  for linea in "${curso[@]}"; do
+    read -r dst est <<< "$linea"
     f="$UNIT_DIR/$dst"
     rm -f "$f.new"
     if [ "$est" != nueva ]; then
@@ -538,13 +602,14 @@ units_undo(){
         rc=1
       fi
     fi
-  done < "$UNITS_WIP"
+  done
   [ "$rc" = 0 ] || { units_fail "hay unidades sin devolver ($UNITS_WIP)"; return 1; }
   # Vaciar la lista ANTES de reponer los .prev: repetido tras un corte, no los confundiria con los del candidato.
   : > "$UNITS_WIP" || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
-  while read -r dst est; do
+  for linea in "${juego[@]}"; do
+    dst="${linea%% *}"
     ! existe "$UNIT_DIR/$dst.prev-confirmada" || mv -f "$UNIT_DIR/$dst.prev-confirmada" "$UNIT_DIR/$dst.prev" || rc=1
-  done < <(units_confirmed)
+  done
   systemctl daemon-reload || rc=1
   [ "$rc" = 0 ] && rm -f "$UNITS_WIP" && return 0
   units_fail "el juego confirmado no volvio entero a sus .prev"
@@ -552,35 +617,43 @@ units_undo(){
 
 # El juego en curso pasa a ser el confirmado; el que estaba apartado se tira.
 units_confirm(){
-  local dst est rc=0
+  local linea rc=0 juego=()
   existe "$UNITS_WIP" || return 0
-  while read -r dst est; do
-    rm -f "$UNIT_DIR/$dst.prev-confirmada" || rc=1
-  done < <(units_confirmed)
+  lee_lista juego units_confirmed || { units_fail "no se pudo leer $UNITS_CHANGED_FILE"; return 1; }
+  for linea in "${juego[@]}"; do
+    rm -f "$UNIT_DIR/${linea%% *}.prev-confirmada" || rc=1
+  done
   rm -f "$UNITS_WIP.copia" || rc=1
   [ "$rc" = 0 ] && mv -f "$UNITS_WIP" "$UNITS_CHANGED_FILE"
 }
 
 # Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y fuera de SERVICES: se deja.
 units_plan_add(){
-  local u="$1"
-  deploy_units | grep -xF "$u" >/dev/null || { log "units: $u changed -> daemon-reload only (not restarted)"; return 0; }
+  local u="$1" est=0 todas=()
+  lee_lista todas deploy_units || die "unidades: no se pudieron listar las del despliegue" 18
+  case " ${todas[*]} " in
+    *" $u "*) ;;
+    *) log "units: $u changed -> daemon-reload only (not restarted)"; return 0 ;;
+  esac
   case " ${PLAN[*]} " in *" $u "*) log "restart plan: $u restart (planned; its unit file changed too)"; return 0 ;; esac
   case " ${SERVICES[*]} " in
     *" $u "*) ;;
-    *) systemctl is-active --quiet "$u" || { log "units: $u changed, not running -> left as is"; return 0; } ;;
+    *) unidad_esta is-active --quiet "$u" || est=$?
+       [ "$est" != 2 ] || die "unidades: systemd no dice si $u corre, y su unidad cambia" 18
+       [ "$est" = 0 ] || { log "units: $u changed, not running -> left as is"; return 0; } ;;
   esac
   PLAN+=("$u"); log "restart plan: $u restart (its unit file changed)"
 }
 
 install_units(){
-  local rel="$1" modo="$2" lines src dst f u old dif n=0
+  local rel="$1" modo="$2" lines src dst f u old dif n=0 juego=()
   if [ ! -f "$rel/$MANIFEST" ]; then
     units_open || die "unidades: $UNITS_FAIL" 18
     log "units: $rel has no $MANIFEST -> installed units left as they are (release before PR 8)"
     return 0
   fi
   lines="$(units_manifest "$rel")" || die "bad unit manifest in $rel" 4
+  lee_lista juego units_confirmed || die "unidades: no se pudo leer $UNITS_CHANGED_FILE" 18
   units_open || die "unidades: $UNITS_FAIL" 18
   while read -r src dst; do
     f="$UNIT_DIR/$dst"
@@ -594,7 +667,7 @@ install_units(){
       mkdir -p "${f%/*}" || die "unidades: no se pudo crear ${f%/*}" 18
       units_record "$dst" nueva || die "unidades: $UNITS_FAIL" 18
       old="new file, none before"
-      case " $(units_confirmed | tr '\n' ' ') " in
+      case " ${juego[*]} " in
         *" $dst retirada-habilitada "*)
           log "units: $dst estaba habilitada antes del rollback que la retiro; se instala SIN habilitar" ;;
       esac
@@ -618,8 +691,8 @@ install_units(){
 # Vuelve a las unidades del release anterior (el juego confirmado) como otra transicion mas: las de ahora quedan en .prev
 # y un rollback del rollback las vuelve a poner. La que el anterior no tenia se deshabilita y sale de systemd, sin borrarla.
 restore_units(){
-  local linea dst est f hab items=()
-  mapfile -t items < <(units_confirmed)
+  local linea dst est f hab q items=()
+  lee_lista items units_confirmed || { units_fail "no se pudo leer $UNITS_CHANGED_FILE"; return 1; }
   [ "${#items[@]}" -gt 0 ] || { log "units: nothing to restore (the last deploy changed no unit file)"; return 0; }
   for linea in "${items[@]}"; do
     read -r dst est <<< "$linea"
@@ -633,14 +706,20 @@ restore_units(){
     if [ "$est" = nueva ]; then
       existe "$f" || continue
       hab=""
-      case "$dst" in */*) ;; *) ! systemctl is-enabled --quiet "$dst" || hab=-habilitada ;; esac
+      case "$dst" in
+        */*) ;;
+        *) q=0; unidad_esta is-enabled --quiet "$dst" || q=$?
+           [ "$q" != 2 ] || { units_fail "systemd no dice si $dst esta habilitada: no se retira"; return 1; }
+           [ "$q" != 0 ] || hab=-habilitada ;;
+      esac
       units_save "$dst" "retirada$hab" || return 1
       units_enable disable "$dst"
       rm -f "$f" || { units_fail "no se pudo retirar $dst"; return 1; }
       log "units: $dst no existe en el release anterior -> deshabilitada y fuera de systemd; no se borra: queda en $dst.prev"
       case "$dst" in
         */*) ;;
-        *) ! systemctl is-active --quiet "$dst" || log "WARNING: units: $dst sigue corriendo (el rollback no la para)" ;;
+        *) q=0; unidad_esta is-active --quiet "$dst" || q=$?
+           [ "$q" = 1 ] || log "WARNING: units: $dst sigue corriendo (el rollback no la para)" ;;
       esac
       continue
     fi
@@ -754,7 +833,7 @@ apply_schema(){
 
   load_env
   local tmp="/tmp/coinalyze-schema.$$.sql"
-  install -m 0644 "$schema_path" "$tmp"
+  install -m 0644 "$schema_path" "$tmp" || { rm -f "$tmp"; log "no se pudo copiar el esquema a $tmp"; return 1; }
 
   local rc=0
   PGOPTIONS="-c lock_timeout=${PG_LOCK_TIMEOUT} -c statement_timeout=${PG_STATEMENT_TIMEOUT}" \
@@ -802,24 +881,42 @@ open_transition(){
 
 mark_switch(){ printf 'conmuta %s\n' "$*" >> "$TRANS"; }
 
-trans(){ sed -n "s/^$1 //p" "$TRANS"; }
+# trans <clave>: su valor en la transicion en curso, leido sin procesos. rc 1 si no esta esa linea, 2 si no se pudo leer.
+trans(){
+  local l rc=1
+  {
+    while IFS= read -r l; do
+      case "$l " in "$1 "*) rc=0; l="${l#"$1"}"; printf '%s\n' "${l# }" ;; esac
+    done
+    return "$rc"
+  } < "$TRANS"
+  return 2
+}
 
-# deployment.json ya dice el candidato, no lo decia igual antes de empezar, y current esta en el.
+# deployment.json ya dice el candidato, no lo decia igual antes de empezar, y current esta en el: rc 0. 1, no. 2, no se pudo
+# saber: deshacer una transicion confirmada dejaria el enlace de un release con las unidades del otro.
 transition_confirmed(){
-  local c
+  local c antes ahora doc rc=0
   [ -f "$TRANS" ] && [ -f "$STATE" ] || return 1
-  c="$(trans candidato)"
-  ! grep -qx fallida "$TRANS" && [ "$(active_sha)" = "$c" ] && grep -qF "\"commit\": \"$c\"" "$STATE" \
-    && [ "$(base64 -w0 < "$STATE")" != "$(trans estado)" ]
+  trans fallida > /dev/null || rc=$?
+  [ "$rc" = 1 ] || return "$(( rc == 0 ? 1 : 2 ))"
+  c="$(trans candidato)" && [ -n "$c" ] || return 2
+  { IFS= read -r -d '' doc || true; } < "$STATE" || return 2
+  [[ "$doc" == *"\"commit\": \"$c\""* ]] && [ "$CURRENT" -ef "$RELEASES/$c" ] || return 1
+  antes="$(trans estado)" && ahora="$(base64 -w0 < "$STATE")" || return 2
+  [ "$ahora" != "$antes" ]
 }
 
 close_transition(){ units_confirm && rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo"; }
 
 # Vuelve al release anterior: enlace, unidades y procesos, en ese orden. rc 0 solo si enlace Y unidades volvieron; si no,
-# UNDO_FAIL dice que falta, la transicion queda abierta y la siguiente orden lo reintenta.
+# UNDO_FAIL dice que falta, la transicion queda abierta y la siguiente orden lo reintenta. UNDO_AVISO: volvieron, pero alguna
+# unidad puede no estar corriendo lo que toca; el smoke solo mira SERVICES, asi que eso no es una recuperacion «OK».
 UNDO_FAIL=""
+UNDO_AVISO=""
 undo_transition(){
-  UNDO_FAIL=""
+  local estado fallida=0
+  UNDO_FAIL="" UNDO_AVISO=""
   # Este donde este current; en la primera corrida puede no existir todavia, y entonces no se crea.
   if [ -L "$CURRENT" ] && [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
     switch_to "$RELEASES/$DEPLOY_PREV" || UNDO_FAIL="current sigue en $(active_sha)"
@@ -839,42 +936,69 @@ undo_transition(){
   elif [ "$DEPLOY_SERVICES_QUIESCED" = 1 ]; then
     start_services || rc=1
   fi
-  [ "$rc" = 0 ] || log "WARNING: systemctl fallo al arrancar en la recuperacion; decide el smoke"
+  [ "$rc" = 0 ] || UNDO_AVISO="${START_DUDA:-systemctl fallo al arrancar: puede haber unidades paradas o en $DEPLOY_CANDIDATE}"
+  [ -z "$UNDO_AVISO" ] || log "WARNING: $UNDO_AVISO"
 
   if [ -n "$UNDO_FAIL" ]; then
     # deployment.json dice lo que hay de verdad, tambien si es el candidato que no paso; el de antes vuelve al cerrar.
-    if [ -f "$TRANS" ] && [ "$(active_sha)" = "$DEPLOY_CANDIDATE" ]; then
+    if [ -f "$TRANS" ] && [ "$CURRENT" -ef "$RELEASES/$DEPLOY_CANDIDATE" ]; then
       echo fallida >> "$TRANS" && put_state "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" "$(trans origen)" \
         && log "current -> $RELEASES/$DEPLOY_CANDIDATE sigue puesto sin haber pasado; deployment.json lo dice"
     fi
     return 1
   fi
-  if [ -f "$TRANS" ] && grep -qx fallida "$TRANS"; then
-    if [ "$(trans estado)" = - ]; then
+  if [ -f "$TRANS" ]; then trans fallida > /dev/null || fallida=$?; else fallida=1; fi
+  if [ "$fallida" != 1 ]; then
+    if ! estado="$(trans estado)"; then
+      false
+    elif [ "$estado" = - ]; then
       rm -f "$STATE"
     else
-      trans estado | base64 -d > "$STATE.nuevo" && chmod 644 "$STATE.nuevo" && mv -f "$STATE.nuevo" "$STATE"
+      base64 -d <<< "$estado" > "$STATE.nuevo" && chmod 644 "$STATE.nuevo" && mv -f "$STATE.nuevo" "$STATE"
     fi || { UNDO_FAIL="deployment.json no se pudo devolver"; return 1; }
   fi
   rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo" || UNDO_FAIL="no se pudo cerrar $TRANS"
   [ -z "$UNDO_FAIL" ]
 }
 
+# Tras una vuelta completa: el smoke, y lo que el smoke no ve. rc 0 solo si todo quedo sano. <motivo> va al desenlace.
+judge_recovery(){
+  if ! smoke; then
+    log "CRITICAL: automatic recovery smoke FAILED for $DEPLOY_PREV"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$1; recovery: ${SMOKE_LAST:-?}"
+  elif [ -n "$UNDO_AVISO" ]; then
+    log "CRITICAL: automatic recovery to $DEPLOY_PREV incompleta: $UNDO_AVISO"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$1; recovery: $UNDO_AVISO"
+  else
+    log "automatic recovery to $DEPLOY_PREV OK"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$1"
+    return 0
+  fi
+  return 1
+}
+
 # La orden anterior murio a mitad (kill -9, reinicio de la maquina): lo que la guarda no llego a hacer se hace ahora,
-# antes que nada. Corre en un subshell. rc 0 cerrada y sana; 3 cerrada, pero el release anterior no pasa el smoke.
+# antes que nada. Corre en un subshell. rc 0 cerrada y sana; 3 cerrada, pero el release anterior no quedo sano.
 recover_interrupted(){
   if [ ! -f "$TRANS" ]; then units_undo; return; fi
-  DEPLOY_CANDIDATE="$(trans candidato)"; DEPLOY_PREV="$(trans anterior)"
-  if transition_confirmed; then
-    log "la transicion a $DEPLOY_CANDIDATE estaba confirmada y sin cerrar: se cierra"
-    close_transition
-    return
-  fi
-  log "la orden anterior ($(trans origen), a $DEPLOY_CANDIDATE) murio sin terminar; restoring previous release $DEPLOY_PREV"
-  case "$(trans camino)" in parcial) DEPLOY_PARTIAL=1 ;; completo) DEPLOY_SERVICES_QUIESCED=1 ;; esac
-  if grep -q '^conmuta' "$TRANS"; then
+  # Todo lo que hay que saber de ella, antes de tocar nada: a medias de leer se volveria a medias.
+  local origen camino conmuta conf=0 rc=0
+  DEPLOY_CANDIDATE="$(trans candidato)" && DEPLOY_PREV="$(trans anterior)" && origen="$(trans origen)" && camino="$(trans camino)" \
+    || { log "CRITICAL: no se pudo leer $TRANS"; return 1; }
+  conmuta="$(trans conmuta)" || rc=$?
+  [ "$rc" -le 1 ] || { log "CRITICAL: no se pudo leer $TRANS"; return 1; }
+  transition_confirmed || conf=$?
+  case "$conf" in
+    0) log "la transicion a $DEPLOY_CANDIDATE estaba confirmada y sin cerrar: se cierra"
+       close_transition
+       return ;;
+    2) log "CRITICAL: no se pudo saber si la transicion a $DEPLOY_CANDIDATE llego a confirmarse"; return 1 ;;
+  esac
+  log "la orden anterior ($origen, a $DEPLOY_CANDIDATE) murio sin terminar; restoring previous release $DEPLOY_PREV"
+  case "$camino" in parcial) DEPLOY_PARTIAL=1 ;; completo) DEPLOY_SERVICES_QUIESCED=1 ;; esac
+  if [ "$rc" = 0 ]; then
     DEPLOY_SWITCHED=1
-    read -r -a DEPLOY_RESTARTED <<< "$(trans conmuta)"
+    read -r -a DEPLOY_RESTARTED <<< "$conmuta"
   fi
   SMOKE_PREFER="$RELEASES/$DEPLOY_CANDIDATE/scripts/smoke_test.sh"
   [ ! -f "$BASELINE" ] || SMOKE_BASELINE_FILE="$BASELINE"
@@ -884,14 +1008,7 @@ recover_interrupted(){
     write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$motivo; recovery: $UNDO_FAIL"
     return 1
   fi
-  if smoke; then
-    log "automatic recovery to $DEPLOY_PREV OK"
-    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$motivo"
-    return 0
-  fi
-  log "CRITICAL: automatic recovery smoke FAILED for $DEPLOY_PREV"
-  write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$motivo; recovery: ${SMOKE_LAST:-?}"
-  return 3
+  judge_recovery "$motivo" || return 3
 }
 
 # Antes de decidir nada en deploy y rollback. RECOVERED: vacio si no habia nada que cerrar; si no, el rc de arriba.
@@ -949,12 +1066,19 @@ DEPLOY_PARTIAL=0
 DEPLOY_RESTARTED=()
 
 deploy_exit_guard(){
-  local rc=$?
+  local rc=$? conf=0
 
-  if [ "$DEPLOY_GUARD_ARMED" = 1 ] && ! transition_confirmed; then
+  [ "$DEPLOY_GUARD_ARMED" != 1 ] || transition_confirmed || conf=$?
+  if [ "$conf" != 0 ]; then
     trap - EXIT
     set +e
     local motivo="${FAIL_REASON:-rc=$rc}${SMOKE_LAST:+: $SMOKE_LAST}"
+    if [ "$conf" = 2 ]; then
+      log "CRITICAL: no se pudo saber si la transicion a $DEPLOY_CANDIDATE llego a confirmarse; la siguiente orden la cierra"
+      write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; no se pudo saber si llego a confirmarse"
+      rm -f "$BASELINE"
+      exit "$rc"
+    fi
 
     log "deployment aborted (rc=$rc); restoring previous release ${DEPLOY_PREV:-none}"
     undo_transition
@@ -964,13 +1088,7 @@ deploy_exit_guard(){
       log "CRITICAL: la vuelta a ${DEPLOY_PREV:-none} no se completo: $UNDO_FAIL; la siguiente orden lo reintenta"
       write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; recovery: $UNDO_FAIL"
     elif [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
-      if smoke; then
-        log "automatic recovery to $DEPLOY_PREV OK"
-        write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$motivo"
-      else
-        log "CRITICAL: automatic recovery smoke FAILED for $DEPLOY_PREV"
-        write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$motivo; recovery: ${SMOKE_LAST:-?}"
-      fi
+      judge_recovery "$motivo"
     else
       write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; no previous release to recover"
     fi
@@ -995,7 +1113,9 @@ cmd_deploy(){
   echo "$commit" | grep -Eq '^[0-9a-f]{40}$' || die "bad commit sha (want the full 40-hex sha): $commit" 2
   close_interrupted
   # D-02: el release que corre no se reconstruye encima (se borraria antes de armar la guarda).
-  [ "$commit" != "$(active_sha)" ] || die "commit $commit is already the active release" 17
+  local activo
+  activo="$(active_sha)" || die "no se pudo leer $CURRENT; nada se ha tocado" 11
+  [ "$commit" != "$activo" ] || die "commit $commit is already the active release" 17
 
   # Falla cerrado: GitHub que no contesta o un main que ya se movio niegan el despliegue (se relanza).
   local main_sha=""
@@ -1060,7 +1180,7 @@ cmd_deploy(){
   # camino se decide aqui, UNA vez y antes de mutar nada, y es el mismo que se ejecuta abajo. Primera corrida (sin
   # current) o un release activo que no esta: se vuelca y se decide despues, como antes.
   local prev planned=0 full=1
-  prev="$(active_sha)"
+  prev="$(active_sha)" || die "no se pudo leer $CURRENT; nada se ha tocado" 11
   if [ -L "$CURRENT" ] && [ -n "$prev" ] && [ -d "$RELEASES/$prev" ]; then
     planned=1
     plan_restarts "$rel" "$RELEASES/$prev" && full=0
@@ -1160,11 +1280,11 @@ cmd_rollback(){
   [ -n "$target" ] && [ "$target" != "none" ] || die "no previous_commit recorded" 12
 
   local cur
-  cur="$(active_sha)"
+  cur="$(active_sha)" || cur=""
   [ -n "$cur" ] && [ -d "$RELEASES/$cur" ] || die "current release is invalid ($cur)" 12
   if [ "$cur" = "$target" ]; then
     # Cerrar la orden interrumpida ya ha vuelto ahi; sin eso, no hay a donde volver.
-    [ "$RECOVERED" != 3 ] || die "current y unidades estan ya en $target, pero no pasa el smoke" 13
+    [ "$RECOVERED" != 3 ] || die "current y unidades estan ya en $target, pero no quedo sano (ver $RESULT)" 13
     [ -n "$RECOVERED" ] || die "el release al que volver ($target) ya es el activo" 12
     echo "ROLLBACK_OK to $target"
     return 0
