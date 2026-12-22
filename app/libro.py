@@ -17,8 +17,9 @@ al paso base de OF-1, hasta RELEVO_NIVELES niveles por lado, como mucho cada REL
 UN LIBRO ES VALIDO cuando esta sincronizado con su numeracion (foto + diferencias, sin un salto desde entonces), su
 conexion entrega y no esta cruzado. Un salto, un libro cruzado o un libro que se sale de su alcance lo INVALIDAN: deja
 de fotografiarse y de publicarse, ese tiempo no cuenta como cobertura y se resincroniza (foto REST nueva en Binance,
-suscribirse otra vez en los demas, reconectar en Coinbase, cuya numeracion es de la conexion). Las reglas de cada
-venue se midieron el 2026-10-17 sobre 5 min de los nueve flujos (entregas/<sello>-libro-dato.md, P1).
+suscribirse otra vez en los demas, reconectar en Coinbase, cuya numeracion es de la conexion). Si la foto no llega, se
+vuelve a pedir con espera creciente, y el que sigue sin libro pasado ATASCO_S con su conexion entregando la hace empezar
+de nuevo (LG1). Las reglas de cada venue se midieron el 2026-10-17 sobre 5 min de los nueve flujos (entregas/<sello>-libro-dato.md, P1).
 
 EL ALCANCE de un lado es hasta donde el libro se conoce de verdad. En los que el venue mantiene por websocket (los N
 mejores niveles, o el libro entero) es su nivel mas profundo. En Binance, que da una foto REST y diferencias de TODO el
@@ -80,6 +81,15 @@ RELEVO_S = 0.25
 RELEVO_NIVELES = 100  # por lado, al paso BASE de OF-1
 CARGA_MAX = 7900  # bytes de un NOTIFY: el tope de postgres es 8000
 SILENCIO_S = 30.0  # la conexion que no entrega ni un mensaje en esto se da por muerta
+# LG1 · EL LIBRO ATASCADO. Un libro sin foto se vuelve a suscribir a los RESUSCRIBE_S de la vez anterior, y el doble cada
+# vez (0, 5, 15, 35 s...): Coinbase admite unos 8 mensajes de golpe y contesta «rate limit exceeded» a los demas, sin
+# numero de secuencia (medido el 2026-12-22: 18 mensajes seguidos, 10 rechazados). Si lo ultimo que acepto era la baja, el
+# activo se queda sin libro con la conexion viva: el 2026-12-17/18, ETH estuvo asi 7 h.
+RESUSCRIBE_S = 5.0
+# Pasado ATASCO_S sin libro con la conexion entregando, se reconecta. La espera se dobla en cada reconexion, hasta
+# ATASCO_MAX_S: una averia del venue de 2,5 h son 8 reconexiones y no 150. Vuelve a ATASCO_S cuando los libros del venue
+# han aguantado sanos tanto como la espera a la que se llego.
+ATASCO_S, ATASCO_MAX_S = 60.0, 1800.0
 CIERRE_S = 2.0  # un minuto se escribe (fotos + cobertura + huecos, juntos) a los CIERRE_S de cerrarse
 RETRASO_MAX_S = 1.0  # el fotografo que despierta mas tarde que esto no fotografia: ese tiempo no se cubre
 MINUTOS_TOPE = 30  # minutos sin escribir que se guardan en memoria si la base no acepta; el resto se declara
@@ -211,10 +221,13 @@ class Libro:
         self.causas: defaultdict[int, set[str]] = defaultdict(set)  # minuto -> evidencias
         self.cambiado = True  # para el relevo: algo que publicar
         self.resuscribir = False
+        self.mal_desde: float | None = None  # desde cuando no hay libro (None: lo hay); un instante valido no lo borra
+        self.pedido, self.pedidos = 0.0, 0  # la ultima suscripcion de este libro y cuantas van desde que se perdio
         # Binance: diferencias a la espera de su foto REST, y el refresco del alcance
         self.buffer: list[dict[str, Any]] = []
         self.descartadas = 0  # diferencias tiradas del buffer por BUFFER_TOPE (acumulado; va al latido)
         self.fotos_fallidas = 0  # fotos REST que fallaron (acumulado; va al latido)
+        self.sin_rest = False  # la ultima foto REST pedida fallo
         self.foto_rest: dict[str, Any] | None = None
         self.refresco: list[dict[str, Any]] | None = None
         self.foto_refresco: dict[str, Any] | None = None
@@ -237,6 +250,8 @@ class Libro:
             self.saltos[minuto] += 1
         self.causas[minuto].add(evidencia)
         self.valido, self.motivo = False, motivo[:200]
+        if self.mal_desde is None:
+            self.mal_desde = ahora
         self.seq, self.alcance = None, None
         self.compras, self.ventas = Lado(), Lado()
         self.buffer, self.foto_rest, self.refresco, self.foto_refresco = [], None, None, None
@@ -278,6 +293,8 @@ class Libro:
             self.invalida(ahora, f"cruzado: compra {m[0]} >= venta {m[1]}", "source_failure")
         elif self.alcance is not None and (m[0] < self.alcance[0] or m[1] > self.alcance[1]):
             self.invalida(ahora, "el precio salio del alcance de la foto REST", "source_failure")
+        else:  # solo aqui: una foto con un lado vacio vale un instante, y eso no es haberse curado
+            self.mal_desde = None
 
 
 def niveles(lado: Lado, desde: Decimal, paso: Decimal, n: int, abajo: bool) -> list[Decimal]:
@@ -601,10 +618,16 @@ def procesa(v: Venue, libros: dict[str, Libro], raw: str | bytes, ahora: float,
         tocados = coinbase(v, libros, msg, ahora, conexion)
     for lib in tocados:
         lib.comprueba(ahora)
+    if not tocados and (msg.get("type") == "error" or msg.get("event") == "error" or msg.get("success") is False
+                        or "error" in msg):
+        # El rechazo de una suscripcion. Hasta LG1 se tiraba en silencio y el libro que esperaba su foto, con el.
+        LOGGER.warning("libro_rechazo venue=%s %s", v.venue, str(msg)[:300])
     return tocados
 
 
-def suscripciones(v: Venue, activos: tuple[str, ...], baja: bool = False) -> list[str]:
+def suscripciones(v: Venue, activos: tuple[str, ...], baja: bool = False, latido: bool = True) -> list[str]:
+    """`latido`: el canal heartbeats de Coinbase, que es de la conexion. Se pide al conectar; volver a pedirlo con cada
+    resuscripcion gastaba uno de cada tres mensajes de los que admite."""
     insts = [v.instrumentos[a] for a in activos]
     op = "unsubscribe" if baja else "subscribe"
     if v.familia == "bybit":
@@ -619,13 +642,52 @@ def suscripciones(v: Venue, activos: tuple[str, ...], baja: bool = False) -> lis
                             "params": {"channels": [f"book.{i}.100ms" for i in insts]}})]
     if v.familia == "coinbase":
         return [json.dumps({"type": op, "product_ids": insts, "channel": "level2"})] + (
-            [] if baja else [json.dumps({"type": op, "product_ids": insts, "channel": "heartbeats"})])
+            [] if baja or not latido else [json.dumps({"type": op, "product_ids": insts, "channel": "heartbeats"})])
     return []
 
 
 # --------------------------------------------------------------------------------------------- la conexion
 class Silencio(Exception):
     pass
+
+
+class Atasco(Exception):
+    """Un libro lleva demasiado sin foto en una conexion que entrega: la conexion empieza de nuevo."""
+
+
+class Paciencia:
+    """LG1 · cuanto se espera a un libro sin foto antes de reconectar. Es del venue y sobrevive a sus conexiones."""
+
+    def __init__(self) -> None:
+        self.espera = ATASCO_S
+        self.ultima = float("-inf")  # la ultima reconexion por atasco
+
+    def atascado(self, v: Venue, libros: dict[str, Libro], conectado: float, ahora: float) -> Libro | None:
+        """El libro por el que toca reconectar, o None. Con la foto REST fallando no toca: lo que falla no es la conexion,
+        y los otros dos libros de Binance, que van bien, la necesitarian para volver."""
+        malos = [lib for lib in libros.values() if lib.mal_desde is not None and not lib.valido]
+        if not malos:
+            return None
+        self.ultima = min(self.ultima, ahora)  # si el reloj retrocede, las esperas se cuentan en el nuevo
+        for lib in malos:
+            lib.mal_desde = min(lib.mal_desde, ahora)  # type: ignore[type-var]
+        if min(lib.mal_desde for lib in malos) - self.ultima >= self.espera:  # type: ignore[type-var,operator]
+            self.espera = ATASCO_S  # sanos ese tiempo tras la ultima: esto es otra averia
+        for lib in malos:
+            if ahora - max(lib.mal_desde, conectado) > self.espera and not (v.rest and lib.sin_rest):  # type: ignore[type-var]
+                self.ultima, self.espera = ahora, min(ATASCO_MAX_S, self.espera * 2)
+                return lib
+        return None
+
+
+def _toca_pedir(lib: Libro, ahora: float) -> bool:
+    """¿Se suscribe otra vez este libro sin foto? La primera vez, en cuanto se pierde; despues, a los RESUSCRIBE_S de la
+    anterior y el doble cada vez. Un libro que aguanto un minuto con foto empieza la cuenta de nuevo."""
+    if lib.mal_desde is not None and lib.mal_desde - lib.pedido > 60:
+        lib.pedidos = 0
+    if not lib.pedidos:
+        return lib.resuscribir or ahora - lib.pedido >= RESUSCRIBE_S
+    return ahora - lib.pedido >= RESUSCRIBE_S * 2 ** min(lib.pedidos - 1, 4)
 
 
 async def _pinga(ws: Any, texto: str, cada: float) -> None:
@@ -641,6 +703,7 @@ async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco:
         r = await cliente.get(v.rest.format(inst=v.instrumentos[lib.activo]), timeout=15)  # type: ignore[union-attr]
         r.raise_for_status()
         snap = r.json()
+        lib.sin_rest = False
         ahora = time.time()
         if refresco:
             if lib.refresco is not None and lib.valido:
@@ -652,6 +715,7 @@ async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco:
             lib.comprueba(ahora)
     except Exception as exc:  # noqa: BLE001 - se reintenta en la vuelta siguiente
         lib.fotos_fallidas += 1
+        lib.sin_rest = True
         LOGGER.warning("libro_foto_rest_fallo venue=%s activo=%s error=%s buffer=%d descartadas=%d", v.venue,
                        lib.activo, exc, len(lib.buffer), lib.descartadas)
         if refresco:
@@ -676,6 +740,7 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
     """Una conexion por venue con sus tres activos. Reconecta con espera exponencial y jitter. Al caer la conexion, sus
     tres libros dejan de ser validos hasta que se vuelvan a sincronizar."""
     intento = 0
+    paciencia = Paciencia()
     tareas: set[asyncio.Task[None]] = set()
     while True:
         conectado = time.time()
@@ -685,8 +750,12 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                                max_size=64_000_000, max_queue=2048) as ws:
                 for s in suscripciones(v, ACTIVOS):
                     await ws.send(s)
+                abierta = time.time()
                 for lib in libros.values():
                     lib.resuscribir = False  # la suscripcion de esta conexion trae su foto
+                    lib.pedido, lib.pedidos = abierta, 0
+                    if lib.mal_desde is None:
+                        lib.mal_desde = abierta
                 salud["reconexiones"][(v.venue, int(time.time()) // 60 * 60)] += 1
                 pinger = asyncio.create_task(_pinga(ws, v.ping, v.cada)) if v.ping else None
                 LOGGER.info("libro_connected venue=%s", v.venue)
@@ -713,11 +782,15 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                                         lib.invalida(ahora, f"mensaje que no se entiende: {exc}", "source_failure")
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{v.venue} sin un mensaje en {SILENCIO_S:.0f} s")
+                        enfermo = False
                         for lib in libros.values():
-                            if lib.resuscribir:
-                                lib.resuscribir = False
-                                for s in suscripciones(v, (lib.activo,), baja=True) + suscripciones(v, (lib.activo,)):
-                                    await ws.send(s)
+                            if not lib.valido:
+                                enfermo, lib.pedido = True, min(lib.pedido, ahora)  # y si el reloj retrocede, en el nuevo
+                                if not v.rest and _toca_pedir(lib, ahora):
+                                    lib.resuscribir, lib.pedido, lib.pedidos = False, ahora, lib.pedidos + 1
+                                    for s in (suscripciones(v, (lib.activo,), baja=True)
+                                              + suscripciones(v, (lib.activo,), latido=False)):
+                                        await ws.send(s)
                             if v.rest and not lib.pidiendo:
                                 if not lib.valido and lib.foto_rest is None and lib.buffer:
                                     lib.pidiendo = True
@@ -727,6 +800,10 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                                     lib.refresco, lib.pidiendo = [], True
                                     tareas.add(t := asyncio.create_task(_foto_rest(cliente, v, lib, True)))
                                     t.add_done_callback(tareas.discard)
+                        if enfermo:
+                            abierta = min(abierta, ahora)
+                            if malo := paciencia.atascado(v, libros, abierta, ahora):
+                                raise Atasco(f"{malo.activo} sin libro ({malo.motivo}) con la conexion entregando")
                 finally:
                     if pinger is not None:
                         pinger.cancel()
@@ -741,6 +818,9 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
             LOGGER.warning("libro_salto_conexion venue=%s %s", v.venue, exc)
         except Silencio as exc:
             LOGGER.warning("libro_silencio venue=%s %s", v.venue, exc)
+        except Atasco as exc:
+            LOGGER.warning("libro_atascado venue=%s %s: se reconecta; la siguiente, a los %.0f s", v.venue, exc,
+                           paciencia.espera)
         except Exception as exc:  # noqa: BLE001
             LOGGER.warning("libro_disconnected venue=%s error=%s code=%s", v.venue, type(exc).__name__,
                            getattr(exc, "code", None))
