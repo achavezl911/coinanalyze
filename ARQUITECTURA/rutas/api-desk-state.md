@@ -272,7 +272,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:245` | — |
-| **tests** | `tests/test_rutas_mercado.py:304`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:744`, `tests/test_pr22_cvd_semantics.py:773`, `tests/test_v150_desk_snapshot.py:22` |
+| **tests** | `tests/test_rutas_mercado.py:304`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_l33r_hipotesis_coste.py:184`, `tests/test_l33r_hipotesis_coste.py:278`, `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:744` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**
 

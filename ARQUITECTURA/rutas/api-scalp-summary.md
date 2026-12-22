@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_summary` · `app/rutas/scalp.py:43` (cuerpo hasta la 47) · decorador en la linea 42.
+Handler `scalp_summary` · `app/rutas/scalp.py:48` (cuerpo hasta la 52) · decorador en la linea 47.
 
 ## Parametros de entrada
 
@@ -84,7 +84,7 @@ Handler `scalp_summary` · `app/rutas/scalp.py:43` (cuerpo hasta la 47) · decor
 | `spot_price` | literal en app/scalp_logic.py:869 |
 | `spread_bps` | literal en app/scalp_logic.py:877 |
 | `state` | literal en app/scalp_logic.py:849 |
-| `symbol` | literal en app/rutas/scalp.py:47 |
+| `symbol` | literal en app/rutas/scalp.py:52 |
 | `vwap_dist_pct` | literal en app/scalp_logic.py:918 |
 | `wall_down_pct` | literal en app/scalp_logic.py:882 |
 | `wall_up_pct` | literal en app/scalp_logic.py:881 |

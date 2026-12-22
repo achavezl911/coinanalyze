@@ -41,7 +41,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
 | [`oi_bybit`](#oi-bybit) | 2 | 3 | 0 |
 | [`open_interest`](#open-interest) | 2 | 20 | 0 |
-| [`orderbook_depth`](#orderbook-depth) | 1 | 1 | 0 |
+| [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
 | [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
@@ -719,8 +719,9 @@ La escriben:
 
 - `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1062`
 
-**Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `orderbook_depth`, estas 2 rutas lo notan:**
 
+- [`/api/hypothesis`](rutas/api-hypothesis.md)
 - [`/api/scalp/execution-cost`](rutas/api-scalp-execution-cost.md)
 
 ### orderbook_snapshot

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_delta_matrix` · `app/rutas/scalp.py:51` (cuerpo hasta la 76) · decorador en la linea 50.
+Handler `scalp_delta_matrix` · `app/rutas/scalp.py:56` (cuerpo hasta la 81) · decorador en la linea 55.
 
 ## Parametros de entrada
 
