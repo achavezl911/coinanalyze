@@ -1,9 +1,9 @@
 tramo	comparacion	diferencia_vista_pb	desv_a_pb	desv_b_pb	por_celda_para_la_vista	por_celda_para_12.5_pb	por_celda_para_25_pb	por_celda_para_50_pb
 ajuste	a favor - en contra (tendencia)	-8.511	248.3	248.3	1.336e+04	6194	1549	388
-ajuste	movido - tranquilo (volatilidad)	0.1069	323.1	171.4	9.19e+07	6721	1681	421
-ajuste	dentro - fuera (rango)	-0.03887	227.5	261.3	6.236e+08	6030	1508	377
+ajuste	movido - tranquilo (volatilidad)	NA	323.1	171.4	NA	6721	1681	421
+ajuste	dentro - fuera (rango)	NA	227.5	261.3	NA	6030	1508	377
 ajuste	a favor - en contra (empuje)	6.328	258.2	258.2	2.613e+04	6696	1674	419
 seleccion	a favor - en contra (tendencia)	-4.705	198.7	198.7	2.801e+04	3969	993	249
-seleccion	movido - tranquilo (volatilidad)	1.172e-05	240	144.7	4.485e+15	3946	987	247
-seleccion	dentro - fuera (rango)	-1.41e-05	183	207.2	3.017e+15	3838	960	240
+seleccion	movido - tranquilo (volatilidad)	NA	240	144.7	NA	3946	987	247
+seleccion	dentro - fuera (rango)	NA	183	207.2	NA	3838	960	240
 seleccion	a favor - en contra (empuje)	0.0483	204.1	204.1	2.802e+08	4184	1046	262

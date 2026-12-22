@@ -1,0 +1,4 @@
+moneda	n	mismo_tercil	tercil_opuesto	sql_tranquilo_e_informe_tranquilo	sql_tranquilo_e_informe_medio	sql_tranquilo_e_informe_movido	sql_medio_e_informe_tranquilo	sql_medio_e_informe_medio	sql_medio_e_informe_movido	sql_movido_e_informe_tranquilo	sql_movido_e_informe_medio	sql_movido_e_informe_movido
+BTC	11790	0.6668	0.03308	0.3184	0.0687	0.01196	0.1042	0.1563	0.05963	0.02112	0.0676	0.192
+ETH	11790	0.6659	0.02714	0.3122	0.06989	0.0095	0.08846	0.1486	0.07701	0.01764	0.07159	0.2051
+SOL	9858	0.691	0.02475	0.3371	0.06624	0.006797	0.09414	0.1728	0.05123	0.01795	0.07263	0.1812

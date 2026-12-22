@@ -1,11 +1,11 @@
 tarea	familia	hipotesis	que	estado	tramo	n	n_control	n_ef	unidad	efecto	li	ls	control	p	neto	holm	clase
 T51	T51	tendencia	rejilla simulada: a favor - en contra	preregistrada	ajuste	68813	68813	1065	pb netos	-8.5114	-20.709	2.4871	-5.3954	0.15178	False	0.60714	RUIDO
-T51	T51	volatilidad	rejilla simulada: movido - tranquilo	preregistrada	ajuste	19200	62064	227	pb netos	0.10689	-0.00034877	0.34546	-12.607	0.48835	False	0.9767	RUIDO
-T51	T51	rango	rejilla simulada: dentro - fuera	preregistrada	ajuste	55208	82418	814	pb netos	-0.038867	-0.11574	0.00010177	-12.552	0.49145	False	0.9767	RUIDO
+T51	T51	volatilidad	rejilla simulada: movido - tranquilo	nula por construccion	ajuste	19200	62064	227	pb netos	0.10689	-0.00034877	0.34546	-12.607	0.48835	False	NA	SIN INFORMACION
+T51	T51	rango	rejilla simulada: dentro - fuera	nula por construccion	ajuste	55208	82418	814	pb netos	-0.038867	-0.11574	0.00010177	-12.552	0.49145	False	NA	SIN INFORMACION
 T51	T51	empuje	rejilla simulada: a favor - en contra	preregistrada	ajuste	43701	43701	1055	pb netos	6.328	-3.7033	16.344	-14.938	0.21848	False	0.65543	RUIDO
 T51	T51	tendencia	rejilla simulada: a favor - en contra	preregistrada	seleccion	39315	39315	547	pb netos	-4.7052	-20.651	8.5676	-9.7057	0.53275	False	1	RUIDO
-T51	T51	volatilidad	rejilla simulada: movido - tranquilo	preregistrada	seleccion	32688	20598	241	pb netos	1.1725e-05	0	4.5265e-05	-12.5	0.28477	False	1	RUIDO
-T51	T51	rango	rejilla simulada: dentro - fuera	preregistrada	seleccion	28482	50148	413	pb netos	-1.4099e-05	-4.3234e-05	3.4429e-07	-12.5	0.27527	False	1	RUIDO
+T51	T51	volatilidad	rejilla simulada: movido - tranquilo	nula por construccion	seleccion	32688	20598	241	pb netos	1.1725e-05	0	4.5265e-05	-12.5	0.28477	False	NA	SIN INFORMACION
+T51	T51	rango	rejilla simulada: dentro - fuera	nula por construccion	seleccion	28482	50148	413	pb netos	-1.4099e-05	-4.3234e-05	3.4429e-07	-12.5	0.27527	False	NA	SIN INFORMACION
 T51	T51	empuje	rejilla simulada: a favor - en contra	preregistrada	seleccion	24293	24293	542	pb netos	0.048298	-8.114	7.0467	-11.749	0.9903	False	1	RUIDO
 T51	T51-Q	Q1a_segundo-primero	largo en el toque del soporte, rejilla simulada	preregistrada	ajuste	577	1208	282	pb netos	6.9559	-8.6644	20.864	-25.135	0.36286	False	1	RUIDO
 T51	T51-Q	Q1b_primero-falso	largo en el toque del soporte, rejilla simulada	preregistrada	ajuste	1227	1717	397	pb netos	-10.817	-23.41	-1.7626	-18.91	0.057794	False	0.63574	RUIDO
@@ -13,19 +13,41 @@ T51	T51-Q	Q1c_segundo-falso	largo en el toque del soporte, rejilla simulada	prer
 T51	T51-Q	Q1a_segundo-primero	largo en el toque del soporte, rejilla simulada	preregistrada	seleccion	321	742	146	pb netos	-9.8745	-30.876	8.2256	-26.467	0.32767	False	1	RUIDO
 T51	T51-Q	Q1b_primero-falso	largo en el toque del soporte, rejilla simulada	preregistrada	seleccion	748	1031	216	pb netos	-20.017	-33.021	-5.0389	-9.9318	0.0047995	False	0.052795	RUIDO
 T51	T51-Q	Q1c_segundo-falso	largo en el toque del soporte, rejilla simulada	preregistrada	seleccion	320	539	146	pb netos	-13.591	-38.094	9.2053	-23.2	0.25767	False	1	RUIDO
-T51	T51-Q	Q2a_madrugada-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	ajuste	24576	24576	760	pb netos	-0.02628	-0.086208	-1.7764e-15	-12.574	0.17938	False	1	RUIDO
-T51	T51-Q	Q2b_finde-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	ajuste	39318	24576	305	pb netos	0.072608	-1.0658e-14	0.23093	-12.573	0.48735	False	1	RUIDO
-T51	T51-Q	Q2a_madrugada-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	seleccion	14040	14040	390	pb netos	-1.7764e-15	-7.1054e-15	5.3291e-15	-12.5	0.77062	False	1	RUIDO
-T51	T51-Q	Q2b_finde-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	seleccion	22464	14040	156	pb netos	-1.8095e-05	-5.4638e-05	1.7764e-15	-12.5	0.18558	False	1	RUIDO
+T51	T51-Q	Q2a_madrugada-eeuu	misma entrada de la rejilla en otra sesion	nula por construccion	ajuste	24576	24576	760	pb netos	-0.02628	-0.086208	-1.7764e-15	-12.574	0.17938	False	NA	SIN INFORMACION
+T51	T51-Q	Q2a_con_lado	a favor de la tendencia de 4 h: madrugada - eeuu	preregistrada	ajuste	12288	12288	760	pb netos	5.2166	-4.588	14.839	-14.629	0.29337	False	1	RUIDO
+T51	T51-Q	Q2a_mae	maximo en contra hasta salir: madrugada - eeuu	preregistrada	ajuste	24576	24576	760	sigmas	0.013361	0.0080713	0.018639	0.47248	9.999e-05	False	0.0012999	RUIDO
+T51	T51-Q	Q2b_finde-eeuu	misma entrada de la rejilla en otra sesion	nula por construccion	ajuste	39318	24576	305	pb netos	0.072608	-1.0658e-14	0.23093	-12.573	0.48735	False	NA	SIN INFORMACION
+T51	T51-Q	Q2b_con_lado	a favor de la tendencia de 4 h: finde - eeuu	preregistrada	ajuste	19659	12288	305	pb netos	-6.9414	-25.62	9.6447	-13.213	0.43716	False	1	RUIDO
+T51	T51-Q	Q2b_mae	maximo en contra hasta salir: finde - eeuu	preregistrada	ajuste	39318	24576	305	sigmas	-0.010846	-0.018427	-0.0035026	0.47248	0.0045995	False	0.055194	RUIDO
+T51	T51-Q	Q2a_madrugada-eeuu	misma entrada de la rejilla en otra sesion	nula por construccion	seleccion	14040	14040	390	pb netos	-1.7764e-15	-7.1054e-15	5.3291e-15	-12.5	0.77062	False	NA	SIN INFORMACION
+T51	T51-Q	Q2a_con_lado	a favor de la tendencia de 4 h: madrugada - eeuu	preregistrada	seleccion	7020	7020	390	pb netos	2.8433	-7.3397	14.003	-15.956	0.60934	False	1	RUIDO
+T51	T51-Q	Q2a_mae	maximo en contra hasta salir: madrugada - eeuu	preregistrada	seleccion	14040	14040	390	sigmas	0.0035001	-0.0027427	0.0099472	0.45471	0.29137	False	1	RUIDO
+T51	T51-Q	Q2b_finde-eeuu	misma entrada de la rejilla en otra sesion	nula por construccion	seleccion	22464	14040	156	pb netos	-1.8095e-05	-5.4638e-05	1.7764e-15	-12.5	0.18558	False	NA	SIN INFORMACION
+T51	T51-Q	Q2b_con_lado	a favor de la tendencia de 4 h: finde - eeuu	preregistrada	seleccion	11232	7020	156	pb netos	2.2006	-17.762	19.671	-15.812	0.81722	False	1	RUIDO
+T51	T51-Q	Q2b_mae	maximo en contra hasta salir: finde - eeuu	preregistrada	seleccion	22464	14040	156	sigmas	-0.027976	-0.038959	-0.017889	0.45471	9.999e-05	False	0.0012999	RUIDO
 T51	T51-Q	Q4_contado_tranquilo-futuros_movido	quien empuja va a favor de la entrada	preregistrada	ajuste	9546	3224	218	pb netos	-5.0684	-41.386	29.384	-3.0069	0.75302	False	1	RUIDO
 T51	T51-Q	Q4_contado_tranquilo-futuros_movido	quien empuja va a favor de la entrada	preregistrada	seleccion	2931	4821	225	pb netos	0.032756	-19.643	25.705	-6.657	0.9975	False	1	RUIDO
-T51	T51-Q	Q5_corte_4h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.08417	3.9212e-16	0.27566	NA	0.17818	False	1	RUIDO
-T51	T51-Q	Q5_corte_8h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.08417	-3.6586e-15	0.27566	NA	0.46755	False	1	RUIDO
-T51	T51-Q	Q5_corte_12h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.076306	-1.6641e-15	0.2499	NA	0.37056	False	1	RUIDO
-T51	T51-Q	Q5_corte_24h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.0089696	-5.6049e-16	0.029376	NA	0.30187	False	1	RUIDO
-T51	T51-Q	Q5_corte_48h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	-6.5996e-17	-2.9023e-16	1.3928e-16	NA	0.55294	False	1	RUIDO
-T51	T51-Q	Q5_corte_4h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	1.437e-05	-1.3846e-15	4.3573e-05	NA	0.20528	False	1	RUIDO
-T51	T51-Q	Q5_corte_8h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	5.7872e-16	-2.0333e-15	2.5182e-15	NA	0.63214	False	1	RUIDO
-T51	T51-Q	Q5_corte_12h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	-6.4303e-16	-2.3553e-15	2.6494e-15	NA	0.63444	False	1	RUIDO
-T51	T51-Q	Q5_corte_24h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	3.2151e-16	-1.1535e-15	3.0771e-16	NA	0.83762	False	1	RUIDO
-T51	T51-Q	Q5_corte_48h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	-1.1253e-16	-1.6737e-16	3.4022e-16	NA	0.77002	False	1	RUIDO
+T51	T51-Q	Q5_corte_4h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	ajuste	55124	0	322	pb netos	0.08417	3.9212e-16	0.27566	NA	0.17818	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_8h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	ajuste	55124	0	322	pb netos	0.08417	-3.6586e-15	0.27566	NA	0.46755	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_12h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	ajuste	55124	0	322	pb netos	0.076306	-1.6641e-15	0.2499	NA	0.37056	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_24h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	ajuste	55124	0	322	pb netos	0.0089696	-5.6049e-16	0.029376	NA	0.30187	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_48h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	ajuste	55124	0	322	pb netos	-6.5996e-17	-2.9023e-16	1.3928e-16	NA	0.55294	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_4h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	seleccion	28288	0	165	pb netos	1.437e-05	-1.3846e-15	4.3573e-05	NA	0.20528	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_8h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	seleccion	28288	0	165	pb netos	5.7872e-16	-2.0333e-15	2.5182e-15	NA	0.63214	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_12h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	seleccion	28288	0	165	pb netos	-6.4303e-16	-2.3553e-15	2.6494e-15	NA	0.63444	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_24h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	seleccion	28288	0	165	pb netos	3.2151e-16	-1.1535e-15	3.0771e-16	NA	0.83762	False	NA	SIN INFORMACION
+T51	T51-Q	Q5_corte_48h	cerrar por tiempo - no hacerlo, los dos lados dentro de un rango	nula por construccion	seleccion	28288	0	165	pb netos	-1.1253e-16	-1.6737e-16	3.4022e-16	NA	0.77002	False	NA	SIN INFORMACION
+T51	T51	volatilidad_con_lado	a favor de la tendencia de 4 h: movido - tranquilo	preregistrada	ajuste	9600	31032	227	pb netos	15.289	-13.539	40.281	-11.94	0.26177	False	0.65543	RUIDO
+T51	T51	rango_con_lado	a favor de la tendencia de 4 h: dentro - fuera	preregistrada	ajuste	27604	41209	814	pb netos	-5.8534	-17.765	6.1008	-11.191	0.33327	False	0.65543	RUIDO
+T51	T51	volatilidad_con_lado	a favor de la tendencia de 4 h: movido - tranquilo	preregistrada	seleccion	16344	10299	241	pb netos	14.641	-5.9816	33.22	-21.204	0.15948	False	0.47845	RUIDO
+T51	T51	rango_con_lado	a favor de la tendencia de 4 h: dentro - fuera	preregistrada	seleccion	14241	25074	413	pb netos	-13.434	-26.505	0.24179	-10.176	0.049295	False	0.19718	RUIDO
+T51	T51-Q	Q5_vuelta_4h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	ajuste	13973	0	314	pb netos	-7.4364	-19.847	4.2128	NA	0.22618	False	1	RUIDO
+T51	T51-Q	Q5_vuelta_8h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	ajuste	13973	0	314	pb netos	-6.2717	-17.049	3.5889	NA	0.22838	False	1	RUIDO
+T51	T51-Q	Q5_vuelta_12h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	ajuste	13973	0	314	pb netos	-3.3679	-11.489	4.1121	NA	0.39286	False	1	RUIDO
+T51	T51-Q	Q5_vuelta_24h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	ajuste	13973	0	314	pb netos	-0.31911	-5.8439	4.6877	NA	0.90411	False	1	RUIDO
+T51	T51-Q	Q5_vuelta_48h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	ajuste	13973	0	314	pb netos	-0.64421	-3.1636	1.6856	NA	0.59904	False	1	RUIDO
+T51	T51-Q	Q5_vuelta_4h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	seleccion	7497	0	161	pb netos	14.257	5.5563	22.985	NA	0.0009999	False	0.011999	RUIDO
+T51	T51-Q	Q5_vuelta_8h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	seleccion	7497	0	161	pb netos	9.9961	1.7886	18.721	NA	0.019998	False	0.19998	RUIDO
+T51	T51-Q	Q5_vuelta_12h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	seleccion	7497	0	161	pb netos	7.884	1.0945	14.702	NA	0.022898	False	0.20608	RUIDO
+T51	T51-Q	Q5_vuelta_24h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	seleccion	7497	0	161	pb netos	4.803	-0.22086	10.15	NA	0.070293	False	0.56234	RUIDO
+T51	T51-Q	Q5_vuelta_48h	vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion	preregistrada	seleccion	7497	0	161	pb netos	0.52786	-1.0374	2.1088	NA	0.51015	False	1	RUIDO

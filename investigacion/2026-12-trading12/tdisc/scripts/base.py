@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 import zipfile
 from pathlib import Path
@@ -27,11 +28,11 @@ VISION = Path("/datos/externo/binance-vision")
 OFICIALES = Path("/datos/externo/oficiales")
 PROPIO = Path("/datos/externo/libro-produccion")
 V2 = Path("/datos/derivados/v2")
-SALIDA = Path("/datos/investigacion/trading12/tdisc")
+SALIDA = Path(os.environ.get("TDISC_SALIDA", "/datos/investigacion/trading12/tdisc"))
 ACTIVOS = ["BTC", "ETH", "SOL"]
 ORIGEN = pd.Timestamp("2020-01-01", tz="UTC")
 ORIGEN_MS = ORIGEN.value // 1_000_000
-FIN = pd.Timestamp("2026-12-16", tz="UTC")
+FIN = pd.Timestamp(os.environ.get("TDISC_FIN", "2026-12-16"), tz="UTC")
 N = int((FIN - ORIGEN).total_seconds() // 60)
 SERIES = ["o", "h", "l", "c", "v", "dperp", "cspot", "vspot", "dspot", "vperp3", "dperp3", "vspot3", "dspot3", "oi", "oi_bybit"]
 

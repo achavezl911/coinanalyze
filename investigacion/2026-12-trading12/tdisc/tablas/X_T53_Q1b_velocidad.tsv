@@ -1,0 +1,7 @@
+tramo	comparacion	con_zona	sin_zona	velocidad_con_zona	velocidad_sin_zona	n	nc	diferencia_sigma	li	ls
+ajuste	como en el contraste	0.258	0.3635	2.215	2.465	13024	29495	-0.08887	-0.1143	-0.06222
+ajuste	misma velocidad de llegada	0.258	0.3635	2.215	2.465	12918	28219	-0.08461	-0.1075	-0.05626
+ajuste	misma velocidad y misma edad	0.258	0.3635	2.215	2.465	12247	23266	-0.08308	-0.1089	-0.05574
+seleccion	como en el contraste	0.2378	0.3276	2.22	2.59	7367	17395	-0.08594	-0.1022	-0.06832
+seleccion	misma velocidad de llegada	0.2378	0.3276	2.22	2.59	7335	16478	-0.06538	-0.0759	-0.04877
+seleccion	misma velocidad y misma edad	0.2378	0.3276	2.22	2.59	6824	12893	-0.064	-0.07797	-0.04359

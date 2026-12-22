@@ -1,28 +1,28 @@
-moneda	campo	minutos	ausente_o_viejo	edad_p99_min	peor_edad_min	escrito_tarde	bolsas
-BTC	precio	10045	0	0	0	NA	NA
-BTC	contado	10045	0	0	1	NA	NA
-BTC	futuros	10045	0	0	1	NA	NA
-BTC	OI	10045	0	4	4	NA	NA
-BTC	funding	10045	0	4	4	NA	NA
-BTC	funding previsto	10045	0	4	4	NA	NA
-BTC	order-flow, alguna bolsa	10045	0.001792	NA	NA	0.9989	9
-BTC	libro, alguna bolsa	10045	0.5663	NA	NA	0	9
-ETH	precio	10045	0	0	0	NA	NA
-ETH	contado	10045	0	0	1	NA	NA
-ETH	futuros	10045	0	0	1	NA	NA
-ETH	OI	10045	0	4	4	NA	NA
-ETH	funding	10045	0	4	4	NA	NA
-ETH	funding previsto	10045	0	4	4	NA	NA
-ETH	order-flow, alguna bolsa	10045	0.002887	NA	NA	0.9989	9
-ETH	libro, alguna bolsa	10045	0.5663	NA	NA	0	9
-SOL	precio	10045	0	0	0	NA	NA
-SOL	contado	10045	0	0	1	NA	NA
-SOL	futuros	10045	0	0	1	NA	NA
-SOL	OI	10045	0	4	4	NA	NA
-SOL	funding	10045	0	4	4	NA	NA
-SOL	funding previsto	10045	0	4	4	NA	NA
-SOL	order-flow, alguna bolsa	10045	0.002091	NA	NA	0.9989	9
-SOL	libro, alguna bolsa	10045	0.5663	NA	NA	0	9
-BTC	al menos uno	10045	0.567	NA	NA	NA	NA
-ETH	al menos uno	10045	0.5676	NA	NA	NA	NA
-SOL	al menos uno	10045	0.5673	NA	NA	NA	NA
+moneda	campo	minutos	ausente_o_viejo	edad_p99_min	peor_edad_min	tarda_mediana_s	tarda_p99_s	bolsas
+BTC	precio	10045	0	0	0	NA	NA	NA
+BTC	contado	10045	0	0	1	NA	NA	NA
+BTC	futuros	10045	0	0	1	NA	NA	NA
+BTC	OI	10045	0	4	4	NA	NA	NA
+BTC	funding	10045	0	4	4	NA	NA	NA
+BTC	funding previsto	10045	0	4	4	NA	NA	NA
+BTC	order-flow, alguna bolsa	10045	0.001792	NA	NA	70.52	71.06	9
+BTC	libro, alguna bolsa	10045	0.000896	NA	NA	2.693	3.039	9
+ETH	precio	10045	0	0	0	NA	NA	NA
+ETH	contado	10045	0	0	1	NA	NA	NA
+ETH	futuros	10045	0	0	1	NA	NA	NA
+ETH	OI	10045	0	4	4	NA	NA	NA
+ETH	funding	10045	0	4	4	NA	NA	NA
+ETH	funding previsto	10045	0	4	4	NA	NA	NA
+ETH	order-flow, alguna bolsa	10045	0.002887	NA	NA	70.52	71.06	9
+ETH	libro, alguna bolsa	10045	0.000896	NA	NA	2.693	3.039	9
+SOL	precio	10045	0	0	0	NA	NA	NA
+SOL	contado	10045	0	0	1	NA	NA	NA
+SOL	futuros	10045	0	0	1	NA	NA	NA
+SOL	OI	10045	0	4	4	NA	NA	NA
+SOL	funding	10045	0	4	4	NA	NA	NA
+SOL	funding previsto	10045	0	4	4	NA	NA	NA
+SOL	order-flow, alguna bolsa	10045	0.002091	NA	NA	70.52	71.06	9
+SOL	libro, alguna bolsa	10045	0.000896	NA	NA	2.693	3.039	9
+BTC	al menos uno	10045	0.001891	NA	NA	NA	NA	NA
+ETH	al menos uno	10045	0.002987	NA	NA	NA	NA	NA
+SOL	al menos uno	10045	0.00219	NA	NA	NA	NA	NA

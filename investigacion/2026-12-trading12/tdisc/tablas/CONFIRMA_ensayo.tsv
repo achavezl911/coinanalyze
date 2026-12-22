@@ -1,0 +1,9 @@
+tramo	hipotesis	unidad	n_ef	n	n_control	efecto	li	ls	p	control	holm	veredicto
+seleccion	cola_1h	Brier, sigma_hora - frecuencia pasada	13128	39384	0	-0.025323	-0.029788	-0.021201	9.999e-05	NA	0.00069993	SE MANTIENE
+seleccion	cola_4h	Brier, sigma_hora - frecuencia pasada	3282	9846	0	-0.027413	-0.033155	-0.021773	9.999e-05	NA	0.00069993	SE MANTIENE
+seleccion	cola_1d	Brier, sigma - frecuencia pasada	547	1641	0	-0.017916	-0.026677	-0.0093817	0.00019998	NA	0.00069993	SE MANTIENE
+seleccion	Q1b_mas_alla	sigma_d	547	7364	17329	-0.085845	-0.10253	-0.067275	9.999e-05	0.32363	0.00069993	SE MANTIENE
+seleccion	Q2a_cascada_SOL-BTC	fraccion	547	6548	0	-0.021686	-0.036699	-0.0079794	0.0027997	NA	0.0027997	SE MANTIENE
+seleccion	Q4a_24h	fraccion	336	8172	5092	-0.079837	-0.11298	-0.052373	9.999e-05	0.14677	0.00069993	SE MANTIENE
+seleccion	Q3_contradicciones	por mes y moneda	554	54	0	1.4808	0.52935	2.4633	0.0011999	8.7784	0.0023998	SE MANTIENE
+seleccion	carry_7d_neto	pb	14	479	0	28.454	0.60522	44.051	NA	NA	NA	SIN CALIBRAR

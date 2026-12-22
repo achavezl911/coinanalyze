@@ -55,7 +55,7 @@ T52	T52	MAG_funding_extremo_binance	recorrido de 24 h, contra marcas con el mism
 T52	T52	MAG_funding_extremo_bybit	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	132	10063	93	sigma_d	-0.16891	-0.30686	-0.0040307	1.4297	0.028697	False	0.63134	RUIDO
 T52	T52	MAG_empuja	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	1491	36638	392	sigma_d	0.0083184	-0.035177	0.053653	1.4776	0.72063	False	1	RUIDO
 T52	T52	MAG_rango_entra	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	930	35088	318	sigma_d	-0.13867	-0.17726	-0.087092	1.337	9.999e-05	False	0.0025997	RUIDO
-T52	T52-Q	Q1_fallos	fallos de la rafaga alcista contra largo a cualquier hora	exploratoria	ajuste	4056	98834	2408	fraccion	0.032561	0.01933	0.045124	0.17602	9.999e-05	False	NA	EXPLORATORIO
+T52	T52-Q	Q1_fallos	fallos de la rafaga alcista contra largo a cualquier hora	exploratoria	ajuste	2869	68892	1708	fraccion	0.045309	0.028071	0.061375	0.24957	9.999e-05	False	NA	EXPLORATORIO
 T52	T52-Q	Q1_fallos	fallos de la rafaga alcista contra largo a cualquier hora	exploratoria	seleccion	1391	39375	799	fraccion	0.033536	0.0014215	0.068438	0.26265	0.050195	False	NA	EXPLORATORIO
 T52	T52-Q	Q2a_4h	avisos bajistas: corto contra corto a la misma hora	preregistrada	ajuste	4721	62439	4002	sigmas del plazo	0.010867	-0.022496	0.04194	-0.016722	0.49795	False	1	RUIDO
 T52	T52-Q	Q2b_24h	avisos bajistas: corto contra corto a la misma hora	preregistrada	ajuste	4718	62343	1205	sigmas del plazo	0.02053	-0.0084151	0.047877	-0.034948	0.15038	False	0.60154	RUIDO

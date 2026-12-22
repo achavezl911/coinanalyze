@@ -1,0 +1,7 @@
+tarea	familia	hipotesis	que	estado	tramo	n	n_control	n_ef	unidad	efecto	li	ls	control	p	neto	holm	clase
+T53	T53-X	Q1b_como_en_el_contraste	lo que sigue mas alla del stop, con zona - sin zona	exploratoria	ajuste	13024	29495	968	sigma_d	-0.088872	-0.11434	-0.062218	0.34692	9.999e-05	False	NA	EXPLORATORIO
+T53	T53-X	Q1b_misma_velocidad_de_llegada	lo que sigue mas alla del stop, con zona - sin zona	exploratoria	ajuste	12918	28219	968	sigma_d	-0.084608	-0.10751	-0.05626	0.34292	9.999e-05	False	NA	EXPLORATORIO
+T53	T53-X	Q1b_misma_velocidad_y_misma_edad	lo que sigue mas alla del stop, con zona - sin zona	exploratoria	ajuste	12247	23266	968	sigma_d	-0.083075	-0.10886	-0.055743	0.34143	9.999e-05	False	NA	EXPLORATORIO
+T53	T53-X	Q1b_como_en_el_contraste	lo que sigue mas alla del stop, con zona - sin zona	exploratoria	seleccion	7367	17395	512	sigma_d	-0.085938	-0.10224	-0.068317	0.32375	9.999e-05	False	NA	EXPLORATORIO
+T53	T53-X	Q1b_misma_velocidad_de_llegada	lo que sigue mas alla del stop, con zona - sin zona	exploratoria	seleccion	7335	16478	512	sigma_d	-0.065379	-0.075897	-0.048772	0.30246	9.999e-05	False	NA	EXPLORATORIO
+T53	T53-X	Q1b_misma_velocidad_y_misma_edad	lo que sigue mas alla del stop, con zona - sin zona	exploratoria	seleccion	6824	12893	512	sigma_d	-0.064001	-0.077965	-0.04359	0.29733	9.999e-05	False	NA	EXPLORATORIO
