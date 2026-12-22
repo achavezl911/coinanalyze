@@ -130,7 +130,7 @@ encabeza el `motivo`:
 | `se CAEN y systemd las vuelve a arrancar; por que: systemctl status coinalyze-{...}` | arrancan y mueren una y otra vez (están en `activating`, o systemd las ha reiniciado desde que la orden las arrancó) | mirar por qué con esa orden, y después la que da para reiniciarlas |
 | `systemd no contesta y pueden estar PARADAS: systemctl start coinalyze-{...}` | no se sabe | primero, qué le pasa a systemd |
 
-- `systemctl start` da por buena una unidad en cuanto nace su proceso, así que se mira al menos 5 s después del último arranque
+- `systemctl start` da por buena una unidad en cuanto nace su proceso, así que se mira unos 4 s después del último arranque
   (`ASIENTO` en el wrapper). La que muera más tarde, con el desenlace ya escrito, no es cosa de la orden: la ve
   `coinalyze-bot-vigia`, que **no** tiene en su lista a `coinalyze-derivados`.
 - Un `ok` también puede llevar uno de esos textos: el smoke solo mira los cinco servicios. Es un colector que murió al arrancar, o

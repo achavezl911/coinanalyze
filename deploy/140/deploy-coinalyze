@@ -61,9 +61,9 @@ SMOKE_MAX_WAIT=450
 SMOKE_SLEEP=5
 # Tope de UN intento: smoke_test.sh no lo tiene, y una API que acepta la conexion y no contesta dejaria la orden colgada.
 SMOKE_ATTEMPT_MAX=600
-# Quien sigue en pie se mira cuando han pasado al menos estos segundos del ultimo arranque: la que muere al nacer tarda en morir.
-# Un smoke normal ya los gasta; el que acaba antes espera lo que falte.
-ASIENTO=5
+# Quien sigue en pie se mira cuando han pasado estos segundos del ultimo arranque: la que muere al nacer tarda en morir. Un smoke
+# normal ya los gasta; el que acaba antes espera lo que falte. 4 y no 5: con las preguntas a systemd, una orden sana no se alarga mas de 5 s.
+ASIENTO=4
 # Latidos que tienen que haber llegado DESPUES del reinicio. daily no: late al acabar su ciclo (horario).
 SMOKE_REQUIRED_HEARTBEATS="api ingest ws scalp"
 SMOKE_SINCE=""
@@ -244,9 +244,9 @@ arrancadas(){
 }
 
 # quedan_paradas [enteras]: PARADAS dice cuales no corren al acabar, de las que corrian (en el camino parcial, de las que se
-# reinician), de las que esta orden arranco y de las PENDIENTES,
-# y la orden que las arranca; vacio si ninguna. Una que cae y systemd vuelve a arrancar una y otra vez no corre. Va lo primero del motivo: el aviso lo corta a 200 caracteres. Con «enteras», las unidades instaladas
-# son las del release que se queda: la que no esta es que el no la tiene.
+# reinician), de las que esta orden arranco y de las PENDIENTES, y la orden que las arranca; vacio si ninguna. Una que cae y systemd
+# vuelve a arrancar una y otra vez no corre. Va lo primero del motivo: el aviso lo corta a 200 caracteres. Con «enteras», las
+# unidades instaladas son las del release que se queda: la que no esta es que el no la tiene.
 PARADAS=""
 quedan_paradas(){
   local u q n i vistas=" " no=() nose=() bucle=() lista=("${CORRIAN[@]}") mudo=0
