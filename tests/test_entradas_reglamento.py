@@ -8,11 +8,11 @@ Lo que se promete y cada plantado que tiene que fallar (el gemelo correcto pasa)
 - una version sin HIPOTESIS;
 - el ANCLA retirada;
 - un umbral sin ORIGEN;
-- un evento de calendario con hora anterior a la revision que lo trae o sin fuente, o una
-  revision con una huella que no es la suya (los plantados van sobre la revision REAL mas
-  nueva: cal-3 desde la campana 141);
+- un evento de calendario con hora anterior a la revision que lo trae, repetido, fuera de orden o
+  sin fuente, o una revision con una huella que no es la suya (los plantados van sobre la
+  revision REAL mas nueva: cal-4 desde CAL-4);
 - y, contra main, que ninguna version ni revision registrada cambie -ni un byte de su objeto,
-  salvo retirarse- ni desaparezca del fichero (cal-1 y cal-2, cada una con su plantado).
+  salvo retirarse- ni desaparezca del fichero (cal-1, cal-2 y cal-3, cada una con su plantado).
 
 Campana 136: v2 es v1 con los tres cambios del lazo y ninguno mas; cada version cabe con su
 espera dentro de su tope; y las APUESTAS (las celdas que cuentan como hipotesis probadas) se
@@ -21,6 +21,10 @@ contrastan con las versiones del fichero: una apuesta que no cuadra no entra.
 Campana 141: solo vale la revision vigente, asi que cal-3 (padre cal-2) trae TAL CUAL los
 eventos de cal-2 desde su vigente_desde, mas los de diciembre; la vigente pasa de cal-2 a cal-3
 el 2026-10-18T00:00:00Z.
+
+CAL-4: cal-4 (padre cal-3) cubre hasta el 2027-03-31T23:59:59Z y entra en vigor el
+2026-12-26T00:00:00Z, cuando a cal-3 ya no le queda ningun evento: no trae ninguno suyo, y sus 37
+son nuevos.
 
 El CI clona a profundidad 1, asi que la historia se compara contra origin/main, que el paso
 «Fetch main for the reglamento history test» de .github/workflows/ci.yml trae antes de pytest.
@@ -37,9 +41,11 @@ import re
 import subprocess
 from datetime import timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
+from app.entradas import motor as M
 from app.entradas import reglamento as R
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -178,7 +184,7 @@ def test_una_version_identica_a_su_padre_no_entra(doc):
 
 
 def _ultima_revision(doc: dict) -> dict:
-    """La revision de eventos mas nueva del fichero (cal-3 desde la campana 141): el sujeto de
+    """La revision de eventos mas nueva del fichero (cal-4 desde CAL-4): el sujeto de
     los plantados del calendario es la revision REAL, no una inventada por el test."""
     r = doc["calendario"]["revisiones"][-1]
     assert r["eventos"], f"{r['revision']} no trae eventos: el plantado no tendria sujeto"
@@ -218,10 +224,11 @@ def test_un_evento_cambiado_sin_recalcular_la_huella_no_entra(doc):
 @pytest.mark.parametrize("etiqueta, cubre_hasta", [
     ("cal-1", "2026-10-05T00:00:00Z"),
     ("cal-2", "2026-12-31T23:59:59Z"),  # estirar cal-2 en vez de traer cal-3 (campana 141)
+    ("cal-3", "2027-03-31T23:59:59Z"),  # estirar cal-3 en vez de traer cal-4 (CAL-4)
 ])
 def test_una_revision_ya_registrada_tocada_no_entra(doc, etiqueta, cubre_hasta):
-    """cal-1 y cal-2 (y toda revision que ya este en main) no se tocan. Sin recalcular su huella
-    la para el validador; recalculada, el validador NO puede verlo y la para la historia contra
+    """cal-1, cal-2 y cal-3 (y toda revision que ya este en main) no se tocan. Sin recalcular su
+    huella la para el validador; recalculada, el validador NO puede verlo y la para la historia contra
     main; y un byte que no decide (su motivo) tampoco pasa: la revision se queda ENTERA."""
     main = copy.deepcopy(doc)
     assert _cambios_de_historia(main, doc) == []  # el gemelo
@@ -250,6 +257,32 @@ def test_un_evento_sin_fuente_no_entra(doc):
     assert len(errores) == 1 and f"evento {evento['clave']} sin fuente" in errores[0], errores
 
 
+def test_un_evento_repetido_no_entra(doc):
+    r = _ultima_revision(doc)
+    r["eventos"].insert(1, copy.deepcopy(r["eventos"][0]))
+    r["huella"] = R.huella_revision(r)  # recalculada: lo unico malo es que esta dos veces
+    errores = R.validar(doc)
+    assert len(errores) == 1 and f"evento {r['eventos'][0]['clave']} repetido" in errores[0], errores
+
+
+def _fuera_de_orden(revision: dict) -> list[str]:
+    """Las claves de los eventos que van detras de uno posterior (hora y, a la misma hora, clave)."""
+    orden = [(e["hora_utc"], e["clave"]) for e in revision["eventos"]]
+    return [b[1] for a, b in zip(orden, orden[1:], strict=False) if b <= a]
+
+
+def test_un_evento_fuera_de_orden_no_entra(doc):
+    """validar() no lo ve y la huella tampoco (contenido_revision ordena antes de calcularla): lo
+    para este test. A quien decide le da igual, porque el motor ordena los eventos de la ventana."""
+    assert {r["revision"]: _fuera_de_orden(r) for r in doc["calendario"]["revisiones"]} == {
+        r["revision"]: [] for r in doc["calendario"]["revisiones"]}
+    r = _ultima_revision(doc)
+    huella = r["huella"]
+    r["eventos"][3], r["eventos"][4] = r["eventos"][4], r["eventos"][3]
+    assert R.validar(doc) == [] and R.huella_revision(r) == huella
+    assert _fuera_de_orden(r) == [r["eventos"][4]["clave"]]
+
+
 def test_cal3_trae_tal_cual_los_de_cal2_que_quedan_y_los_de_diciembre(doc):
     """Campana 141. Cuando cal-3 entra en vigor los eventos de cal-2 dejan de contar: cal-3 TRAE
     los de cal-2 desde su vigente_desde, tal cual (su fuente incluida), mas 12 nuevos, todos
@@ -276,7 +309,69 @@ def test_la_vigente_es_cal2_hasta_el_18_de_octubre_y_cal3_desde_entonces(doc):
 
     assert vigente("2026-10-17T23:59:59Z") == "cal-2"
     assert vigente("2026-10-18T00:00:00Z") == "cal-3"
-    assert vigente("2026-12-31T23:59:59Z") == "cal-3"
+    assert vigente("2026-12-25T23:59:59Z") == "cal-3"  # hasta CAL-4, tambien el 12-31
+
+
+def test_cal4_trae_el_primer_trimestre_de_2027_y_no_pierde_nada_de_cal3(doc):
+    """CAL-4. Cuando cal-4 entra en vigor a cal-3 no le queda ningun evento por delante: no se
+    pierde ninguno. Los 37 de cal-4 son nuevos, todos despues de lo que cubria cal-3 y dentro de
+    lo que cubre ella; y BLS y FOMC no van en el fichero, que salen de macro_event."""
+    revisiones = {r["revision"]: r for r in doc["calendario"]["revisiones"]}
+    assert "cal-4" in revisiones, "el reglamento no trae cal-4"
+    cal3, cal4 = revisiones["cal-3"], revisiones["cal-4"]
+    assert (cal4["padre"], cal4["vigente_desde"], cal4["cubre_hasta"]) == (
+        "cal-3", "2026-12-26T00:00:00Z", "2027-03-31T23:59:59Z")
+    desde = R.instante(cal4["vigente_desde"])
+    assert [e["clave"] for e in cal3["eventos"] if R.instante(e["hora_utc"]) >= desde] == []
+    nuevos = cal4["eventos"]
+    assert not {e["clave"] for e in nuevos} & {e["clave"] for e in cal3["eventos"]}
+    assert len(nuevos) == 37 and all(
+        R.instante(cal3["cubre_hasta"]) < R.instante(e["hora_utc"]) <= R.instante(cal4["cubre_hasta"])
+        for e in nuevos
+    )
+    assert [sum(e["importancia"] == i for e in nuevos) for i in (1, 2, 3)] == [15, 8, 14]
+    assert {re.sub(r"-\d{4}-\d{2}-\d{2}$", "", e["clave"]) for e in nuevos} == set(HORA_NY)
+
+
+def test_la_vigente_es_cal3_hasta_el_26_de_diciembre_y_cal4_desde_entonces(doc):
+    def vigente(texto: str) -> str:
+        return R.revision_vigente(doc, R.instante(texto))["revision"]
+
+    assert vigente("2026-12-25T23:59:00Z") == "cal-3"
+    assert vigente("2026-12-25T23:59:59Z") == "cal-3"
+    assert vigente("2026-12-26T00:00:00Z") == "cal-4"
+    assert vigente("2027-03-31T23:59:59Z") == "cal-4"
+
+
+@pytest.mark.parametrize("sobra_s, cubierto", [(-1, True), (0, True), (1, False)])
+def test_una_ventana_que_acaba_un_segundo_despues_de_la_cobertura_no_esta_cubierta(doc, sobra_s, cubierto):
+    cal4 = doc["calendario"]["revisiones"][-1]
+    assert cal4["revision"] == "cal-4"
+    pcal = R.valores(R.version_activa(doc)["bloques"]["calendario"])
+    hasta = R.instante(cal4["cubre_hasta"]) + timedelta(seconds=sobra_s)
+    for perfil, minutos in pcal["ventana_min"].items():
+        T = hasta - timedelta(minutes=minutos)
+        cal = M._calendario(T, perfil, pcal, R.revision_vigente(doc, T), [])
+        assert (cal["revision"], cal["ventana"]["hasta"], cal["cubierto"]) == ("cal-4", M.iso(hasta), cubierto)
+
+
+# La hora de Nueva York a la que publica cada familia de cal-4: en UTC cambia el 2027-03-14.
+HORA_NY = {"ISM-MFG": "10:00", "ISM-SVC": "10:00", "CB-CONF": "10:00", "UMICH-PRELIM": "10:00",
+           "UMICH-FINAL": "10:00", "ADP": "08:15", "ADP-PULSE": "08:15", "PCE": "08:30",
+           "GDP-ADV": "08:30", "GDP-2ND": "08:30", "GDP-3RD": "08:30", "RETAIL": "08:30"}
+
+
+def test_los_eventos_de_cal4_llevan_la_hora_de_nueva_york_a_los_dos_lados_del_cambio_de_hora(doc):
+    cal4 = next((r for r in doc["calendario"]["revisiones"] if r["revision"] == "cal-4"), None)
+    assert cal4 is not None, "el reglamento no trae cal-4"
+    por_clave = {e["clave"]: e["hora_utc"] for e in cal4["eventos"]}
+    assert por_clave["UMICH-PRELIM-2027-03-12"] == "2027-03-12T15:00:00Z"  # 10:00 EST, dos dias antes
+    assert por_clave["RETAIL-2027-03-16"] == "2027-03-16T12:30:00Z"  # 08:30 EDT, dos dias despues
+    for clave, hora in por_clave.items():
+        familia, dia = clave[:-11], clave[-10:]
+        local = R.instante(hora).astimezone(ZoneInfo("America/New_York"))
+        assert (f"{local:%Y-%m-%d}", f"{local:%H:%M}") == (dia, HORA_NY[familia]), clave
+        assert local.weekday() < 5, clave
 
 
 def test_la_diferencia_con_el_padre_nombra_lo_que_cambia(doc):
