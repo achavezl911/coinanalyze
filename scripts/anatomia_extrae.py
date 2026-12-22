@@ -6,7 +6,8 @@ USO:  python3 anatomia_extrae.py ARCHIVO SALIDA [--desde AAAA-MM-DD]
 ARCHIVO/<dir>/<AAAA-MM-DD>/<tabla>-<AAAAMMDD>T<HH>Z.tsv.gz (COPY de Postgres, TSV sin cabecera, nulo = \\N).
 Escribe SALIDA/dias/<AAAA-MM-DD>.json + SALIDA/dias/<SIM>/<AAAA-MM-DD>.tsv.gz por dia y, al final,
 SALIDA/base-<SIM>.tsv.gz (columnas COLUMNAS_BASE de anatomia_comun, con cabecera) y SALIDA/huecos.json.
-REANUDABLE: un dia con su .json marcado completo no se rehace; uno incompleto (le faltaba alguna hora), si.
+REANUDABLE: un dia con su .json marcado completo y de esta VERSION_DIA no se rehace; uno incompleto (le faltaba alguna
+hora) o de otra version, si.
 Memoria: un dia de acumuladores por minuto y, de la cinta, una linea cada vez (nunca el fichero entero).
 
 Una hora que falta se cuenta en huecos.json y se deja vacia: nunca se rellena. Dentro de una hora presente, un
@@ -37,9 +38,14 @@ from app import anatomia as A  # noqa: E402  (anatomia_comun pone la raiz en sys
 PERP, SPOT = A.PERP, A.SPOT
 NCOL = len(C.COLUMNAS_BASE)
 COL = {n: i for i, n in enumerate(C.COLUMNAS_BASE)}
-# A5: la cobertura de la cinta por (minuto, venue, activo). No esta en C.TABLAS porque el archivador del nodo aun no la
-# copia: hasta que lo haga, ninguna hora la tiene y ningun minuto sin filas se da por cero.
-COBERTURA = ("cobertura-flujo", "orderflow_cobertura")
+# A5: la cobertura de la cinta por (minuto, venue, activo): (directorio, tabla). El directorio lo decide quien escribe,
+# tools/archivo/archiva.sh (DIR[orderflow_cobertura]=celdas), y este es su unico sitio aqui; que sigan iguales lo mira
+# tests/test_anatomia_cobertura.py. No esta en C.TABLAS: una hora sin cobertura no es un hueco del dia, deja sus minutos
+# sin filas sin certificar.
+COBERTURA = ("celdas", "orderflow_cobertura")
+# La clave de la cache de dias: sube cuando cambia lo que un dia extraido significa. 2 = Z5-17: los de antes (sin version)
+# buscaron la cobertura en un directorio que nadie escribe y dejaron vacios minutos que si se oyeron.
+VERSION_DIA = 2
 # (venues que lo componen, columnas, si el minuto no tuvo filas de la clase)
 CLASES = ((PERP, ("vol_perp", "dp", "dp100k", "dp1m", "np"), lambda f: f[COL["np"]] == 0),
           (SPOT, ("vol_spot", "ds", "ds100k", "ds1m", "ns"), lambda f: f[COL["ns"]] == 0),
@@ -436,8 +442,7 @@ def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print)
     dias = dias_del_archivo(archivo, desde)
     for dia in dias:
         meta = salida / "dias" / f"{dia}.json"
-        # un dia de antes de A5 dio por cero minutos sin certificar: se rehace
-        if meta.exists() and (mt := json.loads(meta.read_text()))["completo"] and "minutos_flujo_sin_certificar" in mt:
+        if meta.exists() and (mt := json.loads(meta.read_text()))["completo"] and mt.get("version") == VERSION_DIA:
             continue
         d = Dia(archivo, dia).corre()
         for s in C.SIMBOLOS:
@@ -446,7 +451,8 @@ def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print)
         sin_cinta = {s: sum(1 for f in d.m[s] if f[COL["fuente"]] != C.FUENTE_CINTA) for s in C.SIMBOLOS} \
             if dia >= C.CINTA_DESDE else {s: 0 for s in C.SIMBOLOS}
         tmp = meta.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"dia": dia, "completo": not d.huecos, "horas_faltantes": d.huecos,
+        tmp.write_text(json.dumps({"dia": dia, "version": VERSION_DIA, "completo": not d.huecos,
+                                   "horas_faltantes": d.huecos,
                                    "minutos_sin_precio": sin, "minutos_sin_precio_cinta": sin_cinta,
                                    "minutos_flujo_sin_certificar": d.sin_cert,
                                    "simbolos_ignorados": d.ignorados, "filas_fuera_de_dia": d.fuera}))
