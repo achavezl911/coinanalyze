@@ -152,9 +152,9 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         out.append(_prueba("cvd_spot", "sin minutos de spot en la ventana", None, "N/D",
                            "spot_trades_agg no tiene filas en el rango"))
     else:
-        # Hay giro si los dos tramos tienen lado y es el contrario. Un control de 0 no «vendia».
-        antes = c.get("cvd_spot_usd") or 0.0
-        giro = antes != 0 and (antes > 0) != (v["cvd_spot_usd"] > 0)
+        # Hay giro si los dos tramos tienen lado y es el contrario. Un control de 0, o sin dato, no «vendia».
+        antes = c.get("cvd_spot_usd")
+        giro = bool(antes) and (antes > 0) != (v["cvd_spot_usd"] > 0)
         cifra = f'{v["cvd_spot_usd"]/1e6:+.1f} M sobre {v["minutos_spot"]} minutos'
         if c.get("cvd_spot_usd") is not None:
             cifra += f' · control {c["cvd_spot_usd"]/1e6:+.1f} M'

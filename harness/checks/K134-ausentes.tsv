@@ -116,7 +116,6 @@ app/orderflow_lectura.py	grandes_zona	f['f:usd_{t}'] or Decimal(0)	1	0 es verdad
 app/orderflow_lectura.py	tamanos	vol.get((f['venue'], f['compra']), Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	q_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	u_n.get(n, Decimal(0))	1	0 es verdad	acumulador
-app/rango.py	_pruebas	v.get('ballena_spot_usd') or 0.0	1	por revisar	ballena ausente se escribe 0.0 M
 app/rango.py	_ventana	d.get('n_fund') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
