@@ -25,6 +25,8 @@ def plan(**overrides: float | None) -> dict:
         "slippage_bps": 0.5,
         "fee_bps_per_side": 2.0,
         "size_usd": 10_000.0,
+        # L33 (Z4-01): el coste es el de UN mercado; sin decir cual no hay veredicto.
+        "exchange": "binance",
         "entry": 100.0,
         "target": 100.5,
         "stop": 99.75,
@@ -191,6 +193,7 @@ def test_la_hipotesis_evalua_la_ejecucion_cuando_el_operador_da_el_plan() -> Non
     out = hypothesis_evidence(
         "long", perfil, scalp,
         plan={"entry": 100.0, "target": 102.0, "stop": 99.0,
+              "exchange": "binance",  # L33 (Z4-01): sin mercado no hay veredicto
               "size_usd": 5_000.0, "fee_bps_per_side": 2.0, "slippage_bps": 0.5},
     )
     assert out["execution"]["status"] == "EVALUADO"
