@@ -205,7 +205,7 @@ async def test_el_veredicto_exige_todo_el_nominal_en_cada_lado(bd, fino, cubre) 
     await pon(bd, "bybit", *libro_de(corto if fino != "sell" else hondo, corto if fino != "buy" else hondo))
     r = await coste(bd, "bybit")
     a, v = r["assessment"], r["venues"][0]
-    faltan = [f"profundidad de {n} para todo el tamaño" for lado, n in (("buy", "compra"), ("sell", "venta"))
+    faltan = [f"profundidad de {n} para todo el tamaño (no cabe en los niveles guardados del libro: 1)" for lado, n in (("buy", "compra"), ("sell", "venta"))
               if cubre < 1 and fino in (lado, "los dos")]
     assert [v["buy"][0]["insufficient_depth"], v["sell"][0]["insufficient_depth"]] == [
         cubre < 1 and fino != "sell", cubre < 1 and fino != "buy"]
@@ -231,8 +231,9 @@ async def test_un_lado_vacio_no_suma_medio_slippage(bd) -> None:
     """Sin bids no hay venta que medir: el slippage entero falta, no vale el de la compra ni un cero."""
     await pon(bd, "bybit", [], [[100_005, 0.05], [100_100, 100]])
     a = (await coste(bd, "bybit"))["assessment"]
-    assert "profundidad de venta para todo el tamaño" in a["missing_inputs"]
-    assert "profundidad de compra para todo el tamaño" not in a["missing_inputs"]
+    assert a["missing_inputs"][-1] == (
+        "profundidad de venta para todo el tamaño (no cabe en los niveles guardados del libro: 0)")
+    assert not any("de compra" in f for f in a["missing_inputs"])
 
 
 async def test_un_tamano_que_no_se_recorrio_no_toma_el_coste_de_otro(bd) -> None:
@@ -346,8 +347,9 @@ async def test_contra_un_recorrido_independiente_del_libro(bd, simbolo, medio) -
             compra, venta = a_mano(libro["asks"], usd), a_mano(libro["bids"], usd)
             vistos[a["status"]] += 1
             assert (a["status"] == "EVALUADO") is (compra is not None and venta is not None), (usd, a)
-            assert ("profundidad de compra para todo el tamaño" in a["missing_inputs"]) is (compra is None)
-            assert ("profundidad de venta para todo el tamaño" in a["missing_inputs"]) is (venta is None)
+            corto = "profundidad de {} para todo el tamaño (no cabe en los niveles guardados del libro: 10)"
+            assert (corto.format("compra") in a["missing_inputs"]) is (compra is None)
+            assert (corto.format("venta") in a["missing_inputs"]) is (venta is None)
             if compra is None or venta is None:
                 continue
             total = float(4 + spread + compra + venta)
@@ -370,7 +372,7 @@ async def test_el_texto_declara_el_supuesto_de_la_salida(bd) -> None:
 
 
 def test_un_slippage_declarado_sigue_siendo_por_lado_y_solo_diagnostico() -> None:
-    """/api/hypothesis pasa el numero que escribe el operador: misma cifra que antes, sin veredicto."""
+    """Lo que escribe quien llama, sin libro que lo mida: misma cifra que antes, sin veredicto."""
     out = execution_assessment(**PLAN, slippage_bps=0.5)
     assert out["cost_components_bps"]["slippage_bps"] == 1.0 and out["total_cost_bps"] == 6.0
     assert (out["status"], out["verdict"]) == SIN

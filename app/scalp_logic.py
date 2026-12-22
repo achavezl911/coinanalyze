@@ -5444,10 +5444,9 @@ def execution_assessment(
 ) -> dict[str, Any]:
     """¿Cuanto se come la ejecucion del objetivo y del riesgo de ESTA operacion?
 
-    PURA. Sustituye a la clasificacion universal `spread > 5 bps`, que decia "caro para
-    intradía" incluso sobre una tesis swing de varios dias. Aqui la pregunta correcta no es
-    cuanto vale el spread sino que FRACCION del objetivo se lleva el coste total de ida y
-    vuelta, y esa fraccion depende del objetivo, del tamano, del venue y de las comisiones.
+    PURA. La pregunta no es cuanto vale el spread (el viejo `spread > 5 bps` valia igual para un swing
+    de varios dias) sino que FRACCION del objetivo se lleva el coste total de ida y vuelta, y esa
+    fraccion depende del objetivo, del tamano, del venue y de las comisiones.
 
     Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se
     enumera y es SIN EVALUAR. No se inventan comisiones "tipicas" ni un objetivo por defecto.
@@ -5468,15 +5467,26 @@ def execution_assessment(
         pata = patas.get(lado) or {}
         if (patas.get("exchange") != exchange or pata.get("size_usd") != size_usd or pata.get("slippage_bps") is None
                 or pata.get("insufficient_depth") is not False or pata.get("shortfall_usd") != 0):
-            faltan.append(f"profundidad de {nombre} para todo el tamaño")
+            n = (pata.get("levels_available") or 0) + (pata.get("levels_discarded") or 0)
+            corto = f" (no cabe en los niveles guardados del libro: {n})" if pata.get("insufficient_depth") else ""
+            faltan.append(f"profundidad de {nombre} para todo el tamaño{corto}")
     # Una banda es un veredicto: con el COSTE a medias no se pone ninguna. Lo que falte del plan no la quita.
     completo = not set(faltan) - {"entrada", "objetivo", "stop"}
 
     # Coste de IDA Y VUELTA: el spread, una vez; comprar + vender el mismo nominal, cada uno medido en
     # su lado de la foto; la comision, en las dos patas. El funding solo aplica si se declara.
     lados = [(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
-    if None in lados:  # el libro no da la cifra: se sirve la declarada, y sigue sin haber prueba ni veredicto
-        lados = [as_float(patas.get("declarado"))] * 2
+    declarado = as_float(patas.get("declarado"))
+    escrito = "" if declarado is None else f"declarado ({declarado:g} pb por lado)"
+    if None not in lados:
+        origen = ("La salida se mide sobre el libro de HOY: es un supuesto, el libro futuro no se conoce."
+                  + (f" El slippage {escrito} no entra en la cuenta." if escrito else ""))
+    else:  # el libro no da la cifra: se sirve la declarada, y sigue sin haber prueba ni veredicto
+        lados = [declarado] * 2
+        origen = "En esta evaluacion no entra ningun recorrido del libro: el slippage " + (
+            f"es el {escrito} y no prueba que la orden quepa." if escrito else "queda sin dato.")
+    if exchange is None:
+        origen += " Sin mercado pedido, el spread es el del resumen: el del mercado mas estrecho."
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
         "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
@@ -5497,24 +5507,19 @@ def execution_assessment(
     if faltan or cost_to_target is None:
         status, verdict = "SIN EVALUAR", "SIN EVALUAR"
     else:
-        # Manda la peor de las dos lecturas: una operacion cuyo coste se come el objetivo no
-        # se salva porque el stop este lejos.
+        # Manda la peor de las dos: un coste que se come el objetivo no se salva con un stop lejano.
         orden = ("aceptable", "ajustado", "prohibitivo")
         peor = max((b for b in (banda_objetivo, banda_riesgo) if b is not None), key=orden.index)
         status, verdict = "EVALUADO", peor
 
-    # LA COHERENCIA DEL PLAN NO TOCA NADA DE ARRIBA: se calcula despues de los bps a proposito.
-    # Avisa sin romper: `status`, `verdict`, `risk_bps`, `target_bps` y las bandas salen igual
-    # con el plan coherente o incoherente.
+    # La coherencia del plan avisa y NO TOCA NADA DE ARRIBA: estado, veredicto, bps y bandas salen igual sin ella.
     plan_estado, plan_fallos, plan_aviso = coherencia_del_plan(side, entry, stop, target)
-
     aviso = None
     umbral = spec["spread_warn_bps"]
     if spread_bps is not None and spread_bps > umbral:
         aviso = (
-            f"spread {spread_bps:.2f} bps por encima del aviso de {umbral:.0f} bps "
-            f"para perfil {profile} ({spec['horizon']}). Es un AVISO, no un veto: "
-            "el veredicto sale del coste sobre el objetivo."
+            f"spread {spread_bps:.2f} bps por encima del aviso de {umbral:.0f} bps para perfil {profile} "
+            f"({spec['horizon']}). Es un AVISO, no un veto: el veredicto sale del coste sobre el objetivo."
         )
     return {
         "profile": profile,
@@ -5545,26 +5550,21 @@ def execution_assessment(
         },
         "spread_warning": aviso,
         "spread_warn_bps": umbral,
-        # TRES CAMPOS Y NO UNO, siguiendo la gramatica que la ruta ya tiene
-        # (`cost_components_bps` + `cost_components_missing`, `spread_warning` +
-        # `spread_warn_bps`): un estado legible por maquina, la lista de NOMBRES de lo que
-        # falla, y la prosa para la tarjeta. Meterlo dentro de `verdict` habria cambiado el
-        # significado de un campo que ya se consume, que es justo lo que "avisa, no
-        # rechaces" prohibe.
+        # TRES CAMPOS Y NO UNO: estado legible por maquina, NOMBRES de lo que falla y prosa. No van en `verdict`:
+        # cambiaria un campo que ya se consume.
         "plan_coherence": plan_estado,
         "plan_incoherencias": plan_fallos,
         "plan_warning": plan_aviso,
         "bands_note": (
-            "Bandas sobre coste/objetivo "
-            f"({COST_TO_TARGET_BANDS[0][0]:.0%} aceptable, {COST_TO_TARGET_BANDS[1][0]:.0%} "
+            f"Bandas sobre coste/objetivo ({COST_TO_TARGET_BANDS[0][0]:.0%} aceptable, {COST_TO_TARGET_BANDS[1][0]:.0%} "
             "ajustado) y coste/riesgo. Son una convencion declarada, no un resultado "
             "backtesteado, y por eso viajan en la respuesta."
         ),
         "note": (
             "Coste de ida y vuelta contra el objetivo de ESTA operacion: slippage de comprar mas el de vender, el "
-            "spread una vez y las dos comisiones. La salida se mide sobre el libro de HOY: es un supuesto, el "
-            "libro futuro no se conoce. Sin objetivo, stop, comision, tamano, mercado con foto fresca y "
-            "profundidad para todo el tamano en los dos lados no hay veredicto: SIN EVALUAR."
+            f"spread una vez y las dos comisiones. {origen} Sin entrada, objetivo, stop, comision, tamano, foto fresca "
+            "del mercado y sitio para todo el tamano en los niveles guardados de los dos lados no hay veredicto: SIN "
+            "EVALUAR. Que no quepa en ellos no dice que el mercado no tenga esa profundidad."
         ),
     }
 
