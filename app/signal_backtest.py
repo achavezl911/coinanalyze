@@ -7,7 +7,13 @@ from typing import Any
 import asyncpg
 
 from app.signal_ledger import SIGNAL_SAMPLING_VERSION
-from app.signal_outcomes import OUTCOME_HORIZONS_MINUTES, OUTCOME_VERSION
+from app.signal_outcomes import (
+    OUTCOME_HORIZONS_MINUTES,
+    OUTCOME_VERSION,
+    mature_outcome_rule_text,
+    outcome_rows_sql,
+    require_outcome_version,
+)
 from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 
 BACKTEST_REPORT_VERSION = 1
@@ -64,6 +70,7 @@ def validate_backtest_options(options: BacktestOptions) -> None:
     ):
         if value <= 0:
             raise ValueError(f"{name} must be positive")
+    require_outcome_version(options.outcome_version)
 
     if not options.horizons:
         raise ValueError("at least one horizon is required")
@@ -112,7 +119,7 @@ def _coverage_band_sql() -> str:
     """
 
 
-def _cohort_cte() -> str:
+def _cohort_cte(outcome_version: int = OUTCOME_VERSION) -> str:
     return f"""
     WITH cohort AS (
       SELECT
@@ -144,7 +151,7 @@ def _cohort_cte() -> str:
       FROM signal_observation AS obs
       JOIN signal_replay_frame AS frame
         ON frame.observation_id=obs.observation_id
-      JOIN signal_outcome AS out
+      JOIN {outcome_rows_sql(outcome_version)} AS out
         ON out.observation_id=obs.observation_id
       WHERE obs.signal_family='scalp'
         AND obs.is_periodic
@@ -373,14 +380,16 @@ _AGGREGATES_SQL = """
 """
 
 
-def _aggregate_query(mode: str, dimensions: tuple[str, ...]) -> str:
+def _aggregate_query(
+    mode: str, dimensions: tuple[str, ...], outcome_version: int = OUTCOME_VERSION
+) -> str:
     predicate = _sampling_predicate(mode)
     columns = (*dimensions, "horizon_minutes")
     select_prefix = ",\n    ".join(columns)
     group_clause = ", ".join(columns)
     order_clause = ", ".join(columns)
     return (
-        _cohort_cte()
+        _cohort_cte(outcome_version)
         + "\nSELECT\n    "
         + select_prefix
         + ",\n"
@@ -495,7 +504,7 @@ async def _fetch_outcome_summary(
     options: BacktestOptions,
 ) -> dict[str, Any]:
     row = await conn.fetchrow(
-        """
+        f"""
         WITH compatible AS (
           SELECT obs.observation_id
           FROM signal_observation AS obs
@@ -516,6 +525,7 @@ async def _fetch_outcome_summary(
         )
         SELECT
           COUNT(out.outcome_id)::bigint AS requested_outcome_rows,
+          COUNT(out.outcome_id) FILTER (WHERE out.computed)::bigint AS computed_outcome_rows,
           COUNT(out.outcome_id) FILTER (
             WHERE out.due_at <= $2
           )::bigint AS mature_outcome_rows,
@@ -530,7 +540,7 @@ async def _fetch_outcome_summary(
           )::bigint AS mature_not_evaluable_rows,
           MAX(out.outcome_id) AS max_outcome_id
         FROM compatible AS c
-        LEFT JOIN signal_outcome AS out
+        LEFT JOIN {outcome_rows_sql(options.outcome_version)} AS out
           ON out.observation_id=c.observation_id
          AND out.outcome_version=$7
          AND out.horizon_minutes=ANY($9::integer[])
@@ -574,7 +584,7 @@ async def _fetch_aggregate_rows(
     options: BacktestOptions,
 ) -> list[dict[str, Any]]:
     rows = await conn.fetch(
-        _aggregate_query(mode, dimensions),
+        _aggregate_query(mode, dimensions, options.outcome_version),
         window_start,
         snapshot_at,
         options.logic_version,
@@ -623,6 +633,11 @@ async def build_signal_backtest_report(
     compatible = int(corpus.get("compatible_periodic_observations") or 0)
     expected_outcomes = compatible * len(opts.horizons)
     actual_outcomes = int(outcome_summary.get("requested_outcome_rows") or 0)
+    outcome_rule = mature_outcome_rule_text(
+        opts.outcome_version,
+        rows=actual_outcomes,
+        computed=int(outcome_summary.pop("computed_outcome_rows", 0) or 0),
+    )
     outcome_summary["expected_outcome_rows"] = expected_outcomes
     outcome_summary["missing_or_wrong_version_outcome_rows"] = max(
         0,
@@ -678,7 +693,7 @@ async def build_signal_backtest_report(
             "primary_grid": "is_periodic=true only",
             "transition_only_rows_excluded": True,
             "replay_frame_required": True,
-            "mature_outcome_rule": "signal_outcome.due_at <= generated_at",
+            "mature_outcome_rule": outcome_rule,
             "dense_periodic_warning": (
                 "Forward windows can overlap; rows are observations, not independent trades."
             ),

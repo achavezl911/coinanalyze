@@ -151,9 +151,14 @@ Long observations use the buy curve. Short observations use the sell curve.
 
 ## Signal reference versus executable venue fill
 
-PR5 gross outcomes start from the immutable PR4 `reference_price`, while a real
-venue fill can differ from that reference even before book-walk cost is
-considered. PR10 therefore never subtracts only `cost_vs_mid` from the PR5
+PR5 gross outcomes start from the price of their outcome version: version 1,
+the immutable PR4 `reference_price` (the last trade of either market); version 2
+(the default since it exists), Binance's mid frozen in the same snapshot. A real
+venue fill can differ from both even before book-walk cost is considered. With
+version 2 the report also says how many rows are stored with it and how many
+are computed at read time over version 1 rows, inside
+`methodology.mature_outcome_rule`; rows without a valid Binance book count as
+not evaluable. PR10 therefore never subtracts only `cost_vs_mid` from the PR5
 return and calls the result executable.
 
 For every cost-evaluable row it reports the entry implementation shortfall
@@ -189,10 +194,14 @@ gross return bps - 2 × observed entry market cost
 The second is explicitly:
 
 ```text
-symmetric_entry_book_v1
+symmetric_entry_book_same_market_v2
 ```
 
-and assumes exit market cost equals entry market cost.
+and assumes exit market cost equals entry market cost. It is published only for
+the market that `end_price` comes from (Binance): entering in Bybit and closing
+at a Binance price is not a round trip, so those cells carry no market net and
+say why (`no_same_market_close`). What separates both markets is reported apart
+(`cross_market_difference_*`) and never enters a net.
 
 ## Fees
 

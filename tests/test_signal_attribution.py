@@ -20,7 +20,7 @@ def test_default_options_are_version_isolated_and_cover_all_v1_components() -> N
     assert options.evidence_version == 1
     assert options.sampling_version == 1
     assert options.context_version == 1
-    assert options.outcome_version == 1
+    assert options.outcome_version == 2  # L56-R: la version vigente del resultado
     assert options.sampling_modes == (DENSE_PERIODIC, UTC_NONOVERLAP)
 
 
