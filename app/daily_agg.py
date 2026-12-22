@@ -75,7 +75,13 @@ SESSION_MIN_COVERAGE_RATIO = 0.95
 SESSION_COVERAGE_VERSION = 2
 DAILY_VERDICT_SNAPSHOT_VERSION = 1
 LIQUIDATION_COVERAGE_VERSION = 1
-DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v4"
+# UNA ETIQUETA, UNA REGLA. v5 (2026-12-22) lee distinto que v4 en scalp_logic: niveles y velas con un solo corte
+# exacto; delta anulado por una perdida declarada, cubos de 5 s cerrados y absorcion neutral que no confirma ni
+# contradice; fuerza relativa con k+1 cierres y juzgada sin redondear; ni un empate de pivotes ni una ausencia cuentan
+# como lectura medida. Ninguna fila v4 se recalcula ni se re-etiqueta. AL SUBIRLA OTRA VEZ: la lista Y la pareja con el
+# regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check (sql/schema.sql); con la lista sola la base
+# rechaza la fila y el ciclo diario se para.
+DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v5"
 DAILY_VERDICT_OUTCOME_VERSION = 1
 DAILY_VERDICT_OUTCOME_HORIZONS = (7, 14)
 # De que versiones se siguen escribiendo los resultados pendientes. Un veredicto v4 vence a +7 y +14 sesiones, cuando la

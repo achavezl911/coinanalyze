@@ -537,20 +537,20 @@ async def test_verdict_api_and_ai_never_mix_logic_cohorts(
     conn, schema = await _connect("test_pr24_verdict_cohorts")
     try:
         await _verdict(conn, date(2026, 8, 1), "daily-verdict-v1")
-        await _verdict(conn, date(2026, 8, 2), "daily-verdict-v4")
+        await _verdict(conn, date(2026, 8, 2), "daily-verdict-v5")
         monkeypatch.setattr(api.app.state, "pool", _PoolContext(conn), raising=False)
         current = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 90)
         old = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 90, "daily-verdict-v1")
         ai_current = await verdict_history(conn, SYMBOL, 90)
-        assert current["logic_version"] == "daily-verdict-v4"
+        assert current["logic_version"] == "daily-verdict-v5"
         assert {row["logic_version"] for row in current["rows"]} == {
-            "daily-verdict-v4"
+            "daily-verdict-v5"
         }
         assert {row["logic_version"] for row in old["rows"]} == {
             "daily-verdict-v1"
         }
         assert {row["logic_version"] for row in ai_current["series"]} == {
-            "daily-verdict-v4"
+            "daily-verdict-v5"
         }
     finally:
         await _drop(conn, schema)

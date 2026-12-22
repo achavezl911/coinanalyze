@@ -79,7 +79,8 @@ Dashboard interno de microestructura y scalping para BTC, ETH y SOL. Incluye API
   creación y `updated_at` registra prospectivamente cada refresh, sin reinterpretar legacy.
 - `/api/daily` expone `mutable_current_projection`; `through_session_date` sólo limita por
   fecha la proyección actual y `as_of` falla explícitamente porque no existe replay PIT.
-- `/api/verdicts` devuelve un solo cohort de `logic_version` (v4 por defecto). Los retornos +7
+- `/api/verdicts` devuelve un solo cohort de `logic_version` (v4 por defecto hasta el 2026-12-22; desde
+  entonces rige `daily-verdict-v5`, al final de este apartado). Los retornos +7
   y +14 usan `daily_verdict_outcome` en la fecha calendario exacta; un target ausente queda
   `null` y la evidencia materializada no cambia con recomputes posteriores.
 - Las sumas diarias de liquidaciones sólo se publican cuando el heartbeat `ok` de ingest
@@ -87,6 +88,11 @@ Dashboard interno de microestructura y scalping para BTC, ETH y SOL. Incluye API
   ausente conserva `null`.
 - La evidencia signal v5 ancla el fallback OHLCV a `ts + 1 minute` de una vela realmente
   cerrada. Un precio sin timestamp de fuente válido falla cerrado.
+- **`daily-verdict-v5` (2026-12-22)**: cambió la regla con la que se lee el veredicto, no sus filas guardadas. Niveles
+  y velas con un solo corte exacto; delta anulado por una pérdida declarada, cubos de 5 s cerrados y absorción neutral
+  que no confirma ni contradice; fuerza relativa con k+1 cierres y juzgada sin redondear; ni un empate de pivotes ni una
+  ausencia cuentan como lectura medida. Ninguna fila v4 se recalcula ni se re-etiqueta, y sus resultados a +7 y +14
+  sesiones se siguen escribiendo a su vencimiento.
 
 ## v1.4.8 — lectura rápida del flujo sin look-ahead
 

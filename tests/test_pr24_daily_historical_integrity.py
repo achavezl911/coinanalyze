@@ -110,7 +110,7 @@ async def test_verdict_api_defaults_to_current_logic_cohort(monkeypatch: pytest.
     assert "daily_session_agg" not in conn.query
     assert "OFFSET" not in conn.query
     assert conn.args == (SYMBOL, DAILY_VERDICT_LOGIC_VERSION, 25, 1)
-    assert result["logic_version"] == "daily-verdict-v4"
+    assert result["logic_version"] == "daily-verdict-v5"
 
 
 @pytest.mark.asyncio
@@ -132,7 +132,7 @@ async def test_ai_verdict_history_uses_only_current_cohort_and_outcomes() -> Non
     assert "logic_version=$3" in conn.query
     assert "daily_verdict_outcome" in conn.query
     assert "daily_session_agg" not in conn.query
-    assert result["logic_version"] == "daily-verdict-v4"
+    assert result["logic_version"] == "daily-verdict-v5"
 
 
 @pytest.mark.asyncio
@@ -173,7 +173,8 @@ def test_pr24_version_boundaries_and_regime_guards() -> None:
     schema = Path("sql/schema.sql").read_text(encoding="utf-8")
     assert SESSION_COVERAGE_VERSION == 2
     assert LIQUIDATION_COVERAGE_VERSION == 1
-    assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v4"
+    # L26-V: v5 es OTRA regla. Subirla mueve la lista Y la pareja con el regimen 3 del CHECK de la base.
+    assert DAILY_VERDICT_LOGIC_VERSION == "daily-verdict-v5"
     assert DAILY_VERDICT_OUTCOME_VERSION == 1
     assert DAILY_VERDICT_OUTCOME_HORIZONS == (7, 14)
     # K64 advanced the live writer to evidence_version=7; the historical
@@ -184,7 +185,8 @@ def test_pr24_version_boundaries_and_regime_guards() -> None:
     # es un cable trampa -- que salte es lo que obliga a mirar los tres CHECK.
     assert SIGNAL_EVIDENCE_VERSION == 7
     assert "evidence_version NOT IN (3,4,5)" in schema
-    assert "'daily-verdict-v2','daily-verdict-v3','daily-verdict-v4'" in schema
+    assert "'daily-verdict-v2','daily-verdict-v3','daily-verdict-v4','daily-verdict-v5')" in schema
+    assert "logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND regime_logic_version" in schema
     assert SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v2"
     assert SIGNAL_SAMPLING_VERSION == 1
     assert REPLAY_CONTEXT_VERSION == 1

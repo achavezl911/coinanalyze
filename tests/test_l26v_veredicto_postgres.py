@@ -8,9 +8,13 @@ Todo va en una transaccion sobre `public` que se deshace al salir.
 from __future__ import annotations
 
 import os
+import subprocess
+import types
+import uuid
 from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import asyncpg
 import pytest
@@ -18,6 +22,8 @@ import pytest
 from app import daily_agg as d
 from app.metrics import REGIME_LOGIC_VERSION
 
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
 MONEDAS = ("BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A")
 BTC = MONEDAS[0]
 V4, V5 = "daily-verdict-v4", "daily-verdict-v5"
@@ -156,7 +162,7 @@ async def test_el_ciclo_escribe_cada_resultado_su_dia_con_la_version_de_su_vered
         nuevos = await _pasada(conn, monkeypatch, dia)
         # Vencen ESE dia, y ninguno otro: los de hace 7 y 14 sesiones, sean de la version que sean.
         def version(origen: date) -> str:
-            return V4 if origen < primera else d.DAILY_VERDICT_LOGIC_VERSION
+            return V4 if origen < primera else V5
         assert Counter((f["version"], f["symbol"], f["session_date"], f["h"], f["destino"]) for f in nuevos) == Counter(
             (version(dia - h * DIA), m, dia - h * DIA, h, dia) for m in MONEDAS for h in (7, 14)), dia
         for f in nuevos:
@@ -175,7 +181,7 @@ async def test_el_ciclo_escribe_cada_resultado_su_dia_con_la_version_de_su_vered
     nuevas = await conn.fetch("SELECT * FROM daily_verdict_snapshot WHERE session_date>=$1", primera)
     assert len(nuevas) == 3 * NUEVAS
     assert {(f["logic_version"], f["regime_logic_version"]) for f in nuevas} == {
-        (d.DAILY_VERDICT_LOGIC_VERSION, REGIME_LOGIC_VERSION)}
+        (V5, REGIME_LOGIC_VERSION)}
 
 
 # --- que versiones, y ausente / tarde / fuera de orden / borde exacto --------------------
@@ -233,3 +239,169 @@ def test_la_version_en_vigor_esta_entre_las_que_registran_resultado():
     """Subir la version sin sumarla a la lista dejaria sus resultados sin escribir para siempre."""
     assert d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS == (V4, V5)
     assert d.DAILY_VERDICT_LOGIC_VERSION in d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS
+
+
+# --- la base: la lista y la pareja -------------------------------------------------------
+
+def _esquema_de_main() -> str:
+    """El schema.sql de antes de v5: la lista, la pareja y el comentario de siempre."""
+    sql = SCHEMA_SQL
+    for nuevo, viejo in (
+        ("'daily-verdict-v4','daily-verdict-v5')\n    OR regime", "'daily-verdict-v4')\n    OR regime"),
+        ("logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND", "logic_version = 'daily-verdict-v4' AND"),
+        ("'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, or a completely",
+         "'Daily verdict v2/v3/v4 requires regime logic v2 or a completely"),
+    ):
+        assert sql.count(nuevo) == 1, nuevo
+        sql = sql.replace(nuevo, viejo)
+    return sql
+
+
+async def _con_regimen(c, dia: date, version: str, regimen: int | None, nota: float | None) -> None:
+    await c.execute(
+        """INSERT INTO daily_verdict_snapshot(session_date,symbol,snapshot_version,logic_version,observed_at,
+             session_end_at,regime_logic_version,regime_score) VALUES($1,$2,1,$3,$4,$4,$5,$6)""",
+        dia, BTC, version, d.session_bounds(dia)[1], regimen, nota)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("version", [V4, V5])
+@pytest.mark.parametrize(("regimen", "nota", "entra"), [
+    (3, 10.0, True), (2, 10.0, True), (None, None, True),  # el del dia, el heredado y «no hubo regimen»
+    (None, 10.0, False), (1, 10.0, False), (4, 10.0, False),  # nota sin version, y uno a cada lado
+])
+async def test_v5_con_regimen_3_entra_y_sin_procedencia_no(conn, version, regimen, nota, entra):
+    if entra:
+        await _con_regimen(conn, date(2026, 12, 1), version, regimen, nota)
+        assert await conn.fetchval("SELECT count(*) FROM daily_verdict_snapshot") == 1
+    else:
+        with pytest.raises(asyncpg.CheckViolationError, match="pr24_regime_provenance"):
+            async with conn.transaction():
+                await _con_regimen(conn, date(2026, 12, 1), version, regimen, nota)
+
+
+async def _aplica(c, sql: str) -> list[str]:
+    avisos: list[str] = []
+
+    def oye(_c, m) -> None:
+        avisos.append(m.message)
+
+    c.add_log_listener(oye)
+    try:
+        await c.execute(sql)
+    finally:
+        c.remove_log_listener(oye)
+    return [a for a in avisos if a.startswith("esquema_ddl: aplica")]
+
+
+@pytest.mark.asyncio
+async def test_actualizar_la_base_repetir_y_volver_atras():
+    """La base de main con sus filas: subir, 0 cambios en la segunda, ni una fila reescrita, y la vuelta."""
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    schema = f"l26v_{uuid.uuid4().hex}"
+    c = await asyncpg.connect(dsn, server_settings={"search_path": f"{schema}, public", "timezone": "UTC"})
+    estado = """SELECT c.relfilenode,array_agg(r.oid::text||pg_get_constraintdef(r.oid) ORDER BY r.oid) AS checks
+                FROM pg_class c JOIN pg_constraint r ON r.conrelid=c.oid
+                WHERE c.oid='daily_verdict_snapshot'::regclass GROUP BY 1"""
+    filas = "SELECT xmin::text,ctid::text,* FROM daily_verdict_snapshot ORDER BY snapshot_id"
+    viejo = _esquema_de_main()
+    try:
+        await c.execute(f'CREATE SCHEMA "{schema}"')
+        await _aplica(c, viejo)
+        await c.execute("INSERT INTO market_assets(base_asset) VALUES('BTC') ON CONFLICT DO NOTHING")
+        await c.execute("INSERT INTO symbols(symbol,base_asset) VALUES($1,'BTC') ON CONFLICT DO NOTHING", BTC)
+        for n, regimen in enumerate((2, 3, 3)):
+            await _con_regimen(c, date(2026, 12, 1) + n * DIA, V4, regimen, 5.0)
+        antes, foto = await c.fetchrow(estado), await c.fetch(filas)
+
+        pasos = await _aplica(c, SCHEMA_SQL)
+        assert pasos and all("daily_verdict_snapshot_pr24_regime_provenance_check" in p for p in pasos), pasos
+        subida = await c.fetchrow(estado)
+        assert subida["relfilenode"] == antes["relfilenode"] and subida["checks"] != antes["checks"]
+        assert await c.fetch(filas) == foto
+        await _con_regimen(c, date(2026, 12, 4), V5, 3, 5.0)
+
+        assert await _aplica(c, SCHEMA_SQL) == []  # segunda vez: 0 cambios
+        assert await c.fetchrow(estado) == subida
+
+        # Vuelta atras: el esquema de main entra con filas v5 ya escritas, no borra ninguna y sigue admitiendo v4.
+        foto = await c.fetch(filas)
+        assert len(await _aplica(c, viejo)) == len(pasos)
+        assert await c.fetch(filas) == foto and len(foto) == 4
+        await _con_regimen(c, date(2026, 12, 5), V4, 3, 5.0)
+    finally:
+        await c.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
+        await c.close()
+
+
+# --- una sesion, una version ------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_una_sesion_no_puede_tener_las_dos_versiones(conn, monkeypatch):
+    """Lo para UNIQUE(symbol,session_date). El ciclo que pasa otra vez por una sesion con v4 no escribe la v5."""
+    dia = d.latest_closed_session_date()
+    await _dia_nuevo(conn, dia, 200)
+    await _regimen(conn)
+    await _veredicto(conn, BTC, dia, V4)
+    with pytest.raises(asyncpg.UniqueViolationError, match="symbol_session_date"):
+        async with conn.transaction():
+            await _veredicto(conn, BTC, dia, V5)
+    foto = await conn.fetch("SELECT * FROM daily_verdict_snapshot")
+    await _pasada(conn, monkeypatch, dia)
+    assert await conn.fetch("SELECT * FROM daily_verdict_snapshot WHERE symbol=$1", BTC) == foto
+    otras = await conn.fetch("SELECT symbol,logic_version FROM daily_verdict_snapshot WHERE symbol<>$1 ORDER BY 1", BTC)
+    assert [tuple(f) for f in otras] == [(m, V5) for m in MONEDAS[1:]]
+
+
+def _ciclo_de_main(mp, forma: str):
+    """El daily_agg de antes de v5. `constantes`: el de la rama con las suyas; `fuente`: el fichero de aquel commit."""
+    if forma == "constantes":
+        mp.setattr(d, "DAILY_VERDICT_LOGIC_VERSION", V4)
+        mp.setattr(d, "DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS", (V4,))
+        return d
+    r = subprocess.run(["git", "-C", str(ROOT), "show", "6f92698e:app/daily_agg.py"], capture_output=True, text=True)
+    if r.returncode != 0:
+        pytest.skip("6f92698e no esta en este clon (la CI clona con profundidad 1)")
+    m = types.ModuleType("daily_agg_de_main")
+    exec(compile(r.stdout, "daily_agg_de_main.py", "exec"), m.__dict__)  # noqa: S102 - codigo del propio repo
+    assert m.DAILY_VERDICT_LOGIC_VERSION == V4
+    return m
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("forma", ["constantes", "fuente"])
+async def test_volver_al_codigo_de_main_sobre_la_base_nueva(conn, monkeypatch, forma):
+    """Dos dias con v5, dos con el codigo de main y otra vez v5: nadie se para y cada fila guarda su etiqueta."""
+    hoy = d.latest_closed_session_date()
+    a, b, c_, e, f_ = (hoy - n * DIA for n in (9, 8, 3, 2, 1))
+    await _regimen(conn)
+    await _veredicto(conn, BTC, a - DIA, V4)  # vence a +7 en c_, un dia de main
+
+    async def pasa(modulo, dia: date, cierre: float, mp) -> None:
+        await _dia_nuevo(conn, dia, cierre)
+        mp.setattr(modulo, "latest_closed_session_date", lambda *_a: dia)
+        await modulo.cycle(_Pool(conn), _Cliente(), None, aplicar_retencion=False)
+
+    async def escritos() -> list[tuple]:
+        return [(f["version"], f["session_date"], f["h"]) for f in await conn.fetch(RESULTADOS) if f["symbol"] == BTC]
+
+    async def sin_espera(*_a) -> None:
+        return None
+
+    monkeypatch.setattr(d.asyncio, "sleep", sin_espera)
+    for n, dia in enumerate((a, b)):
+        await pasa(d, dia, 200 + n, monkeypatch)
+    with monkeypatch.context() as mp:
+        viejo = _ciclo_de_main(mp, forma)
+        for n, dia in enumerate((c_, e)):
+            await pasa(viejo, dia, 210 + n, mp)
+    # Main registra la suya; la v5 de `a`, que vencio en `e`, no la mira y se queda pendiente.
+    assert await escritos() == [(V4, a - DIA, 7)]
+    await pasa(d, f_, 220, monkeypatch)
+    assert sorted(await escritos()) == [(V4, a - DIA, 7), (V5, a, 7), (V5, b, 7)]
+    filas = await conn.fetch("SELECT session_date,logic_version,regime_logic_version FROM daily_verdict_snapshot"
+                             " WHERE symbol=$1 AND session_date>=$2 ORDER BY session_date", BTC, a)
+    assert [tuple(f) for f in filas] == [(dia, v, REGIME_LOGIC_VERSION) for dia, v in zip(
+        (a, b, c_, e, f_), (V5, V5, V4, V4, V5), strict=True)]
