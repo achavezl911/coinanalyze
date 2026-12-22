@@ -13,6 +13,10 @@ from dataclasses import dataclass, field
 from datetime import date
 
 NOMBRE = "saltadas-permitidas.tsv"
+# Lo dicen la CI (tests/saltadas.py) y K134 en verify. Quitar una linea caducada solo cambia el fallo por «fuera de la lista».
+QUE_HACER = (f"Que hacer con tests/{NOMBRE}: que la prueba corra en la CI (dependencia en pyproject.toml, dato pequeno en el "
+             "repo) o una linea con motivo y fecha; si una linea caduco y la prueba sigue saltandose, renueva la fecha a "
+             "proposito, con su razon; una linea que sobra, porque ya no hay salto, se quita.")
 _FECHA = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
