@@ -20,10 +20,10 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:182` (cuerpo hasta la 194) · d
 | campo | de donde sale |
 |---|---|
 | `freshness` | literal en app/rutas/scalp.py:193 |
-| `freshness.age_seconds` | literal en app/ai_context.py:682 |
-| `freshness.as_of` | literal en app/ai_context.py:681 |
-| `freshness.max_age_seconds` | literal en app/ai_context.py:683 |
-| `freshness.status` | literal en app/ai_context.py:680 |
+| `freshness.age_seconds` | literal en app/ai_context.py:700 |
+| `freshness.as_of` | literal en app/ai_context.py:699 |
+| `freshness.max_age_seconds` | literal en app/ai_context.py:701 |
+| `freshness.status` | literal en app/ai_context.py:698 |
 | `rows` | literal en app/rutas/scalp.py:192 |
 | `symbol` | literal en app/rutas/scalp.py:191 |
 
@@ -36,8 +36,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 
 ## Funciones que la componen
 
@@ -46,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:675`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:693`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 

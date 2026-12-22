@@ -21,58 +21,58 @@ Handler `ai_context` · `app/rutas/operacion.py:104` (cuerpo hasta la 118) · de
 
 | campo | de donde sale |
 |---|---|
-| `absorption` | literal en app/ai_context.py:1030 |
-| `asset` | literal en app/ai_context.py:982 |
-| `basis` | literal en app/ai_context.py:1035 |
-| `build_finished_at` | asignado en app/ai_context.py:1081 |
-| `build_started_at` | asignado en app/ai_context.py:1080 |
-| `context_metadata` | literal en app/ai_context.py:1036 |
-| `cross_asset` | literal en app/ai_context.py:1002 |
-| `cvd_matrix` | literal en app/ai_context.py:996 |
-| `cvd_swing_90d` | literal en app/ai_context.py:988 |
-| `daily_history` | asignado en app/ai_context.py:1066 |
-| `data_confidence` | literal en app/ai_context.py:983 |
-| `data_quality` | literal en app/ai_context.py:1037 |
-| `delta_matrix` | literal en app/ai_context.py:989 |
-| `divergences` | literal en app/ai_context.py:1049 |
-| `envelope_cut` | literal en app/ai_context.py:960 |
-| `external_macro_context` | literal en app/ai_context.py:1048 |
-| `feed_quality` | literal en app/ai_context.py:1044 |
-| `funding_context` | literal en app/ai_context.py:1003 |
-| `generated_at` | literal en app/ai_context.py:979 |
-| `interpretation_prompt` | literal en app/ai_context.py:948 |
-| `liq_burst` | literal en app/ai_context.py:1052 |
-| `liquidation_levels` | literal en app/ai_context.py:1053 |
-| `liquidation_map` | literal en app/ai_context.py:1004 |
-| `local_alerts` | literal en app/ai_context.py:987 |
-| `macro_context` | literal en app/ai_context.py:1047 |
-| `market_impact` | literal en app/ai_context.py:1014 |
-| `market_memory_2y` | literal en app/ai_context.py:1007 |
-| `market_structure` | literal en app/ai_context.py:993 |
-| `oi_context` | literal en app/ai_context.py:999 |
-| `operator_read` | literal en app/ai_context.py:986 |
-| `orderbook` | literal en app/ai_context.py:992 |
-| `passive_flow` | literal en app/ai_context.py:997 |
-| `positioning` | literal en app/ai_context.py:1019 |
-| `price_barriers` | literal en app/ai_context.py:1006 |
-| `profile` | literal en app/ai_context.py:980 |
-| `recent_signals` | asignado en app/ai_context.py:1064 |
-| `reference_levels` | literal en app/ai_context.py:1001 |
-| `rough_token_estimate` | asignado en app/ai_context.py:1082 |
-| `scalp` | literal en app/ai_context.py:985 |
-| `scalp_liquidations` | literal en app/ai_context.py:1034 |
-| `schema_version` | literal en app/ai_context.py:947 |
-| `setup` | asignado en app/ai_context.py:1062 |
-| `snapshot` | literal en app/ai_context.py:984 |
-| `structure_detail` | literal en app/ai_context.py:995 |
-| `structure_horizons` | literal en app/ai_context.py:994 |
-| `swing_score` | asignado en app/ai_context.py:1069 |
-| `symbol` | literal en app/ai_context.py:981 |
-| `trend_matrix` | literal en app/ai_context.py:998 |
-| `verdict_history` | asignado en app/ai_context.py:1068 |
-| `volatility` | literal en app/ai_context.py:1000 |
-| `volume_profile` | literal en app/ai_context.py:1005 |
-| `wyckoff` | literal en app/ai_context.py:1020 |
+| `absorption` | literal en app/ai_context.py:1048 |
+| `asset` | literal en app/ai_context.py:1000 |
+| `basis` | literal en app/ai_context.py:1053 |
+| `build_finished_at` | asignado en app/ai_context.py:1099 |
+| `build_started_at` | asignado en app/ai_context.py:1098 |
+| `context_metadata` | literal en app/ai_context.py:1054 |
+| `cross_asset` | literal en app/ai_context.py:1020 |
+| `cvd_matrix` | literal en app/ai_context.py:1014 |
+| `cvd_swing_90d` | literal en app/ai_context.py:1006 |
+| `daily_history` | asignado en app/ai_context.py:1084 |
+| `data_confidence` | literal en app/ai_context.py:1001 |
+| `data_quality` | literal en app/ai_context.py:1055 |
+| `delta_matrix` | literal en app/ai_context.py:1007 |
+| `divergences` | literal en app/ai_context.py:1067 |
+| `envelope_cut` | literal en app/ai_context.py:978 |
+| `external_macro_context` | literal en app/ai_context.py:1066 |
+| `feed_quality` | literal en app/ai_context.py:1062 |
+| `funding_context` | literal en app/ai_context.py:1021 |
+| `generated_at` | literal en app/ai_context.py:997 |
+| `interpretation_prompt` | literal en app/ai_context.py:966 |
+| `liq_burst` | literal en app/ai_context.py:1070 |
+| `liquidation_levels` | literal en app/ai_context.py:1071 |
+| `liquidation_map` | literal en app/ai_context.py:1022 |
+| `local_alerts` | literal en app/ai_context.py:1005 |
+| `macro_context` | literal en app/ai_context.py:1065 |
+| `market_impact` | literal en app/ai_context.py:1032 |
+| `market_memory_2y` | literal en app/ai_context.py:1025 |
+| `market_structure` | literal en app/ai_context.py:1011 |
+| `oi_context` | literal en app/ai_context.py:1017 |
+| `operator_read` | literal en app/ai_context.py:1004 |
+| `orderbook` | literal en app/ai_context.py:1010 |
+| `passive_flow` | literal en app/ai_context.py:1015 |
+| `positioning` | literal en app/ai_context.py:1037 |
+| `price_barriers` | literal en app/ai_context.py:1024 |
+| `profile` | literal en app/ai_context.py:998 |
+| `recent_signals` | asignado en app/ai_context.py:1082 |
+| `reference_levels` | literal en app/ai_context.py:1019 |
+| `rough_token_estimate` | asignado en app/ai_context.py:1100 |
+| `scalp` | literal en app/ai_context.py:1003 |
+| `scalp_liquidations` | literal en app/ai_context.py:1052 |
+| `schema_version` | literal en app/ai_context.py:965 |
+| `setup` | asignado en app/ai_context.py:1080 |
+| `snapshot` | literal en app/ai_context.py:1002 |
+| `structure_detail` | literal en app/ai_context.py:1013 |
+| `structure_horizons` | literal en app/ai_context.py:1012 |
+| `swing_score` | asignado en app/ai_context.py:1087 |
+| `symbol` | literal en app/ai_context.py:999 |
+| `trend_matrix` | literal en app/ai_context.py:1016 |
+| `verdict_history` | asignado en app/ai_context.py:1086 |
+| `volatility` | literal en app/ai_context.py:1018 |
+| `volume_profile` | literal en app/ai_context.py:1023 |
+| `wyckoff` | literal en app/ai_context.py:1038 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -89,11 +89,11 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
-- `daily_verdict_outcome` — `sql/schema.sql:2549`, 10 columnas
+- `daily_verdict_outcome` — `sql/schema.sql:2557`, 10 columnas
   - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:702`
 - `daily_verdict_snapshot` — `sql/schema.sql:1299`, 26 columnas
   - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:581`
-- `data_gap` — `sql/schema.sql:1610`, 22 columnas
+- `data_gap` — `sql/schema.sql:1618`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -120,10 +120,10 @@ LEE:
   - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
   - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1723`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:921`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -158,8 +158,8 @@ LEE:
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
@@ -168,14 +168,14 @@ LEE:
   - la llena `app.datos.predicted_funding_rate.upsert` (INSERT) — `app/datos/predicted_funding_rate.py:16`
   - la llena `app.datos.predicted_funding_rate.retencion` (DELETE) — `app/datos/predicted_funding_rate.py:26`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1545`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1623`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -204,29 +204,29 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:898`
+- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:916`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:220`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (177)</summary>
 
-- `app.ai_context._armar_sobre` — `app/ai_context.py:916`
-- `app.ai_context._corte_unico` — `app/ai_context.py:862`
+- `app.ai_context._armar_sobre` — `app/ai_context.py:934`
+- `app.ai_context._corte_unico` — `app/ai_context.py:880`
 - `app.ai_context._round_number` — `app/ai_context.py:227`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:754`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:772`
 - `app.ai_context.compact_dict` — `app/ai_context.py:254`
 - `app.ai_context.compact_value` — `app/ai_context.py:238`
 - `app.ai_context.daily_data` — `app/ai_context.py:306`
 - `app.ai_context.daily_history` — `app/ai_context.py:402`
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:543`
 - `app.ai_context.field_disambiguation` — `app/ai_context.py:75`
-- `app.ai_context.latest_orderbook` — `app/ai_context.py:687`
+- `app.ai_context.latest_orderbook` — `app/ai_context.py:705`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
-- `app.ai_context.liquidation_levels` — `app/ai_context.py:715`
-- `app.ai_context.local_alerts` — `app/ai_context.py:804`
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:675`
-- `app.ai_context.quality_score` — `app/ai_context.py:626`
-- `app.ai_context.recent_signals` — `app/ai_context.py:699`
+- `app.ai_context.liquidation_levels` — `app/ai_context.py:733`
+- `app.ai_context.local_alerts` — `app/ai_context.py:822`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:693`
+- `app.ai_context.quality_score` — `app/ai_context.py:629`
+- `app.ai_context.recent_signals` — `app/ai_context.py:717`
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:284`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:265`
 - `app.ai_context.verdict_history` — `app/ai_context.py:498`

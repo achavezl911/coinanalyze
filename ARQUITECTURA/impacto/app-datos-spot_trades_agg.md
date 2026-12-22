@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 76 | 0 | **12** | 57 ↑ | **12** |
-| [`escribe_minuto`](#escribe-minuto) | 69 | 0 | **12** | 12 | **12** |
+| [`retencion`](#retencion) | 84 | 0 | **12** | 57 ↑ | **12** |
+| [`escribe_minuto`](#escribe-minuto) | 77 | 0 | **12** | 12 | **12** |
 
 ## retencion
 
-`app/datos/spot_trades_agg.py:76` · clave completa `app.datos.spot_trades_agg.retencion`
+`app/datos/spot_trades_agg.py:84` · clave completa `app.datos.spot_trades_agg.retencion`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 57** (mas ancha)
 
@@ -187,7 +187,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minuto
 
-`app/datos/spot_trades_agg.py:69` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
+`app/datos/spot_trades_agg.py:77` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 

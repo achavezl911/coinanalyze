@@ -16,12 +16,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`ai_context_liq_burst`](#ai-context-liq-burst) | 144 | 1 | **0** | 0 | **1** |
 | [`ai_profiles`](#ai-profiles) | 158 | 1 | **0** | 0 | **1** |
 | [`entradas`](#entradas) | 58 | 1 | **0** | 0 | **1** |
-| [`mesa_decide`](#mesa-decide) | 447 | 1 | **0** | 0 | **1** |
-| [`mesa_entradas`](#mesa-entradas) | 486 | 1 | **0** | 0 | **1** |
+| [`mesa_decide`](#mesa-decide) | 448 | 1 | **0** | 0 | **1** |
+| [`mesa_entradas`](#mesa-entradas) | 487 | 1 | **0** | 0 | **1** |
 | [`posicion_abierta`](#posicion-abierta) | 283 | 1 | **0** | 0 | **1** |
 | [`prometheus_metrics`](#prometheus-metrics) | 199 | 1 | **0** | 0 | **1** |
 | [`quality_feeds`](#quality-feeds) | 88 | 1 | **0** | 0 | **1** |
-| [`stream`](#stream) | 438 | 1 | **0** | 0 | **1** |
+| [`stream`](#stream) | 439 | 1 | **0** | 0 | **1** |
 | [`stream_generator`](#stream-generator) | 390 | 1 | **0** | 0 | **1** |
 | [`symbols`](#symbols) | 53 | 1 | **0** | 0 | **1** |
 
@@ -291,7 +291,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_decide
 
-`app/rutas/operacion.py:447` · clave completa `app.rutas.operacion.mesa_decide`
+`app/rutas/operacion.py:448` · clave completa `app.rutas.operacion.mesa_decide`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -314,7 +314,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mesa_entradas
 
-`app/rutas/operacion.py:486` · clave completa `app.rutas.operacion.mesa_entradas`
+`app/rutas/operacion.py:487` · clave completa `app.rutas.operacion.mesa_entradas`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -406,7 +406,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## stream
 
-`app/rutas/operacion.py:438` · clave completa `app.rutas.operacion.stream`
+`app/rutas/operacion.py:439` · clave completa `app.rutas.operacion.stream`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

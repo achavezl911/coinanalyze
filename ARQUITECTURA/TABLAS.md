@@ -182,15 +182,15 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:945` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:734` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1491` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:1011` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:784` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1569` |
 
 ## Detalle · quien escribe cada una
 
 ### bot_estado
 
-`sql/schema.sql:3902`, 3 columnas.
+`sql/schema.sql:3910`, 3 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2549`, 10 columnas.
+`sql/schema.sql:2557`, 10 columnas.
 
 La escriben:
 
@@ -266,7 +266,7 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1610`, 22 columnas.
+`sql/schema.sql:1618`, 22 columnas.
 
 La escriben:
 
@@ -316,7 +316,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3497`, 10 columnas.
+`sql/schema.sql:3505`, 10 columnas.
 
 La escriben:
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2957`, 8 columnas.
+`sql/schema.sql:2965`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2920`, 26 columnas.
+`sql/schema.sql:2928`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2910`, 6 columnas.
+`sql/schema.sql:2918`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3099`, 12 columnas.
+`sql/schema.sql:3107`, 12 columnas.
 
 La escriben:
 
@@ -420,8 +420,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1723`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:921`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1801`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:986`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -439,7 +439,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:892`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:956`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -717,7 +717,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:996`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1062`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
 
@@ -729,8 +729,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1020`
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:964`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1030`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1094`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -752,7 +752,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3181`, 2 columnas.
+`sql/schema.sql:3189`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -811,7 +811,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1545`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1623`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -870,7 +870,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2731`, 8 columnas.
+`sql/schema.sql:2739`, 8 columnas.
 
 La escriben:
 
@@ -898,9 +898,9 @@ La escriben:
 
 La escriben:
 
-- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:17`
-- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:37`
-- `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:66`
+- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:19`
+- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:45`
+- `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:74`
 
 **Si cambia el contenido o el esquema de `spot_trades_agg`, estas 12 rutas lo notan:**
 
@@ -923,8 +923,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:380`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:397`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:428`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:448`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
@@ -954,8 +954,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
 - `bot_llamada` — la escriben 1: `app/bot/servicio.py:741`
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1195`
-- `bot_sombra` — la escriben 3: `app/bot/sombra.py:319`, `app/bot/sombra.py:325`, `app/bot/sombra.py:325`
-- `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:274`, `app/bot/sombra.py:328`
+- `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
+- `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:622`, `app/daily_agg.py:920`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:74`, `app/coinalyze.py:93`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
