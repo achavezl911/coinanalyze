@@ -3,10 +3,12 @@ sobre minutos, marcas, coberturas, velas y huecos plantados."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import random
 import re
+from collections import Counter
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -247,15 +249,29 @@ def test_sin_la_hora_entera_no_hay_absorcion():
 
 
 # ---------------------------------------------------------------------------------------------- la lectura, en Postgres
+TABLAS = ("orderflow_minuto", "orderflow_minuto_hecha", "orderflow_hora_hecha", "orderflow_cobertura", "ohlcv", "data_gap")
+
+
+def memoria_vacia(monkeypatch):
+    monkeypatch.setattr(I, "_COMPARA_CACHE", {})
+    monkeypatch.setattr(I, "_EN_CURSO", {})
+    monkeypatch.setattr(I, "_TURNO_PESADO", asyncio.Lock())
+
+
+def pozo(conn):
+    """Un pool de una sola conexion, la de las tablas temporales."""
+    return SimpleNamespace(acquire=lambda: nullcontext(conn))
+
+
 @pytest.fixture
 async def base(monkeypatch):
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("falta TEST_DATABASE_URL")
     conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
-    monkeypatch.setattr(I, "_COMPARA_CACHE", {})
+    memoria_vacia(monkeypatch)
     try:
-        for t in ("orderflow_minuto", "orderflow_minuto_hecha", "orderflow_hora_hecha", "orderflow_cobertura", "ohlcv", "data_gap"):
+        for t in TABLAS:
             await conn.execute(f"CREATE TEMP TABLE {t} (LIKE public.{t} INCLUDING ALL)")
         yield conn
     finally:
@@ -291,7 +307,7 @@ async def siembra(conn, semilla=21, fin=FIN, lam=0.5, lam_spot=3.0, reves=False)
 
 async def lee(conn, ahora=AHORA):
     I._COMPARA_CACHE.clear()
-    return await I.impacto(conn, symbol="BTC", ahora=ahora)
+    return await I.impacto(pozo(conn), symbol="BTC", ahora=ahora)
 
 
 async def test_de_las_tablas_a_la_lambda(base):
@@ -477,19 +493,19 @@ async def test_comparacion_a_la_misma_hora_y_una_vez_por_hora(base, monkeypatch)
         assert q["minimo"] == pytest.approx(0.65 * c["bp_por_musd"], abs=2e-4) and q["maximo"] == pytest.approx(2.65 * c["bp_por_musd"], abs=3e-4)
     assert vistas == [1, 30]
     reloj[0] += I.COMPARA_TTL_S - 1
-    assert await I.impacto(base, symbol="BTC", ahora=TARDE) == r and vistas == [1, 30, 1]
+    assert await I.impacto(pozo(base), symbol="BTC", ahora=TARDE) == r and vistas == [1, 30, 1]
     reloj[0] += 1
-    await I.impacto(base, symbol="BTC", ahora=TARDE)
+    await I.impacto(pozo(base), symbol="BTC", ahora=TARDE)
     assert vistas == [1, 30, 1, 1, 30] and len(I._COMPARA_CACHE) == 1
     # otra hora de cierre se compara con la suya
-    otra = await I.impacto(base, symbol="BTC", ahora=FIN + timedelta(minutes=10))
+    otra = await I.impacto(pozo(base), symbol="BTC", ahora=FIN + timedelta(minutes=10))
     assert vistas[-2:] == [1, 30] and otra["comparacion"]["hasta"] == I.iso(FIN - I.HORA - I.DIA)
 
 
 async def test_la_ruta(base, monkeypatch):
     fin = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - 2 * I.HORA
     await siembra(base, fin=fin)
-    monkeypatch.setattr(api.app.state, "pool", SimpleNamespace(acquire=lambda: nullcontext(base)), raising=False)
+    monkeypatch.setattr(api.app.state, "pool", pozo(base), raising=False)
     monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://localhost",
                                  headers={"X-Internal-Token": "t"}) as cliente:
@@ -501,6 +517,198 @@ async def test_la_ruta(base, monkeypatch):
         # sin filas de esa moneda: sin dato, con su motivo
         sol = (await cliente.get(RUTA, params={"symbol": "SOL"})).json()
         assert sol["lambda"] is None and sol["motivo"].startswith("sin dato")
+
+
+# ------------------------------------------------------------------------------ una cuenta por clave, con un pool de verdad
+@pytest.fixture
+async def pool4(monkeypatch):
+    """Cuatro conexiones, como PG_POOL_MAX, sobre un esquema propio con las tres monedas; la ultima hora marcada acabo hace una."""
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("falta TEST_DATABASE_URL")
+    memoria_vacia(monkeypatch)
+    esquema = f"t33r_{os.getpid()}"
+    conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC", "search_path": f"{esquema},public"})
+    try:
+        await conn.execute(f"DROP SCHEMA IF EXISTS {esquema} CASCADE; CREATE SCHEMA {esquema}")
+        for t in TABLAS:
+            await conn.execute(f"CREATE TABLE {esquema}.{t} (LIKE public.{t} INCLUDING ALL)")
+        await siembra(conn, fin=datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - I.HORA)
+        for otra in ("ETH", "SOL"):
+            for t, cols in (("orderflow_minuto", "compra_usd, venta_usd"), ("orderflow_cobertura", "segundos, operaciones, definitivo")):
+                resto = ", 1, 1, 1, 1, 0, 0, 0, 0, NULL" if t == "orderflow_minuto" else ""
+                columnas = "" if resto else f"(ts, venue, symbol, {cols})"
+                await conn.execute(f"INSERT INTO {t}{columnas} SELECT ts, venue, $1, {cols}{resto} FROM {t} WHERE symbol = 'BTC'", otra)
+            await conn.execute("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) SELECT ts, $1,"
+                               " interval, open, high, low, close, volume, buy_volume, tx, btx FROM ohlcv WHERE symbol = $2", I.COINALYZE[otra], PERP)
+            await conn.execute("INSERT INTO orderflow_minuto_hecha SELECT ts, $1, hecha, filas FROM orderflow_minuto_hecha WHERE symbol = 'BTC'", otra)
+        pool = await asyncpg.create_pool(dsn, min_size=1, max_size=4, server_settings={"timezone": "UTC", "search_path": f"{esquema},public"})
+        try:
+            yield pool
+        finally:  # sin esperar: si la prueba falla con una lectura parada, close() no acabaria nunca
+            pool.terminate()
+    finally:
+        await conn.execute(f"DROP SCHEMA IF EXISTS {esquema} CASCADE")
+        await conn.close()
+
+
+class Puerta:
+    """Cuenta las lecturas por moneda y dias, y para las de 30 dias ya con su conexion hasta que se abre. `fallos`: las primeras
+    n de 30 dias fallan como una consulta que pasa del tope del servidor."""
+
+    def __init__(self, monkeypatch, fallos=0):
+        self.vistas, self.dentro, self.maximo, self.fallos = Counter(), 0, 0, fallos
+        self.llega, self.abre = asyncio.Event(), asyncio.Event()
+        self.de_verdad = I._lee
+        monkeypatch.setattr(I, "_lee", self)
+
+    async def __call__(self, conn, activo, a, b, ahora):
+        dias = (b - a) // I.DIA
+        self.vistas[activo, dias] += 1
+        if dias == 1:
+            return await self.de_verdad(conn, activo, a, b, ahora)
+        self.dentro += 1
+        self.maximo = max(self.maximo, self.dentro)
+        self.llega.set()
+        try:
+            await self.abre.wait()
+            if self.fallos:
+                self.fallos -= 1
+                raise asyncpg.QueryCanceledError("canceling statement due to statement timeout")
+            return await self.de_verdad(conn, activo, a, b, ahora)
+        finally:
+            self.dentro -= 1
+
+
+async def hasta_que(condicion):
+    async with asyncio.timeout(30):
+        while not condicion():
+            await asyncio.sleep(0.005)
+
+
+def igual(respuestas):
+    """Todas la misma respuesta, quitadas la edad y la hora de cada peticion."""
+    limpias = [{k: v for k, v in r.items() if k not in ("edad_s", "as_of")} for r in respuestas]
+    assert all(r == limpias[0] for r in limpias) and limpias[0]["lambda"]["futuros"]["n_bloques"] == N
+    return limpias[0]
+
+
+async def test_cincuenta_peticiones_al_cambiar_la_hora(pool4, monkeypatch):
+    """Una lectura de cada clase por moneda, las de 30 dias de una en una, y mientras tanto otra ruta tiene conexion."""
+    puerta = Puerta(monkeypatch)
+    monkeypatch.setattr(api.app.state, "pool", pool4, raising=False)
+    monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://localhost",
+                                 headers={"X-Internal-Token": "t"}) as cliente:
+        monedas = [("BTC", "ETH", "SOL")[i % 3] for i in range(50)]
+        piden = [asyncio.create_task(cliente.get(RUTA, params={"symbol": m})) for m in monedas]
+        await hasta_que(lambda: puerta.llega.is_set() and sum(puerta.vistas.values()) == 4)
+        async with asyncio.timeout(10):  # con una de 30 dias parada y dos esperando, tres de las cuatro conexiones estan libres
+            libres = [await pool4.acquire() for _ in range(3)]
+        assert pool4.get_idle_size() == 0 and not any(p.done() for p in piden)
+        for c in libres:
+            assert await c.fetchval("SELECT 1") == 1
+            await pool4.release(c)
+        puerta.abre.set()
+        async with asyncio.timeout(60):
+            respuestas = await asyncio.gather(*piden)
+    assert [r.status_code for r in respuestas] == [200] * 50
+    for m in ("BTC", "ETH", "SOL"):
+        assert igual([r.json() for r, x in zip(respuestas, monedas, strict=True) if x == m])["symbol"] == m
+    assert puerta.vistas == {(m, d): 1 for m in ("BTC", "ETH", "SOL") for d in (1, 30)} and puerta.maximo == 1
+    assert not I._EN_CURSO and len(I._COMPARA_CACHE) == 3
+
+
+async def test_lo_que_ya_esta_en_memoria_no_espera_el_turno_de_otra(pool4, monkeypatch):
+    puerta = Puerta(monkeypatch)
+    puerta.abre.set()
+    primera = await I.impacto(pool4, symbol="BTC")
+    puerta.abre.clear()
+    puerta.llega.clear()
+    otra = asyncio.create_task(I.impacto(pool4, symbol="ETH"))
+    await hasta_que(puerta.llega.is_set)
+    async with asyncio.timeout(20):
+        igual([primera, await I.impacto(pool4, symbol="BTC")])
+    assert not otra.done()
+    puerta.abre.set()
+    assert (await otra)["symbol"] == "ETH" and puerta.vistas["BTC", 30] == 1
+
+
+async def seis(pool, puerta):
+    """La que arranca la cuenta y cinco que la esperan, un poco despues, con la lectura de 30 dias parada."""
+    primera = asyncio.create_task(I.impacto(pool, symbol="BTC"))
+    await hasta_que(puerta.llega.is_set)
+    resto = [asyncio.create_task(I.impacto(pool, symbol="BTC")) for _ in range(5)]
+    await asyncio.sleep(0.02)
+    return primera, resto
+
+
+async def test_si_se_cancela_la_primera_las_demas_tienen_su_respuesta(pool4, monkeypatch):
+    puerta = Puerta(monkeypatch)
+    primera, resto = await seis(pool4, puerta)
+    primera.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await primera
+    ultima = asyncio.create_task(I.impacto(pool4, symbol="BTC"))  # y quien llega despues se suma a la misma cuenta
+    await asyncio.sleep(0.02)
+    puerta.abre.set()
+    async with asyncio.timeout(30):
+        r = await asyncio.gather(*resto, ultima)
+    igual(r)
+    assert r[-1]["edad_s"] > r[0]["edad_s"]  # la edad es la de cada peticion
+    assert puerta.vistas == {("BTC", 1): 1, ("BTC", 30): 1}
+
+
+async def test_si_se_van_todas_la_cuenta_acaba_y_sirve_a_la_siguiente(pool4, monkeypatch):
+    puerta = Puerta(monkeypatch)
+    primera, resto = await seis(pool4, puerta)
+    for p in (primera, *resto):
+        p.cancel()
+    assert all(isinstance(x, asyncio.CancelledError) for x in await asyncio.gather(primera, *resto, return_exceptions=True))
+    puerta.abre.set()
+    await hasta_que(lambda: not I._EN_CURSO)
+    assert pool4.get_idle_size() == pool4.get_size()
+    igual([await I.impacto(pool4, symbol="BTC")])
+    assert puerta.vistas == {("BTC", 1): 2, ("BTC", 30): 1}
+
+
+@pytest.mark.parametrize("fallos", [1, 2])
+async def test_si_la_cuenta_falla_nadie_se_cuelga_ni_recibe_su_error_como_dato(pool4, monkeypatch, fallos):
+    """Con un fallo, solo lo ve quien la arranco: las demas la repiten juntas. Con dos seguidos, el error es de todas y no se
+    guarda: la siguiente peticion empieza de nuevo."""
+    puerta = Puerta(monkeypatch, fallos)
+    primera, resto = await seis(pool4, puerta)
+    puerta.abre.set()
+    async with asyncio.timeout(30):
+        r = await asyncio.gather(primera, *resto, return_exceptions=True)
+    malas = r[:1] if fallos == 1 else r
+    assert all(isinstance(x, asyncpg.QueryCanceledError) for x in malas) and puerta.vistas["BTC", 30] == 2
+    if fallos == 1:
+        igual(r[1:])
+    else:
+        assert not I._COMPARA_CACHE
+        igual([await I.impacto(pool4, symbol="BTC")])
+    assert not I._EN_CURSO and not I._TURNO_PESADO.locked() and pool4.get_idle_size() == pool4.get_size()
+
+
+async def test_si_se_cancela_la_cuenta_misma_las_que_esperan_la_repiten(pool4, monkeypatch):
+    puerta = Puerta(monkeypatch)
+    primera, resto = await seis(pool4, puerta)
+    next(iter(I._EN_CURSO.values())).cancel()
+    puerta.abre.set()
+    async with asyncio.timeout(30):
+        r = await asyncio.gather(primera, *resto, return_exceptions=True)
+    assert isinstance(r[0], RuntimeError) and "se cancelo" in str(r[0])
+    igual(r[1:])
+    assert puerta.vistas["BTC", 30] == 2
+
+
+async def test_dos_instantes_distintos_no_comparten_la_cuenta(pool4):
+    """La ultima hora se marca a los 11 min: quien pregunta un microsegundo antes no recibe lo que se supo despues."""
+    fin = await pool4.fetchval("SELECT max(ts) + interval '1 hour' FROM orderflow_minuto_hecha")
+    marca = fin + timedelta(minutes=11)
+    despues, antes = await asyncio.gather(*(I.impacto(pool4, symbol="BTC", ahora=t) for t in (marca, marca - US)))
+    assert despues["hasta"] == I.iso(fin) and antes["hasta"] == I.iso(fin - I.HORA)
 
 
 def test_los_nueve_venues_se_reparten_en_futuros_y_spot():

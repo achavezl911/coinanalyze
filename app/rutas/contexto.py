@@ -11,10 +11,10 @@ from typing import Annotated, Any
 import asyncpg
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from app import flujo_neto, impacto_flujo
+from app import flujo_neto, impacto_flujo, orderflow_lectura
 from app.ai_context import data_confidence_row, enmascara_para_leer
 from app.carry import matriz_de_carry
-from app.config import SUPPORTED_SYMBOLS
+from app.config import SUPPORTED_SYMBOLS, activo_pedido
 from app.daily_agg import BASELINE_METRICS
 from app.datos.ohlcv import tabla_finales
 from app.external_macro import align_with_internal, external_macro_context
@@ -22,6 +22,7 @@ from app.interpretation import cvd_swing_read, evaluate_setups
 from app.rutas.comun import (
     SETTINGS,
     _orderflow,
+    _utc_iso,
     daily_data,
     declara_ventana,
     fin_servido,
@@ -781,4 +782,9 @@ async def flujo_neto_ruta(
 @router.get("/api/impacto-flujo")
 async def impacto_flujo_ruta(request: Request, symbol: str) -> dict[str, Any]:
     """Cuanto se movio el precio por cada millon de flujo neto, futuros y spot aparte. Mide liquidez, no direccion."""
-    return await _orderflow(request, ("symbol",), impacto_flujo.impacto, symbol=symbol)
+    rechaza_parametros_desconocidos(request, ("symbol",))
+    try:  # recibe el pool y no una conexion: quien espera una cuenta de otro no ocupa ninguna
+        respuesta = await impacto_flujo.impacto(request.app.state.pool, symbol=activo_pedido(symbol))
+    except orderflow_lectura.Peticion as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {**respuesta, "as_of": _utc_iso(datetime.now(UTC))}

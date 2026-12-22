@@ -10,9 +10,13 @@ Un minuto oido entero (60 s) y sin operaciones si es flujo 0: eso esta medido.""
 
 from __future__ import annotations
 
+import asyncio
 import math
 import time
+from collections.abc import AsyncIterator, Callable, Coroutine
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 
 import asyncpg
@@ -320,19 +324,73 @@ async def _lee(conn: asyncpg.Connection, activo: str, inicio: datetime, fin: dat
 # (activo, fin de la ventana) -> (reloj monotono, pendientes, cuando se calculo). Como scalp_persistence (app/rutas/comun.py):
 # en memoria del proceso y con plazo. La clave lleva la hora de cierre, que es la hora con la que se compara.
 _COMPARA_CACHE: dict[tuple[str, datetime], tuple[float, dict[str, list[float]], str]] = {}
+# Las cuentas en marcha. La API es un solo proceso (--workers 1): con la memoria del proceso basta.
+_EN_CURSO: dict[tuple[str, datetime | None], asyncio.Task[Any]] = {}
+# Las lecturas de 30 dias, de una en una entre todas las monedas: nunca ocupan mas de una conexion de las PG_POOL_MAX.
+_TURNO_PESADO = asyncio.Lock()
 
 
-async def _previas(conn: asyncpg.Connection, activo: str, fin: datetime, ahora: datetime) -> tuple[dict[str, list[float]], str]:
-    reloj = time.monotonic()
-    hit = _COMPARA_CACHE.get((activo, fin))
-    if hit and reloj - hit[0] < COMPARA_TTL_S:
-        return hit[1], hit[2]
-    validos, _ = await _lee(conn, activo, fin - (DIAS_COMPARA + 1) * DIA, fin - DIA, ahora)
-    previas, cuando = pendientes_por_dia(validos), iso(ahora)
-    for clave in [k for k, v in _COMPARA_CACHE.items() if reloj - v[0] >= COMPARA_TTL_S]:
-        del _COMPARA_CACHE[clave]
-    _COMPARA_CACHE[(activo, fin)] = (reloj, previas, cuando)
-    return previas, cuando
+def _acabada(clave: tuple[str, datetime | None], tarea: asyncio.Task[Any]) -> None:
+    if _EN_CURSO.get(clave) is tarea:
+        del _EN_CURSO[clave]
+    if not tarea.cancelled():
+        tarea.exception()  # vista: si nadie la esperaba ya, que no acabe en el registro como error sin recoger
+
+
+async def _compartida(clave: tuple[str, datetime | None], calcula: Callable[[], Coroutine[Any, Any, Any]]) -> Any:
+    """Una cuenta por clave a la vez, y su resultado para todos los que la pidan mientras dura.
+
+    Corre en su propia tarea: si se va quien la arranco, sigue para los demas. Si falla, quien la arranco recibe su error y
+    los que esperaban la repiten una vez, juntos; si vuelve a fallar, el error es de todos. Un error no se guarda."""
+    propia = False
+    for ultima in (False, True):
+        tarea = _EN_CURSO.get(clave)
+        if tarea is None or tarea.done():
+            propia = True
+            tarea = _EN_CURSO[clave] = asyncio.create_task(calcula(), name=f"impacto-flujo-{clave[0]}")
+            tarea.add_done_callback(partial(_acabada, clave))
+        try:
+            return await asyncio.shield(tarea)
+        except asyncio.CancelledError:
+            yo = asyncio.current_task()
+            if not tarea.cancelled() or (yo and yo.cancelling()):
+                raise  # se va quien esperaba, no la cuenta
+            if propia or ultima:
+                raise RuntimeError("la cuenta compartida de impacto-flujo se cancelo") from None
+        except Exception:
+            if propia or ultima:
+                raise
+    raise AssertionError("inalcanzable")
+
+
+@asynccontextmanager
+async def _foto(pool: asyncpg.Pool) -> AsyncIterator[asyncpg.Connection]:
+    async with pool.acquire() as conn, _instantanea(conn):
+        # Sin compilar: la lectura de un dia dura menos que su JIT. Con is_local, muere con la transaccion.
+        await conn.execute("SELECT set_config('jit', 'off', true)")
+        yield conn
+
+
+def _en_memoria(clave: tuple[str, datetime]) -> tuple[dict[str, list[float]], str] | None:
+    hit = _COMPARA_CACHE.get(clave)
+    return (hit[1], hit[2]) if hit and time.monotonic() - hit[0] < COMPARA_TTL_S else None
+
+
+async def _previas(pool: asyncpg.Pool, activo: str, fin: datetime, ahora: datetime) -> tuple[dict[str, list[float]], str]:
+    """Las pendientes de los 30 tramos anteriores. Quien espera el turno no tiene conexion, y lo que ya esta en memoria no lo espera."""
+    if hay := _en_memoria((activo, fin)):
+        return hay
+    async with _TURNO_PESADO:
+        if hay := _en_memoria((activo, fin)):  # la calculo otro mientras esta esperaba
+            return hay
+        reloj = time.monotonic()
+        async with _foto(pool) as conn:
+            validos, _ = await _lee(conn, activo, fin - (DIAS_COMPARA + 1) * DIA, fin - DIA, ahora)
+        previas, cuando = pendientes_por_dia(validos), iso(ahora)
+        for clave in [k for k, v in _COMPARA_CACHE.items() if reloj - v[0] >= COMPARA_TTL_S]:
+            del _COMPARA_CACHE[clave]
+        _COMPARA_CACHE[(activo, fin)] = (reloj, previas, cuando)
+        return previas, cuando
 
 
 FUENTES = {
@@ -357,32 +415,39 @@ LIMITACIONES = [
 ]
 
 
-async def impacto(conn: asyncpg.Connection, *, symbol: str, ahora: datetime | None = None) -> dict[str, Any]:
-    """GET /api/impacto-flujo. La ventana acaba en la ultima hora que marco N1: el bloque en curso no entra nunca."""
+async def impacto(pool: asyncpg.Pool, *, symbol: str, ahora: datetime | None = None) -> dict[str, Any]:
+    """GET /api/impacto-flujo. La ventana acaba en la ultima hora que marco N1: el bloque en curso no entra nunca.
+
+    Dos peticiones a la vez de la misma moneda comparten la cuenta. Con `ahora` puesto solo la comparten las del mismo
+    instante: nadie recibe lo que se supo despues del suyo. La edad si es la de cada una."""
     activo = activo_de(symbol)
-    ahora = ahora or datetime.now(UTC)
-    async with _instantanea(conn):
-        # Sin compilar: la lectura de un dia dura menos que su JIT. Con is_local, muere con la transaccion.
-        await conn.execute("SELECT set_config('jit', 'off', true)")
+    llegada = ahora or datetime.now(UTC)
+    fin, sal = await _compartida((activo, ahora), lambda: _calcula(pool, activo, llegada))
+    return {**sal, "edad_s": round((llegada - fin).total_seconds(), 3) if fin else None}
+
+
+async def _calcula(pool: asyncpg.Pool, activo: str, ahora: datetime) -> tuple[datetime | None, dict[str, Any]]:
+    async with _foto(pool) as conn:
         fin = await conn.fetchval(FIN_SQL, activo, ahora)
         sal: dict[str, Any] = {
             "symbol": activo, "desde": iso(fin - DIA) if fin else None, "hasta": iso(fin) if fin else None,
-            "edad_s": round((ahora - fin).total_seconds(), 3) if fin else None, "motivo": None, "cobertura": None,
+            "edad_s": None, "motivo": None, "cobertura": None,
             "lambda": None, "absorcion": None, "comparacion": None, "fuentes": FUENTES, "metodo": METODO,
             "limitaciones": LIMITACIONES}
         if fin is None:
-            return {**sal, "motivo": "sin dato: ninguna hora de flujo por minuto marcada"}
+            return fin, {**sal, "motivo": "sin dato: ninguna hora de flujo por minuto marcada"}
         if ahora - fin > EDAD_MAX:
-            return {**sal, "motivo": f"sin dato: la ultima hora de flujo marcada acabo hace mas de {EDAD_MAX // HORA} h"}
+            return fin, {**sal, "motivo": f"sin dato: la ultima hora de flujo marcada acabo hace mas de {EDAD_MAX // HORA} h"}
         validos, sal["cobertura"] = await _lee(conn, activo, fin - DIA, fin, ahora)
-        if not basta(len(validos), BLOQUES_DIA):
-            return {**sal, "motivo": f"sin dato: {len(validos)} de {BLOQUES_DIA} bloques validos, menos del {MIN_PCT} %"}
-        previas, cuando = await _previas(conn, activo, fin, ahora)
+    if not basta(len(validos), BLOQUES_DIA):
+        return fin, {**sal, "motivo": f"sin dato: {len(validos)} de {BLOQUES_DIA} bloques validos, menos del {MIN_PCT} %"}
+    # aqui ya no hay conexion: la de 30 dias coge la suya cuando le toca
+    previas, cuando = await _previas(pool, activo, fin, ahora)
     servidas, ajustes = lambdas(validos)
     for nombre in NOMBRES:
         servidas[nombre]["comparacion"] = comparacion(servidas[nombre]["bp_por_musd"], previas[nombre])
         if junta := servidas["conjunta"][nombre]:
             junta["comparacion"] = comparacion(junta["bp_por_musd"], previas["conjunta." + nombre])
-    return {**sal, "lambda": servidas, "absorcion": absorcion(validos, ajustes, servidas, fin),
-            "comparacion": {"dias_pedidos": DIAS_COMPARA, "minimo_dias": MIN_DIAS, "calculada": cuando,
-                            "desde": iso(fin - (DIAS_COMPARA + 1) * DIA), "hasta": iso(fin - DIA)}}
+    return fin, {**sal, "lambda": servidas, "absorcion": absorcion(validos, ajustes, servidas, fin),
+                 "comparacion": {"dias_pedidos": DIAS_COMPARA, "minimo_dias": MIN_DIAS, "calculada": cuando,
+                                 "desde": iso(fin - (DIAS_COMPARA + 1) * DIA), "hasta": iso(fin - DIA)}}
