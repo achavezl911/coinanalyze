@@ -445,8 +445,9 @@ def resolver(fila: dict[str, Any], velas: list[dict[str, Any]], ahora: datetime,
     ultima = m_s
 
     # 4 · tras salir en T1 el plan sigue, sin lote, hasta su stop, su invalidacion o su caducidad: T2 y T3. Si la
-    # propia vela de T1 (`v`, la de m_s) cierra su vela del perfil en contra, el plan acaba con ella: nada que seguir
-    if nombre == OBJETIVO and len(tocados) < len(Ts) - 1 and not cierra_en_contra(m_s, v):
+    # propia vela de T1 (`v`, la de m_s) toca el stop -abrio mas alla de T1 y volvio- o cierra su vela del perfil en
+    # contra, el plan acaba con ella: nada que seguir
+    if nombre == OBJETIVO and len(tocados) < len(Ts) - 1 and not (toca(v["l"]) or cierra_en_contra(m_s, v)):
         m = m_s + MINUTO
         while m < caduca:
             v = vela(m)
