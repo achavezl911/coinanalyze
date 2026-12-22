@@ -17,7 +17,10 @@ Que minutos: los de las filas de data_gap feed=orderflow, detection_source=app.o
 de orderflow_cobertura con segundos < 60 y definitivos; nunca uno con 60, nunca uno que el servicio aun pueda
 reescribir (cerrado hace menos de REESCRIBE_S).
 
-Escritura, por minuto y en UNA transaccion, con el cerrojo de la suma horaria (app.orderflow.HORA_CERROJO):
+Escritura, por minuto y en UNA transaccion, con el cerrojo de la suma horaria (app.orderflow.HORA_CERROJO). Bajo el
+cerrojo se vuelve a leer todo lo que decide (la cobertura del minuto, lo oido en vivo, las filas de data_gap y sus
+conteos): dos corridas a la vez, o una repetida tras una caida, acaban igual que una sola. Un minuto que otra corrida
+cubrio entre tanto no se toca.
   - quita la marca de su hora en orderflow_hora_hecha: la suma la rehace el servicio;
   - DELETE + INSERT de las celdas de ese (minuto, venue, activo), con la definicion del servicio: interpreta() con el
     mensaje EN VIVO equivalente a cada fila historica, nivel_de() y los filtros de Almacen.anade;
@@ -28,7 +31,8 @@ Escritura, por minuto y en UNA transaccion, con el cerrojo de la suma horaria (a
     trae, las celdas y las grandes no cuadrarian: ese minuto no se escribe y se dice;
   - la cinta NO (retencion de 48 h);
   - la MARCA DE ORIGEN: la fila de data_gap que cubre el minuto acumula en recovery_metadata.repone la fuente y los
-    conteos, y pasa a status=recovered (recovered_by=scripts.orderflow_repone) cuando TODOS sus minutos estan repuestos.
+    conteos, y pasa a status=recovered (recovered_by=scripts.orderflow_repone) cuando TODOS sus minutos tienen 60 s, los
+    cubriera quien los cubriera: al acabar se cierran tambien las filas de la ventana que ya estaban completas.
     Un minuto sin fila (parcial suelto) deja una fila propia de 1 min, ya recovered. Un minuto en vivo nunca esta
     dentro de una fila de data_gap de app.orderflow con 60 s: el que lo esta, salio de aqui. Sin cambio de esquema.
 
@@ -72,6 +76,7 @@ URL_BYBIT = {"bybit_linear": "https://public.bybit.com/trading/{i}/{i}{d}.csv.gz
 # Pausa entre peticiones, por venue, por debajo del limite publico de cada una (citado en la entrega).
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap": 0.12, "coinbase_spot": 0.15,
            "bitget_usdt": 0.12, "deribit_perp": 0.1, "bybit_spot": 0, "bybit_linear": 0}
+MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
 VENTANA_PREVIOS = timedelta(hours=6)
 
@@ -473,15 +478,12 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
     umbral = OF.carga_config()["grandes_usd"]
     pasos = {f["symbol"]: Decimal(f["paso"]) for f in await db.fetch(PASOS_SQL)}
     gaps = await db.fetch(GAPS_SQL, list(venues), desde, hasta)
-    # la cobertura de TODO lo que tocan las filas del hueco, no solo de la ventana: una fila se da por repuesta
-    # cuando todos sus minutos tienen 60 s, esten o no en esta corrida
-    cob_desde = min([desde, *(g["start_ts"].replace(second=0, microsecond=0) for g in gaps)])
-    cob_hasta = max([hasta, *(g["end_ts"] for g in gaps)])
-    filas_cob = await db.fetch(COB_SQL, list(venues), cob_desde, cob_hasta)
-    cob = {(f["venue"], f["symbol"], f["ts"]): (f["segundos"], f["definitivo"]) for f in filas_cob}
-    oidas = {(f["venue"], f["symbol"], f["ts"]): f["operaciones"] for f in filas_cob}
+    # solo para elegir: lo que decide cada escritura se vuelve a leer bajo el cerrojo (_escribe_minuto, _cuenta)
+    cob = {(f["venue"], f["symbol"], f["ts"]): (f["segundos"], f["definitivo"])
+           for f in await db.fetch(COB_SQL, list(venues), desde, hasta)}
     elegidos = elige(gaps, cob, desde, hasta, ahora)
-    inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": []}
+    inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": [],
+                           "cerrados": []}
     for (v, a), ms in sorted(elegidos.items()):
         inf["elegidos"][f"{v}/{a}"] = len(ms)
         log(f"{v} {a}: {len(ms)} minutos por reponer, {ms[0].isoformat()} .. {ms[-1].isoformat()}")
@@ -503,13 +505,11 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
             continue
         for activo, ms in sorted(mios.items()):
             try:
-                llenos = {ts for (v, a, ts), (seg, _) in cob.items() if (v, a) == (venue, activo) and seg >= 60}
-                oidos = {ts for (v, a, ts), n in oidas.items() if (v, a) == (venue, activo) and n}
-                await _escribe(db, red, venue, activo, ms, gaps, llenos, oidos, pasos[activo], umbral[activo], inf,
-                               log)
+                await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log)
             except Pendiente as p:
                 inf["pendientes"].append(f"{venue} {activo} {p}")
                 log(f"{venue} {activo}: PENDIENTE, la fuente aun no publica el dia {p}; se completa en otra corrida")
+    await _cierra(db, venues, desde, hasta, escribe, inf, log)
     return inf
 
 
@@ -555,51 +555,93 @@ def _casa_grandes(grandes: list[tuple], guardadas: list, umbral: Decimal) -> tup
     return faltan, None
 
 
-async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], gaps: list, llenos: set,
-                   oidos: set, paso: Decimal, umbral: Decimal, inf: dict, log: Callable[[str], None]) -> None:
-    """`llenos`: los minutos de (venue, activo) que ya tienen 60 s; se le anade cada minuto repuesto. Una fila de
-    data_gap pasa a recovered cuando todos sus minutos estan en `llenos` (un minuto puede estar en varias filas:
-    una desconexion dentro de una parada; se anotan todas). `oidos`: los minutos parciales con operaciones en vivo,
-    que la fuente tiene que contener (_contiene)."""
-    mercado = OF.MERCADOS[venue].mercado
-    filas = {g["id"]: g for g in gaps if (g["venue"], g["symbol"]) == (venue, activo)}
-    cuenta = {gid: dict(_json(g["recovery_metadata"]).get("repone") or {"repuestos": 0, "operaciones": 0})
-              for gid, g in filas.items()}
-    suyos = {gid: minutos_de(g) for gid, g in filas.items()}
-    elegidos = set(minutos)
+async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
+    """(recovery_metadata.repone, si la fila de data_gap esta completa), con la cobertura de AHORA: se llama bajo el
+    cerrojo. Los conteos salen de los minutos de la fila que tienen 60 s (un minuto en vivo dentro de una fila del
+    hueco nunca los tiene), no de sumar uno a lo que habia: valen lo mismo los repusiera una corrida o varias."""
+    minutos = set(minutos_de(g))
+    cubiertos = {f["ts"]: f["operaciones"] for f in await db.fetch(COB_SQL, [g["venue"]], min(minutos), g["end_ts"])
+                 if f["symbol"] == g["symbol"] and f["segundos"] >= 60 and f["ts"] in minutos}
+    k = {**(_json(g["recovery_metadata"]).get("repone") or {}), "fuente": DOC[g["venue"]], "minutos": len(minutos),
+         "repuestos": len(cubiertos), "operaciones": sum(cubiertos.values())}
+    if cubiertos:
+        k["ultimo"] = max(cubiertos).isoformat()
+    return k, len(cubiertos) == len(minutos)
+
+
+async def _filas(db: Any, venue: str, activo: str, desde: datetime, hasta: datetime) -> list:
+    return [g for g in await db.fetch(GAPS_SQL, [venue], desde, hasta) if g["symbol"] == activo]
+
+
+async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: datetime, escribe: bool, inf: dict,
+                  log: Callable[[str], None]) -> None:
+    """Las filas de la ventana que siguen abiertas con TODOS sus minutos a 60 s (p. ej. las que dejaron asi dos corridas
+    a la vez): no les queda ningun minuto que elegir, asi que ninguna escritura las cerraria."""
+    for g in await db.fetch(GAPS_SQL, list(venues), desde, hasta):
+        if not (await _cuenta(db, g))[1]:
+            continue
+        if escribe:
+            async with db.transaction():
+                await db.execute(OF.HORA_CERROJO)
+                for ahora in await _filas(db, g["venue"], g["symbol"], g["start_ts"], g["end_ts"]):
+                    if ahora["id"] == g["id"]:
+                        k, completo = await _cuenta(db, ahora)
+                        await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
+        inf["cerrados"].append(g["id"])
+        log(f"{g['venue']} {g['symbol']}: el hueco {g['id']} ({g['start_ts'].isoformat()} .. {g['end_ts'].isoformat()}) "
+            f"{'se cierra' if escribe else 'se cerraria'}, todos sus minutos tienen ya 60 s")
+
+
+async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum,
+                          umbral: Decimal) -> tuple[int | None, str | None]:
+    """UN minuto en su transaccion: el cerrojo PRIMERO y, con el tomado, lo que decide si se escribe y como quedan las
+    filas de data_gap. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas y se
+    cierran las que queden completas. Devuelve (grandes nuevas, None) si lo escribe; (None, motivo) si la fuente no
+    contiene lo oido en vivo; (None, None) si otra corrida ya lo cubrio. En los dos ultimos no toca nada."""
+    async with db.transaction():
+        await db.execute(OF.HORA_CERROJO)
+        cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
+        if cob and cob["segundos"] >= 60:
+            return None, None
+        if cob and cob["operaciones"]:
+            falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
+            if falta:
+                return None, f"la fuente trae MENOS que el vivo ({falta})"
+        grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
+        if falta:
+            return None, f"las grandes no cuadran ({falta})"
+        await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
+        filas = await _filas(db, venue, activo, m, m + MINUTO)
+        for g in filas:
+            k, completo = await _cuenta(db, g)
+            await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
+        if not filas:
+            meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat(), "minutos": 1, "repuestos": 1,
+                    "operaciones": acc.ops}
+            await DG.repone_suelto(db, venue, OF.MERCADOS[venue].mercado, activo, m,
+                                   f"orderflow: minuto parcial de {venue} repuesto", FUENTE, json.dumps(meta))
+    return len(grandes), None
+
+
+async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal, umbral: Decimal,
+                   inf: dict, log: Callable[[str], None]) -> None:
+    elegidos, ajenos = set(minutos), 0
     for m, acc in reconstruye(red, venue, activo, minutos, paso, umbral):
         if m not in elegidos:
             continue
-        if m in oidos:
-            falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
-            if falta:
-                inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
-                log(f"{venue} {activo} {m.isoformat()}: la fuente trae MENOS que el vivo ({falta}); NO se escribe")
-                continue
-        grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
+        grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral)
         if falta:
             inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
-            log(f"{venue} {activo} {m.isoformat()}: las grandes no cuadran ({falta}); NO se escribe")
-            continue
-        gids = [i for i, ms in suyos.items() if m in ms]
-        meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat()}
-        async with db.transaction():
-            await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
-            if not gids:
-                await DG.repone_suelto(db, venue, mercado, activo, m,
-                                       f"orderflow: minuto parcial de {venue} repuesto", FUENTE,
-                                       json.dumps({**meta, "minutos": 1, "repuestos": 1, "operaciones": acc.ops}))
-            llenos.add(m)
-            for gid in gids:
-                k = cuenta[gid]
-                k.update(fuente=DOC[venue], minutos=len(suyos[gid]), repuestos=k["repuestos"] + 1,
-                         operaciones=k["operaciones"] + acc.ops, ultimo=m.isoformat())
-                completo = all(x in llenos for x in suyos[gid])
-                await DG.repone(db, gid, json.dumps(k), completo, FUENTE, RAZON)
-        inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
-                               "grandes": len(grandes), "escrito": True})
-        if len(inf["minutos"]) % 60 == 0:
-            log(f"{venue} {activo}: repuesto hasta {m.isoformat()} ({acc.ops} operaciones en ese minuto)")
+            log(f"{venue} {activo} {m.isoformat()}: {falta}; NO se escribe")
+        elif grandes is None:
+            ajenos += 1
+        else:
+            inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
+                                   "grandes": grandes, "escrito": True})
+            if len(inf["minutos"]) % 60 == 0:
+                log(f"{venue} {activo}: repuesto hasta {m.isoformat()} ({acc.ops} operaciones en ese minuto)")
+    if ajenos:
+        log(f"{venue} {activo}: {ajenos} minutos los cubrio otra corrida entre tanto; no se tocan")
 
 
 def codigo(inf: dict) -> int:
@@ -631,6 +673,7 @@ async def _main(args: argparse.Namespace) -> int:
     for m in inf["minutos"]:
         hechos[m["venue"]] = hechos.get(m["venue"], 0) + 1
     print(json.dumps({"elegidos": inf["elegidos"], "repuestos": hechos, "pendientes": inf["pendientes"],
+                      "cerrados": len(inf["cerrados"]),
                       "contraste": {v: {"cuadra": c["cuadra"], "minutos": c["minutos"]}
                                     for v, c in inf["contraste"].items()}}, indent=1))
     return codigo(inf)
