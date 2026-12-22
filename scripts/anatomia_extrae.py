@@ -1,7 +1,7 @@
 """LA EXTRACCION de la anatomia (BOT-3e): reduce el archivo a una rejilla de 1 minuto por simbolo. Biblioteca
 estandar, Python 3.13, lectura pura: corre en el NODO.
 
-USO:  python3 anatomia_extrae.py ARCHIVO SALIDA [--desde AAAA-MM-DD]
+USO:  python3 anatomia_extrae.py ARCHIVO SALIDA [--desde AAAA-MM-DD] [--hasta AAAA-MM-DD]
 
 ARCHIVO/<dir>/<AAAA-MM-DD>/<tabla>-<AAAAMMDD>T<HH>Z.tsv.gz (COPY de Postgres, TSV sin cabecera, nulo = \\N).
 Escribe SALIDA/dias/<AAAA-MM-DD>.json + SALIDA/dias/<SIM>/<AAAA-MM-DD>.tsv.gz por dia y, al final,
@@ -9,6 +9,10 @@ SALIDA/base-<SIM>.tsv.gz (columnas COLUMNAS_BASE de anatomia_comun, con cabecera
 REANUDABLE: un dia con su .json marcado completo y de esta VERSION_DIA no se rehace; uno incompleto (le faltaba alguna
 hora) o de otra version, si, salvo que el archivo ya no traiga alguna hora que ese dia tiene guardada: entonces, antes de
 escribir nada, para con salida distinta de 0 y dice que dias y que horas (PerderiaHoras).
+Los dias son TODOS los de [--desde, --hasta], los dos incluidos, tengan carpetas o no. Sin --hasta, el ultimo es el ultimo
+dia con alguna carpeta, y la salida lo dice. Un dia sin carpetas sale con sus 1440 minutos vacios y todas sus horas en
+horas_faltantes, y con sus activos en «sin_archivo» (dias/<dia>.json y huecos.json: {dia: [activos]}); ahi va tambien el
+activo del que un dia con carpetas no trae ni un dato.
 Memoria: un dia de acumuladores por minuto y, de la cinta, una linea cada vez (nunca el fichero entero).
 
 Una hora que falta se cuenta en huecos.json y se deja vacia: nunca se rellena. Dentro de una hora presente, un
@@ -438,16 +442,25 @@ def escribe_gz(ruta: Path, filas, cabecera=None):
     os.replace(tmp, ruta)
 
 
-def dias_del_archivo(archivo: Path, desde: str):
-    vistos = set()
-    for d in C.TABLAS:
-        if (archivo / d).is_dir():
-            vistos.update(x.name for x in (archivo / d).iterdir() if x.is_dir() and len(x.name) == 10)
-    vistos = sorted(v for v in vistos if v >= desde)
-    if not vistos:
+def dias_pedidos(archivo: Path, desde: str, hasta: str | None = None) -> list[str]:
+    """Todos los dias de [desde, hasta]. Sin `hasta`, hasta el ultimo con alguna carpeta (ninguno, si no hay ninguna)."""
+    if hasta is None:
+        vistos = {x.name for d in C.TABLAS if (archivo / d).is_dir() for x in (archivo / d).iterdir()
+                  if x.is_dir() and len(x.name) == 10}
+        hasta = max(vistos, default="")
+    if hasta < desde:
         return []
-    a, b = date.fromisoformat(vistos[0]), date.fromisoformat(vistos[-1])
+    a, b = date.fromisoformat(desde), date.fromisoformat(hasta)
     return [(a + timedelta(days=i)).isoformat() for i in range((b - a).days + 1)]
+
+
+def sin_archivo(salida: Path, dia: str) -> list[str]:
+    """Los activos de los que el dia guardado no tiene ni un dato: los tres, si el dia no tenia carpetas. El 0 de una hora
+    presente (liquidaciones) no es un dato suyo; el de la cinta si, que lo certifica la cobertura de ese activo."""
+    def tiene(f: list[str]) -> bool:
+        return f[COL["np"]] != "" or f[COL["ns"]] != "" or any(
+            v not in ("", "0") for i, v in enumerate(f) if i not in (0, COL["fuente"]))
+    return [s for s in C.SIMBOLOS if not any(tiene(f) for f in lineas(salida / "dias" / s / f"{dia}.tsv.gz"))]
 
 
 def deja_huella(d: str, f: list[str], certifica: bool) -> bool:
@@ -498,9 +511,11 @@ def comprueba_que_no_pierde(archivo: Path, salida: Path, dias: list[str]) -> Non
             "de la salida, quita el .json y repite."]))
 
 
-def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print):
-    desde = max(desde, C.ARCHIVO_DESDE)
-    dias = dias_del_archivo(archivo, desde)
+def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print, hasta: str | None = None):
+    if desde < C.ARCHIVO_DESDE:
+        log(f"el archivo empieza el {C.ARCHIVO_DESDE}: los dias pedidos desde {desde} hasta ahi no salen")
+        desde = C.ARCHIVO_DESDE
+    dias = dias_pedidos(archivo, desde, hasta)
     por_hacer = []
     for dia in dias:
         meta = salida / "dias" / f"{dia}.json"
@@ -518,20 +533,25 @@ def extrae(archivo: Path, salida: Path, desde: str = C.ARCHIVO_DESDE, log=print)
         sin = {s: sum(1 for f in d.m[s] if f[COL["fuente"]] == 0) for s in C.SIMBOLOS}
         sin_cinta = {s: sum(1 for f in d.m[s] if f[COL["fuente"]] != C.FUENTE_CINTA) for s in C.SIMBOLOS} \
             if dia >= C.CINTA_DESDE else {s: 0 for s in C.SIMBOLOS}
+        faltan = sin_archivo(salida, dia)
         tmp = meta.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"dia": dia, "version": VERSION_DIA, "completo": not d.huecos,
-                                   "horas_faltantes": d.huecos,
+        tmp.write_text(json.dumps({"dia": dia, "version": VERSION_DIA,
+                                   "completo": not d.huecos and len(faltan) < len(C.SIMBOLOS),
+                                   "horas_faltantes": d.huecos, "sin_archivo": faltan,
                                    "minutos_sin_precio": sin, "minutos_sin_precio_cinta": sin_cinta,
                                    "minutos_flujo_sin_certificar": d.sin_cert,
                                    "simbolos_ignorados": d.ignorados, "filas_fuera_de_dia": d.fuera}))
         os.replace(tmp, meta)
-        log(f"{dia} hecho, horas faltantes: {sum(len(v) for v in d.huecos.values())}")
+        log(f"{dia} hecho, horas faltantes: {sum(len(v) for v in d.huecos.values())}"
+            + (f"; sin archivo: {' '.join(faltan)}" if faltan else ""))
     huecos = {"dias": dias, "horas_faltantes": {}, "minutos_sin_precio": {s: 0 for s in C.SIMBOLOS},
               "minutos_sin_precio_cinta": {s: 0 for s in C.SIMBOLOS}, "simbolos_ignorados": {},
               "minutos_flujo_sin_certificar": {s: 0 for s in C.SIMBOLOS},
-              "filas_fuera_de_dia": 0}
+              "filas_fuera_de_dia": 0, "sin_archivo": {}}
     for dia in dias:
         mt = json.loads((salida / "dias" / f"{dia}.json").read_text())
+        if faltan := sin_archivo(salida, dia):             # de las filas y no del .json: vale para los dias ya guardados
+            huecos["sin_archivo"][dia] = faltan
         for k, v in mt["horas_faltantes"].items():
             huecos["horas_faltantes"].setdefault(k, []).extend(v)
         for k in ("minutos_sin_precio", "minutos_sin_precio_cinta", "minutos_flujo_sin_certificar"):
@@ -559,12 +579,28 @@ def main(argv=None):
     ap.add_argument("archivo", type=Path)
     ap.add_argument("salida", type=Path)
     ap.add_argument("--desde", default=C.ARCHIVO_DESDE)
+    ap.add_argument("--hasta", help="el ultimo dia, incluido; sin el, el ultimo con alguna carpeta")
     a = ap.parse_args(argv)
+    for dia in (a.desde, a.hasta or a.desde):
+        try:
+            bueno = date.fromisoformat(dia).isoformat() == dia
+        except ValueError:
+            bueno = False
+        if not bueno:
+            ap.error(f"{dia!r} no es un dia AAAA-MM-DD")
+    if a.hasta and a.hasta < a.desde:
+        ap.error("--hasta es anterior a --desde")
     try:
-        h = extrae(a.archivo, a.salida, a.desde)
+        h = extrae(a.archivo, a.salida, a.desde, hasta=a.hasta)
     except PerderiaHoras as e:
         raise SystemExit(str(e)) from None                 # el texto a stderr y salida 1
-    print(f"{len(h['dias'])} dias; horas faltantes por dir: {h['horas_faltantes_n']}")
+    dias, sin = h["dias"], h["sin_archivo"]
+    enteros = [d for d, activos in sin.items() if len(activos) == len(C.SIMBOLOS)]
+    print(f"{len(dias)} dias; horas faltantes por dir: {h['horas_faltantes_n']}")
+    if dias and not a.hasta:
+        print(f"sin --hasta: hasta el {dias[-1]}, el ultimo dia con carpetas")
+    print(f"sin archivo: {len(enteros)} dias{' (' + ' '.join(enteros) + ')' if enteros else ''}"
+          + "".join(f"; {d} {' '.join(activos)}" for d, activos in sin.items() if d not in enteros))
 
 
 if __name__ == "__main__":
