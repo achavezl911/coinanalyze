@@ -951,7 +951,7 @@ def _pivot_structure(highs: list, lows: list, k: int = 3) -> str | None:
     hh, hl = ph[-1] > ph[-2], pl[-1] > pl[-2]
     if hh and hl:
         return "HH/HL"
-    if not hh and not hl:
+    if ph[-1] < ph[-2] and pl[-1] < pl[-2]:  # un empate no es un descenso
         return "LH/LL"
     return "mixta"
 
@@ -1104,7 +1104,7 @@ async def market_structure(
     micro_liq = None
     if liq_rt and ((as_float(liq_rt["long_liq"]) or 0) or (as_float(liq_rt["short_liq"]) or 0)):
         # se liquidan shorts -> presion compradora
-        micro_liq = (as_float(liq_rt["short_liq"]) or 0) > (as_float(liq_rt["long_liq"]) or 0)
+        micro_liq = _sign_vote((as_float(liq_rt["short_liq"]) or 0) - (as_float(liq_rt["long_liq"]) or 0))
     micro_ps = (
         _pivot_structure([r["high"] for r in m1], [r["low"] for r in m1]) if len(m1) > 10 else None
     )
@@ -1145,7 +1145,7 @@ async def market_structure(
     if liq_hist and (
         (as_float(liq_hist["long_liq"]) or 0) or (as_float(liq_hist["short_liq"]) or 0)
     ):
-        mid_liq = (as_float(liq_hist["short_liq"]) or 0) > (as_float(liq_hist["long_liq"]) or 0)
+        mid_liq = _sign_vote((as_float(liq_hist["short_liq"]) or 0) - (as_float(liq_hist["long_liq"]) or 0))
     mid_ps = (
         _pivot_structure([r["high"] for r in m15], [r["low"] for r in m15])
         if len(m15) > 10
@@ -2384,24 +2384,17 @@ def _structure_from_swings(highs, lows, times, close, k=2) -> dict[str, Any]:
     prev_sh = sh[-2] if len(sh) >= 2 else None
     last_sl = sl[-1] if sl else None
     prev_sl = sl[-2] if len(sl) >= 2 else None
-    state = None
+    state = bos = choch = None
     if last_sh and prev_sh and last_sl and prev_sl:
         hh = last_sh[1] > prev_sh[1]
         hl = last_sl[1] > prev_sl[1]
-        state = "HH_HL" if (hh and hl) else ("LH_LL" if (not hh and not hl) else "mixed")
-    # niveles: en alcista el BOS es romper el ultimo high (continuacion), CHoCH/invalidacion romper
-    # el ultimo low; en bajista al reves. Mixed usa high/low como referencia neutral.
-    bos = choch = None
-    if state == "HH_HL":
-        bos = last_sh[1] if last_sh else None
-        choch = last_sl[1] if last_sl else None
-    elif state == "LH_LL":
-        bos = last_sl[1] if last_sl else None
-        choch = last_sh[1] if last_sh else None
-    elif state == "mixed":
-        bos = last_sh[1] if last_sh else None
-        choch = last_sl[1] if last_sl else None
-    inval = choch  # el nivel cuyo rompimiento cambia el caracter es la invalidacion del sesgo
+        lh_ll = last_sh[1] < prev_sh[1] and last_sl[1] < prev_sl[1]  # un empate no es un descenso
+        state = "HH_HL" if (hh and hl) else ("LH_LL" if lh_ll else "mixed")
+        # niveles: en alcista el BOS es romper el ultimo high (continuacion), CHoCH/invalidacion romper
+        # el ultimo low; en bajista al reves. Mixed usa high/low como referencia neutral.
+        bos, choch = (last_sl[1], last_sh[1]) if lh_ll else (last_sh[1], last_sl[1])
+    # el nivel cuyo rompimiento cambia el caracter es la invalidacion del sesgo; mixed no tiene sesgo que invalidar
+    inval = choch if state != "mixed" else None
 
     def dist(level):  # Z3-14: su SIGNO dice de que lado cerro; si el redondeo lo borra, va sin redondear (0 = el nivel exacto)
         return (round((close / level - 1) * 100, 3) or (close - level) / level * 100) if (level and close) else None
