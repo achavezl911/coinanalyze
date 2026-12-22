@@ -255,6 +255,8 @@ def test_d_cierre_de_imports(tmp_path):
     # L61 (Z2-11): scalp_collector declara el relevo entre repartos con app/relevo.py
     ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py"}, "app.orderflow": {mfh},
              "app.bot": {mfh, "app/datos/bot.py"}, "app.bot.vigia": {mfh, "app/datos/bot.py"}}
+    for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
+        ganan[modulo].add("app/orderflow_cobertura.py")
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)

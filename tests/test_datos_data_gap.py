@@ -143,7 +143,10 @@ def test_d_cierre_de_imports(tmp_path):
             {"app/datos/liquidations_realtime.py"} if modulo == "app.scalp_collector" else set())
         # L61 (Z2-11): el colector declara el relevo entre repartos con app/relevo.py
         l61 = {"app/relevo.py"} if modulo == "app.scalp_collector" else set()
-        assert _cierre(RAIZ, modulo) == base | {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61, modulo
+        # LG1 (K132): Cobertura salio de app/orderflow.py a app/orderflow_cobertura.py; el libro la importa por aquel
+        lg1 = {"app/orderflow_cobertura.py"} if modulo != "app.scalp_collector" else set()
+        t15 = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d
+        assert _cierre(RAIZ, modulo) == base | t15 | l61 | lg1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)
