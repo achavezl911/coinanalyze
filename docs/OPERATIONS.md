@@ -81,7 +81,8 @@ mismo para máquinas; `--hasta 2026-12-28T10:00` (hora de CDMX) mira otra ventan
 serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están en `TOPES`, al principio del guion;
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
 `harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
-lleva el operador y una línea caducada no explica nada. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+lleva el operador y una línea caducada no explica nada. Una noche en la que más de la quinta parte de los controles no
+pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
 
 ## Reparar filas viejas de los resúmenes diarios

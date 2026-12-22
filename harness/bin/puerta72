@@ -86,6 +86,7 @@ COPIA_HORA = hora_del_dia(3, 15)  # deploy/systemd/coinalyze-backup.timer: 03:15
 COPIA_PLAZO_S = 4 * 3600 + 600  # TimeoutStartSec=4h (20-tope.conf) + RandomizedDelaySec=10m
 VERIFY_HORA = hora_del_dia(6, 20)  # deploy/143/coinalyze-verify-noche.timer, UTC
 VERIFY_PLAZO_S = 2 * 3600 + 45 * 60  # su TimeoutStartSec
+SIN_MEDIR = Fraction(1, 5)  # con mas controles sin medir que esto, una noche no vale: 12 de unos 95 no miden ninguna noche
 CONSULTA_MS = 9500  # ninguna consulta pasa de 10 s en la base
 LLAMADA_S = 15  # y ninguna llamada, de esto
 TOTAL_S = 55.0  # todas juntas; lo que no quepa no se contesta
@@ -1076,9 +1077,10 @@ def lee_explicados(texto: str) -> tuple[dict[str, list[tuple[date, str]]], list[
 
 
 def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -> Condicion:
-    """tablas: lo que da lee_tabla de tools/verify_noche.py. Cada noche que tocaba tiene que tener una tabla entera."""
+    """tablas: lo que da lee_tabla de tools/verify_noche.py. Cada noche que tocaba tiene que tener una tabla entera, y que no
+    deje sin medir a mas de SIN_MEDIR de sus controles: sus rojos valen, que no tenga mas no se sabe."""
     noches = [d for d, _ in citas(b, VERIFY_HORA, UTC, VERIFY_PLAZO_S)]
-    enteras, sueltos, con, sin_medir = set(), {}, {}, 0
+    enteras, sueltos, con, sin_medir, a_medias = set(), {}, {}, 0, {}
     for t in tablas:
         try:
             noche = date.fromisoformat(t["cab"]["fecha"])
@@ -1088,8 +1090,11 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
             continue
         cuenta = [sum(f[1] == e for f in t["filas"]) for e in ("VERDE", "ROJO", "NOMED")]
         if t["cab"].get("rc") in ("0", "1") and t["resumen"] == tuple(cuenta) and sum(cuenta[:2]):
-            enteras.add(noche)
             sin_medir = max(sin_medir, cuenta[2])
+            if cuenta[2] > SIN_MEDIR * sum(cuenta):
+                a_medias[noche] = f"la noche del {noche:%d-%m}, {cuenta[2]} de {sum(cuenta)} controles sin medir"
+            else:
+                enteras.add(noche)
         for f in t["filas"]:
             if f[1] == "ROJO":
                 tarea = next((x for hasta, x in explicados.get(f[0], ()) if noche <= hasta), None)
@@ -1100,7 +1105,9 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
     faltan = [n for n in noches if n not in enteras]
     peor = _unos(sorted(sueltos))
     if faltan and not sueltos:
-        peor = "sin una tabla entera de la noche del " + ", ".join(f"{n:%d-%m}" for n in faltan)
+        sin = [f"{n:%d-%m}" for n in faltan if n not in a_medias]
+        peor = "; ".join([*([f"sin una tabla entera de la noche del {', '.join(sin)}"] if sin else []),
+                          *(a_medias[n] for n in faltan if n in a_medias)])
     return Condicion(9, "Controles rojos sin su tarea", junta(bool(sueltos), bool(faltan)), str(len(sueltos)), "0", peor,
                      {"sueltos": sorted(sueltos), "con_tarea": con, "sin_medir": sin_medir, "lineas_malas": malas},
                      sorted(sueltos))

@@ -934,8 +934,48 @@ def test_9_cada_noche_tiene_que_tener_su_tabla_entera(corre, banco):
     solo_falla(corre()[1], 9, "no se puede contestar")
 
 
+def _controles(verdes: int, sin_medir: int, rojos: int = 0) -> list[tuple[str, str]]:
+    return [(f"K{i}-x", e) for i, e in enumerate(["VERDE"] * verdes + ["NOMED"] * sin_medir + ["ROJO"] * rojos)]
+
+
+@pytest.mark.parametrize("verdes,sin_medir,bien", [(83, 12, True), (76, 19, True), (75, 20, False), (4, 1, True), (3, 1, False),
+                                                   (1, 94, False), (95, 0, True)])
+def test_lg2rc_n1_una_noche_con_mas_de_la_quinta_parte_sin_medir_no_se_puede_contestar(corre, texto, banco, verdes, sin_medir, bien):
+    """12 de unos 95 es lo de todas las noches; 19 de 95, la quinta parte justa. Basta con que pase una de las tres noches."""
+    for noche in ("2026-12-26", "2026-12-28"):
+        banco.noches[noche] = _controles(83, 12)
+    banco.noches["2026-12-27"] = _controles(verdes, sin_medir)
+    rc, d = corre()
+    solo_falla(d, 0 if bien else 9, "no se puede contestar")
+    assert rc == (0 if bien else 2) and d["condiciones"][8]["datos"]["sin_medir"] == max(12, sin_medir)
+    dice = f"la noche del 27-12, {sin_medir} de {verdes + sin_medir} controles sin medir"
+    assert d["condiciones"][8]["peor"] == ("" if bien else dice)
+    assert bien or f"9. Controles rojos sin su tarea: no se puede contestar · {dice}" in texto()[1]
+
+
+def test_lg2rc_n1_un_rojo_de_una_noche_casi_sin_medir_sigue_siendo_un_no(corre, banco):
+    """Los rojos cuentan entre los que midieron; una noche asi y otra sin tabla se dicen las dos; y con la misma noche en las dos
+    carpetas, una entera basta."""
+    banco.noches["2026-12-27"] = _controles(3, 2, 5)
+    solo_falla(corre()[1], 9)  # 2 de 10: la noche vale, y sus rojos tambien
+    banco.noches["2026-12-27"] = _controles(1, 90, 1)
+    _, d = corre()
+    solo_falla(d, 9)
+    assert d["condiciones"][8]["datos"]["sueltos"] == ["K91-x"]
+    banco.noches["2026-12-27"] = _controles(1, 90)
+    del banco.noches["2026-12-26"]
+    _, d = corre()
+    solo_falla(d, 9, "no se puede contestar")
+    assert d["condiciones"][8]["peor"] == "sin una tabla entera de la noche del 26-12; la noche del 27-12, 90 de 91 controles sin medir"
+    root = banco.tmp / "sin-constancia"
+    root.mkdir()
+    banco.noches["2026-12-26"] = _controles(9, 1)
+    (root / "verify-2026-12-27.tsv").write_text(banco._tabla("2026-12-26").replace("2026-12-26", "2026-12-27"), encoding="utf-8")
+    solo_falla(corre()[1], 0)
+
+
 def test_9_los_que_no_pudieron_medir_se_dicen_y_no_son_rojos(corre, banco):
-    banco.noches["2026-12-27"].append(("K20-x", "NOMED"))
+    banco.noches["2026-12-27"] = _controles(4, 1)
     _, d = corre()
     solo_falla(d, 0)
     assert d["condiciones"][8]["datos"]["sin_medir"] == 1
