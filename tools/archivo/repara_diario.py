@@ -534,8 +534,10 @@ async def _carga(conn: asyncpg.Connection, tabla: str, columnas: list[str], fila
 
 
 async def reconstruye(conn: asyncpg.Connection, series: dict[str, tuple[list[str], list[dict[str, str]]]],
-                      claves: dict[str, set[str]]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
-    """(tabla -> clave -> fila rehecha, clave -> aviso). Dentro de la transaccion del llamante, que la deshace.
+                      claves: dict[str, set[str]], *, ahora: datetime | None = None,
+                      ) -> tuple[dict[str, dict[str, Any]], dict[str, tuple[int, timedelta]]]:
+    """(tabla -> clave -> fila rehecha, clave -> (cubos de liquidaciones, hueco mayor)). Dentro de la transaccion del
+    llamante, que la deshace. `ahora` es la hora en que se dice que se rehizo: fijada por quien quiere los mismos bytes.
 
     Las tablas de verdad no se tocan ni se leen: cada nombre que usan las dos funciones de app/daily_agg.py es aqui una
     TEMPORAL con las mismas columnas y CHECK, y se comprueba antes de llamarlas."""
@@ -555,12 +557,12 @@ async def reconstruye(conn: asyncpg.Connection, series: dict[str, tuple[list[str
         await _carga(conn, t, columnas, filas)
 
     hechas: dict[str, dict[str, Any]] = {t: {} for t in COLUMNAS}
-    avisos: dict[str, str] = {}
+    cubos_y_hueco: dict[str, tuple[int, timedelta]] = {}
     if claves.get("open_interest_daily"):
         await d.rollup_open_interest_daily(conn)
-        hechas["open_interest_daily"] = await _filas(conn, "open_interest_daily", claves["open_interest_daily"],
-                                                     bloquea=False)
-    ahora = datetime.now(UTC)
+        rehechas = await _filas(conn, "open_interest_daily", claves["open_interest_daily"], bloquea=False)
+        hechas["open_interest_daily"] = {k: {**f} | ({"built_at": ahora} if ahora else {}) for k, f in rehechas.items()}
+    ahora = ahora or datetime.now(UTC)
     for clave in sorted(claves.get("daily_session_agg", ())):
         symbol, dia = clave.split("/")[0], date.fromisoformat(clave[-10:])
         inicio, fin = d.session_bounds(dia)
@@ -578,23 +580,24 @@ async def reconstruye(conn: asyncpg.Connection, series: dict[str, tuple[list[str
                 {"service": LIQUIDATION_HISTORY_HEARTBEAT, "updated_at": ahora.isoformat(), "status": estado,
                  "detail": detalle}])
             hueco = max(b - a for a, b in zip([inicio, *cubos], [*cubos, fin], strict=True))
-            avisos[clave] = f"liquidaciones: {len(cubos)} cubos de 5 min, hueco mayor {hueco}"
+            cubos_y_hueco[clave] = len(cubos), hueco
         await d.compute_session(conn, symbol, d.WS_SYMBOL_MAP[symbol], dia)
         hechas["daily_session_agg"] |= await _filas(conn, "daily_session_agg", {clave}, bloquea=False)
         await cubierta.rollback()
-    return hechas, avisos
+    return hechas, cubos_y_hueco
 
 
 def diferencias(actuales: dict[str, dict[str, dict[str, Any]]], hechas: dict[str, dict[str, Any]],
-                fuente: str) -> tuple[list[str], dict[str, str]]:
+                fuente: str, *, ahora: datetime | None = None, solo: tuple[str, ...] | None = None,
+                ) -> tuple[list[str], dict[str, str]]:
     """(lineas del fichero, clave -> por que no sale). En el OI, donde la rehecha tiene MAS muestras (la regla del job);
     en la sesion, solo los grupos sin dato: una cifra medida no se cambia por una reconstruida.
 
     El built_at de un dia que aun tiene algun 5 min vivo lo renueva cada pasada horaria (daily_agg.py, el DO UPDATE de
     rollup_open_interest_daily): el valor esperado caducaria antes de escribir y tumbaria el fichero entero. Si el
-    sello es de las ultimas 48 h no sale; las otras cinco cifras si."""
+    sello es de las ultimas 48 h no sale; las otras cinco cifras si. `solo`: de la sesion, nada mas que esos grupos."""
     lineas, sin = [], {}
-    sello_vivo = datetime.now(UTC) - timedelta(hours=48)
+    sello_vivo = (ahora or datetime.now(UTC)) - timedelta(hours=48)
     for tabla, filas in actuales.items():
         for clave, a in sorted(filas.items()):
             h, grupos, faltan = hechas[tabla].get(clave), [], []
@@ -606,7 +609,7 @@ def diferencias(actuales: dict[str, dict[str, dict[str, Any]]], hechas: dict[str
             else:
                 for nombre, grupo, marca in (("liquidaciones", LIQUIDACIONES, "long_liq_usd"),
                                              ("spot", SPOT, "cvd_spot_usd"), ("precio y futuros", PRECIO, "cvd_fut_usd")):
-                    if a[marca] is not None:
+                    if a[marca] is not None or (solo is not None and nombre not in solo):
                         continue
                     if h is None or h[marca] is None:
                         faltan.append(f"{nombre}: la serie no llega a la cobertura de la sesion")
@@ -642,10 +645,11 @@ async def extrae(conn: asyncpg.Connection, args: argparse.Namespace) -> int:
     tr = conn.transaction()
     await tr.start()
     try:
-        hechas, avisos = await reconstruye(conn, series, {t: set(f) for t, f in actuales.items()})
+        hechas, cubos = await reconstruye(conn, series, {t: set(f) for t, f in actuales.items()})
     finally:
         await tr.rollback()
     lineas, sin = diferencias(actuales, hechas, args.fuente)
+    avisos = {k: f"liquidaciones: {n} cubos de 5 min, hueco mayor {hueco}" for k, (n, hueco) in cubos.items()}
     for clave, motivo in [*avisos.items(), *sin.items()]:
         print(f"{'sin reconstruir ' if clave in sin else ''}{clave}: {motivo}")
     previo = _crudo(args.salida).decode("utf-8") if args.anade else "\t".join(CABECERA) + "\n"
