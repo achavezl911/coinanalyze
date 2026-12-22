@@ -51,6 +51,25 @@ def test_histeresis(veces, valores, salen):
     assert [(h.e // 60, h.de, h.a) for h in hechos] == salen
 
 
+def test_el_silencio_va_en_el_caso_solo_si_lo_hubo_antes_del_cambio():
+    hechos, _ = corre(clase(), "x--yy-yx")
+    assert [h.caso.get("silencio") for h in hechos] == [{"desde": k.iso(120), "hasta": k.iso(180)}, None]
+    nada_nuevo, _ = corre(clase(), ["x", "-", None, "y"])  # entre medias, un valor que no dice nada: sigue siendo «no se vio»
+    assert nada_nuevo[0].caso["silencio"] == {"desde": k.iso(120), "hasta": k.iso(180)}
+
+
+def test_sin_dato_dice_desde_cuando_y_la_gracia_espera():
+    c = clase(gracia=120)
+    _, est = corre(c, "x---")
+    assert est.a == "x" and est.sin == (120, "g") and est.mudas == {120, 180, 240}
+    _, est = corre(c, "x---", ahora=299)  # a la marca de 180 le falta 1 s de gracia: se para ahi
+    assert est.vista == 120 and est.sin == (120, "g")
+    _, est = corre(c, "x---", ahora=300)
+    assert est.vista == 180
+    hechos, est = corre(c, "xxxy", est)  # el dato que faltaba llega dentro de su gracia; las marcas ya vistas no se repiten
+    assert [h.e for h in hechos] == [240] and est.sin is None
+
+
 def test_repetida_y_fuera_de_orden():
     c, est = clase(), k.Estado("x", vista=300)
     assert k.avanza(c, est, iter([(300, "y", ""), (240, "y", ""), (360, "y", ""), (360, "x", "")])) != []
@@ -237,6 +256,42 @@ def silencio(s, columna, a, z):
         if c == columna:
             out.col[c][a // PASO - out.i0:z // PASO - out.i0] = [k.NAN] * ((z - a) // PASO)
     return out
+
+
+@pytest.mark.parametrize("dura", [300, k.HORA, 2 * k.DIA])
+def test_un_silencio_del_oi_no_es_un_cambio(entera, dura):
+    """Cinco minutos, una hora y dos dias sin OI: dentro no sale nada, y lo que sale despues ya salia sin el silencio o se rearmo antes."""
+    a = T0 - 4 * k.DIA
+    c, mudo = k.CLASES["salto_oi"], silencio(entera, "oi", a, a + dura)
+    est = k.Estado("normal", vista=T0 - 14 * k.DIA)
+    antes = k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a))
+    dentro = k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a + dura))
+    assert antes and dentro == [] and est.sin == (a + PASO, "l")
+    k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a + dura + k.HORA))
+    assert est.sin == (a + PASO if dura >= k.HORA else a + dura + k.HORA, "g")  # hay lectura, pero no la de hace una hora
+    k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a + dura + k.HORA + PASO))
+    assert est.sin is None
+
+
+def test_quien_empuja_vuelve_igual_o_distinto():
+    """El mismo lider a los dos lados de un silencio de una hora no dice nada; otro, es un cambio y lleva el tramo sin ver."""
+    c = k.CLASES["empuja"]
+    spot, fut = (2.0, 0.0, 700), (0.0, 2.0, 700)
+    for vuelve, salen in ((spot, []), (fut, [("spot", "futuros", {"desde": k.iso(3 * k.HORA), "hasta": k.iso(4 * k.HORA)})])):
+        est = k.Estado(None)
+        marcas = [(k.HORA * (i + 1), v, "l") for i, v in enumerate((spot, spot, None, None, vuelve, vuelve))]
+        hechos = k.avanza(c, est, iter(marcas))
+        assert [(h.de, h.a, h.caso["silencio"]) for h in hechos] == salen
+
+
+def test_un_oi_de_cero_es_sin_dato(entera):
+    """La fuente a 0 es un fallo suyo: ni cae el 100 % ni entra en lo normal."""
+    a = T0 - 4 * k.DIA
+    s = silencio(entera, "nada", a, a)
+    i = a // PASO - s.i0
+    s.col["oi"][i:i + 6] = [0.0] * 6
+    m = {e: v for e, v, _ in k.salto_oi(s, a, a + 2 * k.HORA)}
+    assert all(m[a + PASO * j] is None for j in range(1, 7)) and m[a + PASO * 7] is not None
 
 
 def test_lo_normal_son_los_anteriores_y_solo_lo_cerrado():
