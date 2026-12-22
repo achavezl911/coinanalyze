@@ -24,6 +24,7 @@ from app.config import (
     LATIDO_AUSENTES_LONG_SHORT,
     LATIDO_COBERTURA_MIN,
     LATIDO_VACIOS_LIQUIDACIONES,
+    WS_SYMBOL_MAP,
     Settings,
     get_settings,
 )
@@ -692,6 +693,54 @@ def _cobertura_de(
     return CadenceCoverage(start, end, cadence, len(orden), len(orden) - ausentes, ausentes, tuple(tramos), 0)
 
 
+async def _guardados_en_ventana(
+    conn: asyncpg.Connection,
+    symbols: Sequence[str],
+    *,
+    desde_long_short: datetime,
+    desde_liquidaciones: datetime,
+    hasta: datetime,
+) -> dict[tuple[str, str], set[datetime]]:
+    """Los cubos de 5 min de long/short y de liquidaciones que ya estan en la tabla, por (serie, simbolo). UNA consulta,
+    y ANTES de escribir la respuesta de esta pasada: despues, lo que acaba de llegar contaria como ya guardado.
+
+    Una busqueda por simbolo en la clave primaria. Con UNION ALL y GROUP BY el plan se repartia entre procesos
+    paralelos, y arrancarlos costaba mas que leer los 3.528 cubos (180 dias de historia: 122 ms contra 3)."""
+    filas = await conn.fetch(
+        """
+        SELECT s.symbol,
+               ARRAY(SELECT ts FROM long_short_ratio
+                     WHERE symbol = s.symbol AND interval = '5min' AND ts >= $2 AND ts < $4) AS long_short_ratio,
+               ARRAY(SELECT ts FROM liquidations
+                     WHERE symbol = s.symbol AND interval = '5min' AND ts >= $3 AND ts < $4) AS liquidations
+        FROM unnest($1::text[]) AS s(symbol)
+        """,
+        list(symbols), desde_long_short, desde_liquidaciones, hasta,
+    )
+    return {(serie, fila["symbol"]): set(fila[serie]) for fila in filas for serie in ("long_short_ratio", "liquidations")}
+
+
+def _series_de_liquidaciones(
+    symbols: Sequence[str],
+    devueltos: dict[str, set[datetime]],
+    guardados: dict[tuple[str, str], set[datetime]],
+    start: datetime,
+    end: datetime,
+) -> list[SerieDelLatido]:
+    """Las liquidaciones para el latido, en la ventana de su peticion. Aparte de las series de cadencia y sin apuntar
+    huecos. Su latido propio (_liquidation_history_observation) no cambia: de su ok depende un bloque del diario."""
+    paso = timedelta(minutes=5)
+    rejilla = [start + paso * i for i in range(int((end - start) / paso))]
+    etiqueta = f"liquidations@binance:response{LIQUIDATION_HISTORY_LOOKBACK_HOURS}h"
+    return [
+        SerieDelLatido(
+            etiqueta, _cobertura_de(rejilla, devueltos.get(s, ()), start, end, paso), WS_SYMBOL_MAP.get(s, s),
+            _cobertura_de(guardados.get(("liquidations", s), ()), devueltos.get(s, ()), start, end, paso),
+        )
+        for s in symbols
+    ]
+
+
 def _serie_parcial(serie: SerieDelLatido) -> bool:
     """L5b: la respuesta de ESTA pasada trae poco de una serie y un activo. Nunca se juzga la suma de los tres.
 
@@ -824,7 +873,7 @@ async def ingest_ohlcv_cycle(
             rolled_up = await rollup_ohlcv_5m(conn, symbols, start_ohlcv, end_ts)
             coverage_start = cutoff.exclusive_boundary - timedelta(hours=24)
             response_start = datetime.fromtimestamp(start_ohlcv, tz=UTC)
-            ohlcv_coverages: list[tuple[str, CadenceCoverage]] = []
+            ohlcv_coverages: list[SerieDelLatido] = []
             for symbol in symbols:
                 persisted = await _reconcile_persisted_cadence(
                     conn, table="ohlcv", feed="ohlcv_1min", exchange="binance",
@@ -838,8 +887,9 @@ async def ingest_ohlcv_cycle(
                     start=response_start, end=cutoff.exclusive_boundary,
                     cadence=timedelta(minutes=1),
                 )
-                ohlcv_coverages.append(("ohlcv_1min@binance:persisted24h", persisted))
-                ohlcv_coverages.append(("ohlcv_1min@binance:response40m", current))
+                activo = WS_SYMBOL_MAP.get(symbol, symbol)
+                ohlcv_coverages.append(SerieDelLatido("ohlcv_1min@binance:persisted24h", persisted, activo))
+                ohlcv_coverages.append(SerieDelLatido("ohlcv_1min@binance:response40m", current, activo))
             ohlcv_status, ohlcv_detail = _coverage_heartbeat_detail(
                 feed="ohlcv_1m", cutoff=cutoff.exclusive_boundary, rows=count,
                 coverages=ohlcv_coverages,
@@ -930,8 +980,14 @@ async def ingest_metrics_cycle(
     metric_observations: dict[str, dict[str, set[datetime]]] = {
         "oi": {}, "oi_bybit": {}, "funding": {}, "predicted": {}, "long_short": {},
     }
+    source_start = datetime.fromtimestamp(liq_start_history, tz=UTC)
+    coverage_start = cutoff.exclusive_boundary - timedelta(hours=24)
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
+            guardados = await _guardados_en_ventana(
+                conn, symbols, desde_long_short=coverage_start, desde_liquidaciones=source_start,
+                hasta=cutoff.exclusive_boundary,
+            )
             counts["oi"] = await upsert_ohlc_metric(
                 conn, "open_interest", "oi", oi, identity, start_history, end_ts,
                 observed=metric_observations["oi"],
@@ -956,7 +1012,6 @@ async def ingest_metrics_cycle(
                 observed=metric_observations["long_short"],
             )
 
-            source_start = datetime.fromtimestamp(liq_start_history, tz=UTC)
             liq_status, liq_detail = _liquidation_history_observation(
                 liquidations, symbols, accepted_rows=counts["liquidations"],
                 source_start=source_start, source_cutoff=cutoff.exclusive_boundary,
@@ -966,8 +1021,7 @@ async def ingest_metrics_cycle(
                 conn, LIQUIDATION_HISTORY_HEARTBEAT, status=liq_status, detail=liq_detail
             )
 
-            coverage_start = cutoff.exclusive_boundary - timedelta(hours=24)
-            metrics_coverages: list[tuple[str, CadenceCoverage]] = []
+            metrics_coverages: list[SerieDelLatido] = []
             cadence_sources = (
                 ("oi", "open_interest_5min", "binance"),
                 ("oi_bybit", "open_interest_5min", "bybit"),
@@ -1002,7 +1056,12 @@ async def ingest_metrics_cycle(
                         cadence=timedelta(minutes=5),
                         devueltos=devueltos_por_fuente[observation_key],
                     )
-                    metrics_coverages.append((f"{feed}@{exchange}:response24h", proof))
+                    contra = _cobertura_de(
+                        guardados.get((feed, symbol), ()), devueltos_por_fuente[observation_key].get(symbol, ()),
+                        coverage_start, cutoff.exclusive_boundary, timedelta(minutes=5),
+                    ) if observation_key == "long_short" else None
+                    metrics_coverages.append(SerieDelLatido(
+                        f"{feed}@{exchange}:response24h", proof, WS_SYMBOL_MAP.get(symbol, symbol), contra))
             # Cuantas filas mando la fuente frente a cuantas aceptamos. Si sobran,
             # las tiramos nosotros y eso SI es nuestro. Se cuenta aqui y no dentro de
             # cada upsert_* para no cambiarles la firma.
@@ -1022,6 +1081,10 @@ async def ingest_metrics_cycle(
                 rows=counts, coverages=metrics_coverages,
                 extra=f"liquidations_history={liq_status}",
                 rejected=rechazadas,
+                eventos=_series_de_liquidaciones(
+                    symbols, source_response_buckets(liquidations, identity, liq_start_history, end_ts), guardados,
+                    source_start, cutoff.exclusive_boundary,
+                ),
             )
             metrics_status = (
                 "ok" if dense_status == "ok" and liq_status == "ok" else "degraded"

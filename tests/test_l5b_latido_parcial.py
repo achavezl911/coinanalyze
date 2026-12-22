@@ -7,8 +7,12 @@ en 24 h. Aqui se fija la regla (LATIDO_* de app/config.py) y, contra Postgres, e
 
 from __future__ import annotations
 
+import os
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
+import asyncpg
 import pytest
 
 from app import config, ingest
@@ -168,3 +172,169 @@ def test_primer_arranque_no_da_alarma_por_si_solo():
     assert latido(SerieDelLatido(LONG_SHORT, cobertura(vueltos), "SOL", vacio))[0] == "ok"
     pocos = vueltos[-4:]
     assert latido(SerieDelLatido(LONG_SHORT, cobertura(vueltos), "SOL", cobertura(vueltos, pocos)))[0] == "ok"
+
+
+# --- el ciclo entero contra Postgres: cliente falso, tablas y latido de verdad ---
+
+SIMBOLOS = (BTC, ETH, SOL)
+METRICAS = ("open-interest-history", "funding-rate-history", "predicted-funding-rate-history")
+# Cuantos cubos de 5 min se llenan de verdad en un dia normal (medidas del encargo de L5b).
+LLENADO_LS = {BTC: 281, ETH: 281, SOL: 234}
+LLENADO_LIQ = {BTC: 0.64, ETH: 0.64, SOL: 0.44}
+
+
+def _con_huecos(marcas: list[int], fraccion: float) -> list[int]:
+    """La fuente salta siempre los MISMOS cubos: depende de la marca y no de la pasada."""
+    return [t for t in marcas if (t // 300 * 7919) % 1000 < fraccion * 1000]
+
+
+class Proveedor:
+    """Contesta la ventana pedida. ``recorta(ruta, simbolo, marcas, corte)`` decide que marcas vuelven."""
+
+    def __init__(self, recorta=None):
+        self.recorta = recorta or (lambda _ruta, _simbolo, marcas, _corte: marcas)
+
+    async def history(self, ruta, simbolos, *, interval, start_ts, end_ts, convert_to_usd=False):
+        assert interval == "5min"
+        marcas = list(range((start_ts + 299) // 300 * 300, end_ts + 1, 300))
+        salida = {}
+        for simbolo in simbolos:
+            canonico = next((k for k, v in config.BYBIT_SYMBOL_MAP.items() if v == simbolo), simbolo)
+            suyas = marcas
+            if ruta == "long-short-ratio-history":
+                suyas = _con_huecos(marcas, LLENADO_LS[canonico] / 288)
+            elif ruta == "liquidation-history":
+                suyas = _con_huecos(marcas, LLENADO_LIQ[canonico])
+            suyas = self.recorta(ruta, canonico, suyas, end_ts + 1)
+            salida[simbolo] = [{"t": t, "o": 1, "h": 1, "l": 1, "c": 1} if ruta in METRICAS else
+                               {"t": t, "l": 50.0, "s": 50.0, "r": 1.0} for t in suyas]
+        return salida
+
+
+@pytest.fixture
+async def pool(monkeypatch):
+    """Una conexion con el esquema del repo y todo deshecho al acabar; publish_snapshot y el macro no son de esta prueba."""
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
+    tx = conn.transaction()
+    await tx.start()
+
+    async def nada(*_a, **_k):
+        return None
+
+    for nombre in ("publish_snapshot", "refresh_external_macro"):
+        monkeypatch.setattr(ingest, nombre, nada)
+    monkeypatch.setattr(ingest.asyncio, "sleep", nada)
+
+    @asynccontextmanager
+    async def adquirir():
+        yield conn
+
+    try:
+        yield SimpleNamespace(acquire=adquirir, conn=conn)
+    finally:
+        await tx.rollback()
+        await conn.close()
+
+
+async def pasada(pool, proveedor, ahora: datetime) -> tuple[str, str]:
+    await ingest.ingest_metrics_cycle(pool, proveedor, config.Settings(SYMBOLS=SIMBOLOS), now_utc=ahora)
+    fila = await pool.conn.fetchrow("SELECT status, detail FROM pipeline_heartbeat WHERE service='ingest:metrics_5m'")
+    return fila["status"], fila["detail"]
+
+
+def _ultimos(marcas: list[int], n: int) -> list[int]:
+    return marcas[-n:] if n else []
+
+
+async def test_un_dia_normal_no_da_ninguna_alarma(pool):
+    """24 h de pasadas (una por hora y tres seguidas), con los huecos de siempre en long/short y liquidaciones."""
+    dia = datetime(2026, 12, 16, tzinfo=UTC)
+    horas = [dia + timedelta(hours=h) for h in range(0, 24, 3)] + [dia + timedelta(hours=21, minutes=m) for m in (5, 10, 15)]
+    estados = [await pasada(pool, Proveedor(), ahora + timedelta(seconds=15)) for ahora in horas]
+    assert [e for e, _ in estados] == ["ok"] * len(horas), estados
+    assert all("alarma=" not in d for _, d in estados)
+
+
+async def test_el_12_18_da_alarma_en_la_primera_pasada_y_hasta_el_final(pool):
+    """00:00-07:05Z: 1-18 de 288. Luego 207-217, y 170 a las 11:00Z. Liquidaciones: 68 a 60 % de lo guardado, 92 y 88."""
+    dia = datetime(2026, 12, 18, tzinfo=UTC)
+    vispera = dia - timedelta(minutes=5)
+    assert (await pasada(pool, Proveedor(), vispera + timedelta(seconds=15)))[0] == "ok"
+
+    def caida(densas: int, liquidaciones: float):
+        def recorta(ruta, _simbolo, marcas, corte):
+            if ruta == "liquidation-history":
+                return _ultimos(marcas, round(len(marcas) * liquidaciones))
+            return _ultimos([t for t in marcas if t >= corte - 86400], densas)
+        return Proveedor(recorta)
+
+    tramos = [((0, 0), 1, 0.68), ((0, 5), 2, 0.68), ((2, 0), 9, 0.64), ((7, 5), 18, 0.60),
+              ((7, 10), 207, 0.92), ((9, 0), 217, 0.92), ((11, 0), 170, 0.88)]
+    for (h, m), densas, liquidaciones in tramos:
+        estado, detalle = await pasada(pool, caida(densas, liquidaciones), dia + timedelta(hours=h, minutes=m, seconds=15))
+        assert estado == "degraded", (h, m, detalle)
+        # La mitad de liquidaciones no toca su latido propio: contesto, y nada se rechazo.
+        assert await pool.conn.fetchval("SELECT status FROM pipeline_heartbeat WHERE service=$1",
+                                        ingest.LIQUIDATION_HISTORY_HEARTBEAT) == "ok"
+
+
+@pytest.mark.parametrize(("fraccion", "estado"), [(0.60, "degraded"), (0.68, "degraded"), (0.88, "degraded"), (0.95, "ok")])
+async def test_solo_las_liquidaciones_a_medias(pool, fraccion, estado):
+    """Con las densas enteras, la alarma sale de las liquidaciones. Falta lo mas viejo: el final esta."""
+    ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
+    assert (await pasada(pool, Proveedor(), ahora - timedelta(minutes=5)))[0] == "ok"
+    corto = Proveedor(lambda ruta, _s, marcas, _c: _ultimos(marcas, round(len(marcas) * fraccion))
+                      if ruta == "liquidation-history" else marcas)
+    assert (await pasada(pool, corto, ahora))[0] == estado
+
+
+async def test_filas_repetidas_cuentan_una_vez(pool):
+    """Una vez al dia la fuente manda 1.800 filas donde se piden 936: repetir no completa un dia a medias."""
+    ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
+    dobla = Proveedor(lambda ruta, _s, marcas, _c: marcas + marcas if ruta == "funding-rate-history" else marcas)
+    estado, detalle = await pasada(pool, dobla, ahora)
+    assert estado == "ok" and "'funding': 1872" in detalle, detalle
+    media = Proveedor(lambda ruta, _s, marcas, _c: _ultimos(marcas, 200) * 2 if ruta == "funding-rate-history" else marcas)
+    estado, detalle = await pasada(pool, media, ahora + timedelta(minutes=5))
+    assert estado == "degraded" and f"{FUNDING}:600/864:m264" in detalle, detalle
+
+
+async def test_un_activo_mudo_y_dos_enteros_en_el_ciclo(pool):
+    ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
+    sin_eth = Proveedor(lambda ruta, s, marcas, _c: [] if ruta == "funding-rate-history" and s == ETH else marcas)
+    assert (await pasada(pool, sin_eth, ahora))[0] == "degraded"
+
+
+async def test_primer_arranque_en_el_ciclo(pool):
+    """Tablas vacias: con la fuente entera, ok; y long/short a medias no se puede distinguir de sus huecos, ok tambien."""
+    ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
+    medio = Proveedor(lambda ruta, _s, marcas, _c: _ultimos(marcas, 100) if ruta == "long-short-ratio-history" else marcas)
+    assert (await pasada(pool, medio, ahora))[0] == "ok"
+    # En la pasada siguiente ya hay con que comparar: lo guardado son esos 100, y vuelven.
+    assert (await pasada(pool, medio, ahora + timedelta(minutes=5)))[0] == "ok"
+
+
+async def test_lo_guardado_se_lee_antes_de_escribir(pool, monkeypatch):
+    """Si se leyera despues, la respuesta corta contaria como guardada y nunca faltaria nada."""
+    orden = []
+    lee, escribe = ingest._guardados_en_ventana, ingest.upsert_long_short
+
+    async def lee_y_apunta(*a, **k):
+        orden.append("lee")
+        return await lee(*a, **k)
+
+    async def escribe_y_apunta(*a, **k):
+        orden.append("escribe")
+        return await escribe(*a, **k)
+
+    monkeypatch.setattr(ingest, "_guardados_en_ventana", lee_y_apunta)
+    monkeypatch.setattr(ingest, "upsert_long_short", escribe_y_apunta)
+    ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
+    await pasada(pool, Proveedor(), ahora)
+    assert orden == ["lee", "escribe"]
+    guardados = await lee(pool.conn, SIMBOLOS, desde_long_short=ahora - DIA, desde_liquidaciones=ahora - H74, hasta=ahora)
+    assert {k: len(v) for k, v in guardados.items() if k[0] == "long_short_ratio"}.keys() == {
+        ("long_short_ratio", s) for s in SIMBOLOS}
