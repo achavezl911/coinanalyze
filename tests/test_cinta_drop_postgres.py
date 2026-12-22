@@ -223,7 +223,7 @@ async def test_c_la_ruta_recorta_a_disponible_desde_y_60_min_igual(conn, monkeyp
     ahora = await conn.fetchval("SELECT now()")
     ayer0 = _t(ahora.date() - DIA)
     await conn.execute("SELECT ensure_temporal_partitions($1::timestamptz, 3, 1)", ahora)
-    RelojFijo(monkeypatch, ahora)  # la ruta pregunta por el mismo «ayer» que las marcas
+    await RelojFijo(monkeypatch, ahora).en(conn)  # la ruta, y su SQL, preguntan por el mismo «ayer» que las marcas
     marcas = {"anteayer": ayer0 - timedelta(seconds=1), "ayer": ayer0 + timedelta(seconds=1),
               "2h": ahora - timedelta(hours=2), "10min": ahora - timedelta(minutes=10)}
     await conn.executemany(
