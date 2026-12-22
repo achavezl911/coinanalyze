@@ -201,7 +201,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K102-mesa.py:481`, `harness/checks/K106-plantados.py:549` |
-| **tests** | `tests/test_entradas_vista.py:155`, `tests/test_rutas_mercado.py:53` | `tests/test_entradas_vista.py:1`, `tests/test_l37r1_k102_hueco.py:241`, `tests/test_rutas_operacion.py:4` |
+| **tests** | `tests/test_entradas_vista.py:155`, `tests/test_rutas_mercado.py:54` | `tests/test_entradas_vista.py:1`, `tests/test_l37r1_k102_hueco.py:241`, `tests/test_rutas_operacion.py:4` |
 
 **No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -239,8 +239,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.entradas.reglamento.cargar_valido` | 2 | **0** | 16 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.valores` | 2 | **0** | 16 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.versiones_en_curso` | 2 | **0** | 16 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |

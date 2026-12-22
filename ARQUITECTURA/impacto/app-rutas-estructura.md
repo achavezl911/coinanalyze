@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-24 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+25 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
@@ -26,6 +26,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`structure`](#structure) | 549 | 1 | **0** | 0 | **1** |
 | [`structure_detail_endpoint`](#structure-detail-endpoint) | 416 | 1 | **0** | 0 | **1** |
 | [`swing_score_endpoint`](#swing-score-endpoint) | 402 | 1 | **0** | 0 | **1** |
+| [`tendencia_endpoint`](#tendencia-endpoint) | 651 | 1 | **0** | 0 | **1** |
 | [`trading_profile`](#trading-profile) | 199 | 1 | **0** | 0 | **1** |
 | [`trend_matrix_endpoint`](#trend-matrix-endpoint) | 409 | 1 | **0** | 0 | **1** |
 | [`verdicts`](#verdicts) | 437 | 1 | **0** | 0 | **1** |
@@ -37,7 +38,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/estructura.py:263` · clave completa `app.rutas.estructura.sella_respuesta`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -62,7 +63,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:82` · clave completa `app.rutas.estructura._hueco_declarado`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -85,7 +86,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:99` · clave completa `app.rutas.estructura._session_window`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -108,7 +109,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:556` · clave completa `app.rutas.estructura.daily`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -131,7 +132,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:226` · clave completa `app.rutas.estructura.delta_profile_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -154,7 +155,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:423` · clave completa `app.rutas.estructura.divergences_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -177,7 +178,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:639` · clave completa `app.rutas.estructura.estructura_cerrada_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -200,7 +201,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:104` · clave completa `app.rutas.estructura.hypothesis`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -223,7 +224,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:343` · clave completa `app.rutas.estructura.level_breakout_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -246,7 +247,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:430` · clave completa `app.rutas.estructura.market_memory_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -269,7 +270,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:257` · clave completa `app.rutas.estructura.price_barriers_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -292,7 +293,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:308` · clave completa `app.rutas.estructura.range_validate_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -315,7 +316,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:368` · clave completa `app.rutas.estructura.rango_estructura`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -338,7 +339,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:395` · clave completa `app.rutas.estructura.reference_levels_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -361,7 +362,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:622` · clave completa `app.rutas.estructura.setup`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -384,7 +385,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:549` · clave completa `app.rutas.estructura.structure`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -407,7 +408,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:416` · clave completa `app.rutas.estructura.structure_detail_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -430,7 +431,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:402` · clave completa `app.rutas.estructura.swing_score_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -449,11 +450,34 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## tendencia_endpoint
+
+`app/rutas/estructura.py:651` · clave completa `app.rutas.estructura.tendencia_endpoint`
+
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/tendencia`](../rutas/api-tendencia.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## trading_profile
 
 `app/rutas/estructura.py:199` · clave completa `app.rutas.estructura.trading_profile`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -476,7 +500,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:409` · clave completa `app.rutas.estructura.trend_matrix_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -499,7 +523,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:437` · clave completa `app.rutas.estructura.verdicts`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -522,7 +546,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:219` · clave completa `app.rutas.estructura.volume_profile_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -545,7 +569,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:360` · clave completa `app.rutas.estructura.wyckoff_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -568,7 +592,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/estructura.py:280` · clave completa `app.rutas.estructura.zone_analysis_endpoint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

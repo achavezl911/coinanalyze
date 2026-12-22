@@ -111,7 +111,8 @@
     "signal_walk_forward_manifest": "`sql/schema.sql:1097`, 12 columnas",
     "spot_trades_agg": "`sql/schema.sql:299`, 15 columnas",
     "spot_trades_realtime": "`sql/schema.sql:329`, 11 columnas",
-    "symbols": "`sql/schema.sql:122`, 5 columnas"
+    "symbols": "`sql/schema.sql:122`, 5 columnas",
+    "tendencia_giro": "`sql/schema.sql:4261`, 14 columnas"
   },
   "cobertura": {
     "bot_crudo": {
@@ -737,6 +738,13 @@
       ]
     },
     "symbols": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
+      "por_alter": []
+    },
+    "tendencia_giro": {
       "columnas_de_cobertura": [],
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
@@ -2245,6 +2253,11 @@
       "linea": 402,
       "sitio": "`app/rutas/estructura.py:402`"
     },
+    "app.rutas.estructura.tendencia_endpoint": {
+      "fichero": "app/rutas/estructura.py",
+      "linea": 651,
+      "sitio": "`app/rutas/estructura.py:651`"
+    },
     "app.rutas.estructura.trading_profile": {
       "fichero": "app/rutas/estructura.py",
       "linea": 199,
@@ -3444,6 +3457,41 @@
       "fichero": "app/signal_outcomes.py",
       "linea": 89,
       "sitio": "`app/signal_outcomes.py:89`"
+    },
+    "app.tendencia._definicion": {
+      "fichero": "app/tendencia.py",
+      "linea": 435,
+      "sitio": "`app/tendencia.py:435`"
+    },
+    "app.tendencia._iso": {
+      "fichero": "app/tendencia.py",
+      "linea": 405,
+      "sitio": "`app/tendencia.py:405`"
+    },
+    "app.tendencia._recorrido": {
+      "fichero": "app/tendencia.py",
+      "linea": 409,
+      "sitio": "`app/tendencia.py:409`"
+    },
+    "app.tendencia._ultimo_cambio": {
+      "fichero": "app/tendencia.py",
+      "linea": 416,
+      "sitio": "`app/tendencia.py:416`"
+    },
+    "app.tendencia.leer": {
+      "fichero": "app/tendencia.py",
+      "linea": 464,
+      "sitio": "`app/tendencia.py:464`"
+    },
+    "app.tendencia.marcos_pedidos": {
+      "fichero": "app/tendencia.py",
+      "linea": 454,
+      "sitio": "`app/tendencia.py:454`"
+    },
+    "app.tendencia.piezas_de": {
+      "fichero": "app/tendencia.py",
+      "linea": 119,
+      "sitio": "`app/tendencia.py:119`"
     },
     "app.wyckoff._atr_abs": {
       "fichero": "app/wyckoff.py",
@@ -16115,7 +16163,9 @@
           "app.scalp_logic.range_validate",
           "app.scalp_logic.spot_perp_flow",
           "app.scalp_logic.wyckoff_context",
-          "app.scalp_logic.zone_analysis"
+          "app.scalp_logic.zone_analysis",
+          "app.tendencia.Lector.leer",
+          "app.tendencia._dias"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -18595,6 +18645,7 @@
           "app.scalp_collector.vigila_canal_mudo",
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
+          "app.tendencia_registro.Registro.vuelta",
           "app.ws_collector._write_minute",
           "app.ws_collector.flush_realtime"
         ],
@@ -18659,6 +18710,7 @@
           "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
+          "/api/tendencia",
           "/api/trend-matrix",
           "/api/verdicts",
           "/api/volatility",
@@ -18730,6 +18782,7 @@
           "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
+          "/api/tendencia",
           "/api/trend-matrix",
           "/api/verdicts",
           "/api/volatility",
@@ -18916,10 +18969,13 @@
           ],
           "symbols": [
             "app.db.sync_market_catalog"
+          ],
+          "tendencia_giro": [
+            "app.tendencia_registro.Registro.vuelta"
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -19201,6 +19257,7 @@
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
           "app.signal_visibility.run_certification_cycle",
+          "app.tendencia_registro.Registro.vuelta",
           "app.ws_collector._corre",
           "app.ws_collector._write_minute",
           "app.ws_collector.drain_closed_minutes",
@@ -19269,6 +19326,7 @@
           "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
+          "/api/tendencia",
           "/api/trend-matrix",
           "/api/verdicts",
           "/api/volatility",
@@ -19340,6 +19398,7 @@
           "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
+          "/api/tendencia",
           "/api/trend-matrix",
           "/api/verdicts",
           "/api/volatility",
@@ -19526,10 +19585,13 @@
           ],
           "symbols": [
             "app.db.sync_market_catalog"
+          ],
+          "tendencia_giro": [
+            "app.tendencia_registro.Registro.vuelta"
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -37047,6 +37109,7 @@
           "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.estructura.estructura_cerrada_endpoint",
           "app.rutas.estructura.rango_estructura",
+          "app.rutas.estructura.tendencia_endpoint",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -37112,7 +37175,8 @@
           "/api/signals/ledger",
           "/api/signals/outcomes",
           "/api/signals/replay",
-          "/api/signals/visibility"
+          "/api/signals/visibility",
+          "/api/tendencia"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
@@ -37120,8 +37184,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 34,
-        "total_exacto": 34
+        "total": 35,
+        "total_exacto": 35
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -37266,6 +37330,7 @@
           "app.rutas.estructura.structure",
           "app.rutas.estructura.structure_detail_endpoint",
           "app.rutas.estructura.swing_score_endpoint",
+          "app.rutas.estructura.tendencia_endpoint",
           "app.rutas.estructura.trading_profile",
           "app.rutas.estructura.trend_matrix_endpoint",
           "app.rutas.estructura.verdicts",
@@ -37364,6 +37429,7 @@
           "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
+          "/api/tendencia",
           "/api/trend-matrix",
           "/api/verdicts",
           "/api/volatility",
@@ -37378,8 +37444,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 68,
-        "total_exacto": 68
+        "total": 69,
+        "total_exacto": 69
       },
       "app.rutas.comun.ventana_pedida": {
         "cota_mas_ancha_que_k0": false,
@@ -38073,6 +38139,21 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/rutas/estructura.py:402",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.estructura.tendencia_endpoint": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/estructura.py:651",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -43396,6 +43477,7 @@
           "app.rutas.contexto.metric_baselines",
           "app.rutas.estructura.estructura_cerrada_endpoint",
           "app.rutas.estructura.hypothesis",
+          "app.rutas.estructura.tendencia_endpoint",
           "app.rutas.estructura.trading_profile",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_delta_matrix",
@@ -43450,6 +43532,7 @@
           "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
+          "/api/tendencia",
           "/api/trend-matrix",
           "/api/volume-profile"
         ],
@@ -43459,8 +43542,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 26,
-        "total_exacto": 26
+        "total": 27,
+        "total_exacto": 27
       },
       "app.scalp_logic._feed_status": {
         "cota_mas_ancha_que_k0": false,
@@ -46042,6 +46125,7 @@
           "app.rutas.estructura.structure",
           "app.rutas.estructura.structure_detail_endpoint",
           "app.rutas.estructura.swing_score_endpoint",
+          "app.rutas.estructura.tendencia_endpoint",
           "app.rutas.estructura.trading_profile",
           "app.rutas.estructura.trend_matrix_endpoint",
           "app.rutas.estructura.volume_profile_endpoint",
@@ -46104,6 +46188,7 @@
           "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
+          "/api/tendencia",
           "/api/trend-matrix",
           "/api/volume-profile"
         ],
@@ -46148,8 +46233,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
-        "total_exacto": 25
+        "total": 34,
+        "total_exacto": 26
       },
       "app.scalp_logic.scalp_absorption": {
         "cota_mas_ancha_que_k0": false,
@@ -49506,6 +49591,163 @@
         "total": 26,
         "total_exacto": 0
       },
+      "app.tendencia._definicion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.estructura.tendencia_endpoint",
+          "app.tendencia.leer"
+        ],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/tendencia.py:435",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.tendencia._iso": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.estructura.tendencia_endpoint",
+          "app.tendencia._definicion",
+          "app.tendencia._ultimo_cambio",
+          "app.tendencia.leer"
+        ],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/tendencia.py:405",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.tendencia._recorrido": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.tendencia._definicion",
+          "app.tendencia._ultimo_cambio"
+        ],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/tendencia.py:409",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.tendencia._ultimo_cambio": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.tendencia._definicion",
+          "app.tendencia.leer"
+        ],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/tendencia.py:416",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.tendencia.leer": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.estructura.tendencia_endpoint"
+        ],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/tendencia.py:464",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.tendencia.marcos_pedidos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.estructura.tendencia_endpoint",
+          "app.tendencia.leer"
+        ],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/tendencia.py:454",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.tendencia.piezas_de": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.estructura.tendencia_endpoint",
+          "app.tendencia.Lector._calcula",
+          "app.tendencia._falta_d",
+          "app.tendencia._falta_vela",
+          "app.tendencia.lee",
+          "app.tendencia.leer",
+          "app.tendencia.rejilla"
+        ],
+        "por_llamada": [
+          "/api/tendencia"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/tendencia.py:119",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.tendencia_registro.Registro.vuelta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/tendencia"
+        ],
+        "por_tabla_k0": [
+          "/api/tendencia"
+        ],
+        "sitio": "app/tendencia_registro.py:68",
+        "solo_por_tabla": [
+          "/api/tendencia"
+        ],
+        "tablas_escritas": {
+          "tendencia_giro": [
+            "app.tendencia_registro.Registro.vuelta"
+          ]
+        },
+        "tablas_k0": [
+          "tendencia_giro"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.ws_collector._base_contesta": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -50881,17 +51123,17 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 550,
-    "rutas": 105,
-    "rutas_con_campos": 95,
+    "funciones_alcanzables": 558,
+    "rutas": 106,
+    "rutas_con_campos": 96,
     "rutas_sin_campos": 10,
-    "sin_clave_temporal": 33,
+    "sin_clave_temporal": 34,
     "sin_consumidor": 5,
-    "sin_declarar": 37,
-    "sin_llamada": 13,
-    "solo_mencion": 8,
-    "tablas_alcanzadas": 37,
-    "tablas_catalogo": 76
+    "sin_declarar": 38,
+    "sin_llamada": 14,
+    "solo_mencion": 9,
+    "tablas_alcanzadas": 38,
+    "tablas_catalogo": 77
   },
   "rutas": [
     {
@@ -51523,7 +51765,7 @@
             "tests/test_compara_rutas.py:449",
             "tests/test_compara_rutas.py:451",
             "tests/test_contrato_rutas.py:98",
-            "tests/test_rutas_mercado.py:52"
+            "tests/test_rutas_mercado.py:53"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:7",
@@ -52120,7 +52362,7 @@
             "tests/test_bot_avliq.py:165",
             "tests/test_bot_estructura.py:51",
             "tests/test_k20_barrido.py:290",
-            "tests/test_rutas_mercado.py:53"
+            "tests/test_rutas_mercado.py:54"
           ],
           "menciones": [
             "tests/genera_dorado_estructura.py:7",
@@ -52316,10 +52558,10 @@
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:264",
+            "tests/test_duenos_tabla_2.py:266",
             "tests/test_duenos_tabla_2_r1.py:43",
             "tests/test_duenos_tabla_2_r2.py:51",
-            "tests/test_rutas_mercado.py:56"
+            "tests/test_rutas_mercado.py:57"
           ]
         }
       },
@@ -52436,7 +52678,7 @@
         "tests": {
           "llamadas": [
             "tests/test_deploy_wrapper.py:310",
-            "tests/test_rutas_mercado.py:53"
+            "tests/test_rutas_mercado.py:54"
           ],
           "menciones": [
             "tests/test_rutas_operacion.py:4"
@@ -53101,7 +53343,7 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_rutas_mercado.py:42"
+            "tests/test_rutas_mercado.py:43"
           ],
           "menciones": [
             "tests/test_l34c_series.py:1"
@@ -53454,7 +53696,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:42"
+            "tests/test_rutas_mercado.py:43"
           ],
           "menciones": [
             "tests/test_l34_series.py:105"
@@ -53648,9 +53890,9 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:251",
+            "tests/test_duenos_tabla_2.py:253",
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_rutas_mercado.py:42",
+            "tests/test_rutas_mercado.py:43",
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
           "menciones": [
@@ -54322,7 +54564,7 @@
             "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:305",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -55162,7 +55404,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:305",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -55647,7 +55889,7 @@
             "tests/test_compara_rutas.py:167",
             "tests/test_compara_rutas.py:175",
             "tests/test_entradas_ruta.py:78",
-            "tests/test_rutas_mercado.py:53"
+            "tests/test_rutas_mercado.py:54"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:18",
@@ -56722,7 +56964,7 @@
             "tests/test_k20_barrido.py:80",
             "tests/test_l5b_vuelta_atras.py:178",
             "tests/test_pg_reinicio.py:223",
-            "tests/test_rutas_mercado.py:52",
+            "tests/test_rutas_mercado.py:53",
             "tests/test_smoke_arranque.py:39"
           ],
           "menciones": [
@@ -58083,8 +58325,8 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:131",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:132",
+            "tests/test_rutas_mercado.py:305"
           ],
           "menciones": []
         }
@@ -58741,7 +58983,7 @@
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_duenos_tabla_2_r1.py:54",
-            "tests/test_rutas_mercado.py:42"
+            "tests/test_rutas_mercado.py:43"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:46",
@@ -59418,7 +59660,7 @@
             "tests/js/mesa_remate.test.js:28",
             "tests/test_bot.py:345",
             "tests/test_l37r1_k102_hueco.py:289",
-            "tests/test_rutas_mercado.py:53",
+            "tests/test_rutas_mercado.py:54",
             "tests/test_rutas_operacion.py:110"
           ],
           "menciones": [
@@ -59726,7 +59968,7 @@
         "tests": {
           "llamadas": [
             "tests/test_entradas_vista.py:155",
-            "tests/test_rutas_mercado.py:53"
+            "tests/test_rutas_mercado.py:54"
           ],
           "menciones": [
             "tests/test_entradas_vista.py:1",
@@ -59917,9 +60159,9 @@
             "tests/test_compara_rutas.py:63",
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
-            "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:256",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:43",
+            "tests/test_rutas_mercado.py:257",
+            "tests/test_rutas_mercado.py:305"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:337",
@@ -60154,7 +60396,7 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_rutas_mercado.py:42"
+            "tests/test_rutas_mercado.py:43"
           ],
           "menciones": [
             "tests/test_l34_series.py:573",
@@ -60759,8 +61001,8 @@
             "tests/test_compara_rutas.py:358",
             "tests/test_compara_rutas.py:359",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:125",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:126",
+            "tests/test_rutas_mercado.py:305"
           ],
           "menciones": []
         }
@@ -62140,7 +62382,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:129"
+            "tests/test_rutas_mercado.py:130"
           ],
           "menciones": []
         }
@@ -62906,7 +63148,7 @@
           "llamadas": [
             "tests/test_compara_rutas.py:58",
             "tests/test_posicion.py:27",
-            "tests/test_rutas_mercado.py:54"
+            "tests/test_rutas_mercado.py:55"
           ],
           "menciones": [
             "tests/test_posicion.py:1",
@@ -63605,7 +63847,7 @@
         "tests": {
           "llamadas": [
             "tests/js/mesa_f12a.test.js:109",
-            "tests/test_rutas_mercado.py:52"
+            "tests/test_rutas_mercado.py:53"
           ],
           "menciones": [
             "tests/test_rutas_operacion.py:3"
@@ -67337,7 +67579,7 @@
         "tests": {
           "llamadas": [
             "tests/test_posicion.py:263",
-            "tests/test_rutas_mercado.py:52",
+            "tests/test_rutas_mercado.py:53",
             "tests/test_rutas_operacion.py:74",
             "tests/test_rutas_operacion.py:75"
           ],
@@ -67990,7 +68232,7 @@
             "tests/test_deploy_health_gate.py:174",
             "tests/test_deploy_wrapper.py:310",
             "tests/test_l35p_parada.py:104",
-            "tests/test_rutas_mercado.py:52",
+            "tests/test_rutas_mercado.py:53",
             "tests/test_smoke_arranque.py:40"
           ],
           "menciones": [
@@ -68046,6 +68288,144 @@
       "tablas_escribe": [],
       "tablas_lee": [],
       "tipo_retorno": "list[dict[str, str]]"
+    },
+    {
+      "camino": "/api/tendencia",
+      "campos": {
+        "aviso": "literal en app/tendencia.py:488",
+        "definiciones": "literal en app/tendencia.py:489",
+        "generado": "literal en app/tendencia.py:487",
+        "marcos": "literal en app/tendencia.py:491",
+        "medido_fuente": "literal en app/tendencia.py:490",
+        "medido_fuente.monedas": "literal en app/tendencia.py:490",
+        "medido_fuente.tablas": "literal en app/tendencia.py:490",
+        "symbol": "literal en app/tendencia.py:486"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.scalp_logic._explicit_as_of",
+        "app.scalp_logic.resolve_matrix_as_of",
+        "app.tendencia._definicion",
+        "app.tendencia._iso",
+        "app.tendencia._recorrido",
+        "app.tendencia._ultimo_cambio",
+        "app.tendencia.leer",
+        "app.tendencia.marcos_pedidos",
+        "app.tendencia.piezas_de"
+      ],
+      "cierre_indirecto": [
+        "app.scalp_logic._explicit_as_of",
+        "app.tendencia._definicion",
+        "app.tendencia._iso",
+        "app.tendencia._recorrido",
+        "app.tendencia._ultimo_cambio",
+        "app.tendencia.marcos_pedidos",
+        "app.tendencia.piezas_de"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 404,
+          "detalle": "Unknown symbol",
+          "donde": "app/rutas/comun.py:31",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/tendencia.py:457",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "herramientas": {
+          "llamadas": [],
+          "menciones": [
+            "tools/genera_tendencia_medido.py:2"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 0,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": true
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-tendencia.md",
+        "secciones": []
+      },
+      "decorador_linea": 650,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['marcos', 'symbol']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/rutas/estructura.py",
+      "fin": 656,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.estructura.tendencia_endpoint",
+      "impacto_del_handler": 1,
+      "linea": 651,
+      "llama_directo": [
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.scalp_logic.resolve_matrix_as_of",
+        "app.tendencia.leer"
+      ],
+      "llama_fuera": [
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "'3m,9m,15m,1h,4h,8h,1d,3d,9d'",
+          "lo_inyecta_el_framework": false,
+          "nombre": "marcos",
+          "obligatorio": false,
+          "tipo": "str"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "tendencia_giro"
+      ],
+      "tipo_retorno": "dict[str, Any]"
     },
     {
       "camino": "/api/trend-matrix",
@@ -68756,7 +69136,7 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_rutas_mercado.py:43"
+            "tests/test_rutas_mercado.py:44"
           ],
           "menciones": [
             "tests/test_data_gaps.py:326",
@@ -69321,7 +69701,7 @@
             "tests/test_espacio_cabeceras.py:75",
             "tests/test_espacio_cabeceras.py:77",
             "tests/test_ruta_a_ruta_paginas.py:14",
-            "tests/test_rutas_mercado.py:55",
+            "tests/test_rutas_mercado.py:56",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:55"
           ],
@@ -69507,7 +69887,7 @@
             "tests/test_nginx_allowlist.py:58",
             "tests/test_posicion.py:263",
             "tests/test_ruta_a_ruta_paginas.py:13",
-            "tests/test_rutas_mercado.py:55",
+            "tests/test_rutas_mercado.py:56",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:54"
           ],
@@ -69645,7 +70025,7 @@
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_libro.py:673",
             "tests/test_ruta_a_ruta_paginas.py:15",
-            "tests/test_rutas_mercado.py:55",
+            "tests/test_rutas_mercado.py:56",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:55"
           ],
@@ -69798,7 +70178,7 @@
             "tests/test_la_puerta.py:43",
             "tests/test_la_puerta.py:130",
             "tests/test_ruta_a_ruta_paginas.py:11",
-            "tests/test_rutas_mercado.py:55",
+            "tests/test_rutas_mercado.py:56",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:54"
           ],
@@ -69884,7 +70264,7 @@
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_metrics_endpoint.py:259",
             "tests/test_ruta_a_ruta_operacion.py:20",
-            "tests/test_rutas_mercado.py:52",
+            "tests/test_rutas_mercado.py:53",
             "tests/test_rutas_senales.py:54"
           ],
           "menciones": [
@@ -70032,7 +70412,7 @@
             "tests/test_la_puerta.py:133",
             "tests/test_la_puerta.py:139",
             "tests/test_ruta_a_ruta_paginas.py:12",
-            "tests/test_rutas_mercado.py:55",
+            "tests/test_rutas_mercado.py:56",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:54"
           ],
@@ -72009,6 +72389,31 @@
           "funcion": "app.signal_outcomes.materialize_due_signal_outcomes",
           "origen": "literal",
           "sitio": "app/signal_outcomes.py:548"
+        },
+        {
+          "funcion": "app.tendencia.Lector._calcula",
+          "origen": "constante _VELAS",
+          "sitio": "app/tendencia.py:270"
+        },
+        {
+          "funcion": "app.tendencia.Lector._huellas",
+          "origen": "constante _HUELLAS",
+          "sitio": "app/tendencia.py:281"
+        },
+        {
+          "funcion": "app.tendencia.Lector._calcula",
+          "origen": "constante _HAY_ANTES",
+          "sitio": "app/tendencia.py:288"
+        },
+        {
+          "funcion": "app.tendencia._dias",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/tendencia.py:303"
+        },
+        {
+          "funcion": "app.tendencia._dias",
+          "origen": "literal",
+          "sitio": "app/tendencia.py:303"
         }
       ],
       "leida_por": [
@@ -73263,6 +73668,32 @@
         "/api/scalp/execution-cost",
         "/api/scalp/summary",
         "/api/stream"
+      ]
+    },
+    "tendencia_giro": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.tendencia_registro.Registro.vuelta",
+          "origen": "constante _INSERTA",
+          "sitio": "app/tendencia_registro.py:52",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.tendencia._ultimo_cambio",
+          "origen": "constante _ULTIMO_APUNTADO",
+          "sitio": "app/tendencia.py:290"
+        },
+        {
+          "funcion": "app.tendencia_registro.Registro._compara",
+          "origen": "constante _APUNTADOS",
+          "sitio": "app/tendencia_registro.py:46"
+        }
+      ],
+      "leida_por": [
+        "/api/tendencia"
       ]
     }
   },

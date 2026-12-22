@@ -54,6 +54,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 3 | 12 | 0 |
 | [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 13 | 0 |
+| [`tendencia_giro`](#tendencia-giro) | 1 | 1 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -69,7 +70,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 76 tablas del esquema |
+| | de 77 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
@@ -974,6 +975,18 @@ La escriben:
 - [`/api/scalp/execution-cost`](rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
 - [`/api/stream`](rutas/api-stream.md)
+
+### tendencia_giro
+
+`sql/schema.sql:4261`, 14 columnas.
+
+La escriben:
+
+- `app.tendencia_registro.Registro.vuelta` — **INSERT** en `app/tendencia_registro.py:52`
+
+**Si cambia el contenido o el esquema de `tendencia_giro`, estas 1 rutas lo notan:**
+
+- [`/api/tendencia`](rutas/api-tendencia.md)
 
 ## Tablas que se escriben pero que ninguna ruta lee
 

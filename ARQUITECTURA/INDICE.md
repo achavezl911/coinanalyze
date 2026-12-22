@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-105 rutas descubiertas en el arbol. Para trabajar sobre una,
+106 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -99,6 +99,7 @@
 | `/api/structure-detail` | GET | 7 | 2 | 14 | [ficha](rutas/api-structure-detail.md) |
 | `/api/swing-score` | GET | 16 | 4 | 51 | [ficha](rutas/api-swing-score.md) |
 | `/api/symbols` | GET | 2 | 0 | 0 | [ficha](rutas/api-symbols.md) |
+| `/api/tendencia` | GET | 8 | 1 | 11 | [ficha](rutas/api-tendencia.md) |
 | `/api/trend-matrix` | GET | 8 | 4 | 28 | [ficha](rutas/api-trend-matrix.md) |
 | `/api/verdicts` | GET | 13 | 2 | 9 | [ficha](rutas/api-verdicts.md) |
 | `/api/volatility` | GET | 7 | 2 | 11 | [ficha](rutas/api-volatility.md) |
@@ -115,7 +116,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 105. Cada una con su motivo en la ficha.
+10 de 106. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -169,3 +170,4 @@
 | `signal_replay_frame` | 1 | 0 |
 | `spot_trades_agg` | 12 | 0 |
 | `spot_trades_realtime` | 13 | 0 |
+| `tendencia_giro` | 1 | 0 |
