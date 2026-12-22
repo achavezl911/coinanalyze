@@ -267,10 +267,15 @@ async def test_el_dia_del_cambio_los_informes_no_pierden_el_pasado_y_dicen_que_e
         await tcc.senales_a_escala(c, await tcc._reloj(c), 0.001)
         await c.execute("ALTER TABLE signal_execution_snapshot DISABLE TRIGGER USER")
         await c.execute("""UPDATE signal_execution_snapshot SET status='valid', reason=NULL, book_ts=captured_at,
-            book_age_seconds=0, levels_reported=2, bid_levels_valid=2, ask_levels_valid=2, best_bid_px=99.9, best_ask_px=100.1,
-            mid_px=100, spread_bps=20, bid_depth_usd=1, ask_depth_usd=1, source_book_hash=repeat('c',64), cost_curve='{"1000": {}}'
+            book_age_seconds=0, levels_reported=2, bid_levels_valid=2, ask_levels_valid=2, best_bid_px=99.95, best_ask_px=100.15,
+            mid_px=100.05, spread_bps=20, bid_depth_usd=1, ask_depth_usd=1, source_book_hash=repeat('c',64), cost_curve='{"1000": {}}'
             WHERE observation_id % 7 <> 0""")
         await c.execute("SET default_transaction_isolation TO 'repeatable read'")
+        # La regla 2 a mano: todos los finales son 100,1 y el libro, si lo hay, da 100,05 (el ultimo cruce, 100).
+        gana = pytest.approx((100.1 - 100.05) / 100.05 * 100, abs=1e-12)
+        a_mano = """SELECT horizon_minutes, count(*) FROM signal_outcome JOIN signal_observation USING (observation_id)
+            WHERE status='evaluated' AND end_price=100.1 AND observation_id % 7 <> 0 AND is_periodic AND evidence_version=7
+              AND logic_version='scalp-summary-v2' AND observed_at >= $1 AND due_at <= $2 GROUP BY 1"""
         for modulo, opciones, haz in (
                 (signal_backtest, "BacktestOptions", "build_signal_backtest_report"),
                 (signal_attribution, "AttributionOptions", "build_signal_attribution_report"),
@@ -283,6 +288,15 @@ async def test_el_dia_del_cambio_los_informes_no_pierden_el_pasado_y_dicen_que_e
                         logic_version="scalp-summary-v2", evidence_version=7, lookback_days=100,
                         **({"outcome_version": 1} if version == 1 else {})))
                 textos[version] = informe["methodology"]["mature_outcome_rule"]
+                if version == 2 and modulo in (signal_backtest, signal_attribution):
+                    # LAS CIFRAS, y no solo el texto que las acompana: si el informe leyera la tabla cruda, el texto diria
+                    # «N calculadas» y estas saldrian sin ellas.
+                    vista = informe["views"]["dense_periodic"]
+                    tabla = vista["overall_by_horizon" if modulo is signal_backtest else "overall_by_component_horizon"]
+                    evaluadas = dict([tuple(f) for f in await c.fetch(a_mano, informe["window_start"], informe["generated_at"])])
+                    assert {f["horizon_minutes"]: f["outcome_evaluated_n"] for f in tabla} == evaluadas, haz
+                    if modulo is signal_backtest:
+                        assert [f["directional_return_max_pct"] for f in tabla] == [gana] * 8
                 assert "computed_outcome_rows" not in str(informe)  # ni una clave nueva
             assert textos[1] == "signal_outcome.due_at <= generated_at"
             filas = int(re.search(r": (\d+) filas, 0 guardadas con esa version y (\d+) calculadas", textos[2])[1])
