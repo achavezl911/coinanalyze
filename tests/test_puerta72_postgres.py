@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import pytest
 
-from tests.puerta72_banco import TODAS, Banco, p72
+from tests.puerta72_banco import NADA, TODAS, Banco, p72
 
 B = datetime(2031, 3, 5, 16, tzinfo=UTC)
 A = B - timedelta(hours=72)
@@ -47,7 +47,7 @@ async def base():
 
 
 class Sin(p72.Canal):
-    """Recoge las consultas y las contesta con lo que dio la base; el journal, vacio pero que llega."""
+    """Recoge las consultas y las contesta con lo que dio la base; el journal, sin nada pero que llega, y todo activo."""
 
     def __init__(self, textos=None):
         super().__init__()
@@ -55,7 +55,7 @@ class Sin(p72.Canal):
 
     def _corre(self, que, mando):
         if len(mando) > 2:
-            return "1000000000.5 systemd[1]: algo\n" if "-n" in mando else ""
+            return "active\n" * len(p72.UNIDADES) if "is-active" in mando else "1000000000.5 systemd[1]: algo\n" if "-n" in mando else NADA
         self.consultas[que] = mando[1]
         if self.textos is None:
             raise p72.SinRespuesta("aun no")

@@ -34,6 +34,7 @@ AHORA = B + 900
 TODAS = [(v, a) for v in p72.VENUES for a in p72.ACTIVOS]
 MERCADO = {"binance_spot": "spot", "bybit_spot": "spot", "okx_spot": "spot", "coinbase_spot": "spot"}
 
+NADA = "-- No entries --\n"  # lo que escribe journalctl cuando nada casa
 PRODSQL = """#!/bin/sh
 D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
@@ -49,7 +50,7 @@ D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
 case "$*" in
   *"-n 1") n=alcance ;; *--grep=_disconnected*) n=caidas ;; *--grep=_silencio*) n=silencios ;;
-  *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
+  *is-active*) n=activas ;; *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
 esac
 cat "$D/$n.out"
 [ -f "$D/$n.rc" ] || exit 0
@@ -110,6 +111,7 @@ class Banco:
         self.silencios: list[tuple[float, str]] = []
         self.tarde: list[tuple[float, str]] = []
         self.unidades: list[tuple[float, str]] = []
+        self.activas = dict.fromkeys(p72.UNIDADES, "active")
         self.copias = [ep(f"2026-12-{d}T10:07:00+00:00") for d in (25, 26, 27, 28)]
         self.tamano = [{"symbol": a, "dia": f"2026-12-{d}", "perdida": False} for a in p72.ACTIVOS for d in range(23, 28)]
         self.minuto = [{"symbol": a, "t": t} for a in p72.ACTIVOS for t in range(A // 3600 * 3600, B, 3600)]
@@ -175,7 +177,7 @@ class Banco:
         for (a, t), v in self.velas.items():
             horas.setdefault((f"{a}USDT_PERP.A", t // 3600), []).append((t, v))
         velas = [{"symbol": s, "t": [t for t, _ in x], "v": [v for _, v in x]} for (s, _), x in horas.items()]
-        ordena = lambda xs: "".join(ln for _, ln in sorted(xs))  # noqa: E731
+        ordena = lambda xs: "".join(ln for _, ln in sorted(xs)) or NADA  # noqa: E731
         textos = {
             "libro_cobertura": sql(self._cobertura("libro")), "orderflow_cobertura": sql(self._cobertura("orderflow")),
             "operaciones": sql(self._operaciones(), None),
@@ -184,10 +186,10 @@ class Banco:
             "orderflow_minuto_hecha": sql(self.minuto, None), "daily_session_agg": sql(self.diaria, None),
             "alcance": app(A - 100, "orderflow", "orderflow_connected venue=okx_spot", "INFO"),
             "caidas": ordena(self.caidas), "silencios": ordena(self.silencios), "tarde": ordena(self.tarde),
-            "unidades": ordena(self.unidades),
+            "unidades": ordena(self.unidades), "activas": "".join(e + "\n" for e in self.activas.values()),
             "copia": "".join(linea(t - 3000, "systemd[1]", "Starting coinalyze-backup.service - Daily...")
                              + linea(t, "systemd[1]", "Finished coinalyze-backup.service - Encrypted full backup for Coinalyze.")
-                             for t in self.copias),
+                             for t in self.copias) or NADA,
         }
         for n, texto in textos.items():
             (self.d / f"{n}.out").write_text(self.cambia.get(n, str)(texto), encoding="utf-8")

@@ -17,6 +17,7 @@ import pytest
 from tests.puerta72_banco import (
     AHORA,
     GUION,
+    NADA,
     SCALP,
     SIN_VELA,
     TODAS,
@@ -317,6 +318,111 @@ def test_4_los_bordes_de_la_ventana_y_las_unidades_de_timer(corre, banco):
     assert d["condiciones"][3]["datos"]["ordenados"] == 1
     banco.unidades += ciclo(A - 5.2, "coinalyze-api", solo=True)
     solo_falla(corre()[1], 4)
+
+
+# F2 · el que cae o se para y no vuelve
+def _solos(d: dict) -> list[tuple[str, str]]:
+    return [(u, por) for _, u, por in d["condiciones"][3]["datos"]["solos"]]
+
+
+@pytest.mark.parametrize("unidad", p72.UNIDADES)
+def test_f2_parado_o_caido_y_sin_volver(corre, banco, unidad):
+    """Las once unidades: lo ultimo que dice systemd de ella en la ventana es una parada o un fallo."""
+    t = A + 6000
+    banco.unidades = ciclo(t, unidad)[:3]
+    _, d = corre()
+    solo_falla(d, 4)
+    assert _solos(d) == [(unidad, "parado y sin volver")] and unidad in d["condiciones"][3]["peor"]
+    banco.unidades = ciclo(t, unidad, solo=True)[:2]
+    _, d = corre()
+    solo_falla(d, 4)
+    assert _solos(d) == [(unidad, "se cayó y no volvió")]
+
+
+@pytest.mark.parametrize("ultima", [
+    "Stopping coinalyze-bot.service - Coinalyze...", "Stopped coinalyze-bot.service - Coinalyze.", "Failed to start coinalyze-bot.service - C.",
+    "Dependency failed for coinalyze-bot.service - Coinalyze.", "coinalyze-bot.service: Deactivated successfully.",
+    "coinalyze-bot.service: Main process exited, code=killed, status=9/KILL", "coinalyze-bot.service: Failed with result 'oom-kill'.",
+    "coinalyze-bot.service: Scheduled restart job, restart counter is at 5.", "coinalyze-bot.service: Start request repeated too quickly."])
+def test_f2_cada_forma_de_acabar_parado(corre, banco, ultima):
+    banco.unidades = [(A + 60, linea(A + 60, "systemd[1]", ultima))]
+    _, d = corre()
+    solo_falla(d, 4)
+    banco.unidades += [(A + 61, linea(A + 61, "systemd[1]", "Starting coinalyze-bot.service - Coinalyze..."))]
+    solo_falla(corre()[1], 4)  # empezar a arrancar no es haber arrancado
+    banco.unidades += [(A + 61.5, linea(A + 61.5, "systemd[1]", "coinalyze-bot-vigia.service: Deactivated successfully.")),
+                       (A + 62, linea(A + 62, "systemd[1]", "Started coinalyze-bot.service - Coinalyze."))]
+    assert not any("no volvió" in p or "sin volver" in p for _, p in _solos(corre()[1]))
+
+
+def test_f2_una_recarga_no_es_una_parada(corre, banco):
+    banco.unidades = [(A + 60, linea(A + 60, "systemd[1]", "Reloading nginx.service - A web server...")),
+                      (A + 61, linea(A + 61, "systemd[1]", "Reloaded nginx.service - A web server."))]
+    solo_falla(corre()[1], 0)
+    banco.activas["nginx"] = "reloading"
+    solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("t,bien", [(A - 899, False), (A - 1, False), (A, False), (B - .001, False), (B, True)])
+def test_f2_los_bordes_una_parada_antes_de_la_ventana_que_sigue_y_una_en_el_ultimo_instante(corre, banco, t, bien):
+    banco.unidades = ciclo(t, "coinalyze-derivados")[:1]
+    solo_falla(corre()[1], 0 if bien else 4)
+
+
+def test_f2_repetido_y_desordenado(corre, banco):
+    """Un despliegue con sus lineas dos veces y al reves: sigue siendo UN arranque ordenado; y el que no volvio, uno."""
+    lineas = [(t, ln.split("]: ", 1)[1].strip()) for t, ln in ciclo(A + 6000, "coinalyze-ws") + ciclo(A + 9000, "coinalyze-bot")[:3]]
+    bien = p72.arranques(lineas, A, B)
+    assert bien == ([], 1, {"coinalyze-bot": (A + 9000, "parado y sin volver")})
+    assert p72.arranques(lineas[::-1] + lineas, A, B) == bien
+
+
+def test_f2_la_maquina_arranca_y_una_unidad_no(corre, banco):
+    t, s = A + 6000, "systemd[1]"
+    banco.unidades = [(t - 2, linea(t - 2, s, "Started nginx.service - x.")), (t - 1, "-- Boot 0a1b2c3d4e5f60718293a4b5c6d7e8f9 --\n")]
+    banco.unidades += [(t, linea(t, s, f"Started {u}.service - x.")) for u in p72.UNIDADES if u != "coinalyze-derivados"]
+    _, d = corre()
+    assert ("coinalyze-derivados", "no volvió con la máquina") in _solos(d) and len(_solos(d)) == 12  # nginx, dos veces
+
+
+@pytest.mark.parametrize("estado", [e for e in p72.ESTADOS if e not in p72.VIVAS])
+def test_f2_systemctl_dice_que_ahora_no_esta(corre, banco, estado):
+    """El que cayo antes de lo que guarda la lectura del journal: solo lo dice systemctl is-active."""
+    banco.activas["coinalyze-derivados"] = estado
+    _, d = corre()
+    solo_falla(d, 4)
+    assert _solos(d) == [("coinalyze-derivados", f"systemd dice ahora {estado}")]
+    banco.unidades = ciclo(A + 6000, "coinalyze-derivados")[:3]  # dicho por los dos, cuenta una vez
+    assert _solos(corre()[1]) == [("coinalyze-derivados", "parado y sin volver")]
+    banco.unidades = []
+    (banco.d / "unidades.rc").write_text("255")  # sin el journal sigue siendo un NO, y lo ordenado, sin dato
+    _, d = corre()
+    solo_falla(d, 4)
+    assert d["condiciones"][3]["datos"]["ordenados"] is None
+
+
+@pytest.mark.parametrize("pasa,pregunta", [(3599, True), (3600, False)])
+def test_f2_solo_se_pregunta_si_la_ventana_acaba_ahora(banco, capsys, pasa, pregunta):
+    banco.activas["coinalyze-bot"] = "failed"
+    banco.escribe()
+    assert p72.main(banco.args(), B + pasa) == (1 if pregunta else 0)
+    assert ("is-active" in (banco.d / "argv").read_text(encoding="utf-8")) == pregunta
+
+
+@pytest.mark.parametrize("dice", ["", "active\n" * 10, "active\n" * 12, "active\n" * 10 + "act\n",
+                                  "Failed to connect to bus: No such file or directory\n"])
+def test_f2_systemctl_que_no_contesta_por_todas(corre, banco, dice):
+    banco.cambia["activas"] = lambda _: dice
+    solo_falla(corre()[1], 4, "no se puede contestar")
+
+
+@pytest.mark.parametrize("fuente,suyas", [("caidas", {1, 2, 3}), ("silencios", {1, 2, 3}), ("tarde", {1, 2, 3}), ("unidades", {4}),
+                                          ("copia", {7}), ("alcance", {1, 2, 3, 4, 7})])
+def test_f2_un_journal_de_cero_bytes_no_es_que_no_pasara_nada(corre, banco, fuente, suyas):
+    banco.cambia[fuente] = lambda _: ""
+    _, d = corre()
+    assert {n for n, x in v(d).items() if x == "no se puede contestar"} == suyas and "no" not in v(d).values()
+    assert any("respuesta vacia" in x for x in d["sin_leer"])
 
 
 # ---------------------------------------------------------------- 5 · healthz
@@ -885,7 +991,7 @@ def test_una_tabla_que_no_llega_72_h_atras(corre, banco):
 
 
 def test_un_diario_que_no_llega_72_h_atras(corre, banco):
-    banco.cambia["alcance"] = lambda t: ""
+    banco.cambia["alcance"] = lambda t: NADA
     _, d = corre()
     assert {n for n, x in v(d).items() if x == "no se puede contestar"} == {1, 2, 3, 4, 7}
     assert any("no llega a 25-12 10:00" in x for x in d["sin_leer"])
@@ -966,7 +1072,9 @@ def test_una_consulta_por_llamada_sin_comillas_ni_barras_y_con_su_tope(corre, ba
     assert len(sqls) == 10 and all(n == 1 and x.count(";") == 1 and x.startswith("SET statement_timeout=9500; ")
                                    for n, x in ordenes if x.startswith("SET "))
     assert not any(re.search(r"\b(insert|update|delete|create|drop|truncate|alter|copy)\b", x, re.I) for x in sqls)
-    assert all(x.startswith("journalctl --no-pager ") for _, x in ordenes if x not in sqls) and len(ordenes) <= 20
+    otras = [x for _, x in ordenes if x not in sqls]
+    assert sum(x.startswith("systemctl is-active coinalyze-api.service ") for x in otras) == 1 and len(ordenes) <= 20
+    assert all(x.startswith("journalctl --no-pager ") and " -q " not in x for x in otras if not x.startswith("systemctl is-active "))
     ventana = re.compile(rf">= to_timestamp\({A}\) AND \S+ < to_timestamp\({B}\)")
     assert all(ventana.search(x) for x in sqls if "data_gap" not in x and any(t in x for t in ("_cobertura", "FROM ohlcv")))
 
@@ -978,7 +1086,7 @@ def test_las_ordenes_pasan_el_freno_de_prod(corre, banco):
     vetos = [x.strip("*").strip('"') for x in re.findall(r'\*" ?[^"]+"\*', freno.split("case \" $cmd \"")[1].split("DENEGADO")[0])]
     assert len(vetos) > 15
     for ln in (banco.d / "argv").read_text(encoding="utf-8").splitlines():
-        if ln.startswith("journalctl"):
+        if ln.startswith(("journalctl", "systemctl")):
             assert not [x for x in vetos if x in f" {ln} "] and ">" not in ln
 
 

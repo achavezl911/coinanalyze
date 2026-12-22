@@ -14,7 +14,8 @@ Un segundo = un segundo de un venue-activo (27 por segundo y feed). El dia = cad
 DE DONDE LEE
   140, por harness/bin/prodsql: libro_cobertura, orderflow_cobertura, data_gap, ohlcv, orderflow_minuto y las tres tablas
     de la noche. Una consulta por llamada, con su statement_timeout, por la clave que empieza en (symbol, ts).
-  140, por harness/bin/prod: el diario (journalctl) de los colectores, de systemd y de la copia.
+  140, por harness/bin/prod: el diario (journalctl) de los colectores, de systemd y de la copia; y, si la ventana acaba
+    ahora, systemctl is-active de las unidades.
   Ninguna orden lleva comillas ni barras verticales: los literales van entre $$ y las horas, en epoca.
   143: harness/estado/{healthz-serie.jsonl, copia-fuera.tsv, noche/verify-*.tsv} y harness/checks/rojos-explicados.tsv.
 Cada respuesta de prodsql acaba en una fila «fin» con su cuenta: sin ella, o si no cuadra, esta cortada y no vale.
@@ -70,6 +71,7 @@ HEALTHZ_MAX_S = 30 * 60  # condicion 5
 VENTANA_S = 72 * 3600
 DIA_S = 86400
 ESCRITO_S = 600  # el order flow cierra un minuto <= 234 s despues de su inicio (app/orderflow.py, HORA_MARGEN)
+AHORA_S = 3600  # una ventana que acaba hace menos que esto acaba AHORA: el estado de las unidades de hoy es el suyo
 SERIE_S = 150  # healthz-serie trae una muestra por minuto; hasta aqui no falta mas que una
 VEZ_HORA_S, VEZ_DIA_S = 3600, 7200  # la vuelta siguiente ya paso: una hora o un dia sin su marca es trabajo sin hacer
 # Lo que guarda cada tabla de cobertura de sus minutos COMPLETOS (app/config.py: LIBRO_RETENTION_DAYS y
@@ -121,7 +123,7 @@ FUENTES = {
     "operaciones": Fuente((1, 2, 3), LIBROS, (3,)), "data_gap": Fuente((1, 2, 3)), "ohlcv": Fuente((3,), tuple(VELA), (3,)),
     "orderflow_minuto": Fuente((3,)), "data_gap_otros": Fuente(()), "orderflow_tamano_hecha": Fuente((6,), ACTIVOS, (6,)),
     "orderflow_minuto_hecha": Fuente((6,), ACTIVOS, (6,)), "daily_session_agg": Fuente((6,), tuple(VELA), (6,)),
-    "sucesos": Fuente((1, 2, 3)), "unidades": Fuente((4,)), "copias": Fuente((7,)),
+    "sucesos": Fuente((1, 2, 3)), "unidades": Fuente((4,)), "activas": Fuente((4,)), "copias": Fuente((7,)),
 }
 
 
@@ -196,7 +198,8 @@ class Canal:
         return filas, fines[0].get("desde")
 
     def diario(self, nombre: str, *args: str) -> list[tuple[float, str]]:
-        """(epoca, linea) del journal de 140. Las lineas sin hora (el resto de un mensaje de varias) no cuentan."""
+        """(epoca, linea) del journal de 140. Las lineas sin hora (el resto de un mensaje de varias) no cuentan. Sin una
+        sola linea, journalctl escribe NADA (y por eso no lleva -q, que se lo calla): sin ella no es que no pasara nada."""
         texto = self._corre(nombre, [self.prod, "journalctl", "--no-pager", "--no-hostname", "-o", "short-unix", *args])
         out, raras = [], []
         for ln in texto.splitlines():
@@ -209,9 +212,22 @@ class Canal:
                 raras.append(ln)
         if raras and not out:
             raise SinRespuesta(f"{nombre}: {raras[0][:120]}")
+        if not out and NADA not in texto.splitlines():
+            raise SinRespuesta(f"{nombre}: respuesta vacia (ni siquiera «{NADA}»)")
         return out
 
+    def activas(self, nombre: str) -> dict[str, str]:
+        """unidad -> lo que dice systemctl is-active ahora mismo; una palabra por unidad y en su orden, o no vale."""
+        palabras = self._corre(nombre, [self.prod, "systemctl", "is-active", *(f"{u}.service" for u in UNIDADES)]).splitlines()
+        raras = [p for p in palabras if p not in ESTADOS]
+        if raras or len(palabras) != len(UNIDADES):
+            raise SinRespuesta(f"{nombre}: {raras[0][:120] if raras else f'{len(palabras)} estados de {len(UNIDADES)} unidades'}")
+        return dict(zip(UNIDADES, palabras, strict=True))
 
+
+NADA = "-- No entries --"
+VIVAS = ("active", "reloading", "refreshing")  # systemctl(1): la unidad corre
+ESTADOS = (*VIVAS, "inactive", "failed", "activating", "deactivating", "maintenance", "unknown")
 LINEA = re.compile(r"^(\d{9,}(?:\.\d+)?) \S+?: (.*)$")
 ARRANQUE = "-- arranque de la maquina --"
 
@@ -720,25 +736,36 @@ def cond_volumen(m: Medida, falta_vela: str | None, cinta: dict | None, operacio
 
 
 # ---- 4 · servicios que arrancan solos ----
-def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> tuple[list[tuple[float, str, str]], int]:
-    """(los que nadie ordeno: [(t, unidad, por que)], los ordenados). Un arranque es ordenado si systemd dijo antes
-    «Stopping» de esa unidad: asi para y reinicia un despliegue, y asi un reinicio a mano. «Scheduled restart job», el
-    arranque de la maquina o un arranque sin parada a la vista no los ordeno nadie."""
+PARADA = re.compile(r"^(?:Stopping|Stopped|Failed to start|Dependency failed for) |\.service: (?:Deactivated successfully|"
+                    r"Main process exited|Failed with result|Scheduled restart job|Start request repeated)")
+
+
+def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> tuple[list, int, dict[str, tuple[float, str]]]:
+    """(los que nadie ordeno: [(t, unidad, por que)], los ordenados, las que en b seguian paradas: unidad -> (desde
+    cuando, por que)). Un arranque es ordenado si systemd dijo antes «Stopping» de esa unidad: asi para y reinicia un
+    despliegue, y asi un reinicio a mano. «Scheduled restart job», el arranque de la maquina o un arranque sin parada a
+    la vista no los ordeno nadie. De parada solo se sale con «Started»: tras un arranque de la maquina, todas."""
     orden, solo, maquina = set(), set(), set()
-    malos, buenos = [], 0
-    for t, ln in lineas:
+    malos, buenos, abajo = [], 0, {}
+    for t, ln in sorted(dict.fromkeys(lineas), key=lambda x: x[0]):
+        if t >= b:
+            break
         if ln == ARRANQUE:
             orden, solo, maquina = set(), set(), set(UNIDADES)
+            abajo = {u: (max(t, a), "no volvió con la máquina") for u in UNIDADES}
             continue
         for u in UNIDADES:
             if not re.search(rf"(?<![\w@-]){re.escape(u)}\.service\b", ln):
                 continue
+            if PARADA.search(ln):
+                abajo.setdefault(u, (t, "parado y sin volver" if ln.startswith("Stop") else "se cayó y no volvió"))
             if ln.startswith("Stopping "):
                 orden.add(u)
             elif "Scheduled restart job" in ln:
                 solo.add(u)
             elif ln.startswith("Started "):
-                if a <= t < b:
+                abajo.pop(u, None)
+                if a <= t:
                     if u in orden and u not in solo:
                         buenos += 1
                     else:
@@ -746,14 +773,21 @@ def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> tuple[list[tup
                                       if u in maquina else "arrancó sin una parada ordenada a la vista"))
                 for s in (orden, solo, maquina):
                     s.discard(u)
-    return malos, buenos
+    return malos, buenos, abajo
 
 
-def cond_servicios(lineas: list, a: int, b: int) -> Condicion:
-    malos, buenos = arranques(lineas, a, b)
+def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float) -> Condicion:
+    """Los que arrancaron solos y los que no estan: parados al acabar la ventana segun el journal o, si la ventana acaba
+    ahora, segun systemctl is-active. lineas o activas None: esa fuente no contesto (o no tocaba preguntarle)."""
+    malos, buenos, abajo = arranques(lineas or [], a, b)
+    for u, estado in (activas or {}).items():
+        if estado not in VIVAS:
+            abajo.setdefault(u, (ahora, f"systemd dice ahora {estado}"))
+    malos += [(t, u, por) for u, (t, por) in sorted(abajo.items(), key=lambda x: x[1][0])]
     peor = _unos([f"{u} {cdmx(t)}, {por}" for t, u, por in malos], 3, "; ")
     return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), False), str(len(malos)), "0", peor,
-                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": buenos})
+                     {} if lineas is None and not malos else
+                     {"solos": [[t, u, por] for t, u, por in malos], "ordenados": None if lineas is None else buenos})
 
 
 # ---- 5 · healthz ----
@@ -1060,7 +1094,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
 
     def diario_desde(t: float, nombre: str, *unidades: str) -> None:
         """El diario guarda algo anterior a t: lo que no trae desde t es que no paso, no que se borro."""
-        if not canal.diario(nombre, "-q", *(x for u in unidades for x in ("-u", u)), f"--until=@{int(t)}", "-n", "1"):
+        if not canal.diario(nombre, *(x for u in unidades for x in ("-u", u)), f"--until=@{int(t)}", "-n", "1"):
             raise SinRespuesta(f"el diario de 140 no llega a {cdmx(t)}")
 
     cob = {f: r(f"{f}_cobertura", lambda f=f: con_alcance(f"{f}_cobertura", q_cobertura(f, a, b))) for f in FEEDS}
@@ -1079,12 +1113,12 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         diario_desde(a, "diario de los colectores", *colectores)
         ev = defaultdict(list)
         for g in ("_disconnected", "_silencio"):
-            for t, ln in canal.diario(f"diario{g}", "-q", *rango, f"--grep={g}"):
+            for t, ln in canal.diario(f"diario{g}", *rango, f"--grep={g}"):
                 s = suceso(t, ln)
                 if s:
                     ev[s[:2]].append(s[2:])
         tarde = set()
-        for t, ln in canal.diario("diario_fotografo", "-q", *rango, "--grep=libro_fotografo_tarde"):
+        for t, ln in canal.diario("diario_fotografo", *rango, "--grep=libro_fotografo_tarde"):
             m = TARDE.search(ln)
             if m:
                 tarde.update(range(int(t - float(m.group(1))) // 60 * 60, int(t) + 1, 60))
@@ -1101,7 +1135,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     def lee_copias():
         t = citas(b, COPIA_HORA, CDMX, COPIA_PLAZO_S)[0][1]
         diario_desde(t, "diario de la copia", *colectores, "coinalyze-backup")
-        return canal.diario("diario de la copia", "-q", "-u", "coinalyze-backup", "_PID=1", f"--since=@{int(t)}", f"--until=@{b}")
+        return canal.diario("diario de la copia", "-u", "coinalyze-backup", "_PID=1", f"--since=@{int(t)}", f"--until=@{b}")
 
     huecos, con_cola = defaultdict(list), defaultdict(list)
     for f in filas_hueco or ():
@@ -1144,6 +1178,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         return valor
 
     unidades = r("unidades", lee_unidades)
+    activas = r("activas", lambda: canal.activas("systemctl is-active")) if ahora - b < AHORA_S else None
     copias = r("copias", lee_copias)
 
     def salud() -> Condicion:
@@ -1160,7 +1195,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         condicion(3, "Volumen que falta, nuestro, y cinta", lambda: cond_volumen(
             m, r.falta("ohlcv", "orderflow_minuto"), None if filas_hueco is None else cinta_perdida(con_cola, a, b),
             None if ops is None else x.operaciones, bloques, a)),
-        condicion(4, "Servicios que arrancaron solos", lambda: cond_servicios(lo_leido(unidades, "unidades"), a, b)),
+        condicion(4, "Servicios que arrancaron solos", lambda: cond_servicios(unidades, activas, a, b, ahora)),
         condicion(5, "Salud degradada por algo nuestro, de seguido", salud),
         condicion(6, "Trabajo de la noche sin hacer o perdido", lambda: cond_noche(
             *(lo_leido(noche[t], t) for t in noche), a, b)),
@@ -1251,7 +1286,8 @@ def detalle(p: Puerta) -> list[str]:
     if c5:
         out.append(f"Minutos de salud degradada por el proveedor: {c5['minutos_proveedor']}.")
     if p.condiciones[3].datos:
-        out.append(f"Reinicios ordenados (despliegues o a mano): {p.condiciones[3].datos['ordenados']}.")
+        n = p.condiciones[3].datos["ordenados"]
+        out.append(f"Reinicios ordenados (despliegues o a mano): {'sin dato' if n is None else n}.")
     return out + [f"Sin leer · {x}" for x in p.avisos]
 
 
