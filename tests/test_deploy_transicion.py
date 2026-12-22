@@ -20,7 +20,7 @@ import pytest
 from test_deploy_reinicio import PARTOF, SERVICIOS, _arbol, _banco_r1, _efectos
 from test_deploy_wrapper import VIEJO, _current, _log, _resultado, _tar, _x
 
-A, B, C = VIEJO, "c" * 40, "d" * 40
+A, B, C, E = VIEJO, "c" * 40, "d" * 40, "e" * 40
 OF, LI, QU, EX = (f"coinalyze-{x}.service" for x in ("orderflow", "libro", "quitada", "extra"))
 NT, DI = "coinalyze-nueva.timer", "nginx.service.d/10-restart.conf"
 # Lo que dice el manifiesto de cada release. B estrena extra; C estrena un timer y un drop-in y ya no nombra «quitada».
@@ -29,8 +29,9 @@ MANIF = {
     B: {OF: "orderflow de B\n", LI: "libro de B\n", QU: "quitada\n", EX: "extra de B\n"},
     C: {OF: "orderflow de C\n", LI: "libro de B\n", EX: "extra de B\n", NT: "timer de C\n", DI: "drop-in de C\n"},
 }
+MANIF[E] = {**MANIF[A], LI: "libro de E\n"}  # sin extra, como A
 # Lo instalado con cada release activo: lo que un manifiesto deja de nombrar se queda como estaba.
-PUESTO = {A: MANIF[A], B: MANIF[B], C: {QU: "quitada\n", **MANIF[C]}}
+PUESTO = {A: MANIF[A], B: MANIF[B], E: MANIF[E], C: {QU: "quitada\n", **MANIF[C]}}
 NOMBRES = sorted({d for m in MANIF.values() for d in m})
 INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psql", "awk", "readlink", "base64")
 
@@ -81,6 +82,20 @@ def _banco_abc(tmp_path: Path, *, smoke_max: int = 30) -> dict:
     sb = b["sb"]
     for dst, texto in PUESTO[A].items():
         (sb / "units" / dst).write_text(texto, encoding="utf-8")
+    # enable/disable con memoria, «disable --now» para, como el de verdad, y una unidad es la misma con su .service o sin el.
+    doble = sb / "bin/systemctl"
+    texto = doble.read_text(encoding="utf-8")
+    for viejo, nuevo in (
+        ("cmd=$1; shift\n", """cmd=$1; shift
+if [ "$cmd ${1:-}" = "disable --now" ]; then shift; touch "$SB/parado-${1%.service}"; echo 0 > "$SB/pid-${1%.service}"; fi
+case "$cmd" in enable) rm -f "$SB/deshabilitada-${1%.service}" ;; disable) touch "$SB/deshabilitada-${1%.service}" ;; esac
+"""),
+        ('is-enabled) [ "${DISABLED_UNIT:-}" != "${1%.service}" ]',
+         'is-enabled) [ "${DISABLED_UNIT:-}" != "${1%.service}" ] && [ ! -e "$SB/deshabilitada-${1%.service}" ]'),
+        ('[ ! -e "$SB/parado-$1" ]', '[ ! -e "$SB/parado-${1%.service}" ]')):
+        assert texto.count(viejo) == 1, viejo
+        texto = texto.replace(viejo, nuevo)
+    _x(doble, texto)
     for nombre in INYECTADAS:
         real = shutil.which(nombre)
         if (sb / "bin" / nombre).exists():
@@ -188,6 +203,14 @@ def _coherente(b: dict, activo: str, anterior: str, *, fuera: tuple[str, ...] = 
 def _vuelve(b: dict, a: str) -> None:
     r = _orden(b, "rollback")
     assert r.returncode == 0 and f"ROLLBACK_OK to {a}" in r.stdout, r.stderr[-3000:]
+
+
+def _parada(b: dict, unidad: str) -> bool:
+    return (b["sb"] / f"parado-{unidad.removesuffix('.service')}").exists()
+
+
+def _habilitada(b: dict, unidad: str) -> bool:
+    return not (b["sb"] / f"deshabilitada-{unidad.removesuffix('.service')}").exists()
 
 
 def _pasos(b: dict) -> list[str]:
@@ -308,7 +331,8 @@ def test_la_recuperacion_de_la_guarda_falla_en_cada_paso(tmp_path, orden, parte,
     pasos = _pasos(b)
     desde = max(i for i, p in enumerate(pasos, 1) if re.match(rf"ln -sfn \S*/{B} ", p))
     assert any(p.startswith("awk ") for p in pasos[desde:]), pasos
-    clases = {_clase(p): i for i, p in enumerate(pasos, 1) if i >= desde}
+    clases = {_clase(p): i for i, p in enumerate(pasos, 1)
+              if i >= desde and (orden != "completo" or DEL_COMPLETO.match(_clase(p)) or p.startswith("awk "))}
     for n in (range(desde, len(pasos) + 1) if TODOS else sorted(clases.values()))[parte::partes]:
         shutil.rmtree(b["sb"])
         shutil.copytree(tmp_path / "copia", b["sb"], symlinks=True)
@@ -384,11 +408,13 @@ units_confirmed(){
   echo x >> "$SB/lecturas"; [ "$(grep -c x "$SB/lecturas")" != "$MUERE" ] || kill -9 "$BASHPID"
 """)
     r = _despliega(b, C, MUERE=str(vez)) if orden == "pasa" else _orden_que_no_pasa(b, orden, MUERE=str(vez))
-    assert r.returncode in (10, 13, 18), r.stderr[-2000:]
+    ya = orden == "pasa" and vez == 2  # la segunda lectura es ya la de cerrar, con deployment.json escrito
+    assert r.returncode in ((0,) if ya else (10, 13, 18)), r.stderr[-2000:]
+    assert not ya or "confirmada pero sin cerrar" in r.stderr
     assert "no se pudo leer" in r.stderr and "unidades-cambiadas.txt" in r.stderr and "nothing to restore" not in r.stderr
     _x(b["wrapper"], sano)
-    _vuelve(b, A)
-    _coherente(b, A, B, fuera=(C,))
+    _vuelve(b, B if ya else A)
+    _coherente(b, *((B, C) if ya else (A, B)), fuera=(C,))
 
 
 def test_si_systemd_no_dice_de_que_release_corre_una_unidad_no_se_poda(tmp_path):
@@ -453,7 +479,8 @@ def test_kill_9_y_despues_un_rollback_va_adonde_dice_deployment_json(tmp_path, p
     _coherente(b, *((A, B) if destino == A else (B, C)), fuera=(C,))
 
 
-@pytest.mark.parametrize("patron", [f"cp * *{OF}.prev", f"mv *{OF}.new *", "mv -Tf *", "systemctl restart*", "rm *extra.service"])
+@pytest.mark.parametrize("patron", [f"cp * *{OF}.prev", f"mv *{OF}.new *", "mv -Tf *", "systemctl restart*", "rm *extra.service",
+                                    "systemctl disable --now *"])
 def test_kill_9_en_un_rollback_y_otro_rollback(tmp_path, patron):
     b = _con_b(tmp_path)
     assert _orden(b, "rollback", inyecta=f"despues casa {patron}").returncode == -9
@@ -462,6 +489,7 @@ def test_kill_9_en_un_rollback_y_otro_rollback(tmp_path, patron):
     assert f"transicion sin cerrar (la siguiente orden la cierra): de {B} a {A}" in r.stdout
     _vuelve(b, A)
     _coherente(b, A, B, fuera=(B,))
+    assert _parada(b, EX) and _retiradas(b) == [f"{EX} retirada-habilitada-activa"]
 
 
 def test_kill_9_mientras_la_guarda_recupera(tmp_path):
@@ -567,28 +595,119 @@ def test_c_no_pasa_el_humo_y_el_rollback_manual_deja_las_unidades_de_a(tmp_path,
         assert r.returncode == 10, r.stderr[-2000:]
         _coherente(b, B, A, fuera=(C,))
     # La que estrenaba C: fuera de systemd, declarada y sin borrar.
-    assert f"disable {NT}" in _log(b, "systemctl.log").splitlines()
-    assert f"units: {NT} no existia antes -> deshabilitada" in _log(b, "log/deploy.log")
+    assert f"disable --now {NT}" in _log(b, "systemctl.log").splitlines() and _parada(b, NT)
+    assert f"units: {NT} no existia antes -> parada, deshabilitada" in _log(b, "log/deploy.log")
     assert _instaladas(b, ".retirada") == {NT: MANIF[C][NT], DI: MANIF[C][DI]}
     _vuelve(b, A)
     _coherente(b, A, B, fuera=(B, C))
 
 
-@pytest.mark.parametrize("habilitada", [True, False])
-def test_la_unidad_que_a_no_tenia_queda_deshabilitada_y_vuelve_como_estaba(tmp_path, habilitada):
-    b = _con_b(tmp_path)
-    env = {} if habilitada else {"DISABLED_UNIT": EX.removesuffix(".service")}
-    r = _orden(b, "rollback", **env)
+def _retiradas(b: dict) -> list[str]:
+    return _log(b, "unidades-retiradas.txt").splitlines()
+
+
+def _pon(b: dict, habilitada: bool, activa: bool, *, del_despliegue: bool = False) -> None:
+    """Deja EX (la que estreno B) en uno de sus cuatro estados; con del_despliegue, es de las que el envoltorio arranca."""
+    sb, u = b["sb"], EX.removesuffix(".service")
+    for nombre, puesto in ((f"deshabilitada-{u}", not habilitada), (f"parado-{u}", not activa)):
+        (sb / nombre).touch() if puesto else (sb / nombre).unlink(missing_ok=True)
+    if del_despliegue:
+        _parchea(b, "coinalyze-bot coinalyze-derivados)\n", f"coinalyze-bot coinalyze-derivados {u})\n")
+        _parchea(b, "=app.derivados\n", f"=app.derivados [{u}]=app.derivados\n")
+
+
+ESTADOS = [pytest.param(h, a, id=f"{'habilitada' if h else 'sin-habilitar'}-{'corre' if a else 'parada'}")
+           for h in (True, False) for a in (True, False)]
+
+
+@pytest.mark.parametrize("vuelta", ["parcial", "completo", "rollback"])
+@pytest.mark.parametrize("del_despliegue", [False, True], ids=["aparte", "del-despliegue"])
+@pytest.mark.parametrize("habilitada,activa", ESTADOS)
+def test_la_que_un_rollback_retira_se_para_y_vuelve_como_estaba(tmp_path, habilitada, activa, del_despliegue, vuelta):
+    b = _con_b(tmp_path / "sb", HUMO)
+    u = EX.removesuffix(".service")
+    log = _log(b, "systemctl.log").splitlines()
+    assert not [x for x in log if x in (f"enable {EX}", f"start {EX}", f"restart {EX}")], "la que nadie tenia: como siempre"
+    _pon(b, habilitada, activa, del_despliegue=del_despliegue)
+    estado = "retirada" + "-habilitada" * habilitada + "-activa" * activa
+    r = _orden(b, "rollback")
     assert r.returncode == 0, r.stderr[-2000:]
     _coherente(b, A, B)
-    assert f"disable {EX}" in _log(b, "systemctl.log").splitlines()
-    assert f"units: {EX} no existe en el release anterior -> deshabilitada" in r.stderr
-    assert f"queda en {EX}.prev" in r.stderr
-    # Un despliegue posterior que la trae otra vez la instala sin habilitarla, y lo dice; el segundo rollback, como estaba.
-    r = _orden(b, "rollback", **env)
+    assert f"disable --now {EX}" in _log(b, "systemctl.log").splitlines() and _parada(b, EX) and not _habilitada(b, EX)
+    assert f"units: {EX} no existe en el release anterior -> parada, deshabilitada" in r.stderr
+    assert f"queda en {EX}.prev" in r.stderr and "sigue corriendo" not in r.stderr
+    assert _retiradas(b) == [f"{EX} {estado}"]
+    antes = A
+    if vuelta == "parcial":  # entre medias, un release que tampoco la trae: su estado no se pierde
+        r = _despliega(b, E)
+        assert r.returncode == 0 and not (b["sb"] / "units" / f"{EX}.prev").exists(), r.stderr[-2000:]
+        assert _retiradas(b) == [f"{EX} {estado}"]
+        antes = E
+    r = _orden(b, "rollback") if vuelta == "rollback" else _despliega(b, B, completo=vuelta == "completo")
+    assert r.returncode == 0, r.stderr[-2000:]
+    _coherente(b, B, antes)
+    assert (_habilitada(b, EX), not _parada(b, EX)) == (habilitada, activa)
+    dice = f"{'habilitada' if habilitada else 'sin habilitar'} y {'en marcha' if activa else 'parada'}"
+    assert 0 < r.stderr.find(f"units: {EX} vuelve como estaba al retirarla un rollback: {dice}") < r.stderr.find("smoke OK")
+    if activa:  # con el codigo del release que vuelve, no con el de antes de cambiar current
+        pid = _log(b, f"pid-{u}").strip()
+        assert Path(os.readlink(b["sb"] / "proc" / pid / "cwd")).name == B
+    assert (u in _resultado(b)["reiniciadas"]) == activa
+    assert _retiradas(b) == []
+    if vuelta != "rollback" and habilitada and activa:  # y otra vez: el estado es el de ahora
+        _pon(b, False, True)
+        _vuelve(b, antes)
+        assert _retiradas(b) == [f"{EX} retirada-activa"]
+
+
+@pytest.mark.parametrize("como", ["humo", "enable", "restart", "kill"])
+def test_si_el_despliegue_que_la_trae_no_llega_a_ok_el_siguiente_aun_sabe_como_estaba(tmp_path, como):
+    b = _con_b(tmp_path / "sb", HUMO)
+    _vuelve(b, A)
+    env = {"humo": {"VENENO": B}, "enable": {"inyecta": f"falla casa systemctl enable {EX}"},
+           "restart": {"inyecta": f"falla casa systemctl restart {EX}"},
+           "kill": {"inyecta": f"despues casa systemctl restart {EX}"}}[como]
+    r = _despliega(b, B, **env)
+    assert r.returncode == {"humo": 10, "kill": -9}.get(como, 18), r.stderr[-2000:]
+    if como != "kill":
+        _coherente(b, A, B)
+        assert _parada(b, EX) and _resultado(b)["resultado"] == "revertido"
+        if como != "humo":
+            assert f"{EX} " in _resultado(b)["motivo"] and "del rollback que la retiro" in _resultado(b)["motivo"]
+    assert _retiradas(b) == [f"{EX} retirada-habilitada-activa"]
+    r = _despliega(b, B)
     assert r.returncode == 0, r.stderr[-2000:]
     _coherente(b, B, A)
-    assert (f"enable {EX}" in _log(b, "systemctl.log").splitlines()) == habilitada
+    assert _habilitada(b, EX) and not _parada(b, EX) and _retiradas(b) == []
+
+
+@pytest.mark.parametrize("pregunta", ["is-enabled", "is-active"])
+def test_si_no_se_sabe_como_esta_no_se_retira(tmp_path, pregunta):
+    b = _con_b(tmp_path / "sb", HUMO)
+    r = _orden(b, "rollback", inyecta=f"falla casa systemctl {pregunta}*{EX}")
+    assert r.returncode == 13 and f"systemd no dice si {EX}" in _resultado(b)["motivo"], r.stderr[-2000:]
+    _coherente(b, B, A)
+    assert _habilitada(b, EX) and not _parada(b, EX) and _retiradas(b) == []
+
+
+@pytest.mark.parametrize("tipo,cuenta", [("simple", True), ("oneshot", False)])
+def test_una_que_esta_entre_dos_reintentos_cuenta_como_en_marcha(tmp_path, tipo, cuenta):
+    b = _con_b(tmp_path / "sb", HUMO)
+    doble = b["sb"] / "bin/doble-systemctl"
+    _x(doble, doble.read_text(encoding="utf-8").replace("\n", f"""
+[ "$*" != "is-active {EX}" ] || {{ echo activating; exit 3; }}
+""", 1))
+    (b["sb"] / "units" / EX).write_text(f"[Service]\nType={tipo}\n", encoding="utf-8")
+    assert _orden(b, "rollback").returncode == 0
+    assert _retiradas(b) == [f"{EX} retirada-habilitada" + "-activa" * cuenta]
+
+
+def test_una_que_no_se_deja_parar_consta_en_el_desenlace(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    r = _orden(b, "rollback", inyecta=f"falla casa systemctl disable --now {EX}")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert f"{EX} puede seguir corriendo" in _resultado(b)["motivo"] and _resultado(b)["resultado"] == "ok"
+    _coherente(b, A, B)
 
 
 def test_una_unidad_que_tapaba_a_la_del_sistema_se_aparta_sin_deshabilitarla(tmp_path):
@@ -600,7 +719,9 @@ def test_una_unidad_que_tapaba_a_la_del_sistema_se_aparta_sin_deshabilitarla(tmp
     _x(b["wrapper"], texto.replace("\nUNIT_DIR_SO=/usr/lib/systemd/system ", f"\nUNIT_DIR_SO={b['sb'] / 'so'} "))
     _vuelve(b, A)
     _coherente(b, A, B)
-    assert f"disable {EX}" not in _log(b, "systemctl.log").splitlines()
+    assert not [x for x in _log(b, "systemctl.log").splitlines() if x.startswith("disable")]
+    assert not _parada(b, EX) and f"{EX} sigue corriendo: es la del sistema operativo" in _log(b, "log/deploy.log")
+    assert "sigue corriendo" not in _resultado(b)["motivo"]
 
 
 def test_un_rollback_cuyo_destino_no_pasa_el_humo_vuelve_entero(tmp_path):
@@ -612,19 +733,11 @@ def test_un_rollback_cuyo_destino_no_pasa_el_humo_vuelve_entero(tmp_path):
         _coherente(b, B, A, fuera=(A,))
         assert (b["sb"] / "deployment.json").read_bytes() == estado
         assert _resultado(b)["motivo"].startswith(f"rollback target {A} failed smoke: ")
-    assert _log(b, "systemctl.log").splitlines().count(f"enable {EX}") == 2, "la que se habia deshabilitado para A"
+        assert _habilitada(b, EX) and not _parada(b, EX) and _retiradas(b) == []
+    orden = _log(b, "systemctl.log").splitlines()
+    assert (orden.count(f"enable {EX}"), orden.count(f"start {EX}")) == (2, 2), "la que se habia parado y deshabilitado para A"
     _vuelve(b, A)
     _coherente(b, A, B, fuera=(B,))
-
-
-def test_volver_a_desplegar_una_unidad_retirada_dice_que_queda_sin_habilitar(tmp_path):
-    b = _con_b(tmp_path)
-    _vuelve(b, A)
-    r = _despliega(b, B)
-    assert r.returncode == 0, r.stderr[-2000:]
-    _coherente(b, B, A)
-    assert f"units: {EX} estaba habilitada antes del rollback que la retiro; se instala SIN habilitar" in r.stderr
-    assert f"enable {EX}" not in _log(b, "systemctl.log").splitlines()
 
 
 def test_un_juego_escrito_por_el_envoltorio_anterior_se_entiende(tmp_path):

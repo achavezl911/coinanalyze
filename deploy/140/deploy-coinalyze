@@ -121,9 +121,11 @@ lee_lista(){
 # unidad_esta <is-enabled|is-active> [--quiet] <unidad>: 0 si, 1 no, 2 systemd no contesto. «No» es rc 1 (is-enabled) o 3
 # (is-active) SIN mensaje: sin bus tambien sale con 1, pero lo dice. El rc va en el texto: un subshell que no llego a
 # correr da 1 y no lo trae.
+SYSTEMD_DICE=""
 unidad_esta(){
   local r
   r="$(systemctl "$@" 2>&1; printf ' rc=%s' "$?")" || return 2
+  SYSTEMD_DICE="$r"
   case "$r" in
     *' rc=0') return 0 ;;
     *' '*' rc='*) return 2 ;;
@@ -315,8 +317,9 @@ stop_services(){
 }
 
 start_optional(){
-  local opt=()
-  lee_lista opt installed_units "${OPTIONAL_START[@]}" || log "WARNING: no se pudieron listar las unidades opcionales"
+  local u opt=() todas=()
+  lee_lista todas installed_units "${OPTIONAL_START[@]}" || log "WARNING: no se pudieron listar las unidades opcionales"
+  for u in "${todas[@]}"; do queda_parada "$u" || opt+=("$u"); done
   [ "${#opt[@]}" -gt 0 ] || return 0
   if systemctl start "${opt[@]}"; then
     REINICIADAS+=("${opt[@]}")
@@ -356,6 +359,7 @@ deploy_units(){
       est=0; unidad_esta is-enabled --quiet "$u" || est=$?
       [ "$est" != 2 ] || { log "no se sabe si $u esta habilitada: no se arranca"; rc=1; }
       [ "$est" = 0 ] || continue
+      ! queda_parada "$u" || continue
     fi
     printf '%s\n' "$u"
   done
@@ -467,12 +471,22 @@ restart_units(){
 # intacto. Los dos se pueden repetir tras un corte en cualquier punto. Estados de una unidad en las dos listas:
 #   prev                 existia; la de antes esta en .prev, comprobada con cmp ANTES de anotarla
 #   nueva                el release anterior no la tenia: no hay .prev, y no es lo mismo que no haber podido copiarla
-#   retirada[-habilitada] la tenia el release del que se vuelve y el de ahora no: fuera de systemd, guardada en .prev
-# Una linea sin estado es del envoltorio de antes de L24: se deduce de los ficheros, como hacia el.
+#   retirada[-habilitada][-activa] la tenia el release del que se vuelve y el de ahora no: parada, fuera de systemd y
+#                        guardada en .prev, con lo que era al retirarla
+# Una linea sin estado es del envoltorio de antes de L24: se deduce de los ficheros, como hacia el. De una retirada por el no
+# se sabe si estaba habilitada ni en marcha (retirada-sinestado): ni la paraba ni la deshabilitaba, y se deja como este.
+#
+# LO QUE VUELVE (L24-R). La que un rollback retiro vuelve a lo que era, la traiga otro rollback o un despliegue, sea el
+# siguiente o uno mas tarde: UNITS_GONE guarda su estado hasta entonces. Un colector parado tras un despliegue «OK» pierde
+# datos que nadie puede volver a pedir. La que ningun release tenia se instala sin habilitar ni arrancar, como siempre.
 MANIFEST=deploy/140/unidades.txt
 UNITS_CHANGED_FILE="${STATE%/*}/unidades-cambiadas.txt"
 UNITS_WIP="${STATE%/*}/unidades-en-curso.txt"
+UNITS_GONE="${STATE%/*}/unidades-retiradas.txt"
 UNITS_FAIL=""
+UNITS_AVISO=""    # lo que no para una orden pero su desenlace tiene que decir
+UNITS_VUELTAS=()  # las retiradas que esta orden trae de vuelta (sin .service)
+UNITS_ARRANCA=()  # de esas, las que corrian: units_start, con current ya en su sitio
 # Existe solo entre la primera mutacion de un deploy/rollback y su cierre: si una orden lo encuentra, la anterior murio.
 TRANS="${STATE%/*}/transicion-en-curso.txt"
 
@@ -496,6 +510,7 @@ units_manifest(){
 existe(){ [ -e "$1" ] || [ -L "$1" ]; }
 
 units_fail(){ UNITS_FAIL="$1"; log "units: $1"; return 1; }
+units_avisa(){ UNITS_AVISO="${UNITS_AVISO:+$UNITS_AVISO; }$1"; log "WARNING: units: $1"; }
 
 # Las lineas «destino estado» del juego confirmado.
 units_confirmed(){
@@ -505,7 +520,7 @@ units_confirmed(){
     [ -n "$dst" ] || continue
     f="$UNIT_DIR/$dst"
     if [ -z "$est" ]; then
-      if ! existe "$f.prev"; then est=nueva; elif existe "$f"; then est=prev; else est=retirada; fi
+      if ! existe "$f.prev"; then est=nueva; elif existe "$f"; then est=prev; else est=retirada-sinestado; fi
     fi
     printf '%s %s\n' "$dst" "$est"
   done < "$UNITS_CHANGED_FILE"
@@ -554,17 +569,82 @@ units_put(){
   units_fail "no se pudo instalar $2"
 }
 
-# enable/disable de una unidad; un drop-in no se habilita, y un fallo aqui se dice pero no manda.
+# Es una unidad con vida propia: un drop-in no se habilita ni se arranca, y al apartar una que tapaba a la del sistema manda
+# la de debajo (deshabilitarla o pararla dejaria sin nginx, p. ej.).
+units_propia(){ case "$1" in */*) return 1 ;; esac; [ ! -e "$UNIT_DIR_SO/$1" ]; }
+
+# units_enable <enable|disable> <unidad> [--now]
 units_enable(){
-  case "$2" in */*) return 0 ;; esac
-  # Al apartar una que tapaba a la del sistema, manda la de debajo: deshabilitarla dejaria sin arranque a nginx, p. ej.
-  [ ! -e "$UNIT_DIR_SO/$2" ] || return 0
-  systemctl "$1" "$2" || log "WARNING: units: systemctl $1 $2 fallo"
+  units_propia "$2" || return 0
+  systemctl "$1" "${@:3}" "$2"
+}
+
+# rc 0 si corre, tambien entre dos reintentos (activating); un oneshot a medias no cuenta: lo lanza su timer. 2, no se sabe.
+units_corre(){
+  local q=0 texto
+  unidad_esta is-active "$1" || q=$?
+  [ "$q" = 1 ] && [[ "$SYSTEMD_DICE" == activating* ]] || return "$q"
+  texto="$(< "$UNIT_DIR/$1")" || return 2
+  [[ "$texto" != *Type=oneshot* ]]
+}
+
+# units_return <unidad> <estado>: una retirada que vuelve, con su fichero ya en su sitio. Aqui se habilita; arrancar, luego.
+units_return(){
+  local hab='sin habilitar' act=parada
+  units_propia "$1" && [ "$2" != retirada-sinestado ] || return 0
+  UNITS_VUELTAS+=("${1%.service}")
+  case "$2" in
+    retirada-habilitada*) hab=habilitada
+      units_enable enable "$1" || { units_fail "$1 estaba habilitada antes del rollback que la retiro y no se pudo habilitar"; return 1; } ;;
+  esac
+  case "$2" in *-activa) act='en marcha'; UNITS_ARRANCA+=("$1") ;; *) units_parada "$1" || return 1 ;; esac
+  log "units: $1 vuelve como estaba al retirarla un rollback: $hab y $act"
+}
+
+# Las que vuelven y corrian, con current ya en su release (antes arrancarian el codigo del otro) y antes del smoke. restart y
+# no start: si el rollback no llego a pararla, corre codigo viejo. La que ya arranco con las del despliegue no se repite.
+units_start(){
+  local u
+  for u in "${UNITS_ARRANCA[@]}"; do
+    case " ${REINICIADAS[*]} " in *" ${u%.service} "*) continue ;; esac
+    systemctl restart "$u" || { units_fail "$u corria antes del rollback que la retiro y no se pudo arrancar"; return 1; }
+    REINICIADAS+=("${u%.service}")
+    log "units: $u arrancada: corria antes del rollback que la retiro"
+  done
+}
+
+# «parada <unidad>» en la transicion: volvio parada, y arrancar «todas las habilitadas» no la incluye.
+units_parada(){
+  [ -f "$TRANS" ] || return 0
+  printf 'parada %s\n' "${1%.service}" >> "$TRANS" || { units_fail "no se pudo anotar $1 en $TRANS"; return 1; }
+}
+queda_parada(){
+  local l
+  [ -f "$TRANS" ] || return 1
+  while IFS= read -r l; do [ "$l" != "parada $1" ] || return 0; done < "$TRANS"
+  return 1
+}
+
+# Al confirmar: las que esta transicion retira entran en UNITS_GONE con su estado; las que toca de otro modo, salen.
+units_remember(){
+  local l wip=() habia=() quedan=() tocadas=" "
+  mapfile -t wip < "$UNITS_WIP" || return 1
+  if [ -f "$UNITS_GONE" ]; then mapfile -t habia < "$UNITS_GONE" || return 1; fi
+  for l in "${wip[@]}"; do
+    tocadas+="${l%% *} "
+    case "$l" in *' retirada'*) quedan+=("$l") ;; esac
+  done
+  for l in "${habia[@]}"; do
+    case "$tocadas" in *" ${l%% *} "*) ;; *) quedan+=("$l") ;; esac
+  done
+  [ "${quedan[*]}" != "${habia[*]}" ] || return 0
+  if [ "${#quedan[@]}" = 0 ]; then rm -f "$UNITS_GONE"; return; fi
+  printf '%s\n' "${quedan[@]}" > "$UNITS_GONE.nuevo" && mv -f "$UNITS_GONE.nuevo" "$UNITS_GONE"
 }
 
 # Deshace el juego en curso y devuelve el confirmado a sus .prev. Solo renames: vale con el disco lleno.
 units_undo(){
-  local linea dst est f rc=0 juego=() curso=()
+  local linea dst est f rc=0 juego=() curso=() arranca=()
   existe "$UNITS_WIP" || return 0
   # Las dos listas, antes de mover nada: la que no se puede leer no es una vacia.
   lee_lista juego units_confirmed || { units_fail "no se pudo leer $UNITS_CHANGED_FILE"; return 1; }
@@ -591,19 +671,26 @@ units_undo(){
       if existe "$f.prev"; then
         if mv -f "$f.prev" "$f"; then log "units: $dst vuelve a la de antes"; else rc=1; fi
       fi
-      [ "$est" != retirada-habilitada ] || units_enable enable "$dst"
+      case "$est" in
+        retirada-habilitada*) units_enable enable "$dst" || units_avisa "$dst estaba habilitada y no se pudo volver a habilitar" ;;
+      esac
+      case "$est" in *-activa) arranca+=("$dst") ;; retirada|retirada-habilitada) units_parada "$dst" || rc=1 ;; esac
     elif existe "$f"; then
-      units_enable disable "$dst"
+      units_enable disable "$dst" --now || units_avisa "$dst no se pudo parar y deshabilitar: puede seguir corriendo"
       if cmp -s "$f" "$f.prev-confirmada"; then
         rm -f "$f" || rc=1
       elif mv -f "$f" "$f.retirada"; then
-        log "units: $dst no existia antes -> deshabilitada y fuera de systemd; no se borra: queda en $dst.retirada"
+        log "units: $dst no existia antes -> parada, deshabilitada y fuera de systemd; no se borra: queda en $dst.retirada"
       else
         rc=1
       fi
     fi
   done
   [ "$rc" = 0 ] || { units_fail "hay unidades sin devolver ($UNITS_WIP)"; return 1; }
+  # Con todos los ficheros en su sitio y antes de vaciar la lista: un corte aqui lo repite.
+  if [ "${#arranca[@]}" -gt 0 ]; then
+    { systemctl daemon-reload && systemctl start "${arranca[@]}"; } || units_avisa "no se pudieron arrancar, y corrian: ${arranca[*]}"
+  fi
   # Vaciar la lista ANTES de reponer los .prev: repetido tras un corte, no los confundiria con los del candidato.
   : > "$UNITS_WIP" || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
   for linea in "${juego[@]}"; do
@@ -624,6 +711,7 @@ units_confirm(){
     rm -f "$UNIT_DIR/${linea%% *}.prev-confirmada" || rc=1
   done
   rm -f "$UNITS_WIP.copia" || rc=1
+  units_remember || { units_fail "no se pudo escribir $UNITS_GONE"; return 1; }
   [ "$rc" = 0 ] && mv -f "$UNITS_WIP" "$UNITS_CHANGED_FILE"
 }
 
@@ -646,19 +734,20 @@ units_plan_add(){
 }
 
 install_units(){
-  local rel="$1" modo="$2" lines src dst f u old dif n=0 juego=()
+  local rel="$1" modo="$2" lines src dst f u old dif n=0 l est retiradas=() vuelven=()
   if [ ! -f "$rel/$MANIFEST" ]; then
     units_open || die "unidades: $UNITS_FAIL" 18
     log "units: $rel has no $MANIFEST -> installed units left as they are (release before PR 8)"
     return 0
   fi
   lines="$(units_manifest "$rel")" || die "bad unit manifest in $rel" 4
-  lee_lista juego units_confirmed || die "unidades: no se pudo leer $UNITS_CHANGED_FILE" 18
+  if [ -f "$UNITS_GONE" ]; then mapfile -t retiradas < "$UNITS_GONE" || die "unidades: no se pudo leer $UNITS_GONE" 18; fi
   units_open || die "unidades: $UNITS_FAIL" 18
   while read -r src dst; do
     f="$UNIT_DIR/$dst"
     dif=0; cmp -s "$rel/$src" "$f" || dif=$?
     [ "$dif" != 0 ] || continue
+    est=""
     if existe "$f"; then
       [ "$dif" = 1 ] || die "unidades: no se pudo comparar $dst con la del release" 18
       units_save "$dst" prev || die "unidades: $UNITS_FAIL" 18
@@ -667,15 +756,13 @@ install_units(){
       mkdir -p "${f%/*}" || die "unidades: no se pudo crear ${f%/*}" 18
       units_record "$dst" nueva || die "unidades: $UNITS_FAIL" 18
       old="new file, none before"
-      case " ${juego[*]} " in
-        *" $dst retirada-habilitada "*)
-          log "units: $dst estaba habilitada antes del rollback que la retiro; se instala SIN habilitar" ;;
-      esac
+      for l in "${retiradas[@]}"; do [ "${l%% *}" != "$dst" ] || est="${l#* }"; done
+      [ -z "$est" ] || { vuelven+=("$dst $est"); old="la retiro un rollback"; }
     fi
     units_put "$rel/$src" "$dst" 0644 || die "unidades: $UNITS_FAIL" 18
     n=$((n+1))
     log "units: installed $dst from release $src (sha256 $(sha256sum < "$f" | cut -c1-12)); $old"
-    if [ "$modo" = plan ]; then
+    if [ "$modo" = plan ] && [ -z "$est" ]; then  # la que vuelve no va en el plan: arranca despues, si corria
       u="${dst%%/*}"; u="${u%.d}"
       units_plan_add "${u%.service}"
     fi
@@ -686,10 +773,12 @@ install_units(){
   fi
   systemctl daemon-reload || die "unidades: daemon-reload fallo" 18
   log "units: $n changed, daemon-reload done"
+  for l in "${vuelven[@]}"; do units_return "${l%% *}" "${l#* }" || die "unidades: $UNITS_FAIL" 18; done
 }
 
 # Vuelve a las unidades del release anterior (el juego confirmado) como otra transicion mas: las de ahora quedan en .prev
-# y un rollback del rollback las vuelve a poner. La que el anterior no tenia se deshabilita y sale de systemd, sin borrarla.
+# y un rollback del rollback las vuelve a poner. La que el anterior no tenia se para, se deshabilita y sale de systemd, sin
+# borrarla: volver a un release es volver a lo que corria con el. Antes de pararla se anota lo que era.
 restore_units(){
   local linea dst est f hab q items=()
   lee_lista items units_confirmed || { units_fail "no se pudo leer $UNITS_CHANGED_FILE"; return 1; }
@@ -710,22 +799,27 @@ restore_units(){
         */*) ;;
         *) q=0; unidad_esta is-enabled --quiet "$dst" || q=$?
            [ "$q" != 2 ] || { units_fail "systemd no dice si $dst esta habilitada: no se retira"; return 1; }
-           [ "$q" != 0 ] || hab=-habilitada ;;
+           [ "$q" != 0 ] || hab=-habilitada
+           q=0; units_corre "$dst" || q=$?
+           [ "$q" != 2 ] || { units_fail "systemd no dice si $dst corre: no se retira"; return 1; }
+           [ "$q" != 0 ] || hab+=-activa ;;
       esac
       units_save "$dst" "retirada$hab" || return 1
-      units_enable disable "$dst"
+      units_enable disable "$dst" --now || units_avisa "systemctl no pudo parar y deshabilitar $dst"
       rm -f "$f" || { units_fail "no se pudo retirar $dst"; return 1; }
-      log "units: $dst no existe en el release anterior -> deshabilitada y fuera de systemd; no se borra: queda en $dst.prev"
+      log "units: $dst no existe en el release anterior -> parada, deshabilitada y fuera de systemd; no se borra: queda en $dst.prev"
       case "$dst" in
         */*) ;;
         *) q=0; unidad_esta is-active --quiet "$dst" || q=$?
-           [ "$q" = 1 ] || log "WARNING: units: $dst sigue corriendo (el rollback no la para)" ;;
+           if [ "$q" = 1 ]; then :
+           elif units_propia "$dst"; then units_avisa "$dst puede seguir corriendo"
+           else log "WARNING: units: $dst sigue corriendo: es la del sistema operativo, que estaba tapada"; fi ;;
       esac
       continue
     fi
     if existe "$f"; then units_save "$dst" prev || return 1; else units_record "$dst" nueva || return 1; fi
     units_put "$f.prev-confirmada" "$dst" || return 1
-    [ "$est" != retirada-habilitada ] || units_enable enable "$dst"
+    case "$est" in retirada*) units_return "$dst" "$est" || return 1 ;; esac
     log "units: $dst swapped with $dst.prev"
   done
   systemctl daemon-reload || { units_fail "daemon-reload fallo"; return 1; }
@@ -916,7 +1010,7 @@ UNDO_FAIL=""
 UNDO_AVISO=""
 undo_transition(){
   local estado fallida=0
-  UNDO_FAIL="" UNDO_AVISO=""
+  UNDO_FAIL="" UNDO_AVISO="" UNITS_AVISO=""
   # Este donde este current; en la primera corrida puede no existir todavia, y entonces no se crea.
   if [ -L "$CURRENT" ] && [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
     switch_to "$RELEASES/$DEPLOY_PREV" || UNDO_FAIL="current sigue en $(active_sha)"
@@ -938,6 +1032,7 @@ undo_transition(){
   fi
   [ "$rc" = 0 ] || UNDO_AVISO="${START_DUDA:-systemctl fallo al arrancar: puede haber unidades paradas o en $DEPLOY_CANDIDATE}"
   [ -z "$UNDO_AVISO" ] || log "WARNING: $UNDO_AVISO"
+  [ -z "$UNITS_AVISO" ] || UNDO_AVISO="${UNDO_AVISO:+$UNDO_AVISO; }$UNITS_AVISO"
 
   if [ -n "$UNDO_FAIL" ]; then
     # deployment.json dice lo que hay de verdad, tambien si es el candidato que no paso; el de antes vuelve al cerrar.
@@ -1044,6 +1139,7 @@ do_rollback_to(){
   DEPLOY_SWITCHED=1
   ROLLBACK_FAIL="rollback: systemctl no pudo reiniciar los servicios sobre $target"
   restart_services || return 1
+  units_start || { ROLLBACK_FAIL="rollback: unidades: $UNITS_FAIL"; return 1; }
 
   ROLLBACK_FAIL="rollback target $target failed smoke"
   if smoke; then
@@ -1226,12 +1322,13 @@ cmd_deploy(){
     DEPLOY_RESTARTED=("${PLAN[@]}")
     install_units "$rel" plan
     DEPLOY_RESTARTED=("${PLAN[@]}")
-    mapfile -t kept < <(deploy_units | grep -vxF -f <(printf '%s\n' "${PLAN[@]}"))
+    mapfile -t kept < <(deploy_units | grep -vxF -f <(printf '%s\n' "${PLAN[@]}" "${UNITS_VUELTAS[@]}"))
     mark_switch "${PLAN[@]}" || die "no se pudo escribir $TRANS" 12
     switch_to "$rel" || die "current no se pudo poner en $commit" 11
     DEPLOY_SWITCHED=1
     log "current -> $rel"
     restart_units "${PLAN[@]}"
+    units_start || die "unidades: $UNITS_FAIL" 18
     log "restarted: ${PLAN[*]}; kept running: ${kept[*]:-none} (no schema change; reasons above)"
   else
     # Quiesce application DB clients BEFORE DDL. Arm the service-recovery
@@ -1254,6 +1351,7 @@ cmd_deploy(){
 
     install_units "$rel" full
     start_services
+    units_start || die "unidades: $UNITS_FAIL" 18
     DEPLOY_SERVICES_QUIESCED=0
     log "restarted: ${REINICIADAS[*]} (full path: stop all, schema, start)"
   fi
@@ -1302,7 +1400,7 @@ cmd_rollback(){
   # Si algo cae, la guarda devuelve enlace, unidades y servicios a $cur, como en un deploy.
   do_rollback_to "$target" || die "$ROLLBACK_FAIL" 13
   write_state "$target" "$cur" "manual-rollback" || die "deployment.json no se pudo escribir" 13
-  write_result "$target" "$cur" ok "manual rollback; smoke OK"
+  write_result "$target" "$cur" ok "manual rollback; smoke OK${UNITS_AVISO:+; $UNITS_AVISO}"
   echo "ROLLBACK_OK to $target"
 }
 
