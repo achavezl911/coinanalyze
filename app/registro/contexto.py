@@ -35,6 +35,7 @@ DERIVADOS_S = 600  # OI y funding, 10 min
 SIGMA_S = 600  # la ultima vela de 5 min de la sigma: la que se esta formando y la anterior
 EMPUJE_S = 10800  # quien empuja va por horas cerradas, que se suman de 43 a 70 min despues de acabar (muestra de produccion)
 LECTURA_S = 120  # el stop y el objetivo son los de la entrada si la primera lectura llego en 2 min
+TARDE_S = 300  # registrada mas de 5 min despues de abrir: cada campo lleva su registrada_en
 SEGUNDOS_BOLSA = 30  # order-flow y libro: cada bolsa con 30 s o mas en el ultimo minuto
 # De cerrar el minuto a que sea definitivo: 70 s (app/orderflow.py REESCRIBE_S) y lo que tarda en escribirse, medido en la
 # muestra de produccion: 271.077 de 271.917 filas a los 70 o 71 s, ninguna despues de 72. El libro, a los 2 a 4 s.
@@ -403,6 +404,8 @@ async def contexto(conn: Any, posicion: str, primera: dict | None, ahora: dateti
         datos["avisos_24h"] = sin_dato(f"la consulta falló ({type(e).__name__})", "bot_evento")
     datos["sesion"] = sesion(abierta)
     datos |= plan(lado, primera, datos["sigma_d"], abierta)
+    if (ahora - abierta).total_seconds() > TARDE_S:
+        datos = {k: v | {"registrada_en": iso(ahora)} for k, v in datos.items()}
     return {k: datos[k] for k in CAMPOS}, fallos
 
 
