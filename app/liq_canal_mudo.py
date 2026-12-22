@@ -78,7 +78,7 @@ SELECT a.hora, v.exchange, a.usd, coalesce(e.n, 0) AS eventos
  WHERE a.usd >= $5 AND coalesce(e.n, 0) <= $6
    AND NOT EXISTS (
          SELECT 1 FROM data_gap d
-          WHERE d.feed = 'liquidations' AND d.exchange = v.exchange
+          WHERE d.feed = 'liquidations' AND d.exchange = v.exchange AND d.symbol = ANY($3::text[])
             AND d.start_ts < a.hora + interval '1 hour' AND d.end_ts > a.hora)
  ORDER BY a.hora, v.exchange"""
 
@@ -117,7 +117,10 @@ async def horas_mudas(
     symbols: Sequence[str],
 ) -> list[HoraMuda]:
     """Las horas CERRADAS de [desde, hasta) que se escribirian: agregado >= UMBRAL, 0 eventos en el venue y ninguna
-    fila de liquidaciones de ese venue que ya toque la hora (el collector_outage del latido, o esta misma)."""
+    fila de liquidaciones de ese venue que ya toque la hora (el collector_outage del latido, o esta misma).
+
+    Las tres cosas, sobre los mismos `symbols` (Z2-13): con varios colectores, el hueco de uno no dice nada del canal
+    de otro, y con el filtro por venue a secas el segundo ni declaraba su hora ni reconectaba."""
     corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
     primero = await primer_evento(conn)
     if corte is None or primero is None or not symbols:
