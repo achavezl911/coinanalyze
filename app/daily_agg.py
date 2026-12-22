@@ -689,6 +689,42 @@ async def persist_verdicts(conn: asyncpg.Connection, symbols: tuple[str, ...]) -
     return stored
 
 
+async def fotos_distintas_del_cierre(
+    conn: asyncpg.Connection, symbols: tuple[str, ...], lookback: int
+) -> int | None:
+    """Cuantas fotos de las sesiones que backfill aun revisa no llevan el cierre que quedo en la sesion.
+
+    La foto es inmutable y guarda el price_close que habia al emitirla. Si aquel cierre era provisional y la vela firme
+    trajo otro, la foto se queda con el viejo para siempre: no se corrige, se DICE en el log. Solo mira y nunca para el
+    ciclo: va en un SAVEPOINT, y si la lectura falla devuelve None y tambien lo dice.
+    """
+    try:
+        async with conn.transaction():
+            filas = await conn.fetch(
+                """
+                SELECT foto.symbol,foto.session_date,foto.session_price_close,sesion.price_close
+                FROM daily_verdict_snapshot AS foto
+                JOIN daily_session_agg AS sesion
+                  ON sesion.symbol=foto.symbol AND sesion.session_date=foto.session_date
+                WHERE foto.symbol=ANY($1::text[]) AND foto.session_date > $2::date
+                  AND foto.session_price_close IS DISTINCT FROM sesion.price_close
+                ORDER BY foto.session_date,foto.symbol
+                """,
+                list(symbols),
+                latest_closed_session_date() - timedelta(days=lookback),
+            )
+    except asyncpg.PostgresError as exc:
+        LOGGER.error("daily_verdict_foto_sin_comprobar %r", exc)
+        return None
+    if filas:
+        LOGGER.error(
+            "daily_verdict_foto_distinta_del_cierre n=%d %s", len(filas),
+            " ".join(f"{f['symbol']}/{f['session_date']}:foto={f['session_price_close']},cierre={f['price_close']}"
+                     for f in filas),
+        )
+    return len(filas)
+
+
 async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
     """Record due forward outcomes (v4 and v5) from one exact measured calendar target.
 
@@ -1152,6 +1188,7 @@ async def cycle(
             )
             inserted = await backfill(conn, settings.SYMBOLS, settings.DAILY_LOOKBACK_DAYS)
             verdicts = await persist_verdicts(conn, settings.SYMBOLS)
+            await fotos_distintas_del_cierre(conn, settings.SYMBOLS, settings.DAILY_LOOKBACK_DAYS)
             outcomes = await materialize_daily_verdict_outcomes(conn)
             baselines = await refresh_baselines(conn, settings.SYMBOLS)
             # ANTES DE apply_retention Y NO DESPUES, y el orden es el arreglo entero: el dia
