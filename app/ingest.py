@@ -40,6 +40,7 @@ from app.datos import predicted_funding_rate as datos_predicted_funding_rate
 from app.db import (
     CADENCIAS_S,
     INGEST_COMPONENT_MAX_AGES,
+    PROVEEDOR_COMPONENT_MAX_AGES,
     ServiceOwnership,
     ServiceOwnershipLost,
     acquire_service_lock,
@@ -646,6 +647,8 @@ class SerieDelLatido(NamedTuple):
     activo: str = ""
     # De los cubos que YA teniamos en la ventana, cuantos volvieron. None: no se comparo con lo guardado.
     guardado: CadenceCoverage | None = None
+    # Lo que hay, venga de esta respuesta o de antes. None: no se leyo, y vale la respuesta sola.
+    llegado: CadenceCoverage | None = None
 
 
 def _cobertura_de(
@@ -671,31 +674,39 @@ def _cobertura_de(
     return CadenceCoverage(start, end, cadence, len(orden), len(orden) - ausentes, ausentes, tuple(tramos), 0)
 
 
+# Cada serie del ciclo de metricas y la tabla donde se guarda; las liquidaciones van aparte, con su ventana de 74 h.
+TABLA_DE_LA_SERIE = {
+    "oi": "open_interest",
+    "oi_bybit": "oi_bybit",
+    "funding": "funding_rate",
+    "predicted": "predicted_funding_rate",
+    "long_short": "long_short_ratio",
+}
+
+
 async def _guardados_en_ventana(
     conn: asyncpg.Connection,
     symbols: Sequence[str],
     *,
-    desde_long_short: datetime,
+    desde: datetime,
     desde_liquidaciones: datetime,
     hasta: datetime,
 ) -> dict[tuple[str, str], set[datetime]]:
-    """Los cubos de 5 min de long/short y de liquidaciones que ya estan en la tabla, por (serie, simbolo). UNA consulta,
-    y ANTES de escribir la respuesta de esta pasada: despues, lo que acaba de llegar contaria como ya guardado.
+    """Los cubos de 5 min que ya estan en cada tabla del ciclo de metricas, por (tabla, simbolo). UNA consulta, y ANTES
+    de escribir la respuesta de esta pasada: despues, lo que acaba de llegar contaria como ya guardado.
 
     Una busqueda por simbolo en la clave primaria. Con UNION ALL y GROUP BY el plan se repartia entre procesos
-    paralelos, y arrancarlos costaba mas que leer los 3.528 cubos (180 dias de historia: 122 ms contra 3)."""
-    filas = await conn.fetch(
-        """
-        SELECT s.symbol,
-               ARRAY(SELECT ts FROM long_short_ratio
-                     WHERE symbol = s.symbol AND interval = '5min' AND ts >= $2 AND ts < $4) AS long_short_ratio,
-               ARRAY(SELECT ts FROM liquidations
-                     WHERE symbol = s.symbol AND interval = '5min' AND ts >= $3 AND ts < $4) AS liquidations
-        FROM unnest($1::text[]) AS s(symbol)
-        """,
-        list(symbols), desde_long_short, desde_liquidaciones, hasta,
+    paralelos, y arrancarlos costaba mas que leer los cubos (180 dias de historia: 122 ms contra 3)."""
+    tablas = {**dict.fromkeys(TABLA_DE_LA_SERIE.values(), "$2"), "liquidations": "$3"}
+    columnas = ", ".join(
+        f"ARRAY(SELECT ts FROM {tabla} WHERE symbol = s.symbol AND interval = '5min' AND ts >= {inicio} AND ts < $4) AS {tabla}"
+        for tabla, inicio in tablas.items()
     )
-    return {(serie, fila["symbol"]): set(fila[serie]) for fila in filas for serie in ("long_short_ratio", "liquidations")}
+    filas = await conn.fetch(
+        f"SELECT s.symbol, {columnas} FROM unnest($1::text[]) AS s(symbol)",
+        list(symbols), desde, desde_liquidaciones, hasta,
+    )
+    return {(tabla, fila["symbol"]): set(fila[tabla]) for fila in filas for tabla in tablas}
 
 
 def _series_de_liquidaciones(
@@ -710,52 +721,97 @@ def _series_de_liquidaciones(
     paso = timedelta(minutes=5)
     rejilla = [start + paso * i for i in range(int((end - start) / paso))]
     etiqueta = f"liquidations@binance:response{LIQUIDATION_HISTORY_LOOKBACK_HOURS}h"
-    return [
-        SerieDelLatido(
-            etiqueta, _cobertura_de(rejilla, devueltos.get(s, ()), start, end, paso), WS_SYMBOL_MAP.get(s, s),
-            _cobertura_de(guardados.get(("liquidations", s), ()), devueltos.get(s, ()), start, end, paso),
-        )
-        for s in symbols
-    ]
+    series = []
+    for s in symbols:
+        vueltos, ya = devueltos.get(s, set()), guardados.get(("liquidations", s), set())
+        respuesta = _cobertura_de(rejilla, vueltos, start, end, paso)
+        series.append(SerieDelLatido(
+            etiqueta, respuesta, WS_SYMBOL_MAP.get(s, s), _cobertura_de(ya, vueltos, start, end, paso),
+            _lo_que_hay(respuesta, ya=ya),
+        ))
+    return series
 
 
-def _alarma_de_serie(serie: SerieDelLatido) -> str | None:
-    """L5b: la respuesta de ESTA pasada trae poco de una serie y un activo. Nunca se juzga la suma de los tres.
-    Devuelve que serie, cuantos de cuantos y desde cuando (UTC), o None si esta bien.
-
-    - densa (OI de los dos mercados, financiacion y prevista): menos del 90 % de sus cubos, o faltan los 3 mas nuevos;
-    - long/short y liquidaciones: menos del 90 % de los cubos que YA teniamos en la ventana, o faltan los 6 (36) mas
-      nuevos. Su fuente salta cubos a diario, asi que los 288 del dia no sirven de denominador. Sin nada guardado
-      (primer arranque) no hay con que comparar y esa mitad no juzga;
-    - ohlcv: menos del 90 % de los minutos de la respuesta. Lo que falte de las ultimas 24 h guardadas (persisted24h)
-      se publica y no decide: un minuto perdido tenia el latido en degraded el 9,9 % del tiempo.
-    """
-    cobertura = serie.cobertura
-    if serie.etiqueta.endswith(":persisted24h"):
-        return None
-    contra: CadenceCoverage | None = cobertura
-    tope: int | None = LATIDO_AUSENTES_DENSA
+def _tope_de_ausentes(serie: SerieDelLatido) -> int | None:
+    """Cuantos cubos seguidos, los mas nuevos, pueden faltar antes de decir que no llega; None en ohlcv, que va por fraccion."""
     if serie.etiqueta.startswith("ohlcv"):
-        tope = None
-    elif serie.etiqueta.startswith("long_short_ratio"):
-        contra, tope = serie.guardado, LATIDO_AUSENTES_LONG_SHORT
-    elif serie.etiqueta.startswith("liquidations"):
-        contra, tope = serie.guardado, LATIDO_VACIOS_LIQUIDACIONES
-    ausentes = _ausentes_al_final(cobertura)
-    calla = tope is not None and ausentes >= tope
-    if contra is not None and contra.observed_buckets < LATIDO_COBERTURA_MIN * contra.expected_buckets:
-        cuantos = f"{contra.observed_buckets}/{contra.expected_buckets}"
-        if contra is serie.guardado:
-            cuantos += " de lo guardado"
-    elif calla:
-        cuantos = f"faltan los {ausentes} ultimos de {cobertura.expected_buckets}"
-    else:
         return None
-    # Si sigue callada, desde que se callo; si no, donde empieza el tramo mas largo de los que no volvieron.
-    tramos = cobertura.missing_windows[-1:] if calla else contra.missing_windows
+    if serie.etiqueta.startswith("long_short_ratio"):
+        return LATIDO_AUSENTES_LONG_SHORT
+    return LATIDO_VACIOS_LIQUIDACIONES if serie.etiqueta.startswith("liquidations") else LATIDO_AUSENTES_DENSA
+
+
+def _dice(serie: SerieDelLatido, cuantos: str, tramos: Sequence[tuple[datetime, datetime]]) -> str:
+    """Que serie, cuantos de cuantos y desde cuando (UTC): donde empieza el mas largo de los tramos."""
     desde = max(tramos, key=lambda t: t[1] - t[0], default=(None,))[0]
     nombre = serie.etiqueta.rsplit(":", 1)[0] + (f" {serie.activo}" if serie.activo else "")
     return f"{nombre} {cuantos}" + (f" desde {desde.astimezone(UTC):%m-%d %H:%MZ}" if desde else "")
+
+
+def _no_llega(serie: SerieDelLatido) -> str | None:
+    """L5b-R2 · el estado de `ingest`: ¿esta llegando el dato AHORA? Ausente es que no vino en esta respuesta NI estaba
+    guardado. Densa: faltan los 3 cubos mas nuevos; long/short, los 6; liquidaciones, los 36 (un cubo vacio es normal).
+    ohlcv: menos del 90 % de los ultimos 40 min, o una respuesta sin ningun minuto. Lo que falta de atras no cuenta aqui:
+    esta en data_gap y cada lector lo enmascara; persisted24h se publica y no decide."""
+    if serie.etiqueta.endswith(":persisted24h"):
+        return None
+    llegado = serie.llegado or serie.cobertura
+    tope = _tope_de_ausentes(serie)
+    if tope is None:
+        mira = llegado if serie.cobertura.observed_buckets else serie.cobertura
+        if mira.observed_buckets >= LATIDO_COBERTURA_MIN * mira.expected_buckets:
+            return None
+        return _dice(serie, f"{mira.observed_buckets}/{mira.expected_buckets}", mira.missing_windows)
+    ausentes = _ausentes_al_final(llegado)
+    if ausentes < tope:
+        return None
+    total = llegado.expected_buckets
+    cuantos = f"0/{total}" if ausentes == total else f"faltan los {ausentes} ultimos de {total}"
+    return _dice(serie, cuantos, llegado.missing_windows[-1:])
+
+
+def _respuesta_corta(serie: SerieDelLatido) -> str | None:
+    """L5b · el estado de `proveedor`: la respuesta de ESTA pasada trae menos del 90 % de una serie y un activo, aunque lo
+    que falte ya este guardado. Nunca se juzga la suma de los tres.
+
+    - densa (OI de los dos mercados, financiacion y prevista) y ohlcv: de los cubos de la ventana pedida;
+    - long/short y liquidaciones: de los cubos que YA teniamos en la ventana. Su fuente salta cubos a diario, asi que los
+      288 del dia no sirven de denominador. Sin nada guardado (primer arranque) no hay con que comparar y no juzga.
+    """
+    if serie.etiqueta.endswith(":persisted24h"):
+        return None
+    por_lo_guardado = serie.etiqueta.startswith(("long_short_ratio", "liquidations"))
+    contra = serie.guardado if por_lo_guardado else serie.cobertura
+    if contra is None or contra.observed_buckets >= LATIDO_COBERTURA_MIN * contra.expected_buckets:
+        return None
+    # Si la respuesta sigue callada al final, desde que se callo; si no, el tramo mas largo de los que no volvieron.
+    tope = _tope_de_ausentes(serie)
+    calla = tope is not None and _ausentes_al_final(serie.cobertura) >= tope
+    cuantos = f"{contra.observed_buckets}/{contra.expected_buckets}" + (" de lo guardado" if por_lo_guardado else "")
+    return _dice(serie, cuantos, serie.cobertura.missing_windows[-1:] if calla else contra.missing_windows)
+
+
+def _nombra(textos: Sequence[str]) -> str:
+    """Las primeras ALARMAS_EN_DETALLE por su nombre y de las demas solo cuantas."""
+    resto = [f"y {len(textos) - ALARMAS_EN_DETALLE} mas"] if len(textos) > ALARMAS_EN_DETALLE else []
+    return "|".join([*textos[:ALARMAS_EN_DETALLE], *resto])
+
+
+def _latido_del_proveedor(series: Iterable[SerieDelLatido]) -> tuple[str, str]:
+    """Estado y detalle de `proveedor`, que es informativo: no toca el estado global de healthz."""
+    cortas = [texto for serie in series if (texto := _respuesta_corta(serie))]
+    return ("degraded", _nombra(cortas)) if cortas else ("ok", "respuesta entera")
+
+
+def _lo_que_hay(
+    cobertura: CadenceCoverage, *, ya: Collection[datetime] = (), desde: datetime | None = None
+) -> CadenceCoverage:
+    """La misma cobertura contando tambien como presentes los cubos de ``ya`` (lo guardado) y, si se da, solo desde
+    ``desde``. Pura: sale de los tramos ausentes, sin otra consulta."""
+    desde, paso = desde or cobertura.start, cobertura.cadence
+    rejilla = [desde + paso * i for i in range(int((cobertura.end - desde) / paso))]
+    faltan = {a + paso * i for a, b in cobertura.missing_windows for i in range(int((b - a) / paso))}
+    return _cobertura_de(rejilla, (set(rejilla) - faltan).union(ya), desde, cobertura.end, paso)
 
 
 def _ausentes_al_final(cobertura: CadenceCoverage) -> int:
@@ -798,9 +854,8 @@ def _coverage_heartbeat_detail(
                     if item.expected_buckets > 0 and item.observed_buckets == 0})
     muda_text = f"muda={'|'.join(mudas)}," if rejected is not None and mudas else ""
     # L5b: tras source_cutoff= y antes de las sumas, para que ni el corte de 500 ni el resumen de `ingest` se la lleven.
-    alarmas = [texto for serie in (*series, *eventos) if (texto := _alarma_de_serie(serie))]
-    resto = [f"y {len(alarmas) - ALARMAS_EN_DETALLE} mas"] if len(alarmas) > ALARMAS_EN_DETALLE else []
-    alarma_text = f"alarma={'|'.join(alarmas[:ALARMAS_EN_DETALLE] + resto)}," if alarmas else ""
+    alarmas = [texto for serie in (*series, *eventos) if (texto := _no_llega(serie))]
+    alarma_text = f"alarma={_nombra(alarmas)}," if alarmas else ""
     detail = (
         f"feed={feed},{muda_text}source_cutoff={cutoff.isoformat()},{alarma_text}coverage={observed}/{expected},"
         f"missing={missing},sources={source_text},rows={rows}"
@@ -822,8 +877,9 @@ def _coverage_heartbeat_detail(
     # de ser un indicador.
     #
     # Sigue degradando lo que si importa: filas rechazadas por nosotros, una serie que
-    # se calla del todo (muda) y, desde L5b, una que contesta a medias (_alarma_de_serie):
-    # el 12-18 volvieron de 1 a 18 de 288 cubos durante siete horas y esto decia ok.
+    # se calla del todo (muda) y, desde L5b, un dato que no esta llegando (_no_llega). La
+    # respuesta corta de lo que ya teniamos (12-18: de 1 a 18 de 288 cubos, siete horas) no
+    # es un dato que falte: la dice el latido `proveedor` (_latido_del_proveedor).
     # muda solo cuenta en metrics_5m: en ohlcv una respuesta vacia ya es alarma y persisted24h no decide ni a cero.
     malo = bool(rejected) or bool(alarmas) or (rejected is not None and bool(mudas))
     return ("degraded" if malo else "ok"), detail[:500]
@@ -837,6 +893,16 @@ async def ingest_cycle(
 ) -> None:
     await ingest_ohlcv_cycle(pool, client, settings, ownership=ownership)
     await ingest_metrics_cycle(pool, client, settings, ownership=ownership)
+
+
+async def _late_el_proveedor(
+    conn: asyncpg.Connection, componente: str, series: Iterable[SerieDelLatido], ownership: ServiceOwnership | None
+) -> None:
+    """`proveedor:<componente>` y su resumen `proveedor`, en la MISMA transaccion que los datos y lo ultimo de ella: el
+    cerrojo del resumen, que comparten los dos ciclos, dura solo hasta el commit."""
+    estado, detalle = _latido_del_proveedor(series)
+    await heartbeat_component(conn, "proveedor", componente, PROVEEDOR_COMPONENT_MAX_AGES,
+                              status=estado, detail=detalle, ownership=ownership)
 
 
 async def ingest_ohlcv_cycle(
@@ -884,13 +950,15 @@ async def ingest_ohlcv_cycle(
                 )
                 activo = WS_SYMBOL_MAP.get(symbol, symbol)
                 ohlcv_coverages.append(SerieDelLatido("ohlcv_1min@binance:persisted24h", persisted, activo))
-                ohlcv_coverages.append(SerieDelLatido("ohlcv_1min@binance:response40m", current, activo))
+                ohlcv_coverages.append(SerieDelLatido(
+                    "ohlcv_1min@binance:response40m", current, activo, llegado=_lo_que_hay(persisted, desde=response_start)))
             ohlcv_status, ohlcv_detail = _coverage_heartbeat_detail(
                 feed="ohlcv_1m", cutoff=cutoff.exclusive_boundary, rows=count,
                 coverages=ohlcv_coverages,
                 extra=f"rollup_5m={rolled_up}"
                 + (f",desalineadas={sum(desalineadas.values())}" if desalineadas else ""),
             )
+            await _late_el_proveedor(conn, "ohlcv_1m", ohlcv_coverages, ownership)
         # Feed data and cadence truth are committed above; publish_snapshot opens its own
         # re-reads committed state, serialized against the metrics cycle.
         # T4 B · C2 (remate R1, F-4): la base acaba de confirmar los DATOS del ciclo; eso es el progreso. Lo que viene
@@ -980,7 +1048,7 @@ async def ingest_metrics_cycle(
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
             guardados = await _guardados_en_ventana(
-                conn, symbols, desde_long_short=coverage_start, desde_liquidaciones=source_start,
+                conn, symbols, desde=coverage_start, desde_liquidaciones=source_start,
                 hasta=cutoff.exclusive_boundary,
             )
             counts["oi"] = await upsert_ohlc_metric(
@@ -1051,12 +1119,14 @@ async def ingest_metrics_cycle(
                         cadence=timedelta(minutes=5),
                         devueltos=devueltos_por_fuente[observation_key],
                     )
+                    ya = guardados.get((TABLA_DE_LA_SERIE[observation_key], symbol), set())
                     contra = _cobertura_de(
-                        guardados.get((feed, symbol), ()), devueltos_por_fuente[observation_key].get(symbol, ()),
-                        coverage_start, cutoff.exclusive_boundary, timedelta(minutes=5),
+                        ya, devueltos_por_fuente[observation_key].get(symbol, ()), coverage_start,
+                        cutoff.exclusive_boundary, timedelta(minutes=5),
                     ) if observation_key == "long_short" else None
                     metrics_coverages.append(SerieDelLatido(
-                        f"{feed}@{exchange}:response24h", proof, WS_SYMBOL_MAP.get(symbol, symbol), contra))
+                        f"{feed}@{exchange}:response24h", proof, WS_SYMBOL_MAP.get(symbol, symbol), contra,
+                        _lo_que_hay(proof, ya=ya)))
             # Cuantas filas mando la fuente frente a cuantas aceptamos. Si sobran,
             # las tiramos nosotros y eso SI es nuestro. Se cuenta aqui y no dentro de
             # cada upsert_* para no cambiarles la firma.
@@ -1071,19 +1141,21 @@ async def ingest_metrics_cycle(
             for clave, payload, simbolos in cadence_payloads:
                 devueltas = sum(len(payload[s]) for s in simbolos if s in payload)
                 rechazadas += max(0, devueltas - counts.get(clave, 0)) + getattr(payload, "descartadas", 0)
+            liquidaciones = _series_de_liquidaciones(
+                symbols, source_response_buckets(liquidations, identity, liq_start_history, end_ts), guardados,
+                source_start, cutoff.exclusive_boundary,
+            )
             dense_status, metrics_detail = _coverage_heartbeat_detail(
                 feed="metrics_5m", cutoff=cutoff.exclusive_boundary,
                 rows=counts, coverages=metrics_coverages,
                 extra=f"liquidations_history={liq_status}",
                 rejected=rechazadas,
-                eventos=_series_de_liquidaciones(
-                    symbols, source_response_buckets(liquidations, identity, liq_start_history, end_ts), guardados,
-                    source_start, cutoff.exclusive_boundary,
-                ),
+                eventos=liquidaciones,
             )
             metrics_status = (
                 "ok" if dense_status == "ok" and liq_status == "ok" else "degraded"
             )
+            await _late_el_proveedor(conn, "metrics_5m", (*metrics_coverages, *liquidaciones), ownership)
         # Feed data, event observation health and cadence truth are committed above;
         # publish_snapshot opens its own transaction and
         # re-reads committed state, serialized against the OHLCV cycle.

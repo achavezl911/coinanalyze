@@ -200,8 +200,8 @@ async def test_five_minute_cycle_refreshes_metrics_snapshots_after_upserts(monke
         assert kwargs["price_cutoff"] == datetime(2026, 8, 9, 12, 5, tzinfo=UTC)
         assert kwargs["metrics_cutoff"] == datetime(2026, 8, 9, 12, 5, tzinfo=UTC)
 
-    async def fake_heartbeat(*_args, **_kwargs):
-        events.append("heartbeat")
+    async def fake_heartbeat(*args, **_kwargs):
+        events.append("proveedor" if args[1:2] == ("proveedor",) else "heartbeat")
 
     async def no_sleep(_seconds):
         return None
@@ -222,8 +222,9 @@ async def test_five_minute_cycle_refreshes_metrics_snapshots_after_upserts(monke
         now_utc=datetime(2026, 8, 9, 12, 5, 15, tzinfo=UTC),
     )
 
-    assert events[:7] == ["metric"] * 6 + ["snapshot"]
-    assert events[7] == "heartbeat"
+    # L5b-R2: `proveedor` va dentro de la transaccion de los datos; el snapshot y el latido de `ingest`, despues.
+    assert events[:8] == ["metric"] * 6 + ["proveedor", "snapshot"]
+    assert events[8] == "heartbeat"
 
 
 class _StatefulMetricsConnection(_CycleConnection):

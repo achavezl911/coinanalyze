@@ -1,8 +1,10 @@
-"""L5b · el latido de la ingesta ve una caida PARCIAL del proveedor, en la primera pasada y por serie y activo.
+"""L5b · una caida PARCIAL del proveedor se ve en la primera pasada, por serie y activo, y no apaga la mesa.
 
-El 2026-12-18 el proveedor contesto de 1 a 18 de 288 cubos durante siete horas y ingest:metrics_5m dijo «ok»: solo
-contaba como caida la serie que no traia ninguno. Y ohlcv estaba en degraded el 9,9 % del tiempo por un minuto perdido
-en 24 h. Aqui se fija la regla (LATIDO_* de app/config.py) y, contra Postgres, el ciclo entero de un dia malo y uno bueno.
+El 2026-12-18 el proveedor contesto de 1 a 18 de 288 cubos durante siete horas y ingest:metrics_5m dijo «ok». Nuestra
+tabla estaba entera: lo corto era la respuesta, no el dato. Son dos preguntas y dos latidos (L5b-R2): `ingest` dice si el
+dato esta llegando AHORA (los cubos mas nuevos, vengan de esta respuesta o de antes) y manda en healthz y en la mesa;
+`proveedor` dice si la respuesta vino entera, y es informativo: lo avisa el vigia. Aqui van las dos reglas (LATIDO_* de
+app/config.py) y, contra Postgres, el ciclo entero de un dia malo y uno bueno con healthz, la mesa y el vigia detras.
 """
 
 from __future__ import annotations
@@ -15,9 +17,17 @@ from types import SimpleNamespace
 import asyncpg
 import pytest
 
-from app import config, ingest
+from app import ai_context, api, config, db, ingest
+from app.bot import vigia
 from app.data_gaps import CadenceCoverage
-from app.ingest import SerieDelLatido, _cobertura_de, _coverage_heartbeat_detail
+from app.ingest import (
+    SerieDelLatido,
+    _cobertura_de,
+    _coverage_heartbeat_detail,
+    _latido_del_proveedor,
+    _lo_que_hay,
+)
+from app.rutas import operacion as rutas_operacion
 
 BTC, ETH, SOL = "BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"
 T = datetime(2026, 12, 18, 12, tzinfo=UTC)
@@ -43,8 +53,14 @@ def salteados(n: int, de: list[datetime]) -> list[datetime]:
 
 
 def latido(*series, eventos=(), feed="metrics_5m", rejected: int | None = 0):
+    """El de `ingest`: ¿llega el dato ahora?"""
     return _coverage_heartbeat_detail(feed=feed, cutoff=T, rows=0, coverages=list(series), rejected=rejected,
                                       eventos=eventos)
+
+
+def proveedor(*series):
+    """El informativo: ¿vino entera la respuesta?"""
+    return _latido_del_proveedor([SerieDelLatido(*s) for s in series])
 
 
 # --- densas: 90 % de 288 = 259,2, asi que 259 degrada y 260 no ---
@@ -53,7 +69,8 @@ def latido(*series, eventos=(), feed="metrics_5m", rejected: int | None = 0):
 def test_densa_por_fraccion(n, estado):
     c = cobertura(salteados(n, rejilla()))
     assert c.observed_buckets == n and ingest._ausentes_al_final(c) == 0
-    assert latido((FUNDING, c))[0] == estado
+    assert proveedor((FUNDING, c))[0] == estado
+    assert latido((FUNDING, c))[0] == "ok"  # el mas nuevo esta: el dato llega
 
 
 @pytest.mark.parametrize(("ausentes", "estado"), [(0, "ok"), (2, "ok"), (3, "degraded"), (4, "degraded")])
@@ -68,14 +85,37 @@ def test_tres_ausentes_en_medio_no_son_los_mas_nuevos():
     assert latido((FUNDING, cobertura(r[:100] + r[103:])))[0] == "ok"
 
 
+@pytest.mark.parametrize(("ausentes", "ya", "estado"), [
+    (2, 0, "ok"), (3, 0, "degraded"), (4, 0, "degraded"), (4, 1, "degraded"), (4, 2, "ok"), (288, 288, "ok"), (288, 285, "degraded")])
+def test_ausente_es_que_no_vino_ni_estaba_guardado(ausentes, ya, estado):
+    """``ya``: cuantos de los que no vinieron estaban en la tabla (los mas viejos). Con 4 sin venir y 1 guardado faltan 3."""
+    r = rejilla()
+    respuesta = cobertura(r[: 288 - ausentes])
+    guardados = set(r[288 - ausentes: 288 - ausentes + ya])
+    llegado = _lo_que_hay(respuesta, ya=guardados)
+    assert ingest._ausentes_al_final(llegado) == ausentes - ya
+    # rejected=None: aqui no se mira la serie muda, que tiene su regla (la de antes de L5b).
+    assert latido(SerieDelLatido(FUNDING, respuesta, "BTC", None, llegado), rejected=None)[0] == estado
+
+
+def test_la_serie_muda_degrada_aunque_lo_guardado_este_entero():
+    """Lo que ya era degraded antes de L5b por otra razon sigue igual: una serie sin ningun cubo es una caida."""
+    r = rejilla()
+    muda = SerieDelLatido(FUNDING, cobertura([]), "BTC", None, _lo_que_hay(cobertura([]), ya=set(r)))
+    estado, detalle = latido(muda)
+    assert estado == "degraded" and f",muda={FUNDING}," in detalle and "alarma=" not in detalle
+    assert proveedor(muda) == ("degraded", "funding_rate@binance BTC 0/288 desde 12-17 12:00Z")
+
+
 def test_un_activo_mudo_no_lo_tapan_los_otros_dos():
     """La suma da 576 de 864 y por etiqueta parece un hueco: se juzga cada activo."""
     llena, muda = cobertura(rejilla()), cobertura([])
-    estado, _ = latido(*(SerieDelLatido(FUNDING, c, a) for a, c in (("BTC", llena), ("ETH", muda), ("SOL", llena))))
-    assert estado == "degraded"
+    trio = [SerieDelLatido(FUNDING, c, a) for a, c in (("BTC", llena), ("ETH", muda), ("SOL", llena))]
+    assert latido(*trio)[0] == proveedor(*trio)[0] == "degraded"
     escasa = cobertura(salteados(200, rejilla()))  # y sin callarse del todo: (288 + 200 + 288) / 864 = 89,8 %
-    assert latido(*(SerieDelLatido(FUNDING, c, a) for a, c in (("BTC", llena), ("ETH", escasa), ("SOL", llena))))[0] == "degraded"
-    assert latido(*(SerieDelLatido(FUNDING, llena, a) for a in ("BTC", "ETH", "SOL")))[0] == "ok"
+    assert proveedor(*(SerieDelLatido(FUNDING, c, a) for a, c in (("BTC", llena), ("ETH", escasa), ("SOL", llena))))[0] == "degraded"
+    enteras = [SerieDelLatido(FUNDING, llena, a) for a in ("BTC", "ETH", "SOL")]
+    assert latido(*enteras)[0] == "ok" and proveedor(*enteras) == ("ok", "respuesta entera")
 
 
 def test_la_fraccion_no_tiene_error_de_redondeo():
@@ -89,11 +129,15 @@ def test_la_fraccion_no_tiene_error_de_redondeo():
 
 @pytest.mark.parametrize(("n", "estado"), [(0, "degraded"), (35, "degraded"), (36, "ok"), (40, "ok")])
 def test_ohlcv_por_los_minutos_de_la_respuesta(n, estado):
+    """Con la tabla entera solo cambia `proveedor`. Con la tabla igual de corta que la respuesta, tambien `ingest`."""
     ventana = timedelta(minutes=40)
     respuesta = cobertura(rejilla(ventana, M1)[:n], ventana=ventana, paso=M1)
-    guardada = cobertura(rejilla(paso=M1), paso=M1)
-    assert latido(("ohlcv_1min@binance:persisted24h", guardada), ("ohlcv_1min@binance:response40m", respuesta),
-                  feed="ohlcv_1m", rejected=None)[0] == estado
+    for guardada, ingesta in ((cobertura(rejilla(paso=M1), paso=M1), "ok" if n else "degraded"),
+                              (cobertura(rejilla(paso=M1)[: 1400 + n], paso=M1), estado)):
+        series = [SerieDelLatido("ohlcv_1min@binance:persisted24h", guardada, "BTC"),
+                  SerieDelLatido("ohlcv_1min@binance:response40m", respuesta, "BTC", None, _lo_que_hay(guardada, desde=T - ventana))]
+        assert proveedor(*series)[0] == estado
+        assert latido(*series, feed="ohlcv_1m", rejected=None)[0] == ingesta
 
 
 def test_lo_que_falta_de_las_24_h_guardadas_se_publica_y_no_decide():
@@ -111,7 +155,8 @@ def test_lo_que_falta_de_las_24_h_guardadas_se_publica_y_no_decide():
 
 def test_long_short_de_SOL_con_sus_huecos_de_siempre():
     guardados = salteados(234, rejilla())
-    assert latido(SerieDelLatido(LONG_SHORT, cobertura(guardados), "SOL", cobertura(guardados, guardados)))[0] == "ok"
+    serie = SerieDelLatido(LONG_SHORT, cobertura(guardados), "SOL", cobertura(guardados, guardados))
+    assert latido(serie)[0] == proveedor(serie)[0] == "ok"
 
 
 @pytest.mark.parametrize(("vuelven", "estado"), [(140, "degraded"), (210, "degraded"), (211, "ok"), (234, "ok")])
@@ -121,7 +166,8 @@ def test_long_short_contra_lo_guardado(vuelven, estado):
     vueltos = salteados(vuelven, guardados)
     c = cobertura(vueltos)
     assert ingest._ausentes_al_final(c) < config.LATIDO_AUSENTES_LONG_SHORT
-    assert latido(SerieDelLatido(LONG_SHORT, c, "SOL", cobertura(vueltos, guardados)))[0] == estado
+    serie = SerieDelLatido(LONG_SHORT, c, "SOL", cobertura(vueltos, guardados))
+    assert proveedor(serie)[0] == estado and latido(serie)[0] == "ok"
 
 
 @pytest.mark.parametrize(("ausentes", "estado"), [(5, "ok"), (6, "degraded")])
@@ -133,8 +179,8 @@ def test_long_short_por_los_mas_nuevos(ausentes, estado):
 def test_cubos_nuevos_no_tapan_que_lo_guardado_no_volvio():
     """Tras una parada nuestra de 12 h: 144 guardados que no vuelven y 144 nuevos. Contando filas pareceria entero."""
     r = rejilla()
-    assert latido(SerieDelLatido(LONG_SHORT, cobertura(r[144:]), "BTC", cobertura(r[144:], r[:144])))[0] == "degraded"
-    assert latido(SerieDelLatido(LONG_SHORT, cobertura(r), "BTC", cobertura(r, r[:144])))[0] == "ok"
+    assert proveedor(SerieDelLatido(LONG_SHORT, cobertura(r[144:]), "BTC", cobertura(r[144:], r[:144])))[0] == "degraded"
+    assert proveedor(SerieDelLatido(LONG_SHORT, cobertura(r), "BTC", cobertura(r, r[:144])))[0] == "ok"
 
 
 # --- liquidaciones: se juzgan, y un cubo vacio no es un dato que falte ---
@@ -155,7 +201,8 @@ def test_liquidaciones_contra_lo_guardado(fraccion, estado):
     vueltos = salteados(round(391 * fraccion), guardados)
     c = cobertura(vueltos, ventana=H74)
     assert ingest._ausentes_al_final(c) < config.LATIDO_VACIOS_LIQUIDACIONES
-    assert latido(eventos=[SerieDelLatido(LIQ, c, "SOL", cobertura(vueltos, guardados, ventana=H74))])[0] == estado
+    serie = SerieDelLatido(LIQ, c, "SOL", cobertura(vueltos, guardados, ventana=H74))
+    assert proveedor(serie)[0] == estado and latido(eventos=[serie])[0] == "ok"
 
 
 def test_las_liquidaciones_no_entran_en_las_sumas_del_detalle():
@@ -171,40 +218,42 @@ def test_primer_arranque_no_da_alarma_por_si_solo():
     vueltos = salteados(100, rejilla())
     vacio = cobertura(vueltos, [])
     assert (vacio.expected_buckets, vacio.observed_buckets) == (0, 0)
-    assert latido(SerieDelLatido(LONG_SHORT, cobertura(vueltos), "SOL", vacio))[0] == "ok"
-    pocos = vueltos[-4:]
-    assert latido(SerieDelLatido(LONG_SHORT, cobertura(vueltos), "SOL", cobertura(vueltos, pocos)))[0] == "ok"
+    for contra in (vacio, cobertura(vueltos, vueltos[-4:])):
+        serie = SerieDelLatido(LONG_SHORT, cobertura(vueltos), "SOL", contra)
+        assert latido(serie)[0] == proveedor(serie)[0] == "ok"
 
 
 # --- el detalle: que serie, cuantos de cuantos y desde cuando ---
 
 def alarma(detalle: str) -> str:
-    return detalle.split(",alarma=", 1)[1].split(",coverage=", 1)[0]
+    return detalle.split(",alarma=", 1)[1].split(",", 1)[0]
 
 
-def test_el_detalle_dice_serie_cuantos_y_desde_cuando():
-    r, liq = rejilla(), rejilla(H74)
-    casos = [
+def test_los_textos_dicen_serie_cuantos_y_desde_cuando():
+    r, liq, m40 = rejilla(), rejilla(H74), timedelta(minutes=40)
+    cortas = [
         # Volvieron los 18 mas nuevos: lo que falta empieza donde empieza la ventana.
-        (dict(coverages=[SerieDelLatido(FUNDING, cobertura(r[-18:]), "BTC")]), "funding_rate@binance BTC 18/288 desde 12-17 12:00Z"),
-        # Volvieron los 18 mas viejos: sigue callada desde entonces.
-        (dict(coverages=[SerieDelLatido(FUNDING, cobertura(r[:18]), "BTC")]), "funding_rate@binance BTC 18/288 desde 12-17 13:30Z"),
+        (SerieDelLatido(FUNDING, cobertura(r[-18:]), "BTC"), "funding_rate@binance BTC 18/288 desde 12-17 12:00Z"),
+        # Volvieron los 18 mas viejos: la respuesta sigue callada desde entonces.
+        (SerieDelLatido(FUNDING, cobertura(r[:18]), "BTC"), "funding_rate@binance BTC 18/288 desde 12-17 13:30Z"),
+        (SerieDelLatido(LONG_SHORT, cobertura(r[140:]), "SOL", cobertura(r[140:], r[:234])),
+         "long_short_ratio@binance SOL 94/234 de lo guardado desde 12-17 12:00Z"),
+        (SerieDelLatido("ohlcv_1min@binance:response40m", cobertura(rejilla(m40, M1)[:35], ventana=m40, paso=M1), "BTC"),
+         "ohlcv_1min@binance BTC 35/40 desde 12-18 11:55Z"),
+    ]
+    for serie, texto in cortas:
+        assert proveedor(serie) == ("degraded", texto)
+    no_llegan = [
         (dict(coverages=[SerieDelLatido(FUNDING, cobertura(r[:-3]), "ETH")]),
          "funding_rate@binance ETH faltan los 3 ultimos de 288 desde 12-18 11:45Z"),
-        (dict(coverages=[SerieDelLatido(LONG_SHORT, cobertura(r[140:]), "SOL", cobertura(r[140:], r[:234]))]),
-         "long_short_ratio@binance SOL 94/234 de lo guardado desde 12-17 12:00Z"),
         (dict(coverages=[], eventos=[SerieDelLatido(LIQ, cobertura(liq[:-36], ventana=H74), "SOL",
                                                     cobertura(liq[:-36], liq[:-36], ventana=H74))]),
          "liquidations@binance SOL faltan los 36 ultimos de 888 desde 12-18 09:00Z"),
     ]
-    for argumentos, texto in casos:
+    for argumentos, texto in no_llegan:
         estado, detalle = _coverage_heartbeat_detail(feed="metrics_5m", cutoff=T, rows=0, rejected=0, **argumentos)
         assert estado == "degraded" and alarma(detalle) == texto
         assert detalle.startswith("feed=metrics_5m,source_cutoff=2026-12-18T12:00:00+00:00,alarma=")
-    m40 = timedelta(minutes=40)
-    detalle = latido(SerieDelLatido("ohlcv_1min@binance:response40m", cobertura(rejilla(m40, M1)[:35], ventana=m40, paso=M1), "BTC"),
-                     feed="ohlcv_1m", rejected=None)[1]
-    assert alarma(detalle) == "ohlcv_1min@binance BTC 35/40 desde 12-18 11:55Z"
 
 
 def test_con_todo_entero_el_detalle_es_el_de_siempre_byte_a_byte():
@@ -225,6 +274,11 @@ def test_el_apagon_total_cabe_en_500_y_no_pierde_las_sumas():
     assert estado == "degraded" and len(detalle) == 500
     assert alarma(detalle).endswith("|y 15 mas") and alarma(detalle).count("|") == 3
     assert ",coverage=0/4320,missing=4320," in detalle
+    # Y los dos componentes de `proveedor` caben enteros en el resumen, que tambien se corta a 500.
+    largas = [SerieDelLatido(LONG_SHORT, cobertura(r[:1]), a, cobertura(r[:1], r)) for a in ("BTC", "ETH", "SOL")]
+    texto = proveedor(*largas, *series)[1]
+    assert texto.count("de lo guardado") == 3 and texto.endswith("|y 15 mas")
+    assert len(f"metrics_5m=degraded:{texto};ohlcv_1m=degraded:{texto}") <= 500
 
 
 # --- el ciclo entero contra Postgres: cliente falso, tablas y latido de verdad ---
@@ -248,8 +302,8 @@ class Proveedor:
         self.recorta = recorta or (lambda _ruta, _simbolo, marcas, _corte: marcas)
 
     async def history(self, ruta, simbolos, *, interval, start_ts, end_ts, convert_to_usd=False):
-        assert interval == "5min"
-        marcas = list(range((start_ts + 299) // 300 * 300, end_ts + 1, 300))
+        paso = {"5min": 300, "1min": 60}[interval]
+        marcas = list(range((start_ts + paso - 1) // paso * paso, end_ts + 1, paso))
         salida = {}
         for simbolo in simbolos:
             canonico = next((k for k, v in config.BYBIT_SYMBOL_MAP.items() if v == simbolo), simbolo)
@@ -260,6 +314,7 @@ class Proveedor:
                 suyas = _con_huecos(marcas, LLENADO_LIQ[canonico])
             suyas = self.recorta(ruta, canonico, suyas, end_ts + 1)
             salida[simbolo] = [{"t": t, "o": 1, "h": 1, "l": 1, "c": 1} if ruta in METRICAS else
+                               {"t": t, "o": 1, "h": 1, "l": 1, "c": 1, "v": 1, "bv": 1, "tx": 1, "btx": 1} if paso == 60 else
                                {"t": t, "l": 50.0, "s": 50.0, "r": 1.0} for t in suyas]
         return salida
 
@@ -292,10 +347,31 @@ async def pool(monkeypatch):
         await conn.close()
 
 
-async def pasada(pool, proveedor, ahora: datetime) -> tuple[str, str]:
-    await ingest.ingest_metrics_cycle(pool, proveedor, config.Settings(SYMBOLS=SIMBOLOS), now_utc=ahora)
-    fila = await pool.conn.fetchrow("SELECT status, detail FROM pipeline_heartbeat WHERE service='ingest:metrics_5m'")
-    return fila["status"], fila["detail"]
+async def fila(pool, servicio: str) -> tuple[str, str] | None:
+    f = await pool.conn.fetchrow("SELECT status, detail FROM pipeline_heartbeat WHERE service = $1", servicio)
+    return f and (f["status"], f["detail"])
+
+
+async def pasada(pool, fuente, ahora: datetime) -> tuple[str, str]:
+    await ingest.ingest_metrics_cycle(pool, fuente, config.Settings(SYMBOLS=SIMBOLOS), now_utc=ahora)
+    return await fila(pool, "ingest:metrics_5m")
+
+
+async def minuto(pool, fuente, ahora: datetime) -> tuple[str, str]:
+    await ingest.ingest_ohlcv_cycle(pool, fuente, config.Settings(SYMBOLS=SIMBOLOS), now_utc=ahora)
+    return await fila(pool, "ingest:ohlcv_1m")
+
+
+async def healthz(pool, monkeypatch) -> dict:
+    """/api/healthz de verdad sobre la misma conexion, con lo que no es la ingesta en su sitio."""
+    ahora = await pool.conn.fetchval("SELECT now()")
+    for servicio in ("ws", "scalp", "daily"):
+        await db.heartbeat(pool.conn, servicio)
+    for simbolo in api.SETTINGS.SYMBOLS:
+        await pool.conn.execute("INSERT INTO metrics_snapshot(symbol, ts, whale_label, regime_label) VALUES($1, $2, '-', '-')"
+                                " ON CONFLICT DO NOTHING", simbolo, ahora)
+    monkeypatch.setattr(api.app.state, "pool", pool, raising=False)
+    return await rutas_operacion.health(SimpleNamespace(app=api.app))
 
 
 def _ultimos(marcas: list[int], n: int) -> list[int]:
@@ -311,41 +387,135 @@ async def test_un_dia_normal_no_da_ninguna_alarma(pool):
     assert all("alarma=" not in d for _, d in estados)
 
 
-async def test_el_12_18_da_alarma_en_la_primera_pasada_y_hasta_el_final(pool):
-    """00:00-07:05Z: 1-18 de 288. Luego 207-217, y 170 a las 11:00Z. Liquidaciones: 68 a 60 % de lo guardado, 92 y 88."""
+def caida(densas: int, liquidaciones: float) -> Proveedor:
+    """Vuelven los ``densas`` cubos mas nuevos de las 24 h y esa fraccion de las liquidaciones: el 12-18."""
+    def recorta(ruta, _simbolo, marcas, corte):
+        if ruta == "liquidation-history":
+            return _ultimos(marcas, round(len(marcas) * liquidaciones))
+        return _ultimos([t for t in marcas if t >= corte - 86400], densas)
+    return Proveedor(recorta)
+
+
+async def test_el_12_18_lo_dice_proveedor_desde_la_primera_pasada_y_la_mesa_sigue(pool, monkeypatch):
+    """00:00-07:05Z: 1-18 de 288. Luego 207-217, y 170 a las 11:00Z. Liquidaciones: 68 a 60 % de lo guardado, 92 y 88.
+    La tabla estaba entera (12 de 12 cubos cada hora): `ingest`, healthz y la mesa no cambian; el vigia avisa una vez."""
     dia = datetime(2026, 12, 18, tzinfo=UTC)
-    vispera = dia - timedelta(minutes=5)
-    assert (await pasada(pool, Proveedor(), vispera + timedelta(seconds=15)))[0] == "ok"
+    vispera = dia - timedelta(minutes=5, seconds=-15)
+    assert (await pasada(pool, Proveedor(), vispera))[0] == "ok"
+    assert (await minuto(pool, Proveedor(), vispera))[0] == "ok"
+    assert await fila(pool, "proveedor") == ("ok", "metrics_5m=ok:respuesta entera;ohlcv_1m=ok:respuesta entera")
 
-    def caida(densas: int, liquidaciones: float):
-        def recorta(ruta, _simbolo, marcas, corte):
-            if ruta == "liquidation-history":
-                return _ultimos(marcas, round(len(marcas) * liquidaciones))
-            return _ultimos([t for t in marcas if t >= corte - 86400], densas)
-        return Proveedor(recorta)
-
-    tramos = [((0, 0), 1, 0.68), ((0, 5), 2, 0.68), ((2, 0), 9, 0.64), ((7, 5), 18, 0.60),
-              ((7, 10), 207, 0.92), ((9, 0), 217, 0.92), ((11, 0), 170, 0.88)]
+    memoria, avisos = None, {}
+    tramos = [((0, 0), 1, 0.68), ((0, 5), 2, 0.68), ((0, 10), 3, 0.68), ((0, 15), 4, 0.68), ((0, 20), 5, 0.68), ((2, 0), 9, 0.64),
+              ((7, 5), 18, 0.60), ((7, 10), 207, 0.92), ((9, 0), 217, 0.92), ((11, 0), 170, 0.88)]
+    vistos = []
+    # Las de en medio (de 00:20 a 02:00Z...) las llena la fuente en la realidad; aqui se guardan antes de cada tramo.
     for (h, m), densas, liquidaciones in tramos:
-        estado, detalle = await pasada(pool, caida(densas, liquidaciones), dia + timedelta(hours=h, minutes=m, seconds=15))
-        assert estado == "degraded", (h, m, detalle)
-        assert f" BTC {densas}/288 desde 12-17 " in alarma(detalle), detalle
-        # Y llega al latido `ingest`, que es el que miran healthz y data_quality.
-        junto = await pool.conn.fetchrow("SELECT status, detail FROM pipeline_heartbeat WHERE service='ingest'")
-        assert junto["status"] == "degraded" and alarma(detalle) in junto["detail"]
-        # La mitad de liquidaciones no toca su latido propio: contesto, y nada se rechazo.
-        assert await pool.conn.fetchval("SELECT status FROM pipeline_heartbeat WHERE service=$1",
-                                        ingest.LIQUIDATION_HISTORY_HEARTBEAT) == "ok"
+        ahora = dia + timedelta(hours=h, minutes=m, seconds=15)
+        if vistos and ahora - vistos[-1] > timedelta(minutes=5):
+            await pasada(pool, Proveedor(), ahora - timedelta(minutes=5))
+        vistos.append(ahora)
+        estado, detalle = await pasada(pool, caida(densas, liquidaciones), ahora)
+        assert estado == "ok" and "alarma=" not in detalle and "muda=" not in detalle, (h, m, detalle)
+        corto, texto = await fila(pool, "proveedor")
+        assert corto == "degraded" and texto.startswith("metrics_5m=degraded:open_interest_5min@binance BTC "
+                                                        f"{densas}/288 desde 12-17 "), (h, m, texto)
+        assert await fila(pool, ingest.LIQUIDATION_HISTORY_HEARTBEAT) and (await fila(pool, ingest.LIQUIDATION_HISTORY_HEARTBEAT))[0] == "ok"
+        salud = await healthz(pool, monkeypatch)
+        assert salud["status"] == "ok", salud
+        assert {i["service"]: i["failing"] for i in salud["informative_services"] if i["service"] == "proveedor"} == {"proveedor": True}
+        # La mesa: sin la penalizacion de 40 puntos, para los tres.
+        for simbolo in SIMBOLOS:
+            assert (await ai_context.data_confidence_row(pool.conn, simbolo))["collectors_stale"] is False
+        # El vigia, encadenado como en pasada().
+        ojos = {"api": True, "healthz": salud}
+        memoria = vigia.recuerda(ahora, ojos, memoria)
+        actuales = vigia._ojos(ahora, ojos, memoria)
+        nuevos, resueltos, _ = vigia.transicion(avisos, actuales)
+        assert set(nuevos) == ({"proveedor"} if (h, m) == (0, 20) else set()) and not resueltos, (h, m, nuevos)
+        avisos |= nuevos
+    assert "contesta a medias desde hace 20 min (00:00Z): open_interest_5min@binance BTC 5/288 desde 12-17 " in avisos["proveedor"]
+    # Se recupera: el latido vuelve a ok y el aviso se cierra.
+    ahora = dia + timedelta(hours=11, minutes=5, seconds=15)
+    await pasada(pool, Proveedor(), ahora)
+    ojos = {"api": True, "healthz": await healthz(pool, monkeypatch)}
+    memoria = vigia.recuerda(ahora, ojos, memoria)
+    assert vigia.transicion(avisos, vigia._ojos(ahora, ojos, memoria)) == ({}, ["proveedor"], [])
+
+
+@pytest.mark.parametrize(("ausentes", "estado"), [(2, "ok"), (3, "degraded"), (4, "degraded")])
+@pytest.mark.parametrize("activos", [(ETH,), SIMBOLOS])
+async def test_si_faltan_los_mas_nuevos_el_dato_no_llega_y_healthz_lo_dice(pool, monkeypatch, ausentes, estado, activos):
+    """Ni vinieron ni estaban guardados. Un activo basta; `proveedor` sigue en ok, porque vino mas del 90 %."""
+    ahora = datetime(2026, 12, 18, 6, 0, 15, tzinfo=UTC)
+    assert (await pasada(pool, Proveedor(), ahora - timedelta(minutes=5 * ausentes)))[0] == "ok"
+    await minuto(pool, Proveedor(), ahora)
+    calla = Proveedor(lambda ruta, s, marcas, corte: [t for t in marcas if t < corte - 300 * ausentes]
+                      if ruta == "funding-rate-history" and s in activos else marcas)
+    obtenido, detalle = await pasada(pool, calla, ahora)
+    assert obtenido == estado, detalle
+    if estado == "degraded":
+        nombres = {BTC: "BTC", ETH: "ETH", SOL: "SOL"}
+        desde = ahora - timedelta(minutes=5 * ausentes, seconds=15)
+        assert alarma(detalle) == "|".join(
+            f"funding_rate@binance {nombres[a]} faltan los {ausentes} ultimos de 288 desde {desde:%m-%d %H:%MZ}" for a in activos)
+    assert (await fila(pool, "proveedor"))[0] == "ok"
+    assert (await healthz(pool, monkeypatch))["status"] == estado
+
+
+async def test_ohlcv_corto_con_la_tabla_entera_y_con_la_tabla_corta(pool):
+    ahora = datetime(2026, 12, 18, 6, 0, 5, tzinfo=UTC)
+    viejos = Proveedor(lambda _r, _s, marcas, corte: [t for t in marcas if t < corte - 300])
+    assert (await minuto(pool, Proveedor(), ahora))[0] == "ok"
+    # Un minuto despues solo vuelven los viejos: la respuesta es corta (35 de 40), la tabla tiene 39 de 40.
+    assert (await minuto(pool, viejos, ahora + timedelta(minutes=1)))[0] == "ok"
+    assert (await fila(pool, "proveedor:ohlcv_1m")) == ("degraded", "|".join(
+        f"ohlcv_1min@binance {a} 35/40 desde 12-18 05:56Z" for a in ("BTC", "ETH", "SOL")))
+    # Y a los cinco minutos de no llegar ninguno nuevo, faltan de verdad: 35 de los ultimos 40.
+    estado, detalle = await minuto(pool, viejos, ahora + timedelta(minutes=5))
+    assert estado == "degraded" and alarma(detalle).startswith("ohlcv_1min@binance BTC 35/40 desde 12-18 06:00Z|"), detalle
+
+
+async def test_los_dos_ciclos_comparten_proveedor_sin_pisarse(pool):
+    """Una respuesta corta de metricas no la borra el ciclo de ohlcv, que corre cada minuto."""
+    ahora = datetime(2026, 12, 18, 6, 0, 15, tzinfo=UTC)
+    await pasada(pool, Proveedor(), ahora - timedelta(minutes=5))
+    # Primer arranque: falta un componente. No es una respuesta corta y el vigia no dice nada.
+    primero = await pool.conn.fetchrow("SELECT service, status, detail FROM pipeline_heartbeat WHERE service = 'proveedor'")
+    assert primero["status"] == "degraded" and vigia.respuesta_corta({"services": [dict(primero)]}) is None
+    await pasada(pool, caida(10, 0.9), ahora)
+    assert (await minuto(pool, Proveedor(), ahora + timedelta(minutes=1)))[0] == "ok"
+    estado, detalle = await fila(pool, "proveedor")
+    assert estado == "degraded" and detalle.endswith(";ohlcv_1m=ok:respuesta entera") and "BTC 10/288" in detalle
+
+
+async def test_proveedor_se_escribe_con_los_datos_o_no_se_escribe(pool, monkeypatch):
+    """La misma transaccion: si el ciclo se deshace, `proveedor` no cuenta una respuesta que no se guardo."""
+    ahora = datetime(2026, 12, 18, 6, 0, 15, tzinfo=UTC)
+    await pasada(pool, Proveedor(), ahora - timedelta(minutes=5))
+    antes = await fila(pool, "proveedor:metrics_5m")
+    late = ingest._late_el_proveedor
+
+    async def late_y_cae(*a, **k):
+        await late(*a, **k)
+        assert (await fila(pool, "proveedor:metrics_5m"))[0] == "degraded"
+        raise RuntimeError("cae despues de latir")
+
+    monkeypatch.setattr(ingest, "_late_el_proveedor", late_y_cae)
+    with pytest.raises(RuntimeError):
+        await pasada(pool, caida(10, 0.9), ahora)
+    assert await fila(pool, "proveedor:metrics_5m") == antes
 
 
 @pytest.mark.parametrize(("fraccion", "estado"), [(0.60, "degraded"), (0.68, "degraded"), (0.88, "degraded"), (0.95, "ok")])
 async def test_solo_las_liquidaciones_a_medias(pool, fraccion, estado):
-    """Con las densas enteras, la alarma sale de las liquidaciones. Falta lo mas viejo: el final esta."""
+    """Con las densas enteras, lo dice `proveedor` por las liquidaciones. Falta lo mas viejo: el final esta."""
     ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
     assert (await pasada(pool, Proveedor(), ahora - timedelta(minutes=5)))[0] == "ok"
     corto = Proveedor(lambda ruta, _s, marcas, _c: _ultimos(marcas, round(len(marcas) * fraccion))
                       if ruta == "liquidation-history" else marcas)
-    assert (await pasada(pool, corto, ahora))[0] == estado
+    assert (await pasada(pool, corto, ahora))[0] == "ok"
+    assert (await fila(pool, "proveedor:metrics_5m"))[0] == estado
 
 
 async def test_filas_repetidas_cuentan_una_vez(pool):
@@ -356,7 +526,8 @@ async def test_filas_repetidas_cuentan_una_vez(pool):
     assert estado == "ok" and "'funding': 1872" in detalle, detalle
     media = Proveedor(lambda ruta, _s, marcas, _c: _ultimos(marcas, 200) * 2 if ruta == "funding-rate-history" else marcas)
     estado, detalle = await pasada(pool, media, ahora + timedelta(minutes=5))
-    assert estado == "degraded" and f"{FUNDING}:600/864:m264" in detalle, detalle
+    assert estado == "ok" and f"{FUNDING}:600/864:m264" in detalle, detalle
+    assert (await fila(pool, "proveedor:metrics_5m"))[1].startswith("funding_rate@binance BTC 200/288 desde ")
 
 
 async def test_un_activo_mudo_y_dos_enteros_en_el_ciclo(pool):
@@ -364,6 +535,7 @@ async def test_un_activo_mudo_y_dos_enteros_en_el_ciclo(pool):
     sin_eth = Proveedor(lambda ruta, s, marcas, _c: [] if ruta == "funding-rate-history" and s == ETH else marcas)
     estado, detalle = await pasada(pool, sin_eth, ahora)
     assert estado == "degraded" and alarma(detalle) == "funding_rate@binance ETH 0/288 desde 12-17 00:00Z"
+    assert await fila(pool, "proveedor:metrics_5m") == ("degraded", "funding_rate@binance ETH 0/288 desde 12-17 00:00Z")
 
 
 async def test_primer_arranque_en_el_ciclo(pool):
@@ -393,6 +565,6 @@ async def test_lo_guardado_se_lee_antes_de_escribir(pool, monkeypatch):
     ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
     await pasada(pool, Proveedor(), ahora)
     assert orden == ["lee", "escribe"]
-    guardados = await lee(pool.conn, SIMBOLOS, desde_long_short=ahora - DIA, desde_liquidaciones=ahora - H74, hasta=ahora)
-    assert {k: len(v) for k, v in guardados.items() if k[0] == "long_short_ratio"}.keys() == {
-        ("long_short_ratio", s) for s in SIMBOLOS}
+    guardados = await lee(pool.conn, SIMBOLOS, desde=ahora - DIA, desde_liquidaciones=ahora - H74, hasta=ahora)
+    assert guardados.keys() == {(tabla, s) for s in SIMBOLOS for tabla in (*ingest.TABLA_DE_LA_SERIE.values(), "liquidations")}
+    assert all(len(guardados[(tabla, s)]) == 287 for s in SIMBOLOS for tabla in ("open_interest", "oi_bybit", "funding_rate"))
