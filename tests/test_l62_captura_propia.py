@@ -62,9 +62,10 @@ ENTERA = (1_000_000.25, 1_000_300.25, 999_860.25, 999_860.25)
 
 
 async def _captura(conn, muestras, activo="BTC", venue="binance_usdm", funding=Decimal("0.0001")) -> None:
+    """A precio 1: los contratos y su valor en dolares son el mismo numero (con precio, tests/test_l62r_formula.py)."""
     await conn.executemany(
         "INSERT INTO derivados_vivo(ts,recibido,venue,symbol,oi_base,oi_usd,marca,indice,funding_previsto,funding_proximo)"
-        " VALUES($1,$1,$2,$3,1,$4,1,1,$5,$1)", [(t, venue, activo, v, funding) for t, v in muestras])
+        " VALUES($1,$1,$2,$3,$4,$4,1,1,$5,$1)", [(t, venue, activo, v, funding) for t, v in muestras])
 
 
 async def _oi(conn, tabla="open_interest") -> dict:
@@ -160,19 +161,22 @@ async def test_un_bucket_que_no_llega_deja_el_hueco_como_esta(base, quitadas, ll
         assert await fila(conn, gid) == antes and await _oi(conn) == {}
 
 
-async def test_oi_nulo_en_algunas_muestras(base) -> None:
-    """El esquema no admite nulos; si un dia los admite, cuentan como muestra que falta (6 pasan, 7 no). NaN si cabe ya."""
+async def test_muestras_sin_precio(base) -> None:
+    """El esquema no admite nulos; si un dia los admite, una muestra sin `marca` cuenta como que falta (6 pasan, 7 no). NaN si
+    cabe ya. Sin contratos es otra cosa: con una basta para no rellenar (tests/test_l62r_formula.py)."""
     conn, _ = base
-    await conn.execute("ALTER TABLE derivados_vivo ALTER COLUMN oi_usd DROP NOT NULL")
+    await conn.execute("ALTER TABLE derivados_vivo ALTER COLUMN marca DROP NOT NULL")
     for ini, faltan in ((B, 6), (B + 2 * P5, 7)):
-        await _captura(conn, [(t, (None if i % 2 else Decimal("NaN")) if i // 8 < faltan and i % 8 == 1 + i // 8 % 2 else v)
-                              for i, (t, v) in enumerate(_muestras(ini))])
+        await _captura(conn, _muestras(ini))
+        malas = [t for i, (t, _) in enumerate(_muestras(ini)) if i // 8 < faltan and i % 8 == 1 + i // 8 % 2]
+        await conn.execute("UPDATE derivados_vivo SET marca = CASE WHEN ts = ANY($2::timestamptz[]) THEN NULL ELSE 'NaN'::numeric END"
+                           " WHERE ts = ANY($1::timestamptz[])", malas, malas[::2])
         await hueco(conn, ini)
     malas = await conn.fetch("SELECT date_bin('5 min', ts, 'epoch') b, count(*) n FROM derivados_vivo"
-                             " WHERE oi_usd IS NULL OR oi_usd = 'NaN' GROUP BY 1 ORDER BY 1")
+                             " WHERE marca IS NULL OR marca = 'NaN' GROUP BY 1 ORDER BY 1")
     assert [m["n"] for m in malas] == [6, 7]
     await corre(conn, Proveedor(salta={B, B + 2 * P5}), AHORA)
-    assert list(await _oi(conn)) == [B]
+    assert await _oi(conn) == {B: ENTERA}
 
 
 async def test_con_la_fuente_y_la_captura_manda_la_fuente(base) -> None:

@@ -1336,10 +1336,14 @@ async def recover_unresolved_gaps(
 
 
 # --- EL HUECO DEL PROVEEDOR SE RELLENA CON NUESTRA CAPTURA (L62) ------------------------------------------------------
-# derivados_vivo guarda cada 5 s el OI del perpetuo USD-M de Binance, que es la misma serie que el proveedor sirve como
-# X_PERP.A. Medido por el operador en 140 (12-21, 30 h, 357 buckets por moneda): el cierre del proveedor contra nuestra
-# ultima muestra del mismo bucket difiere 1,0-1,6 pb de mediana y 15,2 pb de maximo, razon media 0,9999. Con bybit_linear
-# la razon es 1,6-3,5: NO es su gemela, y por eso el venue y los simbolos van escritos aqui y no se deducen.
+# derivados_vivo guarda cada 5 s el OI del perpetuo USD-M de Binance, que es el que el proveedor sirve como X_PERP.A.
+# LA FORMULA DEL PROVEEDOR (medida en 140, solo lectura: 30 h con 357 buckets por moneda, y 573 mas del 12-15 al 12-17): su
+# barra en USD es el OHLC de los CONTRATOS por UN precio, el ultimo de la barra. La nuestra es lo mismo: OHLC de oi_base x la
+# ultima `marca` del bucket. Contra la suya difiere, en las cuatro columnas, 1,1-1,8 pb de mediana y hasta 14 pb de p99. El
+# OHLC de oi_usd NO es su barra: lleva a cada muestra el precio de su momento, mete el recorrido del precio en el OI y solo
+# coincide en el cierre (apertura, maximo y minimo: 6-13 pb de mediana, 38-80 de p99, y el signo del cambio de la barra
+# salia distinto en 430 de 1.071). Con bybit_linear la razon es 1,6-3,5: NO es su gemela, y por eso el venue y los simbolos
+# van escritos aqui y no se deducen.
 # Las liquidaciones NO se rellenan: liquidations_realtime es por suceso (un silencio no prueba que no hubiera) y sus venues
 # no son los del historico del proveedor.
 CAPTURA_VENUE = "binance_usdm"
@@ -1359,7 +1363,8 @@ GuardaCaptura = Callable[[asyncpg.Connection, str, str, list[dict[str, Any]]], A
 
 @dataclass(frozen=True, slots=True)
 class SerieCaptura:
-    """Una serie de 5 min del proveedor con gemela en derivados_vivo: donde vive, de que columna sale y en que unidad."""
+    """Una serie de 5 min del proveedor con gemela en derivados_vivo: donde vive, de que columna sale y en que unidad. Con
+    ``precio``, la columna es una cantidad y la barra se pasa a dinero con el ultimo precio del bucket (barra_con_precio)."""
 
     tabla: str
     feed: str
@@ -1369,13 +1374,15 @@ class SerieCaptura:
     exchange: str = "binance"
     market: str = "perpetual"
     granularity: str = "5min"
+    precio: str | None = None
 
 
 SERIES_CAPTURA: dict[str, SerieCaptura] = {  # por la tabla donde vive la serie
-    "open_interest": SerieCaptura("open_interest", "open_interest_5min", "oi_usd", Decimal(1), Decimal(0)),
+    "open_interest": SerieCaptura(
+        "open_interest", "open_interest_5min", "oi_base", Decimal(1), Decimal(0), precio="marca"),
     # El lastFundingRate de Binance es una fraccion y el proveedor da puntos porcentuales (0.005 = 0,005 %): x 100, mismo
     # signo. Medido con la respuesta grabada el 12-14 04:07Z: cae dentro de la barra 04:05 del proveedor en las tres
-    # monedas (tests/test_l62_funding_previsto.py). Un 0 o un negativo aqui si son un dato.
+    # monedas (tests/test_l62_funding_previsto.py). Un 0 o un negativo aqui si son un dato. Es una tasa: no lleva precio.
     "predicted_funding_rate": SerieCaptura(
         "predicted_funding_rate", "predicted_funding_rate", "funding_previsto", Decimal(100), None),
 }
@@ -1395,6 +1402,10 @@ async def _guardadas(conn: asyncpg.Connection, serie: SerieCaptura, simbolos: li
     raise ValueError(f"serie sin tabla: {serie.tabla!r}")
 
 
+def _es_dato(valor: Decimal | None, minimo: Decimal | None) -> bool:
+    return valor is not None and valor.is_finite() and (minimo is None or valor > minimo)
+
+
 def barra_de_captura(
     muestras: Iterable[tuple[datetime, Decimal | None]], inicio: datetime, minimo: Decimal | None = None,
 ) -> dict[str, Any] | None:
@@ -1402,8 +1413,7 @@ def barra_de_captura(
     30 s. El agujero se mide tambien del borde a la primera y de la ultima al borde: sin el final no hay cierre."""
     fin = inicio + CAPTURA_CADENCIA
     validas = sorted({ts: valor for ts, valor in muestras
-                      if inicio <= ts < fin and valor is not None and valor.is_finite()
-                      and (minimo is None or valor > minimo)}.items())
+                      if inicio <= ts < fin and _es_dato(valor, minimo)}.items())
     if len(validas) < CAPTURA_MUESTRAS_MIN:
         return None
     marcas = [inicio, *(ts for ts, _ in validas), fin]
@@ -1413,6 +1423,25 @@ def barra_de_captura(
     valores = [valor for _, valor in validas]
     return {"o": valores[0], "h": max(valores), "l": min(valores), "c": valores[-1],
             "muestras": len(validas), "agujero_s": agujero.total_seconds()}
+
+
+def barra_con_precio(
+    muestras: Iterable[tuple[datetime, Decimal | None, Decimal | None]], inicio: datetime, minimo: Decimal | None = None,
+) -> dict[str, Any] | None:
+    """La barra de [inicio, inicio + 5 min) como la hace el proveedor: OHLC de la cantidad x UN precio, el de la ultima
+    muestra del bucket. ``muestras`` son (ts, cantidad, precio). None si la ultima no trae precio (no se toma otro), si
+    alguna del bucket no trae cantidad, o si las que traen las dos cosas no llegan a la regla de barra_de_captura."""
+    fin = inicio + CAPTURA_CADENCIA
+    filas = [v for _, v in sorted({ts: (ts, cantidad, precio) for ts, cantidad, precio in muestras
+                                   if inicio <= ts < fin}.items())]
+    if not filas or not _es_dato(filas[-1][2], Decimal(0)) or not all(_es_dato(q, minimo) for _, q, _ in filas):
+        return None
+    completas = barra_de_captura([(ts, q) for ts, q, precio in filas if _es_dato(precio, Decimal(0))], inicio, minimo)
+    if completas is None:
+        return None
+    cantidades, precio = [q for _, q, _ in filas], filas[-1][2]
+    return {**completas, "o": cantidades[0] * precio, "h": max(cantidades) * precio, "l": min(cantidades) * precio,
+            "c": cantidades[-1] * precio}
 
 
 def _tramos(buckets: Iterable[datetime], cadencia: timedelta, lote: int) -> list[tuple[datetime, datetime]]:
@@ -1456,14 +1485,16 @@ class AdaptadorCaptura:
         if activo is None:
             return []
         filas = await self.conn.fetch(
-            "SELECT ts, oi_usd, funding_previsto FROM derivados_vivo"
+            "SELECT ts, oi_base, marca, funding_previsto FROM derivados_vivo"
             " WHERE symbol=$1 AND venue=$2 AND ts >= $3 AND ts < $4 ORDER BY ts",
             activo, CAPTURA_VENUE, gap.start, gap.end,
         )
-        por_bucket: dict[datetime, list[tuple[datetime, Decimal | None]]] = {}
+        columnas = ("ts", self.serie.columna, *([self.serie.precio] if self.serie.precio else []))
+        barra_de = barra_con_precio if self.serie.precio else barra_de_captura
+        por_bucket: dict[datetime, list[tuple[Any, ...]]] = {}
         for f in filas:
-            por_bucket.setdefault(align_down(f["ts"], CAPTURA_CADENCIA), []).append((f["ts"], f[self.serie.columna]))
-        barras = ((t, barra_de_captura(m, t, self.serie.minimo)) for t, m in sorted(por_bucket.items()))
+            por_bucket.setdefault(align_down(f["ts"], CAPTURA_CADENCIA), []).append(tuple(f[k] for k in columnas))
+        barras = ((t, barra_de(m, t, self.serie.minimo)) for t, m in sorted(por_bucket.items()))
         return [
             RecoveryObservation(
                 timestamp=t, key=f"{gap.symbol}:{self.granularity}:{int(t.timestamp())}", feed=self.feed,
@@ -1511,7 +1542,8 @@ async def _candidatas_captura(conn: asyncpg.Connection, serie: SerieCaptura, sim
 def _meta_captura(serie: SerieCaptura, barras: list[RecoveryObservation], fila: asyncpg.Record | None) -> str:
     """La prueba: de donde sale, que buckets son nuestros y con cuantas muestras; y lo que decia la fila antes."""
     meta: dict[str, Any] = {
-        "method": "own_capture", "source": "derivados_vivo", "venue": CAPTURA_VENUE, "column": serie.columna,
+        "method": "own_capture", "source": "derivados_vivo", "venue": CAPTURA_VENUE,
+        "column": serie.columna + (f" x last {serie.precio}" if serie.precio else ""),
         "buckets": [b.timestamp.isoformat() for b in barras],
         "min_samples": min(b.payload["muestras"] for b in barras),
         "max_hole_s": max(b.payload["agujero_s"] for b in barras),
