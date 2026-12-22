@@ -34,6 +34,15 @@
 #     reinicio no es necesariamente un fallo del marcador. Es historico y cae fuera de la
 #     ventana de 6 h, asi que hoy no lo juzga nadie; el dia que vuelva a pasar dentro de la
 #     ventana, este check lo llamara "CONTROL POSITIVO ROTO" y se equivocara de sujeto.
+#   LA CUARTA CAUSA, y esta SI la explica el journal (MED-6 item 8): SE CAYO UN VENUE. El
+#     colector sigue vivo, pero binance o bybit cortaron y el minuto se escribe corto con toda
+#     la razon: 2026-12-19T04:24:54Z binance_disconnected (37 s) y 2026-12-22T06:35:06Z
+#     bybit_disconnected (49 s) salieron como «CONTROL POSITIVO ROTO». Un corto que solapa la
+#     caida de un venue esta explicado; uno SIN NINGUNA linea del journal sigue siendo ROJO.
+#     La caida solo EXPLICA cortos: no exige que los haya ni abre ventanas de reinicio.
+#   Y EL CORTE DE LUZ no deja parada ninguna: un Started sin parada tras un arranque de la
+#     MAQUINA. Su ventana empieza en el ultimo bucket con dato y no en el borde de las 6 h,
+#     que acuso a los 543 minutos sanos de antes del corte del 2026-12-21.
 #   CONTROL POSITIVO, en el mismo check y obligatorio: un minuto SIN reinicio no puede
 #     salir marcado. Un guardia que marca todo esta tan roto como el que no marca nada, y
 #     ese brazo es el que nadie prueba.
@@ -64,7 +73,15 @@ trap 'rm -f "$JOURNAL" "$DATOS"' EXIT
 # dia tranquilo- esa ambiguedad se convertiria en FALLO ABIERTO: un canal roto se leeria como
 # "no hubo reinicios" y el check aprobaria. Por eso el comando remoto emite una marca al
 # final: sin marca, no hubo lectura. Es la leccion de K52b aplicada a su hermano.
-"$B/bin/prod" "journalctl -u $UNIDAD --since '$HORAS hours ago' --no-pager -o short-iso --utc -n 400 2>/dev/null | grep -E 'Stopping $UNIDAD|Stopped $UNIDAD|Started $UNIDAD|Main process exited|Failed with result|Scheduled restart job|binance_connected'; echo __CANAL_OK__" 2>/dev/null > "$JOURNAL"
+# TODO=1 y SIN `-n 400`: aquel tope contaba lineas del log ANTES del grep, asi que en un dia
+# ruidoso las caidas viejas de la ventana no se leian. Lo que acota es el grep.
+# MAQUINA <ultima linea de un arranque de la maquina> <primera del siguiente>: es lo unico que
+# deja un corte de luz, porque el servicio no llego a escribir su parada.
+TODO=1 "$B/bin/prod" "journalctl -u $UNIDAD --since '$HORAS hours ago' --no-pager -o short-iso --utc 2>/dev/null | grep -E 'Stopping $UNIDAD|Stopped $UNIDAD|Started $UNIDAD|Main process exited|Failed with result|Scheduled restart job|(binance|bybit)_(connected|disconnected|consumer_failed)'
+for b in 1 2 3; do
+  echo MAQUINA \$(journalctl -b -\$b -n 1 --no-pager -o short-iso --utc 2>/dev/null | cut -c1-25) \$(journalctl -b -\$((b-1)) --no-pager -o short-iso --utc 2>/dev/null | head -1 | cut -c1-25)
+done
+echo __CANAL_OK__" 2>/dev/null > "$JOURNAL"
 grep -q '^__CANAL_OK__$' "$JOURNAL" || {
   echo "NO MEDIDO: el canal del journal de 140 no contesto para $UNIDAD -no llego la marca de canal-. Esto NO es un dia sin reinicios: es una lectura que fallo, y confundirlas seria fallar ABIERTO"
   exit 2
@@ -126,14 +143,27 @@ def hora(t):
 
 # --- las ventanas de indisponibilidad, emparejando Stopping con la primera escritura ---
 paradas, arranques, cierres = [], [], []
+venues = {"binance": [], "bybit": []}   # (instante, True si conecto) de cada uno
+maquina = []                            # (ultima linea de un arranque de la maquina, primera del siguiente)
 for linea in open(camino_journal):
     partes = linea.split()
     if len(partes) < 2:
+        continue
+    if partes[0] == "MAQUINA":
+        try:
+            maquina.append((hora(partes[1]), hora(partes[2])))
+        except (ValueError, IndexError):
+            pass   # no hay tantos arranques guardados
         continue
     try:
         t = hora(partes[0])
     except ValueError:
         continue
+    for venue, sucesos in venues.items():
+        if f"{venue}_connected" in linea:
+            sucesos.append((t, True))
+        elif f"{venue}_disconnected" in linea or f"{venue}_consumer_failed" in linea:
+            sucesos.append((t, False))
     if ("Stopping" in linea or "Stopped" in linea or "Main process exited" in linea
             or "Failed with result" in linea or "Scheduled restart job" in linea):
         # UNA CAIDA NO ESCRIBE Stopping NI Stopped. systemd escribe "Main process exited,
@@ -207,6 +237,7 @@ for linea in open(camino_journal):
 # hacerlo por TIPO -principal contra secundario- y se rompio con el orden real del journal,
 # donde "Scheduled restart job" llega ANTES que "Main process exited".
 paradas = [t for t, _ in sorted(paradas, key=lambda x: x[0])]
+todas_las_paradas = list(paradas)
 _ded = []
 for _t in paradas:
     if not _ded or (_t - _ded[-1]).total_seconds() > 30:
@@ -220,16 +251,34 @@ paradas = _ded
 # reinicio, y dejarlos pasar al CONTROL POSITIVO hace que sus marcas parezcan puestas sin
 # motivo. Inducido: con solo "Started", el control positivo gritaba "CONTROL POSITIVO ROTO:
 # 2 buckets marcados sin reinicio que los explique" -- un ROJO FALSO sobre un reinicio real.
-# Se empareja con el BORDE de la ventana, que es lo unico honrado que se puede afirmar.
-inicio_ventana = None
-for _l in open(camino_datos):
-    _p = _l.strip().split("|")
-    if _p and _p[0]:
-        try:
-            inicio_ventana = hora(_p[0]); break
-        except ValueError:
-            continue
-huerfanos = [a for a in arranques if not any(p < a for p in paradas)]  # Started sin parada
+# DONDE EMPIEZA SU VENTANA (MED-6 item 8). Se emparejaba con el BORDE de las 6 h, y el corte
+# de luz del 2026-12-21 -datos hasta las 10:02Z, Started a las 12:06Z- acuso a 543 minutos
+# sanos de antes del corte. El servicio vivia mientras escribia: la ventana empieza donde
+# acaba el ultimo bucket con dato anterior al Started -o donde EMPIEZA, si ese ya es corto-.
+# PERO EL DATO NO PUEDE SER SU PROPIO TESTIGO: si algo hubiera escrito minutos de 60 s A
+# TRAVES del corte, el «ultimo bucket con dato» llegaria hasta el Started y pasarian por
+# buenos. El tope lo pone la maquina: murio como mucho GRACIA despues de la ultima linea que
+# guardo su journal -journald vuelca cada 5 min (SyncIntervalSec) y se da uno mas entre
+# linea y linea-, y desde ahi un bucket completo es mentira.
+# «Sin parada delante» es sin parada DESDE EL Started ANTERIOR: un corte de luz tras un
+# reinicio limpio de la misma ventana tambien es huerfano.
+GRACIA = timedelta(minutes=6)
+filas = []
+for linea in open(camino_datos):
+    p = linea.rstrip("\n").split("|")
+    if len(p) < 4:
+        continue
+    filas.append((hora(p[0]), p[1], p[2], int(p[3])))
+if not filas:
+    print(f"NO MEDIDO: no se pudieron leer filas de {tabla}"); sys.exit(2)
+MINUTO = timedelta(minutes=1)
+inicio_ventana, ultimo_ts = min(f[0] for f in filas), max(f[0] for f in filas)
+arranques.sort()
+huerfanos = []   # (Started anterior o None, Started sin parada entre los dos)
+for i, a in enumerate(arranques):
+    previo = arranques[i - 1] if i else None
+    if not any((previo is None or p >= previo) and p < a for p in todas_las_paradas):
+        huerfanos.append((previo, a))
 
 ventanas = []
 if not paradas and not huerfanos:
@@ -239,25 +288,53 @@ else:
         siguientes = [a for a in sorted(arranques + cierres) if a > parada]
         if siguientes:
             ventanas.append((parada, min(siguientes)))
-    for a in huerfanos:
-        if inicio_ventana is not None and inicio_ventana < a:
-            ventanas.append((inicio_ventana, a))
+    for previo, a in huerfanos:
+        if inicio_ventana >= a or a > ultimo_ts + MINUTO:
+            continue   # fuera de los datos: no hay bucket que juzgar
+        desde = inicio_ventana
+        antes = [f for f in filas if f[0] + MINUTO <= a]
+        if antes:
+            ultimo = max(f[0] for f in antes)
+            corto = any(f[0] == ultimo and f[2] != "NULO" and int(f[2]) < 60 for f in antes)
+            desde = ultimo if corto else ultimo + MINUTO
+            muertes = [m for m, vuelve in maquina if m < vuelve <= a and (previo is None or m >= previo)]
+            if muertes:
+                desde = min(desde, max(muertes) + GRACIA)
+            elif previo is not None or not corto:
+                print(f"NO MEDIDO: el Started de {a.strftime("%H:%M:%SZ")} no tiene parada delante y el journal no dice cuando se apago la maquina: no se sabe que minutos estuvo fuera"); sys.exit(2)
+        ventanas.append((desde, a))
     if not ventanas:
         print(f"NO MEDIDO: las {len(paradas)} paradas del journal no tienen arranque despues y los {len(huerfanos)} arranques huerfanos no caen dentro de los datos; la ventana esta cortada"); sys.exit(2)
     juzga_solape = True
 
+# LAS CAIDAS DE CADA VENUE. Empiezan en su ultimo mensaje, no en la linea del log: el consumidor
+# espera 60 s sin mensajes antes de cortar (wait_for(..., timeout=60), app/ws_collector.py), y
+# acaban al volver a conectar -con 1 s por el truncado del journal-. Una conexion sin su caida
+# delante es una caida de antes de las 6 h: entre linea y linea caben 60 s de espera, 60 de
+# reintento y 10 de apertura. Sin reconexion, la caida sigue abierta.
+SIN_MENSAJES, ENTRE_LINEAS = timedelta(seconds=60), timedelta(seconds=130)
+caidas = []
+for sucesos in venues.values():
+    abierta, primero = None, True
+    for t, conecto in sorted(sucesos):
+        if not conecto:
+            abierta = abierta or t - SIN_MENSAJES
+        else:
+            if abierta is None and primero and not any(x <= t for x in arranques):
+                abierta = t - ENTRE_LINEAS
+            if abierta is not None:
+                caidas.append((abierta, t + timedelta(seconds=1)))
+            abierta = None
+        primero = False
+    if abierta is not None:
+        caidas.append((abierta, datetime.max.replace(tzinfo=UTC)))
+
+def en_caida(ts):
+    return any(ini < ts + MINUTO and fin > ts for ini, fin in caidas)
+
 def solapa(ts):
     fin = ts + timedelta(minutes=1)
     return any(ini < fin and fin_v > ts for ini, fin_v in ventanas)
-
-filas = []
-for linea in open(camino_datos):
-    p = linea.rstrip("\n").split("|")
-    if len(p) < 4:
-        continue
-    filas.append((hora(p[0]), p[1], p[2], int(p[3])))
-if not filas:
-    print(f"NO MEDIDO: no se pudieron leer filas de {tabla}"); sys.exit(2)
 
 if hay_columna == "0":
     afectados = sorted({ts.strftime("%H:%M") for ts, _, _, _ in filas if solapa(ts)})
@@ -275,6 +352,7 @@ if not marcados_ts:
 corte = min(marcados_ts)
 
 sin_marcar, marcados, control_malo, control_bueno, legado, nulos_tarde = [], 0, [], 0, 0, []
+por_venue = 0
 for ts, simbolo, cubierto, _n in filas:
     if cubierto == "NULO":
         if ts >= corte:
@@ -289,8 +367,10 @@ for ts, simbolo, cubierto, _n in filas:
         else:
             marcados += 1
     else:
-        # --- CONTROL POSITIVO: sin reinicio no se marca ---
-        if segundos < 60:
+        # --- CONTROL POSITIVO: sin reinicio ni caida de un venue no se marca ---
+        if segundos < 60 and en_caida(ts):
+            por_venue += 1
+        elif segundos < 60:
             control_malo.append(f"{ts.strftime("%H:%M")}/{simbolo} marcado {segundos}s SIN reinicio")
         else:
             control_bueno += 1
@@ -312,6 +392,8 @@ if juzga_solape and marcados == 0 and len(ventanas) > 0:
 cola = (f"CONTROL POSITIVO: {control_bueno} minutos sin reinicio, ninguno marcado; y CERO nulos "
         f"posteriores al corte {corte.strftime("%H:%MZ")}, que es lo que separa el legado "
         f"-{legado} filas- de un productor que dejo de marcar")
+if por_venue:
+    cola += f"; {por_venue} buckets cortos por la caida de un venue, que el journal explica"
 if juzga_solape:
     print(f"{marcados} buckets que solapan un reinicio llevan marca legible y ninguno pasa por "
           f"completo, sobre {len(ventanas)} ventanas de indisponibilidad del journal; {cola}")
