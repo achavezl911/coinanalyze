@@ -143,7 +143,10 @@ def test_d_cierre_de_imports(tmp_path):
             {"app/datos/liquidations_realtime.py"} if modulo == "app.scalp_collector" else set())
         # L61 (Z2-11): el colector declara el relevo entre repartos con app/relevo.py
         l61 = {"app/relevo.py"} if modulo == "app.scalp_collector" else set()
-        assert _cierre(RAIZ, modulo) == base | {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61, modulo
+        # LR3: app/liq_escucha.py entra con app.scalp_logic, que el colector ya importaba; solo lee
+        lr3 = {"app/liq_escucha.py"} if modulo == "app.scalp_collector" else set()
+        ganados = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61 | lr3
+        assert _cierre(RAIZ, modulo) == base | ganados, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)

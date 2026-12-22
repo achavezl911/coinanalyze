@@ -1105,11 +1105,19 @@ function renderLiqBurst() {
   // Cada fila lleva su id: la de abajo es DERIVADA de `total` y `baseline_5m`, y sin ids la red
   // no sabria distinguir «el Total perdio su cifra» de «el Total sigue ahi».
   const fila = (etiqueta, valor, clase, id) => filaDl(body, etiqueta, valor, clase, id);
-  fila('Largos liquidados', faltaDe(lb, 'long_liq') || money(lb.long_liq, 2), 'negative', 'fila-liq-largos');
-  fila('Cortos liquidados', faltaDe(lb, 'short_liq') || money(lb.short_liq, 2), 'positive', 'fila-liq-cortos');
-  fila('Total', faltaDe(lb, 'total') || money(lb.total, 2), 'neutral', 'fila-liq-total');
-  fila('Eventos', faltaDe(lb, 'events') || number(lb.events, 0), 'neutral', 'fila-liq-eventos');
-  fila('Mediana por 5 min en 3 h', faltaDe(lb, 'baseline_5m') || money(lb.baseline_5m, 2), 'neutral', 'fila-liq-mediana');
+  // SIN ESCUCHAR NO ES CERO: con `available` en false el total viene nulo y lo demas es lo que si se
+  // oyo, un minimo. El motivo, con sus minutos, lo escribe el backend en `reason`.
+  const sordo = lb.available === false;
+  const cifra = (clave, pinta) => {
+    const falta = faltaDe(lb, clave);
+    if (falta) return falta === 'nulo' && typeof lb.available === 'boolean' ? 'sin dato' : falta;
+    return sordo && clave !== 'baseline_5m' ? `al menos ${pinta(lb[clave])}` : pinta(lb[clave]);
+  };
+  fila('Largos liquidados', cifra('long_liq', v => money(v, 2)), 'negative', 'fila-liq-largos');
+  fila('Cortos liquidados', cifra('short_liq', v => money(v, 2)), 'positive', 'fila-liq-cortos');
+  fila('Total', cifra('total', v => money(v, 2)), 'neutral', 'fila-liq-total');
+  fila('Eventos', cifra('events', v => number(v, 0)), 'neutral', 'fila-liq-eventos');
+  fila('Mediana por 5 min en 3 h', cifra('baseline_5m', v => money(v, 2)), 'neutral', 'fila-liq-mediana');
   // La razon contra la mediana es lo que dice si esto es una cascada; se calcula aqui y se
   // rotula con lo que compara. Si la mediana es 0 NO se divide: se dice.
   const t = lb.total, b = lb.baseline_5m;
@@ -1117,7 +1125,7 @@ function renderLiqBurst() {
     ? (b > 0 ? `${number(t / b, 2)}× la mediana` : 'sin mediana con la que comparar (0 en 3 h)')
     : 'no calculable';
   fila('Ráfaga vs mediana', razon, (typeof t === 'number' && typeof b === 'number' && b > 0 && t / b >= 3) ? 'negative' : 'neutral', 'fila-liq-razon');
-  if (sub) sub.textContent = `ventana ${lb.window || 'no declarada'}`;
+  if (sub) sub.textContent = `ventana ${lb.window || 'no declarada'}${sordo ? ` · ${lb.reason || 'sin dato'}` : ''}`;
   if (nota) {
     nota.textContent = 'Nocional en USD de liquidaciones (SUM notional_usd); la mediana es '
       + 'percentile_cont(0.5) de los buckets de 5 min de las 3 h anteriores '

@@ -7,6 +7,7 @@ from typing import Any
 
 import asyncpg
 
+from app import liq_escucha
 from app.breakout import breakout_read
 from app.config import (
     CLOCK_TOLERANCE_SECONDS,
@@ -1812,35 +1813,34 @@ async def horizon_structure(
 
 
 async def liquidation_burst(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
-    """Liquidaciones 5m + baseline (mediana de buckets 5m en 3h) para detectar cascadas."""
+    """Liquidaciones 5m + baseline (mediana de buckets 5m en 3h) para detectar cascadas.
+
+    Un 0 dice que se escucho y no hubo ninguna. Si uno de los dos venues no se escucho en parte de los 5 min, `available`
+    es False, `reason` dice cuanto y `total` es null; los demas campos llevan lo oido, que es un minimo, o null si no se
+    oyo nada. La mediana sale solo de los cubos escuchados enteros. Que se escucho lo dice app/liq_escucha.py.
+    """
     cur = await conn.fetchrow(
         "SELECT COALESCE(SUM(CASE WHEN side='long' THEN notional_usd END),0) AS long_liq,"
         " COALESCE(SUM(CASE WHEN side='short' THEN notional_usd END),0) AS short_liq,"
-        " COUNT(*) AS events"
+        " COUNT(*) AS events, now() AS ahora"
         " FROM liquidations_realtime WHERE symbol=$1 AND ts >= now()-interval '5 minutes'",
         symbol,
     )
+    tramos = await liq_escucha.sin_oir(conn, symbol, cur["ahora"])
     base = await conn.fetchval(
         """
         SELECT COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY tot), 0) FROM (
-          SELECT date_bin('5 minutes', ts, '1970-01-01'::timestamptz) AS b, SUM(notional_usd) AS tot
+          SELECT date_bin('5 minutes', ts, '1970-01-01'::timestamptz) b, SUM(notional_usd) tot
           FROM liquidations_realtime
           WHERE symbol=$1 AND ts >= now()-interval '3 hours' AND ts < now()-interval '5 minutes'
           GROUP BY 1
         ) q
+        WHERE NOT EXISTS (SELECT 1 FROM unnest($2::timestamptz[], $3::timestamptz[]) AS s(inicio, fin)
+                          WHERE s.inicio < q.b + interval '5 minutes' AND s.fin > q.b)
         """,
-        symbol,
+        symbol, [t[0] for t in tramos], [t[1] for t in tramos],
     )
-    long_l = as_float(cur["long_liq"]) or 0.0
-    short_l = as_float(cur["short_liq"]) or 0.0
-    return {
-        "window": "5m",
-        "long_liq": long_l,
-        "short_liq": short_l,
-        "total": long_l + short_l,
-        "events": int(cur["events"] or 0),
-        "baseline_5m": as_float(base) or 0.0,
-    }
+    return {"window": "5m"} | liq_escucha.rafaga(cur, base, tramos)
 
 
 # ---------------- contexto macro por percentiles (~1 anio de daily_session_agg) ----------------

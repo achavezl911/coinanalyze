@@ -155,13 +155,9 @@ app/scalp_logic.py	execution_assessment	risk_bps or 0	1	por revisar	guarda de la
 app/scalp_logic.py	execution_assessment	target_bps or 0	1	por revisar	guarda de la division: sin distancia acaba en None
 app/scalp_logic.py	feed_quality	fila['muestras'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	funding_context	cur or 0	2	por revisar	funding ausente se rotula neutro
-app/scalp_logic.py	liquidation_burst	as_float(base) or 0.0	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	as_float(cur['long_liq']) or 0.0	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	as_float(cur['short_liq']) or 0.0	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	coalesce(percentile_cont(0.5) within group(order by tot), 0)	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	cur['events'] or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	liquidation_burst	coalesce(percentile_cont(0.5) within group(order by tot), 0)	1	0 es verdad	de los cubos escuchados, ninguno con eventos (LR3)
+app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	0 es verdad	suma de lo oido; si no se escucho, la funcion sirve null (LR3)
+app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	0 es verdad	suma de lo oido; si no se escucho, la funcion sirve null (LR3)
 app/scalp_logic.py	liquidation_map	as_float(r['long_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['short_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['total']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
