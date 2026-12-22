@@ -109,3 +109,35 @@ test('sin huecos, o con una API que no trae tramo, no se dice que la suma empiez
   assert.match(viejo, /1 hueco\(s\)/);
   assert.doesNotMatch(viejo, /empezar|Hay/);
 });
+
+// --- los minutos del pie son los de `tramos` ---------------------------------------------------------------------------
+const hora = (app, m) => app.dateTime((T0 + m * 60) * 1000);
+const primera = pie => pie.split(' · Hay ')[0];
+
+test('un minuto ausente es un minuto, no los diez que hay del cubo bueno al siguiente', () => {
+  const app = cargarApp();
+  assert.equal(primera(pinta(sobre('..s..')).pie), `1 hueco(s) · 1 muestras ausentes · 1 min sin datos · ${hora(app, 11)}→${hora(app, 12)}`);
+  // en los dos extremos tambien se sabe: antes, «inicio→» y sin minutos
+  assert.equal(primera(pinta(sobre('s...')).pie), `1 hueco(s) · 1 muestras ausentes · 1 min sin datos · ${hora(app, 1)}→${hora(app, 2)}`);
+  assert.equal(primera(pinta(sobre('...f')).pie), `1 hueco(s) · 1 muestras ausentes · 1 min sin datos · ${hora(app, 17)}→${hora(app, 18)}`);
+});
+
+test('dos cubos seguidos son un hueco, y cuatro huecos se cuentan enteros aunque se detallen tres', () => {
+  const app = cargarApp();
+  assert.equal(primera(pinta(sobre('.sf.')).pie), `1 hueco(s) · 2 muestras ausentes · 2 min sin datos · ${hora(app, 6)}→${hora(app, 13)}`);
+  assert.match(primera(pinta(sobre('.s.d.s.f.')).pie), /^4 hueco\(s\) · 4 muestras ausentes · 5 min sin datos · .* \(\+1 más\)$/);
+});
+
+test('el minuto que falta en las dos patas se cuenta una vez', () => {
+  const s = sobre('..d..');
+  const [fut, spot] = s.tramos[1].missing_minutes;
+  Object.assign(fut, { start: iso(T0 + 600), end: iso(T0 + 780), minutes: 3 });
+  Object.assign(spot, { start: iso(T0 + 660), end: iso(T0 + 840), minutes: 3 });
+  assert.match(pinta(s).pie, /· 4 min sin datos ·/);
+});
+
+test('sin `tramos`, el pie de las demas rutas queda igual', () => {
+  const app = cargarApp();
+  const viejo = primera(pinta(sobre('..s..').rows).pie);
+  assert.equal(viejo, `1 hueco(s) · 1 muestras ausentes · 10 min sin datos · ${hora(app, 5)}→${hora(app, 15)}`);
+});
