@@ -43,7 +43,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
@@ -51,7 +51,7 @@ LEE:
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
-- `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
+- `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`

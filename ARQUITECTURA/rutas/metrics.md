@@ -27,7 +27,7 @@ Tipo declarado en la firma: `Response`.
 
 LEE:
 
-- `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
+- `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
@@ -35,7 +35,7 @@ LEE:
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
-- `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
+- `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas

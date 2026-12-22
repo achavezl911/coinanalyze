@@ -72,14 +72,20 @@ Definiciones, escritas antes del recuento:
 | | de 75 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
-| de serie que DECLARAN cobertura cuantitativa | **1** |
-| de serie que NO declaran ninguna | **46** |
+| de serie que DECLARAN cobertura cuantitativa | **7** |
+| de serie que NO declaran ninguna | **40** |
 
 | tabla | columnas de cobertura |
 |---|---|
+| `daily_session_agg` | `cvd_fut_2v_minutes`, `session_expected_minutes`, `futures_ohlcv_minutes`, `spot_2v_minutes`, `session_expected_5m_samples`, `oi_5m_samples`, `funding_5m_samples` |
+| `futures_trades_agg` | `covered_seconds`, `venue_count` |
+| `futures_trades_realtime` | `venue_count` |
+| `orderbook_snapshot` | `venue_count` |
 | `signal_observation` | `evidence_coverage_pct` |
+| `spot_trades_agg` | `covered_seconds`, `venue_count` |
+| `spot_trades_realtime` | `venue_count` |
 
-**Las 46 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 40 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -90,14 +96,11 @@ distinguir un periodo vacio de uno no medido:
 - `bot_llamada`
 - `bot_operacion`
 - `bot_sombra_candidata`
-- `daily_session_agg`
 - `daily_verdict`
 - `daily_verdict_snapshot`
 - `derivados_vivo`
 - `external_api_rate_event`
 - `funding_rate`
-- `futures_trades_agg`
-- `futures_trades_realtime`
 - `libro_cobertura`
 - `libro_foto`
 - `libro_honda`
@@ -113,7 +116,6 @@ distinguir un periodo vacio de uno no medido:
 - `open_interest`
 - `open_interest_daily`
 - `orderbook_depth`
-- `orderbook_snapshot`
 - `orderflow_celda`
 - `orderflow_celda_hora`
 - `orderflow_cinta`
@@ -127,18 +129,22 @@ distinguir un periodo vacio de uno no medido:
 - `predicted_funding_rate`
 - `ratio_posiciones_grandes`
 - `scalp_signal_snapshot`
-- `spot_trades_agg`
-- `spot_trades_realtime`
 
 ### Columnas que NO estan en su `CREATE TABLE`
 
-**1 columnas en 1 tablas** se añaden con
+**32 columnas en 7 tablas** se añaden con
 `ALTER TABLE ... ADD COLUMN`. Un instrumento que lea solo los `CREATE` no las ve — y
 **este generador no las veia hasta F4**: `daily_session_agg` figuraba con 14 columnas
 y tiene 37, y entre las que faltaban estaba **`covered_seconds`**, que es justamente
 la columna con la que el sistema declara si un minuto se midio entero.
 
+- `daily_session_agg` — 23: `cvd_fut_2v_usd`, `cvd_fut_2v_minutes`, `cvd_diff_2v_usd`, `volume_usd`, `price_high`, `price_low` _(+17)_
+- `futures_trades_agg` — 2: `covered_seconds`, `venue_count`
+- `futures_trades_realtime` — 1: `venue_count`
+- `orderbook_snapshot` — 2: `venue_count`, `oldest_source_ts`
 - `pipeline_heartbeat` — 1: `release`
+- `spot_trades_agg` — 2: `covered_seconds`, `venue_count`
+- `spot_trades_realtime` — 1: `venue_count`
 
 ## LA CADENCIA · cada cuanto escribe quien escribe
 
@@ -186,6 +192,45 @@ Y que bucle duerme con cual:
 | `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:800` |
 | `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1585` |
 
+## EL BUCKET CORTO DEL LADO DE LA PARADA · el mismo patron en DOS tablas
+
+**Defecto abierto y medido, y aparece en dos sitios.** Va con su reproduccion y
+**no se abre desde aqui**: el sujeto es de produccion.
+
+```
+spot_trades_agg, minuto 17:17  ->  covered_seconds = 45   correcto (60 - 15)
+spot_trades_agg, minuto 17:16  ->  covered_seconds = 60   y el colector estuvo
+                                                          parado sus ultimos 5 s
+```
+
+El bucket **AUSENTE** ya se arreglo. El bucket **CORTO del lado de la PARADA** se
+sigue escribiendo como completo, y **ese es el caso peor**: la fila existe, K37 la
+cuenta como presente, y las derivadas de ese minuto no saben que van cortas. Un
+hueco que se ve es un hueco; un minuto que miente que esta completo no lo ve nadie.
+
+**Y afecta a las 2 tablas que declaran cobertura por segundo**: `futures_trades_agg`, `spot_trades_agg`.
+
+`_write_combined_minute` (`app/scalp_collector.py:801-812`) construye la fila
+`combined` con **`MIN(covered_seconds)`** de sus dos patas, y `ws_collector.py:284`
+hace lo mismo para spot. **El `MIN` es la eleccion correcta** —el minuto combinado
+no puede estar mejor cubierto que su peor pata— pero **hereda el defecto**: si una
+pata escribe 60 cuando fueron 55, el combinado escribe 60.
+
+**No se arregla en el agregador: se arregla en quien escribe la pata.**
+
+**Reproduccion:** cualquier reinicio cuya **parada** caiga en un minuto distinto al
+del **arranque**. El minuto del arranque se cubre bien; el de la parada no.
+
+**Criterio ejecutable, si se decide abrirlo:**
+
+> ROJO si existe algun minuto con `covered_seconds = 60` cuyo intervalo contenga el
+> instante de una parada del colector.
+> **Control en la misma consulta**: el minuto *siguiente* a esa parada tiene que
+> estar ausente o con cobertura baja. Si los dos salieran completos, el sujeto seria
+> el registro de paradas y no la cobertura.
+> El elegible sale de un instrumento externo: los `Stopped` del journal, no de la
+> propia tabla.
+
 ## Detalle · quien escribe cada una
 
 ### bot_estado
@@ -204,7 +249,7 @@ La escriben:
 
 ### daily_session_agg
 
-`sql/schema.sql:1237`, 14 columnas.
+`sql/schema.sql:1237`, 37 columnas.
 
 La escriben:
 
@@ -422,7 +467,7 @@ La escriben:
 
 ### futures_trades_agg
 
-`sql/schema.sql:374`, 9 columnas.
+`sql/schema.sql:374`, 11 columnas.
 
 La escriben:
 
@@ -441,7 +486,7 @@ La escriben:
 
 ### futures_trades_realtime
 
-`sql/schema.sql:357`, 10 columnas.
+`sql/schema.sql:357`, 11 columnas.
 
 La escriben:
 
@@ -733,7 +778,7 @@ La escriben:
 
 ### orderbook_snapshot
 
-`sql/schema.sql:388`, 18 columnas.
+`sql/schema.sql:388`, 20 columnas.
 
 La escriben:
 
@@ -903,7 +948,7 @@ La escriben:
 
 ### spot_trades_agg
 
-`sql/schema.sql:299`, 13 columnas.
+`sql/schema.sql:299`, 15 columnas.
 
 La escriben:
 
@@ -928,7 +973,7 @@ La escriben:
 
 ### spot_trades_realtime
 
-`sql/schema.sql:329`, 10 columnas.
+`sql/schema.sql:329`, 11 columnas.
 
 La escriben:
 

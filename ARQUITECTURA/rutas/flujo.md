@@ -50,7 +50,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K109-banco.py:173`, `harness/checks/K109-banco.py:174`, `harness/checks/K109-banco.py:175`, `harness/checks/K109-footprint.py:283` _(+47)_ | `harness/checks/K109-banco.py:9`, `harness/checks/K109-banco.py:16`, `harness/checks/K109-lo-pintado-es-lo-servido.sh:4`, `harness/checks/K112-banco.py:2` _(+30)_ |
+| **checks** | `harness/checks/K109-banco.py:173`, `harness/checks/K109-banco.py:174`, `harness/checks/K109-banco.py:175`, `harness/checks/K109-footprint.py:305` _(+47)_ | `harness/checks/K109-banco.py:9`, `harness/checks/K109-banco.py:16`, `harness/checks/K109-lo-pintado-es-lo-servido.sh:4`, `harness/checks/K112-banco.py:2` _(+30)_ |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **panel-html** | `static/index.html:91` | — |
 | **readme** | — | `README.md:65`, `README.md:70` |
