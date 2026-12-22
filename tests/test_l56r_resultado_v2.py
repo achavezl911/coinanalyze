@@ -4,6 +4,7 @@ Version 1: parte de signal_observation.reference_price, el ultimo cruce de cualq
 punto medio de Binance congelado con la observacion. Fin, maximo y minimo son los mismos. Cada fila guardada se termina
 con la regla de la version que lleva escrita, y la 2 se calcula al leer sobre las filas de la 1 en un solo sitio."""
 
+import asyncio
 import random
 import re
 from datetime import UTC, datetime, timedelta
@@ -297,25 +298,77 @@ async def test_el_dia_del_cambio_los_informes_no_pierden_el_pasado_y_dicen_que_e
 # --- 2 · la siembra del esquema ------------------------------------------------------------------------------------
 
 
+SIEMBRA = re.search(r"INSERT INTO signal_outcome\(\n.*?DO NOTHING;", ESQUEMA, re.S)[0]
+FILAS = "SELECT outcome_id, xmin::text FROM signal_outcome ORDER BY 1"
+POR_OBSERVACION = "SELECT observation_id, outcome_version, count(*) FROM signal_outcome GROUP BY 1, 2 ORDER BY 1"
+
+
 @pytest.mark.asyncio
-async def test_la_siembra_da_la_version_vigente_solo_a_las_observaciones_nuevas(monkeypatch):
-    assert re.findall(r"\) THEN (\d+) ELSE (\d+) END\nFROM signal_observation AS obs", ESQUEMA) == [
-        (str(so.OUTCOME_VERSION), "1")]
+async def test_la_siembra_corre_una_sola_vez_con_la_version_vigente_y_no_tapa_un_hueco(monkeypatch):
+    assert re.findall(r"  horizon\.minutes,\n  (\d+)\nFROM signal_observation AS obs", SIEMBRA) == [str(so.OUTCOME_VERSION)]
+    c, esquema = await pg._setup()
+    try:
+        assert await c.fetchval("SELECT count(*) FROM signal_outcome") == 0  # base vacia: nada que sembrar
+        # Base restaurada con observaciones y sin resultados: los ocho de cada una con derecho, y ninguno de la que no.
+        t = datetime.now(UTC) - timedelta(hours=3)
+        uno, dos = [await pg._obs(c, t + timedelta(minutes=i)) for i in range(2)]
+        await pg._obs(c, t + timedelta(minutes=2), direction="neutral")  # transicion que no es accionable
+        await c.execute(pg.OUTCOME_DDL)
+        assert [tuple(f) for f in await c.fetch(POR_OBSERVACION)] == [(uno, 2, 8), (dos, 2, 8)]
+        sembradas = await c.fetch("SELECT horizon_minutes h, window_start, window_end, due_at, next_attempt_at,"
+                                  " path_start_delay_seconds s FROM signal_outcome WHERE observation_id=$1 ORDER BY 1", dos)
+        for f in sembradas:  # lo sembrado es lo que habria programado el codigo
+            v = so.outcome_window(t + timedelta(minutes=1), f["h"])
+            assert (f["window_start"], f["window_end"], f["due_at"], f["next_attempt_at"]) == (v.start, v.end, v.due_at, v.due_at)
+            assert f["s"] == pytest.approx(v.start_delay_seconds, abs=1e-6)
+        # Con filas, ni una cambia ni aparece: tampoco las de una observacion a la que le faltan.
+        antes = await c.fetch(FILAS)
+        tarde = await pg._obs(c, t + timedelta(minutes=3))
+        await c.execute(pg.OUTCOME_DDL)
+        assert await c.fetch(FILAS) == antes
+        assert await so.schedule_signal_outcomes(c, tarde, t) == 8  # a la nueva se los pone signal_ledger
+    finally:
+        await pg._teardown(c, esquema)
+
+
+@pytest.mark.asyncio
+async def test_con_una_sola_fila_de_la_version_1_ya_no_se_siembra(monkeypatch):
     c, esquema = await pg._setup()
     try:
         t = datetime.now(UTC) - timedelta(hours=3)
-        vieja, ultima, nueva = [await pg._obs(c, t + timedelta(minutes=i)) for i in range(3)]
-        await _programa(c, monkeypatch, ultima, t, 1, horizontes=(1, 3))  # la ultima de la epoca de la 1, a medias
-        previas = await c.fetch("SELECT outcome_id, xmin::text FROM signal_outcome ORDER BY 1")
+        uno, _ = [await pg._obs(c, t + timedelta(minutes=i)) for i in range(2)]
+        await _programa(c, monkeypatch, uno, t, 1, horizontes=(3,))
         await c.execute(pg.OUTCOME_DDL)
-        versiones = {(f[0], f[1]): f[2] for f in await c.fetch(
-            "SELECT observation_id, outcome_version, count(*) FROM signal_outcome GROUP BY 1, 2")}
-        assert versiones == {(vieja, 1): 8, (ultima, 1): 8, (nueva, 2): 8}
-        todas = await c.fetch("SELECT outcome_id, xmin::text FROM signal_outcome ORDER BY 1")
-        assert todas[:2] == previas  # las que habia no se tocan
-        await c.execute(pg.OUTCOME_DDL)
-        assert await c.fetch("SELECT outcome_id, xmin::text FROM signal_outcome ORDER BY 1") == todas
+        assert [tuple(f) for f in await c.fetch(POR_OBSERVACION)] == [(uno, 1, 1)]
     finally:
+        await pg._teardown(c, esquema)
+
+
+@pytest.mark.asyncio
+async def test_dos_siembras_a_la_vez_dejan_un_solo_juego():
+    c, esquema = await pg._setup()
+    otra = await pg.asyncpg.connect(pg._dsn())
+    try:
+        await otra.execute(f'SET search_path TO "{esquema}", public')
+        t = datetime.now(UTC) - timedelta(hours=3)
+        for i in range(5):
+            await pg._obs(c, t + timedelta(minutes=i))
+        quien = await otra.fetchval("SELECT pg_backend_pid()")
+        una = c.transaction()
+        await una.start()
+        assert await c.execute(SIEMBRA) == "INSERT 0 40"
+        segunda = asyncio.create_task(otra.execute(SIEMBRA))  # ve la tabla vacia: la primera no ha confirmado
+        for _ in range(200):
+            if await c.fetchval("SELECT count(*) FROM pg_locks WHERE pid=$1 AND NOT granted", quien):
+                break
+            await asyncio.sleep(0.05)
+        else:
+            pytest.fail("la segunda siembra no espero a la primera")
+        await una.commit()
+        assert await asyncio.wait_for(segunda, 60) == "INSERT 0 0"
+        assert await c.fetchval("SELECT count(*) FROM signal_outcome") == 40
+    finally:
+        await otra.close()
         await pg._teardown(c, esquema)
 
 
