@@ -481,6 +481,26 @@ async def test_los_perpetuos_dan_lo_mismo_con_y_sin_los_trimestrales(trata):
     assert repr(juntos) == repr(solo) and len(solo[0]) == 6 * 40
 
 
+@pytest.mark.parametrize(("venue", "simbolo", "de_la_otra"), [
+    (BI, C1, "BTCUSDT-26MAR27"), (BL, "BTCUSDT-25DEC26", C2), (BV, "BTCUSDZ26", C2)])
+async def test_un_429_de_un_solo_contrato_no_frena_a_los_perpetuos(venue, simbolo, de_la_otra):
+    """Las listas y los demas contestan; solo el dato de UN contrato da 429 (_429 rechaza tambien las listas y con el no se
+    llega a pedir ningun contrato)."""
+    async with banco(VENCE - 86400) as (v, perp, _):
+        solo = await corre_perpetuos(v, perp, None)
+    async with banco(VENCE - 86400) as (v, perp, tri):
+        v.trata = lambda ruta, s: httpx.Response(429, headers={"Retry-After": "600"}) if s == simbolo else None
+        juntos = await corre_perpetuos(v, perp, tri)  # tres vueltas de los trimestrales
+        assert repr(juntos) == repr(solo) and perp.frena == dict.fromkeys(d.VENUES, 0.0)
+        # el 429 llego (se pidio una vez, y no mas) y frena a los trimestrales de esa casa, no a los de la otra
+        veces = [s for _, s in v.pedidas].count
+        assert len(tri.leidas) == len(d.Trimestrales.FUENTES) and veces(simbolo) == (2 if venue == BI else 1)
+        filas = [f[3] for f in tri.filas].count
+        assert (filas(simbolo), filas(de_la_otra)) == (0, 3)
+        hasta = VENCE - 86400 + 31 + 600
+        assert tri.frena[venue] == hasta and tri.frenado(venue, hasta - 0.001) and not tri.frenado(venue, hasta)
+
+
 async def test_un_freno_de_los_perpetuos_para_tambien_a_los_trimestrales():
     async with banco(VENCE - 7200) as (v, perp, tri):
         perp.frena[BL] = v.ahora + 90
