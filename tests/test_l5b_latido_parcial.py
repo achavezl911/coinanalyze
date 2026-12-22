@@ -646,6 +646,37 @@ async def test_un_activo_mudo_y_dos_enteros_en_el_ciclo(pool):
     assert await corta(pool) == "funding_rate@binance ETH 0/288 desde 12-17 00:00Z"
 
 
+def _sin_las_ultimas(vacios: int, suelto: int | None = None) -> Proveedor:
+    """Todo entero menos las liquidaciones: una en cada cubo hasta que faltan ``vacios`` para el corte, y ``suelto`` (cuantos
+    cubos antes del corte) si se da."""
+    def recorta(ruta, _s, marcas, corte):
+        if ruta != "liquidation-history":
+            return marcas
+        return [t for t in range(corte - 74 * 3600, corte, 300) if t < corte - 300 * vacios or t == corte - 300 * (suelto or 0)]
+    return Proveedor(recorta)
+
+
+@pytest.mark.parametrize(("vacios", "guardado", "estado"), [(35, None, "ok"), (36, None, "degraded"), (36, 36, "ok"), (36, 1, "ok"),
+                                                            (37, 37, "degraded")])
+async def test_tres_horas_sin_liquidaciones_en_el_ciclo_de_metricas(pool, monkeypatch, vacios, guardado, estado):
+    """36 cubos vacios hasta el corte, ni en la respuesta ni guardados, son un corte; con 35, o con uno de los 36 ya en la
+    tabla, no. Las tres series a la vez: es lo que el ciclo pasa como eventos= al latido."""
+    ahora = datetime(2026, 12, 18, 6, 0, 15, tzinfo=UTC)
+    if guardado:
+        assert (await pasada(pool, _sin_las_ultimas(vacios, guardado), ahora))[0] == "ok" or guardado > 36
+    await minuto(pool, Proveedor(), ahora)
+    obtenido, detalle = await pasada(pool, _sin_las_ultimas(vacios), ahora)
+    assert obtenido == estado, detalle
+    assert ("alarma=" in detalle) == (estado == "degraded") and "corta=" not in detalle, detalle
+    if estado == "degraded":
+        desde = ahora.replace(second=0) - timedelta(minutes=5 * (vacios - bool(guardado)))
+        assert alarma(detalle) == "|".join(
+            f"liquidations@binance {a} faltan los {vacios - bool(guardado)} ultimos de 888 desde {desde:%m-%d %H:%MZ}" for a in ACTIVOS)
+    # El latido propio de las liquidaciones no cambia: de su ok depende un bloque del diario.
+    assert (await fila(pool, ingest.LIQUIDATION_HISTORY_HEARTBEAT))[0] == "ok"
+    assert (await healthz(pool, monkeypatch))["status"] == estado
+
+
 async def test_dos_activos_cortos_en_series_distintas(pool):
     """Se nombran los dos, y con la tabla entera `ingest` sigue en ok."""
     ahora = datetime(2026, 12, 18, 6, 0, 15, tzinfo=UTC)
