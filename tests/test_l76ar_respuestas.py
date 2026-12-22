@@ -20,7 +20,8 @@ from l76a_base import AYER, esquema, nombre  # noqa: F401 -- las fixtures
 import scripts.archive_beyond_horizon as abh
 import scripts.recupera_huecos as rh
 from app.coinalyze import CoinalyzeClient, CoinalyzeError, Historial
-from app.data_gaps import record_data_gap
+from app.data_gaps import record_data_gap, record_event_stream_loss
+from app.datos import data_gap as DG
 
 BTC, ETH, SOL = "BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"
 MIN, HORA, DIA = timedelta(minutes=1), timedelta(hours=1), timedelta(days=1)
@@ -305,3 +306,21 @@ async def test_lo_que_el_cliente_salta_lo_cuenta(cuerpo, queda, descartadas):
     async with cliente(lambda *_: cuerpo)() as cli:
         h = await cli.history("ohlcv-history", (BTC, ETH), interval="1min", start_ts=0, end_ts=10)
     assert (dict(h), h.descartadas) == (queda, descartadas)
+
+
+# ----------------------------------------------------------------------------------- SIN_EVENTOS_SQL y su estado (punto 5)
+@pytest.mark.parametrize(("estado", "cambia"), [("unresolved", 1), ("recovered", 0), ("unrecoverable", 0)])
+async def test_solo_cierra_sin_eventos_lo_que_sigue_sin_resolver(esquema, estado, cambia):  # noqa: F811
+    """Entre leer el hueco y cerrarlo otro pudo recuperarlo o archivarlo con su prueba: esa fila no se pisa."""
+    _, c = esquema
+    n = await record_event_stream_loss(c, feed="liquidations", exchange="binance", market="perpetual", symbol=BTC, start=VIEJO,
+                                       end=VIEJO + CINCO, evidence_type="collector_outage", detection_reason="r",
+                                       detection_source="prueba")
+    if estado == "recovered":
+        await DG.marca_recuperado(c, n, "otro", json.dumps(dict(method="otro")))
+    elif estado == "unrecoverable":
+        await DG.archiva_sin_eventos(c, n, json.dumps(dict(prueba="la primera")))
+    antes = await c.fetchrow("SELECT * FROM data_gap WHERE id=$1", n)
+    assert antes["status"] == estado
+    assert await DG.archiva_sin_eventos(c, n, json.dumps(dict(prueba="la segunda"))) == f"UPDATE {cambia}"
+    assert (await c.fetchrow("SELECT * FROM data_gap WHERE id=$1", n) == antes) is (not cambia)
