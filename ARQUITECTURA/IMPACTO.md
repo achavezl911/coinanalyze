@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 898 funciones con radio, 399 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 900 funciones con radio, 399 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **111** de las 898 escriben alguna tabla
+Solo **113** de las 900 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -51,7 +51,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 | [`daily_session_agg`](TABLAS.md#daily-session-agg) | 2 | **22** | 0 |
 | [`daily_verdict_outcome`](TABLAS.md#daily-verdict-outcome) | 1 | **3** | 0 |
 | [`daily_verdict_snapshot`](TABLAS.md#daily-verdict-snapshot) | 1 | **3** | 0 |
-| [`data_gap`](TABLAS.md#data-gap) | 19 | **21** | 0 |
+| [`data_gap`](TABLAS.md#data-gap) | 21 | **21** | 0 |
 | [`derivados_vivo`](TABLAS.md#derivados-vivo) | 1 | **1** | 0 |
 | [`entrada_latido`](TABLAS.md#entrada-latido) | 1 | **2** | 0 |
 | [`entrada_registro`](TABLAS.md#entrada-registro) | 1 | **2** | 0 |
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-898 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+900 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -131,7 +131,9 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.data_gap.declara_hueco`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:361` | 0 | **21** | 21 | **21** |
 | [`app.datos.data_gap.marca_irrecuperable`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:349` | 0 | **21** | 21 | **21** |
 | [`app.datos.data_gap.marca_recuperado`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:357` | 0 | **21** | 21 | **21** |
+| [`app.datos.data_gap.quita_sueltos`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:404` | 0 | **21** | 21 | **21** |
 | [`app.datos.data_gap.reabre`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:255` | 0 | **21** | 21 | **21** |
+| [`app.datos.data_gap.reabre_repuesto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:395` | 0 | **21** | 21 | **21** |
 | [`app.datos.data_gap.recupera_en_tabla`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:271` | 0 | **21** | 21 | **21** |
 | [`app.datos.data_gap.recupera_por_cadencia`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:266` | 0 | **21** | 21 | **21** |
 | [`app.datos.data_gap.registra`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:247` | 0 | **21** | 21 | **21** |
@@ -817,7 +819,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.libro.vuelca`](impacto/app-libro.md) | `app/libro.py:872` | 0 | **0** | 21 ↑ | **0** |
 | [`app.orderflow._trozos`](impacto/app-orderflow.md) | `app/orderflow.py:933` | 0 | **0** | 21 ↑ | **0** |
 | [`app.orderflow._ts`](impacto/app-orderflow.md) | `app/orderflow.py:849` | 0 | **0** | 21 ↑ | **0** |
-| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1112` | 0 | **0** | 21 ↑ | **0** |
+| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1143` | 0 | **0** | 21 ↑ | **0** |
 | [`app.orderflow.escribe_minutos`](impacto/app-orderflow.md) | `app/orderflow.py:861` | 0 | **0** | 21 ↑ | **0** |
 | [`app.scalp_collector._corre`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1868` | 0 | **0** | 21 ↑ | **0** |
 | [`app.scalp_collector.binance_loop`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1198` | 0 | **0** | 21 ↑ | **0** |

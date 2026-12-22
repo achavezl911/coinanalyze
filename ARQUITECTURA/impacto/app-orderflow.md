@@ -11,7 +11,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_trozos`](#-trozos) | 933 | 0 | **0** | 21 ↑ | **0** |
 | [`_ts`](#-ts) | 849 | 0 | **0** | 21 ↑ | **0** |
 | [`declara_hueco`](#declara-hueco) | 853 | 0 | **21** | 21 | **21** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 1112 | 0 | **0** | 21 ↑ | **0** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 1143 | 0 | **0** | 21 ↑ | **0** |
 | [`escribe_minutos`](#escribe-minutos) | 861 | 0 | **0** | 21 ↑ | **0** |
 | [`nivel_de`](#nivel-de) | 586 | 1 | **0** | 0 | **1** |
 
@@ -278,7 +278,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/orderflow.py:1112` · clave completa `app.orderflow.declara_parada_anterior`
+`app/orderflow.py:1143` · clave completa `app.orderflow.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
