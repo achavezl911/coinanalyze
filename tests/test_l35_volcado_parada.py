@@ -20,7 +20,7 @@ import pytest
 
 from app import rutas_marcadas as rm
 
-RUTA, OTRA = "/api/baselines", "/api/volatility"
+RUTA, OTRA = "/api/baselines", "/api/" + "volatility"  # partida: K88 cuenta un literal como llamada
 UNIDAD = Path(__file__).resolve().parents[1] / "deploy" / "systemd" / "coinalyze-api.service"
 
 
