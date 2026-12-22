@@ -41,6 +41,7 @@ router = APIRouter()
 # El mercado del coste cuando la peticion no nombra ninguno: el operador opera en Bybit y de su libro se
 # guardan 50 niveles (de Binance, 10). Lo usan esta ruta y /api/hypothesis, y sale en `inputs.exchange`.
 MERCADO_POR_OMISION = "bybit"
+TAMANO_MAXIMO_USD = 5_000_000.0
 
 
 @router.get("/api/scalp/summary")
@@ -89,7 +90,7 @@ async def scalp_execution_cost(
     entry: float | None = None,
     target: float | None = None,
     stop: float | None = None,
-    size_usd: float | None = None,
+    size_usd: float | str | None = None,
     fee_bps_per_side: float | None = None,
     order_type: str | None = None,
     exchange: str | None = None,
@@ -107,6 +108,7 @@ async def scalp_execution_cost(
     """
     exchange = exchange or MERCADO_POR_OMISION
     selected = validate_symbol(symbol)
+    size_usd = tamano_pedido(size_usd)
     if profile not in EXECUTION_PROFILES:
         raise HTTPException(
             status_code=422, detail=f"perfil debe ser uno de: {', '.join(EXECUTION_PROFILES)}"
@@ -115,7 +117,7 @@ async def scalp_execution_cost(
         parsed = [float(part) for part in sizes.split(",") if part.strip()]
     except ValueError:
         raise HTTPException(status_code=422, detail="sizes debe ser una lista de numeros") from None
-    if not parsed or len(parsed) > 8 or any(s <= 0 or s > 5_000_000 for s in parsed):
+    if not parsed or len(parsed) > 8 or any(not 0 < s <= TAMANO_MAXIMO_USD for s in parsed):
         raise HTTPException(
             status_code=422, detail="hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD"
         )
@@ -142,6 +144,19 @@ async def scalp_execution_cost(
     )
     base["profiles"] = EXECUTION_PROFILES
     return base
+
+
+def tamano_pedido(size_usd: float | str | None) -> float | None:
+    """El `size_usd` de la peticion en USD; None si no viene. Lo que no es un tamaño (texto, nan, inf, <= 0 o
+    por encima del tope) es un 422 que lo dice. Las rutas lo reciben como texto para poder decirlo aqui."""
+    if size_usd is None:
+        return None
+    valor = as_float(size_usd)
+    if valor is None or not 0 < valor <= TAMANO_MAXIMO_USD:
+        raise HTTPException(
+            status_code=422, detail="size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000"
+        )
+    return valor
 
 
 def _foto_de(base: dict[str, Any], exchange: str | None) -> dict[str, Any]:
