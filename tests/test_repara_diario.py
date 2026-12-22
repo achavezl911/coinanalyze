@@ -222,7 +222,8 @@ async def test_escribe_guarda_lo_que_habia_y_la_segunda_vez_no_cambia_nada(c, ca
     lineas = await _planta(c)
     resto = await c.fetch("SELECT tx_count, oi_open, updated_at, session_coverage_version FROM daily_session_agg ORDER BY 1")
     assert await _repara(c, lineas) == 0
-    assert "cambiadas: 18 cifras en 4 filas; lote=1" in capsys.readouterr().out
+    dicho = capsys.readouterr().out
+    assert "cambiadas: 18 cifras en 4 filas; lote=1" in dicho and "cambiaria" not in dicho
     for tabla, clave, col, _, nuevo, _ in lineas:
         assert (await _valores(c, tabla, clave))[col] == rd.valor(col, nuevo), (clave, col)
     # nada fuera de la lista: ni el OI de la sesion, ni tx_count, ni updated_at
