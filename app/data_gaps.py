@@ -1373,6 +1373,11 @@ class SerieCaptura:
 
 SERIES_CAPTURA: dict[str, SerieCaptura] = {  # por la tabla donde vive la serie
     "open_interest": SerieCaptura("open_interest", "open_interest_5min", "oi_usd", Decimal(1), Decimal(0)),
+    # El lastFundingRate de Binance es una fraccion y el proveedor da puntos porcentuales (0.005 = 0,005 %): x 100, mismo
+    # signo. Medido con la respuesta grabada el 12-14 04:07Z: cae dentro de la barra 04:05 del proveedor en las tres
+    # monedas (tests/test_l62_funding_previsto.py). Un 0 o un negativo aqui si son un dato.
+    "predicted_funding_rate": SerieCaptura(
+        "predicted_funding_rate", "predicted_funding_rate", "funding_previsto", Decimal(100), None),
 }
 
 
@@ -1382,6 +1387,10 @@ async def _guardadas(conn: asyncpg.Connection, serie: SerieCaptura, simbolos: li
     if serie.tabla == "open_interest":
         return await conn.fetch(
             "SELECT symbol, ts, oi_open AS o, oi_high AS h, oi_low AS l, oi_close AS c FROM open_interest"
+            " WHERE symbol = ANY($1::text[]) AND interval='5min' AND ts >= $2 AND ts < $3", simbolos, desde, hasta)
+    if serie.tabla == "predicted_funding_rate":
+        return await conn.fetch(
+            "SELECT symbol, ts, pfr_open AS o, pfr_high AS h, pfr_low AS l, pfr_close AS c FROM predicted_funding_rate"
             " WHERE symbol = ANY($1::text[]) AND interval='5min' AND ts >= $2 AND ts < $3", simbolos, desde, hasta)
     raise ValueError(f"serie sin tabla: {serie.tabla!r}")
 
@@ -1447,7 +1456,7 @@ class AdaptadorCaptura:
         if activo is None:
             return []
         filas = await self.conn.fetch(
-            "SELECT ts, oi_usd FROM derivados_vivo"
+            "SELECT ts, oi_usd, funding_previsto FROM derivados_vivo"
             " WHERE symbol=$1 AND venue=$2 AND ts >= $3 AND ts < $4 ORDER BY ts",
             activo, CAPTURA_VENUE, gap.start, gap.end,
         )
