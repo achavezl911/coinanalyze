@@ -145,7 +145,9 @@ def llenado(x, G, lado, lim):
 
 
 # ---------------------------------------------------------------- p por desplazamiento circular (como el estudio)
-def p_circular(m, y, v, S, t0=None):
+def p_circular(m, y, v, S, t0=None, *, minimo=1):
+    """(p, tasa observada, n, via) de la mascara m contra los exitos y de las decisiones validas v. Aqui el calculo se da
+    con lo que haya; el minimo de desplazamientos definidos para dar p lo pone la celda (mide_celda: C.P_MIN_DEFINIDOS)."""
     Fm = np.conj(np.fft.rfft(m.astype(float)))
     su = np.rint(np.fft.irfft(Fm * np.fft.rfft(y.astype(float)), len(m)))
     cu = np.rint(np.fft.irfft(Fm * np.fft.rfft(v.astype(float)), len(m)))
@@ -155,10 +157,7 @@ def p_circular(m, y, v, S, t0=None):
         t0 = su[0] / cu[0]
     with np.errstate(invalid="ignore", divide="ignore"):
         st = su[S] / cu[S]
-    st = st[np.isfinite(st)]
-    if not len(st):
-        return None, t0, int(cu[0]), None
-    p, via = C.p_desplazado(t0, st, len(S))
+    p, via = C.p_desplazado(t0, st, minimo=minimo)
     return p, t0, int(cu[0]), via
 
 
@@ -243,11 +242,12 @@ def mide_celda(D, X, defn, desde, hasta, con_p=False, cache=None):
                 v_[JJ[jj]], y_[JJ[jj]] = va0, e0
             mm = arm & okf & va
             t0 = ex[mm].sum() / mm.sum() if mm.sum() else None
-            p, t0, nt, via = (p_circular(mm[JJ], y_[JJ], v_[JJ], desplazamientos(len(JJ), sem), t0)
+            p, t0, nt, via = (p_circular(mm[JJ], y_[JJ], v_[JJ], desplazamientos(len(JJ), sem), t0,
+                                         minimo=C.P_MIN_DEFINIDOS)
                               if t0 is not None and len(JJ) else (None, t0, 0, None))
         else:
             J = np.flatnonzero(en_capa & entero)
-            p, t0, nt, via = p_circular(m[J], (ex & va)[J], va[J], desplazamientos(len(J), sem))
+            p, t0, nt, via = p_circular(m[J], (ex & va)[J], va[J], desplazamientos(len(J), sem), minimo=C.P_MIN_DEFINIDOS)
         celda.update(p=p, p_via=via, tasa_todas=t0, n_todas=nt)
     tr = {"ts": tsg[ops], "exito": ex[ops], "R": ne[ops] / (sl[ops] + c_in + C.TAKER), "stop": sl[ops],
           "com": c_in + C.TAKER, "mae": mae[ops]}
@@ -331,8 +331,8 @@ def descubre(D, X, cands, hasta=C.CORTE_DESCUBRIMIENTO):
     q = C.benjamini_hochberg([c.get("p") for c in celdas])
     for c, qi, tr in zip(celdas, q, trs, strict=True):
         c["q"] = qi
-        c["estado"] = "SIN N" if c["n"] < C.N_MIN_CONFIRMA else \
-            ("PASA" if qi is not None and qi <= C.FDR_Q and C.gana(c["tasa"], c["neto"], c["empate"]) else "NO")
+        c["estado"] = "SIN N" if c["n"] < C.N_MIN_CONFIRMA else "SIN MUESTRA" if qi is None else \
+            ("PASA" if qi <= C.FDR_Q and C.gana(c["tasa"], c["neto"], c["empate"]) else "NO")
         if c["n"] >= C.N_MIN_CONFIRMA:
             c["cuenta"], c["apalancamiento"] = cuenta(tr), apalancamiento(tr)
     ok = [c for c in celdas if c["n"] >= C.N_MIN_CONFIRMA and c["empate"] is not None]

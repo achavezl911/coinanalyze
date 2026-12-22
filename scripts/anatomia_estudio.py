@@ -476,8 +476,7 @@ def mide(D, desde, hasta, extra=(), desplazamientos=C.DESPLAZAMIENTOS, esquema="
                     with np.errstate(invalid="ignore", divide="ignore"):
                         st = su[S] / cu[S]
                     t0 = su[0] / cu[0]
-                    st = st[np.isfinite(st)]
-                    p, via = C.p_desplazado(t0, st, len(S))
+                    p, via = C.p_desplazado(t0, st)
                     n, exitos, neto = operaciones(m, ex, ne, sa, va, Gi)
                     celdas.append({**extra_celda, **base, "n_todas": int(cu[0]), "tasa_todas": float(t0),
                                    "n": n, "exitos": exitos, "tasa": (exitos / n if n else None), "neto": neto,
@@ -507,13 +506,13 @@ def mide(D, desde, hasta, extra=(), desplazamientos=C.DESPLAZAMIENTOS, esquema="
     q = C.benjamini_hochberg([c["p"] for c in celdas])
     for c, qi in zip(celdas, q, strict=True):
         c["q"] = qi
-        c["estado"] = "SIN N" if c["n"] < C.N_MIN_MECANISMO else (
+        c["estado"] = "SIN N" if c["n"] < C.N_MIN_MECANISMO else "SIN MUESTRA" if qi is None else (
             "PASA" if qi <= C.FDR_Q and C.gana(c["tasa"], c["neto"], C.empate(c["esquema"]), c["azar_tasa"]) else "NO")
     return celdas
 
 
 def candidatas(celdas):
-    ok = [c for c in celdas if c["estado"] != "SIN N" and not c["nombre"].startswith(("ruido_", "oraculo"))]
+    ok = [c for c in celdas if c["estado"] not in ("SIN N", "SIN MUESTRA") and not c["nombre"].startswith(("ruido_", "oraculo"))]
     pasan = sorted((c for c in ok if c["estado"] == "PASA"),
                    key=lambda c: (c["q"], -((c["tasa"] or 0) - c["azar_tasa"])))
     if pasan:
