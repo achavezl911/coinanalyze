@@ -1103,7 +1103,8 @@ async def _armar_sobre(
         ),
     }
     if setup:
-        payload["setup"] = compact_dict(setup)
+        # compact_dict quita la clave de un null, y aqui el null dice «sin dato» (LR5-N3)
+        payload["setup"] = compact_dict(setup) | {k: None for k in ("daily_streak", "daily_slope") if setup.get(k, 0) is None}
     if limits["include_recent_signals"]:
         payload["recent_signals"] = await recent_signals(conn, symbol, int(limits["signals"]))
     if limits["daily_sessions"]:
