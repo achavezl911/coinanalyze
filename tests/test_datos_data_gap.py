@@ -117,6 +117,8 @@ async def test_c_textos_de_5c3a4305():
     for (metodo, sql, a), (_, args, nombre, de_antes) in zip(conn.vistas, llamadas, strict=True):
         assert (colapsa(sql) == colapsa(getattr(F, nombre))) == (nombre not in CAMBIADOS), nombre
         args = args[1:] if nombre.startswith("HUECO_") else args  # el feed elige el texto, no viaja
+        if nombre == "HUECO_ORDERFLOW_SQL":
+            args = (*args, "orderflow_sin_cobertura")  # L76-A: viaja el metodo, y sin decirlo es el de siempre
         assert (metodo, a) == (de_antes, args), nombre
 
 
