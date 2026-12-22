@@ -15,6 +15,7 @@ from itertools import combinations
 from pathlib import Path
 
 import pytest
+import test_deploy_transicion as transicion
 from test_deploy_reinicio import PARTOF, SERVICIOS
 from test_deploy_transicion import (
     EX,
@@ -610,6 +611,59 @@ def test_tampoco_un_nombre_de_unidad_raro(tmp_path):
     donde.mkdir()
     subprocess.run(["bash", "-c", orden.rstrip(";")], cwd=donde, env={**b["env"], "INY_NO": "1"}, check=False)
     assert list(donde.iterdir()) == []
+
+
+# --- tres salidas que nada de lo anterior recorre ------------------------------------------------------------------------
+@pytest.mark.parametrize("completo", [False, True], ids=["parcial", "completo"])
+def test_sin_manifiesto_y_sin_poder_abrir_el_cambio_de_unidades(tmp_path, monkeypatch, completo):
+    b = _con_b(tmp_path / "sb", HUMO)
+    juego, aparte = b["sb"] / "unidades-cambiadas.txt", b["sb"] / "aparte"
+    juego.rename(aparte)
+    juego.mkdir()
+    de_verdad = transicion._tar
+
+    def sin_manifiesto(fuente, *a):
+        (fuente / "deploy/140/unidades.txt").unlink()
+        de_verdad(fuente, *a)
+
+    with monkeypatch.context() as m:
+        m.setattr(transicion, "_tar", sin_manifiesto)
+        r = _despliega(b, C, completo=completo)
+    assert r.returncode == 18 and "no es un fichero" in r.stderr, r.stderr[-1500:]
+    assert _verdad(b, r, C)["resultado"] == "revertido" and _paradas(b) == set() and _current(b) == B
+    juego.rmdir()
+    aparte.rename(juego)
+    r = _despliega(b, C, completo=completo)
+    assert r.returncode == 0, r.stderr[-1500:]
+    _coherente(b, C, B)
+
+
+@pytest.mark.parametrize("orden", ORDENES)
+def test_confirmada_y_que_la_siguiente_no_puede_cerrar(tmp_path, orden):
+    b = _con_b(tmp_path / "sb", HUMO)
+    ca = _destino(orden)
+    assert _pide(b, orden, inyecta="despues casa mv *deployment.json").returncode == -9
+    r = _orden(b, "deploy", ca, GH_MAIN=ca, inyecta="falla casa mv *unidades-en-curso.txt *unidades-cambiadas.txt")
+    assert r.returncode == 11, r.stderr[-1500:]
+    res = _verdad(b, r, ca)
+    assert res["resultado"] == "critico" and "esta confirmada y no se pudo cerrar" in res["motivo"], res
+    assert _paradas(b) == set() and _current(b) == ca
+    assert _orden(b, "deploy", ca, GH_MAIN=ca).returncode == 17
+    assert _resultado(b)["resultado"] == "ok" and _resultado(b)["candidato"] == ca, _resultado(b)
+    _coherente(b, ca, B)
+
+
+def test_el_release_al_que_volver_ya_no_esta(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    a = b["app"] / "releases" / A
+    a.rename(b["sb"] / "guardado")
+    antes = _log(b, "efecto.log")
+    r = _orden(b, "rollback")
+    assert r.returncode == 13 and "no valid rollback target" in r.stderr, r.stderr[-1500:]
+    assert _verdad(b, r, A)["resultado"] == "revertido" and _log(b, "efecto.log") == antes, "nada se reinicia"
+    (b["sb"] / "guardado").rename(a)
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(C,))
 
 
 # --- averias de dos en dos -----------------------------------------------------------------------------------------------
