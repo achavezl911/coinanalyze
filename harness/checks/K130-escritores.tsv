@@ -61,7 +61,7 @@ orderflow_celda	app/orderflow.py	6
 orderflow_celda	tools/dato_sintetico.py	1
 orderflow_celda_hora	app/orderflow.py	2
 orderflow_cinta	app/orderflow.py	1
-orderflow_cobertura	app/orderflow.py	7
+orderflow_cobertura	app/orderflow.py	8
 orderflow_grande	app/orderflow.py	3
 orderflow_hora_hecha	app/orderflow.py	3
 orderflow_minuto	app/orderflow.py	2

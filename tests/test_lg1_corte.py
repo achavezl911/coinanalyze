@@ -150,12 +150,14 @@ def test_un_venue_que_cae_y_vuelve_treinta_veces_no_resta_dos_veces_lo_mismo(mon
 
 
 def test_un_activo_quieto_no_es_un_corte(monkeypatch):
-    """ETH no opera durante 50 s y luego la conexion se cae: lo que manda es el ultimo mensaje de la CONEXION."""
+    """ETH no opera durante 50 s y luego la conexion se cae: lo que manda es el ultimo mensaje de la CONEXION. LR6: menos
+    CRUCE_S. Las operaciones de dos activos llegan cruzadas (0,40 s de maximo medido), asi que la ultima leida, de SOL en +118,
+    prueba que de ETH no falta nada hasta +117; antes decia 58."""
     real = BinanceOf.op
     monkeypatch.setattr(BinanceOf, "op", lambda self, s, q: None if s == "ETHUSDT" and M + 70 < self.reloj.time() < M + 125
                         else real(self, s, q))
     alm, _, _ = _of(monkeypatch, M, 300, _cae(118.5))
-    assert [alm.segundos("binance_usdm", a, M + 60, M + 300) for a in ("BTC", "ETH")] == [58, 58]
+    assert [alm.segundos("binance_usdm", a, M + 60, M + 300) for a in ("BTC", "ETH")] == [58, 57]
 
 
 @pytest.mark.parametrize("parada", [131, 145, 169])
