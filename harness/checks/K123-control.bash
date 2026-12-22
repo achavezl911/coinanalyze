@@ -11,6 +11,8 @@
 #   (T) fusion_sin_lapidas      la fusion no mira las lapidas: lo borrado en BTC 5m vuelve
 #   (R) hash_sin_marco          /espacio escribe las vistas sin el marco temporal: al recargar vuelven en el de omision
 #   (M) teclado_a_todos         /espacio reparte cada tecla de un marco a los demas: Fin mueve los cuatro
+#   (S) rechaza_guion           el banco contesta 503 a flujo-cinta.js: ROJO aunque los marcos no pinten
+#   (S) rechaza_dato            el banco contesta 503 al footprint
 #   (C) banco_enmarca_mesa      el banco sirve /mesa con frame-ancestors 'self' + SAMEORIGIN
 # NO MEDIDO, ni ROJO ni VERDE: sin_espacio (404, «FALTA DESPLEGAR») · sin_chromium · sin_canal. Y el check: A89 los dos
 # modos de SIGPIPE, A56 las tres invocaciones; el escenario restaurado; el arbol intacto.
@@ -117,8 +119,12 @@ planta_pagina $TRZ 's/^    \.filter((z) => !(z\.id in lapidas) || lapidas\[z\.id
 juzga_plantado fusion_sin_lapidas T "el nivel borrado en BTC 5m (sigue|volvio) en" $m "la fusion sin lapidas"
 planta_pagina $ESP '/vs\.push(/s@\.replace(/^#/, @.replace(/\\/(1m|5m|15m|1h|4h|1d)\\//, String.fromCharCode(47)).replace(/^#/, @' 2; m=$?
 juzga_plantado hash_sin_marco R "tras recargar el marco [0-9] volvio con" $m "/espacio pierde el marco temporal al recargar"
-planta_pagina $ESP "/^    f\\.src = srcMarco(ESP\\.todas\\[i\\]);\$/a\\    f.addEventListener('load', () => f.contentWindow.addEventListener('keydown', (ev) => ev.isTrusted \\&\\& ESP.marcos.forEach((o) => o !== f \\&\\& o.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { key: ev.key, code: ev.code, bubbles: true })))));" 1; m=$?
+planta_pagina $ESP "/^    ESP\\.cola\\.push(f);\$/a\\    f.addEventListener('load', () => f.contentWindow.addEventListener('keydown', (ev) => ev.isTrusted \\&\\& ESP.marcos.forEach((o) => o !== f \\&\\& o.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { key: ev.key, code: ev.code, bubbles: true })))));" 1; m=$?
 juzga_plantado teclado_a_todos M "Fin en BTC 5m cambio el marco" $m "el teclado repartido a todos los marcos"
+echo rechaza_guion > "$T/plantado"
+juzga_plantado rechaza_guion S "503 en /static/flujo/flujo-cinta\\.js" 0 "un guion rechazado"
+echo rechaza_dato > "$T/plantado"
+juzga_plantado rechaza_dato S "503 en /api/orderflow/footprint" 0 "el dato rechazado, con sus reintentos"
 echo enmarca_mesa > "$T/plantado"
 juzga_plantado banco_enmarca_mesa C "/mesa \\(200\\) da «frame-ancestors 'self'»" 0 "el banco deja enmarcar /mesa"
 
