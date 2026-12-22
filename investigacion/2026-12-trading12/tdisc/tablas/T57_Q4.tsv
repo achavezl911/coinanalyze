@@ -1,0 +1,17 @@
+tramo	que	moneda	n	horas_media	funding_pb	neto_pb	gana	p5_pb	azar_neto_pb
+ajuste	corto_solo	todas	136	94.35	65.02	-307.1	0.5294	-3359	-366.5
+ajuste	corto_solo	BTC	44	97.64	66.97	-126.4	0.5227	-1496	-153.8
+ajuste	corto_solo	ETH	48	99.5	77.63	-230.9	0.5833	-3719	-295.7
+ajuste	corto_solo	SOL	44	85.45	49.32	-570.8	0.4773	-4134	-656.3
+ajuste	corto_y_contado	todas	136	94.35	65.02	39.6	0.5662	-30.02	-5.031
+ajuste	corto_y_contado	BTC	44	97.64	66.97	39.6	0.5682	-33.22	-1.25
+ajuste	corto_y_contado	ETH	48	99.5	77.63	51.64	0.6458	-29.24	3.287
+ajuste	corto_y_contado	SOL	44	85.45	49.32	26.48	0.4773	-25.95	-17.89
+seleccion	corto_solo	todas	42	130.7	56.19	-358.7	0.5	-2143	-251.8
+seleccion	corto_solo	BTC	14	114.9	47.8	-301.3	0.5714	-1548	-241
+seleccion	corto_solo	ETH	16	141.5	58.26	-179.5	0.4375	-1363	-231.2
+seleccion	corto_solo	SOL	12	134.7	63.23	-664.5	0.5	-2375	-291.9
+seleccion	corto_y_contado	todas	42	130.7	56.19	25.81	0.7143	-17.72	-7.221
+seleccion	corto_y_contado	BTC	14	114.9	47.8	16.36	0.5714	-27.35	-11.17
+seleccion	corto_y_contado	ETH	16	141.5	58.26	28.74	0.75	-10.67	-5.301
+seleccion	corto_y_contado	SOL	12	134.7	63.23	32.94	0.8333	-10.57	-5.177

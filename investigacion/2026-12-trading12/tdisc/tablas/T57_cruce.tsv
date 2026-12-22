@@ -1,0 +1,17 @@
+tramo	cuando	moneda	n	n_ef	bruto_pb	neto_pb	li	ls	gana
+ajuste	regla	BTC	884	78	19.98	-4.022	-17.34	11.18	0.3552
+ajuste	regla	ETH	520	47	26.51	2.512	-16.02	20.54	0.4288
+ajuste	regla	SOL	557	41	42.16	18.16	-2.652	30.31	0.544
+ajuste	resto	BTC	3216	179	2.569	-21.43	-22.78	-19.76	0.05597
+ajuste	resto	ETH	2951	155	2.023	-21.98	-22.94	-20.93	0.02948
+ajuste	resto	SOL	2233	120	4.967	-19.03	-20.98	-16.57	0.04165
+ajuste	regla	todas	1961	104	28.01	4.012	-7.379	14.03	0.4284
+ajuste	resto	todas	8400	186	3.015	-20.99	-21.81	-20.05	0.04286
+seleccion	regla	BTC	67	10	10.67	-13.33	-21.65	-6.553	0.08955
+seleccion	regla	ETH	58	6	17.26	-6.744	-17.55	5.324	0.3621
+seleccion	regla	SOL	111	14	10.37	-13.63	-19.89	-9.289	0.1081
+seleccion	resto	BTC	1554	77	1.251	-22.75	-23.91	-21.39	0.005148
+seleccion	resto	ETH	1563	77	1.845	-22.16	-23.33	-20.77	0.02111
+seleccion	resto	SOL	1510	76	3.003	-21	-22.49	-19.35	0.01987
+seleccion	regla	todas	236	18	12.15	-11.85	-17.53	-7.331	0.1653
+seleccion	resto	todas	4627	78	2.023	-21.98	-22.98	-20.75	0.01534

@@ -1,0 +1,17 @@
+tramo	moneda	falta	n	media_abs_verdad_pb	error_con_la_otra_pb	error_con_su_ultimo_pago_pb	cambia_signo_con_la_otra	cambia_signo_con_su_ultimo
+ajuste	BTC	binance	4128	1.693	0.6534	0.327	0.06468	0.05426
+ajuste	BTC	bybit	4127	1.694	0.6534	0.4865	0.1124	0.08384
+ajuste	ETH	binance	3499	1.93	0.573	0.455	0.05973	0.06659
+ajuste	ETH	bybit	3498	1.93	0.5725	0.4072	0.08834	0.07747
+ajuste	SOL	binance	2818	4.96	1.299	1.448	0.07665	0.08517
+ajuste	SOL	bybit	2817	4.961	1.299	1.72	0.09443	0.08449
+ajuste	todas	binance	10445	2.654	0.8006	0.6724	0.06625	0.06673
+ajuste	todas	bybit	10442	2.654	0.8005	0.7928	0.0995	0.08188
+seleccion	BTC	binance	1641	0.909	0.2183	0.173	0.09263	0.06338
+seleccion	BTC	bybit	1641	0.909	0.2183	0.2157	0.07861	0.09933
+seleccion	ETH	binance	1641	0.973	0.2048	0.1714	0.07495	0.05667
+seleccion	ETH	bybit	1641	0.973	0.2048	0.2192	0.07008	0.078
+seleccion	SOL	binance	1641	1.122	0.2844	0.2642	0.08897	0.1018
+seleccion	SOL	bybit	1641	1.122	0.2844	0.307	0.1005	0.1237
+seleccion	todas	binance	4923	1.001	0.2358	0.2029	0.08552	0.07394
+seleccion	todas	bybit	4923	1.001	0.2358	0.2473	0.08308	0.1003

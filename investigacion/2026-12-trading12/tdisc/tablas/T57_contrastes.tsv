@@ -1,0 +1,39 @@
+tarea	familia	hipotesis	que	estado	tramo	n	n_control	n_ef	unidad	efecto	li	ls	control	p	neto	holm	clase
+T57	T57	carry_7d_neto	contado + corto tras funding alto, contra 0	preregistrada	ajuste	2237	0	63	pb	67.177	38.818	92.221	NA	9.999e-05	True	0.00039996	SIN CALIBRAR
+T57	T57	carry_7d_contra	contra los demas pagos	preregistrada	ajuste	2237	6746	63	pb	78.867	47.42	107.5	-11.69	9.999e-05	False	0.00039996	SIN CALIBRAR
+T57	T57	carry_30d_neto	contado + corto tras funding alto, contra 0	preregistrada	ajuste	2195	0	20	pb	333.71	185.56	472.11	NA	NA	True	NA	SIN CALIBRAR
+T57	T57	carry_30d_contra	contra los demas pagos	preregistrada	ajuste	2195	5575	20	pb	228.06	82.426	329.1	105.65	NA	False	NA	SIN CALIBRAR
+T57	T57	carry_7d_neto	contado + corto tras funding alto, contra 0	preregistrada	seleccion	479	0	14	pb	28.454	0.60522	44.051	NA	NA	True	NA	SIN CALIBRAR
+T57	T57	carry_7d_contra	contra los demas pagos	preregistrada	seleccion	479	2815	14	pb	43.791	16.679	60.18	-15.337	NA	False	NA	SIN CALIBRAR
+T57	T57	carry_30d_neto	contado + corto tras funding alto, contra 0	preregistrada	seleccion	479	0	4	pb	159.94	45.751	198.34	NA	NA	True	NA	SIN CALIBRAR
+T57	T57	carry_30d_contra	contra los demas pagos	preregistrada	seleccion	479	2815	4	pb	107.1	20.167	149.25	52.847	NA	False	NA	SIN CALIBRAR
+T57	T57	cruce_7d_neto	corto en la bolsa cara y largo en la barata, contra 0	preregistrada	ajuste	1961	0	104	pb	4.0122	-7.3787	14.026	NA	0.46605	True	0.46605	SIN CALIBRAR
+T57	T57	cruce_7d_contra	contra los demas pagos	preregistrada	ajuste	1961	8400	104	pb	23.842	13.555	31.355	-19.83	9.999e-05	False	0.00039996	SIN CALIBRAR
+T57	T57	cruce_7d_neto	corto en la bolsa cara y largo en la barata, contra 0	preregistrada	seleccion	236	0	18	pb	-11.854	-17.526	-7.3313	NA	NA	True	NA	SIN CALIBRAR
+T57	T57	cruce_7d_contra	contra los demas pagos	preregistrada	seleccion	236	4104	18	pb	9.8349	5.2583	13.308	-21.689	NA	False	NA	SIN CALIBRAR
+T57	T57-Q	Q1a_alto	el minimo de 7 dias aguanta 72 h, contra pagos sin extremo	preregistrada	ajuste	25	1705	17	fraccion	0.21804	0.099108	0.32615	0.74196	NA	False	NA	SIN CALIBRAR
+T57	T57-Q	Q1b_negativo	el minimo de 7 dias aguanta 72 h, contra pagos sin extremo	preregistrada	ajuste	153	4792	77	fraccion	0.076475	-0.020665	0.18104	0.49869	0.13499	False	0.94491	RUIDO
+T57	T57-Q	Q1a_alto	el minimo de 7 dias aguanta 72 h, contra pagos sin extremo	preregistrada	seleccion	11	787	8	fraccion	-0.26169	-0.70909	0.18426	0.71623	NA	False	NA	SIN CALIBRAR
+T57	T57-Q	Q1b_negativo	el minimo de 7 dias aguanta 72 h, contra pagos sin extremo	preregistrada	seleccion	94	2630	48	fraccion	0.030198	-0.037136	0.11718	0.56555	0.45225	False	1	RUIDO
+T57	T57-Q	Q2_otra-ultimo	error de usar solo la otra bolsa - error de repetir su ultimo pago	preregistrada	ajuste	20887	0	4128	pb por 8 h	0.06793	-0.14175	0.22483	NA	0.49855	False	1	RUIDO
+T57	T57-Q	Q2_otra-ultimo	error de usar solo la otra bolsa - error de repetir su ultimo pago	preregistrada	seleccion	9846	0	1641	pb por 8 h	0.010734	-0.011008	0.032031	NA	0.33617	False	1	RUIDO
+T57	T57-Q	Q3_todo	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	ajuste	1361	5659	490	sigma_d	0.076971	-0.0073936	0.17145	1.3568	0.092391	False	0.73913	RUIDO
+T57	T57-Q	Q3_tranquilo	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	ajuste	737	3142	324	sigma_d	0.046306	-0.068796	0.16861	1.4729	0.44296	False	1	RUIDO
+T57	T57-Q	Q3_medio	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	ajuste	324	1596	166	sigma_d	0.21532	0.061633	0.35962	1.2265	0.0056994	False	0.062694	RUIDO
+T57	T57-Q	Q3_movido	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	ajuste	300	921	102	sigma_d	0.0028871	-0.10668	0.12381	1.2121	0.9545	False	1	RUIDO
+T57	T57-Q	Q3_todo	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	seleccion	962	3952	316	sigma_d	0.12751	0.012463	0.23125	1.3343	0.024498	False	0.14699	RUIDO
+T57	T57-Q	Q3_tranquilo	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	seleccion	197	1090	95	sigma_d	0.017732	-0.26915	0.34066	1.6061	0.91371	False	1	RUIDO
+T57	T57-Q	Q3_medio	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	seleccion	289	1295	154	sigma_d	0.15415	0.0066053	0.38303	1.3337	0.11199	False	0.44796	RUIDO
+T57	T57-Q	Q3_movido	recorrido de 24 h con la diferencia entre bolsas alta - no alta	preregistrada	seleccion	476	1567	177	sigma_d	0.15677	0.03033	0.28335	1.2223	0.017998	False	0.12599	RUIDO
+T57	T57-Q	Q4a_corto_solo_neto	tras funding extremo, contra 0	preregistrada	ajuste	136	0	56	pb	-307.08	-590.48	-15.023	NA	0.037696	True	0.33927	SIN CALIBRAR
+T57	T57-Q	Q4a_corto_solo_contra	contra 20 entradas al azar de igual duracion	preregistrada	ajuste	136	0	56	pb	59.397	-166.58	289.79	NA	0.60944	False	1	SIN CALIBRAR
+T57	T57-Q	Q4b_corto_y_contado_neto	tras funding extremo, contra 0	preregistrada	ajuste	136	0	56	pb	39.604	8.0366	76.212	NA	0.020198	True	0.20198	SIN CALIBRAR
+T57	T57-Q	Q4b_corto_y_contado_contra	contra 20 entradas al azar de igual duracion	preregistrada	ajuste	136	0	56	pb	44.636	28.164	63.943	NA	9.999e-05	False	0.0011999	SIN CALIBRAR
+T57	T57-Q	Q4a_corto_solo_neto	tras funding extremo, contra 0	preregistrada	seleccion	42	0	11	pb	-358.67	-796.77	229.09	NA	NA	True	NA	SIN CALIBRAR
+T57	T57-Q	Q4a_corto_solo_contra	contra 20 entradas al azar de igual duracion	preregistrada	seleccion	42	0	11	pb	-106.87	-517.66	392.46	NA	NA	False	NA	SIN CALIBRAR
+T57	T57-Q	Q4b_corto_y_contado_neto	tras funding extremo, contra 0	preregistrada	seleccion	42	0	11	pb	25.813	-3.0311	54.201	NA	NA	True	NA	SIN CALIBRAR
+T57	T57-Q	Q4b_corto_y_contado_contra	contra 20 entradas al azar de igual duracion	preregistrada	seleccion	42	0	11	pb	33.033	15.11	51.248	NA	NA	False	NA	SIN CALIBRAR
+T57	T57-Q	Q5a_oi	ventana de 8 h con funding negativo - no negativo, igual retorno	preregistrada	ajuste	1622	5387	1101	%	-0.014885	-0.27206	0.28204	0.018866	0.92231	False	1	RUIDO
+T57	T57-Q	Q5b_delta	ventana de 8 h con funding negativo - no negativo, igual retorno	preregistrada	ajuste	1622	5387	1101	fraccion	-0.00047248	-0.0034824	0.0017575	-0.0051652	0.73993	False	1	RUIDO
+T57	T57-Q	Q5a_oi	ventana de 8 h con funding negativo - no negativo, igual retorno	preregistrada	seleccion	691	2867	490	%	-0.4575	-0.73453	-0.16477	0.12965	0.0015998	False	0.012799	RUIDO
+T57	T57-Q	Q5b_delta	ventana de 8 h con funding negativo - no negativo, igual retorno	preregistrada	seleccion	691	2867	490	fraccion	-0.0035523	-0.0077337	-0.00075414	-0.011585	0.050295	False	0.25147	RUIDO

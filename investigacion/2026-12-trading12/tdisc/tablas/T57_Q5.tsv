@@ -1,0 +1,17 @@
+tramo	moneda	funding	n	doi_pct	delta	cortos nuevos	largos que se salen	largos nuevos	cortos que cierran
+ajuste	BTC	no negativo	2757	0.05629	-0.004313	0.284	0.2789	0.2441	0.193
+ajuste	BTC	negativo	431	-0.1543	-0.001714	0.2459	0.2575	0.2923	0.2042
+ajuste	ETH	no negativo	1801	0.1045	-0.002277	0.2504	0.2898	0.2571	0.2027
+ajuste	ETH	negativo	477	-0.228	-0.004841	0.2642	0.2914	0.239	0.2055
+ajuste	SOL	no negativo	1338	0.03775	-0.01102	0.299	0.346	0.1936	0.1614
+ajuste	SOL	negativo	714	0.2545	-0.008538	0.3039	0.2955	0.1947	0.2059
+ajuste	todas	no negativo	5896	0.0668	-0.005212	0.2771	0.2975	0.2366	0.1888
+ajuste	todas	negativo	1622	0.003981	-0.005638	0.2768	0.2842	0.2337	0.2053
+seleccion	BTC	no negativo	1460	0.01497	-0.006023	0.2795	0.3089	0.2308	0.1808
+seleccion	BTC	negativo	178	-0.1071	-0.002892	0.2247	0.2978	0.2079	0.2697
+seleccion	ETH	no negativo	1488	0.1169	-0.0105	0.2856	0.3508	0.2151	0.1485
+seleccion	ETH	negativo	150	-0.5949	-0.02137	0.3	0.4333	0.14	0.1267
+seleccion	SOL	no negativo	1275	0.1386	-0.01573	0.3451	0.3859	0.1702	0.09882
+seleccion	SOL	negativo	363	-0.3257	-0.01857	0.303	0.4463	0.1129	0.1377
+seleccion	todas	no negativo	4223	0.08823	-0.01053	0.3014	0.3469	0.207	0.1447
+seleccion	todas	negativo	691	-0.3278	-0.01514	0.2822	0.4052	0.1433	0.1693
