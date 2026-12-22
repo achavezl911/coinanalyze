@@ -3,6 +3,9 @@
     repone_oi.py extrae --desde T --hasta T --publico CARPETA [--baja] --vecinos TABLA=CSV ... --salida FICHERO
     repone_oi.py repone FICHERO --sha256 H [--escribe] [--dsn DSN]
     repone_oi.py repone --deshace LOTE [--escribe] [--dsn DSN]
+    repone_oi.py extrae-historia --desde DIA --hasta DIA --publico CARPETA [--baja] --sesiones CSV --dias CSV --salida CARPETA
+    repone_oi.py repone-historia FICHERO --sha256 H [--lotes N] [--escribe] [--dsn DSN]
+    repone_oi.py repone-historia --deshace LOTE [--escribe] [--dsn DSN]
 
 LA BARRA (medida contra 2.015 barras por moneda y bolsa, del 2026-12-07 al 12-14). El proveedor guarda dolares, y lo publico
 es una foto cada 5 min: contratos y precio. Su oi_close del bucket T es la foto de T+5, y su oi_open son los contratos de la
@@ -21,6 +24,13 @@ todas sus muestras no se cambia: si un dia lo tiene, no se escribe nada.
 
 --deshace LOTE borra las filas que siguen valiendo lo que puso el lote, rehace los resumenes con lo que queda y devuelve los
 huecos a como estaban. Las que otro cambio despues se quedan, y dice cuales.
+
+LA HISTORIA (L77) es lo mismo por dias UTC enteros y muchos: lo de antes de que empezara la tabla. Va del dia mas nuevo al mas
+viejo, en lotes de DIAS_LOTE dias, cada uno con su transaccion, su tope de tiempo y su numero para deshacerlo. Se corta y se
+sigue con la misma orden. Un resumen ya medido no se cambia nunca: el dia que tiene el suyo recibe las barras, se marca
+«medido» en reparacion_diaria y el job diario lo deja como esta; el que no lo tiene sale de las barras nuevas, con las
+funciones del job. No pasa de lo que borraria la poda, menos MARGEN_PODA dias. La fuente se juzga trimestre a trimestre
+contra los cierres diarios que produccion ya tenia.
 
 rc: 0 bien · 1 base ocupada o error, sin escribir nada · 2 fichero o argumentos malos · 3 algo no es lo esperado ·
 4 la conexion se perdio AL CONFIRMAR: no se sabe si escribio (el mensaje dice que orden lo contesta).
@@ -78,6 +88,19 @@ APROXIMADO = "aproximado"
 CABECERA = ("tabla", "clave", *CAMPOS, "fuente", "sha256_origen")
 RESUMEN_DIA = ("oi_open", "oi_high", "oi_low", "oi_close", "samples")
 RESUMEN_SESION = (*CAMPOS, "oi_5m_samples")
+# --- la historia (L77)
+BUCKETS_DIA = 288
+CABECERA_DIA = ("tabla", "dia", "barras", "fuente", "sha256_origen")
+DE_FUENTE = {fuente: tabla for tabla, (_, fuente, _) in TABLAS.items()}
+AVERIA = timedelta(hours=2)  # a cada lado de una lectura a cero; el 2026-10-15 las parciales llegan a 1 h 40 min de la primera
+REFERENCIAS_MINIMAS = 5  # cierres guardados por trimestre: de una semana, pueden faltar dos
+DIAS_LOTE = 3
+TOPE_LOTE_S = 2.5  # menos que el lock_timeout de los colectores (3 s, app/db.py): ninguno llega a caer esperando a un lote
+PAUSA_S = 0.5  # entre lotes
+MARGEN_PODA = 7  # dias entre lo mas viejo que se pone y lo que la poda borraria hoy: lo que se tarda en escribir y mirar
+DIAS_VIVOS = 60  # mas reciente que esto lo escriben la ingesta, nuestra captura y el job diario (DAILY_LOOKBACK_DAYS, tope 60)
+PAUSA_BYBIT_S = 1.0  # entre llamadas: a tres cada dos segundos contesto con su limite tras 1.137 (2026-12-22)
+TOPE_FICHERO = 4 * 1024 * 1024 - 200  # TOPE_DIARIO de deploy/140/coin-op, menos la cabecera
 CLAVE_TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d[05]:00Z")
 ORIGEN = re.compile(r"[0-9a-f]{64}(,[0-9a-f]{64})*")
 VISION = "https://data.binance.vision/data/futures/um/daily/metrics/{par}/{fichero}"
@@ -200,13 +223,18 @@ def _apunta(fotos: dict[datetime, Any], ts: datetime, valor: Any) -> None:
 
 
 def fotos_de(carpeta: Path, tabla: str, symbol: str, dia: date) -> dict[datetime, Foto]:
-    """Las fotos de un dia UTC (de 00:00 a 23:55), en cualquier orden. La que no trae cantidad no sale; la que cae fuera del
-    dia o de la rejilla de 5 min para el fichero entero."""
+    return _dia_publico(carpeta, tabla, symbol, dia)[0]
+
+
+def _dia_publico(carpeta: Path, tabla: str, symbol: str, dia: date) -> tuple[dict[datetime, Foto], list[datetime]]:
+    """Las fotos de un dia UTC (de 00:00 a 23:55), en cualquier orden, y las horas de las que no traen cantidad, que no salen.
+    La que cae fuera del dia o de la rejilla de 5 min para el fichero entero."""
     par = FUTURES_PAIR_MAP[symbol]
     nombres = list(ficheros(tabla, par, dia))
     nombre = nombres[0]
     contratos: dict[datetime, float] = {}
     usd: dict[datetime, float] = {}
+    malas: list[datetime] = []
     try:
         crudos = {}
         for nombre in nombres:
@@ -226,12 +254,16 @@ def fotos_de(carpeta: Path, tabla: str, symbol: str, dia: date) -> dict[datetime
                 if cantidad is not None and valor is not None:
                     _apunta(contratos, ts, cantidad)
                     _apunta(usd, ts, valor)
+                else:
+                    malas.append(ts)
         else:
             for nombre in nombres[:2]:
                 for f in _lista_bybit(crudos[nombre], par):
                     ts = datetime.fromtimestamp(int(f["timestamp"]) / 1000, UTC)
                     if (cantidad := _cantidad(f["openInterest"])) is not None:  # y no singleOpenInterest, que es la mitad
                         _apunta(contratos, ts, cantidad)
+                    else:
+                        malas.append(ts)
             nombre = nombres[2]
             precios: dict[datetime, float] = {}
             for f in _lista_bybit(crudos[nombre], par):  # el precio de la foto de T es la apertura de la vela que empieza en T
@@ -242,7 +274,7 @@ def fotos_de(carpeta: Path, tabla: str, symbol: str, dia: date) -> dict[datetime
             raise ValueError(f"trae una foto de {fuera[0]:%Y-%m-%dT%H:%M:%SZ}")
     except (OSError, EOFError, ValueError, KeyError, TypeError, csv.Error, zipfile.BadZipFile) as exc:
         raise Para(2, f"{nombre}: no vale ({type(exc).__name__}: {exc})") from None
-    return {ts: Foto(contratos[ts], usd[ts], huellas) for ts in sorted(contratos) if ts in usd}
+    return {ts: Foto(contratos[ts], usd[ts], huellas) for ts in sorted(contratos) if ts in usd}, malas
 
 
 def barra(fotos: dict[datetime, Foto], ts: datetime) -> tuple[float, float, float, float] | None:
@@ -384,14 +416,14 @@ def barras_de(contenido: str, nombre: str) -> list[Barra]:
     return sorted(barras, key=lambda b: (b.tabla, b.symbol, b.ts))
 
 
-def lee(fichero: Path, sha256: str) -> list[Barra]:
+def lee(fichero: Path, sha256: str, de=barras_de) -> list[Any]:
     if not rd.SHA256.fullmatch(sha256):
         raise Para(2, f"--sha256 no es una huella: {sha256[:80]!r}")
     crudo = rd._crudo(fichero)
     if (suya := hashlib.sha256(crudo).hexdigest()) != sha256:
         raise Para(2, f"{fichero}: el sha256 es {suya} y se pidio {sha256}")
     try:
-        return barras_de(crudo.decode("utf-8"), fichero.name)
+        return de(crudo.decode("utf-8"), fichero.name)
     except UnicodeDecodeError as exc:
         raise Para(2, f"{fichero}: no es UTF-8 ({exc.reason} en el byte {exc.start})") from None
 
@@ -502,6 +534,7 @@ async def _huecos(conn: asyncpg.Connection, tabla: str, symbol: str, ts_: set[da
     """(fila de data_gap, sus buckets) de los huecos de cadencia que pisan esos buckets."""
     filas = await conn.fetch(
         "SELECT d.id, d.start_ts, d.end_ts, d.expected_cadence, d.recovery_metadata->>'method' AS metodo, "
+        "d.recovery_metadata->>'lote' AS lote, "
         "row_to_json(d)::text AS entera FROM data_gap d WHERE d.feed=$1 AND d.exchange=$2 AND d.market=$3 AND d.symbol=$4 "
         "AND d.granularity=$5 AND d.feed_class='cadence' AND d.evidence_type='missing_interval' "
         "AND d.start_ts < $7 AND d.end_ts > $6 AND d.status = ANY($8::text[]) ORDER BY d.id" + (" FOR UPDATE" if bloquea else ""),
@@ -640,15 +673,18 @@ async def _deshaz_resumenes(conn: asyncpg.Connection, quitadas: Buckets, guardad
             await rd._pon(conn, [Cambio(0, "daily_session_agg", clave, c, None, hecha[c], "") for c in RESUMEN_SESION], "nuevo")
 
 
-async def _reabre_huecos(conn: asyncpg.Connection, quitadas: Buckets) -> int:
+async def _reabre_huecos(conn: asyncpg.Connection, quitadas: Buckets, *, de_lote: int | None = None) -> int:
     """Todo hueco recuperado al que le vuelve a faltar algo: el que cerro esta herramienta vuelve a como estaba; el que cerro
-    otro contando estas filas, a «sin resolver»."""
+    otro contando estas filas, a «sin resolver». Con `de_lote`, solo los que cerro ese: en la historia hay huecos recuperados
+    hace meses cuyas barras se llevo la poda, y no son de nadie."""
     from app.datos import data_gap
 
     n = 0
     for (tabla, symbol), ts_ in quitadas.items():
         for fila, suyos in await _huecos(conn, tabla, symbol, ts_, estados=("recovered",), bloquea=True):
             if suyos <= (await _guardadas(conn, tabla, symbol, min(suyos), max(suyos) + CINCO)).keys():
+                continue
+            if de_lote is not None and fila["lote"] != str(de_lote):
                 continue
             n += 1
             if fila["metodo"] == METODO:
@@ -671,6 +707,8 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
         if not any(g["tabla"] in TABLAS for g in guardadas):
             raise Para(2, f"el lote {lote} no es de repone_oi.py: es de repara_diario.py")
         vivas = [g for g in guardadas if g["deshecha_en"] is None]
+        if any(g["columna"] == "barras" for g in guardadas):
+            return await _deshace_historia(conn, lote, vivas, escribe=escribe)
         encima = await conn.fetch(
             "SELECT DISTINCT p.lote FROM reparacion_diaria p JOIN reparacion_diaria r USING (tabla, clave) WHERE r.lote = $1 "
             "AND r.deshecha_en IS NULL AND p.lote > r.lote AND p.deshecha_en IS NULL ORDER BY 1 DESC", lote)
@@ -711,7 +749,511 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
     return 3 if cambiadas else 0
 
 
+# ----------------------------------------------------------------- la historia (L77): lo publico, por dias enteros
+
+
+@dataclass(frozen=True)
+class Dia:
+    """Las barras de un dia UTC de una serie; la que no se puede montar no esta."""
+
+    linea: int
+    tabla: str
+    symbol: str
+    dia: date
+    barras: dict[datetime, tuple[float, float, float, float]]
+    fuente: str
+    origen: str
+
+    @property
+    def clave(self) -> str:
+        return f"{self.symbol}/{self.dia}"
+
+
+class Crudo(str):
+    """Texto que va a la marca tal cual: repara_diario.py guarda el repr de cada valor."""
+
+    __repr__ = str.__str__
+
+
+def _medianoche(dia: date) -> datetime:
+    return datetime(dia.year, dia.month, dia.day, tzinfo=UTC)
+
+
+def _trimestre(dia: date) -> str:
+    return f"{dia.year}-T{(dia.month + 2) // 3}"
+
+
+def escribe_barras(dia: date, barras: dict[datetime, tuple[float, ...]]) -> str:
+    """«apertura:cierre» de los 288 buckets del dia, en orden; «-» es el que no esta. El maximo y el minimo salen de los dos."""
+    inicio = _medianoche(dia)
+    return " ".join("-" if (b := barras.get(inicio + i * CINCO)) is None else f"{b[0]!r}:{b[3]!r}" for i in range(BUCKETS_DIA))
+
+
+def lee_barras(dia: date, texto: str) -> dict[datetime, tuple[float, float, float, float]]:
+    trozos = texto.split(" ")
+    if len(trozos) != BUCKETS_DIA:
+        raise ValueError(f"{len(trozos)} barras en vez de {BUCKETS_DIA}")
+    inicio, salida = _medianoche(dia), {}
+    for i, trozo in enumerate(trozos):
+        if trozo != "-":
+            apertura, dos_puntos, cierre = trozo.partition(":")
+            if not dos_puntos:
+                raise ValueError(f"barra {i}: {trozo[:40]!r}")
+            o, c = (_numero(rd.valor("oi_open", x)) for x in (apertura, cierre))
+            salida[inicio + i * CINCO] = (o, max(o, c), min(o, c), c)
+    return salida
+
+
+def sin_averias(fotos: dict[datetime, Foto], malas: Iterable[datetime]) -> dict[datetime, Foto]:
+    """Sin las fotos a AVERIA o menos de una lectura a cero: la bolsa publica entre medias totales a los que les falta una
+    parte (2026-10-15, ETH: 14 de sus fotos entre el 11:40 y el 12:35 un 18 % por debajo de las de al lado, sin ser cero)."""
+    fuera = {m + i * CINCO for m in set(malas) for i in range(-(AVERIA // CINCO), AVERIA // CINCO + 1)}
+    return {ts: f for ts, f in fotos.items() if ts not in fuera}
+
+
+def con_calma(pide, espera=time.sleep):
+    """La historia de Bybit son nueve llamadas por dia: van espaciadas, y a la primera respuesta de limite se para del todo. Lo
+    bajado se queda en la carpeta: la misma orden, mas tarde, sigue por donde iba."""
+    def _pide(url: str) -> bytes:
+        if not url.startswith(BYBIT):
+            return pide(url)
+        espera(PAUSA_BYBIT_S)
+        try:
+            crudo = pide(url)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (403, 429):
+                raise Para(2, f"Bybit pide parar (HTTP {exc.code}): la misma orden, mas tarde, sigue por donde iba") from None
+            raise
+        with contextlib.suppress(ValueError, AttributeError):  # lo que no es un JSON lo juzga baja()
+            if json.loads(crudo).get("retCode") == 10006:
+                raise Para(2, "Bybit pide parar (retCode 10006, limite de llamadas): la misma orden, mas tarde, sigue por donde iba")
+        return crudo
+    return _pide
+
+
+def _referencias(sesiones: Path | None, dias: Path | None) -> dict[Serie, dict[tuple[str, datetime], float]]:
+    """serie -> (que cifra guardada es, instante de su foto) -> lo que vale en produccion. El cierre es el de su ultima barra: la
+    foto del final de la sesion o del dia."""
+    from app.daily_agg import session_bounds
+
+    salida: dict[Serie, dict[tuple[str, datetime], float]] = defaultdict(dict)
+    try:
+        for fichero, que in ((sesiones, "session_date"), (dias, "day")):
+            for f in rd.lee_csv(fichero)[1] if fichero else ():
+                dia = date.fromisoformat(f[que])
+                tabla = "open_interest" if que == "session_date" else DE_FUENTE[f["source"]]
+                fin = session_bounds(dia)[1] if que == "session_date" else _medianoche(dia + timedelta(days=1))
+                salida[tabla, f["symbol"]][que, fin] = _numero(f["oi_close"])
+    except (KeyError, ValueError) as exc:
+        raise Para(2, f"{fichero.name}: no vale ({type(exc).__name__}: {exc})") from None
+    return salida
+
+
+def juzga(guardado: dict[tuple[str, datetime], float], fotos: dict[datetime, Foto], trimestres: Iterable[str],
+          *, exige: bool) -> tuple[list[str], str | None]:
+    """(lineas que decir, motivo de no fiarse o None): lo guardado contra la foto de su instante, trimestre a trimestre."""
+    dichas, motivos, juzgados = [], [], 0
+    por_trimestre: dict[str, list[tuple[float, datetime]]] = defaultdict(list)
+    for (_, ts), v in guardado.items():
+        por_trimestre[_trimestre((ts - CINCO).date())].append((v, ts))
+    for t in sorted({*trimestres, *por_trimestre}):
+        difs = {paso: sorted(abs(v / fotos[ts + paso * CINCO].usd - 1) * 100 for v, ts in por_trimestre[t] if ts + paso * CINCO in fotos)
+                for paso in (-1, 0, 1)}
+        if len(difs[0]) < REFERENCIAS_MINIMAS:
+            dichas.append(f"{t}: solo {len(difs[0])} cierres guardados con que comparar")
+            if exige and t in trimestres:
+                motivos.append(f"{t}: hacen falta {REFERENCIAS_MINIMAS} cierres guardados y hay {len(difs[0])}")
+            continue
+        juzgados += 1
+        dichas.append(f"{t}: mediana={statistics.median(difs[0]):.4f} % peor={difs[0][-1]:.4f} % n={len(difs[0])}")
+        if min(difs, key=lambda p: statistics.median(difs[p]) if difs[p] else math.inf) != 0:
+            motivos.append(f"{t}: lo guardado casa mejor con la foto de al lado")
+        elif difs[0][-1] > P99_MAXIMO:
+            motivos.append(f"{t}: la peor diferencia es {difs[0][-1]:.3f} % y el tope {P99_MAXIMO} %")
+    if not juzgados and not motivos:
+        motivos.append(f"ningun trimestre tiene {REFERENCIAS_MINIMAS} cierres guardados con que comparar")
+    return dichas, "; ".join(motivos) or None
+
+
+def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
+    dias = [args.desde + timedelta(days=i) for i in range((args.hasta - args.desde).days + 1)]
+    guardado = _referencias(args.sesiones, args.dias)
+    lineas: dict[tuple[date, str, str], str] = {}
+    parada = False
+    for tabla in args.tabla or TABLAS:
+        motivos, suyas, sin_foto = [], {}, 0
+        for symbol in rd.SIMBOLOS:
+            referencias = guardado.get((tabla, symbol), {})
+            piden = {*dias, args.hasta + timedelta(days=1)}
+            piden |= {(ts + paso * CINCO).date() for _, ts in referencias for paso in (-1, 0, 1)}
+            piden = sorted(d for d in piden if d < datetime.now(UTC).date())
+            if args.baja and (n := baja(args.publico, [(tabla, symbol)], piden, con_calma(pide))):
+                print(f"{tabla} {symbol}: {n} ficheros bajados a {args.publico}")
+            fotos, malas = {}, []
+            for dia in piden:
+                buenas, rotas = _dia_publico(args.publico, tabla, symbol, dia)
+                fotos |= buenas
+                malas += rotas
+            limpias = sin_averias(fotos, malas)
+            dichas, motivo = juzga(referencias, limpias, {_trimestre(d) for d in dias}, exige=tabla == "open_interest")
+            print(f"{tabla} {symbol}: {len(malas)} lecturas a cero o rotas; {len(fotos) - len(limpias)} fotos apartadas a su lado")
+            for x in dichas:
+                print(f"{tabla} {symbol}: {x}")
+            if motivo:
+                motivos.append(f"{symbol}: {motivo}")
+            for dia in dias:
+                hechas = {ts: b for i in range(BUCKETS_DIA) if (b := barra(limpias, ts := _medianoche(dia) + i * CINCO)) is not None}
+                sin_foto += BUCKETS_DIA - len(hechas)
+                origen = ",".join(dict.fromkeys(h for ts in (min(hechas), max(hechas) + CINCO) for h in limpias[ts].origen)) if hechas else ""
+                suyas[dia, tabla, symbol] = "\t".join((tabla, f"{symbol}/{dia}", escribe_barras(dia, hechas),
+                                                      f"{TABLAS[tabla][2]} {FUTURES_PAIR_MAP[symbol]}", origen)) if hechas else ""
+        vacios = [k for k, x in suyas.items() if not x]
+        if vacios:
+            motivos.append(f"{len(vacios)} dias sin ninguna barra; el primero, {min(vacios)[0]}")
+        print(f"{tabla}: {len(suyas)} dias de {len(rd.SIMBOLOS)} series; {sin_foto} barras sin dato")
+        if motivos:  # las tres monedas o ninguna: el barrido de huecos empieza en la barra mas vieja de la TABLA (app/ingest.py)
+            parada = True
+            print(f"PARA {tabla}: no sale ninguna fila suya. {'; '.join(motivos)}")
+        else:
+            lineas |= suyas
+    if not lineas:
+        print("ninguna fila que reponer: no se escribe ningun fichero")
+        return 3
+    # del dia mas nuevo al mas viejo, y dentro de lo que admite coin-op, sin partir un dia entre dos ficheros
+    trozos: list[list[str]] = [[]]
+    peso = 0
+    for dia in sorted({k[0] for k in lineas}, reverse=True):
+        suyas_ = [lineas[k] for k in sorted(lineas) if k[0] == dia]
+        n = sum(len(x) + 1 for x in suyas_)
+        if trozos[-1] and peso + n > TOPE_FICHERO:
+            trozos.append([])
+            peso = 0
+        trozos[-1] += suyas_
+        peso += n
+    args.salida.mkdir()
+    for i, trozo in enumerate(trozos, 1):
+        contenido = "\n".join(["\t".join(CABECERA_DIA), *trozo]) + "\n"
+        leidos = dias_de(contenido, "lo que se iba a escribir")  # lo que no leeria repone-historia no se escribe
+        fichero = args.salida / f"historia-{i:02d}.tsv"
+        fichero.write_text(contenido, encoding="utf-8", newline="")
+        print(f"{fichero}: del {max(x.dia for x in leidos)} al {min(x.dia for x in leidos)}, {sum(len(x.barras) for x in leidos)} barras; "
+              f"sha256={hashlib.sha256(contenido.encode()).hexdigest()}")
+    return 3 if parada else 0
+
+
+def _un_dia(n: int, linea: str) -> Dia:
+    campos = linea.split("\t")
+    if len(campos) != len(CABECERA_DIA):
+        raise ValueError(f"{len(campos)} campos en vez de {len(CABECERA_DIA)}")
+    tabla, clave, barras, fuente, origen = campos
+    if tabla not in TABLAS:
+        raise ValueError(f"tabla fuera de la lista: {tabla!r}")
+    symbol, _, dia = clave.partition("/")
+    if symbol not in rd.SIMBOLOS or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia):
+        raise ValueError(f"no es symbol/AAAA-MM-DD: {clave!r}")
+    if not fuente.strip() or not fuente.isprintable():
+        raise ValueError("fuente vacia o con caracteres de control")
+    if not ORIGEN.fullmatch(origen):
+        raise ValueError(f"sha256 del origen invalido: {origen[:80]!r}")
+    fecha = date.fromisoformat(dia)
+    return Dia(n, tabla, symbol, fecha, lee_barras(fecha, barras), fuente, origen)
+
+
+def dias_de(contenido: str, nombre: str) -> list[Dia]:
+    """Todas las lineas o ninguna, y de cada tabla los mismos dias seguidos en las tres monedas."""
+    lineas = contenido.split("\n")
+    if lineas.pop() != "":
+        raise Para(2, f"{nombre}: la ultima linea esta cortada (no acaba en salto de linea)")
+    if not lineas or tuple(lineas[0].split("\t")) != CABECERA_DIA:
+        raise Para(2, f"{nombre}:1: la cabecera no es {' '.join(CABECERA_DIA)}")
+    vistos: dict[tuple[str, str, date], Dia] = {}
+    for n, linea in enumerate(lineas[1:], 2):
+        try:
+            x = _un_dia(n, linea)
+        except ValueError as exc:
+            raise Para(2, f"{nombre}:{n}: {exc}") from None
+        if (antes := vistos.setdefault((x.tabla, x.symbol, x.dia), x)) is not x:
+            raise Para(2, f"{nombre}:{n}: {x.tabla} {x.clave} ya esta en la linea {antes.linea}")
+    if not vistos:
+        raise Para(2, f"{nombre}: ninguna fila")
+    for tabla in {k[0] for k in vistos}:
+        suyos = {s: {k[2] for k in vistos if k[:2] == (tabla, s)} for s in rd.SIMBOLOS}
+        todos = suyos[rd.SIMBOLOS[0]]
+        if any(d != todos for d in suyos.values()):
+            raise Para(2, f"{nombre}: {tabla} no trae los mismos dias en las tres monedas")
+        if (max(todos) - min(todos)).days + 1 != len(todos):
+            raise Para(2, f"{nombre}: {tabla} se salta algun dia entre {min(todos)} y {max(todos)}")
+    return list(vistos.values())
+
+
+@dataclass
+class Cuenta:
+    """Lo que hizo, o haria, un lote."""
+
+    filas: Counter  # (tabla, symbol) -> barras puestas
+    estaban: int = 0
+    sin_dato: int = 0
+    hechos: int = 0  # dias de open_interest_daily que salen de las barras nuevas
+    respetados: int = 0  # los que ya tenian el suyo medido
+    sesiones: int = 0
+    huecos: int = 0
+    lote: int | None = None
+
+
+async def _dias_guardados(conn: asyncpg.Connection, claves: Iterable[str], *, bloquea: bool = False) -> dict[str, dict[str, Any]]:
+    """clave de open_interest_daily -> su fila entera, con built_at."""
+    return {f["clave"]: dict(f) for f in await conn.fetch(
+        f"SELECT {rd.CLAVE_SQL['open_interest_daily']} AS clave, oi_open, oi_high, oi_low, oi_close, samples, expected_samples, "
+        f"built_at FROM open_interest_daily WHERE {rd.CLAVE_SQL['open_interest_daily']} = ANY($1::text[]) ORDER BY 1"
+        + (" FOR UPDATE NOWAIT" if bloquea else ""), sorted(claves))}
+
+
+async def _sesiones_guardadas(conn: asyncpg.Connection, claves: Iterable[str], *, bloquea: bool = False) -> dict[str, dict[str, Any]]:
+    """Lo mismo de daily_session_agg. La cuenta de muestras, como esta: una fila vieja la tiene NULL, y NULL vuelve."""
+    return {f["clave"]: dict(f) for f in await conn.fetch(
+        f"SELECT {rd.CLAVE_SQL['daily_session_agg']} AS clave, oi_open, oi_high, oi_low, oi_close, oi_5m_samples "
+        f"FROM daily_session_agg WHERE {rd.CLAVE_SQL['daily_session_agg']} = ANY($1::text[]) ORDER BY 1"
+        + (" FOR UPDATE NOWAIT" if bloquea else ""), sorted(claves))}
+
+
+def _entera(cuantas: int, de: int) -> bool:
+    """La regla con la que el job da por medido el OI de una sesion."""
+    from app.daily_agg import _coverage_complete
+
+    return _coverage_complete(cuantas, de)
+
+
+async def _pegado(conn: asyncpg.Connection, lote: list[Dia], por_delante: Buckets) -> None:
+    """Lo que hay justo despues del lote tiene que estar ya. El barrido horario (app/ingest.py, ventana_barrido_cadencia) apunta
+    como hueco todo lo que falte desde la barra mas vieja de la tabla, y un hueco calla el OI de las sesiones que toca."""
+    for tabla, symbol in dict.fromkeys((x.tabla, x.symbol) for x in lote):
+        fin = _medianoche(max(x.dia for x in lote if (x.tabla, x.symbol) == (tabla, symbol)) + timedelta(days=1))
+        if fin not in por_delante.get((tabla, symbol), ()) and fin not in await _guardadas(conn, tabla, symbol, fin, fin + CINCO):
+            raise Para(3, f"{tabla} {symbol}: falta la barra de {fin:%Y-%m-%dT%H:%MZ}, la siguiente al lote. Se pone de lo mas nuevo a "
+                          "lo mas viejo, sin dejar nada en medio")
+
+
+async def _un_lote(conn: asyncpg.Connection, lote: list[Dia], sha256: str, por_delante: Buckets, *, escribe: bool) -> Cuenta:
+    """Dentro de una transaccion: las barras que faltan de esos dias, los resumenes que no estaban medidos y la marca."""
+    from app import daily_agg as d
+    from app.datos import data_gap
+
+    if escribe:
+        # No coge el candado del relleno con nuestra captura (el de _candado): la ingesta lo pide cada 5 min, y ni ella ni el
+        # relleno escriben a mas de DIAS_VIVOS. Con otra reparacion a mano, si.
+        await rd._cerrojo(conn)
+    cuenta, cambios = Cuenta(Counter()), []
+    primero, ultimo = min(x.dia for x in lote), max(x.dia for x in lote)
+    # la barra que la foto de despues trae a cero no se pudo montar: los dias del fichero ya vistos cuentan como puestos
+    await _pegado(conn, lote, por_delante)
+    hay: Buckets = {}
+    for x in lote:
+        hay.setdefault((x.tabla, x.symbol), set())
+    for serie in hay:
+        hay[serie] = set(await _guardadas(conn, *serie, _medianoche(primero), _medianoche(ultimo + timedelta(days=1))))
+    nuevas = {id(x): {ts: v for ts, v in x.barras.items() if ts not in hay[x.tabla, x.symbol]} for x in lote}
+    if escribe:
+        for tabla in TABLAS:
+            filas = [(ts, x.symbol, *v) for x in lote if x.tabla == tabla for ts, v in nuevas[id(x)].items()]
+            puestas = {(f["symbol"], f["ts"]) for f in await _escritor(tabla).repone(conn, filas)} if filas else set()
+            for x in lote:
+                if x.tabla == tabla:  # la que entro entretanto se queda como entro
+                    nuevas[id(x)] = {ts: v for ts, v in nuevas[id(x)].items() if (x.symbol, ts) in puestas}
+    for x in lote:
+        cuenta.filas[x.tabla, x.symbol] += len(nuevas[id(x)])
+        de_hoy = {ts for ts in hay[x.tabla, x.symbol] if ts.date() == x.dia}
+        cuenta.estaban += len(de_hoy)
+        cuenta.sin_dato += BUCKETS_DIA - len(de_hoy | x.barras.keys())
+    tocados = [x for x in lote if nuevas[id(x)]]
+    if not tocados:
+        return cuenta
+
+    # el resumen de cada dia: el que ya estaba medido (con la regla del job, el 95 % de sus muestras) se marca y no se toca
+    resumen = {id(x): _clave_dia(x.tabla, x.symbol, x.dia) for x in tocados}
+    vistos = await _dias_guardados(conn, resumen.values())
+    medidos = {k for k, f in vistos.items() if _entera(f["samples"], f["expected_samples"])}
+    por_hacer = [k for k in resumen.values() if k not in medidos]
+    cuenta.respetados, cuenta.hechos = len(medidos), len(por_hacer)
+    antes = await _dias_guardados(conn, por_hacer, bloquea=escribe)
+    for x in tocados:
+        fuente = f"{APROXIMADO} (apertura, maximo y minimo): {x.fuente}; origen sha256={x.origen}"
+        cambios.append(Cambio(x.linea, x.tabla, x.clave, "barras", None, Crudo(escribe_barras(x.dia, nuevas[id(x)])), fuente))
+        if resumen[id(x)] in medidos:
+            cambios.append(Cambio(x.linea, x.tabla, x.clave, "medido", None, vistos[resumen[id(x)]]["samples"],
+                                  "open_interest_daily ya lo tenia medido: no se cambia"))
+
+    # las sesiones sin OI que con estas barras llegan a la regla del job
+    puestas_ = {s: hay[s] | {ts for x in tocados if (x.tabla, x.symbol) == s for ts in nuevas[id(x)]} | por_delante.get(s, set())
+                for s in hay}
+    sesiones = _sesiones({s: {ts for x in tocados if (x.tabla, x.symbol) == s for ts in nuevas[id(x)]} for s in hay})
+    vacias = {k: f for k, f in (await _sesiones_guardadas(conn, sesiones)).items() if f["oi_open"] is None and f["oi_close"] is None}
+    listas = {}
+    for clave, f in vacias.items():
+        tabla, symbol, inicio, fin = sesiones[clave]
+        n = len(await _guardadas(conn, tabla, symbol, inicio, fin)) if escribe else sum(inicio <= ts < fin for ts in puestas_[tabla, symbol])
+        if _entera(n, (fin - inicio) // CINCO):
+            listas[clave] = f
+    cuenta.sesiones = len(listas)
+    buckets = _por_serie((x.tabla, x.symbol, ts) for x in tocados for ts in nuevas[id(x)])
+    cerrados = await _huecos_enteros(conn, buckets, bloquea=escribe)
+    cuenta.huecos = len(cerrados)
+    if not escribe:
+        return cuenta
+
+    await d.rollup_open_interest_daily(conn, (primero, ultimo), medidos)
+    ahora = await _dias_guardados(conn, por_hacer)
+    for clave in por_hacer:
+        cambios += [Cambio(0, "open_interest_daily", clave, c, antes[clave][c] if clave in antes else None, ahora[clave][c],
+                           "rollup_open_interest_daily") for c in (*RESUMEN_DIA, "built_at")]
+    await _sesiones_guardadas(conn, listas, bloquea=True)
+    for clave, f in listas.items():
+        hecha = await _oi_de_sesion(conn, clave)
+        suyos = [Cambio(0, "daily_session_agg", clave, c, f[c], hecha[c], "compute_session") for c in RESUMEN_SESION]
+        await rd._pon(conn, suyos, "nuevo")
+        cambios += suyos
+    cuenta.lote = await rd._apunta_lote(conn, sha256, cambios)
+    for (tabla, _), hueco, suyos_ in cerrados:
+        await data_gap.marca_recuperado(conn, hueco["id"], f"historico.publico@{TABLAS[tabla][0]}", json.dumps({
+            "method": METODO, "source": TABLAS[tabla][2], "lote": cuenta.lote, "file_sha256": sha256, "buckets": len(suyos_),
+            "approximate": ["oi_open", "oi_high", "oi_low"], "previous": json.loads(hueco["entera"])}))
+    return cuenta
+
+
+async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str, *, escribe: bool, lotes: int | None = None,
+                          poda_dias: int, espera=asyncio.sleep) -> int:
+    """Lote a lote, cada uno en su transaccion, del dia mas nuevo al mas viejo. Se puede cortar en cualquier momento: el lote a
+    medias se deshace solo y la misma orden sigue por donde iba."""
+    hoy = (await conn.fetchval("SELECT now()")).astimezone(UTC).date()
+    corte, vivo = hoy - timedelta(days=poda_dias - MARGEN_PODA), hoy - timedelta(days=DIAS_VIVOS)
+    print(f"fichero sha256={sha256} dias={len({x.dia for x in dias})} barras={sum(len(x.barras) for x in dias)} "
+          f"{'ESCRIBE' if escribe else 'solo muestra (sin --escribe no se escribe nada)'}")
+    print(f"la poda borra a los {poda_dias} dias (HARD_DATA_RETENTION_DAYS): entra desde el {corte}, con {MARGEN_PODA} de margen")
+    if recientes := [x for x in dias if x.dia > vivo]:
+        raise Para(2, f"linea {recientes[0].linea}: {recientes[0].dia} es de los ultimos {DIAS_VIVOS} dias; ahi escriben la ingesta y el "
+                      "job diario: para un hueco reciente esta `repone`")
+    fuera = {x.dia for x in dias if x.dia < corte}
+    entran = sorted({x.dia for x in dias} - fuera, reverse=True)
+    if fuera:
+        print(f"{len(fuera)} dias no entran, del {min(fuera)} al {max(fuera)}: la poda los borraria")
+    suma, puestos, por_delante, peor = Cuenta(Counter()), 0, defaultdict(set), 0.0
+    for i in range(0, len(entran), DIAS_LOTE):
+        if lotes is not None and puestos >= lotes:
+            print(f"se para en {lotes} lotes; la misma orden sigue por el {entran[i]}")
+            break
+        suyos = set(entran[i:i + DIAS_LOTE])
+        lote = [x for x in dias if x.dia in suyos]
+        nombre = f"del {max(suyos)} al {min(suyos)}"
+        empieza = time.monotonic()
+        try:
+            async with rd._transaccion(conn, escribe=escribe, pregunta=f"la misma orden sin --escribe: si el lote {nombre} dice "
+                                       "repondria=0, se escribio entero; si no, no se escribio nada suyo"):
+                try:
+                    async with asyncio.timeout(TOPE_LOTE_S):
+                        c = await _un_lote(conn, lote, sha256, por_delante, escribe=escribe)
+                except TimeoutError:
+                    raise Para(1, f"el lote {nombre} pasa de {TOPE_LOTE_S} s: se deshace para no hacer esperar a la ingesta") from None
+        except BaseException:
+            print(f"parado en el lote {nombre}; escritos antes, en esta corrida: {puestos if escribe else 0} lotes")
+            raise
+        tarda = time.monotonic() - empieza
+        peor = max(peor, tarda)
+        for x in lote:
+            por_delante[x.tabla, x.symbol] |= x.barras.keys() | {_medianoche(x.dia)}
+        suma.filas += c.filas
+        for campo in ("estaban", "sin_dato", "hechos", "respetados", "sesiones", "huecos"):
+            setattr(suma, campo, getattr(suma, campo) + getattr(c, campo))
+        filas = c.filas.total()
+        puestos += bool(filas)
+        print(f"lote {nombre}: {'repuestas' if escribe else 'repondria'}={filas} ya_estaban={c.estaban} sin_dato={c.sin_dato} "
+              f"resumenes={c.hechos} respetados={c.respetados} sesiones={c.sesiones} huecos={c.huecos}"
+              + (f" lote={c.lote} en {tarda:.2f} s" if c.lote else ""), flush=True)
+        if escribe and filas:
+            await espera(PAUSA_S)
+    for (tabla, symbol), n in sorted(suma.filas.items()):
+        print(f"{tabla} {symbol}\t{'repuestas' if escribe else 'repondria'}={n}")
+    print(f"{'repuestas' if escribe else 'repondria'}: {suma.filas.total()} filas en {puestos} lotes; ya_estaban={suma.estaban} "
+          f"sin_dato={suma.sin_dato}; resumenes diarios nuevos={suma.hechos}, ya medidos que se dejan={suma.respetados}; sesiones "
+          f"sin OI que se llenan={suma.sesiones}; huecos cerrados={suma.huecos}" + (f"; el lote mas largo, {peor:.2f} s" if escribe else ""))
+    return 3 if fuera else 0
+
+
+async def _deshace_historia(conn: asyncpg.Connection, lote: int, vivas: list[asyncpg.Record], *, escribe: bool) -> int:
+    """El lote de repone-historia: fuera las barras que siguen como las puso y, a su sitio, lo que habia en cada resumen."""
+    from app import daily_agg as d
+
+    puestas = {(g["tabla"], *g["clave"].split("/")): lee_barras(date.fromisoformat(g["clave"].split("/")[1]), g["valor_nuevo"])
+               for g in vivas if g["columna"] == "barras"}
+    todas = {(t, s, ts): v for (t, s, _), barras in puestas.items() for ts, v in barras.items()}
+    buckets = _por_serie(todas)
+    # una sesion que lleno otro lote contando con estas barras se quedaria sin ellas: primero, ese
+    if despues := await conn.fetch(
+            "SELECT DISTINCT lote FROM reparacion_diaria WHERE tabla = 'daily_session_agg' AND columna = 'oi_close' AND lote <> $1 "
+            "AND fuente = 'compute_session' AND deshecha_en IS NULL AND clave = ANY($2::text[]) ORDER BY 1 DESC", lote, list(_sesiones(buckets))):
+        raise Para(3, "antes hay que deshacer, en este orden: " + ", ".join(f"lote {p['lote']}" for p in despues)
+                      + " (llenaron una sesion con barras de este)")
+    hay = await _tiene(conn, buckets)
+    vuelven, cambiadas, ya_no = [], [], []
+    for (tabla, symbol, ts), valores in todas.items():
+        fila = hay[tabla, symbol].get(ts)
+        (ya_no if fila is None else vuelven if fila == valores else cambiadas).append((tabla, symbol, ts))
+    siguen = {(t, f"{s}/{ts.date()}") for t, s, ts in cambiadas}
+    quietas = _por_serie(cambiadas)
+    siguen |= {("open_interest_daily", k) for k in _dias(quietas)} | {("daily_session_agg", k) for k in _sesiones(quietas)}
+
+    guardado: dict[tuple[str, str], dict[str, tuple[Any, Any]]] = defaultdict(dict)
+    for g in vivas:
+        if g["tabla"] not in TABLAS:
+            guardado[g["tabla"], g["clave"]][g["columna"]] = tuple(
+                None if g[v] is None else rd.valor(g["columna"], g[v]) for v in ("valor_viejo", "valor_nuevo"))
+    ahora = {"open_interest_daily": await _dias_guardados(conn, [k for t, k in guardado if t == "open_interest_daily"], bloquea=escribe),
+             "daily_session_agg": await _sesiones_guardadas(conn, [k for t, k in guardado if t == "daily_session_agg"], bloquea=escribe)}
+    borrar, poner = [], []
+    for (tabla, clave), columnas in guardado.items():
+        fila = ahora[tabla].get(clave)
+        if fila is None or any(fila[c] != nuevo for c, (_, nuevo) in columnas.items() if c != "built_at"):
+            siguen.add((tabla, clave))
+        elif (tabla, clave) in siguen:
+            continue
+        elif tabla == "open_interest_daily" and columnas["samples"][0] is None:
+            borrar.append(clave)
+        else:
+            poner += [Cambio(0, tabla, clave, c, viejo, None, "") for c, (viejo, _) in columnas.items()]
+    otros = sorted((t, k) for t, k in siguen if t not in TABLAS)
+    reabiertos = 0
+    if escribe:
+        for tabla in TABLAS:
+            suyas = [(ts, s, *todas[t, s, ts]) for t, s, ts in vuelven if t == tabla]
+            if suyas and len(await _escritor(tabla).quita(conn, suyas)) != len(suyas):
+                raise Para(1, f"{tabla}: alguna fila cambio mientras se deshacia; repite")
+        await d.quita_open_interest_daily(conn, borrar)
+        await rd._pon(conn, poner, "viejo")
+        reabiertos = await _reabre_huecos(conn, _por_serie(vuelven + ya_no), de_lote=lote)
+        await rd._marca_deshechas(conn, lote, [(g["tabla"], g["clave"], g["columna"]) for g in vivas
+                                               if (g["tabla"], g["clave"]) not in siguen])
+    _cuenta("quitadas" if escribe else "quitaria", _por_serie(vuelven), quietas, "cambiadas_despues")
+    for tabla, clave in otros[:rd.MAX_CASOS]:
+        print(f"se queda como esta {tabla} {clave}: ya no vale lo que puso el lote, o le queda alguna barra suya")
+    print(f"{'quitadas' if escribe else 'quitaria'}: {len(vuelven)} filas; ya_no_estaban={len(ya_no)} no_se_quitan={len(cambiadas)}; "
+          f"resumenes que vuelven={len({c.clave for c in poner if c.tabla == 'open_interest_daily'})} y se borran={len(borrar)}; sesiones que "
+          f"vuelven={len({c.clave for c in poner if c.tabla == 'daily_session_agg'})}"
+          + (f"; huecos de data_gap reabiertos: {reabiertos}" if escribe else ""))
+    return 3 if cambiadas or otros else 0
+
+
 # ----------------------------------------------------------------- la linea de ordenes
+
+
+def _dia_utc(texto: str) -> date:
+    try:
+        return date.fromisoformat(texto)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{exc} (AAAA-MM-DD)") from None
+
+
+def _cuantos(texto: str) -> int:
+    if not re.fullmatch(r"[1-9]\d{0,3}", texto):
+        raise argparse.ArgumentTypeError(f"no es un numero de lotes: {texto!r}")
+    return int(texto)
 
 
 def _bucket(texto: str) -> datetime:
@@ -732,13 +1274,36 @@ def argumentos(argv: list[str] | None = None) -> argparse.Namespace:
     e.add_argument("--vecinos", required=True, action="append", type=rd._par(tuple(TABLAS)), metavar="TABLA=CSV",
                    help="lo guardado de 48 h antes a 48 h despues; las bolsas que no se nombran no se miran")
     e.add_argument("--salida", required=True, type=Path)
-    r = ordenes.add_parser("repone", allow_abbrev=False, help="mira y, con --escribe, inserta lo que falta; o deshace un lote")
-    r.add_argument("fichero", nargs="?", type=Path)
-    r.add_argument("--sha256", help="huella del fichero")
-    r.add_argument("--deshace", type=rd._lote, metavar="LOTE")
-    r.add_argument("--escribe", action="store_true", help="escribir; sin el, solo muestra")
-    r.add_argument("--dsn", default=None, help="por omision, la base de la configuracion (PG_*)")
+    x = ordenes.add_parser("extrae-historia", allow_abbrev=False, help="lo mismo por dias enteros; no toca ninguna base")
+    x.add_argument("--desde", required=True, type=_dia_utc, help="el dia UTC mas viejo, AAAA-MM-DD (entra)")
+    x.add_argument("--hasta", required=True, type=_dia_utc, help="el mas nuevo (entra): el primero que la tabla ya tiene a medias")
+    x.add_argument("--publico", required=True, type=Path, metavar="CARPETA", help="donde estan los ficheros de las bolsas")
+    x.add_argument("--baja", action="store_true", help="bajar a CARPETA los que falten")
+    x.add_argument("--sesiones", type=Path, metavar="CSV", help="COPY de daily_session_agg: session_date, symbol, oi_close")
+    x.add_argument("--dias", type=Path, metavar="CSV", help="COPY de open_interest_daily: day, symbol, source, oi_close")
+    x.add_argument("--tabla", action="append", choices=tuple(TABLAS), help="solo esta; por omision, las dos")
+    x.add_argument("--salida", required=True, type=Path, metavar="CARPETA", help="una carpeta que no exista")
+    ordenes_de_escribir = [
+        ordenes.add_parser("repone", allow_abbrev=False, help="mira y, con --escribe, inserta lo que falta; o deshace un lote"),
+        ordenes.add_parser("repone-historia", allow_abbrev=False, help="lo mismo por lotes de dias enteros")]
+    for r in ordenes_de_escribir:
+        r.add_argument("fichero", nargs="?", type=Path)
+        r.add_argument("--sha256", help="huella del fichero")
+        r.add_argument("--deshace", type=rd._lote, metavar="LOTE")
+        r.add_argument("--escribe", action="store_true", help="escribir; sin el, solo muestra")
+        r.add_argument("--dsn", default=None, help="por omision, la base de la configuracion (PG_*)")
+    ordenes_de_escribir[1].add_argument("--lotes", type=_cuantos, metavar="N", help="parar despues de N lotes")
     args = p.parse_args(argv)
+    if args.orden == "extrae-historia":
+        if args.desde > args.hasta:
+            x.error("--hasta no puede ser anterior a --desde")
+        if args.hasta >= datetime.now(UTC).date() - timedelta(days=1):
+            x.error("--hasta tiene que ser un dia cerrado, y el siguiente tambien: su ultima barra usa la foto de las 00:00")
+        return args
+    if args.orden == "repone-historia" and args.lotes is not None and args.deshace is not None:
+        ordenes_de_escribir[1].error("--lotes va con el fichero")
+    if args.orden != "extrae":
+        r = ordenes_de_escribir[args.orden == "repone-historia"]
     if args.orden == "extrae":
         if args.desde >= args.hasta:
             e.error("--hasta tiene que ser posterior a --desde")
@@ -752,11 +1317,11 @@ def argumentos(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 async def corre(args: argparse.Namespace) -> int:
-    dsn = args.dsn
-    barras = lee(args.fichero, args.sha256) if args.fichero else []
-    if dsn is None:
-        from app.config import get_settings
+    from app.config import get_settings
 
+    dsn, historia = args.dsn, args.orden == "repone-historia"
+    barras = lee(args.fichero, args.sha256, dias_de if historia else barras_de) if args.fichero else []
+    if dsn is None:
         dsn = get_settings().pg_dsn
     conn = await asyncpg.connect(dsn, server_settings={
         "timezone": "UTC", "statement_timeout": "300s", "lock_timeout": "3s",
@@ -764,6 +1329,9 @@ async def corre(args: argparse.Namespace) -> int:
     try:
         if args.deshace is not None:
             return await deshace(conn, args.deshace, escribe=args.escribe)
+        if historia:
+            return await repone_historia(conn, barras, args.sha256, escribe=args.escribe, lotes=args.lotes,
+                                         poda_dias=get_settings().HARD_DATA_RETENTION_DAYS)
         return await repone(conn, barras, args.sha256, escribe=args.escribe)
     finally:
         with contextlib.suppress(TimeoutError, *rd.SIN_CONEXION):  # si ya no hay conexion, cerrarla no es otro error
@@ -772,16 +1340,19 @@ async def corre(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = argumentos(argv)
+    nada = "PARA sin escribir nada" + (" de este lote" if args.orden == "repone-historia" else "")
     try:
-        return extrae(args) if args.orden == "extrae" else asyncio.run(corre(args))
+        if args.orden in ("extrae", "extrae-historia"):
+            return extrae(args) if args.orden == "extrae" else extrae_historia(args)
+        return asyncio.run(corre(args))
     except Para as exc:
-        print(f"PARA: {exc}" if exc.rc == 4 else f"PARA sin escribir nada: {exc}")
+        print(f"PARA: {exc}" if exc.rc == 4 else f"{nada}: {exc}")
         return exc.rc
     except (asyncpg.LockNotAvailableError, asyncpg.DeadlockDetectedError):
-        print("PARA sin escribir nada: otra transaccion tiene alguna de estas filas (la pasada de daily dura minutos); repite")
+        print(f"{nada}: otra transaccion tiene alguna de estas filas (la pasada de daily dura minutos); repite")
         return 1
     except rd.SIN_CONEXION as exc:
-        print(f"PARA sin escribir nada: {type(exc).__name__}: {exc}")
+        print(f"{nada}: {type(exc).__name__}: {exc}")
         return 1
 
 
