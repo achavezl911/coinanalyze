@@ -264,6 +264,6 @@ def test_pr24_versions_change_only_evidence_and_daily_logic() -> None:
     # K62/K64: subio a 3 el 2026-08-30, CON la evidencia 7 y con las tres
     # parejas de CHECK. Subirla sola tumbo el colector 302 s el 08-27.
     assert REGIME_LOGIC_VERSION == 3
-    assert OUTCOME_VERSION == 1
+    assert OUTCOME_VERSION == 2  # L56-R: parte del punto medio de Binance
     assert EXECUTION_SNAPSHOT_VERSION == 1
     assert DAILY_VERDICT_SNAPSHOT_VERSION == 1

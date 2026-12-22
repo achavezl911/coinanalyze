@@ -192,5 +192,5 @@ def test_pr24_version_boundaries_and_regime_guards() -> None:
     # de CHECK, no sola. Subirla sola es lo que rompio produccion 302 s el 08-27.
     # Si vuelve a moverse, se mueve igual: evidencia nueva + los tres CHECK.
     assert REGIME_LOGIC_VERSION == 3
-    assert OUTCOME_VERSION == 1
+    assert OUTCOME_VERSION == 2  # L56-R: parte del punto medio de Binance
     assert EXECUTION_SNAPSHOT_VERSION == 1

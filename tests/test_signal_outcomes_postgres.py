@@ -84,6 +84,11 @@ CREATE TABLE data_gap(
  resolution_reason text,
  recovery_metadata jsonb NOT NULL DEFAULT '{}'::jsonb
 );
+
+CREATE TABLE signal_execution_snapshot(
+ observation_id bigint NOT NULL, exchange text NOT NULL, status text NOT NULL, reason text, mid_px double precision,
+ PRIMARY KEY(observation_id,exchange)
+);
 """
 
 
@@ -119,6 +124,7 @@ async def _obs(
     *,
     direction: str = "long",
     reference_price: float | None = 100.0,
+    mid_px: float | None = 100.0,
 ) -> int:
     if direction == "long":
         decision_status, actionable, state = "evaluable", True, "Long Momentum"
@@ -129,7 +135,7 @@ async def _obs(
     else:
         decision_status, actionable, state = "not_evaluable", False, "Sin datos suficientes"
         direction = "unavailable"
-    return int(await conn.fetchval(
+    oid = int(await conn.fetchval(
         """
         INSERT INTO signal_observation(
           observed_at,observed_minute,symbol,signal_family,is_periodic,is_transition,
@@ -148,6 +154,13 @@ async def _obs(
         """,
         observed_at,decision_status,direction,actionable,state,reference_price
     ))
+    # L56-R: el resultado parte del punto medio de Binance congelado con la observacion. Aqui vale lo mismo que el ultimo
+    # cruce, asi que las cifras de estas pruebas son las de siempre con las dos versiones de la regla.
+    await conn.execute(
+        "INSERT INTO signal_execution_snapshot VALUES($1,'binance',$2,$3,$4)",
+        oid, "valid" if mid_px else "unavailable", None if mid_px else "book_missing", mid_px,
+    )
+    return oid
 
 
 async def _bars(
@@ -264,7 +277,8 @@ async def test_missing_reference_never_looks_up_replacement_and_neutral_has_no_t
     conn, schema = await _setup()
     try:
         observed = datetime.now(UTC) - timedelta(hours=2)
-        missing_id = await _obs(conn, observed, reference_price=None)
+        # Con la version 2 lo que falta es el libro propio, y el ultimo cruce (100, que si esta) no lo sustituye.
+        missing_id = await _obs(conn, observed, mid_px=None)
         await schedule_signal_outcomes(conn, missing_id, observed)
         await _bars(conn, outcome_window(observed, 3).start, 3)
         await materialize_due_signal_outcomes(conn)
@@ -274,7 +288,7 @@ async def test_missing_reference_never_looks_up_replacement_and_neutral_has_no_t
             missing_id,
         )
         assert missing["status"] == "not_evaluable"
-        assert missing["final_reason"] == "missing_reference_price"
+        assert missing["final_reason"] == "own_market_book_unavailable:book_missing"
         assert missing["entry_reference_price"] is None
 
         observed2 = observed + timedelta(minutes=20)
