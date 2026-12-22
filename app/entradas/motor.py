@@ -40,7 +40,7 @@ from typing import Any
 from app.entradas import reglamento as R
 from app.interpretation import BARRIER_PIVOT_WIDTH, _barrier_candidates, _barrier_zones
 
-CODIGO_VERSION = "entradas-motor-5"
+CODIGO_VERSION = "entradas-motor-6"
 ESQUEMA_FOTO = "entradas.foto.v1"
 ESTADOS = ("VIGILANDO", "DISPARADO", "SOMBRA", "CERRADO_SIN_DISPARO")
 LADOS = R.LADOS
@@ -559,7 +559,7 @@ def decidir(foto: dict[str, Any]) -> dict[str, Any]:
     d_t1 = d_stop = cociente_obj = cociente_riesgo = r_bruto = r_neto = p_eq = None
     if entrada is None:
         motivo = "sin mid de Binance en T: no hay referencia para medir el plan"
-        ausencias.update({"entrada.referencia": motivo, "p_equilibrio": motivo})
+        ausencias.update({"entrada.referencia": motivo, "objetivos": motivo, "p_equilibrio": motivo})
         for nombre in GEOMETRIA:
             filtros[nombre] = _filtro(NO_EVALUABLE, motivo=motivo)
     else:
