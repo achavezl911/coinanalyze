@@ -37,6 +37,7 @@ from tests.test_l25_prod import prod  # noqa: F401 - el banco de harness/bin/pro
 ROOT = Path(__file__).resolve().parents[1]
 DIA = 86400
 VACIO = "un lado vacio"
+BOOT = "-- Boot 0a1b2c3d4e5f60718293a4b5c6d7e8f9 --\n"
 
 
 @pytest.fixture
@@ -71,8 +72,15 @@ def v(d: dict) -> dict[int, str]:
     return {c["n"]: c["veredicto"] for c in d["condiciones"]}
 
 
+def cuando(b: Banco, capsys, ahora: float, *, sin_hasta: bool = False) -> dict:
+    """Lo que contesta si se pregunta en `ahora`, con --hasta o con el mandato pelado."""
+    b.escribe()
+    p72.main(["--json", *b.args()[2 if sin_hasta else 0:]], ahora)
+    return json.loads(capsys.readouterr().out)
+
+
 def solo_falla(d: dict, n: int, con: str = "no") -> None:
-    assert v(d) == {i: con if i == n else "si" for i in range(1, 10)}
+    assert v(d) == {i: con if i == n else "si" for i in range(1, 10)}, d["sin_leer"]
 
 
 def stuck(b: Banco, t: int, *segundos: int, venue="coinbase_spot", activo="ETH") -> None:
@@ -363,12 +371,12 @@ def test_4_se_cayo_y_systemd_lo_rearranco(corre, banco):
 def test_4_el_arranque_de_la_maquina_aunque_no_se_diga(corre, banco):
     """12-19 22:02Z. Con la marca de journalctl («-- Boot»), y sin ella: un arranque sin su parada a la vista."""
     t = A + 6000
-    banco.unidades += [(t - 1, "-- Boot 0a1b2c3d4e5f60718293a4b5c6d7e8f9 --\n"),
-                       (t, linea(t, "systemd[1]", "Started coinalyze-libro.service - Coinalyze."))]
+    antes = [(A - DIA, linea(A - DIA, "systemd[1]", f"Started {u}.service - x.")) for u in p72.UNIDADES]
+    banco.unidades = [*antes, (t - 1, BOOT)] + [(t, linea(t, "systemd[1]", f"Started {u}.service - x.")) for u in p72.UNIDADES]
     _, d = corre()
     solo_falla(d, 4)
-    assert d["condiciones"][3]["datos"]["solos"][0][2] == "arrancó con la máquina"
-    del banco.unidades[0]
+    assert _solos(d) == [(u, "arrancó con la máquina") for u in sorted(p72.UNIDADES)]
+    banco.unidades = [(t, linea(t, "systemd[1]", "Started coinalyze-libro.service - Coinalyze."))]
     _, d = corre()
     solo_falla(d, 4)
     assert "sin una parada ordenada" in d["condiciones"][3]["datos"]["solos"][0][2]
@@ -439,8 +447,10 @@ def test_f2_los_bordes_una_parada_antes_de_la_ventana_que_sigue_y_una_en_el_ulti
 def test_f2_repetido_y_desordenado(corre, banco):
     """Un despliegue con sus lineas dos veces y al reves: sigue siendo UN arranque ordenado; y el que no volvio, uno."""
     lineas = [(t, ln.split("]: ", 1)[1].strip()) for t, ln in ciclo(A + 6000, "coinalyze-ws") + ciclo(A + 9000, "coinalyze-bot")[:3]]
+    lineas += [(t, ln.split("]: ", 1)[1].strip()) for t, ln in ciclo(B + 60, "coinalyze-ws") + ciclo(B + 90, "coinalyze-bot")[3:]]
     bien = p72.arranques(lineas, A, B)
-    assert bien == ([], 1, {"coinalyze-bot": (A + 9000, "parado y sin volver")})
+    assert bien == ([], 1, {"coinalyze-bot": (A + 9000, "parado y sin volver")},
+                    {"coinalyze-ws": (B + 60, "baja"), "coinalyze-bot": (B + 99, "sube")}, {"coinalyze-ws"})
     assert p72.arranques(lineas[::-1] + lineas, A, B) == bien
 
 
@@ -469,12 +479,13 @@ def test_f2_systemctl_dice_que_ahora_no_esta(corre, banco, estado):
     assert d["condiciones"][3]["datos"]["ordenados"] is None
 
 
-@pytest.mark.parametrize("pasa,pregunta", [(3599, True), (3600, False)])
-def test_f2_solo_se_pregunta_si_la_ventana_acaba_ahora(banco, capsys, pasa, pregunta):
+@pytest.mark.parametrize("pasa", [900, 3599, 3600, 20 * DIA])
+def test_f2_se_pregunta_siempre_como_esta_ahora(banco, capsys, pasa):
+    """Antes esta prueba decia lo contrario: con --hasta de hace una hora no se preguntaba y salia que si (LG2RC-F1)."""
     banco.activas["coinalyze-bot"] = "failed"
-    banco.escribe()
-    assert p72.main(banco.args(), B + pasa) == (1 if pregunta else 0)
-    assert ("is-active" in (banco.d / "argv").read_text(encoding="utf-8")) == pregunta
+    d = cuando(banco, capsys, B + pasa)
+    assert v(d)[4] == "no" and _solos(d) == [("coinalyze-bot", "systemd dice ahora failed")]
+    assert (banco.d / "argv").read_text(encoding="utf-8").count("is-active") == 1
 
 
 @pytest.mark.parametrize("dice", ["", "active\n" * 10, "active\n" * 12, "active\n" * 10 + "act\n",
@@ -494,6 +505,157 @@ def test_f2_un_journal_de_cero_bytes_no_es_que_no_pasara_nada(corre, banco, fuen
 
 
 # ---------------------------------------------------------------- 5 · healthz
+# LG2RC-F1 · como estaba cada unidad al acabar la ventana, y al empezar
+def dice(t: float, texto: str) -> tuple[float, str]:
+    return t, linea(t, "systemd[1]", texto)
+
+
+@pytest.mark.parametrize("unidad", p72.UNIDADES)
+def test_lg2rc_f1_parada_desde_antes_de_la_ventana(banco, capsys, unidad):
+    """Las dos sondas del analizador en las once: parada desde antes y arrancada despues de b, y parada desde antes y sigue.
+    Con el mandato pelado, y con --hasta a 3599 y a 3600 s. Con sus lineas de parada en el journal y sin ellas."""
+    vieja = ciclo(A - 7200, unidad)[:3]
+    for lineas, activa, por in (
+            ([dice(B + 300, f"Started {unidad}.service - Coinalyze.")], "active", "arrancó después de la ventana: al acabar no corría"),
+            ([], "inactive", "systemd dice ahora inactive"),
+            ([*vieja, dice(B + 300, f"Started {unidad}.service - Coinalyze.")], "active", "parado y sin volver"),
+            (vieja, "inactive", "parado y sin volver")):
+        banco.unidades, banco.activas[unidad] = lineas, activa
+        for ahora, pelado in ((B + 600, True), (B + 3599, False), (B + 3600, False)):
+            d = cuando(banco, capsys, ahora, sin_hasta=pelado)
+            solo_falla(d, 4)
+            assert _solos(d) == [(unidad, por)] and unidad in d["condiciones"][3]["peor"]
+
+
+@pytest.mark.parametrize("ahora,quien", [(B + 3599, "no"), (B + 3600, "si")])
+def test_lg2rc_f1_la_que_paro_despues_de_la_ventana_corria_al_acabar(banco, capsys, ahora, quien):
+    """Parada justo en b: en la ventana corrio entera. Si se pregunta ahora mismo sigue siendo un NO, porque hoy no esta."""
+    banco.unidades, banco.activas["nginx"] = ciclo(B, "nginx")[:3], "inactive"
+    assert v(cuando(banco, capsys, ahora))[4] == quien
+
+
+@pytest.mark.parametrize("t", [A - 1, A, B - .001, B])
+def test_lg2rc_f1_parada_en_el_borde_justo(banco, capsys, t):
+    """Con --hasta de hace un dia y la unidad parada desde entonces: solo la que paro en b (no antes) corrio la ventana."""
+    banco.unidades, banco.activas["coinalyze-derivados"] = ciclo(t, "coinalyze-derivados")[:1], "inactive"
+    assert v(cuando(banco, capsys, B + DIA))[4] == ("si" if t == B else "no")
+
+
+@pytest.mark.parametrize("t,bien", [(A - .001, True), (A, False), (B - .001, False), (B, False), (B + 9 * DIA, False)])
+def test_lg2rc_f1_una_unidad_que_no_existia_antes(banco, capsys, t, bien):
+    """coinalyze-derivados arranco por primera vez el 2026-12-15T03:02Z y la ventana que acaba el 12-13 decia que si."""
+    banco.unidades = [dice(t, "Started coinalyze-derivados.service - Coinalyze.")]
+    d = cuando(banco, capsys, B + 10 * DIA)
+    assert (v(d)[4] == "si") == bien and (bien or "coinalyze-derivados" in d["condiciones"][3]["peor"])
+
+
+def test_lg2rc_f1_la_que_arranco_antes_de_lo_que_guarda_el_journal(banco, capsys):
+    """Corre ahora y no hay un arranque suyo que ver: arranco antes. El mismo journal, y no corre ahora: es un NO."""
+    banco.unidades = ciclo(A - 6 * DIA, "coinalyze-ws") + ciclo(A - 40 * DIA, "nginx")[3:]
+    for ahora in (B + 900, B + 5 * DIA):
+        solo_falla(cuando(banco, capsys, ahora), 0)
+    banco.activas["postgresql@17-main"] = "inactive"
+    d = cuando(banco, capsys, B + 5 * DIA)
+    assert _solos(d) == [("postgresql@17-main", "systemd dice ahora inactive")]
+
+
+@pytest.mark.parametrize("desde,bien", [(A, True), (A + 1, False)])
+def test_lg2rc_f1_un_journal_mas_corto_que_la_ventana(corre, banco, desde, bien):
+    """Todo corre ahora y nadie se queja, pero el journal empieza dentro de la ventana: no se sabe."""
+    banco.journal = desde
+    _, d = corre()
+    assert {n for n, x in v(d).items() if x != "si"} == (set() if bien else {1, 2, 3, 4}) and "no" not in v(d).values()
+    banco.unidades = [dice(B + 300, "Started nginx.service - x.")]  # lo que se sabe de mal sigue valiendo
+    assert v(corre()[1])[4] == "no"
+
+
+@pytest.mark.parametrize("texto,corria", [
+    ("Started X.service - x.", False), ("Starting X.service - x...", False), ("Failed to start X.service - x.", False),
+    ("Dependency failed for X.service - x.", False), ("X.service: Scheduled restart job, restart counter is at 9.", False),
+    ("X.service: Start request repeated too quickly.", False), ("Stopping X.service - x...", True), ("Stopped X.service - x.", True),
+    ("X.service: Deactivated successfully.", True), ("X.service: Main process exited, code=killed, status=9/KILL", True),
+    ("X.service: Failed with result 'oom-kill'.", True), ("Reloaded X.service - x.", True)])
+def test_lg2rc_f1_lo_primero_que_se_dice_despues_de_la_ventana(corre, banco, texto, corria):
+    """De lo que viene detras solo manda lo primero: arrancar es que no corria; parar o caer, que si."""
+    u = "coinalyze-derivados"
+    banco.unidades = [dice(B + 60, texto.replace("X", u)), dice(B + 61, f"Stopping {u}.service - x..."), dice(B + 62, f"Started {u}.service - x.")]
+    solo_falla(corre()[1], 0 if corria else 4)
+
+
+def test_lg2rc_f1_un_corte_de_luz_despues_de_la_ventana(banco, capsys):
+    """Un corte no deja paradas: tras el, las once empiezan por «Started» sin que ninguna estuviera parada al acabar la
+    ventana. Lo prueba su «Started» de antes; de la que no tiene ninguna linea no se sabe; la que ya estaba parada es un NO."""
+    antes = [dice(A - 9 * DIA, f"Started {u}.service - x.") for u in p72.UNIDADES]
+    luego = [(B + 5 * DIA, BOOT)] + [dice(B + 5 * DIA + 9, f"Started {u}.service - x.") for u in p72.UNIDADES]
+    banco.unidades = antes + luego
+    solo_falla(cuando(banco, capsys, B + 6 * DIA), 0)
+    banco.unidades = antes[1:] + luego  # de la primera, coinalyze-api, no hay nada antes
+    d = cuando(banco, capsys, B + 6 * DIA)
+    solo_falla(d, 4, "no se puede contestar")
+    assert "corría coinalyze-api: la máquina se apagó después" in d["condiciones"][3]["peor"]
+    banco.unidades = antes + ciclo(A - 2 * DIA, "coinalyze-api")[:3] + luego
+    d = cuando(banco, capsys, B + 6 * DIA)
+    solo_falla(d, 4)
+    assert _solos(d) == [("coinalyze-api", "parado y sin volver")]
+
+
+def test_lg2rc_f1_la_maquina_arranca_a_la_hora_de_lo_primero_que_dice(banco, capsys):
+    """Lo ultimo antes del corte es de dentro de la ventana y el corte, de despues: no es de la ventana."""
+    banco.unidades = [dice(A + 60 + i, x) for u in p72.UNIDADES for i, x in enumerate((f"Stopping {u}.service - x...", f"Started {u}.service - x."))]
+    banco.unidades += [(B + 7200, BOOT)] + [dice(B + 7209, f"Started {u}.service - x.") for u in p72.UNIDADES]
+    solo_falla(cuando(banco, capsys, B + DIA), 0)
+
+
+@pytest.mark.parametrize("cae", [A - 600, A + 9000])
+@pytest.mark.parametrize("dura,bien", [(900, True), (901, False), (50 * 3600, False)])
+def test_lg2rc_f1_una_parada_ordenada_que_dura_no_es_un_reinicio(corre, banco, cae, dura, bien):
+    """Parada a mano, tambien justo antes de la ventana, y arrancada 50 h despues: eran los dos «ordenados»."""
+    banco.unidades = [*ciclo(cae, "coinalyze-bot")[:3], dice(cae + dura, "Started coinalyze-bot.service - x.")]
+    _, d = corre()
+    solo_falla(d, 0 if bien else 4)
+    assert _solos(d) == ([] if bien else [("coinalyze-bot", f"estuvo parado {'15 min' if dura == 901 else '50 h 0 min'}")])
+
+
+def test_lg2rc_f1_la_lectura_de_systemd_tiene_tope(corre, banco, monkeypatch):
+    """Hasta 35 dias antes y SYSTEMD_LINEAS lineas. Si el tope deja fuera parte de la ventana, no es un si; y lo que se
+    ve de mal sigue siendo un NO."""
+    monkeypatch.setattr(p72, "SYSTEMD_LINEAS", 8)
+    banco.unidades = ciclo(A - DIA, "nginx") + ciclo(A + 60, "nginx")
+    solo_falla(corre()[1], 0)  # ocho justas, y la primera es de antes de la ventana
+    orden = next(x for x in (banco.d / "argv").read_text().splitlines() if "_PID=1" in x and "derivados" in x)
+    assert orden.split("-o short-unix ")[1] == (" ".join(f"-u {u}" for u in p72.UNIDADES) + f" _PID=1 --since=@{A - 35 * DIA} -n 8")
+    banco.unidades += ciclo(A + 9000, "nginx")
+    _, d = corre()
+    solo_falla(d, 4, "no se puede contestar")
+    assert "mas de 8 lineas" in d["condiciones"][3]["peor"]
+    banco.unidades += ciclo(B - 60, "coinalyze-ws", solo=True)
+    solo_falla(corre()[1], 4)
+    monkeypatch.setattr(p72, "SYSTEMD_LINEAS", 5)
+    banco.unidades = ciclo(B + 60, "nginx") + ciclo(B + 90, "nginx")  # la primera que se ve es un «Started», y no la primera que hubo
+    solo_falla(corre()[1], 4, "no se puede contestar")
+    banco.unidades = [dice(A - 36 * DIA, "Stopped nginx.service - x.")]  # mas vieja que lo que se mira
+    monkeypatch.setattr(p72, "SYSTEMD_LINEAS", 10_000)
+    solo_falla(corre()[1], 0)
+
+
+def test_el_doble_del_journal_obedece(banco):
+    """--since y --until, con los dos bordes; -n, las mas nuevas; «-- Boot», solo entre dos lineas de las que salen; y
+    systemctl, por las unidades que se le nombran y en su orden. Sin esto un mutante que lee otra ventana pasaba."""
+    banco.unidades = [dice(10**9 + i, f"n{i}\n  sigue {i}") for i in range(4)] + [(10**9 + 1.5, BOOT)]
+    banco.copias, banco.activas["nginx"] = [], "failed"
+    banco.escribe()
+
+    def pide(*args: str) -> str:
+        r = subprocess.run([str(banco.tmp / "prod"), *args], capture_output=True, text=True, check=True).stdout
+        return " ".join(re.findall(r"\bn\d|Boot|No entries|active|inactive|failed", r))
+
+    for args, sale in (((), "n0 n1 Boot n2 n3"), (("--since=@1000000001",), "n1 Boot n2 n3"), (("--since=@1000000002",), "n2 n3"),
+                       (("--until=@1000000001",), "n0 n1"), (("--until=@1000000000.5",), "n0"), (("-n", "3"), "n1 Boot n2 n3"),
+                       (("--until=@1000000002", "-n", "2"), "n1 Boot n2"), (("--since=@1000000004",), "No entries")):
+        assert pide("journalctl", "_PID=1", *args) == sale, args
+    assert pide("systemctl", "is-active", "nginx.service", "coinalyze-ws.service", "otra.service") == "failed active inactive"
+
+
 def _serie(b: Banco, desde: int, hasta: int, h) -> None:
     """Las muestras de los minutos [desde, hasta] pasan a h; con None, faltan."""
     b.serie = [(t, h if desde <= (t - A) // 60 <= hasta else x) for t, x in b.serie]

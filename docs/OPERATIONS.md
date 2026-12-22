@@ -87,7 +87,9 @@ Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
 nueve se cumplen, 1 si alguna no y 2 si alguna no se puede contestar (una fuente que no contesta, viene cortada o no
-llega 72 h atrás no es un sí). `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
+llega 72 h atrás no es un sí). La condición 4 saca de systemd si cada servicio corría al empezar y al acabar la ventana,
+también si se arrancó o se paró después; un arranque a más de 15 minutos de su parada no es un reinicio, aunque la parada
+fuera ordenada. `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
 mismo para máquinas; `--hasta 2026-12-28T10:00` (hora de CDMX) mira otra ventana, hasta donde lleguen las fuentes: la
 serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están en `TOPES`, al principio del guion;
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si

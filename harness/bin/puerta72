@@ -14,8 +14,8 @@ Un segundo = un segundo de un venue-activo (27 por segundo y feed). El dia = cad
 DE DONDE LEE
   140, por harness/bin/prodsql: libro_cobertura, orderflow_cobertura, data_gap, ohlcv, orderflow_minuto y las tres tablas
     de la noche. Una consulta por llamada, con su statement_timeout, por la clave que empieza en (symbol, ts).
-  140, por harness/bin/prod: el diario (journalctl) de los colectores, de systemd y de la copia; y, si la ventana acaba
-    ahora, systemctl is-active de las unidades.
+  140, por harness/bin/prod: el diario (journalctl) de los colectores, de systemd y de la copia, y systemctl is-active de
+    las unidades. El de systemd se lee desde VUELTA_S antes de la ventana hasta ahora mismo (como mucho, SYSTEMD_LINEAS).
   Ninguna orden lleva comillas ni barras verticales: los literales van entre $$ y las horas, en epoca.
   143: harness/estado/{healthz-serie.jsonl, copia-fuera.tsv, noche/verify-*.tsv} y harness/checks/rojos-explicados.tsv.
 Cada respuesta de prodsql acaba en una fila «fin» con su cuenta: sin ella, o si no cuadra, esta cortada y no vale.
@@ -72,7 +72,10 @@ HEALTHZ_MAX_S = 30 * 60  # condicion 5
 VENTANA_S = 72 * 3600
 DIA_S = 86400
 ESCRITO_S = 600  # el order flow cierra un minuto <= 234 s despues de su inicio (app/orderflow.py, HORA_MARGEN)
-AHORA_S = 3600  # una ventana que acaba hace menos que esto acaba AHORA: el estado de las unidades de hoy es el suyo
+AHORA_S = 3600  # una ventana que acaba hace menos que esto acaba AHORA: una unidad que hoy no corre es un NO sin mas
+ORDEN_S = 900  # un arranque es de la parada ordenada que tiene detras hasta aqui; mas es un servicio parado, no un reinicio
+VUELTA_S = 35 * 86400  # lo que se mira de systemd antes de la ventana: 140 guarda unas cinco semanas de journal
+SYSTEMD_LINEAS = 10_000  # y las que se leen como mucho, las mas nuevas: unos 200 despliegues, 1 MB
 SERIE_S = 150  # healthz-serie trae una muestra por minuto; hasta aqui no falta mas que una
 VEZ_HORA_S, VEZ_DIA_S = 3600, 7200  # la vuelta siguiente ya paso: una hora o un dia sin su marca es trabajo sin hacer
 # Lo que guarda cada tabla de cobertura de sus minutos COMPLETOS (app/config.py: LIBRO_RETENTION_DAYS y
@@ -211,13 +214,16 @@ class Canal:
         ignoring file.», tras un apagon), y lo que hay no esta entero. Sin una sola linea, journalctl escribe NADA (y por
         eso no lleva -q, que se lo calla): sin ella no es que no pasara nada."""
         texto = self._corre(nombre, [self.prod, "journalctl", "--no-pager", "--no-hostname", "-o", "short-unix", *args])
-        out = []
+        out, maquina = [], False
         for ln in texto.splitlines():
             m = LINEA.match(ln)
             if m:
+                if maquina:  # con la hora de lo primero que se dijo tras arrancar: lo de antes del corte puede ser de dias atras
+                    out.append((float(m.group(1)), ARRANQUE))
+                maquina = False
                 out.append((float(m.group(1)), m.group(2)))
             elif ln.startswith("-- Boot "):
-                out.append((out[-1][0] if out else 0.0, ARRANQUE))
+                maquina = True
             elif ln.strip() and not ln.startswith(("-- ", " ", "\t")):
                 raise SinRespuesta(f"{nombre}: {ln[:120]}")
         if not out and NADA not in texto.splitlines():
@@ -761,57 +767,90 @@ def cond_volumen(m: Medida, falta_vela: str | None, cinta: dict | None, operacio
 # ---- 4 · servicios que arrancan solos ----
 PARADA = re.compile(r"^(?:Stopping|Stopped|Failed to start|Dependency failed for) |\.service: (?:Deactivated successfully|"
                     r"Main process exited|Failed with result|Scheduled restart job|Start request repeated)")
+# Lo que solo se dice de una unidad que no esta corriendo
+SUBE = re.compile(r"^(?:Started|Starting|Failed to start|Dependency failed for) |\.service: (?:Scheduled restart job|"
+                  r"Start request repeated)")
 
 
-def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> tuple[list, int, dict[str, tuple[float, str]]]:
-    """(los que nadie ordeno: [(t, unidad, por que)], los ordenados, las que en b seguian paradas: unidad -> (desde
-    cuando, por que)). Un arranque es ordenado si systemd dijo antes «Stopping» de esa unidad: asi para y reinicia un
-    despliegue, y asi un reinicio a mano. «Scheduled restart job», el arranque de la maquina o un arranque sin parada a
-    la vista no los ordeno nadie. De parada solo se sale con «Started»: tras un arranque de la maquina, todas."""
-    orden, solo, maquina = set(), set(), set()
-    malos, buenos, abajo = [], 0, {}
+class Arranques(NamedTuple):
+    malos: list  # los que nadie ordeno: (t, unidad, por que)
+    buenos: int  # los ordenados
+    abajo: dict  # las que en b estaban paradas segun lo de antes de b: unidad -> (desde cuando, por que)
+    luego: dict  # lo primero que se dice de cada una desde b: unidad -> (t, sube | baja | maquina)
+    corria: set  # las que tienen un «Started» antes de b: si ademas no estan en abajo, corrian
+
+
+def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> Arranques:
+    """Lo que dice systemd de cada unidad, de antes de a hasta ahora. Un arranque es ordenado si systemd dijo «Stopping» de
+    esa unidad como mucho ORDEN_S antes: asi para y reinicia un despliegue, y asi un reinicio a mano. «Scheduled restart
+    job», el arranque de la maquina o un arranque sin parada a la vista no los ordeno nadie. De parada solo se sale con
+    «Started»: tras un arranque de la maquina, todas."""
+    orden, solo, maquina, corria = {}, set(), set(), set()
+    malos, buenos, abajo, luego = [], 0, {}, {}
     for t, ln in sorted(dict.fromkeys(lineas), key=lambda x: x[0]):
-        if t >= b:
-            break
         if ln == ARRANQUE:
-            orden, solo, maquina = set(), set(), set(UNIDADES)
+            if t >= b:
+                luego = {u: (t, "maquina") for u in UNIDADES} | luego
+                continue
+            orden, solo, maquina = {}, set(), set(UNIDADES)
             abajo = {u: (max(t, a), "no volvió con la máquina") for u in UNIDADES}
             continue
+        sube, para = SUBE.search(ln), PARADA.search(ln)
         for u in UNIDADES:
             if not re.search(rf"(?<![\w@-]){re.escape(u)}\.service\b", ln):
                 continue
-            if PARADA.search(ln):
+            if t >= b:
+                if sube or para:
+                    luego.setdefault(u, (t, "sube" if sube else "baja"))
+                continue
+            if para:
                 abajo.setdefault(u, (t, "parado y sin volver" if ln.startswith("Stop") else "se cayó y no volvió"))
             if ln.startswith("Stopping "):
-                orden.add(u)
+                orden[u] = t
             elif "Scheduled restart job" in ln:
                 solo.add(u)
             elif ln.startswith("Started "):
                 abajo.pop(u, None)
+                corria.add(u)
                 if a <= t:
-                    if u in orden and u not in solo:
+                    if u in orden and u not in solo and t - orden[u] <= ORDEN_S:
                         buenos += 1
                     else:
                         malos.append((t, u, "se cayó y systemd lo rearrancó" if u in solo else "arrancó con la máquina"
-                                      if u in maquina else "arrancó sin una parada ordenada a la vista"))
-                for s in (orden, solo, maquina):
+                                      if u in maquina else f"estuvo parado {dura(t - orden[u])}" if u in orden
+                                      else "arrancó sin una parada ordenada a la vista"))
+                orden.pop(u, None)
+                for s in (solo, maquina):
                     s.discard(u)
-    return malos, buenos, abajo
+    return Arranques(malos, buenos, abajo, luego, corria)
 
 
 def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float, entero: bool) -> Condicion:
-    """Los que arrancaron solos y los que no estan: parados al acabar la ventana segun el journal o, si la ventana acaba
-    ahora, segun systemctl is-active. lineas o activas None: esa fuente no contesto (o no tocaba preguntarle). entero: el
-    journal llega a toda la ventana; si no, lo que diga de mal vale y la cuenta de los ordenados no."""
-    malos, buenos, abajo = arranques(lineas or [], a, b)
-    for u, estado in (activas or {}).items():
-        if estado not in VIVAS:
-            abajo.setdefault(u, (ahora, f"systemd dice ahora {estado}"))
+    """Los que arrancaron solos y los que no estaban. Como estaba cada unidad AL ACABAR la ventana no se supone, se saca: de
+    lo de antes de b, y si ahi no esta parada, de lo primero que se dice de ella desde b. Si es un arranque, en b no
+    corria; si es una parada, si; si no se dice nada, estaba como esta ahora (systemctl is-active). Y si lo primero es que
+    la maquina arranco (un corte de luz no deja paradas), solo un «Started» de antes prueba que corria: sin el, no se sabe.
+    AL EMPEZAR es lo mismo: la que corria en b y no tiene ningun arranque desde a corria ya en a, porque un arranque
+    siempre deja su linea y el journal llega hasta a. Asi se distinguen la que arranco antes de lo que el journal guarda
+    (corre ahora y no hay arranque suyo que ver: bien) y la que no corria (no corre ahora, o arranco despues: NO).
+    lineas o activas None: esa fuente no contesto. entero: el journal llega a toda la ventana; si no, lo que diga de mal
+    vale y la cuenta de los ordenados no."""
+    malos, buenos, abajo, luego, corria = arranques(lineas or [], a, b)
+    dudas = []
+    for u in (x for x in UNIDADES if x not in abajo):
+        (t, que), estado = luego.get(u, (ahora, None)), activas[u] if activas else VIVAS[0]
+        if que == "sube":
+            abajo[u] = (t, "arrancó después de la ventana: al acabar no corría")
+        elif estado not in VIVAS and (ahora - b < AHORA_S or (que is None and lineas is not None)):
+            abajo[u] = (ahora, f"systemd dice ahora {estado}")
+        elif que == "maquina" and u not in corria:
+            dudas.append(u)
     faltan = [(t, u, por) for u, (t, por) in sorted(abajo.items(), key=lambda x: x[1][0])]
     partes = [f"{u} {cdmx(t)}, {por}" for t, u, por in faltan + malos]  # lo que sigue caido, lo primero que se ve
     malos += faltan
-    return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), False), str(len(malos)), "0",
-                     _unos(partes, 3, "; "), {} if lineas is None and not malos else
+    peor = _unos(partes, 3, "; ") if malos or not dudas else (
+        f"nada dice si al acabar la ventana corría {_unos(dudas)}: la máquina se apagó después")
+    return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), bool(dudas)), str(len(malos)), "0", peor, {} if lineas is None and not malos else
                      {"solos": [[t, u, por] for t, u, por in malos], "ordenados": buenos if entero else None}, partes)
 
 
@@ -1195,8 +1234,18 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         return valor
 
     r("alcance_systemd", lambda: diario_desde(a, "alcance_systemd", *UNIDADES))
-    unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - 900}", f"--until=@{b}")
-    activas = r("activas", lambda: canal.activas("activas")) if ahora - b < AHORA_S else None
+    unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - VUELTA_S}",
+                          "-n", str(SYSTEMD_LINEAS))
+
+    def cabe_systemd() -> None:
+        """Con todas las lineas que se piden, puede haber mas viejas: lo leido empieza en la primera."""
+        if sum(ln != ARRANQUE for _, ln in unidades or ()) >= SYSTEMD_LINEAS and unidades[0][0] > a - ORDEN_S:
+            raise SinRespuesta(f"diario_systemd: mas de {SYSTEMD_LINEAS} lineas, y las leidas empiezan en {cdmx(unidades[0][0])}")
+
+    r("diario_systemd", cabe_systemd)
+    if unidades and r.falta("diario_systemd") and unidades[0][0] > b:
+        unidades = None  # empiezan despues de la ventana: ni lo primero desde b se sabe
+    activas = r("activas", lambda: canal.activas("activas"))
     copia = int(citas(b, COPIA_HORA, CDMX, COPIA_PLAZO_S)[0][1])
     r("alcance_copia", lambda: diario_desde(copia, "alcance_copia", *colectores, "coinalyze-backup"))
     copias = del_diario("diario_copia", "-u", "coinalyze-backup", "_PID=1", f"--since=@{copia}", f"--until=@{b}")
