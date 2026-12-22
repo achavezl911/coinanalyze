@@ -73,11 +73,12 @@ from scripts.archive_beyond_horizon import (  # noqa: E402
     CONTROL_RETRASO,
     CONTROL_SPAN,
     MARGEN_ANCHO,
-    SONDA_POR_FEED,
     Sondeo,
+    _sondea_ancho,
     decidir,
     simbolo_de_proveedor,
 )
+from scripts.archive_beyond_horizon import pide_marcas as _marcas  # noqa: E402
 from scripts.recover_gaps import PLANES_METRICA, PlanMetrica  # noqa: E402
 from scripts.resweep_cadence_gaps import PLANS, FeedPlan, _control, reconcilia_hueco_entero  # noqa: E402
 
@@ -470,8 +471,8 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
 # scripts/archive_beyond_horizon.py (la pregunta ancha y un control reciente, y su `decidir`), agrupada por serie y dia.
 # La pasada va por id con un cursor en el latido: MAX_ARCHIVO huecos o TOPE_ARCHIVO_S por corrida, y sigue en la
 # siguiente. Acabada, no se vuelve a preguntar por lo que no se pudo cerrar hasta PASADA_CADA.
-# Un error de red, un 429 que no cede o un control vacio NO cierran nada. Nunca se borra ni se escribe un dato: solo
-# cambia el estado del hueco, y 'unrecoverable' tapa su tramo igual que 'unresolved' (BLOQUEA_SQL).
+# Un error de red, un 429 que no cede, un control vacio o una respuesta que no habla de lo pedido (`marcas_de`, L76-A-R)
+# NO cierran nada. Nunca se borra ni se escribe un dato: solo cambia el estado del hueco, y 'unrecoverable' tapa su tramo igual que 'unresolved' (BLOQUEA_SQL).
 MAX_ARCHIVO = 300
 TOPE_ARCHIVO_S = 480.0  # la unidad da 20 min a toda la corrida (TimeoutStartSec)
 TOPE_GRUPO_S = 240.0  # y un grupo no pasa de aqui: cada 429 puede esperar 60 s y cada hueco suelto es otra peticion
@@ -540,18 +541,6 @@ def toca_archivar(previo: dict | None, ahora: datetime) -> bool:
         return True
 
 
-async def _marcas(client, gap: DataGap, desde: datetime, hasta: datetime) -> list[datetime]:
-    """pide_marcas de archive_beyond_horizon, pero una respuesta con filas ilegibles no prueba nada (L5-R): se lanza."""
-    endpoint, interval = SONDA_POR_FEED[(gap.feed, gap.exchange)]
-    pedido = simbolo_de_proveedor(gap.feed, gap.exchange, gap.symbol)
-    payload = await client.history(endpoint, [pedido], interval=interval, start_ts=int(desde.timestamp()),
-                                   end_ts=int(hasta.timestamp()) - 1)
-    filas = payload.get(pedido, [])
-    if getattr(payload, "descartadas", 0) or any("t" not in f for f in filas):
-        raise ValueError("respuesta con filas ilegibles")
-    return sorted(datetime.fromtimestamp(int(f["t"]), UTC) for f in filas)
-
-
 def _sondeo(gap: DataGap, marcas: list[datetime]) -> Sondeo:
     """El mismo Sondeo que daria la pregunta ancha de ESE hueco, sacado de la respuesta del grupo."""
     suyas = [m for m in marcas if gap.start - MARGEN_ANCHO <= m < gap.end + MARGEN_ANCHO]
@@ -560,8 +549,9 @@ def _sondeo(gap: DataGap, marcas: list[datetime]) -> Sondeo:
 
 
 async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counter, quedan: int) -> str:
-    """Un grupo: los huecos de una serie que empiezan el mismo dia, con UNA pregunta ancha y UN control. Devuelve el
-    control para el registro."""
+    """Un grupo: los huecos de una serie que empiezan el mismo dia, con UNA pregunta ancha y UN control. Primero se pregunta
+    todo y despues se cierra: si algo de lo que contesta no vale de respuesta, del grupo no se cierra nada (L76-A-R).
+    Devuelve el control para el registro."""
     pendientes = []
     for g in gaps:  # con buckets nuestros dentro, cerrarlo entero los taparia sin remedio: eso lo parte --parte
         if await plan.almacenado(conn, {"symbol": g.symbol}, g.start, g.end):
@@ -575,12 +565,13 @@ async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counte
     c_fin = datetime.now(UTC).replace(microsecond=0) - CONTROL_RETRASO
     c_ini = c_fin - CONTROL_SPAN
     control = len(await _marcas(client, pendientes[0], c_ini, c_fin))
-    for g in pendientes:
-        sondeo = _sondeo(g, marcas)
-        if control and marcas and not sondeo.ancha_filas:
+    sondeos = [_sondeo(g, marcas) for g in pendientes]
+    for k, g in enumerate(pendientes):
+        if control and marcas and not sondeos[k].ancha_filas:
             # La respuesta del grupo trae otras horas y nada cerca de este hueco: si viniera cortada se leeria igual.
             # Solo entonces se le pregunta a el solo.
-            sondeo = _sondeo(g, await _marcas(client, g, g.start - MARGEN_ANCHO, g.end + MARGEN_ANCHO))
+            sondeos[k] = await _sondea_ancho(client, g)
+    for g, sondeo in zip(pendientes, sondeos, strict=True):
         accion = decidir(g, sondeo=sondeo, filas_control=control).accion
         if accion == "rechazar":
             cuenta["la_fuente_lo_sirve" if sondeo.filas_dentro else "control_vacio" if not control else "en_la_frontera"] += 1
@@ -685,7 +676,8 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
                                                    [DataGap.from_record(f) for f in suyos], cuenta, maximo - cerrados)
                 seguidas = 0 if control != "sin pedir" else seguidas
         except (CoinalyzeError, httpx.HTTPError, TimeoutError, ValueError, KeyError) as exc:
-            # lo ya cerrado en el grupo tenia su prueba entera; lo demas, abierto. httpx.HTTPError: una conexion que el
+            # SinRespuesta es un ValueError: cuenta como fallo del proveedor. Lo ya cerrado en el grupo tenia su prueba
+            # entera (se cierra despues de la ultima pregunta); lo demas, abierto. httpx.HTTPError: una conexion que el
             # proveedor corta a medias no pasa por CoinalyzeError, y sin esto tiraba la corrida y su latido.
             seguidas += 1
             cuenta["error"] += 1
