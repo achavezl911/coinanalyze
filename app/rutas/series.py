@@ -280,6 +280,7 @@ async def declared_series_response(
     ahora: datetime | None = None,
     rala: bool = False,
     nativos: list[datetime] | None = None,
+    sin_dato: frozenset[datetime] = frozenset(),
 ) -> dict[str, Any]:
     """El sobre de una serie: las filas, la cobertura de su ventana y sus huecos.
 
@@ -289,11 +290,15 @@ async def declared_series_response(
     /api/liquidations: sin fila = cero solo donde lo certifica el latido de su historia.
     ``nativos`` son las horas de las muestras que hay detras de las filas, para un feed con
     CADENCIA_NATIVA: con ellas la cobertura no depende de la escala a la que se dibuja.
+    ``sin_dato`` son los cubos que van en las filas con su null y sin ningun dato detras: estan en la
+    ventana servida y no cuentan como observados.
     """
     barrido = await orderflow_lectura._barrido_liquidaciones(conn) if rala else None
     identidad = gap_symbol or symbol
     starts = sorted(
-        row["bucket"].astimezone(UTC) for row in rows if isinstance(row.get("bucket"), datetime)
+        row["bucket"].astimezone(UTC)
+        for row in rows
+        if isinstance(row.get("bucket"), datetime) and row["bucket"] not in sin_dato
     )
     # Pedido mas fino que su cadencia nativa (el OI a 1min), la ventana servida tambien se
     # cuenta en cubos nativos: los cuatro minutos sin fila de cada cinco no faltan.
@@ -346,7 +351,7 @@ async def declared_series_response(
             },
         }
     starts = sorted({align_down(s, paso) for s in starts})
-    window_start = starts[0] if nativos is None else primero
+    window_start = min([starts[0], *sin_dato]) if nativos is None else primero
     window_end = starts[-1] + paso
     esperados = expected_buckets(window_start, window_end, paso)
     declared = await declared_gap_windows(
@@ -499,30 +504,42 @@ async def cvd(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria. La sonda va por
-            -- (symbol, interval, ts) < (...) y ORDER BY de la clave entera, que solo sirve ese indice: con symbol = $1 el plan
-            -- puede bajar por el de ts, y donde ya no hay velas del simbolo lo recorre entero. El CASE: la fila es de otro.
-            WITH RECURSIVE r(n, lo) AS (
-              SELECT 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', 'infinity') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
-                                 '1970-01-01'::timestamptz)
-              UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
-                                               '1970-01-01'::timestamptz) FROM r WHERE n < $3 AND lo IS NOT NULL
+            -- la ventana es la de los $3 ultimos cubos de la rejilla, sin pasar del primero con filas; se lee solo ella. Las
+            -- cotas comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
+            WITH ventana AS MATERIALIZED (
+              SELECT GREATEST(date_bin($2::interval, primera, '1970-01-01'::timestamptz), fin-($3::int-1)*$2::interval) AS ini, fin
+              FROM (SELECT (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                             ORDER BY symbol, interval, ts LIMIT 1) AS primera,
+                           date_bin($2::interval, (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                             ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz) AS fin OFFSET 0) e
+              WHERE fin IS NOT NULL
             ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
                      -- ORDER BY ts: una suma de flotantes depende del orden; en el de ts (no en el de la tabla
                      -- ni en el del plan) el ultimo bit no cambia de una llamada a otra
-                     SUM(delta * close ORDER BY ts) AS delta_usd
-              FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= (SELECT min(lo) FROM r)  -- cota de tiempo
-              GROUP BY 1 ORDER BY 1 DESC LIMIT $3
+                     SUM(usd ORDER BY ts) AS delta_usd, count(usd) AS minutos, array_agg(ts) FILTER (WHERE usd IS NOT NULL) AS instantes,
+                     -- asentado: acabo hace mas que el retraso normal del feed. Antes, un minuto sin fila aun puede llegar
+                     date_bin($2::interval, ts, '1970-01-01'::timestamptz) + $2::interval <= now() - make_interval(secs => $4) AS asentado
+              FROM (
+                -- la rejilla no suma nada: hace fila del cubo que falta ENTERO, con sus null
+                SELECT generate_series(ini,fin,$2::interval) AS ts,NULL::float8 AS usd FROM ventana
+                UNION ALL
+                SELECT ts,delta*close FROM ohlcv
+                WHERE symbol=$1 AND (interval, ts) >= ('1min', (SELECT ini FROM ventana)) AND (interval, ts) < ('1min', (SELECT fin+$2::interval FROM ventana))
+              ) m GROUP BY date_bin($2::interval, ts, '1970-01-01'::timestamptz)
             )
-            SELECT bucket,delta_usd,SUM(delta_usd) OVER (ORDER BY bucket) AS cvd
-            FROM grouped ORDER BY bucket
+            SELECT bucket,delta_usd,NULL::float8 AS cvd,minutos,
+                   CASE WHEN asentado AND minutos <> $5 THEN COALESCE(instantes,'{}') END AS presentes
+            FROM grouped WHERE minutos > 0 OR asentado ORDER BY bucket
             """,
             selected,
             bucket,
             limit,
+            RETRASO_TOLERADO["ohlcv_1min"],
+            bucket // MINUTO,
         )
         result = records(rows)
+        minutos = [(row["delta_usd"], row.pop("presentes"), row.pop("minutos")) for row in result]
         await mask_gapped_series_rows(
             conn,
             result,
@@ -532,9 +549,8 @@ async def cvd(
             market="perpetual",
             symbol=selected,
             value_keys=("delta_usd",),
-            cumulative_keys=("cvd",),
         )
-        return await declared_series_response(
+        payload = await declared_series_response(
             conn,
             result,
             interval=interval,
@@ -544,7 +560,10 @@ async def cvd(
             market="perpetual",
             symbol=selected,
             limit=limit,
+            sin_dato=cubos_sin_dato(result, minutos),
         )
+        payload["tramos"] = acumula_por_tramos(result, "fut", bucket, minutos, payload["data_gaps"]["declared"])
+        return payload
 
 
 # MARGEN DE ASENTAMIENTO de spot_trades_agg, en minutos. Un cubo no declara minutos ausentes
@@ -573,9 +592,20 @@ async def cvd_spot(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            -- la ventana es la de los $3 ultimos cubos de la rejilla, sin pasar del primero con filas; se lee solo ella. Las
+            -- cotas comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
+            WITH ventana AS MATERIALIZED (
+              SELECT GREATEST(date_bin($2::interval, primera, '1970-01-01'::timestamptz), fin-($3::int-1)*$2::interval) AS ini, fin
+              FROM (SELECT (SELECT ts FROM spot_trades_agg WHERE symbol=$1 AND exchange='combined' AND venue_count=2
+                               AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                             ORDER BY symbol, exchange, interval, ts LIMIT 1) AS primera,
+                           date_bin($2::interval, (SELECT ts FROM spot_trades_agg WHERE symbol=$1 AND exchange='combined' AND venue_count=2
+                               AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                             ORDER BY symbol DESC, exchange DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz) AS fin OFFSET 0) e
+              WHERE fin IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(buy_vol_usd-sell_vol_usd) AS delta_usd,
+                     SUM(usd) AS delta_usd, array_agg(ts) FILTER (WHERE usd IS NOT NULL) AS instantes,
                      -- LAS MISMAS CUATRO QUE /api/whale/delta, y por el mismo motivo: esta
                      -- ruta lee spot_trades_agg con el MISMO WHERE que ella, o sea la unica
                      -- tabla -con futures_trades_agg- que declara cobertura por segundo. Sin
@@ -589,7 +619,7 @@ async def cvd_spot(
                      -- los NULOS aparte: `covered_seconds < 60` no los satisface, y sin esta
                      -- linea un cubo de legado saldria min=null short=0, IDENTICO a uno
                      -- completo de verdad. "No falta nada" y "no lo se" no son lo mismo.
-                     count(*) FILTER (WHERE covered_seconds IS NULL) AS unknown_minutes,
+                     count(usd) FILTER (WHERE covered_seconds IS NULL) AS unknown_minutes,
                      -- y las tres de arriba solo saben de minutos PRESENTES: el minuto que no
                      -- llega a existir como 'combined' no suma en ninguna.
                      -- K52c/2026-09-08: LOS MINUTOS QUE NO ESTAN. Las tres cuentas de
@@ -609,28 +639,35 @@ async def cvd_spot(
                      -- cuenta» se cae con otro limit, otro interval o si el orden cambia; esto
                      -- vale igual sea cual sea la posicion de la fila.
                      -- NULL significa «todavia no se puede decir», que NO es cero.
+                     -- Y ESTE es el que corta la suma: sin asentar, un minuto sin fila no es un hueco.
                      CASE WHEN date_bin($2::interval, ts, '1970-01-01'::timestamptz) + $2::interval
                                <= now() - make_interval(mins => $4)
-                          THEN GREATEST((EXTRACT(EPOCH FROM $2::interval) / 60)::int - count(*), 0)
+                          THEN GREATEST((EXTRACT(EPOCH FROM $2::interval) / 60)::int - count(usd), 0)
                      END AS missing_minutes,
-                     count(*) AS minutes_present
-              FROM spot_trades_agg
-              WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
-              GROUP BY 1 ORDER BY 1 DESC LIMIT $3
+                     count(usd) AS minutes_present
+              FROM (
+                -- la rejilla no suma nada: hace fila del cubo que falta ENTERO, con sus null
+                SELECT generate_series(ini,fin,$2::interval) AS ts,NULL::float8 AS usd,NULL::int AS covered_seconds FROM ventana
+                UNION ALL
+                SELECT ts,buy_vol_usd-sell_vol_usd,covered_seconds FROM spot_trades_agg
+                WHERE symbol=$1 AND exchange='combined' AND venue_count=2
+                  AND (interval, ts) >= ('1min', (SELECT ini FROM ventana)) AND (interval, ts) < ('1min', (SELECT fin+$2::interval FROM ventana))
+              ) m GROUP BY date_bin($2::interval, ts, '1970-01-01'::timestamptz)
             )
             -- LAS SEIS SE ARRASTRAN POR EL SELECT EXTERIOR A MANO. whale/delta hace
-            -- `SELECT * FROM grouped` y aqui el exterior enumera columnas porque necesita la
-            -- ventana del acumulado, asi que una copia ciega de su SQL las habria perdido
-            -- justo aqui, sin error y sin aviso.
-            SELECT bucket,delta_usd,SUM(delta_usd) OVER (ORDER BY bucket) AS cvd,
+            -- `SELECT * FROM grouped` y aqui el exterior enumera columnas porque el acumulado
+            -- va en medio (lo pone acumula_por_tramos), asi que una copia ciega de su SQL las
+            -- habria perdido justo aqui, sin error y sin aviso.
+            SELECT bucket,delta_usd,NULL::float8 AS cvd,
                    covered_seconds_min,short_minutes,unknown_minutes,minutes_present,
                    -- LAS DOS NUEVAS, A MANO Y AQUI: el comentario de arriba avisa de que este
                    -- SELECT enumera columnas, asi que añadirlas solo al WITH las habria perdido
                    -- en esta ruta sin error y sin aviso, y la misma pregunta habria tenido dos
                    -- respuestas segun por donde entres. Que es justo lo que este bloque existe
                    -- para impedir.
-                   minutes_expected,missing_minutes
-            FROM grouped ORDER BY bucket
+                   minutes_expected,missing_minutes,
+                   CASE WHEN missing_minutes > 0 THEN COALESCE(instantes,'{}') END AS presentes
+            FROM grouped WHERE minutes_present > 0 OR missing_minutes > 0 ORDER BY bucket
             """,
             ws_symbol,
             bucket,
@@ -638,6 +675,7 @@ async def cvd_spot(
             MINUTOS_DE_ASENTAMIENTO,
         )
         result = records(rows)
+        minutos = [(row["delta_usd"], row.pop("presentes"), row["minutes_present"]) for row in result]
         await mask_gapped_series_rows(
             conn,
             result,
@@ -647,9 +685,8 @@ async def cvd_spot(
             market="spot",
             symbol=ws_symbol,
             value_keys=("delta_usd",),
-            cumulative_keys=("cvd",),
         )
-        return await declared_series_response(
+        payload = await declared_series_response(
             conn,
             result,
             interval=interval,
@@ -660,7 +697,10 @@ async def cvd_spot(
             symbol=selected,
             gap_symbol=ws_symbol,
             limit=limit,
+            sin_dato=cubos_sin_dato(result, minutos),
         )
+        payload["tramos"] = acumula_por_tramos(result, "spot", bucket, minutos, payload["data_gaps"]["declared"])
+        return payload
 
 
 MINUTO = timedelta(minutes=1)
@@ -688,26 +728,27 @@ def minutos_que_faltan(
     ]
 
 
-def divergencia_por_tramos(
+def suma_por_tramos(
     cubos: list[dict[str, Any]],
     bucket: timedelta,
     huecos: dict[str, list[tuple[datetime, datetime]]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Las filas y los tramos de /api/cvd/divergence. Un minuto que falta CORTA la suma, no borra lo que sigue.
+    """La suma de cada cubo y los tramos de las tres series de CVD. Un minuto que falta CORTA la suma, no borra lo que sigue.
 
     La regla, una sola para el minuto ausente y para el hueco declarado (L34-R1): el cubo al que le falta un
-    minuto en una pata vale null en el acumulado de esa pata y en `cvd_diff`, y el siguiente cubo completo
-    empieza otra suma desde 0. Cada pata corta solo por lo suyo; la diferencia corta por las dos y resta dos
-    sumas que empiezan en el mismo cubo, asi que detras de un corte NO es `cvd_spot - cvd_fut` de la fila.
+    minuto en una pata vale null en el acumulado de esa pata, y el siguiente cubo completo empieza otra suma
+    desde 0. Las patas son las claves de ``huecos``: una en /api/cvd y /api/cvd/spot, dos en la divergencia.
+    Cada pata corta solo por lo suyo (`propia`); `pareja` son las sumas que cortan por cualquiera y empiezan a
+    la vez, None en un cubo cortado.
 
-    `tramo` numera los de la diferencia desde 0, y todas las filas lo llevan: la que vale null lleva el del
+    `tramo` numera los de `pareja` desde 0, y todos los cubos lo llevan: el que vale null lleva el del
     tramo que abre su hueco. Si el hueco llega al final, ese tramo sale con 0 cubos y sin `start` ni `end`:
     asi todo minuto que falta esta una vez en `tramos`, en rangos [start, end) con su pata.
     """
-    filas: list[dict[str, Any]] = []
+    sumas: list[dict[str, Any]] = []
     tramos: list[dict[str, Any]] = []
-    propia: dict[str, float | None] = {"fut": None, "spot": None}  # la suma de cada pata, en sus tramos
-    pareja = dict(propia)  # las dos sumas de la diferencia, que empiezan a la vez
+    propia: dict[str, float | None] = dict.fromkeys(huecos)  # la suma de cada pata, en sus tramos
+    pareja = dict(propia)
     for cubo in cubos:
         inicio = cubo["bucket"]
         faltan = {
@@ -737,16 +778,60 @@ def divergencia_por_tramos(
             tramo["start"] = tramo["start"] or inicio
             tramo["end"] = inicio + bucket
             tramo["bars"] += 1
-        filas.append(
-            {
-                "bucket": inicio,
-                "cvd_fut": propia["fut"],
-                "cvd_spot": propia["spot"],
-                "cvd_diff": None if corte else pareja["spot"] - pareja["fut"],
-                "tramo": len(tramos) - 1,
-            }
-        )
+        sumas.append({"propia": dict(propia), "pareja": None if corte else dict(pareja), "tramo": len(tramos) - 1})
+    return sumas, tramos
+
+
+def divergencia_por_tramos(
+    cubos: list[dict[str, Any]],
+    bucket: timedelta,
+    huecos: dict[str, list[tuple[datetime, datetime]]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Las filas y los tramos de /api/cvd/divergence (la regla, en `suma_por_tramos`).
+
+    La diferencia corta por las dos patas y resta dos sumas que empiezan en el mismo cubo, asi que detras de
+    un corte de una sola NO es `cvd_spot - cvd_fut` de la fila.
+    """
+    sumas, tramos = suma_por_tramos(cubos, bucket, huecos)
+    filas = [
+        {
+            "bucket": cubo["bucket"],
+            "cvd_fut": suma["propia"]["fut"],
+            "cvd_spot": suma["propia"]["spot"],
+            "cvd_diff": None if suma["pareja"] is None else suma["pareja"]["spot"] - suma["pareja"]["fut"],
+            "tramo": suma["tramo"],
+        }
+        for cubo, suma in zip(cubos, sumas, strict=True)
+    ]
     return filas, tramos
+
+
+def cubos_sin_dato(filas: list[dict[str, Any]], minutos: list[tuple]) -> frozenset[datetime]:
+    """Los cubos que son fila sin tener ni un minuto detras. ``minutos`` como en `acumula_por_tramos`."""
+    return frozenset(fila["bucket"] for fila, (_, _, cuantos) in zip(filas, minutos, strict=True) if not cuantos)
+
+
+def acumula_por_tramos(
+    filas: list[dict[str, Any]],
+    pata: str,
+    bucket: timedelta,
+    minutos: list[tuple[float | None, list[datetime] | None, int]],
+    declarados: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Pone `cvd` y `tramo` en las filas de una serie de una sola pata y devuelve sus tramos.
+
+    ``minutos`` lleva, fila a fila, el delta antes de enmascararlo, los minutos presentes si al cubo le falta
+    alguno (None si no falta o aun no se puede decir) y cuantos hay. ``declarados`` son los huecos del sobre.
+    """
+    huecos = [(datetime.fromisoformat(h["start"]), datetime.fromisoformat(h["end"])) for h in declarados]
+    cubos = [
+        {"bucket": fila["bucket"], pata: delta, f"{pata}_presentes": presentes}
+        for fila, (delta, presentes, _) in zip(filas, minutos, strict=True)
+    ]
+    sumas, tramos = suma_por_tramos(cubos, bucket, {pata: huecos})
+    for fila, suma in zip(filas, sumas, strict=True):
+        fila["cvd"], fila["tramo"] = suma["propia"][pata], suma["tramo"]
+    return tramos
 
 
 @router.get("/api/cvd/divergence")

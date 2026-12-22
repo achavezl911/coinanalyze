@@ -25,6 +25,8 @@ CASOS = [
     ("cvd_divergence", "5min", 100, {"ohlcv": 500, "spot_trades_agg": 500}),
     ("cvd_divergence", "1min", 300, {"ohlcv": 300, "spot_trades_agg": 300}),
     ("ohlcv", "5min", 100, {"ohlcv": 500}),
+    ("cvd", "5min", 100, {"ohlcv": 500}),
+    ("cvd_spot", "5min", 100, {"spot_trades_agg": 500}),
 ]
 
 
