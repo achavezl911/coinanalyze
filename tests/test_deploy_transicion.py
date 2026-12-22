@@ -474,6 +474,32 @@ def test_kill_9_mientras_la_guarda_recupera(tmp_path):
     _coherente(b, A, B, fuera=(B, C))
 
 
+@pytest.mark.parametrize("orden", ["deploy", "rollback"])
+def test_kill_9_a_mitad_de_la_copia_previa(tmp_path, orden):
+    """El .prev se queda con 3 bytes: si la unidad constara ya como cambiada, la vuelta pondria eso en su sitio."""
+    b = _con_b(tmp_path)
+    cp = b["sb"] / "bin/cp"
+    sano = cp.read_text(encoding="utf-8")
+    _x(cp, f"""#!/usr/bin/env bash
+case "$*" in "-a "*{OF}.prev) head -c 3 "$2" > "$3"; kill -9 0 ;; esac
+exec {shutil.which("cp")} "$@"
+""")
+    r = _despliega(b, C) if orden == "deploy" else _orden(b, "rollback")
+    assert r.returncode == -9
+    _x(cp, sano)
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(C,))
+
+
+def test_kill_9_mientras_la_guarda_repone_los_prev(tmp_path):
+    """El primer .prev del juego confirmado ya esta en su sitio: repetir la vuelta no puede tomarlo por uno del candidato."""
+    b = _con_b(tmp_path, smoke_max=1)
+    r = _despliega(b, C, ESCENA="muerto", inyecta="despues casa mv -f *.prev-confirmada *.prev")
+    assert r.returncode == -9
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(B, C))
+
+
 def test_dos_rollbacks_seguidos_van_y_vuelven(tmp_path):
     b = _con_b(tmp_path)
     assert _despliega(b, C).returncode == 0
