@@ -136,7 +136,7 @@
 #   2. huecos archivados SIN resolution_reason escrito
 #   3. huecos archivados cuya prueba no se sostiene al re-derivarla
 set -uo pipefail
-B=/srv/coinanalyze/harness
+B=${K04_HARNESS:-/srv/coinanalyze/harness}  # K04-control.bash le pone un prodsql contra su base
 
 # Cada conteo se valida POR SEPARADO y aborta con 2 si no es un numero. Validarlos
 # concatenados era un fallo de clasificacion: con "" + 0 + 0 la cadena "00" pasaba
@@ -208,6 +208,52 @@ if [ "$libro_tabla" -eq 1 ]; then
           AND NOT EXISTS (SELECT 1 FROM libro_cobertura c
                            WHERE c.venue = g.exchange AND c.symbol = g.symbol
                              AND c.ts >= g.start_ts AND c.ts < g.end_ts AND c.segundos = 60)"
+fi
+# v8, 2026-12-22 (L68-R): EL SEXTO CAMINO. app/derivados.py declara lo que no leyo de una serie (los perpetuos cada 5 s,
+# los trimestrales cada minuto) y no lo rellena: nace 'unrecoverable' con method derivados_sin_muestra. Una parada de mas
+# de 150 s deja una fila por contrato trimestral (13 el dia que se escribio esto) y hasta hoy caian por el ELSE false.
+#   derivados_sin_muestra   feed 'derivados' y una serie de esa tabla (perpetuo a 5 s, trimestral a 1 min) que
+#                             a) si es un trimestral, no habia vencido: el hueco acaba, como tarde, a las 08:00Z de su
+#                                vencimiento, que sale de su nombre (_261225, -25DEC26, o Z26: ultimo viernes del mes);
+#                             b) existe: derivados_vivo tiene alguna fila de ese contrato en ese venue;
+#                             c) no tiene NINGUNA fila dentro del hueco. Dentro es por las dos horas de la fila (ts, la del
+#                                exchange, y recibido): una parada empieza en la ts de la ultima fila, recibida algo despues.
+# Las filas tiradas por cola llena acaban una cadencia despues de la ultima, y la siguiente puede llegar un poco antes:
+# en queue_full esa ultima cadencia no cuenta como dentro.
+# Misma guarda que las otras dos (sin la tabla, la rama no existe). LO QUE NO EXIGE, dicho: la tabla se poda a los
+# DERIVADOS_RETENTION_DAYS dias; un hueco que empieza antes de su primera fila queda dispensado de b), y c) ya no lo puede
+# desmentir. La primera fila se mira en BTC, que esta siempre: el indice es (symbol, ts, venue) y sin simbolo se
+# recorreria la tabla entera. Y b) pide la ultima fila por orden, no un EXISTS: con el, Postgres recorria cada particion
+# en la que el contrato no sale (medido con 3,1 M de filas y 700 huecos: casi cinco minutos, y prodsql corta a los 60 s).
+deriv_tabla=$(leer deriv_tabla "SELECT (to_regclass('derivados_vivo') IS NOT NULL)::int") || exit 2
+if [ "$deriv_tabla" -eq 1 ]; then
+  OF_RAMA="$OF_RAMA
+        WHEN 'derivados_sin_muestra' THEN
+              g.feed = 'derivados' AND g.feed_class = 'event_stream'
+          AND CASE g.market || ' ' || g.granularity
+                WHEN 'perp 5s' THEN g.symbol IN ('BTC', 'ETH', 'SOL')
+                WHEN 'trimestral 1min' THEN g.end_ts <= (
+                  SELECT (coalesce(f.uno + f.dia - 1, f.fin - (extract(isodow FROM f.fin)::int + 2) % 7) + time '08:00')
+                         AT TIME ZONE 'UTC'
+                    FROM (SELECT m.uno, m.dia, (m.uno + interval '1 month')::date - 1 AS fin
+                            FROM (SELECT make_date(2000 + coalesce(x[1], x[6], x[8])::int,
+                                                   CASE WHEN coalesce(x[2], x[5], x[7]) IN ('03', 'MAR', 'H') THEN 3
+                                                        WHEN coalesce(x[2], x[5], x[7]) IN ('06', 'JUN', 'M') THEN 6
+                                                        WHEN coalesce(x[2], x[5], x[7]) IN ('09', 'SEP', 'U') THEN 9
+                                                        ELSE 12 END, 1) AS uno,
+                                         coalesce(x[3], x[4])::int AS dia
+                                    FROM regexp_match(g.symbol, '^(?:BTC|ETH|SOL)[A-Z]*(?:_([0-9]{2})(03|06|09|12)([0-9]{2})|-([0-9]{2})(MAR|JUN|SEP|DEC)([0-9]{2})|([HMUZ])([0-9]{2}))$') AS x
+                                 ) m) f)
+              END
+          AND (   g.start_ts < (SELECT min(ts) FROM derivados_vivo WHERE symbol = 'BTC')
+               OR (SELECT c.ts FROM derivados_vivo c WHERE c.symbol = g.symbol AND c.venue = g.exchange
+                    ORDER BY c.ts DESC LIMIT 1) IS NOT NULL)
+          AND NOT EXISTS (SELECT 1 FROM derivados_vivo c
+                           WHERE c.symbol = g.symbol AND c.venue = g.exchange
+                             AND c.ts > g.start_ts AND c.ts < g.end_ts AND c.recibido > g.start_ts
+                             AND c.recibido < g.end_ts - CASE WHEN g.evidence_type <> 'queue_full' THEN interval '0'
+                                                              WHEN g.granularity = '1min' THEN interval '1 minute'
+                                                              ELSE interval '5 seconds' END)"
 fi
 
 viejos=$(leer viejos "SELECT count(*) FROM data_gap
