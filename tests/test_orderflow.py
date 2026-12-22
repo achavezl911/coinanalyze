@@ -638,6 +638,7 @@ T0 = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
 def _reloj(monkeypatch, cerrado: datetime) -> None:
     monkeypatch.setattr(lec, "_cerrado", lambda _ahora: cerrado)
+    monkeypatch.setattr(lec, "_ahora", lambda: cerrado + lec.CIERRE)  # L41: vwap no pinta velas posteriores a su reloj
 
 
 async def _cobertura(conn, filas):

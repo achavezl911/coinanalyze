@@ -4,6 +4,7 @@ Z4-04 grandes_ahora: cada orden con el U vigente en su milisegundo, tambien en l
 Z4-05 grandes_zona: una hora sin marca valida no suma y sale como hueco; marcas y suma, de la misma foto.
 Z4-06 indicadores: ningun valor (ni cero certificado) de un punto de 5 min que acaba despues de hasta.
 Z4-14 perfil y las demas lecturas de dos consultas: una escritura confirmada a mitad no se ve a medias.
+Z4-18 vwap: ningun punto de una vela que no ha empezado; una ventana cerrada no cambia.
 """
 
 from __future__ import annotations
@@ -520,3 +521,64 @@ async def test_perfil_nunca_certifica_un_total_anterior(conn, escritor) -> None:
     vistos = [(r["total"], r["cobertura"]["completa"]) for r in
               [await lec.perfil(c, **FOTOS["perfil"][2]) for c in (lector, conn)]]
     assert vistos == [("0", False), ("200000", True)]
+
+
+# ------------------------------------------------------------------------------------------------------ Z4-18 · vwap
+async def _celdas(conn, filas) -> None:
+    """filas: (minuto, nivel, base): compra al precio del nivel, con su minuto cubierto."""
+    for ts, nivel, base in filas:
+        await conn.execute("INSERT INTO orderflow_celda VALUES ($1,'binance_usdm','BTC',$2,$3,0,$4,0,1,0)", ts, D(nivel),
+                           D(base), D(nivel) * D(base))
+        await conn.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES "
+                           "($1,'binance_usdm','BTC',60,1,true) ON CONFLICT DO NOTHING", ts)
+
+
+async def _vwap(conn, desde: datetime, hasta: datetime, marco: str = "1m") -> tuple[list, dict, str]:
+    d = await lec.vwap(conn, symbol="BTC", desde=lec.iso(desde), hasta=lec.iso(hasta), marco=marco, sesion="dia",
+                       venues="binance_usdm")
+    json.dumps(d)
+    (s,) = d["sesiones"]
+    return [(p["ts"], p["vwap"]) for p in s["puntos"]], s, d["regla"]
+
+
+@pytest.mark.parametrize(("marco", "n"), [("1m", 1), ("5m", 5), ("1h", 60), ("4h", 240)])
+async def test_vwap_solo_velas_que_ya_empezaron(conn, monkeypatch, marco, n) -> None:
+    """El reloj a cada lado del inicio de la tercera vela: 1 us antes no tiene punto; en punto y 1 us despues, si."""
+    vela = n * MIN
+    await _celdas(conn, [(LUNES, 100000, 1)])
+    for reloj, velas in ((LUNES + 2 * vela - US, 2), (LUNES + 2 * vela, 3), (LUNES + 2 * vela + US, 3)):
+        _reloj(monkeypatch, reloj)
+        puntos, s, regla = await _vwap(conn, LUNES, LUNES + 5 * vela, marco)
+        assert puntos == [(lec.iso(LUNES + k * vela), "100000") for k in range(velas)]
+        assert s["en_curso"] and regla == lec.REGLA_VWAP + lec.REGLA_VWAP_VIVA
+        # la vela en formacion se distingue con ts, marco y corte, que ya iban: acaba despues de corte
+        corte = datetime.fromisoformat(s["corte"])
+        cerradas = [ts for ts, _ in puntos if datetime.fromisoformat(ts) + vela <= corte]
+        assert corte == (reloj - lec.CIERRE).replace(second=0, microsecond=0) and len(cerradas) == (corte - LUNES) // vela
+
+
+async def test_vwap_la_vela_en_formacion_crece_y_lo_tardio_entra_en_la_suya(conn, monkeypatch) -> None:
+    _reloj(monkeypatch, LUNES + 2 * MIN + 40 * SEG)
+    assert (await _vwap(conn, LUNES, LUNES + 5 * MIN))[0] == []  # sin operaciones no hay punto, ni a cero
+    await _celdas(conn, [(LUNES + 2 * MIN, 100300, 1)])  # la que se forma llega antes que la primera
+    assert (await _vwap(conn, LUNES, LUNES + 5 * MIN))[0] == [(lec.iso(LUNES + 2 * MIN), "100300")]
+    await _celdas(conn, [(LUNES, 100000, 1)])
+    esperado = [(lec.iso(LUNES), "100000"), (lec.iso(LUNES + MIN), "100000"), (lec.iso(LUNES + 2 * MIN), "100150")]
+    for _ in range(2):
+        assert (await _vwap(conn, LUNES, LUNES + 5 * MIN))[0] == esperado
+    await _celdas(conn, [(LUNES + 2 * MIN, 100600, 1)])
+    assert (await _vwap(conn, LUNES, LUNES + 5 * MIN))[0] == esperado[:2] + [(lec.iso(LUNES + 2 * MIN), "100300")]
+
+
+async def test_vwap_una_ventana_cerrada_no_depende_del_reloj(conn, monkeypatch) -> None:
+    """Cerrada: su ultimo minuto acabo hace 90 s. A 1 us de eso, el texto lo dice; los puntos ya son los mismos."""
+    await _celdas(conn, [(LUNES, 100000, 1), (LUNES + 3 * MIN, 100200, 1)])
+    fin = LUNES + 5 * MIN
+    _reloj(monkeypatch, LUNES + timedelta(days=30))
+    cerrada = await _vwap(conn, LUNES, fin)
+    assert cerrada[2] == lec.REGLA_VWAP and len(cerrada[0]) == 5
+    _reloj(monkeypatch, fin + lec.CIERRE)
+    assert await _vwap(conn, LUNES, fin) == cerrada
+    _reloj(monkeypatch, fin + lec.CIERRE - US)
+    casi = await _vwap(conn, LUNES, fin)
+    assert casi[0] == cerrada[0] and casi[2] == lec.REGLA_VWAP + lec.REGLA_VWAP_VIVA
