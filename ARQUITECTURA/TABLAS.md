@@ -182,9 +182,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:1011` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:784` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1569` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:1027` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:800` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1585` |
 
 ## Detalle · quien escribe cada una
 
@@ -386,8 +386,8 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:659`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:680`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:800`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:821`
 
 **Si cambia el contenido o el esquema de `external_macro_observation`, estas 3 rutas lo notan:**
 
@@ -420,8 +420,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1801`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:986`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:1002`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1817`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -439,7 +439,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:956`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:972`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -527,8 +527,8 @@ La escriben:
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:670`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:683`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:811`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:824`
 
 **Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
 
@@ -717,7 +717,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1062`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1078`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 2 rutas lo notan:**
 
@@ -730,8 +730,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1030`
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1094`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1046`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1110`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -768,9 +768,9 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 La escriben:
 
-- `app.db.heartbeat` — **INSERT** en `app/db.py:475`
-- `app.db.heartbeat_component` — **INSERT** en `app/db.py:531`
-- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:604`
+- `app.db.heartbeat` — **INSERT** en `app/db.py:526`
+- `app.db.heartbeat_component` — **INSERT** en `app/db.py:582`
+- `app.db.heartbeat_shard` — **INSERT** en `app/db.py:655`
 
 **Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
@@ -812,7 +812,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1623`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1639`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -924,8 +924,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:428`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:448`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:429`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:449`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
@@ -982,7 +982,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `orderflow_umbral` — la escriben 2: `app/orderflow.py:1795`, `app/orderflow.py:1798`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
-- `service_ownership` — la escriben 1: `app/db.py:340`
+- `service_ownership` — la escriben 2: `app/db.py:384`, `app/db.py:390`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:601`
 - `symbols` — la escriben 1: `app/db.py:309`

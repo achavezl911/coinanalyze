@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/rutas/scalp.py:387` (cuerpo hasta la 444) · decorador en la linea 386.
+Handler `liquidation_levels` · `app/rutas/scalp.py:389` (cuerpo hasta la 446) · decorador en la linea 388.
 
 ## Parametros de entrada
 
@@ -22,13 +22,13 @@ Handler `liquidation_levels` · `app/rutas/scalp.py:387` (cuerpo hasta la 444) �
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:440 |
-| `bucket_bps` | literal en app/rutas/scalp.py:439 |
-| `minutes` | literal en app/rutas/scalp.py:438 |
-| `rows` | literal en app/rutas/scalp.py:443 |
-| `symbol` | literal en app/rutas/scalp.py:437 |
-| `window_end` | literal en app/rutas/scalp.py:442 |
-| `window_start` | literal en app/rutas/scalp.py:441 |
+| `as_of` | literal en app/rutas/scalp.py:442 |
+| `bucket_bps` | literal en app/rutas/scalp.py:441 |
+| `minutes` | literal en app/rutas/scalp.py:440 |
+| `rows` | literal en app/rutas/scalp.py:445 |
+| `symbol` | literal en app/rutas/scalp.py:439 |
+| `window_end` | literal en app/rutas/scalp.py:444 |
+| `window_start` | literal en app/rutas/scalp.py:443 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -39,7 +39,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`

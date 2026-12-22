@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_absorption` · `app/rutas/scalp.py:215` (cuerpo hasta la 220) · decorador en la linea 214.
+Handler `scalp_absorption` · `app/rutas/scalp.py:217` (cuerpo hasta la 222) · decorador en la linea 216.
 
 ## Parametros de entrada
 
@@ -30,7 +30,7 @@ Tipo declarado en la firma: `list[dict[str, Any]]`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
 

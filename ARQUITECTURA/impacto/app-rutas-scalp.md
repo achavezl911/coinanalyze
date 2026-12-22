@@ -8,25 +8,25 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_foto_de`](#-foto-de) | 162 | 2 | **0** | 0 | **2** |
-| [`_slippage_para`](#-slippage-para) | 183 | 2 | **0** | 0 | **2** |
-| [`_spread_para`](#-spread-para) | 171 | 2 | **0** | 0 | **2** |
-| [`tamano_pedido`](#tamano-pedido) | 149 | 2 | **0** | 0 | **2** |
-| [`liquidation_levels`](#liquidation-levels) | 387 | 1 | **0** | 0 | **1** |
-| [`scalp_absorption`](#scalp-absorption) | 215 | 1 | **0** | 0 | **1** |
-| [`scalp_alerts`](#scalp-alerts) | 231 | 1 | **0** | 0 | **1** |
-| [`scalp_basis`](#scalp-basis) | 380 | 1 | **0** | 0 | **1** |
+| [`_foto_de`](#-foto-de) | 164 | 2 | **0** | 0 | **2** |
+| [`_slippage_para`](#-slippage-para) | 185 | 2 | **0** | 0 | **2** |
+| [`_spread_para`](#-spread-para) | 173 | 2 | **0** | 0 | **2** |
+| [`tamano_pedido`](#tamano-pedido) | 151 | 2 | **0** | 0 | **2** |
+| [`liquidation_levels`](#liquidation-levels) | 389 | 1 | **0** | 0 | **1** |
+| [`scalp_absorption`](#scalp-absorption) | 217 | 1 | **0** | 0 | **1** |
+| [`scalp_alerts`](#scalp-alerts) | 233 | 1 | **0** | 0 | **1** |
+| [`scalp_basis`](#scalp-basis) | 382 | 1 | **0** | 0 | **1** |
 | [`scalp_delta_matrix`](#scalp-delta-matrix) | 56 | 1 | **0** | 0 | **1** |
 | [`scalp_execution_cost`](#scalp-execution-cost) | 85 | 1 | **0** | 0 | **1** |
-| [`scalp_liquidations`](#scalp-liquidations) | 224 | 1 | **0** | 0 | **1** |
-| [`scalp_orderbook`](#scalp-orderbook) | 199 | 1 | **0** | 0 | **1** |
-| [`scalp_signals`](#scalp-signals) | 337 | 1 | **0** | 0 | **1** |
+| [`scalp_liquidations`](#scalp-liquidations) | 226 | 1 | **0** | 0 | **1** |
+| [`scalp_orderbook`](#scalp-orderbook) | 201 | 1 | **0** | 0 | **1** |
+| [`scalp_signals`](#scalp-signals) | 339 | 1 | **0** | 0 | **1** |
 | [`scalp_summary`](#scalp-summary) | 48 | 1 | **0** | 0 | **1** |
-| [`statistical_alerts`](#statistical-alerts) | 295 | 1 | **0** | 0 | **1** |
+| [`statistical_alerts`](#statistical-alerts) | 297 | 1 | **0** | 0 | **1** |
 
 ## _foto_de
 
-`app/rutas/scalp.py:162` · clave completa `app.rutas.scalp._foto_de`
+`app/rutas/scalp.py:164` · clave completa `app.rutas.scalp._foto_de`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -50,7 +50,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _slippage_para
 
-`app/rutas/scalp.py:183` · clave completa `app.rutas.scalp._slippage_para`
+`app/rutas/scalp.py:185` · clave completa `app.rutas.scalp._slippage_para`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -74,7 +74,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _spread_para
 
-`app/rutas/scalp.py:171` · clave completa `app.rutas.scalp._spread_para`
+`app/rutas/scalp.py:173` · clave completa `app.rutas.scalp._spread_para`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -98,7 +98,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## tamano_pedido
 
-`app/rutas/scalp.py:149` · clave completa `app.rutas.scalp.tamano_pedido`
+`app/rutas/scalp.py:151` · clave completa `app.rutas.scalp.tamano_pedido`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -122,7 +122,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## liquidation_levels
 
-`app/rutas/scalp.py:387` · clave completa `app.rutas.scalp.liquidation_levels`
+`app/rutas/scalp.py:389` · clave completa `app.rutas.scalp.liquidation_levels`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -145,7 +145,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_absorption
 
-`app/rutas/scalp.py:215` · clave completa `app.rutas.scalp.scalp_absorption`
+`app/rutas/scalp.py:217` · clave completa `app.rutas.scalp.scalp_absorption`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -168,7 +168,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_alerts
 
-`app/rutas/scalp.py:231` · clave completa `app.rutas.scalp.scalp_alerts`
+`app/rutas/scalp.py:233` · clave completa `app.rutas.scalp.scalp_alerts`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -191,7 +191,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_basis
 
-`app/rutas/scalp.py:380` · clave completa `app.rutas.scalp.scalp_basis`
+`app/rutas/scalp.py:382` · clave completa `app.rutas.scalp.scalp_basis`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -260,7 +260,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_liquidations
 
-`app/rutas/scalp.py:224` · clave completa `app.rutas.scalp.scalp_liquidations`
+`app/rutas/scalp.py:226` · clave completa `app.rutas.scalp.scalp_liquidations`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -283,7 +283,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_orderbook
 
-`app/rutas/scalp.py:199` · clave completa `app.rutas.scalp.scalp_orderbook`
+`app/rutas/scalp.py:201` · clave completa `app.rutas.scalp.scalp_orderbook`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -306,7 +306,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## scalp_signals
 
-`app/rutas/scalp.py:337` · clave completa `app.rutas.scalp.scalp_signals`
+`app/rutas/scalp.py:339` · clave completa `app.rutas.scalp.scalp_signals`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -352,7 +352,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## statistical_alerts
 
-`app/rutas/scalp.py:295` · clave completa `app.rutas.scalp.statistical_alerts`
+`app/rutas/scalp.py:297` · clave completa `app.rutas.scalp.statistical_alerts`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

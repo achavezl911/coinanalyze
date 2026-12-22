@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_signals` · `app/rutas/scalp.py:337` (cuerpo hasta la 376) · decorador en la linea 336.
+Handler `scalp_signals` · `app/rutas/scalp.py:339` (cuerpo hasta la 378) · decorador en la linea 338.
 
 ## Parametros de entrada
 
@@ -20,15 +20,15 @@ Handler `scalp_signals` · `app/rutas/scalp.py:337` (cuerpo hasta la 376) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:374 |
-| `count` | literal en app/rutas/scalp.py:369 |
-| `limit` | literal en app/rutas/scalp.py:368 |
-| `rows` | literal en app/rutas/scalp.py:375 |
-| `servida_desde` | literal en app/rutas/scalp.py:371 |
-| `servida_hasta` | literal en app/rutas/scalp.py:372 |
-| `symbol` | literal en app/rutas/scalp.py:367 |
-| `truncated` | literal en app/rutas/scalp.py:370 |
-| `ventana_maxima_h` | literal en app/rutas/scalp.py:373 |
+| `as_of` | literal en app/rutas/scalp.py:376 |
+| `count` | literal en app/rutas/scalp.py:371 |
+| `limit` | literal en app/rutas/scalp.py:370 |
+| `rows` | literal en app/rutas/scalp.py:377 |
+| `servida_desde` | literal en app/rutas/scalp.py:373 |
+| `servida_hasta` | literal en app/rutas/scalp.py:374 |
+| `symbol` | literal en app/rutas/scalp.py:369 |
+| `truncated` | literal en app/rutas/scalp.py:372 |
+| `ventana_maxima_h` | literal en app/rutas/scalp.py:375 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -39,7 +39,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1623`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1639`
 
 ## Funciones que la componen
 
