@@ -347,3 +347,10 @@ def test_cobertura_ausente_repetida_desordenada_y_al_borde(tmp_path):
     assert [_col(d, "BTC", m, "np") for m in (50, 51, 52)] == [0, None, 0]
     d = hora([x for x in base if x[:2] != (52, TODOS[0])])                # falta un venue
     assert [_col(d, "BTC", m, "np") for m in (50, 51, 52)] == [0, 0, None]
+
+
+@pytest.mark.parametrize(("np", "ns", "es"), [("3", "", True), ("", "3", True), ("3", "4", True), ("", "", False)])
+def test_una_hora_de_cinta_solo_con_spot_tambien_deja_huella(np, ns, es):
+    f = [""] * X.NCOL
+    f[X.COL["np"]], f[X.COL["ns"]] = np, ns
+    assert X.deja_huella("cinta", f, False) is es

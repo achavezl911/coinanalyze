@@ -457,6 +457,8 @@ def deja_huella(d: str, f: list[str], certifica: bool) -> bool:
     if d == COBERTURA[0]:                                  # el cero de una clase lo pone la cobertura (A5, sin_certificar)
         return certifica and ("0" in (f[COL["np"]], f[COL["ns"]])
                               or f[COL["vol_ref"]] == "0" and f[COL["fuente"]] != _FUENTE["futuros-realtime"])
+    if d == "cinta":                                       # una hora con spot y sin perpetuo tambien es suya
+        return f[COL["np"]] != "" or f[COL["ns"]] != ""
     return f[COL[_COLUMNA[d]]] != ""
 
 
