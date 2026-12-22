@@ -4,7 +4,8 @@ El bridge, en SEND_MODE=alert_only, manda cada ANALYSIS_INTERVAL_SECONDS «ESTRU
 clases de linea (su analyzer.py del 11-26, copia en x1-tmp/ref-bridge):
   giro de estructura    structure_horizons.<h>.bias pasa de alcista a bajista o al reves (solo patrones decisivos)
   liquidaciones masivas liq_burst.total >= max(LIQ_BURST_FLOOR_USD, LIQ_BURST_MULT x baseline_5m), una por activo
-                        cada MIN_SEND_INTERVAL_SECONDS
+                        cada MIN_SEND_INTERVAL_SECONDS (en el bot, por activo y LADO y nunca antes de que se renueve
+                        entera la ventana de la suma: AV-LIQ R5, `pendientes`)
   flujo pasivo          passive_flow.horizons.<1h|4h|8h>.reading pasa a reacumulacion/redistribucion silenciosa con
                         confianza alta o media
 de /api/ai/context/bundle (o /api/ai/context con un solo simbolo), perfil default. Aqui va lo MISMO, con los mismos
@@ -27,6 +28,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -44,6 +46,15 @@ _GIRO = {"alcista": "pasa a maximos y minimos mas altos", "bajista": "pasa a max
 _PASIVO = {"reacumulacion_silenciosa": "ventas agresivas absorbidas y contado comprando",
            "redistribucion_silenciosa": "compras agresivas absorbidas y contado vendiendo"}
 
+LADOS = ("largos", "cortos")
+VENTANA = "5m"  # la de la suma cuando la fila no la dice (liq_burst.window, app/scalp_logic.py liquidation_burst)
+
+
+def segundos(ventana: Any) -> float | None:
+    """«5m» -> 300.0; lo que no se entiende, None (nunca 0: un silencio de 0 s repetiria la rafaga en cada lectura)."""
+    m = re.fullmatch(r"([1-9]\d{0,4})([smh])", ventana) if isinstance(ventana, str) else None
+    return float(m[1]) * {"s": 1, "m": 60, "h": 3600}[m[2]] if m else None
+
 
 @dataclass
 class Umbrales:
@@ -52,7 +63,7 @@ class Umbrales:
     bps: int = 10
     piso: float = 2_000_000.0
     mult: float = 4.0
-    enfriamiento: float = 240.0
+    enfriamiento: float = segundos(VENTANA)  # solo puede ALARGAR el silencio: el minimo es la ventana de cada suma
     intervalo: float = 300.0
     intervalo_liq: float = 15.0
 
@@ -167,9 +178,9 @@ def rafagas(filas: list[dict], u: Umbrales) -> list[dict]:
         if total <= 0 or total < max(u.piso, u.mult * base):
             continue
         vistos.add(simbolo)
-        lado = "sobre todo de largos" if largos >= cortos else "sobre todo de cortos"
-        out.append({"symbol": simbolo, "total": total, "side": lado,
-                    "mult_txt": f" · {total / base:.1f}x baseline" if base > 0 else ""})
+        ventana = lb.get("window") if segundos(lb.get("window")) else VENTANA
+        out.append({"symbol": simbolo, "total": total, "base": base, "largos": largos, "cortos": cortos,
+                    "umbral": max(u.piso, u.mult * base), "ventana": ventana})
     return out
 
 
@@ -189,7 +200,16 @@ def pasivos(filas: list[dict]) -> list[dict]:
     return out
 
 
-def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: float) -> str | None:
+def linea_rafaga(r: dict) -> str:
+    veces = f" · {r['total'] / r['base']:.1f}x baseline" if r["base"] > 0 else ""
+    return f"- {r['symbol']} · liquidaciones masivas {r['ventana']}: {_usd(r['total'])}, {r['side']}{veces}"
+
+
+def mensaje(generado: str, lineas: list[str]) -> str:
+    return "\n".join([f"ESTRUCTURA / LIQUIDACIONES ({generado})", "", *lineas, "", PIE])
+
+
+def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: float, edad: float = 0.0) -> str | None:
     """build_structural_alert (analyzer.py:401): el texto, o None. Apunta YA el flujo pasivo, como el bridge."""
     kv, t, lineas = est["kv"], est["t"], []
     for s in estructuras(filas):
@@ -198,8 +218,7 @@ def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: f
             grupo = "medio" if s["group"] == "med" else "largo"
             lineas.append(f"- {s['symbol']} · estructura {s['horizon']} ({grupo}): "
                           f"{_GIRO[s['bias']]} (patron {s['structure']}, cierre {_px(s['close'])})")
-    for r in pendientes(filas, u, t, ahora):
-        lineas.append(f"- {r['symbol']} · liquidaciones masivas 5m: {_usd(r['total'])}, {r['side']}{r['mult_txt']}")
+    lineas += [linea_rafaga(r) for r in pendientes(filas, u, t, ahora, edad)]
     for p in pasivos(filas):
         k = f"passive:{p['symbol']}:{p['horizon']}"
         antes, ahora_es = kv.get(k), p["state"]
@@ -209,7 +228,7 @@ def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: f
             kv[k] = str(ahora_es)
     if not lineas:
         return None
-    return "\n".join([f"ESTRUCTURA / LIQUIDACIONES ({generado})", "", *lineas, "", PIE])
+    return mensaje(generado, lineas)
 
 
 def registra(filas: list[dict], est: dict) -> None:
@@ -218,16 +237,38 @@ def registra(filas: list[dict], est: dict) -> None:
         est["kv"][f"struct:{s['symbol']}:{s['horizon']}"] = str(s["bias"])
 
 
-def pendientes(filas: list[dict], u: Umbrales, t: dict, ahora: float) -> list[dict]:
-    """La misma elegibilidad al reservar, escribir el texto y marcar la entrega."""
-    return [r for r in rafagas(filas, u)
-            if (ultima := t.get(f"liqburst:{r['symbol']}")) is None or ahora - ultima >= u.enfriamiento]
+def _libre(simbolo: str, lado: str, ventana: str, u: Umbrales, t: dict, ahora: float, edad: float) -> bool:
+    """AV-LIQ R5: ninguna liquidacion en dos avisos del mismo activo y lado. La suma de ahora empieza una ventana antes de
+    LEERSE, y se leyo como pronto hace `edad` s; la del aviso anterior acaba, como tarde, en su marca."""
+    marcas = [t[k] for k in (f"liqburst:{simbolo}", f"liqburst:{simbolo}:{lado}") if k in t]
+    if not marcas:
+        return True
+    pasado = ahora - max(marcas)
+    return pasado >= u.enfriamiento and pasado >= segundos(ventana) + max(edad, 0.0)
 
 
-def marca(filas: list[dict], est: dict, u: Umbrales, ahora: float) -> dict[str, float]:
+def pendientes(filas: list[dict], u: Umbrales, t: dict, ahora: float, edad: float = 0.0) -> list[dict]:
+    """La misma elegibilidad al reservar, escribir el texto y marcar la entrega. Decide la suma de los DOS lados, como el
+    bridge, y sale un aviso con el total, que calla al lado que llega solo al umbral, o a los dos si no llega ninguno
+    (marca sin lado: la de las versiones anteriores, que tambien calla a los dos). Si llegan los dos, o el otro ya se
+    aviso, cada lado que llega solo va aparte y con SUS liquidaciones."""
+    out = []
+    for r in rafagas(filas, u):
+        libres = [x for x in LADOS if _libre(r["symbol"], x, r["ventana"], u, t, ahora, edad)]
+        solos = [x for x in LADOS if r[x] >= r["umbral"]]
+        clave = f"liqburst:{r['symbol']}"
+        if len(libres) == 2 and len(solos) < 2:
+            mayor = "largos" if r["largos"] >= r["cortos"] else "cortos"
+            out.append(r | {"side": f"sobre todo de {mayor}", "clave": f"{clave}:{solos[0]}" if solos else clave})
+        else:
+            out += [r | {"total": r[x], "side": f"de {x}", "clave": f"{clave}:{x}"} for x in solos if x in libres]
+    return out
+
+
+def marca(filas: list[dict], est: dict, u: Umbrales, ahora: float, edad: float = 0.0) -> dict[str, float]:
     """mark_structural_alert_sent (analyzer.py:443): solo despues de entregar el aviso."""
     registra(filas, est)
-    marcas = {f"liqburst:{r['symbol']}": float(ahora) for r in pendientes(filas, u, est["t"], ahora)}
+    marcas = {r["clave"]: float(ahora) for r in pendientes(filas, u, est["t"], ahora, edad)}
     est["t"].update(marcas)
     return marcas
 
