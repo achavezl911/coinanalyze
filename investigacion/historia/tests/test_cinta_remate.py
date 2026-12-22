@@ -148,3 +148,58 @@ def test_dos_corridas_dejan_los_mismos_bytes(tmp_path):
     assert len(g) > 300_000 and g == sorted(g)
     ficheros = [p.relative_to(tmp_path / 'a') for p in (tmp_path / 'a').rglob('*') if p.suffix in ('.parquet', '.json')]
     assert len(ficheros) == 5 and all((tmp_path / 'a' / p).read_bytes() == (tmp_path / 'b' / p).read_bytes() for p in ficheros)
+
+
+def _nulos(cinta, v1=None, v60=None, con_ids=False):
+    """Minutos del dia que _nulos quita. cinta y v1: 1440 volumenes; v60: 24."""
+    vela = [(k * 60, 60, x) for k, x in enumerate(v1 if v1 is not None else [])]
+    vela += [(h * 3600, 3600, x) for h, x in enumerate(v60 if v60 is not None else [])]
+    t = tuple(np.array(x) for x in zip(*vela, strict=True))
+    kw = {'con_ids': con_ids} if 'con_ids' in derivar._nulos.__annotations__ else {}
+    return sorted(derivar._nulos(np.arange(1440), np.asarray(cinta, float), [], set(), (t[0] * 1_000_000, t[1], t[2].astype(float)),
+                                 lambda m: 0 <= m < 1440, **kw))
+
+
+def test_si_falla_la_de_1_h_se_compara_por_minuto():
+    c, v1 = np.ones(1440), np.ones(1440)
+    v1[600:640] = 1.1  # 4 de 1.444: la de 1 min pasa (0,9972)
+    v60 = v1.reshape(24, 60).sum(1)
+    assert _nulos(c, v1, v60) == []
+    v60[10] += 6  # y la de 1 h no (0,9931): a la hora 10 le faltan mas que a la suma de sus minutos
+    assert _nulos(c, v1, v60) == list(range(600, 640))
+    v60[20] = 75  # una hora que la de 1 min da por buena: al quitar los minutos el dia sigue sin pasar, fuera la hora
+    assert _nulos(c, v1, v60) == [*range(600, 640), *range(1200, 1260)]
+
+
+def test_sin_vela_de_1_min_no_se_quitan_horas_a_ciegas():
+    """La primera pasada solo tiene la de 1 h: quitar horas ahi taparia el dia y contraste.py ya no pediria la de 1 min."""
+    assert _nulos(np.ones(1440), None, np.full(24, 62.0)) == []
+
+
+def test_el_exceso_solo_se_perdona_con_prueba():
+    c, v1 = np.ones(1440), np.ones(1440)
+    v1[100:120] = 0.5  # la cinta trae un 0,7 % mas
+    assert _nulos(c, v1, con_ids=True) == []
+    assert _nulos(c, v1, con_ids=False) == list(range(100, 120))
+    assert _nulos(c, v1, np.full(24, 60.0)) == []  # sin ids, pero la de 1 h casa: la corta es la de 1 min
+    fuera = _nulos(c, v1, np.where(np.arange(24) == 1, 50.0, 60.0))  # y si a la hora tambien le sobra, no hay prueba
+    assert fuera == list(range(100, 120))
+    v1[114:120] = 1.0  # 7 de mas sobre 1.433: 0,49 %, dentro
+    assert _nulos(c, v1, con_ids=False) == []
+
+
+def test_bybit_corto_en_la_de_1_h_sale_nulo_de_la_derivacion(tmp_path):
+    p = tmp_path / 'h/bybit-perp/BTCUSDT/BTCUSDT2024-03-01.csv.gz'
+    p.parent.mkdir(parents=True)
+    p.write_bytes(gzip.compress(('timestamp,symbol,side,size,price,tickDirection,trdMatchID,grossValue,homeNotional,foreignNotional\n' + ''.join(
+        f'{T0 / 1000 + k * 60 + 0.5:.4f},BTCUSDT,Buy,1,60000,PlusTick,x{k},0,1,60000\n' for k in range(1440))).encode()))
+    vel = _velas(tmp_path / 'v', [(T0 + k * MIN, 60, 1.1 if k < 40 else 1.0, None) for k in range(1440)]
+                 + [(T0 + h * 60 * MIN, 3600, 74.0 if h == 0 else 60.0, None) for h in range(24)], bolsa='bybit')
+    manifiesto = f'bybit-perp/BTCUSDT/{p.name}\t{p.stat().st_size}\t{__import__("hashlib").sha256(p.read_bytes()).hexdigest()}\n'
+    (tmp_path / 'h/_manifiesto.tsv').write_text(manifiesto)
+    d = tmp_path / 'd'
+    verificar.verifica(tmp_path / 'h', d / '_control', procesos=1)
+    rels = [manifiesto.split('\t')[0]]
+    derivar.tarea('bybit', 'perpetuo', 'BTC', '2024-03', tmp_path / 'h', d, rels, set(rels), velas=vel)
+    v = _lee(d, bolsa='bybit')[:1440]
+    assert (v.cobertura[:40] == 0).all() and v.volumen_base[:40].isna().all() and (v.cobertura[40:] == 1).all()

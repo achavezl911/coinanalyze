@@ -157,7 +157,6 @@ def limpia_oi(t: pa.Table | None) -> tuple[pa.Table | None, list[int], list[int]
     return t.filter(pa.array(queda)), ceros, parciales
 
 
-def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidaciones: Path | None,
 def episodios_oi(t: pa.Table | None) -> tuple[pa.Table | None, list[int], list[int]]:
     """Como limpia_oi, con la regla de Binance: su fuente oscila entre dos niveles antes y despues de los ceros.
 
@@ -193,6 +192,7 @@ def episodios_oi(t: pa.Table | None) -> tuple[pa.Table | None, list[int], list[i
     return t.filter(pa.array([i not in fuera for i in range(len(oi))])), ceros, parciales
 
 
+def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidaciones: Path | None,
              vacias: list | None = None):
     """OI, funding y liquidaciones del mes, como tablas (t_us, valores...) para colocar en las velas.
     Un fichero vacio (el proveedor de liquidaciones da gz sin nada para Bybit 2020) no es error: no aporta datos y va a vacias."""
@@ -328,16 +328,22 @@ def _vacia(nombre: str, columnas: dict) -> pa.Table:
     return pa.table({k: pa.array([], v) for k, v in columnas.items()})
 
 
-def _nulos(minutos: np.ndarray, base: np.ndarray, saltos: list, dudosos: set[int], vela, cubierto) -> set[int]:
+def _nulos(minutos: np.ndarray, base: np.ndarray, saltos: list, dudosos: set[int], vela, cubierto,
+           con_ids: bool = True) -> set[int]:
     """Minutos (n.º desde 1970) que los ficheros cubren de nombre pero no traen enteros.
 
     minutos, base: lo que hay en la cinta. saltos: (t_us antes, t_us despues, ids que faltan). Los minutos de dentro
     del salto no los trae nadie; los de sus bordes, y los dudosos, valen solo si la vela publicada dice que no les
     falta mas de TOLERANCIA (sin vela, no se sabe: fuera). vela = (t_us, seg, base) o None. Donde la vela tiene
     volumen y la cinta ni una operacion en todo su tramo, tampoco la trae nadie (fuentes sin ids seguidos).
-    Y en un dia al que aun asi le falta mas de TOLERANCIA, fuera los minutos que no casan con su vela de 1 min:
-    al fichero le faltan operaciones sueltas (Bybit 2021-10..12 y spot 2023) y los demas minutos casan exactos.
-    Un dia con MAS volumen que la vela no se toca: es la vela la que viene corta."""
+    Y en un dia al que aun asi le falta mas de TOLERANCIA frente a la vela de 1 min O a la de 1 h (tiene que pasar las
+    dos: Bybit BTC 2021-02-23 pasaba la de 1 min y le faltaban 854 BTC de la de 1 h), fuera los minutos que no casan con
+    su vela de 1 min: al fichero le faltan operaciones sueltas (Bybit 2021-10..12 y spot 2023). Si las horas que quedan
+    enteras siguen sin pasar la de 1 h, fuera tambien las que no casan. Sin velas de 1 min del dia no se decide aqui:
+    contraste.py lo da por malo y las pide.
+    Un dia con MAS volumen que la vela no se toca si se prueba que es la vela la que viene corta: por los ids (con_ids) o,
+    sin ellos (Bybit), porque la de 1 h si casa con la cinta. A la de 1 min del perpetuo de Bybit le falta entre un 0,5 y un
+    1,7 % en 82 dias de 2021-02 a 2021-04 (BTC y ETH), y la de 1 h casa."""
     sal, dudosos = set(), set(dudosos)
     for a, b, _ in saltos:
         a, b = a // US_MIN, b // US_MIN
@@ -368,13 +374,29 @@ def _nulos(minutos: np.ndarray, base: np.ndarray, saltos: list, dudosos: set[int
         m0, n = tramo
         if abs(de[tramo] - cinta(m0, m0 + n)[1]) > TOLERANCIA * por_minuto.get(m, 0.0) + 1e-9 * de[tramo]:
             sal.add(m)
-    dias = {}
+    dias, horas = {}, {}
     for (m, n), v in de.items():
         if n == 1 and m not in sal and cubierto(m):
             dias.setdefault(m // 1440, []).append((m, v, por_minuto.get(m, 0.0)))
-    for x in dias.values():
-        if sum(c for _, _, c in x) < (1 - TOLERANCIA) * sum(v for _, v, _ in x):
+        elif n == 60:
+            horas.setdefault(m // 1440, []).append((m, v))
+
+    def enteras(d):  # las horas del dia con vela de 1 h y sin ningun minuto fuera: (minuto, vela, cinta)
+        return [(m, v, cinta(m, m + 60)[1]) for m, v in horas.get(d, ())
+                if not any(k in sal or not cubierto(k) for k in range(m, m + 60))]
+
+    def razon(x):  # cinta / vela; 1 si no hay con que comparar
+        v = sum(v for _, v, _ in x)
+        return sum(c for _, _, c in x) / v if v > 0 else 1.0
+
+    def falla(minuto, hora):
+        de_mas = razon(hora or minuto) > 1 + TOLERANCIA
+        return min(razon(minuto), razon(hora)) < 1 - TOLERANCIA or (de_mas and not con_ids)
+    for d, x in dias.items():
+        if falla(x, enteras(d)):
             sal.update(m for m, v, c in x if abs(c - v) > TOLERANCIA * v)
+            if falla([], quedan := enteras(d)):
+                sal.update(k for m, v, c in quedan if abs(c - v) > TOLERANCIA * v for k in range(m, m + 60))
     return sal
 
 
@@ -436,7 +458,7 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     def cubierto(m):
         return any(i <= m < j for i, j in zip(*d, strict=True))
     nulos = _nulos(minutos, con_op.column('vb_sum').to_numpy() if p is not None else np.zeros(0),
-                   saltos, dudosos, vela, cubierto)
+                   saltos, dudosos, vela, cubierto, con_ids=bool(tramos))
     nulos = sorted(m for m in nulos if _us(g0) <= m * US_MIN < _us(g1) and cubierto(m))
 
     con = duckdb.connect(config={'threads': 2, 'memory_limit': '3GB'})

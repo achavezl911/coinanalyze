@@ -76,7 +76,7 @@ Un fichero con su sha256 correcto puede venir mal. Se arregla al derivar (fuente
 | ids repetidos (Binance 2022-09-11..13; spot BTC 2026-02-11; OKX sueltos) | el id ya se leyo en ese fichero | cuenta la primera aparicion. «Id que baja» no es repetido: SOL 2023-11 y 2023-12 traen dos tramos intercalados |
 | el mensual de Binance no trae un dia, o solo un trozo (corta en 20.000.000 de filas) | salto en los ids | manda el fichero diario (`--complemento`) |
 | faltan operaciones y no las trae nadie | salto en los ids (Binance y OKX los dan seguidos), o la vela tiene volumen y la cinta ni una operacion | minutos de dentro: `cobertura` 0. Los del borde valen si a su vela no le falta mas del 0,5 % |
-| faltan operaciones sueltas (Bybit perpetuo 2021-10..12, Bybit spot 2023-02..10) | el dia sigue corto frente a la vela | `cobertura` 0 en los minutos que no casan con su vela de 1 min |
+| faltan operaciones sueltas (Bybit perpetuo 2021-10..12, Bybit spot 2023-02..10) | el dia sigue corto frente a la vela de 1 min o a la de 1 h (tiene que pasar las dos) | `cobertura` 0 en los minutos que no casan con su vela de 1 min |
 | unidad del tamano de OKX (2022-07-22 viene en moneda base) | mediana horaria de vela / tamano, fichero a fichero | el factor que se prueba; si no casa ninguno, el fichero no entra |
 | tamanos x100 (SOL de Binance, 2025-07-16) | mismas operaciones que la vela y 100 veces el volumen | se divide el tramo de ids (`TAMANOS_CON_FACTOR`); si la vela no lo confirma, `cobertura` 0 |
 | OI <= 0 | es imposible | nulo. En Bybit, tambien las lecturas de los 30 min siguientes que se separan mas de un 10 % del ultimo OI valido |
