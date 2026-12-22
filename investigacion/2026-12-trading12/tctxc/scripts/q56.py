@@ -418,6 +418,8 @@ def main():
     r = {k: x for k, x in celdas.items() if k not in pral}
     escribe(f"{SALIDA}/q56_familia{'' if len(partes) == 5 else '_parcial'}.tsv", CAB_FAMILIA,
             familia("Q56", a, purga=0) + familia("Q56-replica", r, purga=0))
+    if len(partes) == 5:  # el encargo pide purga y la familia se midio sin ella: aqui, con un dia a cada lado del cambio de tramo
+        escribe(f"{SALIDA}/q56_purga.tsv", CAB_FAMILIA, familia("Q56", a) + familia("Q56-replica", r))
     assert movil
 
 

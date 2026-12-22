@@ -26,6 +26,7 @@ EXPLORATORIO = (
     ("T54 estacional", "b_sesiones", "Medias por sesion con los cortes de la ruta actual y el de Nueva York"),
     ("T54 estacional", "b_regimen", "Perfil horario por estado del mercado"),
     ("T56", "c1_error", "Tamano del error de C1 en unidades de correlacion, y C1 con purga de 7 dias"),
+    ("T56 banco", "q56_purga", "Las mismas celdas con un dia de purga entre tramos"),
     ("todas", "v_replica", "R0: cifras principales rehechas con otro codigo y con las velas de la cinta"),
     ("todas", "r_robustez", "R2-R5: nivel a la misma distancia, misma franja horaria, dolar un dia mas tarde, control sin repetir"),
     ("T34b", "r_rodante", "R4c: correlacion rodante de 60 dias con lo externo"),
