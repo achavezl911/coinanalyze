@@ -37,7 +37,7 @@ sys.path.insert(0, str(RAIZ / "tools"))
 from contrato_rutas import rutas_montadas  # noqa: E402
 
 FICHEROS = sorted(p.stem for p in Path(__file__).parent.glob("test_ruta_a_ruta_*.py"))
-TOPE_SIN_MEDIR = 123  # campos servidos sin medir, sumadas las rutas. SOLO BAJA: al arreglar uno se quita y se baja aqui
+TOPE_SIN_MEDIR = 120  # campos servidos sin medir, sumadas las rutas. SOLO BAJA: al arreglar uno se quita y se baja aqui
 
 
 def montadas(app: FastAPI) -> set[str]:

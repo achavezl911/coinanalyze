@@ -1,0 +1,178 @@
+# Registro de hallazgos (L70). Una linea por hallazgo; lo lee harness/checks/K135-el-hallazgo-con-su-prueba.sh.
+# estado: cerrado (con tarea, entrega y la prueba que falla si vuelve), abierto o descartado (con el motivo).
+# entrega: #PR, o el tren que aun no tiene PR. prueba: fichero.py::funcion de tests/, separadas por espacio. «-»: no hay.
+id	severidad	estado	tarea	entrega	prueba	hallazgo	motivo
+Z1-01	MEDIA	cerrado	L9	#372	test_bot_l9.py::test_cierre_sin_importe_no_se_puntua test_bot_l9.py::test_dos_importes_ausentes_solo_corrige_al_llegar_el_ultimo	Un cierre sin importe de resultado se puntuaba como cero.	-
+Z1-02	MEDIA	cerrado	L10	#374	test_bot_l10.py::test_reanuda_segunda_pagina_tras_error test_bot_l10.py::test_segunda_de_tres_se_recupera_al_siguiente_tic_sin_posiciones	Tras un fallo a mitad de la paginacion de cierres, las ordenes pendientes no se volvian a leer.	-
+Z1-03	MEDIA	abierto	TR1	-	-	Al reabrir una posicion con los mismos niveles no salen sus avisos.	El bot se rehace en el rediseno de trading (TR1): decision del operador, no se arregla en el codigo que se retira.
+Z1-04	BAJA	cerrado	L9	#372	test_bot_l9.py::test_no_olvida_tardia_despues_de_una_caida_de_un_dia test_bot_l9.py::test_orden_contradictoria_tras_25_h_retira_la_cifra_una_vez	Pasado un dia, una orden que contradecia un cierre ya puntuado no lo corregia.	-
+Z1-05	BAJA	abierto	TR1	-	-	El informe semanal figura como enviado aunque falle la entrega.	El bot se rehace en el rediseno de trading (TR1): decision del operador, no se arregla en el codigo que se retira.
+Z1-06	BAJA	cerrado	L16	#377	test_l16_sello.py::test_lo_que_llega_durante_la_corrida_no_se_llena_antes_de_llegar	Una propuesta del diario podia entrar a un precio anterior a su llegada.	-
+Z1-07	BAJA	cerrado	L16	#377	test_l16_caducidad.py::test_caducidad_en_su_borde	Una vela que empieza al caducar la orden hacia indecidible una caducidad.	-
+Z1-08	MEDIA	cerrado	L16	#377	test_l16_marcador.py::test_el_minimo_es_de_dias_propios	Se publicaba un intervalo de confianza con menos dias de muestra que los pedidos.	-
+Z1-09	BAJA	cerrado	L16	#377	test_l16_buzon.py::test_cientos_de_mal_formadas_entre_validas	Un activo mal formado bloqueaba el lote entero del buzon del diario.	-
+Z1-10	BAJA	abierto	TR1	-	-	El control del gasto diario del bot tiene pendiente su arreglo.	Se cierra con el rediseno del bot (TR1).
+Z1-11	MEDIA	cerrado	L42	#377	test_l42_papel_salidas.py::test_borde_exacto_un_minuto_a_cada_lado	La cuenta de papel usaba el maximo posterior a una apertura para pagar otra entrada en ella.	-
+Z1-12	BAJA	cerrado	L42	#377	test_l42_papel_comision.py::test_borde_exacto_un_centavo_a_cada_lado	El capital libre de la cuenta de papel contaba otra vez las comisiones de entrada.	-
+Z1-13	BAJA	cerrado	L20	#376	test_l20_vela_t1_invalida.py::test_la_vela_de_t1_que_invalida_acaba_el_plan_y_no_mueve_la_salida	El seguimiento contaba el segundo objetivo despues de acabarse el plan en la vela del primero.	-
+Z1-14	BAJA	abierto	TR1	-	-	Una operacion posterior al corte cambia el resultado de la semana anterior.	El bot se rehace en el rediseno de trading (TR1): decision del operador, no se arregla en el codigo que se retira.
+Z1-15	BAJA	cerrado	L21	#379	test_minuto_suelo_postgres.py::test_el_borde_del_ultimo_segundo_es_de_su_minuto test_minuto_suelo_postgres.py::test_dos_minutos_vecinos_no_se_suman	El redondeo de segundos movia operaciones al minuto siguiente.	-
+Z1-16	MEDIA	cerrado	L11	#369	test_entradas_previos.py::test_no_rearma_antes_de_cumplir_la_ventana_de_separacion	El generador olvidaba una zona antes de acabar su ventana de separacion.	-
+Z1-17	BAJA	cerrado	L42	#377	test_l42_vivos_postgres.py::test_limites_1_a_5_contra_un_filtro_en_memoria	El limite de filas se aplicaba antes de quitar los planes ya terminados.	-
+Z1-18	BAJA	abierto	L57	-	-	Tras un corte, una sola fila guardada da por hechos los seis controles de la rejilla ciega.	La entrega de L57 (#378) hizo Z5-10, Z5-19 y Z5-20 y no toco app/diario/ciego.py: la prueba original sigue fallando.
+Z1-19	BAJA	cerrado	L42	#377	test_l42_flujos_postgres.py::test_cada_pareja_de_coberturas_con_el_borde_exacto_del_umbral	Un nulo de una bolsa pasaba por completo con los segundos de la otra.	-
+Z1-20	BAJA	abierto	TR1	-	-	Una descarga parcial puede sustituir el historial completo.	El bot se rehace en el rediseno de trading (TR1): decision del operador, no se arregla en el codigo que se retira.
+Z1-21	BAJA	abierto	TR1	-	-	Con la respuesta de posiciones paginada solo se lee la primera pagina.	El bot se rehace en el rediseno de trading (TR1): decision del operador, no se arregla en el codigo que se retira.
+Z2-01	ALTA	cerrado	L1	#369	test_l1_resumen_no_encoge_postgres.py::test_z2_01_el_resumen_no_se_degrada_al_purgar_la_mitad_del_5min	La purga de los cinco minutos encogia el historico diario del interes abierto.	-
+Z2-02	ALTA	cerrado	L1	#369	test_l1_resumen_no_encoge_postgres.py::test_z2_02_revisar_sin_certificado_conserva_las_seis	Revisar una sesion incompleta borraba sus liquidaciones certificadas.	-
+Z2-03	MEDIA	cerrado	L15	#378	test_l15_cierre_firme_postgres.py::test_z2_03_no_fijar_retorno_inmutable_antes_de_medir_el_cierre	Un cierre provisional fijaba un retorno diario que ya no se corregia.	-
+Z2-04	BAJA	cerrado	L43	#377	test_l43_precio_hace_una_hora.py::test_regresion_z2_04_sesenta_y_una_velas	La direccion de una hora comparaba cierres separados por 59 minutos.	-
+Z2-05	MEDIA	cerrado	L5	#370	test_latido_por_serie.py::test_Z2_05_el_silencio_total_de_una_fuente_degrada_el_latido	El latido de las metricas ocultaba el silencio de una serie.	-
+Z2-06	MEDIA	cerrado	L4	#366	test_l4_hueco_contra_tabla.py::test_z2_06_un_bucket_tardio_ya_persistido_deja_de_bloquear	Una omision pasajera seguia bloqueando con la serie ya completa en su tabla.	-
+Z2-07	MEDIA	cerrado	L30	#379	test_l30_ventana_tardia.py::test_quinientos_ordenes_de_llegada_contra_la_suma_a_secas	Un evento tardio sustituia el volumen de su ventana de cinco segundos.	-
+Z2-08	MEDIA	cerrado	L31	#379	test_l31_libro_combinado.py::test_un_libro_posterior_no_cambia_la_consulta_del_pasado	El libro combinado reescribia una fila ya publicada con datos posteriores.	-
+Z2-09	MEDIA	cerrado	L32	#378	test_l32_revision_minuto.py::test_una_operacion_antes_durante_o_despues_del_primer_volcado_acaba_en_la_celda	Una operacion recibida durante el volcado faltaba en la celda definitiva.	-
+Z2-10	BAJA	abierto	L41	-	-	La consulta historica aplica el umbral semanal desde el lunes a las 00:00, unos minutos antes de calcularse.	L41 lo informo sin cambiar nada: ninguna lectura mira la hora de calculo y falta decidir la regla.
+Z2-11	BAJA	cerrado	L61	tren6	test_l61_reparto_postgres.py::test_un_cambio_de_reparto_no_permite_dos_escritores_para_btc	Al cambiar el reparto de simbolos dos colectores podian escribir la misma clave.	-
+Z2-12	MEDIA	cerrado	L5	#370	test_latido_por_serie.py::test_Z2_12_historial_corrupto_no_certifica_cero_liquidaciones	Un historial ilegible se certificaba y daba cero liquidaciones.	-
+Z2-13	BAJA	cerrado	L61	tren6	test_l61_canal_mudo_postgres.py::test_los_que_caen_juntos_declaran_y_reconectan_los_dos test_l61_canal_mudo_postgres.py::test_uno_cae_y_el_otro_despues	El hueco de un simbolo impedia declarar la caida de otro.	-
+Z2-14	MEDIA	cerrado	L15	#378	test_l15_cierre_firme_postgres.py::test_z2_14_minutos_parciales_no_acreditan_el_95_por_ciento	El flujo diario contaba minutos parciales como enteros para su cobertura.	-
+Z2-15	BAJA	cerrado	L46	#377	test_l46_macro_externo.py::test_dtstart_en_su_zona	El calendario macro movia un evento que ya venia en UTC.	-
+Z2-16	MEDIA	cerrado	L3	#369	test_orderflow_dia.py::test_no_calibrar_con_seis_dias_y_un_domingo_sin_cinta	El umbral semanal se calibraba con un dia en que no se escucho.	-
+Z2-17	BAJA	cerrado	L44	#377	test_l44_hueco_entre_cortes.py::test_regresion_z2_17_veintidos_segundos_entre_dos_cortes	Una recuperacion entre dos cortes ocultaba los segundos sin muestras.	-
+Z2-18	BAJA	cerrado	L46	#377	test_l46_macro_externo.py::test_regresion_z2_18_cierres_nulos_no_son_precio_plano	La lectura de los flujos de los fondos daba un precio plano sin tener cierres.	-
+Z2-19	BAJA	cerrado	L54	#378	test_l54_marca_alineada.py::test_cinco_filas_que_cubren_cuatro_minutos_no_dan_vela	Una fila desplazada dejaba consolidar una vela a la que le faltaba un minuto.	-
+Z2-20	BAJA	cerrado	L46	#377	test_l46_macro_externo.py::test_regresion_z2_20_una_observacion_de_manana_no_cambia_el_regimen	Una observacion con fecha futura votaba en el regimen de hoy.	-
+Z2-21	BAJA	cerrado	L45	#378	test_l45_hora_de_recepcion.py::test_una_lectura_a_un_corte_no_ve_la_foto_hasta_que_ha_llegado	El libro profundo devolvia niveles recibidos despues del instante consultado.	-
+Z2-22	BAJA	cerrado	L51	#379	test_entradas_cierre_postgres.py::test_un_cierre_posterior_al_registro_se_rechaza_con_su_motivo	La base admitia un registro de entrada anterior al cierre de su vela.	-
+Z2-23	BAJA	cerrado	L51	#379	test_data_gap_cadencia_postgres.py::test_sin_cadencia_positiva_no_entra	La base admitia un hueco periodico sin cadencia.	-
+Z2-24	BAJA	cerrado	L30	#379	test_l30_cobertura_combinada.py::test_el_minimo_solo_sobre_dos_coberturas_conocidas	Una cobertura desconocida desaparecia al combinarla con otra completa.	-
+Z3-01	BAJA	cerrado	L56	#379	test_l56_corte.py::test_vencimiento_un_segundo_antes_en_el_corte_y_un_segundo_despues	Un vencimiento en el instante del corte bloqueaba una evaluacion para siempre.	-
+Z3-02	ALTA	cerrado	L2	#369	test_l2_scalp_sin_dato.py::test_z3_02_divergencia_exige_las_dos_patas test_l2_scalp_sin_dato.py::test_pata_de_futuros_caida_tres_minutos_con_spot_vivo_no_es_accionable	Sin flujo medido de futuros, una cobertura parcial bastaba para emitir una senal.	-
+Z3-03	MEDIA	cerrado	L2	#369	test_l2_scalp_sin_dato.py::test_z3_03_un_solo_precio_no_mide_absorcion_en_tres_minutos	Un solo precio bastaba para declarar absorcion de tres minutos.	-
+Z3-04	BAJA	cerrado	L28	#378	test_slc_umbral.py::test_solo_vale_lo_calculado_y_cerrado_en_el_corte	Un umbral servia antes de calcularse.	-
+Z3-05	BAJA	cerrado	L28	#378	test_slc_vwap.py::test_una_vela_cuenta_desde_el_instante_en_que_cierra	El VWAP historico incluia el cierre del minuto en curso.	-
+Z3-06	MEDIA	cerrado	L2	#369	test_l2_scalp_sin_dato.py::test_z3_06_un_precio_caducado_no_invierte_el_voto_del_vwap	El voto respecto al VWAP podia usar un precio caducado.	-
+Z3-07	BAJA	cerrado	L28	#378	test_slc_sesiones.py::test_la_sesion_entra_al_cerrar_y_ni_un_segundo_antes	Las sesiones posteriores al corte cambiaban el sesgo de un corte pasado.	-
+Z3-08	MEDIA	cerrado	L27	#380	test_sla_perdida.py::test_una_perdida_declarada_anula_el_delta_aunque_la_cobertura_sea_del_cien	Al combinar fuentes volvia a publicarse un delta anulado por perdida de datos.	-
+Z3-09	MEDIA	cerrado	L6	#373	test_l6_oi_edad.py::test_b_sin_la_muestra_exacta_es_none test_l6_oi_edad.py::test_e_borde_de_la_referencia	Un cambio de interes abierto de veinte minutos se rotulaba como de cinco.	-
+Z3-10	BAJA	cerrado	L26	#380	test_l26_swing_primer_retorno.py::test_a_una_hora_incluye_el_primero_de_los_doce_retornos	A la fuerza relativa, la correlacion y la beta les faltaba el primer retorno.	-
+Z3-11	BAJA	cerrado	L26	#380	test_l26_swing_empates.py::test_a_dos_maximos_y_minimos_iguales_no_son_descendentes	Dos pivotes iguales se clasificaban como descendentes.	-
+Z3-12	MEDIA	cerrado	L26	#380	test_l26_swing_medido.py::test_a_sin_una_sola_fila_no_hay_cobertura_swing	Con las tablas vacias se publicaba un sesgo neutral y cobertura.	-
+Z3-13	MEDIA	cerrado	L29	#380	test_sla_absorcion.py::test_las_que_no_tienen_lado_no_suman_a_ninguno	Una absorcion neutra contaba a favor de una hipotesis corta.	-
+Z3-14	BAJA	cerrado	L48	#379,#380	test_l37_cruce_sin_redondeo.py::test_la_reversion_solo_se_confirma_con_el_cruce test_sla_distancia.py::test_original_z3_14	Redondear antes de comparar confirmaba un cruce que no lo hubo.	-
+Z3-15	MEDIA	cerrado	L33	#379	test_l33_coste_ejecucion.py::test_el_evaluador_exige_la_prueba_y_no_se_fia_de_quien_llama	Con profundidad para una parte de la orden se daba el coste por aceptable.	-
+Z3-16	MEDIA	cerrado	L28	#378	test_slc_zona.py::test_lo_posterior_no_mueve_ninguna_visita_pasada	Las sesiones posteriores cambiaban la clasificacion de una visita pasada.	-
+Z3-17	BAJA	cerrado	L22	#379	test_toque_exacto_del_stop.py::test_el_caso_del_hallazgo	La precision del stop cambiaba el signo de un resultado.	-
+Z3-18	MEDIA	cerrado	L56	#379	test_l56_mercados.py::test_dos_mercados_quietos_el_neto_son_solo_los_costes	La simulacion entraba en un mercado y salia en otro.	-
+Z3-19	MEDIA	cerrado	L37	#379	test_l37_vencimiento_exacto.py::test_la_salida_ausente_no_es_la_siguiente_fila	Una sesion ausente movia la salida de un vencimiento.	-
+Z3-20	MEDIA	cerrado	L37	#379	test_l37_fecha_ausente.py::test_ausente_y_nula_dicen_lo_mismo	El acumulado diario cruzaba los dias ausentes.	-
+Z3-21	MEDIA	cerrado	L38	#376	test_l38_rango_empate_y_cierre.py::test_cero_liquidaciones_no_desempata_a_favor_de_acumulacion	Sin liquidaciones se atribuia a un lado el voto decisivo del rango.	-
+Z3-22	MEDIA	cerrado	L38	#376	test_l38_rango_empate_y_cierre.py::test_la_barra_que_acaba_despues_de_hasta_no_cambia_la_respuesta	La estructura de una ventana cambiaba con un cierre posterior a su fin.	-
+Z3-23	MEDIA	cerrado	L39	#376	test_l39_breakout_por_tiempo.py::test_no_hay_dos_cierres_consecutivos_si_falta_el_de_las_48_horas	Dos cierres separados por un hueco confirmaban una ruptura fuera de plazo.	-
+Z3-24	MEDIA	cerrado	L40	#376	test_l40_wyckoff_dos_bordes.py::test_no_se_declara_reingreso_si_el_cierre_supera_el_otro_extremo	Se declaraba una vuelta al rango con el cierre fuera de el.	-
+Z3-25	BAJA	cerrado	L47	#379	test_l37_carry_sesion_real.py::test_cada_dia_de_la_matriz_lleva_su_propio_denominador	La sesion de 23 horas se dividia por 24.	-
+Z3-26	BAJA	cerrado	L37	#379	test_l37_edad_tras_hueco.py::test_la_primera_fila_tras_el_hueco_tiene_edad_cero	La edad de una decision incluia un tramo sin evaluacion valida.	-
+Z3-27	BAJA	cerrado	L27	#380	test_sla_corte.py::test_borde_exacto_en_los_tres_lectores	El flujo posterior al corte entraba en el delta de dos lecturas.	-
+Z4-01	MEDIA	cerrado	L33	#379	test_l33_coste_ejecucion.py::test_cada_mercado_paga_su_spread	El coste de un mercado incluia el diferencial de otro.	-
+Z4-02	MEDIA	cerrado	L33	#379	test_l33_coste_ejecucion.py::test_el_veredicto_exige_todo_el_nominal_en_cada_lado	Se daba por aceptable una orden que el libro solo cubre en parte.	-
+Z4-03	MEDIA	cerrado	L33	#379	test_l33_coste_ejecucion.py::test_un_lado_caro_se_paga_una_vez_en_cualquier_sentido	La ida y vuelta usaba dos veces el lado de compra.	-
+Z4-04	BAJA	cerrado	L41	#378	test_orderflow_l41.py::test_ahora_cada_orden_con_el_u_de_su_milisegundo	El umbral del lunes reclasificaba las ordenes del domingo.	-
+Z4-05	BAJA	cerrado	L41	#378	test_orderflow_l41.py::test_zona_la_hora_sin_marca_no_suma_y_sale_como_hueco	La zona sumaba las ordenes de una hora cuya marca se retiro.	-
+Z4-06	BAJA	cerrado	L41	#378	test_orderflow_l41.py::test_indicadores_ningun_valor_de_un_punto_que_acaba_despues_de_hasta	Los indicadores incluian cierres posteriores al limite pedido.	-
+Z4-07	MEDIA	cerrado	L28	#378	test_slc_zona.py::test_la_sesion_del_ultimo_dia_cuenta_solo_si_habia_cerrado	El analisis historico de zona incluia una sesion que aun no habia cerrado.	-
+Z4-08	MEDIA	cerrado	L34	tren6	test_l34_series.py::test_divergencia_la_regresion_del_hallazgo	Un minuto ausente dejaba una divergencia acumulada con cobertura completa.	-
+Z4-09	BAJA	cerrado	L34	tren6	test_l34_series.py::test_oi_entero_cubre_sus_doce_cubos_nativos_a_cualquier_escala	A tres minutos la cobertura del interes abierto perdia muestras reales.	-
+Z4-10	MEDIA	cerrado	L35	#378	test_l35_diario_mascara.py::test_z4_10_nada_de_la_respuesta_concluye_con_lo_que_la_fila_calla	La lectura rapida del diario usaba cifras anuladas en la misma respuesta.	-
+Z4-11	BAJA	cerrado	L35	#378	test_l35_diario_mascara.py::test_z4_11_un_hueco_de_velas_no_borra_las_series_de_dos_mercados	Un hueco de velas borraba tambien el flujo entero de los dos mercados.	-
+Z4-12	MEDIA	cerrado	L8	#370	test_l8_estado_dashboard.py::test_a_z4_12_sin_historia_diaria_se_conserva_la_tasa_sin_alcance	Sin un cierre diario comparable el estado del panel fallaba.	-
+Z4-13	MEDIA	cerrado	L8	#370	test_l8_estado_dashboard.py::test_a_z4_13_con_cero_ventaja_y_sin_estadistico_no_se_afirma_ventaja_medible	El panel afirmaba una ventaja sin evidencia estadistica.	-
+Z4-14	BAJA	cerrado	L41	#378	test_orderflow_l41.py::test_perfil_nunca_certifica_un_total_anterior	El perfil podia certificar cobertura completa sobre un total anterior a la escritura.	-
+Z4-15	MEDIA	cerrado	L36	#377	test_l36_mapa_ultimo.py::test_la_prueba_original_la_compra_no_sobrevive_en_la_mejor_venta_de_la_ultima_foto	El mapa del libro conservaba un nivel retirado.	-
+Z4-16	BAJA	cerrado	L36	#377	test_l36_cobertura.py::test_un_extremo_fuera_del_minuto_es_el_mismo_422_que_en_la_cobertura_de_ordenes	La cobertura del libro atribuia un minuto entero a una ventana mas corta.	-
+Z4-17	BAJA	cerrado	L34	tren6	test_l34_series.py::test_liquidaciones_el_cero_certificado_cuenta_en_las_dos_ventanas	Un cero certificado se servia como hueco en la ventana.	-
+Z4-18	BAJA	cerrado	L41	#378	test_orderflow_l41.py::test_vwap_solo_velas_que_ya_empezaron	El VWAP de una sesion viva se prolongaba sobre velas futuras.	-
+Z4-19	BAJA	cerrado	L34	tren6	test_l34_series.py::test_ballena_con_operaciones_grandes_no_dice_que_no_se_ven	Un saldo de cero ocultaba operaciones grandes que se compensan.	-
+Z4-20	BAJA	cerrado	L49	#378	test_l35_volcado_parada.py::test_durante_la_espera_de_conexion_no_se_pierde_ni_se_repite	La parada perdia el lote de llamadas que esperaba conexion.	-
+Z4-21	MEDIA	cerrado	L19	#376	test_l19_libro_cada.py::test_a_z4_21_repetido_da_el_cada_de_una_vez test_l19_libro_cada.py::test_a_z4_21_con_tope_pequeno_el_calculo_termina	El muestreo automatico contaba mercados repetidos y podia no acabar.	-
+Z4-22	BAJA	cerrado	L36	#377	test_l36_plazas.py::test_dos_altas_a_la_vez_por_la_ultima_plaza_entra_una	Dos conexiones a la vez podian ocupar la ultima plaza del libro.	-
+Z4-23	BAJA	cerrado	L49	#378	test_l35_fin_de_ventana.py::test_el_fin_declarado_es_el_corte_de_la_consulta_y_repetirlo_da_lo_mismo	El fin publicado de una ventana abierta se tomaba despues del calculo.	-
+Z4-24	BAJA	cerrado	L49	#378	test_l35_catalogo_ambiguo.py::test_dos_filas_distintas_con_un_nombre_comun_no_se_cargan	Un catalogo ampliado podia llevar un alias a otro activo.	-
+Z4-25	BAJA	cerrado	L8	#370	test_l8_estado_dashboard.py::test_a_z4_25_no_se_publica_un_retorno_de_dos_dias_como_un_dia	El rendimiento diario podia abarcar mas dias de los declarados.	-
+Z5-01	MEDIA	cerrado	L52	tren6	test_restaura_todo_o_nada.py::test_z5_01_fallo_de_tramo_revierte_la_carga	Una carga rechazada por su fecha quedaba confirmada en el destino.	-
+Z5-02	BAJA	cerrado	L52	tren6	test_restaura_secuencias.py::test_z5_02_despues_de_restaurar_se_puede_crear_otro_manifiesto	Las identidades restauradas chocaban con la siguiente alta.	-
+Z5-03	BAJA	cerrado	L4	#366	test_l4_hueco_contra_tabla.py::test_z5_03_reintento_despues_de_guardar_antes_de_conciliar	Un reintento dejaba abierto un hueco ya cubierto e informaba de cero pendientes.	-
+Z5-04	BAJA	cerrado	L54	#378	test_l54_control_consultado.py::test_cada_hueco_guarda_las_fechas_y_el_recuento_de_la_misma_peticion	Un hueco guardaba como prueba una ventana de control que no se consulto.	-
+Z5-05	MEDIA	abierto	L24	-	-	La vuelta atras a mano del despliegue tiene pendiente su arreglo.	Corregido en la rama limpieza/l24r, que aun no esta en este arbol: al integrarla pasa a cerrado con su prueba.
+Z5-06	BAJA	abierto	L24	-	-	El ultimo paso del despliegue tiene pendiente comprobar su resultado.	Corregido en la rama limpieza/l24r, que aun no esta en este arbol: al integrarla pasa a cerrado con su prueba.
+Z5-07	BAJA	cerrado	L60	tren6	test_l61_sin_instalador.py::test_no_queda_ni_el_guion_ni_lo_que_solo_usaba_el	La instalacion limpia no creaba un directorio que exigen los servicios.	-
+Z5-08	BAJA	cerrado	L60	tren6	test_l61_sin_instalador.py::test_no_queda_ni_el_guion_ni_lo_que_solo_usaba_el	El instalador anunciaba exito tras agotar sus intentos de verificacion.	-
+Z5-09	MEDIA	cerrado	L23	#376	test_deploy_poda.py::test_el_volcado_anterior_sobrevive_tenga_la_edad_que_tenga	La poda por edad borraba uno de los dos volcados que se deben conservar.	-
+Z5-10	BAJA	cerrado	L57	#378	test_calibra_vela.py::test_un_hueco_no_convierte_el_retorno_de_4_h_en_el_de_1_h	Un hueco de cotizacion convertia un retorno de cuatro horas en uno de una.	-
+Z5-11	BAJA	cerrado	L54	#378	test_l54_backfill_ventana.py::test_las_vecinas_de_los_dos_lados_no_se_tocan	El relleno de velas escribia fuera del tramo pedido.	-
+Z5-12	MEDIA	cerrado	L53	#377	test_orderflow_repone_pg.py::test_grandes_iguales_cada_guardada_tapa_una_sola	Una operacion grande ya guardada ocultaba otra con los mismos atributos.	-
+Z5-13	BAJA	cerrado	L53	#377	test_orderflow_repone_pg.py::test_dos_corridas_a_la_vez_acaban_como_una	Dos reposiciones a la vez perdian el recuento.	-
+Z5-14	MEDIA	cerrado	L58	tren6	test_configure_secrets_allowlist.py::test_z5_14_un_cidr_erroneo_conserva_la_lista_anterior	Una lista de redes no valida se detectaba despues de cambiar la configuracion.	-
+Z5-15	BAJA	cerrado	L55	#378	test_anatomia_corte.py::test_lo_que_pasa_despues_del_corte_no_cambia_la_celda	El valor p de las ordenes limite usaba resultados posteriores al corte.	-
+Z5-16	BAJA	cerrado	L55	#378	test_anatomia_corte.py::test_la_altura_de_mas_del_ajuste_no_lee_la_prueba	Una cifra de ajuste de los rangos leia velas de la prueba.	-
+Z5-17	BAJA	cerrado	L55	#378	test_anatomia_cobertura.py::test_la_cobertura_se_lee_donde_la_escribe_el_archivador	El extractor buscaba la cobertura en un directorio distinto del que se escribe.	-
+Z5-18	MEDIA	cerrado	L55	#378	test_anatomia_p.py::test_los_no_definidos_no_cuentan_ni_arriba_ni_abajo	Los desplazamientos sin muestra bajaban el valor p.	-
+Z5-19	BAJA	cerrado	L57	#378	test_filtra.py::test_sin_closedpnl_no_es_medible_y_un_cero_escrito_si	Un rendimiento desconocido se contaba como cero.	-
+Z5-20	BAJA	cerrado	L57	#378	test_zonas_azar.py::test_sin_controles_no_pasa_y_dice_por_que	Una celda podia pasar sin muestra de azar en la prueba.	-
+Z5-21	MEDIA	abierto	L12	-	-	El informe semanal suma operaciones posteriores al cierre de su periodo.	L12 no esta entregada: tools/bot/semanal.py no ha cambiado y la prueba original sigue fallando.
+Z5-22	BAJA	cerrado	L50	tren6	test_copia_fuera_verificadas.py::test_z5_22_una_copia_truncada_sin_suma_no_desplaza_a_una_verificada	La retencion fuera del nodo contaba como copia una sin verificar.	-
+Z5-23	MEDIA	cerrado	L25	#379	test_l25_prod.py::test_original_z5_23_una_lectura_interrumpida_no_devuelve_exito	El canal de lectura devolvia exito con una respuesta parcial.	-
+Z5-24	BAJA	cerrado	L59	#377	test_compara_rutas.py::test_la_mascara_tapa_el_valor_y_no_el_campo	El comparador de rutas ocultaba que un campo variable desapareciera.	-
+Z5-25	BAJA	cerrado	L17	#378	test_vigia143_unidades.py::test_a_z5_25_sin_tabla_no_se_confirma_que_se_actualizara_la_copia	Perder las tablas nocturnas daba por resuelta una copia desactualizada.	-
+Z5-26	BAJA	cerrado	L25	#379	test_l25_verify.py::test_original_z5_26_se_ejecutan_los_controles_posteriores_a_un_enlace_roto	Un enlace roto cortaba el recorrido de los checks.	-
+Z5-27	MEDIA	cerrado	L25	#379	test_l25_secretos.py::test_original_z5_27_dice_el_fichero_y_no_el_valor	El detector de secretos no se limitaba a decir fichero y linea.	-
+Z5-28	BAJA	cerrado	L50	tren6	test_nodo_json_huella.py::test_z5_28_una_sustituta_corrupta_con_el_mismo_nombre_y_la_misma_fecha	Una copia sustituida heredaba la verificacion por su nombre.	-
+Z5-29	BAJA	abierto	L24	-	-	La copia previa del despliegue tiene pendiente su arreglo.	Corregido en la rama limpieza/l24r, que aun no esta en este arbol: al integrarla pasa a cerrado con su prueba.
+Z5-30	MEDIA	cerrado	L53	#377	test_orderflow_repone_pg.py::test_un_fichero_que_no_vale_no_certifica_nada_de_su_dia	Un fichero diario ilegible certificaba cero operaciones.	-
+dueno-1	-	cerrado	L7	#365	test_l0_filtro_ip.py::test_lista_vacia_deniega test_l0_filtro_ip.py::test_configuracion_rechaza_lista_vacia	El filtro de redes admitia una lista vacia.	-
+dueno-2	-	descartado	L7	-	test_l0_filtro_ip.py::test_la_unidad_de_la_api_solo_confia_en_el_proxy_local test_l0_filtro_ip.py::test_una_cabecera_no_sustituye_al_cliente	Identificacion del cliente detras del proxy: revisada.	No aplica: la configuracion de la unidad ya lo cubre y una prueba la vigila.
+apagon-1	-	cerrado	L64	tren6	test_l64_vela_nativa.py::test_la_vela_enmascarada_se_sirve_con_la_nativa	La vela de cuatro horas con un minuto perdido se quedaba sin precio aunque el proveedor la tuviera.	-
+apagon-2	-	abierto	L62	-	-	Los huecos de liquidaciones e interes abierto del proveedor no se rellenan con la captura propia.	Rama impl/l62r, fuera de este arbol.
+apagon-3	-	cerrado	L4	#366	test_l4_hueco_contra_tabla.py::test_c_dos_detectores_el_mismo_minuto_se_cierran_las_dos	Un minuto anterior al corte seguia declarado como hueco con su dato ya en la tabla.	-
+apagon-4	-	abierto	L63	-	-	Los tramos perdidos de cinta y libro no se rellenan desde los archivos publicos.	L63 sin entregar; L53 repone solo el order-flow por dias.
+apagon-5	-	cerrado	L17	#378	test_vigia143_unidades.py::test_f_k49_el_aviso_sale_en_la_primera_pasada_tras_las_0010_y_nunca_despues_de_las_0015	Una unidad en fallo del servidor de pruebas no avisaba a nadie.	-
+apagon-6	-	abierto	L50	-	-	El aviso de la copia externa tiene pendiente su arreglo.	L50, fuera de este arbol.
+apagon-7	-	abierto	D1	-	-	Continuidad del equipo ante un corte de luz: pendiente.	No es codigo.
+caida-proveedor	-	abierto	L62	-	-	Con el proveedor de derivados callado, el relleno depende solo de el.	El latido por serie (L5, #370) y la edad del interes abierto (L6, #373) estan hechos; falta L62 (rama impl/l62r).
+L1-K67	-	cerrado	L25	#379	test_l25_k67_postgres.py::test_original_l1_la_purga_a_mitad_de_dia_no_es_rojo	K67 rehacia un dia que ya no conservaba todas sus muestras.	-
+K88-I4	-	cerrado	L25	#379	test_l25_k88_lineas.py::test_i4_la_regresion_de_f1_es_roja_por_las_lineas	K88 no comparaba una respuesta conocida con sus lineas.	-
+L1-M1	-	abierto	L1	-	-	Quedan resumenes diarios de interes abierto encogidos antes del arreglo de L1.	Reparacion de filas guardadas: rama impl/lrep, fuera de este arbol.
+L1-M2	-	abierto	L1	-	-	Quedan sesiones sin liquidaciones anteriores al arreglo de L1.	Reparacion de filas guardadas: rama impl/lrep, fuera de este arbol.
+L32-P4	-	cerrado	L32	tren6	test_l53r_volcado.py::test_4_declarar_dos_veces_el_mismo_hueco	Declarar dos veces el mismo hueco del order-flow paraba los volcados siguientes.	-
+L32-P5	-	cerrado	L32	tren6	test_l53r_reloj.py::test_5_un_activo_mudo_a_los_dos_lados_del_salto	Con el reloj hacia atras un activo callado daba segundos negativos.	-
+L53-R1	-	cerrado	L53	tren6	test_l53r_carrera.py::test_1_el_vivo_alarga_el_hueco_entre_la_cuenta_y_el_cierre	La reposicion cerraba un hueco que la captura viva estaba alargando.	-
+L53-R2	-	cerrado	L53	tren6	test_l53r_ficheros.py::test_2_los_minutos_que_siguen_a_la_ultima_operacion	Un fichero diario corto certificaba los minutos que siguen a su ultima operacion.	-
+L53-P6	-	cerrado	L53	tren6	test_l53r_ficheros.py::test_6_un_dia_que_ahora_no_se_puede_espera_y_los_demas_se_hacen	Un dia sin publicar paraba la reposicion de los demas.	-
+L55-P7	-	cerrado	L55	tren6	test_l53r_dias.py::test_7_un_dia_sin_carpetas_sale_como_hueco	El extractor callaba los dias pedidos que no tenian carpeta.	-
+L53R-N1	-	abierto	L53	-	-	El minuto de la ultima operacion de un fichero corto se certifica aunque pueda estar a medias.	Rama impl/lr2, fuera de este arbol.
+L53R-N2	-	abierto	L53	-	-	Una conexion cerrada durante un salto del reloj hacia atras no declara su corte.	Sin tarea: medido como muy raro por el analizador.
+SLA-N1	-	cerrado	L27	#380	test_corte_unico.py::test_d_ninguna_lectora_ve_lo_posterior_a_su_corte	El minuto abierto del agregado entraba en las ventanas de flujo largas.	-
+SLA-N2	-	cerrado	L26	#380	test_l26v_perdida_spot.py::test_una_perdida_declarada_anula_el_spot_en_las_dos_matrices	Una perdida declarada en contado no anulaba la pata de contado del delta.	-
+SLA-N4	-	cerrado	L26	#380	test_l26v_fuerza_relativa.py::test_un_tick_a_cada_lado_guarda_su_lado	La fuerza relativa se redondeaba antes de compararla con cero.	-
+SLA-N5	-	abierto	L26	-	-	Dos umbrales de cobertura se comparan con la cifra redondeada.	Sin tarea: no cambia el lado de nada.
+SLA-N6	-	abierto	L27	-	-	Con el canal parado poco mas de un minuto, dos matrices no contestan lo mismo.	Sin tarea: es anterior a L27.
+SLA-N7	-	abierto	L27	-	-	En un corte dentro de un cubo, las bolsas y el combinado pueden diferir en un cubo.	Sin tarea.
+SLB-N1	-	abierto	L26	-	-	Durante unos segundos tras cada cierre de cinco minutos el horizonte va sin dato.	Sin tarea: no llega al veredicto guardado.
+SLB-N2	-	descartado	L26	-	-	Un minuto ausente deja sin dato los horizontes que lo necesitan.	Es la regla: lo ausente no se rellena.
+L62-F1	-	abierto	L62	-	-	La barra de interes abierto hecha con la captura propia no coincide con la del proveedor.	Es de la entrega L62, fuera de este arbol; corregido en su remate (rama impl/l62r).
+L62-N1	-	abierto	L62	-	-	Con todas las fuentes atrasadas, las velas de un minuto se quedan casi sin cupo.	Es de la entrega L62, fuera de este arbol; corregido en su remate (rama impl/l62r).
+L62-N2	-	abierto	L62	-	-	Un barrido que leyo antes del relleno puede reabrir la fila rellena.	Es de la entrega L62, fuera de este arbol; corregido en su remate (rama impl/l62r).
+L62-N3	-	abierto	L62	-	-	K04 cuenta como fallo las filas nulas que esperan al proveedor.	Es de la entrega L62, fuera de este arbol. Sin tarea.
+L64-W1	-	cerrado	L64	tren6	test_l64_vela_nativa.py::test_a_medias_la_nativa_solo_entra_con_mas_volumen_que_nuestros_minutos	La vela del proveedor podia carecer de los mismos minutos que la propia.	-
+SLCR-F1	-	abierto	L28	-	-	El remate de la lectura de zonas falla con una sesion sin flujo de contado.	Es de la rama impl/slcr, fuera de este arbol: aqui no ocurre.
+SLCR-F2	-	abierto	L28	-	-	Tres pruebas que pasaban caen con el remate de la lectura de zonas.	Es de la rama impl/slcr, fuera de este arbol: aqui no ocurre.
+SLCR-N1	-	abierto	L28	-	-	Un plan con limite sin llenar se sirve como final antes de asentarse.	Es de la rama impl/slcr, fuera de este arbol: aqui no ocurre.
+SLCR-N2	-	abierto	L28	-	-	Con las velas de un minuto ya podadas, un resultado pasado cuenta algo posterior a su corte.	Es de la rama impl/slcr, fuera de este arbol: aqui no ocurre.
+SLCR-N3	-	abierto	L28	-	-	Sin ninguna hora marcada, la pantalla de zona no dice una edad que crece.	Es de la rama impl/slcr, fuera de este arbol: aqui no ocurre.
+SLA-N3	-	cerrado	L26	#380	test_l26v_perdida_spot.py::test_n3_realtime_flow_con_perdida_no_es_completo_ni_guarda_el_delta test_l26v_perdida_spot.py::test_n3_flujo_pasivo_y_tendencia_no_publican_un_futuro_con_perdida	Dos caminos del delta anulado por una perdida no tenian prueba propia.	-
+SLA-N8	-	descartado	L27	-	-	La perdida que vigila Z3-08 no la escribe hoy nadie.	Constancia del analizador, no un defecto.
+SLB-N3	-	descartado	L26	-	-	Cuantas filas guardadas cambian de lado con L26.	Medida del analizador, no un defecto.
+SLB-N4	-	descartado	L26	-	-	Una linea de la grafica deja de salir cuando el horizonte es mixto.	Consecuencia pedida por L26.
+SLB-N5	-	abierto	L26	-	-	Sin datos, el reparto neutral del swing dice que todo es neutral.	Sin tarea: lo guarda tests/rutas_sin_medir.py hasta que se arregle.
+L53R-N3	-	abierto	L53	-	-	Cinco sitios de la reposicion y la captura no tienen prueba propia.	Falta la prueba, no el arreglo: rama impl/lr2, fuera de este arbol.
+L53R-N4	-	descartado	L53	-	-	Al unir el remate de L53 solo chocaba ARQUITECTURA.	Resuelto al integrarlo en el tren 6; no era un defecto.

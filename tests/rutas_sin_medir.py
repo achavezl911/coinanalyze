@@ -23,8 +23,7 @@ PASIVO = {"horizons.*.reading": _PASIVO, "horizons.*.absorption": "app/scalp_log
 _EXT = "app/external_macro.py _state: sin ningun voto dice «mixto», igual que con votos que se anulan"
 MACRO_EXTERNO = {
     "alignment.state": _EXT, "pillars.*.state": _EXT, "pillars.*.metrics[].state": _EXT,
-    "pillars.*.metrics[].vote": "app/external_macro.py: la serie que falta vota 0",
-    "event_risk.level": "app/external_macro.py: «normal» es no haber encontrado evento, tambien con el calendario vacio"}
+    "pillars.*.metrics[].vote": "app/external_macro.py: la serie que falta vota 0"}
 
 _CAPA = "app/scalp_logic.py _structure_layer: 0 votos de 0 es «neutral»; market_structure lo llama «mixto»"
 CAPAS = {"layers[].bias": _CAPA, "alignment": _CAPA}

@@ -1144,7 +1144,7 @@
      }
     }
    },
-   "rough_token_estimate": 23485,
+   "rough_token_estimate": 23590,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1899,7 +1899,7 @@
      }
     }
    },
-   "rough_token_estimate": 40734,
+   "rough_token_estimate": 40944,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2428,7 +2428,7 @@
        }
       }
      },
-     "rough_token_estimate": 23485,
+     "rough_token_estimate": 23590,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -2636,7 +2636,10 @@
     "requested_window": {"declared": "[]", "limit,undeclared_buckets": "num", "window_end,window_start": "texto"}
    },
    "interval,symbol": "texto",
-   "rows": {"[]": {"bucket": "texto", "cvd,delta_usd": "num"}}
+   "rows": {"[]": {"bucket": "texto", "cvd": "null|num", "delta_usd,tramo": "num"}},
+   "tramos": {
+    "[]": {"bars": "num", "end,start": "texto", "missing_minutes": {"[]": {"end,leg,start": "texto", "minutes": "num"}}}
+   }
   },
   "vacia": {
    "coverage": {"served_window": "null", "unit": "texto"},
@@ -2648,7 +2651,7 @@
     "requested_window": {"declared": "[]", "limit,undeclared_buckets": 576, "window_end,window_start": "texto"}
    },
    "interval,symbol": "texto",
-   "rows": "[]"
+   "rows,tramos": "[]"
   }
  },
  "cvd-matrix": {
@@ -2956,9 +2959,12 @@
     "status": "null"
    },
    "interval,symbol": "texto",
-   "rows": {"[]": {"bucket": "texto", "cvd_diff,cvd_fut,cvd_spot": "num"}}
+   "rows": {"[]": {"bucket": "texto", "cvd_diff,cvd_fut,cvd_spot": "null|num", "tramo": "num"}},
+   "tramos": {
+    "[]": {"bars": "num", "end,start": "texto", "missing_minutes": {"[]": {"end,leg,start": "texto", "minutes": "num"}}}
+   }
   },
-  "vacia": {"coverage": {"served_window": "null", "status": "texto"}, "interval,symbol": "texto", "rows": "[]"}
+  "vacia": {"coverage": {"served_window": "null", "status": "texto"}, "interval,symbol": "texto", "rows,tramos": "[]"}
  },
  "cvd/spot": {
   "con_dato": {
@@ -2981,9 +2987,12 @@
    "rows": {
     "[]": {
      "bucket": "texto",
-     "covered_seconds_min,cvd,delta_usd,minutes_expected,minutes_present,short_minutes,unknown_minutes": "num",
-     "missing_minutes": "null|num"
+     "covered_seconds_min,delta_usd,minutes_expected,minutes_present,short_minutes,tramo,unknown_minutes": "num",
+     "cvd,missing_minutes": "null|num"
     }
+   },
+   "tramos": {
+    "[]": {"bars": "num", "end,start": "texto", "missing_minutes": {"[]": {"end,leg,start": "texto", "minutes": "num"}}}
    }
   },
   "vacia": {
@@ -2996,7 +3005,7 @@
     "requested_window": {"declared": "[]", "limit,undeclared_buckets": 576, "window_end,window_start": "texto"}
    },
    "interval,symbol": "texto",
-   "rows": "[]"
+   "rows,tramos": "[]"
   }
  },
  "daily": {
@@ -4940,7 +4949,7 @@
     "declared": "[]",
     "exchanges": {"[]": "texto"},
     "feed,market,status,symbol": "texto",
-    "requested_window": {"declared": "[]", "limit,undeclared_buckets": 384, "window_end,window_start": "texto"}
+    "requested_window": {"declared": "[]", "limit": 384, "undeclared_buckets": 1152, "window_end,window_start": "texto"}
    },
    "interval,symbol": "texto",
    "rows": "[]"
@@ -6351,9 +6360,15 @@
      "fwd_return_14s_pct,fwd_return_7s_pct": "null|num",
      "logic_version,metrics_snapshot_ts,observed_at,reference_price_at,regime_label,session_date,session_end_at,setup_id,setup_name,setup_state,swing_bias,swing_conviction": "texto"
     }
-   }
+   },
+   "sessions_by_logic_version": {"daily-verdict-v4,daily-verdict-v5": "num"}
   },
-  "vacia": {"coverage": {"served_window": "null"}, "logic_version,note,symbol": "texto", "rows": "[]"}
+  "vacia": {
+   "coverage": {"served_window": "null"},
+   "logic_version,note,symbol": "texto",
+   "rows": "[]",
+   "sessions_by_logic_version": {"daily-verdict-v4,daily-verdict-v5": 0}
+  }
  },
  "volatility": {
   "con_dato": {

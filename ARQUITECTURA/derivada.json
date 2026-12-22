@@ -65675,6 +65675,7 @@
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_espacio_cabeceras.py:75",
             "tests/test_espacio_cabeceras.py:77",
+            "tests/test_ruta_a_ruta_paginas.py:14",
             "tests/test_rutas_mercado.py:55",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:55"
@@ -65687,7 +65688,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 17,
+        "n_llamadas": 18,
         "n_menciones": 14,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -65860,6 +65861,7 @@
             "tests/test_nginx_allowlist.py:42",
             "tests/test_nginx_allowlist.py:58",
             "tests/test_posicion.py:263",
+            "tests/test_ruta_a_ruta_paginas.py:13",
             "tests/test_rutas_mercado.py:55",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:54"
@@ -65877,7 +65879,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 64,
+        "n_llamadas": 65,
         "n_menciones": 43,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -65997,6 +65999,7 @@
             "tests/js/liq_precio.test.js:99",
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_libro.py:673",
+            "tests/test_ruta_a_ruta_paginas.py:15",
             "tests/test_rutas_mercado.py:55",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:55"
@@ -66011,7 +66014,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 26,
+        "n_llamadas": 27,
         "n_menciones": 30,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -66149,6 +66152,7 @@
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_la_puerta.py:43",
             "tests/test_la_puerta.py:130",
+            "tests/test_ruta_a_ruta_paginas.py:11",
             "tests/test_rutas_mercado.py:55",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:54"
@@ -66161,7 +66165,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 51,
+        "n_llamadas": 52,
         "n_menciones": 21,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -66234,6 +66238,7 @@
             "tests/test_contrato_rutas.py:98",
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_metrics_endpoint.py:259",
+            "tests/test_ruta_a_ruta_operacion.py:36",
             "tests/test_rutas_mercado.py:52",
             "tests/test_rutas_senales.py:54"
           ],
@@ -66248,7 +66253,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 5,
+        "n_llamadas": 6,
         "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -66381,6 +66386,7 @@
             "tests/test_la_puerta.py:114",
             "tests/test_la_puerta.py:133",
             "tests/test_la_puerta.py:139",
+            "tests/test_ruta_a_ruta_paginas.py:12",
             "tests/test_rutas_mercado.py:55",
             "tests/test_rutas_operacion.py:37",
             "tests/test_rutas_senales.py:54"
@@ -66395,7 +66401,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 24,
+        "n_llamadas": 25,
         "n_menciones": 11,
         "sin_ninguno": false,
         "solo_mencion": false
