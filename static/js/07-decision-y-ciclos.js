@@ -206,7 +206,7 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
   if (qualityOk && ['alto', 'elevado'].includes(eventRisk.level)) longAction = 'ESPERAR EVENTO';
   else if (qualityOk && externalAlignment.state === 'conflicto' && longSide !== 'WAIT') longAction = `SESGO ${longSide} · TÁCTICO`;
   const directionalComponents = safeArray(swing.components)
-    .filter(item => longSide === 'LONG' ? asNumber(item.contribution) > 0 : longSide === 'SHORT' ? asNumber(item.contribution) < 0 : asNumber(item.contribution) !== 0)
+    .filter(item => longSide === 'LONG' ? asNumber(item.contribution) > 0 : longSide === 'SHORT' ? asNumber(item.contribution) < 0 : Boolean(asNumber(item.contribution)))
     .slice(0, 2)
     .map(item => item.name)
     .join(' + ');

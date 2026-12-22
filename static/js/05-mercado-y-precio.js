@@ -184,8 +184,8 @@ function renderMarketReading(result, trend, swing, divergences, confidence, setu
   const noteTexts = [];
   if (quality.status !== 'ok') noteTexts.push('Datos degradados: la lectura queda bloqueada hasta recuperar calidad.');
   else if (structureOpposes) noteTexts.push(`La estructura 4h/8h/1d es ${trend.medium_term_alignment}; contradice el CVD y obliga a esperar.`);
-  else noteTexts.push(`Estructura 4h/8h/1d ${trend.medium_term_alignment || 'sin definir'}; ${confirmed ? 'el cierre confirma' : 'falta confirmación del cierre'} para ${signal}.`);
-  noteTexts.push(`Swing de fondo: ${swing.bias || 'NEUTRAL'} (${swing.conviction || 'sin convicción'}). Divergencias: ${String(divergences.summary || 'sin lectura').replaceAll('_', ' ')}.`);
+  else noteTexts.push(`Estructura 4h/8h/1d ${trend.medium_term_alignment || 'sin dato'}; ${confirmed ? 'el cierre confirma' : 'falta confirmación del cierre'} para ${signal}.`);
+  noteTexts.push(`Swing de fondo: ${['LONG', 'SHORT', 'NEUTRAL'].includes(swing.bias) ? `${swing.bias} (${swing.conviction || 'sin convicción'})` : 'sin dato'}. Divergencias: ${String(divergences.summary || 'sin lectura').replaceAll('_', ' ')}.`);
   const primary = setup && setup.primary;
   if (primary) noteTexts.push(`Setup principal: ${primary.name} · ${primary.state} · ${primary.confidence}/100.`);
   if (signal === 'LONG') noteTexts.push(`Confirmación: cierre sobre ${money(levels.confirm_above, 2)}. ${result.invalidation}`);
