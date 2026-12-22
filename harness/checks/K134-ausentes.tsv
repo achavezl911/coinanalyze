@@ -147,6 +147,7 @@ app/scalp_logic.py	classify_absorption	price_move_pct or 0.0	1	por revisar	sin m
 app/scalp_logic.py	compute_scalp_summary	as_float(ctx.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
 app/scalp_logic.py	compute_scalp_summary	ctx.get('oi_window_samples') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	compute_scalp_summary	fut_buckets_3m or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	cross_asset	round((pct := ((rs_now / rs_then - 1) * 100)), 3) or round(pct, 12) or 0.0	1	0 es verdad	quita el signo de -0.0; pct ya es un numero
 app/scalp_logic.py	cvd_matrix.get	c.get('n') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	cvd_matrix.get	c.get('source_rows') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	execution_assessment	pata.get('levels_available') or 0	1	0 es verdad	cuenta

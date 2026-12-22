@@ -25,6 +25,7 @@ tests/test_k52b_pendiente.py::test_el_campo_AUSENTE_no_es_excusa_y_sigue_condena
 tests/test_k52b_pendiente.py::test_el_mensaje_dice_el_VALOR_y_no_una_palabra_fija	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
 tests/test_k52b_pendiente.py::test_un_cubo_que_aun_no_puede_contestar_NO_es_un_rojo	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
 tests/test_k52b_pendiente.py::test_un_pendiente_no_envenena_a_los_demas_y_se_DECLARA	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
+tests/test_l26v_veredicto_postgres.py::test_volver_al_codigo_de_main_sobre_la_base_nueva[fuente]	compara con un commit que no viene en el clon de profundidad 1	2027-03-31
 tests/test_l42_flujos_postgres.py::test_diferencial_solo_cambia_el_null_que_tapaba_un_parcial	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
 tests/test_l42_papel_comision.py::test_diferencial_identico_a_la_base_si_la_base_no_gasto_de_mas	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
 tests/test_l42_papel_comision.py::test_diferencial_una_secuencia_sin_solapes_acaba_con_el_saldo_de_la_base	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
