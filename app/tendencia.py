@@ -1,0 +1,265 @@
+"""T32-A · la tendencia de cada marco con velas cerradas: el estado, la hora del ultimo cambio y lo que se midio de ella.
+
+DOS DEFINICIONES, dos lecturas. No son dos votos: ningun campo las junta y no hay nota por marco.
+  D (desplazamiento)  z = ln(cierre / cierre de hace 20 velas) / (desviacion de los ultimos 50 retornos x raiz(20)).
+                      sube si z > 1, baja si z < -1; si no, sin tendencia. Pide 51 cierres seguidos.
+  E (estructura)      con los dos ultimos maximos y los dos ultimos minimos CONFIRMADOS (pivote de 3 velas a cada lado):
+                      sube si los dos suben y el cierre no ha perdido el ultimo minimo; baja, al reves.
+Son las del estudio T47 (investigacion/2026-12-trading12/tdivc, scripts/familias.py: tendencia_desplazamiento,
+tendencia_estructura y giros), copiadas para que lo que se midio valga para lo que se sirve. Un CAMBIO es la primera
+vela cuyo estado es el contrario del ultimo estado con signo; su hora es el cierre de esa vela, nunca la del extremo.
+
+QUE ES UNA VELA CERRADA. Las de 3m y 9m salen de las de 1min, las de 15m a 8h de las de 5min y las de 1d, 3d y 9d de
+las diarias (dia UTC). Todas arrancan en 2020-01-01T00:00Z, como se midio: la de 3 dias no se mueve con el dia que se
+mira. Vale con el 90 % de sus piezas, la regla del estudio (en 3m, 9m, 15m, 3d y 9d eso son todas); con menos, no hay
+vela, y no se rellena. La recien cerrada tiene GRACIA para que lleguen sus piezas: hasta entonces, si le falta alguna,
+se sirve el estado de la anterior y `cerrada_hasta` lo dice.
+
+LA MEMORIA (Lector). El estado vale hasta el siguiente cierre, pero ohlcv se reescribe (la ingesta repite los ultimos
+40 minutos cada minuto; recupera_huecos y el barrido llegan mas atras). estructura_cerrada no guarda nada y relee
+siempre; aqui, antes de servir lo guardado se compara la huella de las velas que lo hicieron (max, min, cierre y hora de
+cada una) con la de ahora: si una cambio, falta o aparecio, se calcula de nuevo. La huella que se guarda sale de las
+mismas sentencias que las velas: no puede ser de otras.
+
+No lee filas de operaciones del dueno y no dice que hacer: describe lo que ya paso."""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from functools import reduce
+from operator import xor
+from pathlib import Path
+from typing import Any
+
+import asyncpg
+from fastapi import HTTPException
+
+from app.config import WS_SYMBOL_MAP
+from app.datos.ohlcv import finales
+
+ORIGEN = datetime(2020, 1, 1, tzinfo=UTC)
+MARCOS: dict[str, tuple[int, str]] = {  # minutos de la vela, y de que velas guardadas sale
+    "3m": (3, "1min"), "9m": (9, "1min"),
+    "15m": (15, "5min"), "1h": (60, "5min"), "4h": (240, "5min"), "8h": (480, "5min"),
+    "1d": (1440, "daily"), "3d": (4320, "daily"), "9d": (12960, "daily"),
+}
+BASE_MIN = {"1min": 1, "5min": 5, "daily": 1440}
+PIEZA = {"1min": "de 1 minuto", "5min": "de 5 minutos", "daily": "diarias"}
+MINIMO_PIEZAS = 0.9
+GRACIA = timedelta(seconds=180)  # la edad a la que el latido de la ingesta de 1 min ya es viejo (app/db.py, ohlcv_1m)
+K = 3  # velas a cada lado de un pivote
+N, S = 20, 50  # D: velas del desplazamiento y retornos de su desviacion
+CIERRES_D = S + 1
+# Velas que se miran: 120 de cambios y las 51 que D necesita antes. Si ahi no esta el ultimo cambio se mira mas atras:
+# un cambio visto en la ventana es el mismo que se veria con toda la historia (el estado de una vela no depende de lo
+# que hay antes de sus pivotes confirmados o de sus 51 cierres).
+VENTANA, AMPLIA, TOPE = 171, 4, 2736
+MEDIDO = json.loads(Path(__file__).with_name("tendencia_medido.json").read_text(encoding="utf-8"))
+NOMBRE = {1: "sube", 0: "sin_tendencia", -1: "baja"}
+
+DEFINICIONES = {
+    "D": {
+        "nombre": "desplazamiento",
+        "texto": "Sube si en 20 velas cerradas el cierre se movió hacia arriba más de lo normal en 20 velas (una desviación, "
+                 "calculada con las 50 últimas); baja si se movió hacia abajo; si no, sin tendencia.",
+    },
+    "E": {
+        "nombre": "máximos y mínimos",
+        "texto": "Sube si los dos últimos máximos y los dos últimos mínimos confirmados son cada vez más altos y el cierre no ha "
+                 "perdido el último mínimo; baja si son cada vez más bajos y no ha superado el último máximo; si no, sin tendencia. "
+                 "Un máximo o un mínimo se confirma tres velas después.",
+    },
+}
+AVISO = ("Son dos lecturas distintas de lo que ya pasó, cada una con lo que se midió de ella. No dicen qué hará el precio. "
+         "La hora de un cambio es la del cierre de la vela en que se supo, no la del máximo o el mínimo.")
+
+
+# ------------------------------------------------------------------------------------------------ funciones puras
+@dataclass(frozen=True)
+class Velas:
+    """Rejilla seguida de velas de un marco, de la mas vieja a la ultima cerrada. None = no hay vela."""
+
+    marco: str
+    desde: datetime
+    alto: list[float | None]
+    bajo: list[float | None]
+    cierre: list[float | None]
+    piezas: list[int]
+    en_gracia: bool = False  # la ultima cerrada aun espera piezas y se sirve la anterior
+
+    @property
+    def paso(self) -> timedelta:
+        return timedelta(minutes=MARCOS[self.marco][0])
+
+    def cierra(self, j: int) -> datetime:
+        return self.desde + (j + 1) * self.paso
+
+
+@dataclass(frozen=True)
+class Cambio:
+    j: int
+    a: int  # +1 sube, -1 baja; el estado con signo anterior era el contrario
+    extremo: float | None  # ultimo pivote confirmado del lado contrario al saberse el cambio
+    extremo_j: int | None
+    tras_hueco: bool  # entre el ultimo estado con signo y este hubo velas sin estado
+
+
+@dataclass(frozen=True)
+class Lectura:
+    estados: list[int | None]
+    cambios: list[Cambio]
+    falta: str | None  # por que el ultimo estado es None
+    falta_historia: bool = False  # se arregla mirando mas atras
+    firme_desde: int | None = None  # desde esta vela, los cambios son los que se verian con toda la historia
+
+
+def piezas_de(marco: str) -> int:
+    minutos, base = MARCOS[marco]
+    return minutos // BASE_MIN[base]
+
+
+def abre_la_que_corre(marco: str, ahora: datetime) -> datetime:
+    """El limite cerrado en `ahora`: apertura de la vela en curso y cierre de la ultima cerrada."""
+    paso = timedelta(minutes=MARCOS[marco][0])
+    return ORIGEN + (ahora - ORIGEN) // paso * paso
+
+
+def rejilla(marco: str, filas: Any, desde: datetime, hasta: datetime, ahora: datetime) -> Velas:
+    """Las velas de [desde, hasta) con las filas agregadas (abre, piezas, alto, bajo, cierre), en cualquier orden."""
+    paso = timedelta(minutes=MARCOS[marco][0])
+    todas = piezas_de(marco)
+    n = max((hasta - desde) // paso, 0)
+    alto: list[float | None] = [None] * n
+    bajo, cierre, piezas = list(alto), list(alto), [0] * n
+    for abre, hay, h, lo, c in filas:
+        i = (abre - desde) // paso
+        if 0 <= i < n:
+            piezas[i] = hay
+            if hay >= MINIMO_PIEZAS * todas:
+                alto[i], bajo[i], cierre[i] = h, lo, c
+    en_gracia = n > 0 and piezas[-1] < todas and ahora - hasta < GRACIA
+    if en_gracia:
+        for x in (alto, bajo, cierre, piezas):
+            x.pop()
+    return Velas(marco, desde, alto, bajo, cierre, piezas, en_gracia)
+
+
+def pivotes(x: list[float | None], signo: int = 1) -> list[int]:
+    """Maximos fractales (minimos con signo=-1): mayor que las K velas anteriores y no menor que las K siguientes. El
+    pivote de p solo EXISTE al cierre de p + K. Con una vela ausente en la ventana no hay pivote."""
+    fuera = []
+    for p in range(K, len(x) - K):
+        w = x[p - K : p + K + 1]
+        if None in w:
+            continue
+        w = [signo * y for y in w]  # type: ignore[operator]
+        if w[K] > max(w[:K]) and w[K] >= max(w[K + 1 :]):
+            fuera.append(p)
+    return fuera
+
+
+def estados_d(cierre: list[float | None]) -> list[int | None]:
+    fuera: list[int | None] = [None] * len(cierre)
+    x = [None if c is None else math.log(c) for c in cierre]
+    seguidos = 0
+    for j, y in enumerate(x):
+        seguidos = 0 if y is None else seguidos + 1
+        if seguidos < CIERRES_D:
+            continue
+        w: list[float] = x[j - S : j + 1]  # type: ignore[assignment]
+        r = [b - a for a, b in zip(w, w[1:], strict=False)]
+        media = sum(r) / S
+        desv = math.sqrt(sum((q - media) ** 2 for q in r) / (S - 1))
+        if desv == 0:  # precio clavado: no hay movimiento normal con que comparar
+            continue
+        z = (w[-1] - w[-1 - N]) / (desv * math.sqrt(N))
+        fuera[j] = 1 if z > 1 else -1 if z < -1 else 0
+    return fuera
+
+
+def _confirmados(p: list[int], n: int) -> list[int]:
+    """Por vela, cuantos pivotes de la lista estan ya confirmados a su cierre."""
+    fuera, q = [], 0
+    for j in range(n):
+        while q < len(p) and p[q] + K <= j:
+            q += 1
+        fuera.append(q)
+    return fuera
+
+
+def estados_e(v: Velas, altos: list[int], bajos: list[int], ca: list[int], cb: list[int]) -> list[int | None]:
+    fuera: list[int | None] = []
+    for j, c in enumerate(v.cierre):
+        if c is None or ca[j] < 2 or cb[j] < 2:
+            fuera.append(None)
+            continue
+        h1, h2 = (v.alto[altos[ca[j] - i]] for i in (2, 1))
+        l1, l2 = (v.bajo[bajos[cb[j] - i]] for i in (2, 1))
+        fuera.append(1 if h2 > h1 and l2 > l1 and c >= l2 else -1 if h2 < h1 and l2 < l1 and c <= h2 else 0)  # type: ignore[operator]
+    return fuera
+
+
+def _cambios(v: Velas, estados: list[int | None], altos: list[int], bajos: list[int], ca: list[int], cb: list[int]) -> list[Cambio]:
+    fuera, previo, hueco = [], None, False
+    for j, e in enumerate(estados):
+        if e is None:
+            hueco = True
+            continue
+        if e == 0:
+            continue
+        if previo is not None and e != previo:
+            pivote, cuantos, serie = (bajos, cb[j], v.bajo) if e > 0 else (altos, ca[j], v.alto)
+            i = pivote[cuantos - 1] if cuantos else None
+            fuera.append(Cambio(j, e, None if i is None else serie[i], i, hueco))
+        previo, hueco = e, False
+    return fuera
+
+
+def _hora(t: datetime) -> str:
+    return t.strftime("%Y-%m-%d %H:%M")
+
+
+def _falta_vela(v: Velas, j: int) -> str:
+    base = MARCOS[v.marco][1]
+    return (f"falta la vela de {_hora(v.cierra(j) - v.paso)} a {_hora(v.cierra(j))} UTC: hay {v.piezas[j]} de sus "
+            f"{piezas_de(v.marco)} velas {PIEZA[base]}")
+
+
+def _falta_d(v: Velas) -> tuple[str, bool]:
+    n = len(v.cierre)
+    malas = [j for j in range(max(0, n - CIERRES_D), n) if v.cierre[j] is None]
+    primera = next((j for j, c in enumerate(v.cierre) if c is not None), n)
+    if n < CIERRES_D or primera > n - CIERRES_D:
+        return f"hay {sum(c is not None for c in v.cierre)} velas cerradas y hacen falta {CIERRES_D} seguidas", True
+    if malas:
+        vuelve = v.cierra(malas[-1] + CIERRES_D)
+        return (f"{_falta_vela(v, malas[-1])}. Hacen falta {CIERRES_D} cierres seguidos y faltan {len(malas)}: si no se repone, "
+                f"vuelve a haber dato el {_hora(vuelve)} UTC"), False
+    return f"el precio no se movió en {S} velas: no hay movimiento normal con que comparar", False
+
+
+def lee(v: Velas) -> dict[str, Lectura]:
+    """Las dos lecturas de una rejilla. Nada de lo que dice de la vela j usa una vela posterior a j."""
+    n = len(v.cierre)
+    altos, bajos = pivotes(v.alto), pivotes(v.bajo, -1)
+    ca, cb = _confirmados(altos, n), _confirmados(bajos, n)
+    fuera = {}
+    for d, estados in (("D", estados_d(v.cierre)), ("E", estados_e(v, altos, bajos, ca, cb))):
+        falta, historia = None, False
+        if not n or estados[-1] is None:
+            if not any(c is not None for c in v.cierre):
+                falta, historia = "no hay ninguna vela cerrada en la ventana que se mira", True
+            elif v.cierre[-1] is None:
+                falta = _falta_vela(v, n - 1)
+            elif d == "D":
+                falta, historia = _falta_d(v)
+            else:
+                hay = sum(c is not None for c in v.cierre)
+                falta, historia = (f"hay {ca[-1]} máximos y {cb[-1]} mínimos confirmados en {hay} velas cerradas y hacen "
+                                   "falta 2 y 2"), True
+        firme = next((j for j, e in enumerate(estados) if e and ca[j] and cb[j]), None)
+        fuera[d] = Lectura(estados, _cambios(v, estados, altos, bajos, ca, cb), falta, historia, firme)
+    return fuera
