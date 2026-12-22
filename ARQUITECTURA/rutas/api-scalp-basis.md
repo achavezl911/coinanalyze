@@ -57,8 +57,8 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:229`
 
 </details>
 

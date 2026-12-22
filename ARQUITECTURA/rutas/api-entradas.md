@@ -25,25 +25,25 @@ Handler `entradas` · `app/rutas/operacion.py:58` (cuerpo hasta la 84) · decora
 
 | campo | de donde sale |
 |---|---|
-| `cuentas` | literal en app/entradas/ruta.py:348 |
-| `disponible` | literal en app/entradas/ruta.py:341 |
-| `generador` | literal en app/entradas/ruta.py:342 |
-| `generador.motivo` | literal en app/entradas/ruta.py:344 |
-| `generador.ultimos_latidos` | literal en app/entradas/ruta.py:343 |
-| `motivo` | literal en app/entradas/ruta.py:230 |
-| `papel` | literal en app/entradas/ruta.py:357 |
-| `por_lado` | literal en app/entradas/ruta.py:346 |
-| `reglamento` | literal en app/entradas/ruta.py:347 |
-| `reglamento.disponible` | literal en app/entradas/ruta.py:238 |
-| `reglamento.motivo` | literal en app/entradas/ruta.py:238 |
-| `reglamento.registro_en_base` | asignado en app/entradas/ruta.py:244 |
-| `resultados` | literal en app/entradas/ruta.py:349 |
-| `resultados.barrido_emparejado` | literal en app/entradas/ruta.py:355 |
-| `resultados.cambios_e3` | literal en app/entradas/ruta.py:354 |
-| `resultados.convenciones` | literal en app/entradas/ruta.py:353 |
-| `resultados.huella_convenciones` | literal en app/entradas/ruta.py:352 |
-| `resultados.que_es` | literal en app/entradas/ruta.py:350 |
-| `resultados.resolutor` | literal en app/entradas/ruta.py:351 |
+| `cuentas` | literal en app/entradas/ruta.py:357 |
+| `disponible` | literal en app/entradas/ruta.py:350 |
+| `generador` | literal en app/entradas/ruta.py:351 |
+| `generador.motivo` | literal en app/entradas/ruta.py:353 |
+| `generador.ultimos_latidos` | literal en app/entradas/ruta.py:352 |
+| `motivo` | literal en app/entradas/ruta.py:232 |
+| `papel` | literal en app/entradas/ruta.py:366 |
+| `por_lado` | literal en app/entradas/ruta.py:355 |
+| `reglamento` | literal en app/entradas/ruta.py:356 |
+| `reglamento.disponible` | literal en app/entradas/ruta.py:240 |
+| `reglamento.motivo` | literal en app/entradas/ruta.py:240 |
+| `reglamento.registro_en_base` | asignado en app/entradas/ruta.py:246 |
+| `resultados` | literal en app/entradas/ruta.py:358 |
+| `resultados.barrido_emparejado` | literal en app/entradas/ruta.py:364 |
+| `resultados.cambios_e3` | literal en app/entradas/ruta.py:363 |
+| `resultados.convenciones` | literal en app/entradas/ruta.py:362 |
+| `resultados.huella_convenciones` | literal en app/entradas/ruta.py:361 |
+| `resultados.que_es` | literal en app/entradas/ruta.py:359 |
+| `resultados.resolutor` | literal en app/entradas/ruta.py:360 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -100,16 +100,16 @@ LEE:
 
 ## Funciones que la componen
 
-51 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+53 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.entradas.ruta.construir` — `app/entradas/ruta.py:207`
+- `app.entradas.ruta.construir` — `app/entradas/ruta.py:209`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (48)</summary>
+<details><summary>Alcanzables de forma indirecta (50)</summary>
 
 - `app.entradas.papel._libera` — `app/entradas/papel.py:94`
 - `app.entradas.papel._pendiente` — `app/entradas/papel.py:70`
@@ -152,13 +152,15 @@ Llamadas directas del handler:
 - `app.entradas.resolutor.iso` — `app/entradas/resolutor.py:183`
 - `app.entradas.resolutor.resolver` — `app/entradas/resolutor.py:228`
 - `app.entradas.resolutor.ventana` — `app/entradas/resolutor.py:201`
-- `app.entradas.resultados.barrido` — `app/entradas/resultados.py:138`
-- `app.entradas.resultados.de_filas` — `app/entradas/resultados.py:119`
+- `app.entradas.resultados._con_foto` — `app/entradas/resultados.py:119`
+- `app.entradas.resultados.al_corte` — `app/entradas/resultados.py:125`
+- `app.entradas.resultados.barrido` — `app/entradas/resultados.py:169`
+- `app.entradas.resultados.de_filas` — `app/entradas/resultados.py:149`
 - `app.entradas.resultados.guardar` — `app/entradas/resultados.py:104`
 - `app.entradas.resultados.resolver_fila` — `app/entradas/resultados.py:89`
-- `app.entradas.ruta._hipotesis` — `app/entradas/ruta.py:362`
-- `app.entradas.ruta._reglamento` — `app/entradas/ruta.py:384`
-- `app.entradas.ruta._resumen` — `app/entradas/ruta.py:164`
+- `app.entradas.ruta._hipotesis` — `app/entradas/ruta.py:371`
+- `app.entradas.ruta._reglamento` — `app/entradas/ruta.py:393`
+- `app.entradas.ruta._resumen` — `app/entradas/ruta.py:166`
 
 </details>
 
@@ -189,7 +191,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K106-banco.py:52`, `harness/checks/K107-control.bash:73`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:35`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:37` _(+2)_ | `harness/checks/K107-control.bash:9`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:5`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:11`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:13` _(+3)_ |
 | **herramientas** | `tools/dato_sintetico.py:71`, `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74` _(+3)_ | `tools/compara_rutas.py:307`, `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:460` |
 | **readme** | — | `README.md:55`, `README.md:88` |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:139`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:167` _(+3)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:664`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+3)_ |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:139`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:167` _(+3)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:664`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+4)_ |
 
 **No la llama el panel**, pero si 20 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -252,7 +254,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.entradas.reglamento.huella` | 2 | **0** | 2 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.huella_bloque` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.huella_revision` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
-| _… y 27 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 29 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

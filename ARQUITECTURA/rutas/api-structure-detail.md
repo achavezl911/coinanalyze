@@ -62,14 +62,14 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:976`
 - `app.scalp_logic._dsr` — `app/scalp_logic.py:2425`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1303`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 
 </details>

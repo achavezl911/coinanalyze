@@ -73,11 +73,11 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:966`
 - `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2076`
 - `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2063`
 - `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2031`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

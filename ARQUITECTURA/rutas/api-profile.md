@@ -114,8 +114,8 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:966`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:976`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic._flow_bias` — `app/scalp_logic.py:4875`
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
@@ -127,14 +127,14 @@ Llamadas directas del handler:
 - `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
 - `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
 - `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4561`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2931`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2870`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
 

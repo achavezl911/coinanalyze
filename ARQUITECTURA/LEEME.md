@@ -41,7 +41,7 @@ directorio existe para no repetir.
 - rutas descubiertas: **104**
 - rutas con al menos un campo derivado: **94**
 - rutas sin ningun campo derivado (PENDIENTE, con motivo en su ficha): **10**
-- funciones alcanzables desde alguna ruta: **502**
+- funciones alcanzables desde alguna ruta: **505**
 - tablas del catalogo `sql/schema.sql`: **75**
 - tablas alcanzadas desde alguna ruta: **37**
 
