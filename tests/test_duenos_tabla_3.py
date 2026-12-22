@@ -270,8 +270,8 @@ def test_d_cierre_de_imports(tmp_path):
     ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py",
                                       "app/datos/ohlcv.py"},
              "app.orderflow": {mfh},
-             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
-             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
+             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/calculadora.py"},  # T53-A-R: calc.py, la liquidacion
+             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py", "app/calculadora.py"}}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama

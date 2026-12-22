@@ -2,15 +2,14 @@
 liquidacion llega antes. PURA: ni base ni red (la ruta, en app/rutas/calculadora.py). Ensena; no propone otro tamano que
 el que da el riesgo, no dice si la operacion es buena y no manda ordenes.
 
-Amplia app/bot/calc.py (que no cambia): con diferencial, deslizamiento y funding a 0 da lo mismo (tests/test_calculadora.py).
+Amplia app/bot/calc.py: con diferencial, deslizamiento y funding a 0 da lo mismo (tests/test_calculadora.py).
 Todo en Decimal desde el texto: el redondeo al paso es exacto y la perdida en el stop no pasa nunca del riesgo.
 
 POR UNIDAD, lo que se pierde en el stop: |entrada - stop| + (entrada + stop) x taker + entrada x (diferencial +
 deslizamiento) + el funding que se PAGA. Un funding que se cobra no agranda el tamano.
 
-LIQUIDACION en margen aislado, la formula de app/bot/calc.py:46 (la de Bybit): largo, entrada - (MI - MM) / cantidad; corto,
-entrada + (MI - MM) / cantidad, con MI = nominal / apalancamiento y MM = nominal x MMR - deduccion del tramo. Si llega antes
-que el stop se pierde el margen y la comision de entrada, no lo del stop.
+LIQUIDACION en margen aislado: precio_liquidacion, la formula que publica Bybit y la unica del arbol (app/bot/calc.py la llama).
+Si llega antes que el stop se pierde el margen y la comision de entrada, no lo del stop.
 
 UN DATO QUE FALTA es None con su motivo: ni 0 ni relleno. Lo supuesto lo dice."""
 
@@ -102,6 +101,9 @@ class Costes:
 
 COSTES = Costes()
 TAKER_FUENTE = "tarifa de tomador de Bybit sin nivel VIP, 0,055 % por lado (app/bot/calc.py, sin fecha de lectura); si la entrada límite no toma, es menor"
+LIQUIDACION_FUENTE = ("Bybit, centro de ayuda, «Liquidation Price Calculation under Isolated Mode (UTA)», actualizado el 2026-05-28:"
+                      " margen aislado, con el mantenimiento al precio de marca; sin comparar con ninguna posición real en Bybit")
+LIQUIDACION_LEIDA = "2026-12-22"
 ROCE_FUENTE = "supuesto del estudio T53 para unos 200 USD de nominal: no hay ejecuciones con las que medirlo"
 
 
@@ -153,6 +155,16 @@ def lado_pedido(lado: Any) -> int:
 def tramo_de(mercado: Mercado, nominal: Decimal) -> Tramo | None:
     """El primer tramo que cubre el nominal; None por encima de lo grabado."""
     return next((t for t in mercado.tramos if nominal <= t.hasta_usd), None)
+
+
+def precio_liquidacion(signo: int, entrada: Any, cantidad: Any, apalancamiento: Any, mmr: Any, deduccion: Any) -> Fraction:
+    """El precio de marca en el que el margen que queda es el de mantenimiento, exacto (LIQUIDACION_FUENTE):
+      largo, (nominal - nominal / apalancamiento - deduccion) / (cantidad x (1 - MMR));
+      corto, (nominal + nominal / apalancamiento + deduccion) / (cantidad x (1 + MMR)).
+    El margen que se anadiera entraria donde la deduccion. 0: el margen de un largo cubre el nominal y ningun precio lo liquida."""
+    nominal = Fraction(entrada) * Fraction(cantidad)
+    margen = nominal / Fraction(apalancamiento) + Fraction(deduccion)
+    return max(Fraction(0), (nominal - signo * margen) / (Fraction(cantidad) * (1 - signo * Fraction(mmr))))
 
 
 def pagos_dentro(ahora: datetime, horas: Decimal, proximo: datetime, intervalo: timedelta) -> int:
@@ -242,20 +254,26 @@ class _Cuenta:
                 "apalancamiento_max_stop_primero": None, "apalancamiento_max_con_margen": None, "mmr_pct": None,
                 "motivo": f"no hay margen de mantenimiento grabado para más de {_es(m.tramos[-1].hasta_usd, 0)} USD de nominal",
             }
-        # mantenimiento y distancias, en fraccion de la entrada y EXACTAS: 1 / 75 no cabe en un Decimal, y en el borde decide
-        # el ultimo digito
-        mm = Fraction(t.mmr) - Fraction(t.deduccion) / Fraction(nominal)
-        hasta_liq = 1 / Fraction(self.apalancamiento) - mm
+        # las distancias, en fraccion de la entrada y EXACTAS: 1 / 75 no cabe en un Decimal, y en el borde decide el ultimo digito
+        precio = precio_liquidacion(self.signo, e, q, self.apalancamiento, t.mmr, t.deduccion)
+        hasta_liq = self.signo * (1 - precio / Fraction(e))
         hasta_stop = Fraction(self.distancia) / Fraction(e)
         margen_seguridad = Fraction(m.margen_seguridad)
         llega = "antes_del_stop" if hasta_liq <= hasta_stop else (
             "junto_al_stop" if hasta_liq - hasta_stop <= margen_seguridad else "despues_del_stop")
+
+        def tope(lejos: Fraction) -> Decimal | None:
+            """precio_liquidacion despejada: con mas apalancamiento que este, la liquidacion no queda mas alla de `lejos`."""
+            mmr = Fraction(t.mmr)
+            return self.apalancamiento_max(mmr - Fraction(t.deduccion) / Fraction(nominal) + lejos * (1 - self.signo * mmr))
+
         return {
-            **base, "llega": llega, "precio": _decimal(Fraction(e) * (1 - self.signo * hasta_liq)),
+            **base, "llega": llega, "precio": _decimal(precio),
             "distancia_entrada_pct": _decimal(100 * hasta_liq), "distancia_stop_pct": _decimal(100 * (hasta_liq - hasta_stop)),
-            "apalancamiento_max_stop_primero": self.apalancamiento_max(hasta_stop + mm),
-            "apalancamiento_max_con_margen": self.apalancamiento_max(hasta_stop + mm + margen_seguridad),
-            "mmr_pct": 100 * t.mmr, "motivo": None,
+            "apalancamiento_max_stop_primero": tope(hasta_stop),
+            "apalancamiento_max_con_margen": tope(hasta_stop + margen_seguridad),
+            "mmr_pct": 100 * t.mmr,
+            "motivo": None if precio else "el margen de este largo cubre todo el nominal: ningún precio lo liquida",
         }
 
     def apalancamiento_max(self, gasto: Fraction) -> Decimal | None:
@@ -413,8 +431,7 @@ def origenes(m: Mercado, costes: Costes, fund: dict[str, Any], ahora: datetime) 
         "paso_minimo_y_maximo": o(DEL_EXCHANGE, MERCADO_FUENTE, m.hora, 1, version=TABLA_VERSION),
         "margen_mantenimiento": o(m.tramos_origen, m.tramos_fuente, m.tramos_hora, int(m.tramos_origen == DEL_EXCHANGE),
                                   version=TABLA_VERSION),
-        "formula_liquidacion": o(SUPUESTO, "margen aislado; sin comparar con ninguna posición real en Bybit", None, 0,
-                                 clase="SIN CALIBRAR"),
+        "formula_liquidacion": o(DEL_EXCHANGE, LIQUIDACION_FUENTE, LIQUIDACION_LEIDA, 0, clase="SIN CALIBRAR"),
         "margen_seguridad": o(MEDIDO, MARGEN_FUENTE, MARGEN_HORA, m.margen_n, pct=100 * m.margen_seguridad),
     }
 

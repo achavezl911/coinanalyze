@@ -8,6 +8,7 @@ La ruta, en tests/test_calculadora_ruta.py."""
 
 from __future__ import annotations
 
+import inspect
 import random
 import re
 from dataclasses import replace
@@ -37,34 +38,34 @@ def cuenta(moneda="BTC", lado="largo", entrada="100000", stop="98000", riesgo="5
 
 # ------------------------------------------------------------------------------------------------------------- (a)
 # Por unidad: distancia + (entrada + stop) x 0,00055 + entrada x 0,00015 + funding que se paga. La cantidad, 5 USD entre eso,
-# hacia abajo al paso (BTC 0,001; ETH 0,01; SOL 0,1). Liquidacion: entrada -/+ entrada x (1 / apalancamiento - MMR), con MMR 0,33 %
-# en BTC y ETH y 0,5 % en SOL. El proximo pago es a las 16:00 (4 h) y luego cada 8 h.
+# hacia abajo al paso (BTC 0,001; ETH 0,01; SOL 0,1). Liquidacion: entrada x (1 - 1 / apalancamiento) / (1 - MMR) en un largo
+# y entrada x (1 + 1 / apalancamiento) / (1 + MMR) en un corto, con MMR 0,33 % en BTC y ETH y 0,5 % en SOL. El proximo pago es a las 16:00 (4 h) y luego cada 8 h.
 A_MANO = [
     # 2000 + 108,9 + 15 + 10 = 2133,9 -> 0,002343 -> 0,002. El pago de las 16:00 cae JUSTO dentro de las 4 h
-    ("BTC", "largo", 100000, 98000, 10, "4", "0.0001", 0.002, 4.2478, 1, 0.02, 90330, "despues_del_stop", 20.11),
+    ("BTC", "largo", 100000, 98000, 10, "4", "0.0001", 0.002, 4.2478, 1, 0.02, 90297.983345, "despues_del_stop", 20.11),
     # lo mismo y 3,6 s menos: el pago queda fuera
-    ("BTC", "largo", 100000, 98000, 10, "3.999", "0.0001", 0.002, 4.2478, 0, 0, 90330, "despues_del_stop", 20.11),
+    ("BTC", "largo", 100000, 98000, 10, "3.999", "0.0001", 0.002, 4.2478, 0, 0, 90297.983345, "despues_del_stop", 20.11),
     # 2000 + 111,1 + 15 = 2126,1 (el corto cobra 10 y no agranda el tamano) -> 0,00235 -> 0,002
-    ("BTC", "corto", 100000, 102000, 10, "4", "0.0001", 0.002, 4.2522, 1, -0.02, 109670, "despues_del_stop", 20.11),
+    ("BTC", "corto", 100000, 102000, 10, "4", "0.0001", 0.002, 4.2522, 1, -0.02, 109638.19396, "despues_del_stop", 20.11),
     # 40 + 2,178 + 0,3 = 42,478 -> 0,1177 -> 0,11; sin tasa: el funding no se sabe
-    ("ETH", "largo", 2000, 1960, 15, "10", None, 0.11, 4.67258, None, None, 1873.266667, "despues_del_stop", 14.787667),
+    ("ETH", "largo", 2000, 1960, 15, "10", None, 0.11, 4.67258, None, None, 1872.847062, "despues_del_stop", 14.787667),
     # 100 + 2,255 + 0,3 = 102,555 -> 0,04875 -> 0,04
-    ("ETH", "corto", 2000, 2100, 5, "0", None, 0.04, 4.1022, 0, 0, 2393.4, "despues_del_stop", 16.044),
+    ("ETH", "corto", 2000, 2100, 5, "0", None, 0.04, 4.1022, 0, 0, 2392.10605, "despues_del_stop", 16.044),
     # 1,5 + 0,109175 + 0,015 + 2 pagos de 0,01 (16:00 y 00:00, este justo a las 12 h) = 1,644175 -> 3,04 -> 3
-    ("SOL", "largo", 100, 98.5, 20, "12", "0.0001", 3, 4.872525, 2, 0.06, 95.5, "despues_del_stop", 15.165),
-    # 3 + 0,11165 + 0,015 = 3,12665 -> 1,599 -> 1,5; liquida en 104,5, a 1,5 puntos del stop (el margen es 1,13)
-    ("SOL", "corto", 100, 103, 20, "0", None, 1.5, 4.689975, 0, 0, 104.5, "despues_del_stop", 7.5825),
+    ("SOL", "largo", 100, 98.5, 20, "12", "0.0001", 3, 4.872525, 2, 0.06, 95.477387, "despues_del_stop", 15.165),
+    # 3 + 0,11165 + 0,015 = 3,12665 -> 1,599 -> 1,5; liquida en 104,48, a 1,48 puntos del stop (el margen es 1,13)
+    ("SOL", "corto", 100, 103, 20, "0", None, 1.5, 4.689975, 0, 0, 104.477612, "despues_del_stop", 7.5825),
     # 0,18 + 0,010901 + 0,0015 = 0,192401 -> 25,98 -> 25,9; liquida en 9,85, antes de 9,82. Margen 5,18 + comision 0,14245
-    ("SOL", "largo", 10, 9.82, 50, "0", None, 25.9, 4.9831859, 0, 0, 9.85, "antes_del_stop", 5.32245),
+    ("SOL", "largo", 10, 9.82, 50, "0", None, 25.9, 4.9831859, 0, 0, 9.849246, "antes_del_stop", 5.32245),
     # 0,18 + 0,011099 + 0,0015 = 0,192599 -> 25,96 -> 25,9
-    ("SOL", "corto", 10, 10.18, 50, "0", None, 25.9, 4.9883141, 0, 0, 10.15, "antes_del_stop", 5.32245),
+    ("SOL", "corto", 10, 10.18, 50, "0", None, 25.9, 4.9883141, 0, 0, 10.149254, "antes_del_stop", 5.32245),
     # 0,47 + 0,0107415 + 0,0015 = 0,4822415 -> 10,36 -> 10,3; liquida en 9,55, antes de 9,53. 5,15 + 0,05665
-    ("SOL", "largo", 10, 9.53, 20, "0", None, 10.3, 4.96708745, 0, 0, 9.55, "antes_del_stop", 5.20665),
+    ("SOL", "largo", 10, 9.53, 20, "0", None, 10.3, 4.96708745, 0, 0, 9.547739, "antes_del_stop", 5.20665),
     # 120 + 3,234 + 0,45 + 3 pagos de 0,3 (16:00, 00:00 y 08:00, a las 20 h justas) = 124,584 -> 0,0401 -> 0,04.
-    # liquida a 4,67 %: a 0,67 puntos del stop, menos que el margen de ETH (0,8571)
-    ("ETH", "largo", 3000, 2880, 20, "20", "0.0001", 0.04, 4.94736, 3, 0.036, 2859.9, "junto_al_stop", 6.066),
+    # liquida a 4,69 %: a 0,69 puntos del stop, menos que el margen de ETH (0,8571)
+    ("ETH", "largo", 3000, 2880, 20, "20", "0.0001", 0.04, 4.94736, 3, 0.036, 2859.436139, "junto_al_stop", 6.066),
     # tasa negativa: paga el corto. 2500 + 56,375 + 7,5 + 10 = 2573,875 -> 0,00194 -> 0,001
-    ("BTC", "corto", 50000, 52500, 15, "8", "-0.0002", 0.001, 2.563875, 1, 0.01, 53168.333333, "despues_del_stop", 3.360833),
+    ("BTC", "corto", 50000, 52500, 15, "8", "-0.0002", 0.001, 2.563875, 1, 0.01, 53157.912223, "despues_del_stop", 3.360833),
 ]
 
 
@@ -87,14 +88,14 @@ def test_a_a_mano(caso):
     assert [a["tipo"] for a in r["avisos"]] == ([] if llega == "despues_del_stop" else [f"liquidacion_{llega}"])
 
 
-@pytest.mark.parametrize(("x", "stop", "real", "a"), [("50", "98.2", 5.34, 1.5), ("20", "95.3", 5.24, 4.5)])
+@pytest.mark.parametrize(("x", "stop", "real", "a"), [("50", "98.2", 5.34, 1.507538), ("20", "95.3", 5.24, 4.522613)])
 def test_a_el_ejemplo_del_encargo(x, stop, real, a):
     """50x con el stop a 1,8 % y 20x con el stop a 4,7 %, riesgo 5: sin el redondeo del paso, 5,34 y 5,24 USD."""
     fino = replace(c.MERCADOS["SOL"], paso=D("0.000001"), minimo=D("0.000001"))
     r = cuenta("SOL", "largo", "100", stop, "5", x, mercado=fino)
     assert next(iter(r)) == "avisos" and r["avisos"][0]["tipo"] == "liquidacion_antes_del_stop"  # es lo PRIMERO que se dice
     assert round(float(r["avisos"][0]["perdida_real_usd"]), 2) == real and r["stop_llega_primero"] is False
-    assert float(r["liquidacion"]["distancia_entrada_pct"]) == pytest.approx(a)
+    assert float(r["liquidacion"]["distancia_entrada_pct"]) == pytest.approx(a, abs=1e-6)
     assert (r["avisos"][0]["clase"], r["avisos"][0]["n"]) == ("SIN CALIBRAR", 0)  # la formula, sin comparar con Bybit
     assert f"{real:.2f}".replace(".", ",") + " USD, el margen y la comisión" in r["avisos"][0]["texto"]
 
@@ -135,6 +136,11 @@ def test_b_igual_que_la_del_bot_sin_los_costes_de_mas():
 
 
 # ------------------------------------------------------------------------------------------------------------- (c)
+def test_b_una_sola_formula_en_el_arbol():
+    assert bot.precio_liquidacion is c.precio_liquidacion
+    assert "precio_liquidacion(" in inspect.getsource(bot.liquidacion) and "precio_liquidacion(" in inspect.getsource(c._Cuenta.liquidacion)
+
+
 def test_c_propiedades_en_10000_casos():
     rnd, primero, al_reves = random.Random(5353), 0, {"largo": "corto", "corto": "largo"}
     for _ in range(10_000):
@@ -170,26 +176,49 @@ def test_c_propiedades_en_10000_casos():
         a = cuenta(moneda, lado, e, s, r, x, horas, funding=f, costes=nada)
         z = cuenta(moneda, al_reves[lado], e, espejo, r, x, horas, funding=replace(f, tasa=-f.tasa), costes=nada)
         assert (a["cantidad"], a["perdida_al_stop"]) == (z["cantidad"], z["perdida_al_stop"]), caso
-        assert a["liquidacion"]["distancia_entrada_pct"] == z["liquidacion"]["distancia_entrada_pct"], caso
+        # el mantenimiento va al precio de marca: el largo lo paga sobre un precio que baja y el corto, sobre uno que sube
+        mmr = float(a["liquidacion"]["mmr_pct"]) / 100
+        x_largo, x_corto = (k["liquidacion"]["distancia_entrada_pct"] for k in ((a, z) if lado == "largo" else (z, a)))
+        assert float(x_largo) * (1 - mmr) == pytest.approx(float(x_corto) * (1 + mmr), rel=1e-12), caso
     assert primero > 1500  # con el apalancamiento de 1 a 100x al azar, en los demas la liquidacion esta antes o al lado
 
 
 # ------------------------------------------------------------------------------------------------------------- (d)
+def test_d_el_ejemplo_que_publica_bybit():
+    """1 BTC a 40.000 con 50x y MMR 0,5 %; al anadir 3.000, 36.380,25. El margen anadido entra donde la deduccion y suelta su propia
+    comision de cierre: 3.000 x 0,055 % = 1,65. Sin ese 1,65 saldria 36.381,91."""
+    ejemplo = lambda anadido: float(c.precio_liquidacion(1, 40_000, 1, 50, D("0.005"), anadido))  # noqa: E731
+    assert round(ejemplo(3000 * (1 + c.COSTES.taker)), 2) == 36_380.25
+    assert round(ejemplo(0), 2) == 39_396.98 and round(ejemplo(3000), 2) == 36_381.91
+    # el corto, a mano: 40.800 / 1,005; y la deduccion lo acerca, como al largo
+    assert float(c.precio_liquidacion(-1, 40_000, 1, 50, D("0.005"), 0)) == pytest.approx(40_597.014925)
+    assert float(c.precio_liquidacion(-1, 40_000, 1, 50, D("0.005"), 201)) == pytest.approx(40_797.014925)
+
+
+def test_d_un_largo_con_todo_el_nominal_puesto_no_se_liquida():
+    liq = cuenta(x="1")["liquidacion"]
+    assert liq["precio"] == 0 and liq["llega"] == "despues_del_stop" and "ningún precio lo liquida" in liq["motivo"]
+    assert cuenta(x="1", tamano="4")["tamano_actual"]["liquidacion"]["precio"] == 0  # con deduccion saldria negativo
+    liq = cuenta(x="1.01")["liquidacion"]
+    assert liq["precio"] > 0 and liq["motivo"] is None
+    assert cuenta(lado="corto", stop="102000", x="1")["liquidacion"]["precio"] > 199_000
+
+
 def test_d_el_borde_entre_la_liquidacion_y_el_stop():
-    # SOL a 100 con 20x: liquida a 4,5 %, en 95,5
-    llega = lambda s: cuenta("SOL", "largo", "100", s, "50", "20")["liquidacion"]["llega"]  # noqa: E731
-    assert llega("95.49") == "antes_del_stop" and llega("95.5") == "antes_del_stop"  # en el mismo precio, no llega antes el stop
-    assert llega("95.51") == "junto_al_stop"
-    # el margen de SOL es 1,13 puntos: el stop en 96,63 esta justo a esa distancia
-    assert llega("96.63") == "junto_al_stop" and llega("96.64") == "despues_del_stop"
+    # SOL a 99,5 con 20x: 99,5 x 0,95 / 0,995, liquida en 95 justos
+    llega = lambda s: cuenta("SOL", "largo", "99.5", s, "50", "20")["liquidacion"]["llega"]  # noqa: E731
+    assert llega("94.99") == "antes_del_stop" and llega("95") == "antes_del_stop"  # en el mismo precio, no llega antes el stop
+    assert llega("95.01") == "junto_al_stop"
+    # el margen de SOL es 1,13 %, 1,12435 de 99,5: el stop en 96,12435 esta justo a esa distancia
+    assert llega("96.12435") == "junto_al_stop" and llega("96.124351") == "despues_del_stop"
 
 
 def test_d_el_apalancamiento_maximo_a_mano():
-    # stop a 1,8 % + 0,5 % de mantenimiento = 2,3 % -> 43,478; con el margen de 1,13 %, 3,43 % -> 29,154
+    # 0,5 % + 1,8 % x 0,995 = 2,291 % -> 43,649; con el margen de 1,13 %, 0,5 % + 2,93 % x 0,995 = 3,41535 % -> 29,279
     liq = cuenta("SOL", "largo", "10", "9.82", x="50")["liquidacion"]
-    assert (liq["apalancamiento_max_stop_primero"], liq["apalancamiento_max_con_margen"]) == (D("43.47"), D("29.15"))
-    # borde exacto: 4,5 + 0,5 = 5 % son 20x, y con 20x liquida en el mismo stop
-    assert cuenta("SOL", "largo", "100", "95.5", x="50")["liquidacion"]["apalancamiento_max_stop_primero"] == D("19.99")
+    assert (liq["apalancamiento_max_stop_primero"], liq["apalancamiento_max_con_margen"]) == (D("43.64"), D("29.27"))
+    # borde exacto: con 20x liquida en el mismo stop
+    assert cuenta("SOL", "largo", "99.5", "95", x="50")["liquidacion"]["apalancamiento_max_stop_primero"] == D("19.99")
     # no pasa del maximo de la moneda, y con un stop casi a cero no hay ninguno
     assert cuenta("SOL", "largo", "100", "99.9", "0.1", "50")["liquidacion"]["apalancamiento_max_stop_primero"] == D(100)
     r = cuenta("SOL", "largo", "100", "0.1", "500", "2")
@@ -203,9 +232,9 @@ def test_d_los_tramos_y_por_encima_de_lo_grabado():
     for mercado in c.MERCADOS.values():  # la deduccion empalma dos tramos: sin salto en el limite
         for a, b in zip(mercado.tramos, mercado.tramos[1:], strict=False):
             assert a.hasta_usd * a.mmr - a.deduccion == a.hasta_usd * b.mmr - b.deduccion
-    # la segunda deduccion entra en la cuenta: 10 BTC a 100000: 1 / 10 - 0,005 + 510 / 1000000
+    # la segunda deduccion entra en la cuenta: 10 BTC a 100000: 100000 x (1 - 1 / 10 - 510 / 1000000) / 0,995
     r = cuenta(riesgo="21239", x="10")
-    assert r["cantidad"] == 10 and r["liquidacion"]["precio"] == D("90449")
+    assert r["cantidad"] == 10 and float(r["liquidacion"]["precio"]) == pytest.approx(90401.005025, abs=1e-6)
     # por encima del ultimo tramo no se inventa: sin dato, y se dice lo primero
     r = cuenta(riesgo="100000")
     assert r["liquidacion"]["llega"] is None and r["liquidacion"]["precio"] is None and r["stop_llega_primero"] is None
@@ -346,9 +375,10 @@ def test_h_cada_coste_lleva_su_origen():
     assert all({"origen", "fuente", "hora", "n"} <= set(x) for x in o.values())
     assert {k: x["origen"] for k, x in o.items()} == {
         "precio": "dado", "comision": "del exchange", "diferencial": "supuesto", "deslizamiento": "supuesto", "funding": "del exchange",
-        "paso_minimo_y_maximo": "del exchange", "margen_mantenimiento": "del exchange", "formula_liquidacion": "supuesto",
+        "paso_minimo_y_maximo": "del exchange", "margen_mantenimiento": "del exchange", "formula_liquidacion": "del exchange",
         "margen_seguridad": "medido"}
-    assert o["formula_liquidacion"]["clase"] == "SIN CALIBRAR" and o["formula_liquidacion"]["n"] == 0
+    f = o["formula_liquidacion"]  # la publica Bybit; con una posicion real no se ha comparado: n 0
+    assert (f["clase"], f["n"], f["hora"]) == ("SIN CALIBRAR", 0, "2026-12-22") and "sin comparar con ninguna posición real" in f["fuente"]
     assert cuenta("ETH", entrada="2000", stop="1960")["origenes"]["margen_mantenimiento"]["origen"] == "supuesto"  # sin grabar
     assert cuenta(horas="4")["origenes"]["funding"]["origen"] is None  # sin tasa no hay origen que decir
 

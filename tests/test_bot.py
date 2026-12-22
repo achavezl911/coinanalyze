@@ -39,7 +39,7 @@ def test_la_forma_de_alejandro_en_btc_con_stop_y_50x():
     r = calc.calcula(110000, 109340, 112200, apalancamiento=50, tramos=TRAMOS["BTCUSDT"], paso="0.001")
     assert r["lado"] == "LARGO" and r["stop"] == pytest.approx(109340) and r["objetivo"] == pytest.approx(112200)
     assert r["cantidad"] == pytest.approx(0.006) and r["valor_usd"] == pytest.approx(660)  # 0.006405 al paso 0.001
-    assert r["liquidacion"] == pytest.approx(110000 - (2200 - 363))  # IM/q = 660/50/0.006, MM/q = 660*0.0033/0.006
+    assert r["liquidacion"] == pytest.approx((110000 - 2200) / (1 - 0.0033))  # IM/q = 660/50/0.006; el MMR, al precio de marca (T53-A-R)
     assert r["perdida_stop_usd"] == pytest.approx(3.96 + 0.363 + 0.006 * 109340 * 0.00055)
     assert r["comision_come_pct"] == pytest.approx((0.363 + 0.006 * 112200 * 0.00055) / 13.2 * 100)
     assert r["perdida_stop_usd"] <= calc.PERDIDA_MAX and not r["avisos"]  # liq a 2.78 veces la distancia al stop
@@ -49,7 +49,7 @@ def test_el_paso_se_redondea_en_decimal_y_sol_usa_su_tramo():
     assert calc.calcula(1000, 990, paso="0.1", tramos=TRAMOS["SOLUSDT"])["cantidad"] == pytest.approx(0.4)  # 0.4507 (con 3.6: 0.3245)
     r = calc.calcula(150, 149, apalancamiento=50, tramos=TRAMOS["SOLUSDT"], paso="0.1")
     assert r["cantidad"] == pytest.approx(4.2) and r["mmr"] == 0.005
-    assert r["liquidacion"] == pytest.approx(150 * (1 - 0.02 + 0.005))
+    assert r["liquidacion"] == pytest.approx(150 * (1 - 0.02) / (1 - 0.005))
 
 
 def test_corto_stop_tras_la_liquidacion_y_funding():
@@ -395,7 +395,8 @@ async def test_c2_registra_el_veredicto_antes_y_lo_puntua_al_cerrar(base, monkey
     assert entrada["entrada"].startswith("TAREA: EVALUA") and '"cvd_matrix"' in entrada["entrada"] and entrada["respuesta"].startswith("VEREDICTO")
     assert det["llamada"] == str(ll["id"]) and entrada["estable"] == sv.ESTABLE_SHA
     val = json.loads(await base.fetchval("SELECT detalle FROM bot_evento WHERE tipo = 'validacion'"))
-    assert val["bybit"] == 108163 and val["dif_pct"] == pytest.approx(0, abs=1e-6)  # la formula da 110000 - (2200 - 363)
+    # la formula da 107800 / 0.9967 = 108156.92; el 108163 del doble es de la de antes, con el mantenimiento a la entrada
+    assert val["bybit"] == 108163 and val["dif_pct"] == pytest.approx(0.0055) and val["formula"] == pytest.approx(108156.917829)
     assert await base.fetchval("SELECT pnl_usd FROM bot_operacion WHERE orden = 'o-1'") == 1.5
     assert not any("/v5/order" in x or x.startswith("POST api.bybit") for x in vistas)
     otro = sv.Bot(entorno, base, _mundo([[pos]], []))  # un reinicio con la posicion abierta: no se re-evalua ni se paga
@@ -416,7 +417,7 @@ async def test_c2_registra_el_veredicto_antes_y_lo_puntua_al_cerrar(base, monkey
     with pytest.raises(ValueError, match="el tamano sale del riesgo"):  # B5: sin stop no hay tamano
         await otro.calcula("/calc btc")
     t = await otro.calcula("/calc btc 110000 109340")  # carga() la recupero, en distancia a la liquidacion
-    assert "validada contra Bybit: 0.00 % de la distancia a la liquidacion en BTCUSDT" in t
+    assert "validada contra Bybit: 0.33 % de la distancia a la liquidacion en BTCUSDT" in t  # 6.08 de 1837
     sol = calc.calcula(150, 149, tramos=TRAMOS["SOLUSDT"], paso="0.1")
     assert "sin validar contra Bybit" in calc.texto(sol, "SOLUSDT")
     lejos = {"symbol": "SOLUSDT", "dia": "2026-10-25", "dif_pct": 0.3, "dif_dist_pct": 8.0}

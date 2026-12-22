@@ -243,7 +243,7 @@ def test_b5_el_tamano_sale_del_riesgo_con_comision_y_el_paso_hacia_abajo():
 
 def test_b5_avisa_la_liquidacion_cerca_y_el_paso_que_no_cabe():
     r = calc.calcula(100, 99, apalancamiento=50, tramos=TRAMOS["SOLUSDT"], paso="0.1")
-    assert r["liquidacion"] == pytest.approx(98.5) and any("1.50 veces la distancia al stop" in a for a in r["avisos"])
+    assert r["liquidacion"] == pytest.approx(98 / 0.995) and any("1.51 veces la distancia al stop" in a for a in r["avisos"])
     r = calc.calcula(100, 99, apalancamiento=100, tramos=TRAMOS["SOLUSDT"], paso="0.1")
     assert any("ANTES del stop" in a for a in r["avisos"])
     r = calc.calcula(110000, 100000, tramos=TRAMOS["BTCUSDT"], paso="0.001")

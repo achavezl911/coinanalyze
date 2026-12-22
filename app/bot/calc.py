@@ -6,11 +6,10 @@ taker de 5.5 bps por lado (entrada y salida), redondeando el paso de Bybit hacia
 objetivo opcional; apalancamiento por omision 10x (solo decide el margen y la liquidacion, no el riesgo). Se fueron los
 valores por omision de antes (10 USD x 50, stop a -0.6 %, objetivo a +2 %).
 
-Liquidacion (aislada): MM = valor x MMR - mmDeduction del tramo cuyo riskLimitValue cubre el valor de la posicion;
-largo: entrada - (IM - MM) / cantidad; corto: entrada + (IM - MM) / cantidad, con IM = valor / apalancamiento.
-ponytail: formula de memoria, NO contrastada con la doc publica en BOT-2 (WebFetch sin permiso para su dominio); la
-primera posicion real la mide: valida() pone al lado la liqPrice que da Bybit y la diferencia (MARGEN R1: solo si la
-posicion va en AISLADO; en cruzado la liquidacion depende de todo el saldo y la formula no aplica).
+Liquidacion (aislada): app/calculadora.py precio_liquidacion, la que publica Bybit y la unica del arbol (T53-A-R), con el MMR y
+la mmDeduction del tramo cuyo riskLimitValue cubre el valor de la posicion. Hasta T53-A-R el mantenimiento iba al precio de
+entrada y no al de marca. Sin comparar con una posicion real: valida() pone al lado la liqPrice que da Bybit y la diferencia
+(MARGEN R1: solo si la posicion va en AISLADO; en cruzado la liquidacion depende de todo el saldo y la formula no aplica).
 """
 
 from __future__ import annotations
@@ -18,6 +17,7 @@ from __future__ import annotations
 from decimal import ROUND_DOWN, Decimal
 
 from app.bot.sombra import UNIDAD, _escribe
+from app.calculadora import precio_liquidacion
 
 TAKER = 0.00055
 PERDIDA_MAX, APALANCAMIENTO = 5.0, 10.0
@@ -45,10 +45,9 @@ def tramo(tramos: list[dict], valor: float) -> dict:
 
 def liquidacion(entrada: float, cantidad: float, apalancamiento: float, lado: int, tramos: list[dict]) -> tuple[float, float]:
     """-> (precio de liquidacion, MMR del tramo)."""
-    valor = cantidad * entrada
-    t = tramo(tramos, valor)
-    mm = valor * float(t["maintenanceMargin"]) - float(t.get("mmDeduction") or 0)
-    return entrada - lado * (valor / apalancamiento - mm) / cantidad, float(t["maintenanceMargin"])
+    t = tramo(tramos, cantidad * entrada)
+    mmr = float(t["maintenanceMargin"])
+    return float(precio_liquidacion(lado, entrada, cantidad, apalancamiento, mmr, float(t.get("mmDeduction") or 0))), mmr
 
 
 def perdida_al_stop(cantidad: float, entrada: float, stop: float, lado: int) -> float:
