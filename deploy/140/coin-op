@@ -28,6 +28,8 @@ conf=$raiz/etc/postgresql/17/main/conf.d
 registro=$raiz/var/log/coin-op.log
 sha=-
 cambios=()
+recibido=
+carpeta_nueva=
 
 rechaza() { echo "coin-op: $1" >&2; exit 2; }
 regular() { [[ -f $1 && ! -L $1 && $(readlink -f "$1") == "$1" ]]; }
@@ -52,6 +54,9 @@ printf -v argumentos ' %q' "$@"
 salir() {
     local rc=$? f linea
     set +e
+    # Lo que llego y no se acepto (o se corto a medias) no se queda.
+    if [[ -n $recibido ]]; then rm -f -- "$recibido" "$recibido.listo"; fi
+    if [[ -n $carpeta_nueva ]]; then rmdir -- "$carpeta_nueva"; fi
     if (( ${#cambios[@]} )); then
         # Hasta validar la recarga, incluso un fallo de copia deshace lo ya cambiado.
         rc=1
@@ -111,11 +116,12 @@ estado() {
     errores
 }
 
+# dueño[:grupo] modo origen destino; sin grupo, el del mismo nombre.
 instala() {
-    local dueno=$1 modo=$2
-    local permisos=(-o "$dueno" -g "$dueno")
+    local dueno=${1%%:*} grupo=${1#*:} modo=$2
+    local permisos=(-o "$dueno" -g "$grupo")
     if [[ -n $raiz ]]; then permisos=(); fi
-    COINOP_DUENO=$dueno:$dueno install "${permisos[@]}" -m "$modo" -T "$3" "$4"
+    COINOP_DUENO=$dueno:$grupo install "${permisos[@]}" -m "$modo" -T "$3" "$4"
 }
 
 bloquea_conf() {
@@ -231,9 +237,47 @@ liquidaciones() {
     como_coinalyze "$verbo" "${programa[@]}" "${opciones[@]}"
 }
 
+# Deja en su sitio fijo el fichero de cambios que llega por la entrada estándar. No corre nada ni admite una ruta: o entra
+# entero y con su huella, de un golpe, o no queda nada de lo recibido (y el que hubiera sigue como estaba).
+CABECERA_DIARIO=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
+TOPE_DIARIO=$((4 * 1024 * 1024))
+recibe_diario() {
+    local suma=$1 carpeta=$raiz/var/tmp/repara-diario fichero bytes listo
+    fichero=$carpeta/filas.tsv
+    [[ ! -t 0 ]] || rechaza 'falta el fichero en la entrada estándar'
+    if mkdir -m 0750 -- "$carpeta" 2>/dev/null; then carpeta_nueva=$carpeta; fi
+    # /var/tmp es de todos: la carpeta tiene que ser nuestra, de verdad y sin que otro pueda escribir en ella.
+    [[ -d $carpeta && ! -L $carpeta && $(readlink -f "$carpeta") == "$carpeta" && $(stat -c %u "$carpeta") == "$EUID" &&
+       $((8#$(stat -c %a "$carpeta") & 8#022)) == 0 ]] || rechaza "$carpeta no es una carpeta de root cerrada a los demás"
+    [[ ! -L $fichero && ( ! -e $fichero || -f $fichero ) ]] || rechaza "$fichero existe y no es un fichero regular"
+    exec 8<"$carpeta"
+    flock -n 8 || { echo 'Otra recepción en curso' >&2; exit 1; }
+    rm -f -- "$carpeta"/.recibido.*  # con el cerrojo cogido, los de una recepción muerta de golpe
+    recibido=$(mktemp "$carpeta/.recibido.XXXXXXXX")
+    timeout 300 head -c "$((TOPE_DIARIO + 1))" > "$recibido" || rechaza 'la entrada no acabó en 5 minutos'
+    bytes=$(stat -c %s "$recibido")
+    (( bytes > 0 )) || rechaza 'la entrada llegó vacía'
+    (( bytes <= TOPE_DIARIO )) || rechaza "la entrada pasa de $TOPE_DIARIO bytes"
+    cmp -s <(printf '%s\n' "$CABECERA_DIARIO") <(head -c "$((${#CABECERA_DIARIO} + 1))" "$recibido") ||
+        rechaza 'no empieza con la cabecera del fichero de cambios'
+    [[ $(huella "$recibido") == "$suma" ]] || rechaza "el sha256 de lo recibido ($bytes bytes) no es el pedido"
+    if [[ -z $raiz ]]; then chown root:coinalyze "$carpeta" && chmod 0750 "$carpeta"; fi
+    listo=$recibido.listo
+    instala root:coinalyze 0640 "$recibido" "$listo"
+    [[ $(huella "$listo") == "$suma" ]] || { echo "SHA256 incorrecto en $listo" >&2; exit 1; }
+    mv -fT "$listo" "$fichero"
+    carpeta_nueva=
+    printf 'recibido %s bytes=%s sha256=%s\n' "$fichero" "$bytes" "$suma"
+}
+
 # El fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
 diario() {
     local opciones=("$@") fichero=$raiz/var/tmp/repara-diario/filas.tsv programa
+    if [[ ${1-} == --recibe ]]; then
+        [[ $# == 3 && $2 == --sha256 && $3 =~ ^[0-9a-f]{64}$ ]] || rechaza '--recibe solo admite --sha256 y su valor'
+        recibe_diario "$3"
+        return
+    fi
     programa=(tools/archivo/repara_diario.py repara)
     if [[ ${1-} == --deshace ]]; then
         [[ ${2-} =~ ^[1-9][0-9]{0,8}$ ]] || rechaza 'lote inválido'
