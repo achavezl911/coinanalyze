@@ -68,6 +68,59 @@ def unpriced_candles_are_not_covered(rows: list[dict[str, Any]]) -> None:
             row["coverage_pct"] = Decimal("0.0")
 
 
+# Los intervalos de HISTORICAL_INTERVALS cuya vela publica el proveedor y daily_agg guarda en ohlcv. El '5min' de esa
+# tabla lo hace rollup_5m con nuestros mismos minutos: no es una segunda fuente.
+INTERVALOS_CON_NATIVA = frozenset({"4hour"})
+FUENTE_NATIVA = "nativa"
+
+
+async def sirve_velas_nativas(
+    conn: asyncpg.Connection,
+    rows: list[dict[str, Any]],
+    *,
+    symbol: str,
+    interval: str,
+    bucket: timedelta,
+) -> list[datetime]:
+    """Pone el OHLC del proveedor en las velas que el hueco declarado dejo sin precio. Devuelve sus inicios.
+
+    Falta un minuto NUESTRO, no la vela: la de 4 h del proveedor sale de sus operaciones. Medido en la muestra de
+    12-07 a 12-14 (BTC, ETH, SOL): 123 de 123 velas enteras tienen el mismo OHLC y el mismo volumen base que la nativa.
+    La vela lleva `fuente` = nativa; lo que se cuenta con minutos no cambia: `volume_usd` (suma por minuto de volumen
+    por cierre; con la nativa solo saldria aproximado, hasta 177 pb) sigue nulo, y la cobertura sigue a cero.
+
+    CERRADA: ohlcv no guarda cuando se escribio una fila y daily_agg reescribe la vela en curso cada hora, asi que una
+    nativa pasada puede ser una foto a medias. Solo se usa si ya existe la SIGUIENTE: la respuesta que trajo esa
+    se pidio con la nuestra terminada, y su ventana (7 dias) trae las dos.
+    """
+    if interval not in INTERVALOS_CON_NATIVA:
+        return []
+    sin_precio = {
+        row["bucket"]: row
+        for row in rows
+        if row.get("is_closed") and any(row.get(key) is None for key in OHLC_KEYS)
+    }
+    if not sin_precio:
+        return []
+    velas = await conn.fetch(
+        """
+        SELECT n.ts, n.open, n.high, n.low, n.close
+        FROM ohlcv n
+        WHERE n.symbol = $1 AND n.interval = $2 AND n.ts = ANY($3::timestamptz[])
+          AND EXISTS (SELECT 1 FROM ohlcv s
+                      WHERE s.symbol = $1 AND s.interval = $2 AND s.ts = n.ts + $4::interval)
+        ORDER BY n.ts
+        """,
+        symbol,
+        interval,
+        list(sin_precio),
+        bucket,
+    )
+    for vela in velas:
+        sin_precio[vela["ts"]].update({key: vela[key] for key in OHLC_KEYS}, fuente=FUENTE_NATIVA)
+    return [vela["ts"] for vela in velas]
+
+
 GAP_STATUS_UNDECLARED = "undeclared"
 # Tope de la comprobacion bucket a bucket. Con los limites de los endpoints la ventana
 # mas larga son 3000 buckets; si alguna vez sale de aqui es que una fila trae un bucket
@@ -430,7 +483,8 @@ async def ohlcv(
             value_keys=("open", "high", "low", "close", "volume_usd"),
         )
         unpriced_candles_are_not_covered(result)
-        return await declared_series_response(
+        nativas = await sirve_velas_nativas(conn, result, symbol=selected, interval=interval, bucket=bucket)
+        respuesta = await declared_series_response(
             conn,
             result,
             interval=interval,
@@ -441,6 +495,11 @@ async def ohlcv(
             symbol=selected,
             limit=limit,
         )
+        # Solo cuando hay alguna: sin velas nativas la respuesta es la de siempre, byte a byte. Por eso las derivadas
+        # no llevan `fuente` y la lista dice cuales no lo son.
+        if nativas:
+            respuesta["nativas"] = nativas
+        return respuesta
 
 
 @router.get("/api/cvd")
