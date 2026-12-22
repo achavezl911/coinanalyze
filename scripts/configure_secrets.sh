@@ -9,23 +9,31 @@ NGINX_SITE="/etc/nginx/sites-available/coinalyze"
 DEFAULT_NGINX_ALLOWED_CIDRS='["127.0.0.1/32","::1/128","10.10.100.0/28"]'
 
 render_nginx_allowlist() {
-  local cidrs="${NGINX_ALLOWED_CIDRS-$DEFAULT_NGINX_ALLOWED_CIDRS}"  # sin definir, la de fabrica; definida y vacia, error
-  python3 - "$cidrs" <<'PY_ALLOWLIST'
+  local cidrs="${NGINX_ALLOWED_CIDRS-$DEFAULT_NGINX_ALLOWED_CIDRS}" redes  # sin definir, la de fabrica; definida y vacia, error
+  redes=$(valida_cidrs NGINX_ALLOWED_CIDRS "$cidrs") || return 1
+  printf 'allow %s;\n' $redes  # sin comillas a proposito: una directiva por red
+  echo "deny all;"
+}
+
+valida_cidrs() {  # $1 = la variable, $2 = su lista: una red por linea, sin repetir; si algo no vale, error y ninguna
+  python3 - "$1" "$2" <<'PY_ALLOWLIST'
 import ipaddress
 import json
 import sys
 
-raw = sys.argv[1].strip()
+clave, raw = sys.argv[1], sys.argv[2].strip()
+# la de nginx se reescribe limpia; la de la API se guarda tal cual, y app/config.py no admite comillas dentro de una entrada
+donde, comillas = ("para nginx", "'\"") if clave == "NGINX_ALLOWED_CIDRS" else (f"en {clave}", "")
 try:
     values = json.loads(raw) if raw.startswith("[") else [item.strip() for item in raw.split(",")]
 except Exception as exc:
-    raise SystemExit(f"NGINX_ALLOWED_CIDRS inválido: {exc}")
+    raise SystemExit(f"{clave} inválido: {exc}")
 if not isinstance(values, list):
-    raise SystemExit("NGINX_ALLOWED_CIDRS debe ser una lista JSON o CSV de CIDR")
+    raise SystemExit(f"{clave} debe ser una lista JSON o CSV de CIDR")
 seen = set()
 lines = []
 for posicion, value in enumerate(values, 1):
-    text = str(value).strip().strip("'\"")
+    text = str(value).strip().strip(comillas)
     if not text:
         continue
     try:
@@ -34,15 +42,14 @@ for posicion, value in enumerate(values, 1):
         network = ipaddress.ip_network(text, strict=False)
     except ValueError:
         # la posicion y no lo tecleado: un secreto pegado en la pregunta que no era no sale por pantalla
-        raise SystemExit(f"CIDR inválido para nginx: la entrada {posicion} de {len(values)} no es una red IPv4 o IPv6")
+        raise SystemExit(f"CIDR inválido {donde}: la entrada {posicion} de {len(values)} no es una red IPv4 o IPv6")
     cidr = str(network)
     if cidr not in seen:
         seen.add(cidr)
-        lines.append(f"allow {cidr};")
+        lines.append(cidr)
 if not lines:
-    raise SystemExit("NGINX_ALLOWED_CIDRS no puede quedar vacío")
+    raise SystemExit(f"{clave} no puede quedar vacío")
 print("\n".join(lines))
-print("deny all;")
 PY_ALLOWLIST
 }
 
@@ -159,6 +166,8 @@ set_kv "PG_POOL_MAX" "4"
 ask_raw_json_default='["127.0.0.1/32","::1/128","10.10.100.0/28"]'
 read -rp "CIDR autorizados para API interna [${ask_raw_json_default}]: " api_allowed_cidrs
 api_allowed_cidrs="${api_allowed_cidrs:-$ask_raw_json_default}"
+# el mismo examen que la de nginx y antes de guardarla: con una entrada mala la API se niega a arrancar
+valida_cidrs API_INTERNAL_ALLOWED_CIDRS "$api_allowed_cidrs" > /dev/null
 set_raw_kv "API_INTERNAL_ALLOWED_CIDRS" "'$api_allowed_cidrs'"
 read -rp "CIDR autorizados en nginx para acceder al dashboard [${ask_raw_json_default}]: " nginx_allowed_cidrs
 nginx_allowed_cidrs="${nginx_allowed_cidrs:-$ask_raw_json_default}"
@@ -191,6 +200,7 @@ done
 
 # Si Nginx ya existe, actualiza el header usado por el proxy externo.
 API_INTERNAL_TOKEN="$(current_value API_INTERNAL_TOKEN)"
+nginx_fallo=
 if [[ -f "$NGINX_SITE" ]]; then
   write_nginx_allowlist
   if grep -q "__API_INTERNAL_TOKEN__" "$NGINX_SITE"; then
@@ -198,7 +208,10 @@ if [[ -f "$NGINX_SITE" ]]; then
   elif grep -q "proxy_set_header X-Internal-Token" "$NGINX_SITE"; then
     sed -i "s|proxy_set_header X-Internal-Token .*;|proxy_set_header X-Internal-Token \"$API_INTERNAL_TOKEN\";|" "$NGINX_SITE"
   fi
-  nginx -t && systemctl reload nginx || true
+  if ! command -v nginx > /dev/null; then nginx_fallo="no encuentro la orden nginx"
+  elif ! nginx -t; then nginx_fallo="nginx -t no da por buena la configuración"
+  elif ! systemctl reload nginx; then nginx_fallo="systemctl reload nginx ha fallado"
+  fi
 fi
 
 chown root:coinalyze "$ENV_DIR" "$ENV_FILE" 2>/dev/null || chown root:root "$ENV_DIR" "$ENV_FILE"
@@ -211,5 +224,15 @@ echo "API_INTERNAL_TOKEN actual:"
 echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; printf %s\\n \"\$API_INTERNAL_TOKEN\"'"
 echo
 echo "Reinicia y valida:"
-echo "  sudo systemctl restart coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily nginx"
+echo "  sudo systemctl restart coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily$([[ -n "$nginx_fallo" ]] || echo ' nginx')"
 echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; curl -fsS -H \"X-Internal-Token: \$API_INTERNAL_TOKEN\" http://127.0.0.1:8000/api/healthz | python3 -m json.tool'"
+if [[ -n "$nginx_fallo" ]]; then
+  {
+    echo
+    echo "ERROR: $nginx_fallo."
+    echo "La lista de acceso nueva está escrita, pero NO está en vigor: nginx, si está en marcha, sigue con la ANTERIOR."
+    echo "Corrige la causa y ejecuta: sudo nginx -t && sudo systemctl reload nginx"
+    echo "No reinicies nginx hasta que nginx -t pase: con la configuración rota no arranca."
+  } >&2
+  exit 1
+fi
