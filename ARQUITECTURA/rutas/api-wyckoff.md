@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `wyckoff_endpoint` · `app/rutas/estructura.py:477` (cuerpo hasta la 481) · decorador en la linea 476.
+Handler `wyckoff_endpoint` · `app/rutas/estructura.py:360` (cuerpo hasta la 364) · decorador en la linea 359.
 
 ## Parametros de entrada
 

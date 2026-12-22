@@ -141,7 +141,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.metrics.session_bounds` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.session_bounds` | 1 | **0** | 54 ↑ | **1** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.daily_agg._coverage_complete` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
 | `app.daily_agg._expected_session_samples` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |

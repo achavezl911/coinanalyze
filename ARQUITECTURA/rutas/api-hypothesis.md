@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/rutas/estructura.py:221` (cuerpo hasta la 312) · decorador en la linea 220.
+Handler `hypothesis` · `app/rutas/estructura.py:104` (cuerpo hasta la 195) · decorador en la linea 103.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:221` (cuerpo hasta la 312) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:286 |
+| `as_of` | literal en app/rutas/estructura.py:169 |
 | `context` | literal en app/scalp_logic.py:5244 |
 | `counts` | literal en app/scalp_logic.py:5253 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5246 |
@@ -113,7 +113,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:221` (cuerpo hasta la 312) · d
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5259 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5258 |
 | `spread_bps` | literal en app/scalp_logic.py:5251 |
-| `symbol` | literal en app/rutas/estructura.py:285 |
+| `symbol` | literal en app/rutas/estructura.py:168 |
 | `timing` | literal en app/scalp_logic.py:5245 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -329,10 +329,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:255` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:259` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:263` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:267` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:138` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:142` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:146` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:150` | el propio handler |
 | 422 | — | `app/rutas/scalp.py:162` | una funcion de su cierre |
 | 422 | — | `app/rutas/scalp.py:165` | una funcion de su cierre |
 | 422 | — | `app/rutas/scalp.py:168` | una funcion de su cierre |

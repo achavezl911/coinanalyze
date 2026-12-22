@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `swing_score_endpoint` · `app/rutas/estructura.py:519` (cuerpo hasta la 522) · decorador en la linea 518.
+Handler `swing_score_endpoint` · `app/rutas/estructura.py:402` (cuerpo hasta la 405) · decorador en la linea 401.
 
 ## Parametros de entrada
 

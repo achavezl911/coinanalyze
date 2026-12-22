@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:673` (cuerpo hasta la 738) · decorador en la linea 672.
+Handler `daily` · `app/rutas/estructura.py:556` (cuerpo hasta la 618) · decorador en la linea 555.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `daily` · `app/rutas/estructura.py:673` (cuerpo hasta la 738) · decora
 | campo | de donde sale |
 |---|---|
 | `coverage_note` | literal en app/rutas/comun.py:340 |
-| `data_gaps` | asignado en app/rutas/estructura.py:721 |
+| `data_gaps` | asignado en app/rutas/estructura.py:601 |
 | `knowledge_time_replay` | literal en app/rutas/comun.py:337 |
 | `projection_latest_session_date` | literal en app/rutas/comun.py:333 |
 | `quick_read` | literal en app/rutas/comun.py:338 |
@@ -54,24 +54,24 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1829`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._anula_diario` — `app/rutas/estructura.py:164`
-- `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:184`
-- `app.rutas.estructura._huecos_diarios` — `app/rutas/estructura.py:148`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:201`
+- `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
 
-<details><summary>Alcanzables de forma indirecta (5)</summary>
+<details><summary>Alcanzables de forma indirecta (7)</summary>
 
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1771`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1808`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:210`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics.session_bounds` — `app/metrics.py:64`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (10)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (8)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
@@ -79,12 +79,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `HTTPException`
 - `Query`
 - `fin.astimezone`
-- `huecos.extend`
 - `inicio.astimezone`
 - `max`
 - `min`
 - `request.app.state.pool.acquire`
-- `ventanas.extend`
 
 </details>
 
@@ -92,7 +90,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:681` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:564` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -106,7 +104,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:318`, `static/js/07-decision-y-ciclos.js:420`, `static/js/07-decision-y-ciclos.js:530` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` _(+1)_ | `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+4)_ |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` _(+1)_ | `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+7)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -143,16 +141,16 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.metrics.session_bounds` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.data_gaps.ventana_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._anula_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._huecos_diarios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.enmascara_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.estructura._session_window` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-rutas-estructura.md) |
-| `app.rutas.estructura._anula_diario` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.rutas.estructura._hueco_declarado` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
-| `app.rutas.estructura._huecos_diarios` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.rutas.estructura.daily` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

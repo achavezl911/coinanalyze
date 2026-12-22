@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trading_profile` · `app/rutas/estructura.py:316` (cuerpo hasta la 332) · decorador en la linea 315.
+Handler `trading_profile` · `app/rutas/estructura.py:199` (cuerpo hasta la 215) · decorador en la linea 198.
 
 ## Parametros de entrada
 
@@ -20,7 +20,7 @@ Handler `trading_profile` · `app/rutas/estructura.py:316` (cuerpo hasta la 332)
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:330 |
+| `as_of` | literal en app/rutas/estructura.py:213 |
 | `bias` | literal en app/scalp_logic.py:5045 |
 | `confidence` | literal en app/scalp_logic.py:5047 |
 | `contradictions` | literal en app/scalp_logic.py:5051 |
@@ -32,7 +32,7 @@ Handler `trading_profile` · `app/rutas/estructura.py:316` (cuerpo hasta la 332)
 | `profile` | literal en app/scalp_logic.py:5043 |
 | `profile_label` | literal en app/scalp_logic.py:5044 |
 | `reference_only` | literal en app/scalp_logic.py:5050 |
-| `symbol` | literal en app/rutas/estructura.py:329 |
+| `symbol` | literal en app/rutas/estructura.py:212 |
 | `weights_note` | literal en app/scalp_logic.py:5053 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -163,7 +163,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:320` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:203` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
