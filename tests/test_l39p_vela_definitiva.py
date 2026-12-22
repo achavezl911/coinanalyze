@@ -341,6 +341,7 @@ SELECT 150::bigint AS bloques, 300::bigint AS observaciones, 300::bigint AS pare
        0.01::numeric AS ventaja_bruta_pct, 0.001::numeric AS ventaja_neta_pct, 0.05::numeric AS coste_entrada_pct,
        0.05::numeric AS coste_entrada_por_obs_pct, 2::numeric AS t_neta,
        $3::timestamptz - interval '149 hours' AS arco_desde, $3::timestamptz - interval '1 hour' AS arco_hasta,
+       300::bigint AS filas_resultado, 200::bigint AS filas_calculadas, 7::bigint AS filas_sin_libro,
        $1::text AS s, $2::timestamptz AS d, $4::int AS h
 """
 
