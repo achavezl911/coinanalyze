@@ -134,7 +134,8 @@ def test_instala_desde_la_copia_congelada_de_main(tmp_path):
         assert not any(x in texto for x in DEL_ARBOL), u
     assert "/opt/coinalyze-143/current/tools/bot/semanal.py" in (b["units"] / "coinalyze-bot-semanal.service").read_text()
     assert "/opt/coinalyze-143/current/harness/bin/respalda-libretas" in (b["units"] / "coinalyze-libretas.service").read_text()
-    assert "enable --now coinalyze-bot-semanal.timer coinalyze-libretas.timer" in (b["sb"] / "systemctl.log").read_text()
+    # L17-R2: el informe semanal sigue instalado (arriba) pero ya no se enciende (test_l17r2_...)
+    assert "enable --now coinalyze-libretas.timer coinalyze-diario-cuarto.timer" in (b["sb"] / "systemctl.log").read_text()
     assert "coinalyze-diario-cuarto.timer coinalyze-diario-dia.timer" in (b["sb"] / "systemctl.log").read_text()
     for u, orden in (("coinalyze-diario-cuarto.service", "cuarto"), ("coinalyze-diario-dia.service", "diario")):
         texto = (b["units"] / u).read_text(encoding="utf-8")
@@ -217,6 +218,50 @@ def test_instala_la_copia_fuera_y_avisa_si_falta_su_conf(tmp_path):
     assert r.returncode == 0 and "etc-copia" not in r.stdout, r.stdout
 
 
+# Doble de systemctl con estado: enable --now / disable --now encienden y apagan unidades en $SB/encendidos (una por
+# linea); lo demas solo se anota, como el doble de _banco.
+SYSTEMCTL_CON_ESTADO = r"""#!/bin/sh
+echo "$*" >> "$SB/systemctl.log"
+touch "$SB/encendidos"
+case "$1 $2" in
+  "enable --now") shift 2; for u in "$@"; do grep -qxF "$u" "$SB/encendidos" || echo "$u" >> "$SB/encendidos"; done ;;
+  "disable --now") shift 2; for u in "$@"; do grep -vxF "$u" "$SB/encendidos" > "$SB/encendidos.n" || true
+                     mv "$SB/encendidos.n" "$SB/encendidos"; done ;;
+esac
+"""
+SEMANAL = "coinalyze-bot-semanal.timer"
+
+
+def test_l17r2_el_informe_semanal_se_instala_pero_queda_apagado_y_reinstalar_no_lo_enciende(tmp_path):
+    """L17-R2 (orden del dueno 2026-12-21): instala.sh instala los dos ficheros de coinalyze-bot-semanal, NO enciende su
+    timer y lo apaga (disable --now) despues del enable; idempotente: ni una segunda instalacion ni un 143 donde alguien
+    lo encendio a mano lo dejan encendido."""
+    b = _banco(tmp_path)
+    _x(b["sb"] / "bin/systemctl", SYSTEMCTL_CON_ESTADO)
+    encendidos = b["sb"] / "encendidos"
+    otros = {"coinalyze-libretas.timer", "coinalyze-diario-cuarto.timer", "coinalyze-diario-dia.timer",
+             "coinalyze-vigia143.timer", "coinalyze-k01b.timer", "coinalyze-copia-fuera.timer",
+             "coinalyze-verify-noche.timer"}
+    for vuelta, antes in (("primera", ""), ("segunda", None), ("encendido a mano", SEMANAL + "\n")):
+        if antes is not None:
+            encendidos.write_text(antes, encoding="utf-8")
+        (b["sb"] / "systemctl.log").write_text("", encoding="utf-8")
+        r = _corre(b)
+        assert r.returncode == 0, (vuelta, r.stderr[-2000:])
+        for u in ("coinalyze-bot-semanal.service", SEMANAL):
+            assert (b["units"] / u).read_bytes() == (ROOT / "deploy/143" / u).read_bytes(), (vuelta, u)
+        log = (b["sb"] / "systemctl.log").read_text(encoding="utf-8").splitlines()
+        enables = [x for x in log if x.startswith("enable")]
+        assert enables and not any(SEMANAL in x for x in enables), (vuelta, enables)
+        apaga = [i for i, x in enumerate(log) if x == f"disable --now {SEMANAL}"]
+        assert len(apaga) == 1 and apaga[0] > log.index(enables[-1]), (vuelta, log)
+        assert set(encendidos.read_text(encoding="utf-8").split()) == otros, vuelta
+        assert f"{SEMANAL} APAGADO" in r.stdout, vuelta
+    # el comentario fechado dice como volver a encenderlo
+    texto = (ROOT / "deploy/143/instala.sh").read_text(encoding="utf-8")
+    assert "2026-12-21 (dueno): informe semanal APAGADO hasta que el bot quede arreglado" in texto
+
+
 def test_un_sha_que_no_esta_en_main_no_se_instala(tmp_path):
     b = _banco(tmp_path)
     r = _corre(b, b["rama"])
@@ -226,6 +271,7 @@ def test_un_sha_que_no_esta_en_main_no_se_instala(tmp_path):
 
 
 def test_lo_de_143_no_ejecuta_el_arbol_de_trabajo():
+    # L17-R2: coinalyze-bot-semanal se queda en la lista: apagado, pero instalado y a una orden de encenderse
     for u in ("coinalyze-bot-semanal.service", "coinalyze-libretas.service", "coinalyze-verify-noche.service"):
         execs = [x for x in (ROOT / "deploy/143" / u).read_text().splitlines() if x.startswith("ExecStart=")]
         assert execs and not any(a in x for x in execs for a in DEL_ARBOL), u

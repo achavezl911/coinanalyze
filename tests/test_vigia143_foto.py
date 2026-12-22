@@ -1,7 +1,7 @@
 """L17-R1 · vigia de 143: el estado de las unidades llega en una FOTO que saca un ExecStartPre de root (en 143 el bus del
 sistema rechaza el uid dinamico). Nucleo foto() con reloj plantado; el paso de root, la linea REAL de
-deploy/143/coinalyze-vigia143.service, corrido en bwrap con un systemctl falso; el pin de las 14 unidades y 7 propiedades
-(D4) con su mutante; systemd-analyze verify de la unidad; y --seco con el python del sistema."""
+deploy/143/coinalyze-vigia143.service, corrido en bwrap con un systemctl falso; el pin de las 12 unidades (L17-R2: sin el informe
+semanal, apagado) y 7 propiedades (D4) con su mutante; systemd-analyze verify de la unidad; y --seco con el python del sistema."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ UNIDAD = ROOT / "deploy/143/coinalyze-vigia143.service"
 AHORA = l17.AHORA
 LIB = l17.LIB
 TOKEN = l17.TOKEN
-CATORCE = {f"unidad_{t}:{u}" for u in v.UNIDADES for t in ("fallo", "vieja")}
+DOCE = {f"unidad_{t}:{u}" for u in v.UNIDADES for t in ("fallo", "vieja")}
 
 
 # ---- la linea de la unidad, leida como systemd ----
@@ -76,10 +76,10 @@ def coteja(texto: str) -> list[str]:
     return mal
 
 
-def test_d4_la_unidad_y_el_vigia_nombran_las_mismas_14_unidades_y_7_propiedades():
+def test_d4_la_unidad_y_el_vigia_nombran_las_mismas_12_unidades_y_7_propiedades():
     texto = UNIDAD.read_text(encoding="utf-8")
     assert coteja(texto) == []
-    assert len(v.NOMBRES) == 14 and [n.rsplit(".", 1)[1] for n in v.NOMBRES] == ["service", "timer"] * 7
+    assert len(v.NOMBRES) == 12 and [n.rsplit(".", 1)[1] for n in v.NOMBRES] == ["service", "timer"] * 6
     # la espera es por libretas porque su timer y el del vigia son el mismo *:0/5 con AccuracySec=30s
     timers = {n: (ROOT / d / f"{n}.timer").read_text() for n, d in (("coinalyze-vigia143", "deploy/143"),
                                                                    (LIB, "deploy/systemd"))}
@@ -94,7 +94,7 @@ def test_d4_la_unidad_y_el_vigia_nombran_las_mismas_14_unidades_y_7_propiedades(
 
 
 @pytest.mark.parametrize("mutante", ["quita una unidad", "cambia el orden", "quita una propiedad", "otra foto",
-                                     "sin el -", "otra espera"])
+                                     "sin el -", "otra espera", "vuelve el semanal"])
 def test_d4_mutante_de_la_unidad_hace_caer_el_pin(mutante):
     texto = UNIDAD.read_text(encoding="utf-8")
     cambio = {"quita una unidad": ("coinalyze-k01b.service coinalyze-k01b.timer", "coinalyze-k01b.timer"),
@@ -103,7 +103,11 @@ def test_d4_mutante_de_la_unidad_hace_caer_el_pin(mutante):
               "quita una propiedad": (",ActiveEnterTimestamp \\", " \\"),
               "otra foto": (">/run/coinalyze-vigia143/unidades.show'", ">/run/coinalyze-vigia143/otra'"),
               "sin el -": ("ExecStartPre=-+", "ExecStartPre=+"),
-              "otra espera": ("-P ActiveState coinalyze-libretas.service", "-P ActiveState coinalyze-k01b.service")}
+              "otra espera": ("-P ActiveState coinalyze-libretas.service", "-P ActiveState coinalyze-k01b.service"),
+              # L17-R2: el informe semanal esta apagado; volver a meterlo solo en la linea de root tambien cae
+              "vuelve el semanal": ("coinalyze-k01b.service coinalyze-k01b.timer \\\n",
+                                    "coinalyze-k01b.service coinalyze-k01b.timer \\\n"
+                                    "  coinalyze-bot-semanal.service coinalyze-bot-semanal.timer \\\n")}
     viejo, nuevo = cambio[mutante]
     assert texto.count(viejo) == 1, mutante
     assert coteja(texto.replace(viejo, nuevo)) != [], mutante
@@ -126,14 +130,14 @@ def test_d_systemd_analyze_verify_de_la_unidad_sin_una_palabra(tmp_path):
     assert "Unbalanced quoting" in r.stderr
 
 
-# ---- (b) nucleo foto(): ausente, vacia, cortada, no UTF-8, vieja -> 14 claves sin juzgar, nada resuelto ----
+# ---- (b) nucleo foto(): ausente, vacia, cortada, no UTF-8, vieja -> 12 claves sin juzgar, nada resuelto ----
 def _avisadas() -> dict:
-    return {k: f"{k}: plantada" for k in CATORCE}
+    return {k: f"{k}: plantada" for k in DOCE}
 
 
-def _sin_juzgar_las_14(vista, memoria=None):
+def _sin_juzgar_las_12(vista, memoria=None):
     p, sj, mem = v.unidades(AHORA, vista, memoria or {})
-    assert isinstance(vista, str) and p == {} and set(sj) == CATORCE and set(sj.values()) == {vista}, vista
+    assert isinstance(vista, str) and p == {} and set(sj) == DOCE and set(sj.values()) == {vista}, vista
     assert v.transicion(_avisadas(), p, frozenset(sj)) == ({}, [])
     return mem
 
@@ -161,7 +165,7 @@ def test_b_foto_fresca_y_entera_se_juzga_como_en_l17():
 
 @pytest.mark.parametrize("caso", ["ausente", "vacia", "cortada", "no utf-8", "de hace 3 min", "de la pasada anterior",
                                   "del futuro", "sin un bloque", "sin una propiedad", "de mas de 1 MiB"])
-def test_b_foto_mala_deja_las_14_sin_juzgar_y_no_resuelve(caso):
+def test_b_foto_mala_deja_las_12_sin_juzgar_y_no_resuelve(caso):
     datos = l17.respuesta().encode()
     mem = {LIB: {"fallo_desde": "2026-12-17T23:00:00Z"}}
     casos = {
@@ -179,7 +183,7 @@ def test_b_foto_mala_deja_las_14_sin_juzgar_y_no_resuelve(caso):
     }[caso]
     for leida in casos:
         vista = v.foto(AHORA, leida)
-        nueva = _sin_juzgar_las_14(vista, mem)
+        nueva = _sin_juzgar_las_12(vista, mem)
         assert nueva[LIB] == {"fallo_desde": AHORA - timedelta(hours=1)}  # la memoria no se toca
     if caso == "cortada":  # 7 cortes; los que caen tras un \n los caza la cuenta de bloques y propiedades
         dichos = [v.foto(AHORA, x) for x in casos]
@@ -223,7 +227,7 @@ def test_b_main_sin_foto_o_con_una_vieja_no_resuelve_nada(tmp_path, capsys):
         _main(tmp_path, f, AHORA, _avisadas())
         out = capsys.readouterr().out
         assert "0 resuelto(s)" in out and "resuelto\n" not in out, nombre
-        assert sum(f"SIN_JUZGAR {k}: " in out for k in CATORCE) == 14 and " MAL unidad_" not in out, nombre
+        assert sum(f"SIN_JUZGAR {k}: " in out for k in DOCE) == 12 and " MAL unidad_" not in out, nombre
 
 
 # ---- el paso de root, la linea REAL de la unidad, en bwrap con un systemctl falso ----
@@ -336,7 +340,7 @@ def test_paso_root_que_falla_deja_al_vigia_sin_juzgar(tmp_path, caso):
         return
     if caso == "systemctl colgado":
         assert rc == 124 and foto.stat().st_size == 900
-    _sin_juzgar_las_14(v.foto(datetime.now(UTC), v.lee_foto(foto)))
+    _sin_juzgar_las_12(v.foto(datetime.now(UTC), v.lee_foto(foto)))
 
 
 # ---- (e) --seco con el python del sistema y una foto ----
@@ -354,7 +358,7 @@ def test_e_seco_con_el_python_del_sistema_y_una_foto(tmp_path):
                        env={"PATH": "/nonexistent", "TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "1"})
     assert r.returncode == 0, r.stderr[-2000:]
     assert f"MAL unidad_fallo:{LIB}: {LIB}.service falla desde" in r.stdout
-    # de las 14, solo la vieja de libretas queda sin juzgar (ninguna buena conocida: «no se puede fechar», como en L17)
+    # de las 12, solo la vieja de libretas queda sin juzgar (ninguna buena conocida: «no se puede fechar», como en L17)
     assert re.findall(r"SIN_JUZGAR (unidad_\S+):", r.stdout) == [f"unidad_vieja:{LIB}"]
     assert TOKEN not in r.stdout + r.stderr and not (tmp_path / "estado.json").exists()
     # PATH sin nada: el vigia ya no busca systemctl (ni ninguna otra orden para las unidades)
