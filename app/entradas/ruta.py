@@ -15,6 +15,8 @@ DISPARADO que ya acabo deja de estar entre los vivos aunque su reloj no haya cad
 convenciones del resolutor con su version y su huella, el barrido emparejado de la hipotesis de v2
 (plan a plan, descriptivo) y la cuenta de papel de cada version en curso (app/entradas/papel.py).
 «resueltos» cuenta DISPARADOS con resultado FINAL guardado; con n < 30 ninguna frecuencia (E4).
+Con un `hasta` pasado, el resultado de cada plan de la ventana y el barrido son los que se conocian en
+`hasta`; vivos, cuentas, latidos y papel siguen siendo el estado de ahora.
 
 LO QUE NO SIRVE: ninguna fraccion ni tasa de aciertos de los candidatos. «Probabilistico» sera una
 FRECUENCIA MEDIDA (E4) sobre DISPARADOS resueltos, y hasta n efectiva 30 ningun porcentaje.
@@ -31,7 +33,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.entradas import motor as M
@@ -295,7 +297,14 @@ async def construir(conn, *, lado: str, desde: datetime | None, hasta: datetime 
     )
     resueltos = {(c["familia"], c["perfil"], c["lado"], c["version"]): c
                  for c in await conn.fetch(RS.CUENTAS_SQL, RES.RESOLUTOR_VERSION)}
-    barrido = await RS.barrido(conn, todos, resultados, as_of)
+    # UN RANGO PASADO (SL-C-R): lo que se sirve de su ventana y del barrido no cuenta un resultado conocido despues de
+    # `hasta`: cada plan sale como estaba entonces. Vivos, cuentas, latidos y papel son el estado de AHORA.
+    pasado = hasta.astimezone(UTC) if hasta.astimezone(UTC) < as_of else None
+    de_ventana = resultados
+    if pasado is not None:
+        previos = [f for f in todos if f["vela_cierre"] < pasado]
+        de_ventana = await RS.de_filas(conn, previos, as_of, guarda=False, hasta=pasado)
+    barrido = await RS.barrido(conn, todos, de_ventana, as_of, hasta=pasado)
 
     por_lado: dict[str, Any] = {}
     for un_lado in M.LADOS:
@@ -309,7 +318,7 @@ async def construir(conn, *, lado: str, desde: datetime | None, hasta: datetime 
                                if f["lado"] == un_lado and f["estado"] == "DISPARADO"],
             },
             "ventana": {
-                "disparados": [_resumen(dict(f), foto, resultados.get(f["registro_id"])) for f in ventana
+                "disparados": [_resumen(dict(f), foto, de_ventana.get(f["registro_id"])) for f in ventana
                                if f["lado"] == un_lado and f["estado"] == "DISPARADO"],
                 "sombras": [_resumen(dict(f), foto) for f in ventana
                             if f["lado"] == un_lado and f["estado"] == "SOMBRA"],

@@ -145,9 +145,9 @@ def F(cortes: frozenset[str] | set[str], campos: str, causa: str) -> tuple[froze
 
 
 CONOCIDOS_RUTAS: Fallos = {
-    "entradas": [F(TODOS, "cuentas generador papel por_lado reglamento resultados",
-                   "app/entradas/ruta.py: el rango solo acota la lista de la ventana; vivos, cuentas, latidos, papel y el "
-                   "resultado de cada plan son el estado de AHORA")],
+    "entradas": [F(TODOS, "cuentas generador papel por_lado.largo.vivos reglamento",
+                   "app/entradas/ruta.py: el rango acota la ventana, sus resultados y el barrido; vivos, cuentas, latidos, "
+                   "reglamento y papel son el estado de AHORA")],
     "orderflow/grandes-capa": [
         F(A_MINUTO - {"cierre"}, "fuentes[] ultimo_dato",
           "app/orderflow_lectura.py _fuentes: la hora abierta en T sale de la cinta y, cuando se marca despues, de "
@@ -164,7 +164,7 @@ CONOCIDOS_LECTORAS: Fallos = {
 # (corte, campo) conocidos por nombre. SOLO BAJA: al arreglar uno se quita de arriba y se baja aqui; subirla es anadir
 # una mirada al futuro.
 TOPE = {
-    "entradas": 48, "orderflow/grandes-capa": 6,
+    "entradas": 40, "orderflow/grandes-capa": 6,
     "orderflow/indicadores": 4,
     "scalp_context": 48,
 }
