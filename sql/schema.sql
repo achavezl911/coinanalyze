@@ -4252,6 +4252,39 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
 );
 -- <<< LREP
 
+-- T52A >>>
+-- T52-A · «que cambio»: un cambio de estado de una moneda por fila (app/cambios_pasada.py, dentro de coinalyze-daily; las clases y
+-- sus definiciones, en app/cambios.py). conocido_en es el cierre de lo ultimo que se uso: desde cuando se podia saber; escrito_en,
+-- cuando lo apunto este sistema (reloj de la base): no se puede recalcular despues. Solo se añade: si un dato corregido cambia lo que
+-- habia, entra otra version, y con a = de si ese cambio ya no existe. Lo vigente de una clase y un conocido_en es su version mas alta.
+-- lado: +1, -1, o 0 si la clase no dice lado; no es una direccion prevista. n, cuantos datos lo deciden. Unas 20 filas al dia y ~400 B
+-- cada una con sus indices: ~3 MB al año, sin particiones (365 hijas vacias para lo que cabe en 400 paginas) y sin poda.
+CREATE TABLE IF NOT EXISTS cambio (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    conocido_en timestamptz NOT NULL,
+    escrito_en timestamptz NOT NULL DEFAULT clock_timestamp(),
+    symbol text NOT NULL REFERENCES symbols(symbol),
+    clase text NOT NULL CHECK (clase ~ '^[a-z][a-z0-9_]{2,39}$'),
+    de text NOT NULL CHECK (length(de) BETWEEN 1 AND 40),
+    a text NOT NULL CHECK (length(a) BETWEEN 1 AND 40),
+    lado smallint NOT NULL CHECK (lado IN (-1, 0, 1)),
+    fuente text NOT NULL CHECK (length(fuente) BETWEEN 1 AND 120),
+    n integer NOT NULL CHECK (n >= 0),
+    caso jsonb NOT NULL CHECK (jsonb_typeof(caso) = 'object' AND length(caso::text) <= 2000),
+    version smallint NOT NULL CHECK (version >= 1),
+    UNIQUE (symbol, clase, conocido_en, version),
+    CONSTRAINT cambio_escrito_check CHECK (escrito_en >= conocido_en),
+    CONSTRAINT cambio_igual_check CHECK (a <> de OR (version > 1 AND lado = 0))
+);
+SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS cambio_symbol_conocido_idx ON cambio (symbol, conocido_en)$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER cambio_no_update_delete
+BEFORE UPDATE OR DELETE ON cambio
+FOR EACH ROW EXECUTE FUNCTION rechaza_mutacion_entradas()$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER cambio_no_truncate
+BEFORE TRUNCATE ON cambio
+FOR EACH STATEMENT EXECUTE FUNCTION rechaza_mutacion_entradas()$ddl$);
+-- <<< T52A
+
 COMMIT;
 
 
