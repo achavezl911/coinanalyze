@@ -200,7 +200,7 @@ MAX_BUCKET_SWEEP = 100_000
 RETRASO_TOLERADO = {
     "ohlcv_1min": 120,
     "spot_trades": 300,
-    "liquidations": 300,
+    "liquidations_history": 300,  # la tabla del historico de 5 min, no el canal en directo (feed «liquidations»)
     "open_interest_5min": 600,
 }
 # La cadencia a la que EXISTE el dato. Pedido mas fino, cuatro de cada cinco cubos de 1min del
@@ -208,6 +208,7 @@ RETRASO_TOLERADO = {
 # pedido mas grueso, una vela de 15min con 2 de sus 3 muestras tiene fila y le falta un dato:
 # /api/oi pasa las horas de sus muestras y se cuentan esas, no las velas (Z4-09).
 CADENCIA_NATIVA = {"open_interest_5min": timedelta(minutes=5)}
+CADENCIA_LIQUIDACIONES = timedelta(minutes=5)
 
 
 def cubos_tolerados(feed: str, paso: timedelta) -> int | None:
@@ -265,18 +266,86 @@ def tramo_certificado(barrido: dict[str, Any] | None) -> tuple[datetime, datetim
     return None
 
 
+def une_tramos(tramos: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """Los tramos [desde, hasta) fundidos: dos que se tocan son uno solo, y un cubo a caballo de los dos esta cubierto."""
+    unidos: list[tuple[datetime, datetime]] = []
+    for desde, hasta in sorted(tramos):
+        if unidos and desde <= unidos[-1][1]:
+            unidos[-1] = (unidos[-1][0], max(unidos[-1][1], hasta))
+        else:
+            unidos.append((desde, hasta))
+    return unidos
+
+
+def cubierto(desde: datetime, hasta: datetime, tramos: list[tuple[datetime, datetime]]) -> bool:
+    """Si [desde, hasta) cabe entero en uno de los ``tramos`` ya fundidos."""
+    return any(a <= desde and hasta <= b for a, b in tramos)
+
+
+async def barridos_de_sesion(
+    conn: asyncpg.Connection, symbol: str, desde: datetime
+) -> list[tuple[datetime, datetime]]:
+    """Los barridos del historico de liquidaciones que certificaron una sesion y acaban despues de ``desde``.
+
+    El latido solo guarda el ULTIMO barrido (74 h). El que cerro cada sesion queda en su fila de daily_session_agg
+    con su ventana entera, y es la misma prueba: dentro de ella, un cubo de 5 min sin fila es un cero medido.
+    """
+    filas = await conn.fetch(
+        """
+        SELECT liquidation_source_start_at AS desde, liquidation_source_cutoff_at AS hasta
+        FROM daily_session_agg
+        WHERE symbol=$1 AND liquidation_coverage_version IS NOT NULL
+          AND liquidation_source_start_at IS NOT NULL AND liquidation_source_cutoff_at > $2
+        """,
+        symbol,
+        desde,
+    )
+    return [(fila["desde"], fila["hasta"]) for fila in filas]
+
+
+def anula_sin_barrido(
+    rows: list[dict[str, Any]],
+    muestras: list[list[datetime]],
+    bucket: timedelta,
+    certificados: list[tuple[datetime, datetime]],
+    ahora: datetime,
+) -> frozenset[datetime]:
+    """Pone a null las liquidaciones del cubo al que le falta un punto de 5 min, y devuelve esos cubos.
+
+    El proveedor no publica el cubo de 5 min sin liquidaciones, asi que un punto sin fila es un cero SOLO si cae en
+    ``certificados``. Fuera de ahi no se sabe, y una suma a la que le falta un punto no es una suma menor. ``muestras``
+    son los puntos que cada fila tiene detras. El que cerro hace RETRASO_TOLERADO o menos aun no toca: no falta.
+    """
+    limite = ahora - timedelta(seconds=RETRASO_TOLERADO["liquidations_history"])
+    paso = CADENCIA_LIQUIDACIONES
+    anulados = set()
+    for fila, presentes in zip(rows, muestras, strict=True):
+        inicio, fin = fila["bucket"], fila["bucket"] + bucket
+        if cubierto(inicio, fin, certificados):
+            continue
+        estan = set(presentes)
+        punto = align_down(inicio + paso - timedelta(microseconds=1), paso)
+        while punto < fin and punto + paso < limite:
+            if punto not in estan and not cubierto(punto, punto + paso, certificados):
+                fila["long_liq"] = fila["short_liq"] = None
+                anulados.add(inicio)
+                break
+            punto += paso
+    return frozenset(anulados)
+
+
 def cubos_sin_fila(
     inicio: datetime,
     cubos: int,
     paso: timedelta,
     presentes: set[datetime],
     declared: list[dict[str, Any]],
-    certificado: tuple[datetime, datetime] | None,
+    certificados: list[tuple[datetime, datetime]],
 ) -> tuple[int, int, int] | None:
     """Los cubos de ``[inicio, inicio + cubos x paso)`` que no traen fila: (faltan, sin declarar, ceros).
 
     Es la MISMA cuenta para la ventana servida y para la pedida (Z4-17): un cubo sin fila que cae entero
-    en lo certificado por el barrido es un cero medido y no falta; los demas faltan, y son «sin declarar»
+    en lo certificado por un barrido es un cero medido y no falta; los demas faltan, y son «sin declarar»
     los que no toca ningun hueco declarado. None: la ventana pasa de MAX_BUCKET_SWEEP y no se recorre.
     """
     if cubos > MAX_BUCKET_SWEEP:
@@ -291,7 +360,7 @@ def cubos_sin_fila(
         final = cubo + paso
         if cubo in presentes:
             continue
-        if certificado and certificado[0] <= cubo and final <= certificado[1]:
+        if cubierto(cubo, final, certificados):
             ceros += 1
             continue
         faltan += 1
@@ -309,6 +378,7 @@ async def lo_pedido(
     limit: int | None,
     ahora: datetime | None,
     barrido: dict[str, Any] | None,
+    certificados: list[tuple[datetime, datetime]],
     feed: str,
     exchanges: tuple[str, ...],
     market: str,
@@ -330,7 +400,8 @@ async def lo_pedido(
 
     ``barrido`` es el latido de una serie RALA (/api/liquidations: sin fila = cero, pero
     solo donde el latido `ingest:liquidations_history` lo certifica con estado ok). Ahi la
-    edad es la del barrido y un cubo sin fila dentro de lo certificado no falta.
+    edad es la del barrido. ``certificados`` son todos los barridos que valen, el del latido y los de cada
+    sesion: un cubo sin fila dentro de ellos no falta.
     """
     ahora = ahora or datetime.now(UTC)
     certificado = tramo_certificado(barrido)
@@ -355,7 +426,7 @@ async def lo_pedido(
         conn, feed=feed, exchanges=exchanges, market=market, symbol=symbol, start=inicio, end=fin
     )
     presentes = {align_down(s, paso) for s in starts}
-    cuenta = cubos_sin_fila(inicio, pasos, paso, presentes, declared, certificado)
+    cuenta = cubos_sin_fila(inicio, pasos, paso, presentes, declared, certificados)
     faltan, undeclared, _ = cuenta or (None, None, 0)
     bloque["requested_window"] = {
         "window_start": inicio.isoformat(),
@@ -382,6 +453,7 @@ async def declared_series_response(
     limit: int | None = None,
     ahora: datetime | None = None,
     rala: bool = False,
+    muestras: list[list[datetime]] | None = None,
     nativos: list[datetime] | None = None,
     sin_dato: frozenset[datetime] = frozenset(),
 ) -> dict[str, Any]:
@@ -390,13 +462,26 @@ async def declared_series_response(
     ``gap_symbol`` es la identidad con la que se apunto el hueco cuando no coincide con
     el simbolo pedido: las series de spot se guardan con el simbolo de websocket.
     ``limit`` y ``ahora`` van a `lo_pedido`: la edad y la ventana pedida. ``rala`` es
-    /api/liquidations: sin fila = cero solo donde lo certifica el latido de su historia.
+    /api/liquidations: sin fila = cero solo donde lo certifica un barrido de su historia, el del latido o el que
+    cerro cada sesion. ``muestras`` son los puntos de 5 min que hay detras de cada una de sus filas: con ellas, la
+    fila a la que le falta un punto que nadie certifica sale a null y cuenta como cubo no observado.
     ``nativos`` son las horas de las muestras que hay detras de las filas, para un feed con
     CADENCIA_NATIVA: con ellas la cobertura no depende de la escala a la que se dibuja.
     ``sin_dato`` son los cubos que van en las filas con su null y sin ningun dato detras: estan en la
     ventana servida y no cuentan como observados.
     """
+    ahora = ahora or datetime.now(UTC)
     barrido = await orderflow_lectura._barrido_liquidaciones(conn) if rala else None
+    certificados = [tramo] if (tramo := tramo_certificado(barrido)) else []
+    if rows and muestras:
+        primer_punto = min(min(puntos) for puntos in muestras)
+        sesiones = await barridos_de_sesion(conn, symbol, rows[0]["bucket"])
+        if limit is None or len(rows) < limit:
+            # Servida toda la historia que queda: antes de su primera fila puede haber actuado la retencion, y ahi
+            # un barrido viejo ya no prueba que no hubiera nada.
+            sesiones = [(max(desde, primer_punto), hasta) for desde, hasta in sesiones if hasta > primer_punto]
+        certificados = une_tramos(certificados + sesiones)
+        sin_dato = anula_sin_barrido(rows, muestras, bucket, certificados, ahora)
     identidad = gap_symbol or symbol
     starts = sorted(
         row["bucket"].astimezone(UTC)
@@ -424,6 +509,7 @@ async def declared_series_response(
         limit=limit,
         ahora=ahora,
         barrido=barrido,
+        certificados=certificados,
         feed=feed,
         exchanges=exchanges,
         market=market,
@@ -455,7 +541,7 @@ async def declared_series_response(
         }
     starts = sorted({align_down(s, paso) for s in starts})
     window_start = min([starts[0], *sin_dato]) if nativos is None else primero
-    window_end = starts[-1] + paso
+    window_end = max([starts[-1], *sin_dato]) + paso
     esperados = expected_buckets(window_start, window_end, paso)
     declared = await declared_gap_windows(
         conn,
@@ -467,7 +553,7 @@ async def declared_series_response(
         end=window_end,
     )
     cuenta = cubos_sin_fila(
-        window_start, esperados, paso, set(starts), declared, tramo_certificado(barrido)
+        window_start, esperados, paso, set(starts), declared, certificados
     )
     _, undeclared, ceros = cuenta or (None, None, 0)
     if undeclared:
@@ -1174,7 +1260,9 @@ async def liquidation_series(
               FROM r WHERE n < $3 AND lo IS NOT NULL
             ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(long_liq) AS long_liq,SUM(short_liq) AS short_liq
+                     SUM(long_liq) AS long_liq,SUM(short_liq) AS short_liq,
+                     -- los puntos de 5 min que hay detras de la suma: dicen cual falta; no se sirven
+                     array_agg(ts) AS muestras
               FROM liquidations WHERE symbol=$1
                AND (interval, ts) >= ('5min', (SELECT min(lo) FROM r)) AND (interval, ts) < ('5min', 'infinity')  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
@@ -1185,32 +1273,23 @@ async def liquidation_series(
             limit,
         )
         result = records(rows)
-        # Las liquidaciones son un flujo de EVENTOS, y su hueco se apunta como
-        # event_stream desde scalp_collector.safe_liq_put (queue_full) en binance y
-        # bybit. Una suma a la que le falta un evento no es una suma menor: es una
-        # suma que no se sabe. Los dos exchanges cuentan porque el endpoint suma los
-        # dos, asi que perder uno ya invalida el bucket.
-        await mask_gapped_series_rows(
-            conn,
-            result,
-            bucket=bucket,
-            feed="liquidations",
-            exchanges=("binance", "bybit"),
-            market="perpetual",
-            symbol=selected,
-            value_keys=("long_liq", "short_liq"),
-        )
+        # Lo que falta se juzga en SU tabla. `liquidations` es el historico de 5 min del proveedor (binance), y los
+        # huecos «liquidations» de data_gap son del canal en directo (liquidations_realtime, scalp_collector y
+        # liq_canal_mudo): con ellos esta serie callaba velas con su cifra guardada. Aqui una suma se calla cuando le
+        # falta un punto de 5 min que ningun barrido certifica (anula_sin_barrido).
+        muestras = [row.pop("muestras") for row in result]
         return await declared_series_response(
             conn,
             result,
             interval=interval,
             bucket=bucket,
-            feed="liquidations",
-            exchanges=("binance", "bybit"),
+            feed="liquidations_history",
+            exchanges=("binance",),
             market="perpetual",
             symbol=selected,
             limit=limit,
             rala=True,
+            muestras=muestras,
         )
 
 

@@ -167,7 +167,7 @@ def test_los_seis_llamadores_pasan_limit() -> None:
         claves = {k.arg for k in nodo.keywords}
         assert "limit" in claves, nodo.lineno
         es_liq = any(
-            k.arg == "feed" and isinstance(k.value, ast.Constant) and k.value.value == "liquidations"
+            k.arg == "feed" and isinstance(k.value, ast.Constant) and k.value.value == "liquidations_history"
             for k in nodo.keywords
         )
         assert ("rala" in claves) == es_liq, nodo.lineno
