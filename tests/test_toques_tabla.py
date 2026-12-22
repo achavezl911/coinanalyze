@@ -5,7 +5,6 @@ comprueba lo que decide sin ella: que sus cuentas de contraste son las del estud
 import csv
 import json
 import sys
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -56,18 +55,34 @@ def _m2():
 
 def test_las_celdas_1_1_y_2_1_cuentan_lo_mismo_que_m2(tabla):
     estudio = _m2()
-    mias = {tuple(f[:6]): f[6:] for f in tabla["contraste_m2"]["filas"]}
+    mias = {tuple(f[:6]): f[6:10] for f in tabla["contraste_m2"]["filas"]}
     pedidas = {k for k in estudio if k[2] == 0}
     assert {k[1] for k in pedidas} == {8, 24, 72, 216} and len(pedidas) == 3 * 4 * 3 * 2 * 2
     assert {k: mias[k] for k in pedidas} == {k: estudio[k] for k in pedidas}
     assert mias == estudio and len(mias) == 576                         # y las otras tres fases
 
 
+def test_los_margenes_de_contraste_son_los_del_estudio_sin_ensanchar(tabla):
+    lado, vistos = {"L": "largo", "C": "corto"}, 0
+    mias = {tuple(f[:6]): f[10:] for f in tabla["contraste_m2"]["filas"]}
+    with (RAIZ / "investigacion/2026-12-revision/M2.tsv").open(encoding="utf-8") as f:
+        for x in csv.DictReader(f, delimiter="\t"):
+            if x["sigma"] == "suma":
+                suyas = mias[x["activo"], int(x["h"]), int(x["hora"]), x["tramo"], lado[x["lado"]], int(x["ratio"])]
+                assert suyas == pytest.approx([1e4 * float(x[k]) for k in ("TP_li", "TP_ls", "SL_li", "SL_ls", "V_li", "V_ls")], abs=0.5 + 1e-5)
+                vistos += 6
+    assert vistos == 3456 and "sin ensanchar" in tabla["contraste_m2"]["texto"]
+
+
 def test_el_fichero_es_el_que_escribe_el_programa_y_cabe(tabla):
     crudo = T.RUTA.read_text(encoding="utf-8")
     assert G.escribe(tabla) == crudo                                    # mismo formato, sin retoques a mano
     assert len(crudo.encode()) < 2_000_000
-    assert tabla["rejilla_sigma"] == list(G.PASOS) and len(G.PASOS) <= 24 and (G.PASOS[0], G.PASOS[-1]) == (0.1, 4.0)
+    assert tabla["version"] == T.VERSION
+    assert tabla["rejilla_sigma"] == {"objetivo": list(G.PASOS), "stop": list(G.PASOS_STOP)}
+    assert (G.PASOS[0], G.PASOS[-1], G.PASOS_STOP[-1]) == (0.1, 8.0, 4.0) and G.PASOS[:22] == G.PASOS_STOP
+    assert all(1.16 < b / a < 1.26 for a, b in zip(G.PASOS, G.PASOS[1:], strict=False))
+    assert tabla["margen"]["cobertura"] == G.COBERTURA and tabla["margen"]["no_se_da"] == T.REGLA_MARGEN
     assert tabla["periodos"] == list(G.PERIODOS) and tabla["horizontes_h"] == [4, 8, 24, 72, 216]
 
 
@@ -99,16 +114,31 @@ def test_en_la_tabla_el_corto_es_el_largo_con_las_barreras_cambiadas(tabla):
         if lado == "largo":
             otro = bloques[m, "corto", h, p]
             assert b["n"] == otro["n"]
-            for i, fila in enumerate(b["celdas"]):
+            for i, fila in enumerate(b["celdas"][:len(G.PASOS_STOP)]):
                 for j, c in enumerate(fila):
                     d = otro["celdas"][j][i]
                     assert (c[0], c[1] - c[2], c[2]) == (d[1] - d[2], d[0], d[2])
 
 
+def test_mas_lejos_el_objetivo_se_alcanza_menos_y_el_stop_mas(tabla):
+    """Con las mismas ventanas, alejar el objetivo solo puede quitar objetivos y anadir stops: tambien de 4 a 8 sigmas."""
+    lejos = np.zeros(2, int)
+    for b in tabla["bloques"]:
+        c = np.array([[x[:2] for x in fila] for fila in b["celdas"]])
+        assert (np.diff(c[..., 0], axis=0) <= 0).all() and (np.diff(c[..., 1], axis=0) >= 0).all()
+        lejos += c[[21, 25], :, 0].sum(1)
+    assert lejos[0] > 2 * lejos[1] > 0                                   # y a 8 no es una copia de la de 4
+
+
 # ---------------------------------------------------------------- no mira adelante
+AJUSTE = 456                                                             # el 1 de abril de 2021: el dia que se reajusta
+
+
+@pytest.mark.parametrize("dia", [455])
 @pytest.mark.parametrize("h,fase", [(24, 6), (72, 0)])
-def test_cortar_o_cambiar_la_cinta_en_T_no_mueve_nada_anterior(cinta, h, fase):
-    corte = 455 * DIA + 9 * 60 + 5                                       # a media ventana y a medio dia
+def test_cortar_o_cambiar_la_cinta_en_T_no_mueve_nada_anterior(cinta, h, fase, dia):
+    assert (G.ORIGEN + G.timedelta(days=AJUSTE)).day == 1
+    corte = dia * DIA + 9 * 60 + 5                                       # a media ventana y a medio dia
     prevista, v = _todas(cinta, h, fase)
     cortada = {k: x[:corte] for k, x in cinta.items()}
     cambiada = {k: np.r_[x[:corte], x[corte:] * np.linspace(1, 3, len(x) - corte)] for k, x in cinta.items()}
@@ -243,6 +273,28 @@ def test_el_margen_es_el_del_estudio_y_remuestrea_meses():
     assert sale[:, 0].tolist() == np.quantile(medias, [.025, .975]).tolist()
 
 
+def test_el_ensanche_es_el_fijado_de_antemano():
+    for p, gl, t in ((.95, 15, 2.131449546), (.95, 44, 2.015367574), (.99, 11, 3.105806516), (.95, 1, 12.70620474), (.95, 2, 4.30265273), (.99, 47, 2.684555618)):
+        assert G.t_student(p, gl) == pytest.approx(t, rel=1e-8)
+    assert G.factor(16) == pytest.approx((16 / 15) ** .5 * 2.131449546 / 1.96) and G.factor(12, .99) == pytest.approx((12 / 11) ** .5 * 3.105806516 / 2.576)
+    with pytest.raises(ValueError, match="un solo mes"):
+        G.factor(1)
+    sale = G.ensancha(np.array([.5, .02, .97]), np.array([[.4, .01, .95], [.55, .05, .99]]), 2.5, 0, 1)
+    np.testing.assert_allclose(sale, [[.25, 0, .92], [.625, .095, 1]])   # cada mitad por su lado, sin salir de 0 a 1
+
+
+def test_todos_los_margenes_de_una_celda_van_ensanchados_y_los_del_estudio_no(cinta):
+    _, v = _todas(cinta, 8, 0)
+    vale, uno, pasos = v["motivo"] == "", np.array([0]), np.array([0.5, 1.0, 2.0])
+    ancho, crudo = (G.cuenta(v, vale, "corto", uno, uno, pasos, del_estudio=x)[0] for x in (False, True))
+    m = G.meses(v["inicio"][vale])
+    f, n = G.factor(len(np.unique(m))), vale.sum()
+    centros = {3: crudo[0] / n, 5: crudo[1] / n, 7: 1 - (crudo[0] + crudo[1]) / n, 10: crudo[9]}
+    assert f > 1.5 and (ancho[[0, 1, 2, 9]] == crudo[[0, 1, 2, 9]]).all()          # tres o cuatro meses
+    for k, c in centros.items():
+        np.testing.assert_allclose(ancho[k:k + 2] - c, (crudo[k:k + 2] - c) * f, rtol=1e-9)
+
+
 def test_el_saldo_es_la_media_de_lo_que_dio_cada_ventana(cinta):
     """A mano, ventana a ventana: objetivo, stop o el cierre del plazo, en retorno simple, entre la suma de distancias."""
     pasos = np.array([0.5, 1.0, 2.0])
@@ -283,28 +335,6 @@ def test_una_cinta_pequena_da_dos_veces_el_mismo_texto(cinta, monkeypatch):
     monkeypatch.setattr(G, "contraste_m2", lambda *_: [])
     uno, dos = (G.escribe(G.construye({"BTC": cinta}, {}, "prueba")) for _ in range(2))
     assert uno == dos
-    t = T.prepara(json.loads(uno))
-    assert t["estado"] == "SIN CALIBRAR" and all(b["n"] > 50 for b in t["bloques"].values())
-
-
-# ---------------------------------------------------------------- los casos de la nota
-def test_los_casos_de_la_nota_salen_de_la_tabla_y_de_las_mismas_barreras(cinta, monkeypatch):
-    monkeypatch.setattr(G, "HORIZONTES", (24,))
-    desde = G.ORIGEN + timedelta(days=440)
-    casos = G.casos_nuevos(cinta, "ETH", T.carga(), desde)
-    assert len(casos) == 2 * 30 and min(c["entrada_ts"] for c in casos) == desde
-    v = _todas(cinta, 24, 0, pasos=(), fijas=(0.02,))[1]
-    for c in casos:
-        k = v["inicio"].tolist().index(int((c["entrada_ts"] - G.ORIGEN) / timedelta(minutes=1)))
-        t, u = (v["sube"], v["baja"]) if c["lado"] == "largo" else (v["baja"], v["sube"])
-        assert c["salio"] == ("objetivo" if t[k, 0] < u[k, 0] else "stop" if u[k, 0] < 1440 else "ninguno")
-        assert abs(sum(c["tabla"].values()) - 1) < 1e-3 and abs(sum(c["referencia"].values()) - 1) < 1e-9
-        assert c["conocido_ts"] - c["entrada_ts"] == timedelta(hours=24)
-    r = T.puntua([c | {"entrada_ts": c["entrada_ts"].replace(year=2027), "conocido_ts": c["conocido_ts"].replace(year=2027)}
-                  for c in casos], datetime(2027, 6, 1, tzinfo=UTC))
-    assert not any(r["fuera"].values()) and all(p["cumple"] is None for p in r["plazos"])
-
-
-def test_la_nota_no_se_lee_antes_de_su_fecha(capsys):
-    assert G.main(["--puntua"], ahora=T.CALIBRA_HASTA - timedelta(seconds=1)) == 2
-    assert "NO MEDIDO" in capsys.readouterr().out
+    t = json.loads(uno)
+    assert t["estado"] == "SIN CALIBRAR" and len(t["bloques"]) == 4 and all(b["n"] > 50 for b in t["bloques"])
+    assert all(len(b["celdas"]) == 26 and {len(f) for f in b["celdas"]} == {22} for b in t["bloques"])

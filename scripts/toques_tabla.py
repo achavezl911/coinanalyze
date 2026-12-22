@@ -1,6 +1,6 @@
-"""LA TABLA DE OBJETIVO ANTES QUE STOP (M2): hace config/volatilidad/toques-1.json, byte a byte, desde la cinta publica.
+"""LA TABLA DE OBJETIVO ANTES QUE STOP (M2): hace config/volatilidad/toques-2.json, byte a byte, desde la cinta publica.
 
-    <python con duckdb y numpy> scripts/toques_tabla.py --salida config/volatilidad/toques-1.json
+    <python con duckdb y numpy> scripts/toques_tabla.py --salida config/volatilidad/toques-2.json
     <python con duckdb y numpy> scripts/toques_tabla.py --comprueba     # la rehace y la compara con la del repo
 
 Las velas de 1 min son las del perpetuo de Binance en /datos/derivados/v2; solo la lectura usa duckdb, y el calculo solo
@@ -26,9 +26,15 @@ sigma: suman en n y no en n_efectivo.
 DESDE CUANDO: la sigma pide 30 dias seguidos completos y un ajuste con 365, y la cinta tiene huecos. Por eso la primera
 ventana de «2020-2025» es de 2021 o 2022 segun la moneda: `primera` y `ultima` lo dicen en cada bloque.
 
-LA REJILLA: 22 pasos de 0,1 a 4 sigmas, cada uno entre un 17 y un 25 % mas que el anterior. Crecen en proporcion porque la
-frecuencia depende del cociente entre distancias: un paso fijo de 0,17 dejaria sin detalle los stops cortos. Lleva el 1 y
-el 2 exactos, que son las celdas del estudio.
+LA REJILLA: 22 pasos de stop, de 0,1 a 4 sigmas, y 26 de objetivo, los mismos y cuatro mas hasta 8. Cada uno es entre un
+17 y un 25 % mayor que el anterior: crecen en proporcion porque la frecuencia depende del cociente entre distancias, y un
+paso fijo de 0,17 dejaria sin detalle los stops cortos. Lleva el 1 y el 2 exactos, que son las celdas del estudio.
+
+EL MARGEN: remuestrear G meses da un intervalo estrecho en una cantidad conocida (la varianza de G datos se queda en
+(G - 1) / G y los extremos son los de una normal). Cada mitad, de la frecuencia al extremo, se ensancha por
+raiz(G / (G - 1)) x t(0,975; G - 1) / 1,96. Es una correccion fijada de antemano, no ajustada a lo que cubre; lo que cubre
+de verdad lo mide scripts/toques_simula.py con un paseo sin deriva y va en la tabla (COBERTURA). `contraste_m2` conserva el
+metodo del estudio, sin ensanchar, porque su trabajo es dar los numeros de M2.tsv.
 """
 
 from __future__ import annotations
@@ -39,6 +45,7 @@ import json
 import math
 import sys
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -47,11 +54,34 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 from app import toques as T  # noqa: E402
 
+# Lo que cubre de verdad el margen, en %, medido con scripts/toques_simula.py --cobertura (ver alli el paseo y las historias)
+COBERTURA: dict = {
+    "paseo": "paseo sin deriva con la volatilidad de la cinta (scripts/toques_simula.py): % de los márgenes dados que contienen la frecuencia verdadera; peor_celda, el de la peor distancia",
+    "historias": 600,
+    "medidas": {
+        "16": {
+            "4": {"objetivo": 94.9, "stop": 94.8, "ninguno": 94.7, "diferencia": 94.9, "peor_celda": 93.3},
+            "8": {"objetivo": 94.7, "stop": 94.6, "ninguno": 94.6, "diferencia": 94.8, "peor_celda": 93.2},
+            "24": {"objetivo": 94.5, "stop": 94.5, "ninguno": 94.5, "diferencia": 94.6, "peor_celda": 93.5},
+            "72": {"objetivo": 94.6, "stop": 94.6, "ninguno": 94.6, "diferencia": 94.6, "peor_celda": 93.1},
+            "216": {"objetivo": 95.3, "stop": 95.5, "ninguno": 95.8, "diferencia": 95.2, "peor_celda": 93.4},
+        },
+        "45": {
+            "4": {"objetivo": 94.8, "stop": 94.6, "ninguno": 94.5, "diferencia": 94.6, "peor_celda": 92.7},
+            "8": {"objetivo": 94.6, "stop": 94.5, "ninguno": 94.5, "diferencia": 94.7, "peor_celda": 92.9},
+            "24": {"objetivo": 94.7, "stop": 94.7, "ninguno": 94.4, "diferencia": 94.9, "peor_celda": 92.5},
+            "72": {"objetivo": 94.7, "stop": 94.7, "ninguno": 94.7, "diferencia": 94.8, "peor_celda": 93.1},
+            "216": {"objetivo": 95.2, "stop": 95.2, "ninguno": 95.1, "diferencia": 95.4, "peor_celda": 93.0},
+        },
+    },
+}
+
 CINTA = Path("/datos/derivados/v2")
 MONEDAS = ("BTC", "ETH", "SOL")
 HORIZONTES = (4, 8, 24, 72, 216)
 FASES = (0, 6, 12, 18)
-PASOS = (0.1, 0.12, 0.14, 0.17, 0.2, 0.24, 0.28, 0.34, 0.4, 0.48, 0.57, 0.67, 0.8, 1.0, 1.2, 1.4, 1.7, 2.0, 2.4, 2.8, 3.4, 4.0)
+PASOS_STOP = (0.1, 0.12, 0.14, 0.17, 0.2, 0.24, 0.28, 0.34, 0.4, 0.48, 0.57, 0.67, 0.8, 1.0, 1.2, 1.4, 1.7, 2.0, 2.4, 2.8, 3.4, 4.0)
+PASOS = (*PASOS_STOP, 4.8, 5.6, 6.8, 8.0)         # los del objetivo: el doble de 2,4, 2,8, 3,4 y 4
 ORIGEN = datetime(2020, 1, 1, tzinfo=UTC)        # el minuto 0 de las series
 FIN = datetime(2026, 11, 13, tzinfo=UTC)         # sin incluirlo: la cinta se congelo ahi
 PERIODOS = (
@@ -74,6 +104,9 @@ DIA = 1440
 PURGA = 9                                        # dias entre el ajuste y la primera entrada, como en m2.py
 BARRERA_FIJA = 0.02                              # la nota preregistrada: +-2 % x raiz(dias), en logaritmo
 CASOS, SEMILLA_CASOS = 500, 20261222
+LEJOS, SEMILLA_LEJOS = "de_4_a_8", 20261223       # otros 500 casos, con el objetivo en la parte nueva de la rejilla
+CERCA = "hasta_4"
+Z95, Z99 = 1.96, 2.576
 
 
 def minuto(fecha: str) -> int:
@@ -125,8 +158,8 @@ def dias(rv: np.ndarray, fase: int) -> np.ndarray:
     return x.sum(1)
 
 
-def modelo(y: np.ndarray, fase: int) -> np.ndarray:
-    """(dias, 3): la varianza prevista para 1, 3 y 9 dias al empezar cada dia, solo con los dias anteriores. NaN = sin ella."""
+def regresores(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """El logaritmo de la varianza de cada dia y, por fila, lo que se sabia al empezarlo: 1, ayer y las medias de 7 y 30."""
     with np.errstate(invalid="ignore", divide="ignore"):
         z = np.log(np.where(y > 0, y, np.nan))
     n = len(z)
@@ -135,23 +168,37 @@ def modelo(y: np.ndarray, fase: int) -> np.ndarray:
     for j, k in enumerate((1, 7, 30), 1):
         for i in range(k, n):
             X[i, j] = z[i - k:i].mean()
-    ok = np.isfinite(X).all(1)
-    ajusta = ok & np.isfinite(z)
-    sale = np.full((n, 3), np.nan)
+    return z, X
+
+
+def ajuste(z: np.ndarray, X: np.ndarray, i: int) -> np.ndarray | None:
+    """Los pesos con los que se pronostica desde el dia `i`: de los dias hasta i - PURGA, incluido. None si no hay 365."""
+    j = np.flatnonzero((np.isfinite(X).all(1) & np.isfinite(z))[:max(0, i - PURGA + 1)])
+    return np.linalg.lstsq(X[j], z[j], rcond=None)[0] if len(j) >= 365 else None
+
+
+def camino(z30: np.ndarray, w: np.ndarray) -> tuple[float, float, float]:
+    """La varianza de 1, 3 y 9 dias desde los logaritmos de los 30 anteriores: cada prevision entra en la siguiente."""
+    x = list(z30)
+    for _ in range(9):
+        x.append(w[0] + w[1] * x[-1] + w[2] * sum(x[-7:]) / 7 + w[3] * sum(x[-30:]) / 30)
+    f = np.exp(x[-9:])
+    return f[0], f[:3].sum(), f.sum()
+
+
+def modelo(y: np.ndarray, fase: int) -> np.ndarray:
+    """(dias, 3): la varianza prevista para 1, 3 y 9 dias al empezar cada dia, solo con los dias anteriores. NaN = sin ella."""
+    z, X = regresores(y)
+    sale = np.full((len(z), 3), np.nan)
     mes_ajuste, w = None, None
-    for i in np.flatnonzero(ok):
+    for i in np.flatnonzero(np.isfinite(X).all(1)):
         t = ORIGEN + timedelta(days=int(i), hours=fase)
         if mes_ajuste != (t.year, t.month):
-            j = np.flatnonzero(ajusta[:max(0, i - PURGA + 1)])
-            if len(j) < 365:
+            nuevos = ajuste(z, X, int(i))
+            if nuevos is None:
                 continue
-            w = np.linalg.lstsq(X[j], z[j], rcond=None)[0]
-            mes_ajuste = (t.year, t.month)
-        camino = list(z[i - 30:i])
-        for _ in range(9):
-            camino.append(w[0] + w[1] * camino[-1] + w[2] * sum(camino[-7:]) / 7 + w[3] * sum(camino[-30:]) / 30)
-        f = np.exp(camino[-9:])
-        sale[i] = f[0], f[:3].sum(), f.sum()
+            w, mes_ajuste = nuevos, (t.year, t.month)
+        sale[i] = camino(z[i - 30:i], w)
     return sale
 
 
@@ -167,9 +214,9 @@ def primeros(fav: np.ndarray, barreras: np.ndarray) -> np.ndarray:
 
 
 def ventanas(cinta: dict, moneda: str, h: int, fase: int, prevista: np.ndarray, rv: np.ndarray, pasos: np.ndarray,
-             fijas: np.ndarray) -> dict:
+             fijas: np.ndarray, malos: set[int] | None = None) -> dict:
     """Todas las ventanas de una fase: inicio, sigma, si se puede usar y el minuto en que toca cada barrera arriba y abajo.
-    `pasos` va en sigmas y `fijas` en logaritmo del precio. motivo: '' (se puede contar), 'sin_precio' o 'sin_sigma'."""
+    `pasos` va en sigmas y `fijas` en logaritmo del precio; `malos`, los dias (desde ORIGEN) que no cuentan. motivo: '' (se puede contar), 'sin_precio' o 'sin_sigma'."""
     o, hi, lo = cinta["o"], cinta["h"], cinta["l"]
     n = h * 60
     sigma = sigma_del_plazo(prevista, h)
@@ -194,7 +241,7 @@ def ventanas(cinta: dict, moneda: str, h: int, fase: int, prevista: np.ndarray, 
         barreras = np.concatenate([pasos * s, fijas])
         sube[k] = primeros(np.log(a / o[i]), barreras)
         baja[k] = primeros(-np.log(b / o[i]), barreras)
-    malos = {minuto(x) // DIA for x in DIAS_MALOS[moneda]}
+    malos = {minuto(x) // DIA for x in DIAS_MALOS[moneda]} if malos is None else malos
     pisa = np.array([any(x in malos for x in range(i // DIA, (i + n - 1) // DIA + 1)) for i in inicios], bool)
     return {"inicio": inicios, "sigma": sg, "cierre": cierre, "motivo": motivo, "sube": sube, "baja": baja, "defecto": pisa,
             "fase": np.full(len(inicios), fase)}
@@ -231,6 +278,7 @@ def compara(t: np.ndarray, u: np.ndarray, fin: int) -> tuple[np.ndarray, np.ndar
 
 
 # ---------------------------------------------------------------- los margenes
+@lru_cache(maxsize=32)
 def pesos(k: int) -> np.ndarray:
     """Los de base.py del estudio: 10.000 remuestreos de k meses, semilla 32052."""
     return np.random.default_rng(32052).multinomial(k, [1 / k] * k, 10000).astype(float)
@@ -241,9 +289,38 @@ def meses(inicios: np.ndarray) -> np.ndarray:
     return t.astype("datetime64[M]").astype(int)
 
 
-def margenes(suma: np.ndarray, n: np.ndarray, w: np.ndarray) -> np.ndarray:
-    """(2, celdas): el 95 % de la media, suma/n, remuestreando meses (una fila por mes)."""
-    return np.quantile((w @ suma) / (w @ n), [.025, .975], axis=0)
+def margenes(suma: np.ndarray, n: np.ndarray, w: np.ndarray, colas: tuple = (.025, .975)) -> np.ndarray:
+    """(2, celdas): el 95 % de la media, suma/n, remuestreando meses (una fila por mes). El del estudio, sin ensanchar."""
+    return np.quantile((w @ suma) / (w @ n), colas, axis=0)
+
+
+def t_student(p: float, gl: int) -> float:
+    """El valor que deja P(|t| < valor) = p con `gl` grados enteros: la suma finita exacta (Abramowitz y Stegun 26.7.3 y 4)."""
+    def dentro(t: float) -> float:
+        a = math.atan(t / math.sqrt(gl))
+        s, c, suma, termino = math.sin(a), math.cos(a), 0.0, 1.0
+        for k in range(gl % 2, gl - 1, 2):                               # potencias de c: 1, 3, 5... o 0, 2, 4...
+            if k > 1:
+                termino *= (k - 1) / k
+            suma += termino * c ** k
+        return (a + s * suma) * 2 / math.pi if gl % 2 else s * suma
+    lo, hi = 0.0, 1e5
+    for _ in range(200):
+        t = (lo + hi) / 2
+        lo, hi = (t, hi) if dentro(t) < p else (lo, t)
+    return (lo + hi) / 2
+
+
+def factor(k: int, nivel: float = .95) -> float:
+    """Lo que se ensancha cada mitad de un margen hecho remuestreando k meses."""
+    if k < 2:
+        raise ValueError("con un solo mes no hay margen")
+    return math.sqrt(k / (k - 1)) * t_student(nivel, k - 1) / {.95: Z95, .99: Z99}[nivel]
+
+
+def ensancha(centro: np.ndarray, extremos: np.ndarray, f: float, suelo: float, techo: float) -> np.ndarray:
+    """(2, celdas): cada mitad, del centro a su extremo, por `f`, sin salir de lo que la cifra puede valer."""
+    return np.clip(centro + (extremos - centro) * f, suelo, techo)
 
 
 def por_mes(x: np.ndarray, m: np.ndarray) -> np.ndarray:
@@ -258,9 +335,10 @@ def saldos(v: dict, vale: np.ndarray, lado: str, d_obj: np.ndarray, d_stop: np.n
     return np.where(tp, gana, np.where(sl, -pierde, signo * (v["cierre"][vale][:, None] - 1))) / (gana + pierde)
 
 
-def cuenta(v: dict, vale: np.ndarray, lado: str, i: np.ndarray, j: np.ndarray, pasos: np.ndarray | None = None) -> np.ndarray:
+def cuenta(v: dict, vale: np.ndarray, lado: str, i: np.ndarray, j: np.ndarray, pasos: np.ndarray | None = None,
+           del_estudio: bool = False) -> np.ndarray:
     """(celdas, columnas) en el orden de app/toques.py COLUMNAS, para los pares de barreras (i[k], j[k]). Sin `pasos` (las
-    distancias en sigmas de esas barreras), solo las cuentas; el resto queda NaN."""
+    distancias en sigmas de esas barreras), solo las cuentas; el resto queda NaN. `del_estudio`: margenes sin ensanchar."""
     tp, sl, ms = resultado(v, vale, lado, i, j)
     sale = np.full((len(i), len(T.COLUMNAS)), np.nan)
     sale[:, 0], sale[:, 1], sale[:, 2] = tp.sum(0), sl.sum(0), ms.sum(0)
@@ -268,11 +346,11 @@ def cuenta(v: dict, vale: np.ndarray, lado: str, i: np.ndarray, j: np.ndarray, p
         m = meses(v["inicio"][vale])
         a, b = por_mes(tp, m), por_mes(sl, m)
         n = por_mes(np.ones((len(m), 1)), m)
-        w = pesos(len(n))
+        w, f = pesos(len(n)), 1.0 if del_estudio else factor(len(n))
         r = saldos(v, vale, lado, pasos[i], pasos[j], tp, sl)
         sale[:, 9] = r.mean(0)
-        for k, x in ((3, a), (5, b), (7, n - a - b), (10, por_mes(r, m))):
-            sale[:, k:k + 2] = margenes(x, n, w).T
+        for k, x, suelo in ((3, a, 0), (5, b, 0), (7, n - a - b, 0), (10, por_mes(r, m), -1)):   # el saldo va de -1 a 1
+            sale[:, k:k + 2] = ensancha(x.sum(0) / n.sum(), margenes(x, n, w), f, suelo, 1).T
     return sale
 
 
@@ -283,52 +361,60 @@ def en_entero(fila: np.ndarray) -> list:
 
 def bloque(v: dict, moneda: str, lado: str, h: int, periodo: dict) -> dict:
     vale, fuera = elige(v, h, periodo["desde"], periodo["hasta"])
-    k = len(PASOS)
-    i, j = (x.ravel() for x in np.meshgrid(np.arange(k), np.arange(k), indexing="ij"))
+    k, q = len(PASOS), len(PASOS_STOP)
+    i, j = (x.ravel() for x in np.meshgrid(np.arange(k), np.arange(q), indexing="ij"))
     c = cuenta(v, vale, lado, i, j, np.array(PASOS))
     inicio, sg = v["inicio"][vale], v["sigma"][vale]
     return {"moneda": moneda, "lado": lado, "horizonte_h": h, "periodo": periodo["id"], "n": int(vale.sum()),
-            "n_efectivo": T.sin_solape(inicio.tolist(), h * 60), "meses": len(np.unique(meses(inicio))),
+            "n_efectivo": T.sin_solape(inicio.tolist(), h * 60), "meses": (g := len(np.unique(meses(inicio)))),
+            "ensanche": float(f"{factor(g):.6g}"),
             "primera": texto(inicio[0]), "ultima": texto(inicio[-1]), "fuera": fuera,
             "sigma_min": float(f"{sg.min():.6g}"), "sigma_max": float(f"{sg.max():.6g}"),
-            "celdas": [[en_entero(c[a * k + b]) for b in range(k)] for a in range(k)]}
+            "celdas": [[en_entero(c[a * q + b]) for b in range(q)] for a in range(k)]}
 
 
 def casos_al_azar() -> list[dict]:
-    """500 posiciones al azar (moneda, lado, plazo y dos distancias, uniformes en logaritmo) para medir la regla."""
-    g = np.random.default_rng(SEMILLA_CASOS)
-    lo, hi = math.log(PASOS[0]), math.log(PASOS[-1])
-    return [{"moneda": MONEDAS[g.integers(3)], "lado": ("largo", "corto")[g.integers(2)], "h": HORIZONTES[g.integers(len(HORIZONTES))],
-             "objetivo": math.exp(g.uniform(lo, hi)), "stop": math.exp(g.uniform(lo, hi))} for _ in range(CASOS)]
+    """Posiciones al azar (moneda, lado, plazo y dos distancias, uniformes en logaritmo) para medir la regla: 500 con el
+    objetivo de 0,1 a 4 sigmas y otras 500 de 4 a 8. El stop va siempre de 0,1 a 4."""
+    lo, hi = math.log(PASOS_STOP[0]), math.log(PASOS_STOP[-1])
+    casos = []
+    for parte, semilla, (a, b) in ((CERCA, SEMILLA_CASOS, (lo, hi)), (LEJOS, SEMILLA_LEJOS, (hi, math.log(PASOS[-1])))):
+        g = np.random.default_rng(semilla)
+        casos += [{"moneda": MONEDAS[g.integers(3)], "lado": ("largo", "corto")[g.integers(2)], "h": HORIZONTES[g.integers(len(HORIZONTES))],
+                   "objetivo": math.exp(g.uniform(a, b)), "stop": math.exp(g.uniform(lo, hi)), "parte": parte} for _ in range(CASOS)]
+    return casos
 
 
-def mas_cercana(d: float) -> list[tuple[int, float]]:
-    return [(int(np.argmin([abs(math.log(d / p)) for p in PASOS])), 1.0)]
+def mas_cercana(d: float, pasos: tuple) -> list[tuple[int, float]]:
+    return [(int(np.argmin([abs(math.log(d / p)) for p in pasos])), 1.0)]
 
 
 def error_regla(casos: list[dict], exactos: dict, bloques: dict) -> dict:
-    """Por plazo y en total, lo que se aparta cada regla del recuento exacto en puntos porcentuales: mediana, p95 y maximo
-    de las tres frecuencias y, en la regla usada, de los extremos del margen y del saldo, con los dos periodos."""
+    """Por plazo y en total, y aparte con el objetivo hasta 4 sigmas y de 4 a 8, lo que se aparta cada regla del recuento
+    exacto en puntos porcentuales: mediana, p95 y maximo de las tres frecuencias y, en la regla usada, de los extremos del
+    margen que se da y del saldo, con los dos periodos."""
     filas = []
     for k, c in enumerate(casos):
         for p in PERIODOS:
             b, exacto = bloques[c["moneda"], c["lado"], c["h"], p["id"]], exactos[k, p["id"]]
             verdad = np.array([exacto[0], exacto[1], b["n"] - exacto[0] - exacto[1]]) / b["n"]
-            for regla, eje in (("reparto", lambda d: T.vecinos(d, list(PASOS))), ("cercana", mas_cercana)):
-                usa = [(x * y, b["celdas"][i][j]) for i, x in eje(c["objetivo"]) for j, y in eje(c["stop"])]
-                f = T._mezcla(usa, b["n"])
+            for regla, eje in (("reparto", T.vecinos), ("cercana", mas_cercana)):
+                usa = [(x * y, b["celdas"][i][j]) for i, x in eje(c["objetivo"], PASOS) for j, y in eje(c["stop"], PASOS_STOP)]
+                f = T._mezcla(usa, b)
                 e = [abs(f[s]["valor"] - verdad[q]) for q, s in enumerate(T.SALIDAS)]
                 m = [abs(f[s]["ic95"][z] - exacto[3 + 2 * q + z]) for q, s in enumerate(T.SALIDAS) if f[s]["ic95"] for z in (0, 1)]
                 q = abs(sum(p * cel[9] for p, cel in usa) / 1e4 - exacto[9])
-                filas.append((c["h"], regla, e, m, [q]))
+                filas.append(((c["h"], c["parte"]), regla, e, m, [q]))
     def resume(x: list) -> dict:
+        if not x:
+            return None
         x = 100 * np.array(x)
         return {"mediana": round(float(np.median(x)), 2), "p95": round(float(np.quantile(x, .95)), 2), "maximo": round(float(x.max()), 2)}
     sale = {}
-    for h in (*HORIZONTES, None):
-        suyas = [f for f in filas if h in (None, f[0])]
-        sale[str(h) if h else "todos"] = {
-            "unidad": "puntos porcentuales", "casos": len({k for k, c in enumerate(casos) if h in (None, c["h"])}),
+    for h, parte in ((h, parte) for h in (*HORIZONTES, None) for parte in (CERCA, LEJOS)):
+        suyas = [f for f in filas if h in (None, f[0][0]) and parte == f[0][1]]
+        sale.setdefault(str(h) if h else "todos", {})[parte] = {
+            "unidad": "puntos porcentuales", "casos": sum(h in (None, c["h"]) and parte == c["parte"] for c in casos),
             **resume([x for f in suyas if f[1] == "reparto" for x in f[2]]),
             "margen": resume([x for f in suyas if f[1] == "reparto" for x in f[3]]),
             "diferencia_con_el_empate": resume([x for f in suyas if f[1] == "reparto" for x in f[4]]),
@@ -337,7 +423,8 @@ def error_regla(casos: list[dict], exactos: dict, bloques: dict) -> dict:
 
 
 def contraste_m2(partes: dict, moneda: str) -> list[list]:
-    """Las celdas 1:1 y 2:1 fase a fase, en los tramos de m2.py y sin quitar los dias defectuosos, como el estudio."""
+    """Las celdas 1:1 y 2:1 fase a fase, en los tramos de m2.py, sin quitar los dias defectuosos y con el margen sin
+    ensanchar, como el estudio."""
     uno, dos, filas = PASOS.index(1.0), PASOS.index(2.0), []
     for h in HORIZONTES[1:]:
         for fase in FASES:
@@ -345,8 +432,8 @@ def contraste_m2(partes: dict, moneda: str) -> list[list]:
             for tramo, desde, hasta in TRAMOS_M2:
                 vale, _ = elige(v, h, desde, hasta, con_defectos=True)
                 for lado in T.LADOS:
-                    c = cuenta(v, vale, lado, np.array([uno, dos]), np.array([uno, uno]))
-                    filas += [[moneda, h, fase, tramo, lado, r, int(vale.sum()), *(int(x) for x in c[r - 1, :3])] for r in (1, 2)]
+                    c = cuenta(v, vale, lado, np.array([uno, dos]), np.array([uno, uno]), np.array(PASOS), del_estudio=True)
+                    filas += [[moneda, h, fase, tramo, lado, r, int(vale.sum()), *en_entero(c[r - 1, :9])] for r in (1, 2)]
     return filas
 
 
@@ -372,23 +459,26 @@ def construye(cintas: dict, huellas: dict, fuente: str, avisa=lambda *_: None) -
                     c = cuenta(v, vale, lado, np.array([q, q + 1]), np.array([q, q]))
                     fijas += [[moneda, lado, h, r, p["id"], int(vale.sum()), int(c[r - 1, 0]), int(c[r - 1, 1])] for r in (1, 2)]
                 for z, k in enumerate(suyos):
-                    i = len(PASOS) + 2 * z
+                    i = len(PASOS) + 2 * z                                # pares objetivo, stop
                     exactos[k, p["id"]] = cuenta(v, vale, casos[k]["lado"], np.array([i]), np.array([i + 1]), pasos)[0]
             avisa(moneda, h)
         contraste += contraste_m2(partes, moneda)
     completa = set(cintas) == set(MONEDAS)
     return {
-        "version": "toques-1", "estado": T.ESTADO, "hecha_por": "scripts/toques_tabla.py",
+        "version": T.VERSION, "estado": T.ESTADO, "hecha_por": "scripts/toques_tabla.py",
         "fuente": {"texto": fuente, "hasta": texto(max(len(c["o"]) for c in cintas.values())), "huellas": huellas},
         "sigma": {"version": "m2.py v2", "texto": "HAR diario del logaritmo de la varianza de 5 min; a 3 y 9 dias, suma de las previsiones"},
         "monedas": list(cintas), "horizontes_h": list(HORIZONTES), "fases_utc": list(FASES),
-        "rejilla_sigma": list(PASOS), "columnas": list(T.COLUMNAS), "periodos": list(PERIODOS),
+        "rejilla_sigma": {"objetivo": list(PASOS), "stop": list(PASOS_STOP)}, "columnas": list(T.COLUMNAS), "periodos": list(PERIODOS),
         "dias_malos": {m: sorted(DIAS_MALOS[m]) for m in cintas},
         "error_regla": error_regla(casos, exactos, bloques) if completa else None,
+        "margen": {"texto": "95 % por meses enteros remuestreados, cada mitad ensanchada por raíz(G/(G-1)) x t(0,975; G-1) / 1,96; G = meses del bloque",
+                   "no_se_da": T.REGLA_MARGEN, "cobertura": COBERTURA},
         "sin_sigma": {"texto": "barreras fijas de 2 % x raiz(dias) en logaritmo, stop a 1 y objetivo a `ratio`: la referencia de puntua()",
                       "columnas": ["moneda", "lado", "horizonte_h", "ratio", "periodo", "n", "objetivo", "stop"], "filas": fijas},
-        "contraste_m2": {"texto": "celdas 1:1 y 2:1 por fase y tramo, sin quitar dias defectuosos: tienen que ser las de M2.tsv (sigma suma)",
-                         "columnas": ["moneda", "horizonte_h", "fase", "tramo", "lado", "ratio", "n", "objetivo", "stop", "mismo_minuto"],
+        "contraste_m2": {"texto": "celdas 1:1 y 2:1 por fase y tramo, sin quitar dias defectuosos: tienen que ser las de M2.tsv (sigma suma). "
+                                  "Margen con el metodo original del estudio, sin ensanchar, en diezmilesimas",
+                         "columnas": ["moneda", "horizonte_h", "fase", "tramo", "lado", "ratio", "n", "objetivo", "stop", "mismo_minuto", *T.COLUMNAS[3:9]],
                          "filas": contraste},
         "bloques": list(bloques.values()),
     }
@@ -415,60 +505,18 @@ def escribe(tabla: dict) -> str:
     return "\n".join([*lineas, ",\n".join(trozos), "]}"]) + "\n"
 
 
-# ---------------------------------------------------------------- la nota con ventanas nuevas (no se ha corrido)
-def casos_nuevos(cinta: dict, moneda: str, tabla: dict, desde: datetime) -> list[dict]:
-    """Los casos de app.toques.puntua: fase 00, barreras fijas de 2 % x raiz(dias), a 1:1 y sin dias malos. La tabla
-    pronostica con la sigma de cada entrada; la referencia, con lo que paso con esas mismas barreras sin mirar la sigma."""
-    rv, casos = varianza_5m(cinta["c"]), []
-    prevista = modelo(dias(rv, 0), 0)
-    refs = {}
-    for m, lado, h, ratio, _, n, tp, sl in tabla["sin_sigma"]["filas"]:
-        if (m, ratio) == (moneda, 1):
-            a = refs.setdefault((lado, h), [0, 0, 0])
-            refs[lado, h] = [a[0] + n, a[1] + tp, a[2] + sl]
-    for h in HORIZONTES:
-        fija = BARRERA_FIJA * math.sqrt(h / 24)
-        v = ventanas(cinta, moneda, h, 0, prevista, rv, np.array([]), np.array([fija]))
-        for k, i in enumerate(v["inicio"]):
-            t = ORIGEN + timedelta(minutes=int(i))
-            if t < desde or v["motivo"][k] == "sin_precio" or v["defecto"][k]:
-                continue
-            for lado, signo in T.LADOS.items():
-                s = v["sigma"][k]
-                sigma = {"valor": float(s), "horizonte_h": h, "version": tabla["sigma"]["version"],
-                         "hora": t.replace(hour=0)} if np.isfinite(s) else None
-                r = T.mide(moneda, lado, 1.0, math.exp(signo * fija), math.exp(-signo * fija), h, sigma, t, tabla=tabla)
-                n, tp, sl = refs[lado, h]
-                f, a = (v["sube"][k, 0], v["baja"][k, 0]) if lado == "largo" else (v["baja"][k, 0], v["sube"][k, 0])
-                gana, pierde, _ = compara(f, a, h * 60)
-                casos.append({"moneda": moneda, "lado": lado, "horizonte_h": h, "entrada_ts": t,
-                              "conocido_ts": t + timedelta(hours=h), "tabla": T.unida(r),
-                              "referencia": {"objetivo": tp / n, "stop": sl / n, "ninguno": 1 - (tp + sl) / n},
-                              "salio": None if sigma is None else "objetivo" if gana else "stop" if pierde else "ninguno"})
-    return casos
-
-
-def main(argv: list[str] | None = None, ahora: datetime | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--cinta", type=Path, default=CINTA)
     p.add_argument("--salida", type=Path)
     p.add_argument("--comprueba", action="store_true", help="rehace la tabla y la compara con la del repo")
-    p.add_argument("--puntua", action="store_true", help="la nota preregistrada; se niega antes de su fecha")
     a = p.parse_args(argv)
-    if a.puntua:
-        ahora = ahora or datetime.now(UTC)
-        if ahora < T.CALIBRA_HASTA:
-            print(f"NO MEDIDO: la nota se lee una sola vez, desde el {T.CALIBRA_HASTA:%Y-%m-%d}")
-            return 2
-        tabla = T.carga()
-        casos = [c for m in MONEDAS for c in casos_nuevos(lee_cinta(a.cinta, m, T.CALIBRA_HASTA), m, tabla, T.CALIBRA_DESDE)]
-        print(json.dumps(T.puntua(casos, ahora), ensure_ascii=False, indent=1))
-        return 0
     cintas = {m: lee_cinta(a.cinta, m) for m in MONEDAS}
     huellas = {m: hashlib.sha256(b"".join(c[k].tobytes() for k in "ohlc")).hexdigest() for m, c in cintas.items()}
     sale = escribe(construye(cintas, huellas, "perpetuo USDT de Binance, velas de 1 min de la cinta pública (derivados v2)",
                              lambda *x: print(*x, file=sys.stderr, flush=True)))
     T.prepara(json.loads(sale))
+    print("sha256", hashlib.sha256(sale.encode()).hexdigest(), file=sys.stderr)
     if a.salida:
         a.salida.parent.mkdir(parents=True, exist_ok=True)
         a.salida.write_text(sale, encoding="utf-8")
