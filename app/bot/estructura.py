@@ -200,6 +200,8 @@ def pasivos(filas: list[dict]) -> list[dict]:
             if h not in ("1h", "4h", "8h") or not isinstance(x, dict):
                 continue
             r = x.get("reading")
+            if r is None:  # sin dato no es «neutral»: ni avisa ni rearma el aviso que ya se dio
+                continue
             decisivo = r in _PASIVO and x.get("confidence") in ("alta", "media")
             out.append({"symbol": _sym(item), "horizon": h, "location": pf.get("location"), "confidence": x.get("confidence"),
                         "state": r if decisivo else "neutral", "label": _PASIVO.get(r)})
