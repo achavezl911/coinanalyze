@@ -110,6 +110,25 @@ def test_igual_que_la_formula_de_matrices(dos):
         assert d["bp_por_musd_sin_el"] == pytest.approx(sin[peor], abs=1e-4)
 
 
+def test_el_intervalo_servido_cuenta_los_retardos_por_el_reloj():
+    """Falta un bloque de cada tres y el flujo y el ruido tienen memoria: contar los retardos por orden, y no por reloj, da otro
+    error. El que se sirve, solo y en la conjunta, es el del reloj."""
+    a, f, e, xs, ys = random.Random(2), 0.0, 0.0, [], []
+    for _ in range(N):
+        f, e = 0.9 * f + a.gauss(0, 10), 0.9 * e + a.gauss(0, 5)
+        xs.append(f)
+        ys.append(0.5 * f + e)
+    v = serie(xs, [a.gauss(0, 2) for _ in range(N)], ys, fuera=range(1, N - 12, 3))
+    y, r = [b["bp"] for b in v.values()], I.lambdas(v)[0]
+    for nombres, c in ((("futuros",), r["futuros"]), (I.NOMBRES, r["conjunta"]["futuros"])):
+        aj = I.ajusta(y, {k: [b[k] for b in v.values()] for k in nombres})
+        reloj, orden = (I.error_robusto(list(i), aj, "futuros") for i in (v, range(len(v))))
+        assert abs(reloj - orden) > 0.02 * reloj
+        assert c["error_robusto"] == pytest.approx(reloj, abs=5.1e-5)
+        pend = aj["pendientes"]["futuros"]
+        assert c["ic95"] == pytest.approx([pend - I.Z95 * reloj, pend + I.Z95 * reloj], abs=5.1e-5)
+
+
 def test_un_bloque_enorme_se_dice_y_no_se_recorta():
     """600 M en un bloque que no movio el precio, contra bloques de 20 M: tumba la pendiente de 0,5 a menos de 0,1. No se recorta;
     la respuesta senala el bloque y lo que valdria sin el."""
