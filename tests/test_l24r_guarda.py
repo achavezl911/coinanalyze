@@ -28,6 +28,7 @@ from test_deploy_transicion import (
     _orden,
     _parada,
     _parchea,
+    _pon,
     _retiradas,
     _vuelve,
 )
@@ -385,3 +386,29 @@ def test_si_no_se_anota_lo_que_era_la_retirada_no_se_cierra(tmp_path):
     assert r.returncode == 0, r.stderr[-1500:]
     _coherente(b, B, A)
     assert _habilitada(b, EX) and not _parada(b, EX) and f"{EX} vuelve como estaba" in r.stderr
+
+
+# --- punto 3: rc 18 tambien en el camino completo ------------------------------------------------------------------------
+@pytest.mark.parametrize("cae", [EX.removesuffix(".service"), "coinalyze-ingest"], ids=["la-que-vuelve", "otra"])
+def test_la_que_vuelve_y_no_arranca_da_18_y_su_nombre_en_el_camino_completo(tmp_path, cae):
+    b = _con_b(tmp_path / "sb", HUMO)
+    _pon(b, True, True, del_despliegue=True)
+    _vuelve(b, A)
+    _doble(b, f"""
+if [ -e "$SB/averia" ] && [ "$SB/opt/current" -ef "$SB/opt/releases/{B}" ]; then case "$*" in *start*{cae}*) exit 1 ;; esac; fi""")
+    (b["sb"] / "averia").touch()
+    r = _despliega(b, B, completo=True)
+    res = _resultado(b)
+    if cae == "coinalyze-ingest":
+        assert (r.returncode, res["motivo"]) == (1, "rc=1"), "el de siempre: no es la que vuelve"
+    else:
+        assert r.returncode == 18, (r.returncode, res)
+        assert res["motivo"] == f"unidades: {EX} corria antes del rollback que la retiro y no se pudo arrancar"
+    assert res["resultado"] == "revertido"
+    _coherente(b, A, B, fuera=(B,))
+    assert _retiradas(b) == [f"{EX} retirada-habilitada-activa"], "el siguiente aun sabe como estaba"
+    (b["sb"] / "averia").unlink()
+    r = _despliega(b, B, completo=True)
+    assert r.returncode == 0, r.stderr[-1500:]
+    _coherente(b, B, A)
+    assert _habilitada(b, EX) and not _parada(b, EX)
