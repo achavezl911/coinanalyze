@@ -18,12 +18,15 @@ CONTRATO (P1)
     seg_verifica borrados=N motivo. OK = subida, rebajada con el mismo sha256, renombrada y con su .sha256 en el
     destino; NADA = ya estaba verificada (no cuenta como OK). SIN JUZGAR = falta un paso del operador o el destino no
     responde: la pasada siguiente reintenta. rc: 0 OK/NADA, 1 FALLO, 2 SIN JUZGAR.
+    Ni OK ni NADA sin haber LEIDO en el destino el .sha256 de la copia de hoy (L52-R). Si solo falla ese .sha256, se envia
+    y se lee otra vez, sin volver a mover la copia; si sigue mal, FALLO. Una pasada que rebajo la copia y no llego a ver su
+    .sha256 lo deja dicho al principio del motivo (REBAJADA): la siguiente se ocupa solo del .sha256.
   Seguridad del canal: FTPS explicito (AUTH TLS) y la huella del certificado comparada ANTES de mandar USER; sin ella no
     hay login. FTP en claro, nunca. El canal de datos REANUDA la sesion TLS del de control (FileZilla lo exige): solo el
     servidor que tiene esa sesion, el de la huella, puede aceptarla.
 
-Nucleo puro (P7): decide(), verificadas(), retencion(), juzga(), lee_registro(), ultima_ok(); el reloj, el disco y la red los trae quien
-llama. Biblioteca estandar y nada mas (P8): corre con el python del sistema desde /opt/coinalyze-143/current.
+Nucleo puro (P7): decide(), duda(), verificadas(), retencion(), juzga(), lee_registro(), ultima_ok(); el reloj, el disco y
+la red los trae quien llama. Biblioteca estandar y nada mas (P8): corre con el python del sistema desde /opt/coinalyze-143/current.
 Uso: python3 -I tools/copia_fuera.py sube|comprueba [--conf D] [--origen D] [--reg F] [--lock F] [--prod ORDEN]
 """
 
@@ -54,6 +57,7 @@ SUMA_MAX = 4096  # bytes de un .sha256: uno mayor no es una suma y no se baja
 OK_MAX = timedelta(days=4)  # K126 (b) y la clave fuera_nodo de tools/vigia143.py: una sola definicion (P5)
 DESFASE_140_MAX = timedelta(hours=30)  # K126 (a)
 NOMBRE = re.compile(r"^coinalyze-full-(\d{8}T\d{6}Z)\.tar\.gz\.enc(\.sha256|\.parcial)?$")
+REBAJADA = "copia rebajada con su sha256 y renombrada"  # asi empieza el motivo; lo lee probadas()
 CAMPOS = ("ts", "estado", "nombre", "sha256", "bytes", "seg_subida", "seg_verifica", "borrados", "motivo")
 TIMEOUT = 60
 BLOQUE = 1 << 20
@@ -105,12 +109,11 @@ def _bytes(facts: dict | None) -> int | None:
 
 
 def decide(local: dict, filas: list[dict], listado: dict) -> str:
-    """-> 'nada' si <local> ya esta verificada (una OK del registro con su nombre y sha256, y el destino la tiene con sus
-    bytes y su .sha256); si no, 'subir'."""
-    n = local["nombre"]
-    ok = any(f["estado"] == "OK" and f["nombre"] == n and f["sha256"] == local["sha256"] for f in filas)
-    en_destino = _bytes(listado.get(n)) == local["bytes"] and (n + ".sha256") in listado
-    return "nada" if ok and en_destino else "subir"
+    """-> 'nada' si la copia <local> no hay que moverla: la ultima vez que se rebajo entera era esta (sha256 y bytes) y el
+    destino la tiene con esos bytes; si no, 'subir'. Que quede VERIFICADA depende ademas de su .sha256: duda()."""
+    f = probadas(filas).get(local["nombre"])
+    esta = f is not None and (f["sha256"], f["bytes"]) == (local["sha256"], str(local["bytes"]))
+    return "nada" if esta and _bytes(listado.get(local["nombre"])) == local["bytes"] else "subir"
 
 
 def _modify(facts: dict) -> datetime | None:
@@ -125,8 +128,17 @@ def oks(filas: list[dict]) -> dict[str, dict]:
     return {f["nombre"]: f for f in sorted(filas, key=lambda f: f["t"]) if f["estado"] == "OK"}
 
 
+def probadas(filas: list[dict]) -> dict[str, dict]:
+    """La ultima fila de cada nombre cuya copia se rebajo entera con su sha256: una OK, o una que lo logro y no llego a ver
+    bien su .sha256 (REBAJADA). Esta segunda no verifica nada: solo evita mover otra vez la copia."""
+    return {f["nombre"]: f for f in sorted(filas, key=lambda f: f["t"])
+            if f["estado"] == "OK" or f["motivo"].startswith(REBAJADA)}
+
+
 def _dudas(n: str, listado: dict, registro: dict[str, dict]) -> str | None:
     """Lo que ya dice el listado: por que la copia <n> no puede darse por verificada, o None si falta leer su .sha256."""
+    if n not in listado:
+        return "no esta"
     tiene, ok = _bytes(listado[n]), registro.get(n)
     if tiene is None or tiene <= 0:
         return "0 bytes" if tiene == 0 else "sin tamano"
@@ -140,6 +152,15 @@ def _dudas(n: str, listado: dict, registro: dict[str, dict]) -> str | None:
     return None if 0 < suma <= SUMA_MAX else ".sha256 vacio" if suma == 0 else ".sha256 ilegible"
 
 
+def duda(n: str, listado: dict, registro: dict[str, dict], lee_suma) -> str | None:
+    """La definicion de VERIFICADA, una sola para la subida, la retencion y K126: None si <n> lo esta; si no, por que."""
+    por = _dudas(n, listado, registro)
+    if por is None:
+        suma = lee_suma(n)
+        por = ".sha256 ilegible" if suma is None else None if suma == registro[n]["sha256"] else "su .sha256 no es el del registro"
+    return por
+
+
 def verificadas(listado: dict, registro: dict[str, dict], lee_suma) -> tuple[set[str], dict[str, str]]:
     """-> (las copias verificadas del destino, {la que no lo esta: por que}). lee_suma(nombre) da el sha256 que dice su
     .sha256 del destino, o None si no lo da. Un .sha256 sin su copia tampoco esta verificado: ni cuenta ni se borra."""
@@ -151,14 +172,11 @@ def verificadas(listado: dict, registro: dict[str, dict], lee_suma) -> tuple[set
         if m.group(2) == ".sha256" and n[: -len(".sha256")] not in listado:
             malas[n] = "sin su copia"
         elif m.group(2) is None:
-            duda = _dudas(n, listado, registro)
-            if duda is None:
-                suma = lee_suma(n)
-                duda = ".sha256 ilegible" if suma is None else None if suma == registro[n]["sha256"] else "su .sha256 no es el del registro"
-            if duda is None:
+            por = duda(n, listado, registro, lee_suma)
+            if por is None:
                 buenas.add(n)
             else:
-                malas[n] = duda
+                malas[n] = por
     return buenas, malas
 
 
@@ -360,7 +378,8 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
         return acaba("SIN JUZGAR", f"no hay ninguna coinalyze-full-*.tar.gz.enc en {origen}")
     fila["nombre"] = nombre
     try:
-        esperado = (origen / (nombre + ".sha256")).read_text(encoding="ascii").split()[0].lower()
+        suma = (origen / (nombre + ".sha256")).read_bytes()  # lo que se contrasta es lo que se envia
+        esperado = suma.decode("ascii").split()[0].lower()
     except (OSError, ValueError, IndexError) as e:
         return acaba("FALLO", f"{nombre}.sha256 ilegible o ausente ({type(e).__name__}): no subo sin poder contrastar")
     try:
@@ -381,9 +400,12 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
         except (Huella, ftplib.error_perm) as e:
             return acaba("FALLO", str(e))
         parcial = nombre + ".parcial"
+        nota = ""  # lo ya hecho, delante del motivo si la pasada no acaba bien
         try:
             lst = listado(ftp)
-            if decide({"nombre": nombre, "sha256": sha, "bytes": int(fila["bytes"])}, filas, lst) == "subir":
+            previa = probadas(filas).get(nombre)
+            subida = decide({"nombre": nombre, "sha256": sha, "bytes": int(fila["bytes"])}, filas, lst) == "subir"
+            if subida:
                 f.seek(0)
                 t0 = time.monotonic()
                 ftp.storbinary(f"STOR {parcial}", f, blocksize=BLOQUE)
@@ -397,17 +419,30 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
                 if nombre in lst:
                     ftp.delete(nombre)  # una anterior sin verificar con el mismo nombre (NOMBRE: es nuestra)
                 ftp.rename(parcial, nombre)
-                ftp.storbinary(f"STOR {nombre}.sha256", io.BytesIO((origen / (nombre + ".sha256")).read_bytes()))
+                nota = REBAJADA + "; "
+                ftp.storbinary(f"STOR {nombre}.sha256", io.BytesIO(suma))
                 lst = listado(ftp)
-                if _bytes(lst.get(nombre)) != int(fila["bytes"]) or nombre + ".sha256" not in lst:
-                    return acaba("FALLO", f"tras renombrar, el destino no lista {nombre} con sus bytes y su .sha256")
-                estado = "OK"
+                if _bytes(lst.get(nombre)) != int(fila["bytes"]):
+                    return acaba("FALLO", f"tras renombrar, el destino no lista {nombre} con sus bytes")
+            registro = oks(filas) | {nombre: {"sha256": sha, "bytes": fila["bytes"]}}  # la de hoy: sus bytes ya estan probados
+            antes = por = duda(nombre, lst, registro, lambda n: _suma_del_destino(ftp, n))
+            if por:  # solo el .sha256: enviarlo y leerlo otra vez, sin mover la copia
+                nota += f"su .sha256 no valia ({antes}) y se envia otra vez; "
+                ftp.storbinary(f"STOR {nombre}.sha256", io.BytesIO(suma))
+                lst = listado(ftp)
+                por = duda(nombre, lst, registro, lambda n: _suma_del_destino(ftp, n))
+                if por:
+                    return acaba("FALLO", f"{nota}{nombre} sigue sin verificar: {por}")
+            if subida:
+                estado, motivo = "OK", "verificada leyendo el destino"
+            elif previa["estado"] == "OK":
+                estado, motivo = "NADA", "ya estaba verificada"
             else:
-                estado = "NADA"
-            motivo = "verificada leyendo el destino" if estado == "OK" else "ya estaba verificada"
-            registro = oks(filas) | {nombre: {"sha256": sha, "bytes": fila["bytes"]}}  # la de hoy: esta pasada
-            try:
-                buenas, malas = verificadas(lst, registro, lambda n: _suma_del_destino(ftp, n))
+                estado, motivo = "OK", f"verificada: rebajada en la pasada de {previa['ts']}, y ahora con su .sha256"
+            if antes:
+                motivo += f"; su .sha256 no valia ({antes}): enviado otra vez y leido"
+            try:  # la de hoy ya esta leida
+                buenas, malas = verificadas(lst, registro, lambda n: sha if n == nombre else _suma_del_destino(ftp, n))
             except (OSError, EOFError, ftplib.Error) as e:  # la de hoy ya esta verificada: eso no se pierde
                 return acaba(estado, f"{motivo}; no pude leer los .sha256 del destino ({type(e).__name__}): no borro nada")
             for i, n in enumerate(retencion(lst, nombre, ahora, buenas), 1):
@@ -415,9 +450,9 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
                 fila["borrados"] = f"borrados={i}"
             return acaba(estado, motivo + dicho(malas))
         except ftplib.error_perm as e:
-            return acaba("FALLO", f"el destino rechazo una orden ({str(e)[:3]})")
+            return acaba("FALLO", f"{nota}el destino rechazo una orden ({str(e)[:3]})")
         except (OSError, EOFError, ftplib.Error) as e:
-            return acaba("SIN JUZGAR", f"destino se corto a mitad ({type(e).__name__})")
+            return acaba("SIN JUZGAR", f"{nota}destino se corto a mitad ({type(e).__name__})")
         finally:
             _cierra(ftp)
 
