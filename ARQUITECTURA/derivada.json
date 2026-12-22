@@ -6343,7 +6343,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/coinalyze.py:122",
+        "sitio": "app/coinalyze.py:123",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -73703,13 +73703,13 @@
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:74",
+          "sitio": "app/coinalyze.py:75",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:93",
+          "sitio": "app/coinalyze.py:94",
           "verbo": "INSERT"
         }
       ],
@@ -73717,12 +73717,12 @@
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:74"
+          "sitio": "app/coinalyze.py:75"
         },
         {
           "funcion": "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "origen": "literal",
-          "sitio": "app/coinalyze.py:83"
+          "sitio": "app/coinalyze.py:84"
         }
       ]
     },
