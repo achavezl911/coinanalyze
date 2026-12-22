@@ -2559,6 +2559,39 @@
   },
   "vacia": {"fallback_min_ratio": 0.1, "metric,note,symbol": "texto", "windows": "{}"}
  },
+ "cambios": {
+  "con_dato": {
+   "ahora,desde,symbol": "texto",
+   "cambios": {
+    "[]": {
+     "a,clase,clase_medida,de,escrito_en,fuente,hora,symbol,texto": "texto",
+     "aviso_en_contra": "null|texto",
+     "caso": {"cambio_pct?,n,parte_agresiva?,precio_pct?,spot?,z?": "num", "logica,motivo": "texto"},
+     "contradice": {"(o)": "[]", "[]": "num"},
+     "id,lado,n,version": "num",
+     "medido": {
+      "clase_medida,periodo": "texto",
+      "direccion_24h_sigmas": {"(o)": "null", "li,ls,valor": "num"},
+      "n,n_efectivo": "num",
+      "por_semana": {"BTC,ETH,SOL": "num"},
+      "recorrido_24h_sigmas": {"li,ls,valor": "num"}
+     }
+    }
+   },
+   "clases": {"[]": "texto"},
+   "mas": {"[]": {"clases": {"[]": "texto"}, "hora,texto": "texto", "ids": {"[]": "num"}, "n": "num"}},
+   "retirados": {"[]": {"clase,escrito_en,hora,motivo": "texto", "id": "num"}},
+   "sin_mirar": {"[]": {"clase,desde,motivo": "texto"}},
+   "tope_por_hora": "num"
+  },
+  "vacia": {
+   "ahora,desde,symbol": "texto",
+   "cambios,mas,retirados": "[]",
+   "clases": {"[]": "texto"},
+   "sin_mirar": {"[]": {"clase,motivo": "texto", "desde": "null"}},
+   "tope_por_hora": 3
+  }
+ },
  "carry/matriz": {
   "con_dato": {
    "as_of,desde,hasta,unidades": "texto",

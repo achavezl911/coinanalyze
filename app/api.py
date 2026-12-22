@@ -24,6 +24,7 @@ from app.db import (
 )
 from app.entradas import resultados as entradas_resultados
 from app.logging_setup import configure_logging
+from app.rutas import cambios as rutas_cambios
 from app.rutas import contexto as rutas_contexto
 from app.rutas import estructura as rutas_estructura
 from app.rutas import libro as rutas_libro
@@ -225,6 +226,10 @@ app.include_router(rutas_libro.router)
 
 # T30a (fase 2, PR 9) · los derivados en vivo: la ruta vive en app/derivados_lectura.py.
 app.include_router(derivados_lectura.router)
+
+
+# T52-A · que cambio en cada moneda: la ruta vive en app/rutas/cambios.py.
+app.include_router(rutas_cambios.router)
 
 
 def websocket_prohibido(websocket: WebSocket) -> str | None:

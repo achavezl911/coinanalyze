@@ -332,3 +332,61 @@ async def test_un_fallo_no_sale_de_la_pasada(base):
 
 
 # ------------------------------------------------------------------------------------------------------------------- la ruta
+@pytest.fixture
+async def cliente(base, monkeypatch):
+    class Pool:
+        @asynccontextmanager
+        async def acquire(self):
+            yield base
+
+    monkeypatch.setattr(api, "SETTINGS", api.SETTINGS.model_copy(update={"API_INTERNAL_TOKEN": "t"}))
+    monkeypatch.setattr(api.app.state, "pool", Pool(), raising=False)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://localhost", headers={"X-Internal-Token": "t"}) as c:
+        yield c
+
+
+async def apunta(c, ts, clase, de, a, lado, version=1, caso="{}"):
+    return await c.fetchval(P.INSERTA_SQL, int(ts.timestamp()), BTC, clase, de, a, lado, "prueba", 7, caso, version)
+
+
+async def test_la_ruta_dice_todo_lo_que_hay(base, cliente):
+    await apunta(base, FIN - 61 * MIN, "pasivo_4h", "neutral", "distribucion", -1)
+    fuera = await apunta(base, FIN - 60 * MIN, "pasivo_1h", "neutral", "distribucion", -1)
+    sube = await apunta(base, FIN, "tendencia_1h", "baja", "sube", 1)
+    otros = [await apunta(base, FIN + i * MIN, "empuja", "spot", "futuros", 0) for i in range(1, 5)]
+    await apunta(base, FIN + 6 * MIN, "salto_oi", "normal", "sube", 0, caso='{"cambio_pct": 3.0}')
+    retirada = await apunta(base, FIN + 6 * MIN, "salto_oi", "normal", "normal", 0, version=2)
+    await heartbeat(base, "cambios:BTC", detail=f"{int(FIN.timestamp()) // 60}h:ballena {int(FIN.timestamp()) // 60}r:tendencia_1d")
+    d = (await cliente.get(RUTA, params={"symbol": "btc", "desde": (FIN + 10 * MIN).isoformat()})).json()
+    assert d["symbol"] == BTC and d["desde"] == k.iso(int(FIN.timestamp())) and d["tope_por_hora"] == 3
+    assert [c["id"] for c in d["cambios"]] == [sube, *otros[:2]]
+    uno = d["cambios"][0]
+    assert uno["contradice"] == [fuera] and uno["aviso_en_contra"] == f"Hay otro aviso en contra a las {FIN - HORA:%H:%M} UTC. Se enseñan los dos."
+    assert uno["n"] == 7 and uno["fuente"] == "prueba" and uno["clase_medida"] == "RUIDO" and uno["medido"]["n"] == 1418 and uno["lado"] == 1
+    assert uno["hora"] <= uno["escrito_en"] and "no adelanta" in uno["texto"]
+    assert d["mas"] == [{"hora": k.iso(int(FIN.timestamp())), "n": 2, "ids": otros[2:], "clases": ["empuja"], "texto": "y 2 cambios más"}]
+    assert [r["id"] for r in d["retirados"]] == [retirada]
+    assert d["sin_mirar"] == [{"clase": "ballena", "desde": k.iso(int(FIN.timestamp())), "motivo": k.MOTIVOS["h"]},
+                              {"clase": "tendencia_1d", "desde": None, "motivo": k.MOTIVOS["r"]}]
+    al_reves = (await cliente.get(RUTA, params={"symbol": "BTC", "desde": (FIN - HORA).isoformat(), "clases": "pasivo"})).json()
+    assert [(c["id"], c["contradice"]) for c in al_reves["cambios"] if c["id"] == fuera] == [(fuera, [sube])]
+    assert {c["clase"] for c in al_reves["cambios"]} == {"pasivo_1h"} and al_reves["clases"] == ["pasivo_1h", "pasivo_4h", "pasivo_8h"]
+
+
+@pytest.mark.parametrize(("viejo", "estado", "motivo"), [(None, None, "no ha corrido nunca"), (301, "ok", "parada"), (299, "ok", None), (5, "error", "falló")])
+async def test_si_la_pasada_no_corre_no_se_mira_nada(base, cliente, viejo, estado, motivo):
+    if viejo is not None:
+        await base.execute("INSERT INTO pipeline_heartbeat(service, updated_at, status) VALUES ('cambios:BTC', now() - make_interval(secs => $1), $2)", viejo, estado)
+    d = (await cliente.get(RUTA, params={"symbol": "BTC"})).json()
+    assert d["cambios"] == [] == d["mas"]
+    assert [x["clase"] for x in d["sin_mirar"]] == (list(k.CLASES) if motivo else [])
+    assert all(motivo in x["motivo"] for x in d["sin_mirar"])
+
+
+@pytest.mark.parametrize(("params", "estado"), [
+    ({}, 422), ({"symbol": "XXX"}, 404), ({"symbol": "BTC", "clases": "nada"}, 422), ({"symbol": "BTC", "otro": "1"}, 422),
+    ({"symbol": "BTC", "desde": "2026-12-01T00:00:00"}, 422), ({"symbol": "BTC", "desde": "2020-01-01T00:00:00Z"}, 422),
+    ({"symbol": "BTC", "desde": "2999-01-01T00:00:00Z"}, 422), ({"symbol": "BTC", "clases": "hueco,empuja"}, 200)])
+async def test_lo_que_no_se_reconoce(cliente, params, estado):
+    r = await cliente.get(RUTA, params=params)
+    assert r.status_code == estado and (estado != 200 or len(r.json()["clases"]) == 10)
