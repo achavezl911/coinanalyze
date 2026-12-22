@@ -13,6 +13,8 @@ from app.data_gaps import GapRequirement, blocking_requirement_keys
 
 OUTCOME_HORIZONS_MINUTES = (1, 3, 5, 15, 30, 60, 120, 240)
 OUTCOME_VERSION = 1
+# El mercado del que sale end_price: ohlcv solo guarda velas de un minuto de los contratos de Binance.
+OUTCOME_PRICE_EXCHANGE = "binance"
 # ohlcv-history is re-fetched/upserted for the previous 40 minutes. Final
 # outcome rows are immutable, so settle only after that source revision
 # window has closed, plus the existing 2-minute ingest-delivery buffer.
@@ -397,7 +399,7 @@ async def materialize_due_signal_outcomes(
                     GapRequirement(
                         key=f"outcome:{outcome_id}",
                         feed="ohlcv_1min",
-                        exchange="binance",
+                        exchange=OUTCOME_PRICE_EXCHANGE,
                         market="perpetual",
                         symbol=str(job["symbol"]),
                         start=start,
