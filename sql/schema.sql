@@ -4252,6 +4252,28 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
 );
 -- <<< LREP
 
+-- T57 >>>
+-- T57 · los pagos de funding YA COBRADOS de los perpetuos, por bolsa (app/funding_pago.py, dentro de coinalyze-derivados).
+-- ts es la hora del pago al minuto (Binance le pone unos ms de mas); tasa, la fraccion que se pago en ese pago (no en
+-- porcentaje ni a 8 h); intervalo_h, las horas REALES desde el pago anterior de esa bolsa, medidas con los propios pagos:
+-- NULL si al recibirlo no se sabia (el primero, o falta uno por medio), nunca 8 por defecto. Solo anadir: si la bolsa
+-- cambia despues una tasa, la guardada se queda y el latido `derivados:funding` lo dice. Un pago que tocaba y no llego va
+-- a data_gap (feed 'funding_pago'), no aqui. 27 filas por dia con pagos cada 8 h: sin particiones y sin poda.
+CREATE TABLE IF NOT EXISTS funding_pago (
+    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear', 'okx_swap')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    ts timestamptz NOT NULL CHECK (extract(second FROM ts) = 0),
+    tasa numeric NOT NULL CHECK (tasa > -1 AND tasa < 1),
+    intervalo_h smallint CHECK (intervalo_h BETWEEN 1 AND 8),
+    recibido timestamptz NOT NULL,
+    PRIMARY KEY (venue, symbol, ts)
+);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER funding_pago_solo_anadir BEFORE UPDATE OR DELETE ON funding_pago
+    FOR EACH ROW EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER funding_pago_sin_truncate BEFORE TRUNCATE ON funding_pago
+    FOR EACH STATEMENT EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+-- <<< T57
+
 COMMIT;
 
 

@@ -28,6 +28,9 @@ tienen). Van aparte de los perpetuos en todo: colector, cliente HTTP, tarea, pla
 (SERVICIO_TRIM); no salen por el NOTIFY. Que contratos hay lo dice la lista del venue, leida al arrancar, cada hora y
 al vencer uno. Al vencer, el vigente deja de pedirse y el siguiente, que ya se leia, pasa a serlo. Uno que falta en la
 lista antes de su fecha se sigue pidiendo y el latido lo dice.
+
+T57: una tarea mas, tampoco critica y con cliente propio: los pagos de funding ya cobrados de las tres bolsas
+(app/funding_pago.py, latido `derivados:funding`).
 """
 
 from __future__ import annotations
@@ -47,6 +50,7 @@ from typing import Any
 import asyncpg
 import httpx
 
+from app import funding_pago
 from app.config import get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -830,16 +834,21 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
         asyncio.create_task(latido(pool, own, col, salud), name="latido"),
         asyncio.create_task(poda(pool, own), name="poda"),
     ]
-    aparte = asyncio.create_task(trimestrales(pool, own, tri), name="trimestrales")  # no critica
+    # No criticas (T57 la ultima), con otro cliente: un fallo suyo no toca a los perpetuos.
+    cliente_t57 = httpx.AsyncClient(headers={"User-Agent": "coinalyze-derivados"})
+    pagos = funding_pago.Pagos(funding_pago.Historia(cliente_t57, lambda: [col.frena, tri.frena]))
+    aparte = [asyncio.create_task(trimestrales(pool, own, tri), name="trimestrales"),
+              asyncio.create_task(funding_pago.tarea(pool, own, pagos), name="funding")]
     try:
         await wait_for_stop_or_lock_loss(stop, lock_monitor, critical_tasks=tuple(tareas))
     finally:
-        for tarea in (*tareas, aparte):
+        for tarea in (*tareas, *aparte):
             tarea.cancel()
         lock_monitor.cancel()
-        await asyncio.gather(*tareas, aparte, lock_monitor, return_exceptions=True)
+        await asyncio.gather(*tareas, *aparte, lock_monitor, return_exceptions=True)
         await cliente.aclose()
         await cliente_trim.aclose()
+        await cliente_t57.aclose()
         try:
             await escribe(pool, own, col)  # lo pendiente; el proximo arranque declara lo que nadie leyo desde aqui
         except Exception:

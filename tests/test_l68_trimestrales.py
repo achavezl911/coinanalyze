@@ -853,6 +853,11 @@ async def servicio(monkeypatch):
         latidos.append((servicio, status, detail))
 
     monkeypatch.setattr(d, "heartbeat_owned", late)
+
+    async def no_late(*_, **__):  # T57: la tarea de los pagos corre en el mismo servicio y tiene su prueba aparte
+        pass
+
+    monkeypatch.setattr(d.funding_pago, "heartbeat_owned", no_late)
     guardia = SimpleNamespace(progreso=lambda: None, intento=lambda *a: None)
     ajustes = SimpleNamespace(pg_dsn=dsn, PG_DB=await conn.fetchval("SELECT current_database()"), PG_POOL_MIN=1, PG_POOL_MAX=4)
     try:

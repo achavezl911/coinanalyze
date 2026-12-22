@@ -28,6 +28,8 @@ entrada_resultado	app/entradas/resultados.py	1
 external_api_rate_event	app/coinalyze.py	2
 external_macro_observation	app/external_macro.py	2
 external_macro_observation	tools/dato_sintetico.py	1
+funding_pago	app/funding_pago.py	1
+funding_pago	tools/dato_sintetico.py	1
 funding_rate	app/datos/funding_rate.py	2
 funding_rate	tools/dato_sintetico.py	1
 futures_trades_agg	app/scalp_collector.py	2
