@@ -19,7 +19,8 @@ class CoinalyzeError(RuntimeError):
 
 
 class Historial(dict[str, list[dict[str, Any]]]):
-    """Filas por simbolo; `descartadas` cuenta las que llegaron y no eran objeto (no se tiran en silencio)."""
+    """Filas por simbolo; `descartadas` cuenta lo que llego y no esta aqui: filas que no eran objeto, elementos sin
+    `symbol` o sin `history` en lista, y las filas de un simbolo repetido (no se tiran en silencio)."""
 
     descartadas: int = 0
 
@@ -246,8 +247,11 @@ class CoinalyzeClient:
                 history = item.get("history")
                 if isinstance(symbol, str) and isinstance(history, list):
                     filas = [row for row in history if isinstance(row, dict)]
-                    result.descartadas += len(history) - len(filas)
+                    # el simbolo repetido se queda con el ultimo, como siempre; lo que pisa se cuenta
+                    result.descartadas += len(history) - len(filas) + len(result.get(symbol, ()))
                     result[symbol] = filas
+                else:
+                    result.descartadas += 1
             return result
 
         raise CoinalyzeError(f"Retries exhausted calling {endpoint}")
