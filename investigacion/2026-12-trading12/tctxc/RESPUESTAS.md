@@ -48,6 +48,6 @@ Hay de las dos cosas. Cuando suben juntas, las posiciones abiertas de SOL bajan 
 
 ## Dólar y Nasdaq (tu hipótesis)
 
-**«¿Si bajan el dólar y el Nasdaq, baja BTC?»**
+**Si bajan el dólar y el Nasdaq, ¿baja BTC?**
 
-La parte del Nasdaq sí: cuando baja, BTC suele bajar el mismo día. La del dólar va al revés: con el Nasdaq bajando, BTC perdió 0,8 % de media si el dólar también bajaba (92 días) y 1,5 % si el dólar subía (149 días). Ninguno de los dos dijo nada sobre lo que hizo BTC al día siguiente.
+La parte del Nasdaq sí: cuando baja, BTC bajó el mismo día 72 de cada 100 veces (241 días). La del dólar no: con el Nasdaq bajando, BTC perdió 0,8 % de media si el dólar también bajaba (92 días) y 1,5 % si subía (149 días), y esa diferencia todavía puede ser azar. Ninguno de los dos dijo nada sobre lo que hizo BTC al día siguiente.

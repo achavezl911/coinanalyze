@@ -10,7 +10,7 @@ Rules for all of it: every figure carries its source, its hour and its n; a miss
 | Seasonality by hour and day: volume, volatility | Yes, small | The profile repeats every year |
 | Net flow by hour or day | No | Not stable (6 of 6 cells) |
 | Correlation panel, 30 days, with n | Yes | 30 days beats the whole history |
-| Same-day Nasdaq and dollar next to it | Yes, as context | +0.50 and -0.21; no next-day value |
+| Same-day Nasdaq and dollar next to it | Yes, as context | +0.50 and -0.21; no next-day value. The dollar changes sign in 6 % of the 60-day windows, the Nasdaq never |
 | Notice «BTC moved, ETH has not» | No | The gap closes as often the other way |
 | Notice «BTC falls through futures, leave ETH» | No | Half of the fall is done within 1 to 3 s |
 | Any entry filter from this study | No | 0 CANDIDATA |
@@ -76,12 +76,13 @@ Today `/api/cross-asset` (`app/rutas/contexto.py:307`, `app/scalp_logic.py:3667`
 Route `GET /api/correlacion?symbol=`:
 ```json
 {"corte": "2026-12-22T00:00:00Z", "clase": "DESCRIPTOR",
- "pares": [{"par": "BTC-ETH", "hoy": 0.91, "hoy_n": 288, "media30": 0.88, "dias": 30, "error_tipico_semana": 0.10, "beta": 1.16}],
- "externas": [{"serie": "nasdaq", "corr60": 0.52, "lo": 0.41, "hi": 0.61, "n": 60, "ultimo_dia": "2026-12-21", "conocido_en": "2026-12-22T00:00:00Z"},
-              {"serie": "usd_broad", "corr60": -0.31, "lo": -0.50, "hi": -0.10, "n": 60, "ultimo_dia": "2026-12-18", "conocido_en": "2026-12-22T00:00:00Z"}],
+ "pares": [{"par": "BTC-ETH", "hoy": 0.91, "hoy_n": 288, "media30": 0.88, "dias": 30, "error_tipico_semana": 0.03, "beta": 1.16}],
+ "externas": [{"serie": "nasdaq", "corr60": 0.52, "lo": 0.41, "hi": 0.61, "habitual": [0.36, 0.61], "n": 60, "ultimo_dia": "2026-12-21", "conocido_en": "2026-12-22T00:00:00Z"},
+              {"serie": "usd_broad", "corr60": -0.31, "lo": -0.50, "hi": -0.10, "habitual": [-0.45, -0.04], "n": 60, "ultimo_dia": "2026-12-18", "conocido_en": "2026-12-22T00:00:00Z"}],
  "ethbtc": {"corr60_con_btc": 0.12, "n": 60}}
 ```
-- `hoy` = Pearson of the 288 five-minute returns of the UTC day (270 needed); `media30` = Fisher mean of the 30 previous days. That is what C1 measured.
+- `hoy` = Pearson of the 288 five-minute returns of the UTC day (270 needed); `media30` = Fisher mean of the 30 previous days. That is what C1 measured. `error_tipico_semana` = mean distance between `media30` and the following week, in correlation units (`resultados/c1_error.tsv`: 0.03 BTC-ETH, 0.06 the pairs with SOL).
+- `habitual` = 10th to 90th percentile of the 60-day windows of `resultados/r_rodante.tsv`: it tells whether today is unusual without a threshold of our own.
 - Daily series: dollar, Nasdaq, S&P 500, VIX and ETH/BTC, with the time each value became known. The dollar carries its own delay.
 - Text next to the dollar and the Nasdaq: «Mismo día. No dice nada del día siguiente (538 días medidos).»
 - During heavy volume the raw correlation looks higher than it is. If it is ever shown live inside a burst, it has to be compared with hours of the same BTC variance.
@@ -101,6 +102,8 @@ Some of the external series may keep their old versions at the source. I could n
 Already stored and enough: own liquidations (400 days, `app/config.py:265`), open interest of options by expiry (400 days, `app/config.py:220`), flow per minute (400 days).
 
 ## 5. PR plan
+Not a PR, but first in line for the studies: repair the Binance perpetual days of `/datos/derivados/v2` listed in `resultados/v_dias.tsv`. The converter must drop repeated trade numbers and write a day without data as a gap (`cobertura` 0, value NULL), not as volume 0. Done when `scripts/verifica.py` leaves in `v_dias.tsv` only the rows «todos los dias comparados», or days marked as a gap.
+
 | PR | Size | Contents | Done when |
 |---|---|---|---|
 | 1 | S | Calendar: written votes out, double months in, one cleaning of the 3 past rows. After LR1-R is merged | parsing the two saved official pages gives exactly the 55 decisions of `resultados/eventos.tsv` up to today, and `macro_event` minus the official list is 0 rows |
