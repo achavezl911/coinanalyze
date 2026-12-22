@@ -979,6 +979,50 @@ def test_f3_cuatro_venues_en_una_rafaga_son_la_linea_solo_si_el_libro_tambien_pe
     assert {k[0]: s for k, s in causas(corre()[1]).items()} == {dueno: 160 + 3 * libro_pierde}
 
 
+def tarde(b: Banco, t: float) -> None:
+    b.tarde.append((t, app(t, "libro", "libro_fotografo_tarde retraso=4.43s")))
+
+
+@pytest.mark.parametrize("ops,como,dueno", [
+    (101_131, "tarde", "nuestro"), (92_001, "tarde", "nuestro"), (92_000, "tarde", "venue"), (101_131, "ninguno", "nuestro"),
+    (101_131, "invalido", "nuestro"), (101_131, "cae", "venue"), (101_131, "tarde en otro minuto", "venue")])
+def test_lg2rc_f2_en_una_rafaga_un_libro_que_perdio_por_lo_nuestro_no_da_el_minuto_al_venue(corre, banco, ops, como, dueno):
+    """2026-12-21 20:27Z, bitget_usdt, 101,131 operaciones, 9 s: el libro perdio algo porque nuestro proceso desperto tarde, y
+    eso no dice que el venue cortara las dos conexiones. Si el libro tambien se cayo, si."""
+    t = A + 7200
+    banco.ops[t] = ops
+    banco.falta("orderflow", "bitget_usdt", "BTC", t, 9)
+    banco.cae("orderflow", "bitget_usdt", t + 3)
+    if como != "ninguno":
+        banco.falta("libro", "bitget_usdt", "BTC", t, 2, "source_failure" if como == "invalido" else "disconnect",
+                    VACIO if como == "invalido" else "ok")
+    if como.startswith("tarde"):
+        tarde(banco, t + (6 if como == "tarde" else 130))
+    if como in ("cae", "tarde en otro minuto"):
+        banco.cae("libro", "bitget_usdt", t + 4)
+    d = causas(corre()[1])
+    assert sum(s for (q, por), s in d.items() if q == dueno and s >= 9) >= 9 and d.get(("venue", "se corto (1006)"), 0) == (
+        0 if dueno == "nuestro" else 9 if como == "tarde" else 11)
+
+
+@pytest.mark.parametrize("de_quien,dueno", [("nuestro", "nuestro"), ("suyo", "linea")])
+def test_lg2rc_f2_ni_a_la_linea(corre, banco, de_quien, dueno):
+    """La misma regla en el otro sitio que mira el libro: cuatro venues que caen en una rafaga son la linea si el libro perdio
+    algo que no es nuestro; que nuestro fotografo despertara tarde en el minuto de al lado no lo prueba."""
+    t = A + 7200
+    banco.ops[t] = 400_000
+    for ve in ("binance_usdm", "binance_spot", "bybit_linear", "okx_swap"):
+        banco.falta("orderflow", ve, "BTC", t, 40)
+        banco.cae("orderflow", ve, t + 10)
+    banco.falta("libro", "okx_spot", "BTC", t + 60, 3)
+    if de_quien == "nuestro":
+        tarde(banco, t + 66)
+    else:
+        banco.cae("libro", "okx_spot", t + 58)
+    d = causas(corre()[1])
+    assert sum(s for (q, _), s in d.items() if q == dueno) == 163
+
+
 def test_f3_sin_dns_en_una_rafaga_sigue_siendo_la_linea(corre, banco):
     t = A + 7200
     banco.ops[t] = 400_000
