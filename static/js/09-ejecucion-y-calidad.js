@@ -132,17 +132,26 @@ function renderOiVenue(respuesta, contexto) {
   // que el OI NO se lea mal y que NO CUADRABA CONSIGO MISMA: pintaba «$8B · $4B · total $12B ·
   // bybit 34.1 %», y a esa precision 4 de 12 son 33, no 34.1. Con el decimal de la casa
   // -8.1 · 4.2 · 12.3- el 34.1 % sale de dividir lo que se ve.
+  // TODO MERCADO QUE LA RESPUESTA NOMBRA SE ESCRIBE. Sin cifra dice «sin dato»: si se saltara, el
+  // lector tomaria el reparto por entero. Y con uno sin medir no hay total ni cuota de los dos.
   const partes = [];
+  let sinCifra = false;
   for (const [k, v] of Object.entries(bv)) {
     const m = /^(\w+)_oi_usd$/.exec(k);
-    if (m && asNumber(v) !== null) partes.push(`${m[1]} ${money(v)}`);
+    if (!m) continue;
+    const medido = asNumber(v) !== null;
+    if (!medido) sinCifra = true;
+    partes.push(`${m[1]} ${medido ? money(v) : 'sin dato'}`);
   }
-  const share = asNumber(bv.bybit_share_of_two_venues_pct);
-  const total = asNumber(bv.two_venue_total_usd);
+  // Con todos medidos, un total o una cuota que llegan sin cifra tampoco se callan.
+  const resumen = (clave, nombre, texto) => {
+    if (sinCifra || !(clave in bv)) return null;
+    return asNumber(bv[clave]) === null ? `${nombre} sin dato` : texto(bv[clave]);
+  };
   const cabeza = partes.length ? partes.join(' · ') : 'sin desglose por venue';
   const cola = [
-    total === null ? null : `total ${money(total)}`,
-    share === null ? null : `bybit ${number(share, 1)} % de los dos`,
+    resumen('two_venue_total_usd', 'total', v => `total ${money(v)}`),
+    resumen('bybit_share_of_two_venues_pct', 'cuota de bybit', v => `bybit ${number(v, 1)} % de los dos`),
   ].filter(Boolean).join(' · ');
   pie.textContent = `Reparto: ${cabeza}${cola ? ' · ' + cola : ''}`;
   // EL ALCANCE, con las palabras del backend. Es lo que impide leer el reparto como si
