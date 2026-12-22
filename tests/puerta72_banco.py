@@ -36,6 +36,8 @@ B = ep("2026-12-28T16:00:00+00:00")  # 10:00 de CDMX
 A = B - 72 * 3600
 AHORA = B + 900
 TODAS = [(v, a) for v in p72.VENUES for a in p72.ACTIVOS]
+TRIM = (("binance_usdm", "BTCUSDT_270326"), ("bybit_linear", "ETHUSDT-26MAR27"), ("bybit_inverse", "BTCUSDH27"))
+VENCIDO = ("binance_usdm", "BTCUSDT_261225")  # acabo a las 08:00Z del 25-12, ocho horas antes de la ventana
 MERCADO = {"binance_spot": "spot", "bybit_spot": "spot", "okx_spot": "spot", "coinbase_spot": "spot"}
 
 NADA = "-- No entries --\n"  # lo que escribe journalctl cuando nada casa
@@ -62,13 +64,13 @@ for x in "$@"; do
 done
 case "$*" in
   *coinalyze-backup*"-n 1") n=alcance_copia ;; *nginx*"-n 1") n=alcance_systemd ;; *"-n 1") n=alcance_colectores ;; *--grep=_disconnected*) n=caidas ;; *--grep=_silencio*) n=silencios ;;
-  *is-active*) n=activas ;; *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
+  *is-active*) n=activas ;; *is-enabled*) n=interruptor ;; *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
 esac
 echo "$n" >> "$D/llamadas"
 case $n in alcance_*) ls "$D/$n".* > /dev/null 2>&1 || n=alcance ;; esac  # las tres dan lo mismo, si no se cambia una
 [ -f "$D/$n.lento" ] && exec sleep 30
 [ -f "$D/$n.out" ] || n=alcance
-if [ -f "$D/$n.crudo" ]; then cat "$D/$n.out"
+if [ -f "$D/$n.crudo" ] || [ "$n" = interruptor ]; then cat "$D/$n.out"
 elif [ "$n" = activas ]; then
   awk -v q="$*" '{{ e[$1] = $2 }} END {{ k = split(q, u, " "); for (i = 3; i <= k; i++) print (u[i] in e) ? e[u[i]] : "inactive" }}' "$D/$n.out"
 else awk -v s="$s" -v u="$u" -v m="$m" '
@@ -140,6 +142,11 @@ class Banco:
         self.velas = {(a, t): 1000 for a in p72.ACTIVOS for t in range(A, B, 60)}
         self.medido: list[dict] = []
         self.ajenos: list[dict] = []
+        # derivados_vivo: serie -> [su ultima fila antes de la ventana, la primera de dentro y la ultima], y los ratos sin filas
+        self.vivo = {s: [A - 3, A + 2, B - 3] for s in (*p72.PERPETUOS, *TRIM)} | {VENCIDO: [ep("2026-12-25T07:59:31+00:00"), None, None]}
+        self.callan: list[tuple] = []  # (serie, ultima fila de antes, primera de despues)
+        self.sin_leer_derivados: list[dict] = []  # sus filas de data_gap
+        self.interruptor = "enabled"
         self.caidas: list[tuple[float, str]] = []
         self.silencios: list[tuple[float, str]] = []
         self.tarde: list[tuple[float, str]] = []
@@ -170,6 +177,32 @@ class Banco:
     def hueco(self, feed, venue, activo, desde, hasta, prueba, motivo, cola=None, recuperado=False, repone=False) -> None:
         self.huecos.append({"feed": feed, "venue": venue, "symbol": activo, "desde": desde, "hasta": hasta, "prueba": prueba,
                             "motivo": motivo, "recuperado": recuperado, "repone": repone, "cola": cola})
+
+    def deriva(self, series, desde: float, hasta: float, prueba: str | None = "source_failure", motivo: str = "sin motivo") -> None:
+        """Un rato sin leer de unas series de derivados: sus filas faltan, y con `prueba` el colector lo declara."""
+        for s in series:
+            if prueba:
+                self.sin_leer_derivados.append({
+                    "venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": prueba, "n": 0, "motivo":
+                    f"derivados: {s[0]} {s[1]} sin muestra nueva ({motivo})" if prueba == "source_failure" else f"derivados: {prueba}"})
+            antes, primera, ultima = self.vivo[s]
+            if desde <= A and hasta >= B:
+                self.vivo[s] = [desde, None, None]
+            elif desde <= A:
+                self.vivo[s] = [desde, hasta, ultima]
+            elif hasta >= B:
+                self.vivo[s] = [antes, primera, desde]
+            else:
+                self.callan.append((s, desde, hasta))
+
+    def _derivados(self) -> list[dict]:
+        """Lo que devuelve q_derivados."""
+        def fila(s, desde, hasta, n=1):
+            return {"venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": None, "motivo": None, "n": n}
+        out = []
+        for s, (antes, primera, ultima) in self.vivo.items():
+            out += [fila(s, antes, primera), fila(s, ultima, None)] if primera else [fila(s, antes, None, 0)] if antes else []
+        return out + [fila(*c) for c in self.callan if c[2] - c[1] > p72.CALLA_S] + self.sin_leer_derivados
 
     def repuesto(self, venue, activo, desde, minutos=1, *, motivo=NO_CORRIA, prueba="collector_outage", cerrado=True) -> None:
         """Un hueco del order flow despues de scripts/orderflow_repone.py: sus minutos, con sus 60 s de cobertura."""
@@ -219,7 +252,8 @@ class Banco:
             "libro_cobertura": sql(self._cobertura("libro")), "orderflow_cobertura": sql(self._cobertura("orderflow")),
             "operaciones": sql(self._operaciones(), None),
             "data_gap": sql(self.huecos), "ohlcv": sql(velas), "orderflow_minuto": sql(self.medido, None),
-            "data_gap_otros": sql(self.ajenos, None), "orderflow_tamano_hecha": sql(self.tamano, None),
+            "data_gap_otros": sql(self.ajenos, None), "derivados": sql(self._derivados()), "interruptor": self.interruptor + "\n",
+            "orderflow_tamano_hecha": sql(self.tamano, None),
             "orderflow_minuto_hecha": sql(self.minuto, None), "daily_session_agg": sql(self.diaria, None),
             "alcance": app(self.journal, "orderflow", "orderflow_connected venue=okx_spot", "INFO"),
             "caidas": ordena(self.caidas), "silencios": ordena(self.silencios), "tarde": ordena(self.tarde),

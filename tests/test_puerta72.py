@@ -2,6 +2,7 @@
 hueco con los ejemplos reales de MED-5, y lo que no se puede contestar. El banco, en tests/puerta72_banco.py."""
 
 import json
+import math
 import os
 import random
 import re
@@ -12,6 +13,7 @@ from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
+import httpx
 import pytest
 
 from tests.puerta72_banco import (
@@ -21,6 +23,7 @@ from tests.puerta72_banco import (
     SCALP,
     SIN_VELA,
     TODAS,
+    TRIM,
     A,
     B,
     Banco,
@@ -1525,7 +1528,7 @@ def test_f1_una_moneda_sin_velas_un_dia_no_pesa_cero(corre, banco):
 # sin su fila aqui tira test_6_cada_fuente_tiene_su_caso_y_se_pide_una_vez.
 CONSULTAS = {"libro_cobertura": {1, 2, 3}, "orderflow_cobertura": {1, 2, 3}, "operaciones": {1, 2, 3}, "data_gap": {1, 2, 3},
              "ohlcv": {3}, "orderflow_minuto": {3}, "data_gap_otros": set(), "orderflow_tamano_hecha": {6},
-             "orderflow_minuto_hecha": {6}, "daily_session_agg": {6}}
+             "orderflow_minuto_hecha": {6}, "daily_session_agg": {6}, "derivados": {1}}
 ORDENES = {"alcance_colectores": ("alcance_colectores", {1, 2, 3}), "diario_disconnected": ("caidas", {1, 2, 3}),
            "diario_silencio": ("silencios", {1, 2, 3}), "diario_fotografo": ("tarde", {1, 2, 3}),
            "alcance_systemd": ("alcance_systemd", {4}), "diario_systemd": ("unidades", {4}), "activas": ("activas", {4}),
@@ -1674,7 +1677,7 @@ def test_un_fichero_que_falta_o_esta_vacio(banco, capsys, nombre, n, vacio):
 
 
 def test_una_tabla_que_no_llega_72_h_atras(corre, banco):
-    for fuente, suyas in (("libro_cobertura", {1, 2, 3}), ("ohlcv", {3}), ("data_gap", {1, 2, 3})):
+    for fuente, suyas in (("libro_cobertura", {1, 2, 3}), ("ohlcv", {3}), ("data_gap", {1, 2, 3}), ("derivados", {1})):
         banco.cambia = {fuente: lambda t: t.replace(f'"desde": {A - DIA}', f'"desde": {A}')}
         assert set(v(corre()[1]).values()) == {"si"}
         for desde in (A + 60, "null"):
@@ -1817,7 +1820,7 @@ def test_una_consulta_por_llamada_sin_comillas_ni_barras_y_con_su_tope(corre, ba
         assert not set("'\"|`\\&") & set(x), x
         assert x.startswith("SET ") or not set("<>;$") & set(x), x  # la orden de prod la lee una shell
     sqls = [x for n, x in ordenes if x.startswith("SET ")]
-    assert len(sqls) == 10 and all(n == 1 and x.count(";") == 1 and x.startswith("SET statement_timeout=9500; ")
+    assert len(sqls) == 11 and all(n == 1 and x.count(";") == 1 and x.startswith("SET statement_timeout=9500; ")
                                    for n, x in ordenes if x.startswith("SET "))
     assert not any(re.search(r"\b(insert|update|delete|create|drop|truncate|alter|copy)\b", x, re.I) for x in sqls)
     otras = [x for _, x in ordenes if x not in sqls]
@@ -1836,6 +1839,220 @@ def test_las_ordenes_pasan_el_freno_de_prod(corre, banco):
     for ln in (banco.d / "argv").read_text(encoding="utf-8").splitlines():
         if ln.startswith(("journalctl", "systemctl")):
             assert not [x for x in vetos if x in f" {ln} "] and ">" not in ln
+
+
+# ---------------------------------------------------------------- LG2-T, 1 · los derivados tambien son captura
+PERP, BYBIT = p72.PERPETUOS, p72.PERPETUOS[3:]
+VENUE_CALLA = "ReadTimeout: "
+
+
+def _uno(d: dict) -> tuple:
+    c = d["condiciones"][0]
+    return c["veredicto"], c["datos"]["segundos"], c["peor"].rsplit(", ", 1)[-1]
+
+
+def _ajeno(texto) -> list[str]:
+    return [ln for ln in texto("--detalle")[1] if ln.startswith("  aparte, derivados, ") and "filas" not in ln]
+
+
+@pytest.mark.parametrize("como,dice", [("parado", "servicio parado o arrancando"), ("callado", "nadie escribió y ningún hueco lo dice"),
+                                       ("sin motivo", "las 6 series a la vez")])
+def test_lg2t_1_72_h_mudo_es_un_no_con_su_nombre(corre, banco, como, dice):
+    """El SI de la auditoria (AUD-LG2S, 0): la unidad viva y ni una fila en 72 h, lo declare el colector o no."""
+    prueba = {"parado": "collector_outage", "callado": None, "sin motivo": "source_failure"}[como]
+    banco.deriva([*PERP, *TRIM], A - 5000, B + 100, prueba)
+    rc, d = corre()
+    solo_falla(d, 1)
+    assert rc == 1 and _uno(d)[1] == 259_200 and d["condiciones"][0]["peor"] == "derivados: nada en la ventana, ninguna de sus 6 series"
+    assert {h["causa"] for h in d["huecos_nuestros"]} >= {dice} and {h["feed"] for h in d["huecos_nuestros"]} == {"derivados"}
+
+
+@pytest.mark.parametrize("s,bien", [(179, True), (180, True), (180.4, False), (181, False)])
+@pytest.mark.parametrize("prueba,motivo,dueno", [("collector_outage", "", "nuestro"), ("queue_full", "", "nuestro"),
+                                                 ("source_failure", VENUE_CALLA, "venue"), ("source_failure", "sin motivo", "nuestro")])
+def test_lg2t_1_179_180_y_181_nuestros_y_del_venue(corre, texto, banco, s, bien, prueba, motivo, dueno):
+    banco.deriva(BYBIT[:1], A + 6000.25, A + 6000.25 + s, prueba, motivo)
+    rc, d = corre()
+    suyo = dueno == "nuestro"
+    solo_falla(d, 1 if suyo and not bien else 0)
+    assert rc == (suyo and not bien) and _uno(d)[1] == (math.ceil(s) if suyo else 0)
+    ajeno = _ajeno(texto)
+    assert len(ajeno) == (not suyo) and all("derivados, venue: 25-12 11:40" in x and "no contesta" in x for x in ajeno)
+    if suyo:
+        assert d["condiciones"][0]["peor"].startswith("derivados, bybit_linear BTC, 25-12 11:40, ")
+        assert [(h["feed"], h["segundos"], h["series"]) for h in d["huecos_nuestros"]] == [("derivados", math.ceil(s), ["bybit_linear BTC"])]
+
+
+@pytest.mark.parametrize("motivo,dueno,por", [
+    ("ConnectTimeout: ", "venue", "no contesta o contesta un error"), ("RemoteProtocolError: Server disconnected", "venue", "no contesta o contesta un error"),
+    ("HTTPStatusError: Server error '502 Bad Gateway' for url", "venue", "no contesta o contesta un error"), ("TimeoutError: ", "venue", "no contesta o contesta un error"),
+    ("ConnectError: [Errno -3] Temporary failure in name resolution", "linea", "sin DNS"), ("ConnectError: All connection attempts failed", "venue", "no contesta o contesta un error"),
+    ("frena 60 s", "nuestro", "el venue nos frenó por pedir de más"), ("Rota: retCode 10006: Too many visits!", "nuestro", "el venue nos frenó por pedir de más"),
+    ("venue frenado (418/429)", "nuestro", "el venue nos frenó por pedir de más"),
+    ("Rota: markPrice: ''", "nuestro", "sin clasificar"), ("PoolTimeout: ", "nuestro", "sin clasificar"), ("sin motivo", "nuestro", "sin clasificar")])
+def test_lg2t_1_de_quien_es_segun_lo_que_dejo_dicho_el_colector(corre, texto, banco, motivo, dueno, por):
+    banco.deriva(PERP[:3], A + 6000, A + 6600, "source_failure", motivo)
+    _, d = corre()
+    solo_falla(d, 1 if dueno == "nuestro" else 0)
+    if dueno == "nuestro":
+        assert _uno(d) == ("no", 600, por)
+    else:
+        [ln] = _ajeno(texto)
+        assert f"derivados, {dueno}: " in ln and ln.endswith(por) and "binance_usdm BTC, binance_usdm ETH y 1 más" in ln
+
+
+def test_lg2t_1_las_seis_a_la_vez_son_nuestras_si_los_otros_colectores_no_perdieron_nada(corre, texto, banco):
+    t = A + 6000
+    banco.deriva(BYBIT, t, t + 600, "source_failure", VENUE_CALLA)
+    solo_falla(corre()[1], 0)
+    banco.deriva(PERP[:3], t - 4, t + 603, "source_failure", VENUE_CALLA)
+    assert _uno(corre()[1]) == ("no", 607, "las 6 series a la vez")
+    # y con la linea caida (cuatro venues en 60 s) solo si el libro o la cinta, que salen por ella, tambien perdieron
+    for i, venue in enumerate(("okx_spot", "okx_swap", "deribit_perp", "bitget_usdt")):
+        banco.cae("libro", venue, t + 5 + i)
+    assert _uno(corre()[1]) == ("no", 607, "las 6 series a la vez")
+    banco.falta("libro", "okx_spot", "BTC", t, 30)
+    solo_falla(corre()[1], 0)
+    assert all("derivados, linea: " in ln and ln.endswith("4 o mas venues en 60 s") for ln in _ajeno(texto))
+    banco.callan = [c for c in banco.callan if c[0] != PERP[0]]  # si una de las seis siguio, no es todo a la vez
+    banco.sin_leer_derivados = [f for f in banco.sin_leer_derivados if (f["venue"], f["symbol"]) != PERP[0]]
+    banco.caidas, banco.faltas, banco.huecos = [], {}, []
+    solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("s,falta", [(60, 0), (120.3, 60), (180.4, 120), (205, 180), (240.4, 180), (249.9, 180), (250, 240), (3600, 3540)])
+@pytest.mark.parametrize("prueba", ["collector_outage", None])
+def test_lg2t_1_un_trimestral_se_mide_en_muestras_que_no_llegaron(corre, banco, s, falta, prueba):
+    """Una por minuto: a 180 s y pico hay dos perdidas o tarde (120 s), no un hueco de mas de 180."""
+    banco.deriva(TRIM, A + 6031, A + 6031 + s, prueba)
+    _, d = corre()
+    solo_falla(d, 1 if falta > 180 else 0)
+    assert _uno(d)[1] == (falta if prueba or falta > 180 else 0)
+
+
+def test_lg2t_1_lo_que_calla_la_tabla_y_ningun_hueco_dice(corre, texto, banco):
+    """Una serie que calla mientras otra de su clase escribe: el colector la leyo y valia lo mismo. Todas, o un trimestral que ya
+    no vuelve antes de vencer: nuestro. 180 s justos, no; y un hueco declarado encima manda."""
+    t = A + 6000
+    banco.deriva(PERP[:1], t, t + 900, None)
+    banco.deriva(TRIM[:1], t, t + 900, None)
+    solo_falla(corre()[1], 0)
+    assert len(_ajeno(texto)) == 1 and all("derivados, venue: " in ln and ln.endswith("daba los mismos valores") for ln in _ajeno(texto))
+    banco.deriva(TRIM[1:], t - 9, t + 895, None)
+    assert _uno(corre()[1]) == ("no", 840, "nadie escribió y ningún hueco lo dice")
+    banco.callan.clear()
+    for hasta, bien in ((180, True), (181, False)):
+        banco.callan.clear()
+        banco.deriva(PERP, t, t + hasta, None)
+        solo_falla(corre()[1], 0 if bien else 1)
+    banco.callan.clear()
+    banco.deriva(PERP[:1], t, t + 900, "source_failure", VENUE_CALLA)
+    banco.callan = [(PERP[0], t - 5, t + 904)]  # sus filas, con el reloj del venue
+    solo_falla(corre()[1], 0)
+    assert [ln.rsplit("  ", 1)[1] for ln in _ajeno(texto)] == ["no contesta o contesta un error"]
+    banco.deriva(TRIM[1:2], B - 300, B + 50, None)
+    assert _uno(corre()[1]) == ("no", 240, "se dejó de leer y ningún hueco lo dice")
+
+
+def test_lg2t_1_un_contrato_empieza_en_su_primera_fila_y_acaba_al_vencer(corre, banco):
+    nuevo, vence = ("binance_usdm", "ETHUSDT_270625"), ("bybit_linear", "SOLUSDT-27DEC26")
+    fin = ep("2026-12-27T08:00:00+00:00")
+    banco.vivo[nuevo] = [None, A + 90_000, B - 20]
+    banco.vivo[vence] = [A - 9, A + 51, fin - 29]
+    solo_falla(corre()[1], 0)
+    banco.vivo[vence] = [A - 9, A + 51, fin - 251]  # callo antes de vencer
+    assert _uno(corre()[1]) == ("no", 240, "se dejó de leer y ningún hueco lo dice")
+    banco.vivo[vence] = [A - 900, None, None]  # ni una fila en la ventana, y no vencia hasta el 27
+    assert _uno(corre()[1])[1:] == ((fin - A - 10) // 60 * 60, "se dejó de leer y ningún hueco lo dice")
+
+
+@pytest.mark.parametrize("symbol,cuando_", [("BTCUSDT_261225", "2026-12-25"), ("SOLUSDT-25DEC26", "2026-12-25"), ("BTCUSDZ26", "2026-12-25"),
+                                            ("ETHUSDH27", "2027-03-26"), ("BTCUSDM27", "2027-06-25"), ("BTCUSDU27", "2027-09-24"),
+                                            ("BTC", None), ("BTCUSDT_269925", None), ("BTCUSDT-25XYZ26", None), ("BTCUSD", None)])
+def test_lg2t_1_cuando_vence_cada_contrato(symbol, cuando_):
+    """Los nombres de la respuesta real de los venues del 2026-12-19. El que no se entiende no vence: que calle es un hueco."""
+    assert p72.vence(symbol) == (ep(f"{cuando_}T08:00:00+00:00") if cuando_ else math.inf)
+
+
+def test_lg2t_1_lo_nuestro_que_se_toca_es_un_hueco_y_los_bordes_son_los_de_la_ventana(corre, banco):
+    """Una parada y su arranque sin muestra: 100 + 81 s. Repetido y desordenado, lo mismo. De lo que empieza antes o acaba
+    despues, lo de dentro. Si en medio hubo una muestra, son dos."""
+    s, t = PERP[:1], A + 6000
+    banco.deriva(s, t + 100, t + 181, "source_failure")
+    banco.deriva(s, t, t + 100, "collector_outage")
+    banco.sin_leer_derivados += banco.sin_leer_derivados[::-1]
+    assert _uno(corre()[1]) == ("no", 181, "servicio parado o arrancando")
+    banco.sin_leer_derivados = [{**f, "desde": f["desde"] + (f["prueba"] == "source_failure")} for f in banco.sin_leer_derivados]
+    d = corre()[1]
+    solo_falla(d, 0)
+    assert _uno(d)[1] == 100
+    for desde, hasta, dentro in ((A - 900, A + 180, 180), (A - 900, A + 181, 181), (B - 180, B + 900, 180), (B - 181, B + 900, 181), (A - 900, A, 0), (B, B + 900, 0)):
+        banco.sin_leer_derivados.clear()
+        banco.callan.clear()
+        banco.vivo[s[0]] = [A - 3, A + 2, B - 3]
+        banco.deriva(s, desde, hasta, "collector_outage")
+        d = corre()[1]
+        solo_falla(d, 1 if dentro > 180 else 0)
+        assert _uno(d)[1] == dentro
+
+
+def test_lg2t_1_un_despliegue_no_es_un_no_y_manda_el_hueco_mayor(corre, texto, banco):
+    _despliegue(banco, A + 6000)
+    banco.deriva([*PERP, *TRIM], A + 6035, A + 6095, "collector_outage")
+    _, d = corre()
+    solo_falla(d, 0)
+    assert _uno(d)[1] == 119
+    banco.deriva([*PERP], A + 9000, A + 9150, "collector_outage")
+    _, d = corre()
+    solo_falla(d, 0)
+    assert _uno(d)[1] == 150 and d["condiciones"][0]["peor"].startswith("derivados, 6 venue-activos, 25-12 12:30, ")
+
+
+@pytest.mark.parametrize("falta,nombre", [(PERP, "ninguna de sus 6 series"), (BYBIT, "de bybit_linear"), (PERP[1:2], "de binance_usdm ETH")])
+def test_lg2t_1_un_perpetuo_que_no_esta_en_la_tabla(corre, banco, falta, nombre):
+    """Ni antes ni ahora: nadie lo lee. Y sin una sola fila de nada tampoco se da por leido."""
+    for s in falta:
+        del banco.vivo[s]
+    _, d = corre()
+    solo_falla(d, 1)
+    assert d["condiciones"][0]["peor"] == f"derivados: nada en la ventana{', ' if falta == PERP else ' '}{nombre}"
+
+
+@pytest.mark.parametrize("estado,interruptor,apagado", [("inactive", "disabled", True), ("failed", "masked", True), ("inactive", "enabled", False),
+                                                        ("inactive", "", False), ("inactive", "Failed to get unit file state", False),
+                                                        ("active", "disabled", False)])
+def test_lg2t_1_con_el_servicio_apagado_por_su_interruptor_no_se_juzga_y_se_dice(corre, texto, banco, estado, interruptor, apagado):
+    """Apagado = parado Y deshabilitado. La condicion 4 no cambia: una unidad parada sigue siendo suya. Sin saberlo, se juzga."""
+    banco.deriva([*PERP, *TRIM], A - 5000, B + 100, "collector_outage")
+    banco.activas["coinalyze-derivados"], banco.interruptor = estado, interruptor
+    rc, d = corre()
+    assert rc == 1 and v(d)[1] == ("si" if apagado else "no") and v(d)[4] == ("si" if estado == "active" else "no")
+    _, out = texto()
+    assert ("Los derivados tienen su servicio apagado y no se juzgan." in " ".join(out[:2])) is apagado
+    assert bool(d["sin_leer"]) is (interruptor not in ("enabled", "disabled", "masked"))
+    pedidas = (banco.d / "llamadas").read_text().split()
+    assert ("interruptor" in pedidas) is (estado != "active") and pedidas.count("derivados") == 2 * (not apagado)
+
+
+def test_lg2t_1_sin_el_diario_solo_vale_lo_que_no_lo_necesita(corre, texto, banco):
+    (banco.d / "caidas.rc").write_text("255")
+    banco.deriva(PERP[:1], A + 6000, A + 7000, "source_failure", VENUE_CALLA)
+    assert v(corre()[1])[1] == "no se puede contestar"
+    assert ["derivados, sin saber: " in ln for ln in _ajeno(texto)] == [True]
+    banco.deriva(PERP[:1], A + 9000, A + 9181, "collector_outage")
+    assert _uno(corre()[1]) == ("no", 181, "servicio parado o arrancando")
+
+
+def test_lg2t_1_lo_que_copia_de_derivados():
+    from app import derivados as dv
+    assert tuple((x, a) for x in dv.VENUES for a in dv.ACTIVOS) == p72.PERPETUOS
+    assert (p72.CADENCIA_TRIM_S, p72.TARDE_TRIM_S) == (dv.SONDEO_TRIM_S, dv.PLAZO_TRIM_S) and dv.SONDEO_TRIM_S < p72.CALLA_S < dv.HUECO_TRIM_S
+    assert p72.FRENO.search(f"({dv.Frena(60)})") and not p72.FRENO.search("(ReadTimeout: )")
+    fuente = Path(dv.__file__).read_text(encoding="utf-8")
+    for forma in ('"venue frenado (418/429)"', 'f"{type(exc).__name__}: {exc}"', "({s.motivo or 'sin motivo'})", 'f"retCode {resp.get(\'retCode\')!r}: '):
+        assert forma in fuente
+    for quien in re.findall(r"[A-Z]\w+", p72.NO_CONTESTA.pattern):
+        assert quien == "TimeoutError" or issubclass(getattr(httpx, quien), httpx.HTTPError)
 
 
 # ---------------------------------------------------------------- lo que copia de otros sitios sigue siendo asi
