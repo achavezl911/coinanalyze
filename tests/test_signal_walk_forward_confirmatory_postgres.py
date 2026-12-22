@@ -58,6 +58,8 @@ def _contrato_de_la_spec_congelada(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(_vis, "_CERTIFIED_EVIDENCE_VERSION", 6)
     monkeypatch.setattr(_vis, "RESEARCH_VISIBILITY_VERSION", 1)
+    # L56-R: que visibilidad lleva cada fila lo decide la version de su resultado; las sembradas son de la 1.
+    monkeypatch.setattr(_vis, "_VISIBILITY_BY_OUTCOME_VERSION", {1: 1})
 
 
 ROOT = Path(__file__).resolve().parents[1]

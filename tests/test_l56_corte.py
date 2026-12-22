@@ -184,6 +184,7 @@ def test_un_periodo_con_exceso_y_la_prueba_vacia_no_queda_listo():
 
 
 def test_la_integridad_rota_manda_sobre_fuera():
-    rota = {**_fila(700, vence=CORTE - 60 * MIN, conocido=CORTE - 59 * MIN), "outcome_version": 2}
+    rota = {**_fila(700, vence=CORTE - 60 * MIN, conocido=CORTE - 59 * MIN), "directional_return_pct": None}
+    # (Otra version del resultado ya no es integridad rota sino cambio de regla: L56-R, test_l56r_resultado_v2.py.)
     fold = _evalua([*_mezcla(1, 5), rota])
     assert (fold["state"], fold["evaluation_ready"]) == ("integrity_blocked", False)
