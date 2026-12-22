@@ -50,18 +50,50 @@ fallos=""
 # CANAL durante unos minutos y se comia su propia medicion. Lo que se quiere leer es el
 # ultimo CI que YA termino, haya ido bien o mal: el numero de tests que ejecuto existe en
 # los dos casos.
-rid=$(cd "$REPO" && gh run list --workflow=ci.yml --branch main --status completed --limit 1 \
-      --json databaseId --jq '.[0].databaseId' 2>/dev/null)
-[ -n "$rid" ] || { echo "NO MEDIDO: gh no devolvio ningun run de ci.yml en main"; exit 2; }
-resumen=$(cd "$REPO" && gh run view "$rid" --log 2>/dev/null | grep -oE '[0-9]+ passed(, [0-9]+ skipped)?' | tail -1)
-[ -n "$resumen" ] || { echo "NO MEDIDO: el log del run $rid no trae resumen de pytest"; exit 2; }
+ultimo=$(cd "$REPO" && gh run list --workflow=ci.yml --branch main --status completed --limit 1 \
+      --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"' 2>/dev/null)
+read -r rid cabeza <<<"$ultimo"
+case "${rid:-}" in ''|*[!0-9]*) echo "NO MEDIDO: gh no devolvio ningun run de ci.yml en main"; exit 2 ;; esac
+
+# UN MAIN QUE OMITIO LAS PRUEBAS NO TIENE RESUMEN, Y ESO NO ES NI BUENO NI MALO: ES QUE ESTA EN OTRO SITIO (MED-6 item
+# 19). Si su arbol ya paso entero en el PR, ci.yml no repite pytest y deja el artefacto `omitido-arbol-<arbol>-run-<run
+# del PR>`; K19 ya lo sigue y este check se quedaba en NO MEDIDO noche tras noche. Se sigue hasta ese run y el resumen se
+# lee ALLI, con tres exigencias -una sola que falte es NO MEDIDO, nunca verde, porque dar por bueno «sin resumen»
+# esconderia un CI que no ejecuta pruebas-:
+#   1. es de un pull_request       2. acabo en success
+#   3. probo ESTE arbol: el del commit de main es el que nombra el artefacto, y el run del PR dejo su propia marca
+#      `arbol-<arbol>` (el ultimo paso de su job, detras de Pytest, JS y K15).
+nomed() { echo "NO MEDIDO: el ultimo CI de main (run $rid) $1"; exit 2; }
+marcas=$(cd "$REPO" && gh api "repos/{owner}/{repo}/actions/runs/$rid/artifacts" --jq '.artifacts[].name' 2>/dev/null) \
+  || nomed "no deja leer sus artefactos: no se sabe si ejecuto las pruebas o las omitio"
+omision=$(printf '%s\n' "$marcas" | grep -E '^omitido-arbol-[0-9a-f]{40,64}-run-[0-9]+$' | head -1)
+donde="el ultimo CI de main"; run_pruebas=$rid
+if [ -n "$omision" ]; then
+  run_pruebas=${omision##*-run-}; arbol=${omision#omitido-arbol-}; arbol=${arbol%-run-*}
+  omitio="omitio las pruebas apoyandose en el run $run_pruebas"
+  pr=$(cd "$REPO" && gh run view "$run_pruebas" --json conclusion,event --jq '"\(.conclusion) \(.event)"' 2>/dev/null)
+  [ -n "$pr" ] || nomed "$omitio, y ese run no se pudo leer"
+  [ "${pr#* }" = pull_request ] || nomed "$omitio, que es de '${pr#* }' y no de un pull_request"
+  [ "${pr%% *}" = success ] || nomed "$omitio, que acabo en '${pr%% *}' y no en success"
+  arbol_main=$(cd "$REPO" && gh api "repos/{owner}/{repo}/git/commits/$cabeza" --jq '.tree.sha' 2>/dev/null)
+  [ -n "$arbol_main" ] || nomed "$omitio, y no se pudo leer el arbol de su commit ${cabeza:0:12}"
+  [ "$arbol_main" = "$arbol" ] \
+    || nomed "$omitio por el arbol ${arbol:0:12}, y el de su commit ${cabeza:0:12} es ${arbol_main:0:12}: no es el MISMO arbol"
+  marcas_pr=$(cd "$REPO" && gh api "repos/{owner}/{repo}/actions/runs/$run_pruebas/artifacts" --jq '.artifacts[].name' 2>/dev/null) \
+    || nomed "$omitio, y no se pudieron leer los artefactos de ese run"
+  printf '%s\n' "$marcas_pr" | grep -xF "arbol-$arbol" >/dev/null \
+    || nomed "$omitio, y ese run no lleva la marca arbol-${arbol:0:12}: no consta que probara el MISMO arbol"
+  donde="el PR de su mismo arbol (${arbol:0:12}, run $run_pruebas, pull_request en success)"
+fi
+resumen=$(cd "$REPO" && gh run view "$run_pruebas" --log 2>/dev/null | grep -oE '[0-9]+ passed(, [0-9]+ skipped)?' | tail -1)
+[ -n "$resumen" ] || { echo "NO MEDIDO: el log del run $run_pruebas no trae resumen de pytest"; exit 2; }
 
 pasan=$(printf '%s' "$resumen" | grep -oE '^[0-9]+')
 saltan=$(printf '%s' "$resumen" | grep -oE '[0-9]+ skipped' | grep -oE '^[0-9]+')
 saltan=${saltan:-0}
 
-[ "$pasan" -ge "$SUELO" ] || fallos="$fallos; el ultimo CI de main paso $pasan tests, por debajo del suelo $SUELO"
+[ "$pasan" -ge "$SUELO" ] || fallos="$fallos; $donde paso $pasan tests, por debajo del suelo $SUELO"
 [ "$saltan" -le "$SALTOS_MAX" ] || fallos="$fallos; salto $saltan tests, mas de $SALTOS_MAX: la persistencia sigue sin ejecutarse"
 
 [ -z "${fallos# }" ] || { printf '%s\n' "${fallos#; }" | sed 's/^ //'; exit 1; }
-echo "ci.yml define TEST_DATABASE_URL y el ultimo CI de main paso $pasan tests saltando $saltan"
+echo "ci.yml define TEST_DATABASE_URL y $donde paso $pasan tests saltando $saltan"
