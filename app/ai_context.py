@@ -1541,17 +1541,24 @@ def palabra_sostenida(
             motivo = f"el registro no evaluo la ultima evaluacion ({_hora(ts[-1])})"
         else:
             motivo = f"solo {n} evaluaciones en 5 min (minimo {MEMORIA_MINIMO}): la memoria no ve lo bastante"
+        # LA RACHA NO CRUZA UN HUECO: entre dos filas mas separadas que la frescura, esta misma
+        # funcion dijo NO EVALUABLE (la puerta del colector, arriba, con el mismo «mas de»). La edad
+        # cuenta desde la primera fila tras el corte, y ese principio se sabe: no es «al menos».
+        def tras_hueco(k: int) -> bool:
+            return k > 0 and (ts[k] - ts[k - 1]).total_seconds() > MEMORIA_FRESCURA_S
+
         j = len(ts) - 1
-        while j > 0 and grande[j - 1] == value:
+        while j > 0 and grande[j - 1] == value and not tras_hueco(j):
             j -= 1
-        al_menos = j == 0 or grande[j - 1] is None
+        al_menos = not tras_hueco(j) and (j == 0 or grande[j - 1] is None)
+        antes = None if al_menos else grande[j - 1]
         s = (as_of - ts[j]).total_seconds()
         edad = {
             "source_key": f"{MEMORIA_FUENTE}.edad",
             "desde": ts[j].isoformat(),
             "s": round(s, 1),
             "al_menos": al_menos,
-            "antes": None if al_menos else {"ts": ts[j - 1].isoformat(), "palabra": grande[j - 1]},
+            "antes": None if antes is None else {"ts": ts[j - 1].isoformat(), "palabra": antes},
             "frase": (f"desde antes de las {_hora(ts[j])} (mas de {_dura(s)})"
                       if al_menos else f"desde las {_hora(ts[j])} ({_dura(s)})"),
         }
