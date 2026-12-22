@@ -32,7 +32,8 @@ from typing import Any
 
 import asyncpg
 
-PAGOS_POR_DIA = 3
+PAGOS_POR_DIA = 3  # de 8 h: la unidad de lo que se sirve. Cada cuanto paga de verdad la bolsa lo dice funding_pago (T57)
+HORAS_POR_PAGO = 8
 
 # EL UMBRAL NO SE ELIGE AQUI: SE HEREDA DE QUIEN DECIDE.
 #
@@ -86,6 +87,11 @@ def coste_de_carry(fr_8h: float | None) -> dict[str, float | None]:
     }
 
 
+def a_8h(fr: float, horas_por_pago: float | None) -> float:
+    """La tasa de un pago llevada a 8 h con su intervalo real; tal cual si paga cada 8 h o no se sabe."""
+    return fr if horas_por_pago in (None, HORAS_POR_PAGO) else fr * HORAS_POR_PAGO / horas_por_pago
+
+
 def quien_paga(fr_8h: float | None) -> str:
     """La convencion de la casa, copiada de scalp_logic.py:3451-3456."""
     if fr_8h is None:
@@ -102,11 +108,18 @@ async def matriz_de_carry(
 ) -> dict[str, Any]:
     filas = await conn.fetch(
         """
-        SELECT symbol, session_date, fr_avg, funding_5m_samples,
-               oi_open, oi_close, oi_5m_samples, updated_at
-        FROM daily_session_agg
-        WHERE symbol = ANY($1::text[]) AND session_date > current_date - $2::int
-        ORDER BY session_date, symbol
+        SELECT d.symbol, d.session_date, d.fr_avg, d.funding_5m_samples,
+               d.oi_open, d.oi_close, d.oi_5m_samples, d.updated_at, p.horas_por_pago
+        FROM daily_session_agg d
+        -- T57: cada cuantas horas pago Binance (la bolsa de fr_avg) en esa sesion, que acaba a las 09:30 de Nueva York
+        LEFT JOIN LATERAL (
+          SELECT avg(f.intervalo_h)::float8 AS horas_por_pago FROM funding_pago f
+          WHERE f.venue = 'binance_usdm' AND f.symbol = split_part(d.symbol, 'USDT', 1)
+            AND f.ts > (d.session_date - 1 + time '09:30') AT TIME ZONE 'America/New_York'
+            AND f.ts <= (d.session_date + time '09:30') AT TIME ZONE 'America/New_York'
+        ) p ON true
+        WHERE d.symbol = ANY($1::text[]) AND d.session_date > current_date - $2::int
+        ORDER BY d.session_date, d.symbol
         """,
         simbolos, dias,
     )
@@ -183,7 +196,10 @@ async def matriz_de_carry(
     # mas bajo de lo que es.
     coste = []
     for s in simbolos:
-        vals = [v["valores"][s]["pct_8h"] for v in funding_por_dia if v["valores"].get(s)]
+        # T57: la media diaria es la tasa de UN pago. Si ese dia pagaba cada 4 h, por 8 h es el doble. Con pagos de 8 h, o
+        # sin pagos guardados de ese dia, no se toca ni un bit de lo que salia.
+        vals = [a_8h(v["valores"][s]["pct_8h"], por_dia[date.fromisoformat(v["fecha"])][s].get("horas_por_pago"))
+                for v in funding_por_dia if v["valores"].get(s)]
         media = sum(vals) / len(vals) if vals else None
         coste.append({
             "symbol": s,

@@ -19,6 +19,7 @@ from typing import Any
 
 import asyncpg
 
+from app.anatomia import COMISION
 from app.config import CLOCK_TOLERANCE_SECONDS, REALTIME_STALE_SECONDS
 from app.funding_pago import GRACIA, HORA, NOMBRE, VENUES, intervalos
 from app.scalp_logic import basis_quality
@@ -29,6 +30,15 @@ DIAS_PERCENTIL, PAGOS_PERCENTIL = 90, 90
 PREVISTO_VIEJO_S = 600.0  # DISENO.md, seccion 5: open interest y funding, 10 min
 VIEJO_TRIM_S = 150.0  # app/derivados.py HUECO_TRIM_S: un trimestral se lee una vez por minuto. Aqui no se importa el colector
 DIAS_BASE_MIN = 3.0  # con menos, 365 / dias convierte un tick en cientos de puntos al ano
+REGLA_8H = 0.02  # % por 8 h, media de 3 dias (preregistro T57): el doble de la tasa neutra
+VENTANA_CARRY = timedelta(days=7)
+CAPITAL = 1.33  # el contado entero y un tercio de margen para el corto (3x)
+COSTES = (
+    ("comisión de contado, entrada y salida", 20.0, "2 x 10 pb, tarifa base de contado de Binance (preregistro T57)"),
+    ("comisión del perpetuo, entrada y salida", round(2 * COMISION * 1e4, 2), "2 x 5,5 pb, app/anatomia.py COMISION"),
+    ("diferencial y deslizamiento de las dos patas", 2.0, "1 pb por pata, SUPUESTO en el estudio T57: no medido"),
+)
+COSTE_PB = round(sum(c[1] for c in COSTES), 2)
 
 
 @dataclass(frozen=True)
@@ -91,6 +101,34 @@ def percentil(pagos: list[Cobro], ahora: datetime) -> tuple[float | None, int, s
         return None, n, f"sin calibrar: {n} pagos en {DIAS_PERCENTIL} días, hacen falta {PAGOS_PERCENTIL}"
     menos = sum(1 for v in valores if v < ultimo)
     return 100.0 * (menos + sum(1 for v in valores if v == ultimo) / 2) / n, n, None
+
+
+def regla(media: float) -> bool:
+    """La regla del estudio, con el borde dentro: sin redondear, 0,02 exacto caeria a un lado u otro por la coma flotante."""
+    return round(media, 9) >= REGLA_8H
+
+
+def casos_de_la_regla(pagos: list[Cobro]) -> dict[str, Any]:
+    """En cuantos pagos guardados valia la regla (media de 3 dias >= REGLA_8H), y cuantos casos separados son: ventanas de
+    7 dias que no se pisan, y episodios, que empiezan tras 7 dias sin la regla."""
+    tasas, horas, sin, i = 0.0, 0, 0, 0  # lo que suman los pagos de la media: los de [i, este]
+    con_regla = ventanas = episodios = 0
+    libre = anterior = None
+    for p in pagos:
+        tasas, horas, sin = tasas + p.tasa, horas + (p.horas if p.horas is not None else 0), sin + (p.horas is None)
+        borde = p.ts - timedelta(days=DIAS_MEDIA)
+        while pagos[i].ts <= borde:
+            q, i = pagos[i], i + 1
+            tasas, horas, sin = tasas - q.tasa, horas - (q.horas if q.horas is not None else 0), sin - (q.horas is None)
+        if sin or not regla(tasas * 800 / horas):
+            continue
+        con_regla += 1
+        episodios += anterior is None or p.ts - anterior > VENTANA_CARRY
+        anterior = p.ts
+        if libre is None or p.ts >= libre:
+            ventanas, libre = ventanas + 1, p.ts + VENTANA_CARRY
+    return {"desde": _hora(pagos[0].ts), "hasta": _hora(pagos[-1].ts), "pagos": len(pagos), "pagos_con_regla": con_regla,
+            "ventanas": ventanas, "episodios": episodios}
 
 
 MES_BYBIT = {"MAR": 3, "JUN": 6, "SEP": 9, "DEC": 12}
@@ -238,6 +276,47 @@ async def funding_bolsas(conn: asyncpg.Connection, symbol: str, ahora: datetime)
         "fuente": "funding_pago (historia pública de cada bolsa) y derivados_vivo (previsto)",
         "unidades": "% por 8 h con el intervalo real de cada pago; positivo, pagan los largos",
         "hora": _hora(ahora),
+    }
+
+
+async def carry_bolsas(conn: asyncpg.Connection, symbol: str, dias: int, ahora: datetime) -> dict[str, Any]:
+    por = await pagos_por_bolsa(conn, symbol, ahora, datetime(2019, 1, 1, tzinfo=UTC))
+    bolsas, sin_dato, frase = [], [], []
+    for v in VENUES:
+        pagos = por.get(v)
+        if not pagos:
+            sin_dato.append({"venue": v, "motivo": "ningún pago guardado en funding_pago"})
+            continue
+        dentro, no_suma = ventana(pagos, ahora, dias)
+        tres, no_media = ventana(pagos, ahora, DIAS_MEDIA)
+        media = None if no_media else media_8h(tres)
+        cobrado = None if no_suma else sum(p.tasa for p in dentro) * 1e4
+        neto = None if cobrado is None else cobrado - COSTE_PB
+        casos = casos_de_la_regla(pagos)
+        bolsas.append({
+            "venue": v, "cobrado_pct": _r(None if cobrado is None else cobrado / 100), "coste_pb": COSTE_PB, "neto_pb": _r(neto, 2),
+            "capital": "1,33 x", "anual_sobre_capital_pct": _r(None if neto is None else neto / 100 / CAPITAL * 365 / dias, 2),
+            "media_3d_8h_pct": _r(media), "regla_activa": None if media is None else regla(media),
+            "n": len(dentro), "n_ef": casos["ventanas"], "casos": casos, "hora": _hora(pagos[-1].ts), "clase": SIN_CALIBRAR,
+            "motivos": [m for m in (no_suma and f"cobrado: {no_suma}", no_media and f"regla: {no_media}") if m],
+        })
+        if neto is not None:
+            frase.append(f"En {dias} días el corto cobró {_es(cobrado / 100, 3)} % en {NOMBRE[v]}; las dos patas cuestan "
+                         f"{_es(COSTE_PB / 100, 2)} % entre entrada y salida: quedan {_es(neto, 1)} puntos básicos, sin lo que cambie la base.")
+        else:
+            sin_dato.append({"venue": v, "motivo": no_suma})
+    frase += [f"{NOMBRE[s['venue']]}: sin dato ({s['motivo']})." for s in sin_dato]
+    frase.append("SIN CALIBRAR: en la última muestra del estudio la regla solo tuvo 3 episodios.")
+    return {
+        "symbol": symbol, "dias": dias, "bolsas": bolsas, "sin_dato": sin_dato, "clase": SIN_CALIBRAR, "frase": " ".join(frase),
+        "coste": {"total_pb": COSTE_PB, "partes": [{"que": q, "pb": pb, "origen": o} for q, pb, o in COSTES]},
+        "regla": {"que": f"media de {DIAS_MEDIA} días >= {REGLA_8H} % por 8 h", "ventana_dias": VENTANA_CARRY.days,
+                  "origen": "preregistro T57, congelado"},
+        "estudio": {"muestra": "2024-01 a 2025-06, Binance, 3 monedas juntas", "ventanas": 14, "episodios": 3, "neto_7d_pb": 28.5,
+                    "ic95_pb": [0.6, 44.1], "sin_los_dos_mejores_pb": -1.1, "hacen_falta": "30 ventanas de al menos 10 episodios",
+                    "fuente": "investigacion/2026-12-trading12/tdisc/INFORME.md, T57 y notas del operador"},
+        "no_incluye": "el cambio de la base entre entrada y salida, ni el margen de más o la liquidación del corto si el precio sube",
+        "fuente": "funding_pago (historia pública de cada bolsa)", "hora": _hora(ahora),
     }
 
 
