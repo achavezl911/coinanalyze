@@ -57,3 +57,22 @@ test('una respuesta sin `available` se pinta como hasta ahora', () => {
   assert.deepEqual(rafaga(vieja), rafaga(ESCUCHADA));
   assert.equal(rafaga({ ...vieja, total: null }).filas.Total, 'nulo');
 });
+
+const veredicto = (session_date, logic_version) => ({ session_date, logic_version, swing_bias: 'LONG', swing_score: 40, fwd_return_7s_pct: null, fwd_return_14s_pct: null });
+const sesiones = rows => {
+  app.renderReplay({ rows });
+  return nodo('replay-body').children.map(tr => tr.children[0].textContent);
+};
+
+test('la lista de veredictos dice la regla de cada fila, y sale de esa fila', () => {
+  assert.deepEqual(
+    sesiones([veredicto('2026-12-22', 'daily-verdict-v5'), veredicto('2026-12-21', 'daily-verdict-v4'), veredicto('2026-12-20', 'daily-verdict-v4')]),
+    ['2026-12-22 · regla v5', '2026-12-21 · regla v4', '2026-12-20 · regla v4']);
+  // la misma sesion con las dos reglas, en el orden que llegue; y una regla que aun no existe
+  assert.deepEqual(
+    sesiones([veredicto('2026-12-21', 'daily-verdict-v4'), veredicto('2026-12-21', 'daily-verdict-v5'), veredicto('2027-03-01', 'daily-verdict-v12')]),
+    ['2026-12-21 · regla v4', '2026-12-21 · regla v5', '2027-03-01 · regla v12']);
+  assert.deepEqual(sesiones([veredicto('2026-12-21', null), veredicto('2026-12-20', 'otra-regla')]),
+    ['2026-12-21 · regla no declarada', '2026-12-20 · regla otra-regla']);
+  assert.deepEqual(sesiones([]), []);
+});
