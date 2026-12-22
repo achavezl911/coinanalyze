@@ -863,6 +863,17 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection) -> int:
     return total
 
 
+async def rehace_open_interest_daily(conn: asyncpg.Connection, claves: list[str]) -> None:
+    """Esos dias (symbol/source/AAAA-MM-DD), otra vez y solo con las barras que hay ahora, aunque sean menos (L63-OI).
+
+    El resumen no encoge por si solo: al quitar barras que se habian repuesto (tools/archivo/repone_oi.py --deshace) seguiria
+    contandolas. El dia que se queda sin ninguna se queda sin fila."""
+    await conn.execute(
+        "DELETE FROM open_interest_daily WHERE symbol || '/' || source || '/' || to_char(day, 'YYYY-MM-DD') = ANY($1::text[])",
+        claves)
+    await rollup_open_interest_daily(conn)
+
+
 def ventana_barrido_5m(ahora: datetime, hard_days: int) -> tuple[int, int]:
     """Ventana del barrido de 5min, en epoch. DEBE CONTENER lo que la purga va a borrar.
 

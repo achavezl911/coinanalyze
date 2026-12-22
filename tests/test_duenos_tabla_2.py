@@ -115,7 +115,9 @@ def test_a_k130_un_solo_escritor(tmp_path):
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines() if not linea.startswith("#")]
     filas = [f for f in filas if f[1] not in generadores]
     assert {t: [f[1:] for f in filas if f[0] == t] for t in TABLAS} == {
-        t: [[f"app/datos/{t}.py", "3" if t in ("ohlcv", "spot_trades_agg") else "2"]] for t in TABLAS}
+        # L63-OI: +2 en las dos tablas de OI, `repone` y `quita` (tools/archivo/repone_oi.py)
+        t: [[f"app/datos/{t}.py", {"ohlcv": "3", "spot_trades_agg": "3", "open_interest": "4", "oi_bybit": "4"}.get(t, "2")]]
+        for t in TABLAS}
     sin = [f for f in filas if f[0] == "sin_resolver"]
     # 3 en el lote 3: con tira_hija de app/partitioning.py (PR 6b)
     # LREP: +2, _carga y _pon de tools/archivo/repara_diario.py (la tabla sale de su lista cerrada) -> 5

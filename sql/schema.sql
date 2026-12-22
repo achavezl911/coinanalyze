@@ -4239,7 +4239,7 @@ CREATE TABLE IF NOT EXISTS rutas_marcadas_uso (
 -- filas en total: sin particiones y sin poda.
 CREATE TABLE IF NOT EXISTS reparacion_diaria (
     lote bigint NOT NULL CHECK (lote > 0),
-    tabla text NOT NULL CHECK (tabla IN ('daily_session_agg','open_interest_daily')),
+    tabla text NOT NULL CHECK (tabla IN ('daily_session_agg','open_interest_daily','open_interest','oi_bybit')),
     clave text NOT NULL,
     columna text NOT NULL,
     valor_viejo text,
@@ -4250,6 +4250,11 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
     deshecha_en timestamptz CHECK (deshecha_en >= escrita_en),
     PRIMARY KEY (lote, tabla, clave, columna)
 );
+-- L63-OI: tambien las barras de 5 min que repone tools/archivo/repone_oi.py. Ahi la clave es symbol/bucket en UTC y
+-- valor_viejo es NULL (la fila no existia); fuente dice «aproximado» en apertura, maximo y minimo. La tabla nacio con dos
+-- nombres en su CHECK: se cambia por el de arriba, que admite todo lo que admitia.
+SELECT esquema_ddl($ddl$ALTER TABLE reparacion_diaria ADD CONSTRAINT reparacion_diaria_tabla_check
+    CHECK (tabla IN ('daily_session_agg','open_interest_daily','open_interest','oi_bybit'))$ddl$);
 -- <<< LREP
 
 COMMIT;

@@ -412,9 +412,10 @@ async def repone_suelto(conn: Any, venue: str, mercado: str, activo: str, ts: da
 
 
 async def reabre_repuesto(conn: asyncpg.Connection, antes: str, meta: str) -> None:
-    """El estado que la fila tenia en la copia, con su origen contado de nuevo. El final no: el vivo pudo alargarla."""
+    """El estado que la fila tenia en la copia (tambien «sin resolver»), con su origen contado de nuevo. El final no: el vivo
+    pudo alargarla."""
     await conn.execute("""
-        UPDATE data_gap d SET status = v.status, recovered_at = v.recovered_at, recovered_by = v.recovered_by,
+        UPDATE data_gap d SET status = v.status, resolved_at = v.resolved_at, recovered_at = v.recovered_at, recovered_by = v.recovered_by,
                resolution_reason = v.resolution_reason, recovery_attempts = v.recovery_attempts,
                last_recovery_attempt_at = v.last_recovery_attempt_at, recovery_metadata = $2::jsonb
           FROM json_populate_record(NULL::data_gap, $1::json) v WHERE d.id = v.id""", antes, meta)
