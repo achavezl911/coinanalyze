@@ -17,7 +17,8 @@ La comprobación WebSocket real se intentó, pero el entorno de construcción no
 resolución DNS saliente. Los contratos utilizados corresponden a los endpoints públicos
 documentados y los consumidores incluyen reconexión, validación y estado degradado.
 
-El instalador debe probarse finalmente dentro del LXC destino, porque networking, storage,
+El instalador de aquella versión se retiró (L60): hoy se despliega por releases, ver
+[DEPLOYMENT.md](DEPLOYMENT.md). Debía probarse dentro del LXC destino, porque networking, storage,
 DNS, NTP, firewall, repositorios APT y PKI dependen de la infraestructura Proxmox del operador.
 - Validación estructural de las unidades systemd mediante `systemd-analyze verify`.
 - Parseo de la configuración Nginx dentro de contexto `http`.

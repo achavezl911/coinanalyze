@@ -1,5 +1,8 @@
 # Validación v1.1.2
 
+> Registro histórico. `deploy/proxmox/install.sh` se retiró (L60): hoy producción se despliega por releases, ver
+> [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Fecha: 2026-06-27
 
 ## Resultado

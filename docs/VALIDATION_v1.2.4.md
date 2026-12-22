@@ -1,5 +1,8 @@
 # VALIDATION v1.2.4
 
+> Registro histórico. `deploy/proxmox/install.sh` se retiró (L60): hoy producción se despliega por releases, ver
+> [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Fecha de build: 2026-06-28
 
 Validaciones ejecutadas en entorno de build:

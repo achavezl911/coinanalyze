@@ -1,5 +1,8 @@
 # Parches aplicados por revisión técnica
 
+> Registro histórico. `deploy/proxmox/install.sh` se retiró (L60): hoy producción se despliega por releases, ver
+> [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Seguridad
 
 - `API_INTERNAL_TOKEN` dejó de ser fail-open. Si no está configurado, los endpoints internos protegidos responden `503` y no quedan públicos.
