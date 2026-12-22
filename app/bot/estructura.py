@@ -26,6 +26,7 @@ Funciones puras: el estado es un dict serializable {"kv", "t", "avisos"} que el 
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -53,6 +54,7 @@ class Umbrales:
     mult: float = 4.0
     enfriamiento: float = 240.0
     intervalo: float = 300.0
+    intervalo_liq: float = 15.0
 
     @classmethod
     def desde(cls, e: dict) -> tuple[Umbrales, list[str]]:
@@ -73,13 +75,18 @@ class Umbrales:
                 avisos.append("SYMBOLS no se entiende: van los de serie")
         for nombre, atr, tipo in (("LIQUIDATION_BUCKET_BPS", "bps", int), ("LIQ_BURST_FLOOR_USD", "piso", float),
                                   ("LIQ_BURST_MULT", "mult", float), ("MIN_SEND_INTERVAL_SECONDS", "enfriamiento", float),
-                                  ("ANALYSIS_INTERVAL_SECONDS", "intervalo", float)):
+                                  ("ANALYSIS_INTERVAL_SECONDS", "intervalo", float),
+                                  ("LIQ_BURST_INTERVAL_SECONDS", "intervalo_liq", float)):
             if e.get(nombre) not in (None, ""):
                 try:
-                    setattr(u, atr, tipo(e[nombre]))
+                    valor = tipo(e[nombre])
+                    if atr == "intervalo_liq" and not math.isfinite(valor):
+                        raise ValueError
+                    setattr(u, atr, valor)
                 except ValueError:
                     avisos.append(f"{nombre} no es un numero: va {getattr(u, atr)}")
         u.intervalo = max(u.intervalo, 60.0)
+        u.intervalo_liq = max(u.intervalo_liq, 5.0)  # como mucho 12 lecturas por minuto
         return u, avisos
 
 
@@ -90,14 +97,21 @@ def ruta(u: Umbrales) -> str:
     return f"/api/ai/context/bundle?symbols={','.join(u.simbolos)}&profile=default&bucket_bps={u.bps}"
 
 
-def paquete(carga: dict, u: Umbrales) -> tuple[str, list[dict]]:
+def ruta_liquidaciones(u: Umbrales) -> str:
+    return f"/api/ai/context/liq-burst?symbols={','.join(u.simbolos)}"
+
+
+def paquete(carga: dict, u: Umbrales, *, solo_liq: bool = False) -> tuple[str, list[dict]]:
     """(generated_at, filas) como las arma collect_payload: con un simbolo la hora es la de la lectura, no la del sobre."""
-    if len(u.simbolos) == 1:
+    if not solo_liq and len(u.simbolos) == 1:
         return datetime.now(UTC).isoformat(), [carga]
     filas = carga.get("symbols") if isinstance(carga, dict) else None
     if not isinstance(filas, list):
         raise LookupError("el bundle no trae symbols")
-    return str(carga.get("generated_at") or datetime.now(UTC).isoformat()), [x for x in filas if isinstance(x, dict)]
+    filas = [x for x in filas if isinstance(x, dict)]
+    if solo_liq:  # ni siquiera una respuesta con campos de mas debe adelantar un giro o un flujo
+        filas = [{"symbol": _sym(x), "liq_burst": x.get("liq_burst")} for x in filas]
+    return str(carga.get("generated_at") or datetime.now(UTC).isoformat()), filas
 
 
 def nuevo() -> dict:
@@ -138,16 +152,23 @@ def estructuras(filas: list[dict]) -> list[dict]:
 
 def rafagas(filas: list[dict], u: Umbrales) -> list[dict]:
     out = []
+    vistos = set()
     for item in filas:
         lb = item.get("liq_burst")
-        if not isinstance(lb, dict):
+        simbolo = _sym(item)
+        if not isinstance(lb, dict) or not simbolo or simbolo in vistos:
             continue
-        total, base = float(lb.get("total") or 0.0), float(lb.get("baseline_5m") or 0.0)
+        try:
+            total, base, largos, cortos = (float(lb[k]) for k in ("total", "baseline_5m", "long_liq", "short_liq"))
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if not all(math.isfinite(x) and x >= 0 for x in (total, base, largos, cortos)):
+            continue
         if total <= 0 or total < max(u.piso, u.mult * base):
             continue
-        lado = "sobre todo de largos" if float(lb.get("long_liq") or 0.0) >= float(lb.get("short_liq") or 0.0) \
-            else "sobre todo de cortos"
-        out.append({"symbol": _sym(item), "total": total, "side": lado,
+        vistos.add(simbolo)
+        lado = "sobre todo de largos" if largos >= cortos else "sobre todo de cortos"
+        out.append({"symbol": simbolo, "total": total, "side": lado,
                     "mult_txt": f" · {total / base:.1f}x baseline" if base > 0 else ""})
     return out
 
@@ -177,9 +198,8 @@ def construye(generado: str, filas: list[dict], est: dict, u: Umbrales, ahora: f
             grupo = "medio" if s["group"] == "med" else "largo"
             lineas.append(f"- {s['symbol']} · estructura {s['horizon']} ({grupo}): "
                           f"{_GIRO[s['bias']]} (patron {s['structure']}, cierre {_px(s['close'])})")
-    for r in rafagas(filas, u):
-        if ahora - (t.get(f"liqburst:{r['symbol']}", 0.0) or 0.0) >= u.enfriamiento:
-            lineas.append(f"- {r['symbol']} · liquidaciones masivas 5m: {_usd(r['total'])}, {r['side']}{r['mult_txt']}")
+    for r in pendientes(filas, u, t, ahora):
+        lineas.append(f"- {r['symbol']} · liquidaciones masivas 5m: {_usd(r['total'])}, {r['side']}{r['mult_txt']}")
     for p in pasivos(filas):
         k = f"passive:{p['symbol']}:{p['horizon']}"
         antes, ahora_es = kv.get(k), p["state"]
@@ -198,13 +218,18 @@ def registra(filas: list[dict], est: dict) -> None:
         est["kv"][f"struct:{s['symbol']}:{s['horizon']}"] = str(s["bias"])
 
 
-def marca(filas: list[dict], est: dict, u: Umbrales, ahora: float) -> None:
+def pendientes(filas: list[dict], u: Umbrales, t: dict, ahora: float) -> list[dict]:
+    """La misma elegibilidad al reservar, escribir el texto y marcar la entrega."""
+    return [r for r in rafagas(filas, u)
+            if (ultima := t.get(f"liqburst:{r['symbol']}")) is None or ahora - ultima >= u.enfriamiento]
+
+
+def marca(filas: list[dict], est: dict, u: Umbrales, ahora: float) -> dict[str, float]:
     """mark_structural_alert_sent (analyzer.py:443): solo despues de entregar el aviso."""
     registra(filas, est)
-    for r in rafagas(filas, u):
-        k = f"liqburst:{r['symbol']}"
-        if ahora - (est["t"].get(k, 0.0) or 0.0) >= u.enfriamiento:
-            est["t"][k] = float(ahora)
+    marcas = {f"liqburst:{r['symbol']}": float(ahora) for r in pendientes(filas, u, est["t"], ahora)}
+    est["t"].update(marcas)
+    return marcas
 
 
 def restaura(guardado: Any) -> dict | None:
