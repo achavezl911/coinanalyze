@@ -25,6 +25,7 @@ daily_verdict	session_date	sin_poda	app/daily_agg.py:691 solo poda si daily_days
 daily_verdict_snapshot	session_date	sin_poda	sin DELETE en el release
 daily_verdict_outcome	recorded_at	sin_poda	sin DELETE en el release
 open_interest_daily	day	sin_poda	app/daily_agg.py:653 «daily no se purga a proposito»
+reparacion_diaria	escrita_en	sin_poda	cada cifra cambiada a mano por tools/archivo/repara_diario.py: sin DELETE en el release
 data_gap	detected_at	sin_poda	sin DELETE en el release
 external_macro_observation	observed_on	dias:800	app/external_macro.py:574 (la ventana esta en la propia consulta)
 macro_event	event_at	dias:30	app/external_macro.py:576 (la ventana esta en la propia consulta). T34 la sube a MACRO_EVENT_RETENTION_DAYS (800, app/external_macro.py:624-627): 30 sigue siendo un borde seguro (no encoge nada dentro) y no pide a 140 una variable que su release aun no tiene
