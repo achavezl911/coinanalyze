@@ -92,7 +92,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderbook_snapshot` — la escribe `app.scalp_collector._write_combined_books`, `app.scalp_collector.flush_books`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
-- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_hora_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_horas`
 - `orderflow_minuto` — la escribe `app.orderflow.suma_minutos`
@@ -311,7 +311,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderbook_snapshot` — la escribe `app.scalp_collector._write_combined_books`, `app.scalp_collector.flush_books`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
-- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_hora_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_horas`
 - `orderflow_minuto` — la escribe `app.orderflow.suma_minutos`
