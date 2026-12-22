@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import random
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,12 @@ def modulo_base(fichero: str) -> Any:
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     return modulo
+
+
+def sin_lo_libre(cuenta: dict[str, Any]) -> str:
+    """La respuesta entera, sin la cifra «N USD (lo libre)» de los motivos: es lo que Z1-12 mueve a proposito (ahora
+    descuenta las comisiones de entrada reservadas) aunque el lote se salte igual."""
+    return re.sub(r"no cabe: [\d.]+ USD \(lo libre\)", "no cabe: # USD (lo libre)", repr(cuenta))
 
 
 def lote(rid: int, minuto: int, precio: float, symbol: str = "SOLUSDT_PERP.A", *, lado: str = "largo",

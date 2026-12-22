@@ -7,9 +7,10 @@ cantidad de Bybit de su simbolo, funding solo adverso (el que el resolutor apunt
 es informativa: nunca motivo para cambiar, retirar o elegir una version. Sin paso (v1: null, sin fuente) la
 cuenta NO dimensiona y lo dice: el paso no se inventa. No mueve fondos ni ejecuta nada.
 
-QUE ES «SI CABE». Sin apalancamiento, el nocional de las posiciones abiertas no pasa del saldo. Cada operacion
-usa lo que quede libre, con tope en comun.tamano_plan_usd (los USD con los que el registro midio el
-deslizamiento en el libro), y con la comision de entrada dentro:
+QUE ES «SI CABE». Sin apalancamiento, el nocional de las posiciones abiertas mas sus comisiones de entrada no pasa
+del saldo: lo libre es el saldo menos las dos cosas (L42, Z1-12). La comision solo se RESERVA mientras la posicion
+esta abierta; al saldo llega una vez, dentro del P&L, al salir. Cada operacion usa lo que quede libre, con tope en
+comun.tamano_plan_usd (los USD con los que el registro midio el deslizamiento en el libro), y con la suya dentro:
     cantidad = floor(min(libre, tamano_plan_usd) / (precio_entrada * (1 + comision_entrada)) / paso) * paso
 Si no llega a un paso (en Bybit el paso es tambien la cantidad minima: unidad del parametro en v2), se salta.
 Saltado es SOLO el que no cabe o no dimensiona: sin paso de cantidad para su simbolo, o con un resultado sin la
@@ -124,7 +125,7 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
             f"{version['version']} no dimensiona en {', '.join(sorted(sin_paso))}: su paso de cantidad de Bybit es "
             "null, sin fuente citada en su reglamento; el paso no se inventa, y sus DISPARADOS ahi se saltan")
     saldo = capital
-    abiertas: list[dict[str, Any]] = []   # las que ocupan su nocional en el instante que se mira
+    abiertas: list[dict[str, Any]] = []   # las que ocupan su reserva en el instante que se mira
     por_liquidar: list[dict[str, Any]] = []  # las cerradas, a liquidar en el orden de su salida
     tomados: list[dict[str, Any]] = []  # el resultado de cada DISPARADO que la cuenta toma (no saltado ni pendiente)
 
@@ -173,7 +174,7 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
                 "para este depende de lo que ocupe aquel y de como acabe")})
             continue
         liquida(entrada["instante"])
-        libre = saldo - sum(p["nocional_usd"] for p in abiertas)
+        libre = saldo - sum(p["_reserva"] for p in abiertas)
         precio = float(entrada["precio"])
         com_e = float(entrada["comision_bps"])
         cantidad = math.floor(round(min(libre, tamano) / (precio * (1 + com_e / RES.BPS)) / paso, 9)) * paso
@@ -191,7 +192,7 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
               "firmeza": RES.PROVISIONAL, "lote": cantidad, "paso": paso, "instante_entrada": entrada["instante"],
               "precio_entrada": precio, "nocional_usd": nocional, "instante_salida": None, "precio_salida": None,
               "asentado_en": None, "comision_usd": None, "funding_usd": None, "pnl_usd": None, "r_neto": None,
-              "funding_sin_medir": []}
+              "funding_sin_medir": [], "_reserva": nocional * (1 + com_e / RES.BPS)}
         abiertas.append(op)
         tomados.append(r)
         if r.get("estado") == RES.ACABADO and r.get("precio") is not None and r.get("pnl"):
@@ -232,7 +233,7 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
     salida["saldo_usd"] = _usd(saldo)
     salida["funding_usd"] = _usd(salida["funding_usd"])
     for op in ops:
-        for k in ("_pnl", "_libera"):
+        for k in ("_pnl", "_libera", "_reserva"):
             op.pop(k, None)
         for k in ("nocional_usd", "comision_usd", "funding_usd", "pnl_usd"):
             op[k] = _usd(op[k])

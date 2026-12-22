@@ -7,7 +7,7 @@ import copy
 import random
 
 import pytest
-from l42_banco import SALIDAS, lote, modulo_base, secuencia
+from l42_banco import SALIDAS, lote, modulo_base, secuencia, sin_lo_libre
 from test_entradas_papel import DOC, V2, disparado
 from test_entradas_resolutor import T, fila, tarde, velas
 
@@ -113,7 +113,7 @@ def test_diferencial_sin_entrada_en_el_minuto_de_una_salida_inferida_es_identico
             assert [op["registro_id"] for op in nueva["operaciones"]] == [1]
             cambian += 1
         else:
-            assert repr(nueva) == repr(vieja)
+            assert sin_lo_libre(nueva) == sin_lo_libre(vieja)
             iguales += 1
     assert iguales > 300 and cambian > 20
 
