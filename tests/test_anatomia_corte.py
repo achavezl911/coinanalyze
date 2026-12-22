@@ -12,6 +12,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 np = pytest.importorskip("numpy")
 C = pytest.importorskip("anatomia_comun")
 G = pytest.importorskip("anatomia_gestion")
+R = pytest.importorskip("anatomia_rangos")
 
 H, HASTA = C.HORIZONTE, C.CORTE_DESCUBRIMIENTO
 HORIZONTE_LIMITE = C.LIM_CADUCA + H + 1               # minutos desde que abre t hasta que cierra la ultima vela posible
@@ -93,3 +94,53 @@ def test_a_mercado_el_horizonte_no_cambia():
     c, tr = G.mide_celda({"BTC": d}, {"BTC": x}, defn, 0, HASTA, con_p=True)
     assert c["n_todas"] == 3 and c["n"] == 2           # 1559 cierra justo en el corte (241 min); 1564 se pasa
     assert int(tr["ts"][-1]) == HASTA - 246 * 60       # 1554; la de 1559 se solapa con ella
+
+
+# ---------------------------------------------------------------- Z5-16: rangos
+CORTE = C._ts(C.RANGO_CORTE)
+VENTANA_H = 24 * C.RANGO_DIAS + 1                      # horas desde que abre la barra k hasta que cierra la ultima
+
+
+def rango(horas_antes, tercil, maximo=115.0, en=31):
+    """Un rango 100-110 detectado `horas_antes` del corte: sale arriba en k+1 y acaba en k+25; `maximo` en k+`en`."""
+    h, lo, c = np.full(180, 115.0), np.full(180, 112.0), np.full(180, 114.0)
+    h[en] = maximo
+    fin = R.final(h, lo, c, 0, 110.0, 100.0)
+    assert fin["acaba"] == 25 and fin["lado_final"] == "ARRIBA"
+    ts = CORTE - horas_antes * 3600
+    return {"ts": ts, "ts_acaba": ts + 25 * 3600, "posicion": tercil / 2, **fin}
+
+
+def filas(eventos):
+    return R.celdas({"BTC": eventos}, estados=("posicion",))
+
+
+def test_la_altura_de_mas_del_ajuste_no_lee_la_prueba():
+    def ajuste(maximo):
+        return [f["ajuste"] for f in filas([rango(600, 0), rango(300, 1), rango(30, 2, maximo)])]
+    assert ajuste(115.0) == ajuste(121.0)
+    a = ajuste(121.0)[2]
+    assert a["n"] == 1 and a["n_1_altura"] == 0 and a["fuera_1_altura"] == 1
+    assert a["pct_1_altura_arriba"] is None and a["pct_1_altura_abajo"] is None      # sin muestra no es 0 %
+    assert a["ARRIBA"]["exitos"] == 1 and a["pct_ARRIBA"] == 1                       # la direccion la sigue contando
+
+
+@pytest.mark.parametrize("horas_antes, dentro", [(VENTANA_H, 1), (VENTANA_H - 1, 0), (VENTANA_H + 1, 1)])
+def test_corte_exacto_de_la_ventana_de_siete_dias(horas_antes, dentro):
+    f = filas([rango(900, 0), rango(600, 1), rango(horas_antes, 2, 121.0, en=168)])[2]["ajuste"]
+    assert (f["n"], f["n_1_altura"], f["fuera_1_altura"]) == (1, dentro, 1 - dentro)
+    assert f["pct_1_altura_arriba"] == (1.0 if dentro else None)
+
+
+def test_en_la_prueba_cuentan_todos():
+    ev = [rango(900, 0), rango(600, 1), rango(300, 2)] + [rango(-24 * i, 2, 121.0) for i in range(4)]
+    p = filas(ev)[2]["prueba"]
+    assert (p["n"], p["n_1_altura"], p["fuera_1_altura"], p["pct_1_altura_arriba"]) == (4, 4, 0, 1.0)
+
+
+def test_el_informe_dice_cuantos_rangos_salen(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "horas", lambda hist, s: s)
+    ev = {"BTC": [rango(900, 0), rango(100, 1), rango(30, 2), rango(10, 2)], "ETH": [rango(900, 0)], "SOL": []}
+    monkeypatch.setattr(R, "rangos", lambda Hd, **k: ev[Hd])
+    r = R.corre(tmp_path, tmp_path / "o.json")
+    assert r["ajuste_fuera_1_altura"] == {"BTC": 2, "ETH": 0, "SOL": 0}   # el de 10 h acaba en la prueba: no es ajuste

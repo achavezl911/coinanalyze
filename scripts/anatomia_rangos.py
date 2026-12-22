@@ -184,6 +184,11 @@ def rangos(Hd, control=False, semilla=C.SEMILLA):
 
 
 # ---------------------------------------------------------------- celdas
+def ventana_antes(e, corte):
+    """¿La ventana de RANGO_DIAS en la que se mide la altura de mas (barras k+1..k+24*RANGO_DIAS) cierra antes del corte?"""
+    return e["ts"] + (24 * C.RANGO_DIAS + 1) * 3600 <= corte
+
+
 def binom_cola(k, n, p=0.5):
     return float(sum(math.comb(n, i) for i in range(k, n + 1)) * p ** n) if n else None
 
@@ -208,10 +213,15 @@ def celdas(ev_por_sim, estados=ESTADOS):
                 for per, lista in (("ajuste", aj), ("prueba", pr)):
                     g = [e for e in lista if ter(e) == t]
                     n = len(g)
+                    # Z5-16: el rango acaba al salir, pero su altura de mas se mide 7 dias enteros: en el ajuste solo
+                    # cuentan para ella los que cierran esa ventana antes del corte. La direccion no cambia
+                    ga = [e for e in g if per == "prueba" or ventana_antes(e, corte)]
+                    na = len(ga)
                     d = {"n": n, **{f"pct_{cl}": (sum(e["clase"] == cl for e in g) / n if n else None)
                                     for cl in ("ARRIBA", "ABAJO", "FALSA", "SIN SALIDA")},
-                         "pct_1_altura_arriba": sum(e["mas_alla_arriba"] for e in g) / n if n else None,
-                         "pct_1_altura_abajo": sum(e["mas_alla_abajo"] for e in g) / n if n else None}
+                         "n_1_altura": na, "fuera_1_altura": n - na,
+                         "pct_1_altura_arriba": sum(e["mas_alla_arriba"] for e in ga) / na if na else None,
+                         "pct_1_altura_abajo": sum(e["mas_alla_abajo"] for e in ga) / na if na else None}
                     for lado in LADOS:
                         x = sum(e["lado_final"] == lado for e in g)
                         d[lado] = {"exitos": x, "wilson90_inf": C.wilson_inferior(x, n),
@@ -246,8 +256,12 @@ def corre(hist, out, control=False):
     hist = Path(hist)
     ev = {s: rangos(horas(hist, s), control=control, semilla=C.SEMILLA + i) for i, s in enumerate(C.SIMBOLOS)}
     cs = celdas(ev, ESTADOS + (("planta",) if control else ()))
+    corte = C._ts(C.RANGO_CORTE)
     res = {"criterio": "scripts/anatomia_comun.py (REMATE 1, RANGOS)", "hist": str(hist), "control": control,
-           "rangos": {s: len(v) for s, v in ev.items()}, "celdas": cs}
+           "rangos": {s: len(v) for s, v in ev.items()},
+           # rangos del ajuste que no cuentan para la altura de mas porque su ventana de 7 dias cruza el corte
+           "ajuste_fuera_1_altura": {s: sum(e["ts_acaba"] + 3600 <= corte and not ventana_antes(e, corte) for e in v)
+                                     for s, v in ev.items()}, "celdas": cs}
     if control:
         res.update(ve(cs))
     Path(out).write_text(json.dumps(res, indent=1, default=float))
