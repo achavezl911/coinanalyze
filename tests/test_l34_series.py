@@ -462,3 +462,50 @@ async def test_oi_la_peticion_mas_larga_se_recorre_entera(conn, reloj) -> None:
     r, servida = await oi(conn, "4hour", 2000)
     assert servida[:2] == (95, 96) and servida[4:] == (False, 1, "undeclared")
     assert r["data_gaps"]["requested_window"]["undeclared_buckets"] == 96_000 - 95
+
+
+# --- Z4-19 · /api/whale/delta ----------------------------------------------------------------------------------------
+CLAVES_BALLENA = {"bucket", "whale_delta", "covered_seconds_min", "short_minutes", "unknown_minutes",
+                  "minutes_expected", "missing_minutes", "minutes_present"}
+
+
+async def ballena(conn):
+    r = await series.whale_delta(peticion(conn), ACTIVO, "5min", 10)
+    assert all(set(f) == CLAVES_BALLENA for f in r["rows"])
+    return r, [f["whale_delta"] for f in r["rows"]]
+
+
+@pytest.mark.parametrize("compra,venta", [(6e6, 6e6), (6e6, 5e6), (5e6, 6e6), (6e6, 0), (0, 6e6)])
+async def test_ballena_con_operaciones_grandes_no_dice_que_no_se_ven(conn, compra, venta) -> None:
+    """La compra y la venta caen en minutos distintos del mismo cubo; iguales, el neto es cero y las hubo."""
+    await contado(conn, range(50))
+    await contado(conn, [21], compra=compra)
+    await contado(conn, [23], venta=venta)
+    r, netos = await ballena(conn)
+    assert netos == [0] * 4 + [compra - venta] + [0] * 5
+    assert "tramo_no_medible" not in r
+
+
+async def test_ballena_compensada_en_el_mismo_minuto_repetida_y_desordenada(conn) -> None:
+    await contado(conn, [m for m in reversed(range(50)) if m != 21])
+    r, _ = await ballena(conn)
+    assert r["tramo_no_medible"]["cubos_con_tramo"] == 0
+    for _ in range(2):  # llega tarde, y dos veces
+        await contado(conn, [21], compra=6e6, venta=6e6)
+    r, netos = await ballena(conn)
+    assert netos == [0] * 10 and "tramo_no_medible" not in r
+
+
+async def test_ballena_sin_operaciones_grandes_lo_sigue_diciendo(conn) -> None:
+    """Y el borde de la ventana: la operacion grande del minuto anterior a lo servido no cuenta."""
+    await contado(conn, range(-5, 50))
+    await contado(conn, [-1], compra=6e6, venta=6e6)
+    r, _ = await ballena(conn)
+    assert (r["tramo_no_medible"]["cubos_con_tramo"], r["tramo_no_medible"]["cubos_servidos"]) == (0, 10)
+    await contado(conn, [0], compra=5e6, venta=5e6)
+    assert "tramo_no_medible" not in (await ballena(conn))[0]
+
+
+async def test_ballena_sin_filas_no_dice_nada(conn) -> None:
+    r, netos = await ballena(conn)
+    assert netos == [] and "tramo_no_medible" not in r
