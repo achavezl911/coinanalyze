@@ -7,16 +7,19 @@ app/: anatomia_extrae corre en el nodo y anatomia_comun lo reexporta tal cual.
   es_decision     la rejilla: decision al cierre del minuto t con (t+1) multiplo de REJILLA
   suma_ventana    la suma de los ultimos w minutos (incluido t), None con menos de cob*w validos (= rsum del estudio)
   cumple          la cola: bajo x <= u (x < u si estricto), alto x >= u (x > u)
+  niveles         objetivo y stop en Decimal, llevados a la unidad minima de precio del mercado (UNIDAD) si se da
   recorre         el camino desde la entrada o[t+1]: primer toque, el stop gana si un minuto toca ambos
   etiqueta_entera la etiqueta del estudio vectorizado: exige los HORIZONTE minutos del camino, aunque toque antes
   sin_solape      una abierta a la vez
 
 El estudio conserva sus gemelos numpy (rsum, etiquetas, la capa B) porque calcula cien variables a la vez; los fija a
-estas funciones tests/test_anatomia.py, y a la sombra, K119.
+estas funciones tests/test_anatomia.py, y a la sombra, K119. El gemelo `etiquetas` compara con flotantes y sin unidad
+minima: la igualdad con el se comprueba SIN `unidad`; con ella (la sombra) un toque exacto del stop cuenta (Z3-17).
 """
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 # ---------------------------------------------------------------- universo
 VENUES_PERP = ("binance_usdm", "bybit_linear", "okx_swap", "bitget_usdt", "deribit_perp")
@@ -72,6 +75,8 @@ HORIZONTE = 240
 COMISION = 0.00055                  # 5.5 bps por lado
 ESQUEMAS = {"E1": (0.01, 0.006), "E2": (0.02, 0.006)}
 LADOS = {"largo": 1, "corto": -1}
+# La unidad minima de precio (tickSize) del perpetuo de VENUE_REF, por simbolo. Un simbolo sin unidad aqui no se cuenta.
+UNIDAD = {"BTC": Decimal("0.1"), "ETH": Decimal("0.01"), "SOL": Decimal("0.01")}
 
 
 # ---------------------------------------------------------------- la cinta, fila a fila
@@ -156,15 +161,26 @@ def cumple(x, cola: str, u, estricto: bool = False) -> bool:
 
 
 # ---------------------------------------------------------------- el camino
-def niveles(e: float, lado: int, esquema: str):
+def _d(x) -> Decimal:
+    """El decimal que se escribio: str() de un flotante da el mas corto que lo identifica (1003.94, no 1003.9400000000001)."""
+    return x if isinstance(x, Decimal) else Decimal(str(float(x)))
+
+
+def niveles(e, lado: int, esquema: str, unidad: Decimal | None = None):
+    """(objetivo, stop) en Decimal. Con `unidad`, los dos en multiplos de ella, hacia arriba en un largo y hacia abajo en
+    un corto: el stop queda del lado de la entrada (nunca se toca mas tarde que el exacto) y el objetivo, en el primer
+    precio cotizable que lo cumple."""
     tp, sl = ESQUEMAS[esquema]
-    obj = e * (1 + tp) if lado > 0 else e * (1 - tp)
-    stop = e * (1 - sl) if lado > 0 else e * (1 + sl)
+    obj, stop = _d(e) * (1 + lado * _d(tp)), _d(e) * (1 - lado * _d(sl))
+    if unidad is not None:
+        modo = ROUND_CEILING if lado > 0 else ROUND_FLOOR
+        obj, stop = ((x / unidad).to_integral_value(modo) * unidad for x in (obj, stop))
     return obj, stop
 
 
-def toque(h: float, lo: float, obj: float, stop: float, lado: int):
-    """(exito, neto) si el minuto toca; el stop gana si toca ambos. None si no toca."""
+def toque(h, lo, obj, stop, lado: int):
+    """0 si el minuto toca el stop (gana si toca ambos), 1 si toca el objetivo, None si no toca. Un toque exacto cuenta."""
+    h, lo, obj, stop = _d(h), _d(lo), _d(obj), _d(stop)
     toca_stop = lo <= stop if lado > 0 else h >= stop
     toca_obj = h >= obj if lado > 0 else lo <= obj
     if toca_stop:
@@ -174,11 +190,11 @@ def toque(h: float, lo: float, obj: float, stop: float, lado: int):
     return None
 
 
-def recorre(e: float, lado: int, esquema: str, barras):
+def recorre(e: float, lado: int, esquema: str, barras, unidad=None):
     """barras: (h, l) de los minutos t+1, t+2, ... que se tengan, todos con precio. (exito, neto, k) del primer toque,
     k = indice en barras; None si no toca en ellas."""
     tp, sl = ESQUEMAS[esquema]
-    obj, stop = niveles(e, lado, esquema)
+    obj, stop = niveles(e, lado, esquema, unidad)
     for k, (h, lo) in enumerate(barras):
         r = toque(h, lo, obj, stop, lado)
         if r == 0:
@@ -192,14 +208,14 @@ def vence(e: float, c_final: float, lado: int) -> float:
     return lado * (c_final / e - 1) - 2 * COMISION
 
 
-def etiqueta(o, h, lo, c, t: int, lado: int, esquema: str):
+def etiqueta(o, h, lo, c, t: int, lado: int, esquema: str, unidad=None):
     """Operacion decidida al cierre del minuto t: (exito, neto, minuto de salida) o None si falta un minuto ANTES
     de salir. o h l c: secuencias por minuto (None = sin precio)."""
     tp, sl = ESQUEMAS[esquema]
     if t + HORIZONTE >= len(o) or o[t + 1] is None:
         return None
     e = o[t + 1]
-    obj, stop = niveles(e, lado, esquema)
+    obj, stop = niveles(e, lado, esquema, unidad)
     for m in range(t + 1, t + HORIZONTE + 1):
         if h[m] is None or lo[m] is None or c[m] is None:
             return None
@@ -211,7 +227,7 @@ def etiqueta(o, h, lo, c, t: int, lado: int, esquema: str):
     return (0, vence(e, c[t + HORIZONTE], lado), t + HORIZONTE)
 
 
-def etiqueta_entera(o, h, lo, c, t: int, lado: int, esquema: str):
+def etiqueta_entera(o, h, lo, c, t: int, lado: int, esquema: str, unidad=None):
     """La etiqueta de `etiquetas` del estudio en el punto t: (exito, neto, minuto de salida), o None si falta la
     entrada o CUALQUIER minuto t+1 .. t+HORIZONTE (aunque el toque llegue antes)."""
     if t + HORIZONTE >= len(o) or o[t + 1] is None:
@@ -220,7 +236,7 @@ def etiqueta_entera(o, h, lo, c, t: int, lado: int, esquema: str):
     if any(h[m] is None or lo[m] is None or c[m] is None for m in camino):
         return None
     e = o[t + 1]
-    r = recorre(e, lado, esquema, [(h[m], lo[m]) for m in camino])
+    r = recorre(e, lado, esquema, [(h[m], lo[m]) for m in camino], unidad)
     if r is None:
         return (0, vence(e, c[t + HORIZONTE], lado), t + HORIZONTE)
     return (r[0], r[1], t + 1 + r[2])
