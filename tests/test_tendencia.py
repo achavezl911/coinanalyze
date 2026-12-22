@@ -452,6 +452,46 @@ async def test_g_la_memoria_dura_hasta_el_cierre_y_no_sirve_velas_que_cambiaron(
     assert r["9m"]["E"]["estado"] is None and "hay 3 de sus 9 velas de 1 minuto" in r["9m"]["E"]["falta"]
 
 
+async def test_g4_en_cada_llamada_solo_la_cola_y_la_ventana_entera_cada_hora(conn):
+    """Lo que se repara dentro de los dos ultimos dias se ve en la llamada siguiente; lo de antes, al cambiar la hora. El lector del
+    registro lo mira todo siempre. Los marcos de 4h y 8h, que cierran a FIN."""
+    dias = 24 * 100
+    velas = onda(12 * dias, 5 * MIN, FIN, periodo=12 * 24 * 6)
+    await conn.copy_records_to_table("ohlcv", columns=COLUMNAS, records=[(ts, SOL, "5min", c, h, lo, c, 1.0, 0.0, 1, 0) for ts, h, lo, c in velas])
+    leidas = []
+
+    class Espia:
+        def __getattr__(self, nombre):
+            return getattr(conn, nombre)
+
+        async def fetch(self, sql, *args):
+            if sql is T._HUELLAS:
+                leidas.append(args[2])
+            return await conn.fetch(sql, *args)
+
+    ruta, registro = T.Lector(), T.Lector(siempre_entera=True)
+
+    async def nuevas(lector, ahora):
+        return {m for m, x in (await lector.leer(Espia(), SOL, ("4h", "8h"), ahora)).items() if x.nueva}
+
+    assert await nuevas(ruta, FIN) == {"4h", "8h"} == await nuevas(registro, FIN)
+    assert await nuevas(ruta, FIN + SEG) == set() and leidas == [FIN - T.COLA]
+    assert await nuevas(registro, FIN + SEG) == set() and leidas[1] < FIN - timedelta(days=50)
+
+    async def toca(ts):
+        await conn.execute("UPDATE ohlcv SET high=high+9 WHERE ts=$1", ts)
+
+    await toca(FIN - T.COLA)  # la primera vela de la cola
+    assert await nuevas(ruta, FIN + 2 * SEG) == {"4h", "8h"} == await nuevas(registro, FIN + 2 * SEG)
+    await toca(FIN - T.COLA - 5 * MIN)  # y la de antes
+    assert await nuevas(ruta, FIN + 60 * MIN - SEG) == set() and await nuevas(registro, FIN + 3 * SEG) == {"4h", "8h"}
+    assert await nuevas(ruta, FIN + 60 * MIN) == {"4h", "8h"}
+    assert await pide(conn, FIN + 60 * MIN, "4h,8h", ruta) == await pide(conn, FIN + 60 * MIN, "4h,8h")
+    # si al cambiar la hora no habia nada nuevo, no se vuelve a mirar entera hasta la siguiente
+    assert await nuevas(ruta, FIN + 120 * MIN) == set() and leidas[-1] < FIN - T.COLA
+    assert await nuevas(ruta, FIN + 120 * MIN + SEG) == set() and leidas[-1] == FIN - T.COLA
+
+
 async def test_g2_cada_simbolo_lo_suyo(conn):
     await planta(conn, "5min", onda(3 * 200, 5 * MIN, FIN, periodo=60))
     await planta(conn, "5min", [(ts, 300 - lo, 300 - h, 300 - c) for ts, h, lo, c in onda(3 * 200, 5 * MIN, FIN, periodo=60)], BTC)

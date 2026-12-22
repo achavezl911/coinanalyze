@@ -20,6 +20,10 @@ LA MEMORIA (Lector). El estado vale hasta el siguiente cierre, pero ohlcv se ree
 siempre; aqui, antes de servir lo guardado se compara la huella de las velas que lo hicieron (max, min, cierre y hora de
 cada una) con la de ahora: si una cambio, falta o aparecio, se calcula de nuevo. La huella que se guarda sale de las
 mismas sentencias que las velas: no puede ser de otras.
+  La ruta mira en cada llamada las velas de los dos ultimos dias (COLA) y la ventana entera al cerrar cada vela del marco
+  o cada hora, lo que antes llegue: releer la de 8h entera en cada llamada, unas 41.000 filas si su ultimo cambio es
+  viejo, era casi todo el tiempo de la respuesta. Una vela de hace MAS de dos dias que se repara tarda en verse, como
+  mucho, una hora (en 15m, un cuarto). El registro (app/tendencia_registro.py) la mira entera en cada vuelta.
 
 No lee filas de operaciones del dueno y no dice que hacer: describe lo que ya paso."""
 
@@ -27,7 +31,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import reduce
 from operator import xor
@@ -57,6 +61,7 @@ CIERRES_D = S + 1
 # un cambio visto en la ventana es el mismo que se veria con toda la historia (el estado de una vela no depende de lo
 # que hay antes de sus pivotes confirmados o de sus 51 cierres).
 VENTANA, AMPLIA, TOPE = 171, 4, 2736
+COLA = timedelta(days=2)
 MEDIDO = json.loads(Path(__file__).with_name("tendencia_medido.json").read_text(encoding="utf-8"))
 NOMBRE = {1: "sube", 0: "sin_tendencia", -1: "baja"}
 
@@ -334,6 +339,9 @@ class Marco:
     lecturas: dict[str, Lectura]
     limite: datetime
     huella: Any
+    cola_desde: datetime  # lo que se mira en cada llamada, y su huella
+    cola: Any
+    revisado: datetime  # la hora en que se miro la ventana entera
     nueva: bool = True
 
 
@@ -341,6 +349,7 @@ class Marco:
 class Lector:
     """El lector de /api/tendencia y de la pasada que apunta los cambios; cada uno tiene el suyo."""
 
+    siempre_entera: bool = False  # mirar la ventana entera en cada llamada, y no solo la cola
     memoria: dict[tuple[str, str], Marco] = field(default_factory=dict)
 
     async def leer(self, conn: asyncpg.Connection, symbol: str, marcos: tuple[str, ...], ahora: datetime,
@@ -348,20 +357,23 @@ class Lector:
         """Los marcos pedidos con un corte unico, `ahora`. Con una ventana mayor que la normal no se usa la memoria."""
         limites = {m: abre_la_que_corre(m, ahora) for m in marcos}
         dias = await _dias(conn, symbol, ahora) if any(MARCOS[m][1] == "daily" for m in marcos) else []
+        de_los_dias = hash(tuple(dias))
         vivos = {}
         for m in marcos:
             r = self.memoria.get((symbol, m)) if ventana == VENTANA else None
             if r and r.limite == limites[m] and not (r.velas.en_gracia and ahora - limites[m] >= GRACIA):
                 vivos[m] = r
-        guardados = {m: r.velas.desde for m, r in vivos.items() if MARCOS[m][1] != "daily"}
+        hora = abre_la_que_corre("1h", ahora)
+        enteras = {m for m, r in vivos.items() if self.siempre_entera or r.revisado != hora}
+        guardados = {m: r.velas.desde if m in enteras else r.cola_desde for m, r in vivos.items() if MARCOS[m][1] != "daily"}
         ahora_son = await self._huellas(conn, symbol, guardados, limites)
         fuera = {}
         for m in marcos:
             r = vivos.get(m)
-            if r and r.huella == (ahora_son[m] if m in ahora_son else hash(tuple(dias))):
-                fuera[m] = Marco(r.velas, r.lecturas, r.limite, r.huella, nueva=False)
+            if r and (r.huella if m in enteras else r.cola) == ahora_son.get(m, de_los_dias):
+                fuera[m] = self.memoria[symbol, m] = replace(r, nueva=False, revisado=hora)
                 continue
-            fuera[m] = await self._calcula(conn, symbol, m, limites[m], ahora, ventana, dias)
+            fuera[m] = await self._calcula(conn, symbol, m, limites[m], ahora, ventana, dias, de_los_dias)
             if ventana == VENTANA:
                 self.memoria[symbol, m] = fuera[m]
         return fuera
@@ -382,19 +394,23 @@ class Lector:
         return fuera
 
     async def _calcula(self, conn: asyncpg.Connection, symbol: str, marco: str, limite: datetime, ahora: datetime,
-                       ventana: int, dias: list[tuple]) -> Marco:
+                       ventana: int, dias: list[tuple], de_los_dias: int) -> Marco:
         minutos, base = MARCOS[marco]
         paso, leidas, leido_desde = timedelta(minutes=minutos), [], limite
         while True:
             desde = max(limite - ventana * paso, ORIGEN)
             if base == "daily":
-                huella: Any = hash(tuple(dias))
+                cola_desde = desde
+                huella: Any = de_los_dias
+                cola: Any = huella
                 filas = _junta_dias(marco, dias)
             else:
                 leidas += await conn.fetch(_VELAS, symbol, base, paso, desde, leido_desde, timedelta(minutes=BASE_MIN[base]))
                 leido_desde = desde
                 filas = [tuple(f)[:5] for f in leidas]
                 huella = _junta_huellas(leidas)
+                cola_desde = max(desde, abre_la_que_corre(marco, limite - COLA))
+                cola = _junta_huellas([f for f in leidas if f["abre"] >= cola_desde])
             v = rejilla(marco, filas, desde, limite, ahora)
             lecturas = lee(v)
             # Mas atras solo si sirve de algo: falta historia, o hay estado y no se ve su ultimo cambio con su extremo.
@@ -404,7 +420,7 @@ class Lector:
                                              await conn.fetchval(_HAY_ANTES, symbol, base, desde)):
                 ventana *= AMPLIA
                 continue
-            return Marco(v, lecturas, limite, huella)
+            return Marco(v, lecturas, limite, huella, cola_desde, cola, abre_la_que_corre("1h", ahora))
 
 
 # ------------------------------------------------------------------------------------------------ la respuesta

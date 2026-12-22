@@ -137,6 +137,21 @@ async def test_c2_un_cierre_ya_juzgado_que_ahora_si_es_un_cambio(conn):  # noqa:
     assert [(x["conocido_ts"], x["version"], x["motivo"]) for x in nueva] == [(FIN, 1, "reparada")]
 
 
+async def test_c3_el_registro_ve_en_su_vuelta_lo_reparado_de_hace_dias(conn):  # noqa: F811
+    """La ruta mira en cada llamada dos dias; el registro, la ventana entera: una vela de hace cinco dias se apunta al minuto siguiente."""
+    velas = onda(12 * 300, 5 * MIN, FIN, periodo=12 * 40)
+    await planta(conn, "5min", velas)
+    r = Registro()
+    await r.vuelta(conn, (SOL,), FIN + 20 * SEG)
+    f = max((x for x in await filas(conn, "WHERE marco='1h'") if x["conocido_ts"] < FIN - timedelta(days=3)), key=lambda x: x["conocido_ts"])
+    assert f["conocido_ts"] > FIN - timedelta(hours=T.VENTANA - 60)
+    ts, h, lo, c = next(v for v in velas if v[0] == f["conocido_ts"] - 5 * MIN)
+    await planta(conn, "5min", [(ts, h, lo, c + 0.001)])
+    await r.vuelta(conn, (SOL,), FIN + 80 * SEG)
+    nuevas = [x for x in await filas(conn, "WHERE marco='1h'") if x["conocido_ts"] == f["conocido_ts"] and x["definicion"] == f["definicion"]]
+    assert [(x["version"], x["motivo"], x["cierre"]) for x in nuevas] == [(1, "tarde", c), (2, "reparada", c + 0.001)]
+
+
 async def test_d_un_hueco_que_se_rellena_dias_despues(conn):  # noqa: F811
     """La fuente no da seis horas y la pasada sigue viva. Cuando se reponen, sus cambios nadie los juzgo: tarde. Los de velas ya
     juzgadas que ahora salen distintos: reparada. Y el repaso de cada hora llega mas atras que la ventana normal."""

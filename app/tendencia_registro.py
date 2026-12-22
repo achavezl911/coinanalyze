@@ -61,7 +61,7 @@ class Registro:
 
     def olvida(self) -> None:
         """Como recien arrancado: la proxima vuelta repasa entero. Tras un fallo, lo que se calculo no llego a la tabla."""
-        self.lector = Lector()
+        self.lector = Lector(siempre_entera=True)
         self.juzgado: dict[tuple, tuple[datetime, list[int | None]]] = {}  # por serie y ventana: su primera vela y los estados
         self.repasado: datetime | None = None
 
