@@ -81,14 +81,19 @@ def baja_con_suma(url: str) -> bytes | None:
     return datos
 
 
-def lee_klines(datos: bytes) -> pa.Table:
-    """Velas de 1 min de un zip de Binance (con o sin cabecera; ms, o us en el spot desde 2025)."""
+def crudo_klines(datos: bytes) -> tuple[np.ndarray, pa.Table]:
+    """(inicio en us, columnas t o h l c v t1 q n cb cq x) de un zip de Binance (con o sin cabecera; ms, o us en el spot desde 2025)."""
     z = zipfile.ZipFile(io.BytesIO(datos))
     crudo = z.read(z.namelist()[0])
     cols = ['t', 'o', 'h', 'l', 'c', 'v', 't1', 'q', 'n', 'cb', 'cq', 'x']
     t = pcsv.read_csv(io.BytesIO(crudo), read_options=pcsv.ReadOptions(
         column_names=cols, skip_rows=0 if crudo[:1].isdigit() else 1))
-    t_us, _ = F._a_us(t.column('t').to_numpy())
+    return F._a_us(t.column('t').to_numpy())[0], t
+
+
+def lee_klines(datos: bytes) -> pa.Table:
+    """Velas de 1 min de un zip de Binance."""
+    t_us, t = crudo_klines(datos)
     return _tabla(t_us, 60, *(t.column(c).to_numpy() for c in ('v', 'q', 'n', 'cb', 'c')))
 
 
@@ -109,6 +114,20 @@ def _unica(tablas: list[pa.Table], a: int, b: int) -> pa.Table:
     t = t.take(pa.array(i))
     x = t.column('t_us').to_numpy()
     return t.filter(pa.array((x >= a) & (x < b)))
+
+
+def filas_bybit(mercado: str, simbolo: str, a: int, b: int, seg: int):
+    """Las paginas de velas de [a, b), de la mas nueva a la mas vieja: listas de [ms, apertura, maximo, minimo, cierre, base, usd]."""
+    cat = 'linear' if mercado == 'perpetuo' else 'spot'
+    hasta = b // 1000 - 1
+    while hasta >= a // 1000:
+        x = pide_json(f'{BYBIT}?category={cat}&symbol={simbolo}USDT&interval={seg // 60}&limit=1000'
+                      f'&start={a // 1000}&end={hasta}', 'retCode')['result']['list']
+        if not x:
+            break
+        yield x
+        hasta = int(x[-1][0]) - 1
+        time.sleep(0.12)
 
 
 def binance(mercado: str, simbolo: str, a: int, b: int, locales: Path | None) -> pa.Table:
@@ -146,17 +165,8 @@ def okx(mercado: str, simbolo: str, a: int, b: int, seg: int) -> pa.Table:
 
 
 def bybit(mercado: str, simbolo: str, a: int, b: int, seg: int) -> pa.Table:
-    cat = 'linear' if mercado == 'perpetuo' else 'spot'
-    trozos, hasta = [], b // 1000 - 1
-    while hasta >= a // 1000:
-        x = pide_json(f'{BYBIT}?category={cat}&symbol={simbolo}USDT&interval={seg // 60}&limit=1000'
-                      f'&start={a // 1000}&end={hasta}', 'retCode')['result']['list']
-        if not x:
-            break
-        trozos.append(_tabla([int(v[0]) * 1000 for v in x], seg, [v[5] for v in x], [v[6] for v in x], None, None,
-                             [v[4] for v in x]))
-        hasta = int(x[-1][0]) - 1
-        time.sleep(0.12)
+    trozos = [_tabla([int(v[0]) * 1000 for v in x], seg, [v[5] for v in x], [v[6] for v in x], None, None, [v[4] for v in x])
+              for x in filas_bybit(mercado, simbolo, a, b, seg)]
     return _unica(trozos, a, b)
 
 

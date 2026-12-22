@@ -191,6 +191,25 @@ def test_dos_corridas_dejan_los_mismos_bytes(tmp_path):
     assert len(ficheros) == 5 and all((tmp_path / 'a' / p).read_bytes() == (tmp_path / 'b' / p).read_bytes() for p in ficheros)
 
 
+def test_contraste_escribe_la_lista_de_meses_sin_dato_y_entra_en_el_cambio(tmp_path):
+    _cinta(tmp_path / 'd', np.full(1440, 0.5))
+    _velas(tmp_path / 'v', _velas_de(_dia()))
+    p = tmp_path / 'd/velas_1h/bolsa=bybit/mercado=spot/simbolo=ETH/mes=2023-06/datos.parquet'
+    p.parent.mkdir(parents=True)
+    pq.write_table(pa.table({'cobertura': [1.0] * 8 + [0.5, 0.99]}), p)
+    _contrasta(tmp_path)
+    assert (tmp_path / 's/meses_sin_dato.tsv').read_text() == (
+        'bolsa\tmercado\tsimbolo\tmes\thoras_completas\thoras\nbybit\tspot\tETH\t2023-06\t8\t10\n')
+    (tmp_path / 'n/_control').mkdir(parents=True)
+    for n in ('meses_sin_dato.tsv', 'precio_vela.tsv', 'dias_por_minuto.tsv'):
+        (tmp_path / 'n/_control' / n).write_text(n)
+    (tmp_path / 'n/precio_vela').mkdir()
+    (tmp_path / 'n/precio_vela/datos.parquet').write_text('x')
+    (tmp_path / 'v2').mkdir()
+    assert [x[0] for x in lista_cambios.lista(tmp_path / 'n', tmp_path / 'v2')] == [
+        '_control/meses_sin_dato.tsv', '_control/precio_vela.tsv', 'precio_vela/datos.parquet']
+
+
 # ---------- 4. OKX no publica cuantas operaciones hay en la vela ----------
 def _okx_dia(tmp_path, veces, n_vela=None):
     """La cinta con el tamano multiplicado y los ids del fichero seguidos."""
@@ -315,3 +334,57 @@ def test_bybit_corto_en_la_de_1_h_sale_nulo_de_la_derivacion(tmp_path):
     derivar.tarea('bybit', 'perpetuo', 'BTC', '2024-03', tmp_path / 'h', d, rels, set(rels), velas=vel)
     v = _lee(d, bolsa='bybit')[:1440]
     assert (v.cobertura[:40] == 0).all() and v.volumen_base[:40].isna().all() and (v.cobertura[40:] == 1).all()
+
+
+# ---------- la tabla de precios, aparte ----------
+def _precio(tmp_path, monkeypatch, filas_bybit=None, diario=None):
+    from investigacion.historia import precio_vela
+    pedido = []
+
+    def bybit(mercado, simbolo, a, b, seg):
+        pedido.append((mercado, simbolo, a, seg))
+        yield from ([filas_bybit] if filas_bybit else [])
+
+    def baja(url):
+        pedido.append(url.rsplit('/', 1)[1])
+        return diario if 'daily' in url else None
+    monkeypatch.setattr(V, 'filas_bybit', bybit)
+    monkeypatch.setattr(V, 'baja_con_suma', baja)
+    rc = precio_vela.main(['--derivados', str(tmp_path / 'd')])
+    con = duckdb.connect()
+    t = con.sql(f"SELECT epoch_us(ts) // 60000000 - {T0 // MIN} m, * EXCLUDE (ts) FROM '{tmp_path}/d/precio_vela/datos.parquet'").fetchall()
+    return rc, t, pedido, _tsv(tmp_path / 'd/_control/precio_vela.tsv')
+
+
+def _kline(k, o, h, l, c, v):  # noqa: E741
+    return [str(T0 + k * MIN), str(o), str(h), str(l), str(c), str(v), '1']
+
+
+def test_precio_vela_solo_minutos_sin_dato_y_lo_que_no_existe(tmp_path, monkeypatch):
+    _cinta(tmp_path / 'd', np.full(1440, 0.5), cobertura=_hueco(5, 6, 7, 8), bolsa='bybit', mercado='spot')
+    antes = (tmp_path / 'd/velas_1m/bolsa=bybit/mercado=spot/simbolo=BTC/mes=2024-03/datos.parquet').read_bytes()
+    # de la mas nueva a la mas vieja, como la API; el 7 repetido, el 8 imposible (precio 0), el 4 no se ha pedido, el 6 sin volumen
+    filas = [_kline(8, 1, 2, 0, 1, 1), _kline(7, 10, 12, 9, 11, 3), _kline(7, 99, 99, 99, 99, 3), _kline(6, 8, 8, 8, 8, 0),
+             _kline(5, 7, 8, 6, 8, 2), _kline(4, 7, 8, 6, 8, 2)]
+    rc, t, pedido, cuenta = _precio(tmp_path, monkeypatch, filas)
+    k = ('bybit', 'spot', 'BTC')
+    assert rc == 0 and t == [(5, *k, 7, 8, 6, 8, 'bybit_kline_1m'), (6, *k, 8, 8, 8, 8, 'bybit_kline_1m_sin_operaciones'),
+                             (7, *k, 10, 12, 9, 11, 'bybit_kline_1m')]
+    assert [cuenta[0][c] for c in ('minutos_sin_dato', 'con_precio', 'de_ellos_sin_operaciones', 'sin_precio')] == ['4', '3', '1', '1']
+    p = tmp_path / 'd/precio_vela/datos.parquet'
+    uno = p.read_bytes()
+    _, t2, _, _ = _precio(tmp_path, monkeypatch, None)  # la segunda vez la bolsa no da nada: lo que ya habia no se pierde
+    assert t2 == t and p.read_bytes() == uno
+    assert (tmp_path / 'd/velas_1m/bolsa=bybit/mercado=spot/simbolo=BTC/mes=2024-03/datos.parquet').read_bytes() == antes
+
+
+def test_precio_vela_de_binance_sale_del_fichero_diario(tmp_path, monkeypatch):
+    import io
+    import zipfile
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w') as z:
+        z.writestr('x.csv', ''.join(f'{T0 + k * MIN},{100 + k},{110 + k},{90 + k},{105 + k},2,0,1,1,1,1,0\n' for k in range(1440)))
+    _cinta(tmp_path / 'd', np.full(1440, 0.5), cobertura=_hueco(3))
+    _cinta(tmp_path / 'd', np.full(1440, 0.5), cobertura=_hueco(3), bolsa='okx')  # OKX no entra
+    rc, t, pedido, _ = _precio(tmp_path, monkeypatch, diario=b.getvalue())
+    assert (rc, t, pedido) == (0, [(3, 'binance', 'perpetuo', 'BTC', 103, 113, 93, 108, 'binance_klines_1m')], ['BTCUSDT-1m-2024-03-01.zip'])

@@ -1,7 +1,7 @@
 """Lista de lo que poner_en_sitio.sh cambia: cada fichero reparado frente al que hay hoy en los derivados.
 
 Salida: <nuevo>/_control/cambios.tsv con ruta, sha256 nuevo y sha256 de hoy («-» = no existe). Lo identico no va en
-la lista. Entran las cuatro tablas, las marcas _hecho, ESQUEMA.md y los dos tsv de contraste.py; nada mas de <nuevo>.
+la lista. Entran las cuatro tablas, precio_vela, las marcas _hecho, ESQUEMA.md y las listas de _control; nada mas de <nuevo>.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ from pathlib import Path
 
 from investigacion.historia.verificar import _sha
 
-DENTRO = ('velas_1m/', 'velas_1h/', 'histograma/', 'grandes/', '_hecho/', 'ESQUEMA.md',
-          '_control/dias_no_validos.tsv', '_control/contraste_dias.tsv')
+DENTRO = ('velas_1m/', 'velas_1h/', 'histograma/', 'grandes/', 'precio_vela/', '_hecho/', 'ESQUEMA.md',
+          '_control/dias_no_validos.tsv', '_control/contraste_dias.tsv', '_control/meses_sin_dato.tsv', '_control/precio_vela.tsv')
 
 
 def lista(nuevo: Path, viejo: Path) -> list[tuple[str, str, str]]:

@@ -53,6 +53,15 @@ del tomador. Nulo si la fuente no lo dice (ver OKX abajo).
   `usd_hasta` (~12 % de ancho). Para un percentil de 7 dias: sumar `n` por cubo en las 168 horas y acumular.
 - Bybit perpetuo 2021-12-07..2022-12-20 tiene el tiempo en SEGUNDOS ENTEROS: sin grupos de 1 ms (solo ejecuciones).
 
+## precio_vela (aparte: no es cinta)
+
+`precio_vela/datos.parquet`, un solo fichero: `bolsa`, `mercado`, `simbolo`, `ts`, `apertura`, `maximo`, `minimo`, `cierre`
+y `fuente`. Es el precio que publica la vela de 1 min de la bolsa para los minutos con `cobertura` 0 de Binance y Bybit, para
+que un estudio de toques no pierda la ventana entera. No se mezcla con la cinta: esos minutos siguen sin precio ni volumen
+en `velas_1m`, y aqui no hay volumen porque no lo hay bueno. `fuente` acaba en `_sin_operaciones` si la vela dice que no hubo
+volumen: su precio es el ultimo anterior, repetido. Un minuto que la bolsa no publica no tiene fila; cuantos son, por serie y
+mes, en `_control/precio_vela.tsv`. Los de OKX no estan.
+
 ## Fuentes, unidades y cambios de formato (primer fichero afectado)
 
 | serie | fichero | tiempo | tamano | cambios |
