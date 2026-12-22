@@ -8,19 +8,19 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`load_signal_execution_inputs`](#load-signal-execution-inputs) | 410 | 0 | **0** | 11 ↑ | **0** |
-| [`persist_signal_execution_snapshots`](#persist-signal-execution-snapshots) | 429 | 0 | **1** | 11 ↑ | **1** |
-| [`_canonical_json`](#-canonical-json) | 139 | 0 | **0** | 7 ↑ | **0** |
-| [`execution_snapshot_record`](#execution-snapshot-record) | 263 | 0 | **0** | 7 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 127 | 0 | **0** | 1 ↑ | **0** |
-| [`_cost_curve`](#-cost-curve) | 245 | 0 | **0** | 1 ↑ | **0** |
-| [`_decode_depth_levels`](#-decode-depth-levels) | 168 | 0 | **0** | 1 ↑ | **0** |
-| [`_hash_book_payload`](#-hash-book-payload) | 150 | 0 | **0** | 1 ↑ | **0** |
-| [`_ordered_depth`](#-ordered-depth) | 189 | 0 | **0** | 1 ↑ | **0** |
+| [`load_signal_execution_inputs`](#load-signal-execution-inputs) | 437 | 0 | **0** | 11 ↑ | **0** |
+| [`persist_signal_execution_snapshots`](#persist-signal-execution-snapshots) | 456 | 0 | **1** | 11 ↑ | **1** |
+| [`_canonical_json`](#-canonical-json) | 147 | 0 | **0** | 7 ↑ | **0** |
+| [`execution_snapshot_record`](#execution-snapshot-record) | 271 | 0 | **0** | 7 ↑ | **0** |
+| [`_aware_utc`](#-aware-utc) | 135 | 0 | **0** | 1 ↑ | **0** |
+| [`_cost_curve`](#-cost-curve) | 253 | 0 | **0** | 1 ↑ | **0** |
+| [`_decode_depth_levels`](#-decode-depth-levels) | 176 | 0 | **0** | 1 ↑ | **0** |
+| [`_hash_book_payload`](#-hash-book-payload) | 158 | 0 | **0** | 1 ↑ | **0** |
+| [`_ordered_depth`](#-ordered-depth) | 197 | 0 | **0** | 1 ↑ | **0** |
 
 ## load_signal_execution_inputs
 
-`app/signal_execution.py:410` · clave completa `app.signal_execution.load_signal_execution_inputs`
+`app/signal_execution.py:437` · clave completa `app.signal_execution.load_signal_execution_inputs`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -82,7 +82,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## persist_signal_execution_snapshots
 
-`app/signal_execution.py:429` · clave completa `app.signal_execution.persist_signal_execution_snapshots`
+`app/signal_execution.py:456` · clave completa `app.signal_execution.persist_signal_execution_snapshots`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -147,7 +147,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _canonical_json
 
-`app/signal_execution.py:139` · clave completa `app.signal_execution._canonical_json`
+`app/signal_execution.py:147` · clave completa `app.signal_execution._canonical_json`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
 
@@ -200,7 +200,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## execution_snapshot_record
 
-`app/signal_execution.py:263` · clave completa `app.signal_execution.execution_snapshot_record`
+`app/signal_execution.py:271` · clave completa `app.signal_execution.execution_snapshot_record`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
 
@@ -253,7 +253,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _aware_utc
 
-`app/signal_execution.py:127` · clave completa `app.signal_execution._aware_utc`
+`app/signal_execution.py:135` · clave completa `app.signal_execution._aware_utc`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -291,7 +291,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _cost_curve
 
-`app/signal_execution.py:245` · clave completa `app.signal_execution._cost_curve`
+`app/signal_execution.py:253` · clave completa `app.signal_execution._cost_curve`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -329,7 +329,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _decode_depth_levels
 
-`app/signal_execution.py:168` · clave completa `app.signal_execution._decode_depth_levels`
+`app/signal_execution.py:176` · clave completa `app.signal_execution._decode_depth_levels`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -367,7 +367,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _hash_book_payload
 
-`app/signal_execution.py:150` · clave completa `app.signal_execution._hash_book_payload`
+`app/signal_execution.py:158` · clave completa `app.signal_execution._hash_book_payload`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -405,7 +405,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ordered_depth
 
-`app/signal_execution.py:189` · clave completa `app.signal_execution._ordered_depth`
+`app/signal_execution.py:197` · clave completa `app.signal_execution._ordered_depth`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
