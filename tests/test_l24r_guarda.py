@@ -25,6 +25,7 @@ from test_deploy_transicion import (
     _con_b,
     _despliega,
     _habilitada,
+    _instaladas,
     _orden,
     _parada,
     _parchea,
@@ -32,7 +33,7 @@ from test_deploy_transicion import (
     _retiradas,
     _vuelve,
 )
-from test_deploy_wrapper import _log, _resultado, _x
+from test_deploy_wrapper import _current, _log, _resultado, _x
 
 TODAS = (*SERVICIOS, *PARTOF)
 DERIVADOS = "coinalyze-derivados"  # la unica del despliegue que la API no arrastra
@@ -412,3 +413,112 @@ if [ -e "$SB/averia" ] && [ "$SB/opt/current" -ef "$SB/opt/releases/{B}" ]; then
     assert r.returncode == 0, r.stderr[-1500:]
     _coherente(b, B, A)
     assert _habilitada(b, EX) and not _parada(b, EX)
+
+
+# --- punto 4: una transicion vacia o cortada ---------------------------------------------------------------------------
+def _que_hacer(r: subprocess.CompletedProcess) -> str:
+    """La orden que el envoltorio da para rehacer el fichero: la linea entera, sin su fecha."""
+    lineas = [x.split(" ", 1)[1] for x in r.stderr.splitlines() if " printf 'candidato " in x]
+    assert len(lineas) == 1, r.stderr[-2500:]
+    return lineas[0]
+
+
+CORTES = {"vacia": lambda t: "", "basura": lambda t: "\0\0\0 basura", "media-linea": lambda t: t[:25],
+          "dos-lineas": lambda t: "".join(t.splitlines(True)[:2]), "sin-el-ultimo-fin-de-linea": lambda t: t[:-1]}
+MURIO = {  # donde murio: hay unidades de C y current en B; todo parado; current en C; confirmada y sin cerrar
+    "unidades": (False, f"despues casa mv *{OF}.new *", B), "parado": (True, "despues casa psql* -f *", B),
+    "cambiado": (True, "despues casa systemctl daemon-reload", C), "confirmada": (False, "despues casa mv *deployment.json", C)}
+
+
+@pytest.mark.parametrize("murio", MURIO)
+@pytest.mark.parametrize("corte", CORTES)
+def test_una_transicion_vacia_o_cortada_dice_la_orden_exacta_y_esa_orden_vale(tmp_path, corte, murio):
+    completo, inyecta, enlace = MURIO[murio]
+    b = _con_b(tmp_path / "sb", HUMO)
+    assert _despliega(b, C, completo=completo, inyecta=inyecta).returncode == -9
+    f = b["sb"] / "transicion-en-curso.txt"
+    entero = f.read_text(encoding="utf-8")
+    entero = entero[:entero.index("conmuta")] if "conmuta" in entero else entero  # estado, la ultima de las que hacen falta
+    fecha = f.stat().st_mtime_ns
+    f.write_text(CORTES[corte](entero), encoding="utf-8")
+    os.utime(f, ns=(fecha, fecha))
+    roto, unidades, paradas = f.read_bytes(), _instaladas(b), _paradas(b)
+    for args in (("rollback",), ("deploy", C)):  # las dos se niegan, y repetidas: no se borra solo
+        r = _orden(b, *args, GH_MAIN=C)
+        assert r.returncode == 11, (r.returncode, r.stderr[-1500:])
+        assert (f.read_bytes(), _current(b), _instaladas(b), _paradas(b)) == (roto, enlace, unidades, paradas)
+    assert f"{f} tiene {len(roto)} bytes: " in r.stderr and "le falta:" in r.stderr
+    assert (corte == "vacia") == ("''; le falta: candidato anterior origen camino estado" in r.stderr)
+    assert f"cortada o ilegible: toda orden sale con rc 11 hasta rehacer {f}" in _orden(b, "status").stdout
+    res = _resultado(b)
+    assert res["resultado"] == "critico" and "docs/ROLLBACK.md" in res["motivo"], res
+    assert res["motivo"].startswith("quedan PARADAS; arrancarlas: systemctl start coinalyze-{api,") == bool(paradas)
+    orden = _que_hacer(r)
+    assert orden.endswith(f" > {f}")
+    subprocess.run(["bash", "-c", orden], check=True)
+    if murio == "confirmada":  # C estaba confirmado: se cierra, no se deshace
+        assert _orden(b, "deploy", C, GH_MAIN=C).returncode == 17
+        _coherente(b, C, B)
+        _vuelve(b, B)
+        _coherente(b, B, C)
+    else:
+        assert _orden(b, "deploy", B, GH_MAIN=B).returncode == 17
+        _coherente(b, B, A, fuera=(C,))
+        _vuelve(b, A)
+        _coherente(b, A, B, fuera=(C,))
+
+
+def test_entera_por_los_pelos_no_es_cortada(tmp_path):
+    """El borde de arriba por el otro lado: con el ultimo fin de linea puesto, la cierra ella sola."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    assert _despliega(b, C, inyecta=f"despues casa mv *{OF}.new *").returncode == -9
+    assert _log(b, "transicion-en-curso.txt").splitlines()[-1].startswith("estado ")
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(C,))
+
+
+def test_sin_deployment_json_legible_no_se_inventa_la_orden(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    assert _despliega(b, C, inyecta=f"despues casa mv *{OF}.new *").returncode == -9
+    (b["sb"] / "transicion-en-curso.txt").write_text("", encoding="utf-8")
+    f = b["sb"] / "deployment.json"
+    f.chmod(0)
+    r = _despliega(b, C)
+    f.chmod(0o644)
+    assert r.returncode == 11 and "printf 'candidato" not in r.stderr and "deployment.json: no se lee" in r.stderr
+    assert "no se puede decir como rehacerlo" in r.stderr
+
+
+def test_un_lector_que_muere_no_es_una_transicion_rota(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    assert _despliega(b, C, inyecta=f"despues casa mv *{OF}.new *").returncode == -9
+    sano = _parchea(b, "\ntrans(){\n", '\ntrans(){\n  [ "$BASHPID" = "$PADRE" ] || kill -9 "$BASHPID"\n')
+    _parchea(b, "\nrecover_interrupted(){\n", '\nrecover_interrupted(){\n  PADRE=$BASHPID\n')
+    r = _orden(b, "rollback")
+    assert r.returncode == 11 and "que esta entero: repetir la orden" in r.stderr, r.stderr[-1500:]
+    assert "printf 'candidato" not in r.stderr
+    _x(b["wrapper"], sano)
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(C,))
+
+
+@pytest.mark.parametrize("completo", [False, True], ids=["parcial", "completo"])
+def test_si_se_perdio_que_current_ya_habia_cambiado_no_se_queda_nadie_en_el_candidato(tmp_path, completo):
+    """El corte se lleva solo la ultima linea, «conmuta»: el enlace dice que si cambio."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    r = _despliega(b, C, completo=completo, inyecta="despues casa systemctl *start*coinalyze-daily*" if completo
+                   else "despues casa systemctl restart coinalyze-orderflow")
+    assert r.returncode == -9 and _release(b, OF) == C
+    f = b["sb"] / "transicion-en-curso.txt"
+    f.write_text(re.sub(r"(?m)^conmuta.*\n", "", f.read_text(encoding="utf-8")), encoding="utf-8")
+    assert _orden(b, "deploy", B, GH_MAIN=B).returncode == 17
+    _coherente(b, B, A, fuera=(C,))
+    assert _resultado(b)["resultado"] == "revertido"
+
+
+def test_el_documento_da_la_misma_orden_que_el_envoltorio():
+    raiz = Path(__file__).resolve().parents[1]
+    texto = (raiz / "deploy/140/deploy-coinalyze").read_text(encoding="utf-8")
+    forma = re.search(r"printf 'candidato [^']+ a-mano[^']+'", texto).group(0)
+    doc = (raiz / "docs/ROLLBACK.md").read_text(encoding="utf-8")
+    assert forma in doc and "/var/lib/coinalyze/transicion-en-curso.txt" in doc

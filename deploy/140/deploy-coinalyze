@@ -1145,6 +1145,43 @@ no_se_sigue(){
   write_result "${DEPLOY_CANDIDATE:-desconocido}" "${DEPLOY_PREV:-none}" critico "${PARADAS:+$PARADAS; }$1; nada se ha tocado"
 }
 
+# TRANS vacio o cortado (la maquina cayo al escribirlo; una linea sin su fin de linea no cuenta). No se borra solo, porque
+# borrarlo dejaria el enlace de un release con las unidades de otro: se dice que fichero es, que tiene y la orden exacta que lo
+# rehace. Con current fuera de lo que dice deployment.json, hay que volver ahi. Si coinciden, la fecha separa los dos casos:
+# deployment.json escrito DESPUES de abrir la transicion es que estaba confirmada; si no, current no llego a moverse.
+transicion_rota(){
+  local hay="" doc="" cur k q falta="" dice="" antes="" cand="" prev=""
+  for k in candidato anterior origen camino estado; do
+    q=0; trans "$k" > /dev/null || q=$?
+    [ "$q" != 1 ] || falta+=" $k"
+  done
+  if [ "$q" = 2 ]; then
+    hay="no se deja leer"
+  elif [ -z "$falta" ]; then
+    no_se_sigue "no se pudo leer $TRANS, que esta entero: repetir la orden"; return
+  else
+    hay="$(tr '\000' . < "$TRANS")" || true  # tras un corte puede venir entero de ceros
+    printf -v hay 'tiene %s bytes: %q; le falta:%s' "$(stat -c %s "$TRANS")" "${hay:0:400}" "$falta"
+  fi
+  cur="$(active_sha)" || cur=""
+  { IFS= read -r -d '' doc || true; } < "$STATE" || true
+  [[ ! "$doc" =~ \"commit\":\ *\"([^\"]+)\" ]] || dice="${BASH_REMATCH[1]}"
+  [[ ! "$doc" =~ \"previous_commit\":\ *\"([^\"]+)\" ]] || antes="${BASH_REMATCH[1]}"
+  if [ -z "$cur" ] || [ -z "$dice" ]; then :
+  elif [ "$cur" != "$dice" ]; then cand="$cur" prev="$dice"
+  elif [ "$STATE" -nt "$TRANS" ]; then cand="$cur" prev="${antes:-none}"
+  else cand=desconocido prev="$cur"; fi
+  log "$TRANS $hay"
+  log "current: ${cur:-no se lee}; deployment.json: ${dice:-no se lee}"
+  if [ -n "$cand" ]; then
+    log "no se borra solo. Como root en 140, rehacerlo con esta orden y repetir despues la que se pidio:"
+    log "printf 'candidato %s\nanterior %s\norigen a-mano\ncamino completo\nestado -\nconmuta\n' $cand $prev > $TRANS"
+  else
+    log "no se borra solo, y sin current y deployment.json legibles no se puede decir como rehacerlo: primero, arreglar esos dos"
+  fi
+  no_se_sigue "$TRANS esta vacio, cortado o ilegible; la orden exacta para seguir esta en $LOG y en docs/ROLLBACK.md"
+}
+
 # La orden anterior murio a mitad (kill -9, reinicio de la maquina): lo que la guarda no llego a hacer se hace ahora,
 # antes que nada. Corre en un subshell. rc 0 cerrada y sana; 3 deshecha, pero el release anterior no quedo sano.
 recover_interrupted(){
@@ -1152,7 +1189,7 @@ recover_interrupted(){
   # Todo lo que hay que saber de ella, antes de tocar nada: a medias de leer se volveria a medias.
   local origen camino corrian conmuta conf=0 rc=0
   DEPLOY_CANDIDATE="$(trans candidato)" && DEPLOY_PREV="$(trans anterior)" && origen="$(trans origen)" && camino="$(trans camino)" \
-    || { no_se_sigue "no se pudo leer $TRANS"; return 1; }
+    && trans estado > /dev/null || { transicion_rota; return 1; }
   corrian="$(trans corrian)" || rc=$?
   [ "$rc" -gt 1 ] || { rc=0; conmuta="$(trans conmuta)" || rc=$?; }
   [ "$rc" -le 1 ] || { no_se_sigue "no se pudo leer $TRANS"; return 1; }
@@ -1172,6 +1209,8 @@ recover_interrupted(){
   if [ "$rc" = 0 ]; then
     DEPLOY_SWITCHED=1
     read -r -a DEPLOY_RESTARTED <<< "$conmuta"
+  elif [ "$CURRENT" -ef "$RELEASES/$DEPLOY_CANDIDATE" ]; then
+    DEPLOY_SWITCHED=1 DEPLOY_PARTIAL=0  # la linea se perdio en el corte: no se sabe cuales reinicio, y van todas
   fi
   SMOKE_PREFER="$RELEASES/$DEPLOY_CANDIDATE/scripts/smoke_test.sh"
   [ ! -f "$BASELINE" ] || SMOKE_BASELINE_FILE="$BASELINE"
@@ -1529,8 +1568,10 @@ cmd_status(){
   else
     echo "  (none)"
   fi
-  if [ -f "$TRANS" ]; then
+  if [ -f "$TRANS" ] && trans estado > /dev/null; then
     echo "transicion sin cerrar (la siguiente orden la cierra): de $(trans anterior) a $(trans candidato)"
+  elif [ -f "$TRANS" ]; then
+    echo "transicion vacia, cortada o ilegible: toda orden sale con rc 11 hasta rehacer $TRANS (docs/ROLLBACK.md)"
   fi
 
   SMOKE_MAX_WAIT=0  # una foto, sin esperar arranques

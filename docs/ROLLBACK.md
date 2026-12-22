@@ -112,6 +112,32 @@ las arranca. Con `systemd no contesta y pueden estar PARADAS`, primero hay que v
 abierta y la siguiente orden también lo reintenta; si vuelve a fallar no por eso se niega. Un desenlace `ok` con ese texto nombra
 una unidad que corría **sin estar habilitada**: el camino completo (con cambio de esquema) la para y no la arranca con el candidato.
 
+### `transicion-en-curso.txt` vacío o cortado
+
+Si la máquina cae justo al escribirlo, el fichero puede quedar vacío o a medias. Entonces **toda orden, `deploy` o `rollback`, sale
+con rc 11 sin tocar nada, y no se borra solo**: borrarlo sin más puede dejar el enlace de un release con las unidades de otro. El log
+dice qué fichero es, qué contiene, qué le falta y la orden exacta que lo rehace. En 140, como root:
+
+1. Copiar del log (`tail -20 /var/log/coinalyze/deploy.log`) la línea que empieza por `printf 'candidato` y ejecutarla. Es esta,
+   con los dos valores ya puestos:
+
+   ```bash
+   printf 'candidato %s\nanterior %s\norigen a-mano\ncamino completo\nestado -\nconmuta\n' <candidato> <anterior> > /var/lib/coinalyze/transicion-en-curso.txt
+   ```
+
+2. Repetir la orden que se pidió. Primero cierra la que quedó a medias (si no estaba confirmada, vuelve al release anterior y
+   reinicia los servicios) y después hace lo pedido.
+
+De dónde salen los dos valores, por si hubiera que ponerlos a mano (`readlink /opt/coinalyze/current` y `deployment.json`):
+
+| caso | `<candidato>` | `<anterior>` | qué hará la siguiente orden |
+|---|---|---|---|
+| `current` no está en el `commit` de `deployment.json` | el de `current` | ese `commit` | volver a él |
+| coinciden, y `deployment.json` es más nuevo que la transición | el de `current` | su `previous_commit` | darlo por bueno |
+| coinciden, y no es más nuevo | `desconocido` | el de `current` | devolver las unidades y arrancar |
+
+Si el log dice que no se leen `current` o `deployment.json`, hay que arreglar eso antes: sin ellos no se sabe a dónde volver.
+
 Si `current` no se deja devolver, enlace y unidades se quedan en el candidato, `deployment.json` lo nombra (es lo
 que corre) y el desenlace es `critico`. La siguiente orden lo reintenta; si sigue sin poder, sale con rc 11 sin
 tocar nada nuevo.
