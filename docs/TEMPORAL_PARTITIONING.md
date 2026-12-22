@@ -15,6 +15,20 @@ particiones cuyo límite superior completo ya está fuera de retención y despu�
 borra las filas expiradas de la partición que cruza el cutoff. Las duraciones no
 cambian.
 
+Las tablas que se sumaron después usan el mismo mecanismo; la lista viva es
+`PARTITIONED_TEMPORAL_TABLES` (`app/partitioning.py`), igual a la de las dos funciones de
+`sql/schema.sql`. Las del libro de órdenes, con lo que guarda cada una:
+
+| tabla | qué guarda | cada cuánto | retención | archivo del nodo |
+|---|---|---|---|---|
+| `libro_foto` | la escalera del libro por niveles de paso fijo | 5 s | `LIBRO_RETENTION_DAYS` (3 días) | `libro/` |
+| `libro_honda` | la escalera lejos del precio, por REST | 30 s | `LIBRO_RETENTION_DAYS` (3 días) | `libro-honda/` |
+| `libro_minuto` | la última `libro_foto` de cada minuto | 1 min | `LIBRO_MINUTO_RETENTION_DAYS` (400 días) | `libro-minuto/` |
+| `libro_reposicion` | por lado, cuánto se añadió y cuánto se retiró a menos de 10 pb del precio medio, lo que entró o salió de esa banda sin un cambio del mercado, los niveles que cambiaron, la profundidad al empezar y al acabar y los segundos válidos | 1 min | `LIBRO_REPOSICION_RETENTION_DAYS` (400 días) | `libro-reposicion/` |
+
+Un minuto sin fila en `libro_reposicion` no es un cero: o no hubo libro válido (`libro_cobertura` y `data_gap`
+lo dicen) o la cuenta falló (`libro_cobertura` tiene segundos y aquí no hay fila).
+
 ## Unicidad de liquidaciones
 
 PostgreSQL exige que una clave única de una tabla particionada incluya la clave
