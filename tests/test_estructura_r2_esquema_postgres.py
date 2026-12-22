@@ -48,7 +48,7 @@ MAIN_SQL = re.sub(r"-- T30A >>>\n.*?-- <<< T30A\n\n", "", MAIN_SQL, flags=re.S).
 MAIN_SQL = re.sub(r"-- T20 >>>\n.*?-- <<< T20\n\n", "", MAIN_SQL, flags=re.S)
 # Y sin la copia de las cifras reparadas a mano (LREP): su bloque, y el certificado de liquidaciones sin la version 2.
 MAIN_SQL = re.sub(r"-- LREP >>>\n.*?-- <<< LREP\n\n", "", MAIN_SQL, flags=re.S).replace(
-    "AND liquidation_coverage_version IN (1,2)\n", "AND liquidation_coverage_version = 1\n").replace(
+    "AND liquidation_coverage_version IS NOT NULL AND liquidation_coverage_version IN (1,2)\n", "AND liquidation_coverage_version = 1\n").replace(
     "proves the whole session; 2=rebuilt later from our own 5 minute series (reparacion_diaria), not certified.'",
     "proves the whole session.'")
 # Y sin la segunda hora del libro combinado (L31): una columna, solo su bloque.

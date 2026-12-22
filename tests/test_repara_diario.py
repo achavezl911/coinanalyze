@@ -367,14 +367,39 @@ async def test_deshace_deja_la_fila_que_no_cumpliria_un_check(c, capsys) -> None
     assert (await _valores(c, "open_interest_daily", OI_1))["oi_open"] == 100.0
 
 
-async def test_un_segundo_lote_sobre_el_primero_se_deshace_en_orden(c) -> None:
+@pytest.mark.parametrize("segundo", ["99.25", "100.0"])  # el segundo caso es a->b y b->a: el primero parece ya deshecho
+async def test_un_segundo_lote_sobre_el_primero_se_deshace_en_orden(c, segundo) -> None:
+    async def abre() -> float:
+        return (await _valores(c, "open_interest_daily", OI_1))["oi_open"]
+
     await fila_oi(c, OI_1)
-    await _repara(c, [("open_interest_daily", OI_1, "oi_open", "100.0", "99.5", "a")])
-    await _repara(c, [("open_interest_daily", OI_1, "oi_open", "99.5", "99.25", "b")])
-    assert await rd.deshace(c, 1, escribe=True) == 3
-    assert (await _valores(c, "open_interest_daily", OI_1))["oi_open"] == 99.25
+    await _repara(c, [("open_interest_daily", OI_1, "oi_open", "100.0", "99.5", "a"),
+                      ("open_interest_daily", OI_1, "oi_low", "99.0", "98.0", "a")])
+    await _repara(c, [("open_interest_daily", OI_1, "oi_open", "99.5", segundo, "b")])
+    antes = await foto(c)
+    for escribe in (False, True):  # entero o nada: tampoco oi_low, que nadie volvio a tocar
+        await _para(rd.deshace(c, 1, escribe=escribe), 3, r"antes hay que deshacer, en este orden: lote 2 (1 cifras")
+        assert await foto(c) == antes
+    await _repara(c, [("open_interest_daily", OI_1, "oi_open", segundo, "99.75", "c")])
+    for lote in (1, 2):  # se nombra el que tiene su cifra puesta; al deshacerlo, le toca al anterior
+        await _para(rd.deshace(c, lote, escribe=True), 3, r"en este orden: lote 3 ")
+    assert await rd.deshace(c, 3, escribe=True) == 0 and await abre() == float(segundo)
     assert await rd.deshace(c, 2, escribe=True) == 0 and await rd.deshace(c, 1, escribe=True) == 0
-    assert (await _valores(c, "open_interest_daily", OI_1))["oi_open"] == 100.0
+    assert await abre() == 100.0 and (await _valores(c, "open_interest_daily", OI_1))["oi_low"] == 99.0
+
+
+async def test_dos_lotes_encima_se_nombran_del_ultimo_al_primero(c) -> None:
+    await fila_oi(c, OI_1)
+    await _repara(c, [("open_interest_daily", OI_1, "oi_open", "100.0", "99.5", "a"),
+                      ("open_interest_daily", OI_1, "oi_low", "99.0", "98.0", "a")])
+    await _repara(c, [("open_interest_daily", OI_1, "oi_low", "98.0", "97.0", "b")])
+    await _repara(c, [("open_interest_daily", OI_1, "oi_open", "99.5", "99.25", "c")])
+    await _para(rd.deshace(c, 1, escribe=False), 3, r"en este orden: lote 3, lote 2 (2 cifras")
+    # lo que el posterior puso y despues cambio otro (el job) ya no manda: no bloquea, y esa cifra no vuelve
+    await c.execute("UPDATE open_interest_daily SET oi_open=99.3, oi_low=97.5")
+    assert await rd.deshace(c, 1, escribe=True) == 3
+    fila = await _valores(c, "open_interest_daily", OI_1)
+    assert (fila["oi_open"], fila["oi_low"]) == (99.3, 97.5)
 
 
 # ----------------------------------------------------------------- carreras y muertes
@@ -586,7 +611,7 @@ async def test_el_job_diario_no_deshace_el_spot_ni_el_precio(c, vivo) -> None:
 
 @pytest.mark.parametrize(("cambio", "cabe"), [
     ({}, True), ({"liquidation_coverage_version": 1}, True), ({"liquidation_coverage_version": 3}, False),
-    ({"liquidation_coverage_version": 0}, False),
+    ({"liquidation_coverage_version": 0}, False), ({"liquidation_coverage_version": None}, False),
     ({"long_liq_usd": None}, False), ({"short_liq_usd": -1.0}, False), ({"long_liq_usd": 0.0}, True),
     ({"liquidation_observed_at": None}, False), ({"liquidation_source_start_at": None}, False),
     ({"liquidation_source_cutoff_at": None}, False), ({"cutoff=start": True}, False), ({"cutoff=observed": True}, True),
@@ -608,11 +633,12 @@ async def test_el_check_admite_la_version_2_con_las_mismas_condiciones(c, cambio
 
 
 async def test_el_check_solo_cambia_para_la_version_2(c) -> None:
-    """La regla de antes y la de ahora sobre las mismas filas, tambien con su hueco de siempre: con la version NULL la
-    comparacion da NULL y el CHECK deja pasar una suma sin certificado (no se cierra aqui; el guion la rechaza)."""
+    """La regla de antes y la de ahora sobre las mismas filas: entra la version 2 y se cierra el hueco de siempre (con la
+    version NULL la comparacion daba NULL, y un CHECK solo rechaza lo falso: pasaba una suma sin certificado)."""
     ahora = await c.fetchval("SELECT pg_get_expr(conbin, conrelid) FROM pg_constraint WHERE conrelid='daily_session_agg'::regclass "
                              "AND conname='daily_session_agg_pr24_liquidation_coverage_check'")
-    antes = ahora.replace("(liquidation_coverage_version = ANY (ARRAY[1, 2]))", "(liquidation_coverage_version = 1)")
+    antes = ahora.replace("(liquidation_coverage_version IS NOT NULL) AND (liquidation_coverage_version = ANY (ARRAY[1, 2]))",
+                          "(liquidation_coverage_version = 1)")
     assert antes != ahora
     distintas = await c.fetch(f"""
         SELECT DISTINCT liquidation_coverage_version AS v, ({antes}) AS antes, ({ahora}) AS ahora
@@ -622,7 +648,7 @@ async def test_el_check_solo_cambia_para_la_version_2(c) -> None:
              unnest('{{NULL,2026-08-10 00:00Z,2026-08-11 00:00Z}}'::timestamptz[]) liquidation_source_cutoff_at,
              unnest('{{NULL,2026-08-10 12:00Z,2026-08-12 00:00Z}}'::timestamptz[]) liquidation_observed_at
         WHERE ({antes}) IS DISTINCT FROM ({ahora})""")
-    assert distintas == [(2, False, True)]
+    assert sorted(map(tuple, distintas), key=str) == [(2, False, True), (None, None, False)]
 
 
 def test_una_suma_sin_la_linea_de_su_version_no_entra() -> None:
@@ -675,7 +701,8 @@ async def test_el_esquema_dos_veces_y_sobre_mil_filas_certificadas(c) -> None:
     dichos: list[str] = []
     c.add_log_listener(lambda _c, m: dichos.append(str(m)))
     # como esta hoy en produccion: el CHECK de antes y sin la tabla nueva
-    viejo = SCHEMA_SQL.replace("AND liquidation_coverage_version IN (1,2)\n", "AND liquidation_coverage_version = 1\n")
+    viejo = SCHEMA_SQL.replace("AND liquidation_coverage_version IS NOT NULL AND liquidation_coverage_version IN (1,2)\n",
+                               "AND liquidation_coverage_version = 1\n")
     viejo = re.sub(r"-- LREP >>>\n.*?-- <<< LREP\n", "", viejo, flags=re.S)
     assert viejo != SCHEMA_SQL
     await c.execute("DROP TABLE reparacion_diaria")

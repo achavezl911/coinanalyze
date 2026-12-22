@@ -2616,7 +2616,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_session_agg
       ) OR (
         long_liq_usd IS NOT NULL AND finite_float8(long_liq_usd) AND long_liq_usd >= 0
         AND short_liq_usd IS NOT NULL AND finite_float8(short_liq_usd) AND short_liq_usd >= 0
-        AND liquidation_coverage_version IN (1,2)
+        AND liquidation_coverage_version IS NOT NULL AND liquidation_coverage_version IN (1,2)
         AND liquidation_observed_at IS NOT NULL
         AND liquidation_source_start_at IS NOT NULL
         AND liquidation_source_cutoff_at IS NOT NULL

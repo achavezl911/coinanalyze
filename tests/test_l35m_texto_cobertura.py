@@ -88,3 +88,10 @@ async def test_la_nota_ya_no_dice_que_toda_pata_cuenta_muestras():
     assert "cada pata densa se publica solo con >=95% de sus muestras" not in nota
     assert nota.startswith("session_coverage_version=NULL significa legacy/unverified.")
     assert "NULL no significa cero" in nota
+
+
+async def test_la_nota_dice_que_es_cada_version_del_certificado_de_liquidaciones():
+    nota = await _nota()
+    assert "liquidation_coverage_version=2: suma reconstruida despues con nuestra serie de 5 min, sin ese certificado" in nota
+    assert "liquidation_coverage_version=1: el historico publicado cubre la sesion entera" in nota
+    assert "liquidation_coverage_version=NULL significa que una suma" in nota and "NULL no significa cero" in nota
