@@ -1,6 +1,6 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
-# puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario y repone-oi.
+# puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario, repone-oi y repone-oi-historia.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -9,7 +9,7 @@
 # lo que quita, y --deshace lo devuelve. Sin --escribe solo dice lo que haría, y sin
 # argumentos lista las copias que hay. Nada las borra.
 # repone-oi solo inserta barras de interés abierto que faltan, y --deshace quita las de su
-# lote que nadie cambió después.
+# lote que nadie cambió después. repone-oi-historia, lo mismo por lotes de días enteros.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -311,6 +311,7 @@ liquidaciones() {
 declare -A CABECERAS=(
     [repara-diario]=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
     [repone-oi]=$'tabla\tclave\toi_open\toi_high\toi_low\toi_close\tfuente\tsha256_origen'
+    [repone-oi-historia]=$'tabla\tdia\tbarras\tfuente\tsha256_origen'
 )
 TOPE_DIARIO=$((4 * 1024 * 1024))
 recibe_diario() {
@@ -342,7 +343,7 @@ recibe_diario() {
     printf 'recibido %s bytes=%s sha256=%s\n' "$fichero" "$bytes" "$suma"
 }
 
-# repara-diario y repone-oi: el fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
+# repara-diario, repone-oi y repone-oi-historia: el fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
 diario() {
     local verbo=$1 programa fichero=$raiz/var/tmp/$1/filas.tsv
     shift
@@ -354,6 +355,7 @@ diario() {
     fi
     programa=(tools/archivo/repara_diario.py repara)
     if [[ $verbo == repone-oi ]]; then programa=(tools/archivo/repone_oi.py repone); fi
+    if [[ $verbo == repone-oi-historia ]]; then programa=(tools/archivo/repone_oi.py repone-historia); fi
     if [[ ${1-} == --deshace ]]; then
         [[ ${2-} =~ ^[1-9][0-9]{0,8}$ ]] || rechaza 'lote inválido'
         shift 2
@@ -361,6 +363,10 @@ diario() {
         [[ ${1-} == --sha256 && ${2-} =~ ^[0-9a-f]{64}$ ]] || rechaza 'falta --sha256 o --deshace, o su valor es inválido'
         shift 2
         if [[ $verbo == repara-diario && ${1-} == --sin-precio ]]; then shift; fi
+        if [[ $verbo == repone-oi-historia && ${1-} == --lotes ]]; then
+            [[ ${2-} =~ ^[1-9][0-9]{0,3}$ ]] || rechaza 'número de lotes inválido'
+            shift 2
+        fi
         regular "$fichero" || rechaza "falta $fichero o no es un fichero regular"
         programa+=("$fichero")
     fi
@@ -396,6 +402,6 @@ case "$#:${1-}" in
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
-    [3-5]:repara-diario|[34]:repone-oi) diario "$@" ;;
+    [3-5]:repara-diario|[34]:repone-oi|[3-6]:repone-oi-historia) diario "$@" ;;
     *) rechaza 'verbo o número de argumentos inválido' ;;
 esac

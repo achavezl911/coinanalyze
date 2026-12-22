@@ -489,6 +489,52 @@ def test_repone_oi_rechaza_sin_efectos(m, args):
     m.rechaza("repone-oi", *args)
 
 
+# ----------------------------------------------------------------- repone-oi-historia (L77): los mismos, por lotes
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    (f"--sha256 {HUELLA}", 0), (f"--sha256 {HUELLA} --escribe", 3), (f"--sha256 {HUELLA} --lotes 1 --escribe", 1),
+    (f"--sha256 {HUELLA} --lotes 9999", 0), ("--deshace 7", 0), ("--deshace 7 --escribe", 1)])
+def test_repone_oi_historia_corre_como_coinalyze_con_su_fichero_fijo(m, opciones, rc):
+    import repone_oi
+
+    crudo = ("\t".join(repone_oi.CABECERA_DIA) + "\nlinea\n").encode()
+    (m.raiz / "var/tmp").mkdir()
+    m.llama("repone-oi-historia", "--recibe", "--sha256", _suma(crudo), entrada=crudo)
+    filas = m.raiz / "var/tmp/repone-oi-historia/filas.tsv"
+    assert filas.read_bytes() == crudo and not (m.raiz / "var/tmp/repone-oi").exists()
+    m.rechaza("repone-oi", "--recibe", "--sha256", _suma(crudo), entrada=crudo)  # cada uno, solo lo suyo
+    m.rechaza("repone-oi-historia", "--recibe", "--sha256", _suma(CABECERA_OI), entrada=CABECERA_OI)
+    antes, m.llamadas[:] = foto(m.raiz), []
+    m.llama("repone-oi-historia", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-oi-historia-[0-9TZ]+) ", orden)[1]
+    fichero = "" if opciones.startswith("--deshace") else f"{filas} "
+    assert orden.endswith(f"{m.actual}/.venv/bin/python tools/archivo/repone_oi.py repone-historia {fichero}{opciones}")
+    assert "-p User=coinalyze " in orden and f"-u {unidad}" in diario and foto(m.raiz) == antes
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--sha256",), ("--sha256", HUELLA[:-1]), ("--sha256", HUELLA, "/tmp/otro.tsv"), ("--sha256", HUELLA, "--sin-precio"),
+    ("--sha256", HUELLA, "--lotes"), ("--sha256", HUELLA, "--lotes", "0"), ("--sha256", HUELLA, "--lotes", "-1"),
+    ("--sha256", HUELLA, "--lotes", "10000"), ("--sha256", HUELLA, "--escribe", "--lotes", "1"), ("--lotes", "1", "--sha256", HUELLA),
+    ("--sha256", HUELLA, "--lotes", "1", "--escribe", "--escribe"), ("--deshace", "0"), ("--deshace", "1", "--lotes", "1"),
+    ("--escribe",), ("--sha256", HUELLA, "--dsn", "x"), ("extrae-historia", "--desde", "x"), ("--recibe", "--sha256", HUELLA, "--escribe")])
+def test_repone_oi_historia_rechaza_sin_efectos(m, args):
+    filas = m.raiz / "var/tmp/repone-oi-historia/filas.tsv"
+    filas.parent.mkdir(parents=True)
+    filas.write_text("tabla\n")
+    m.rechaza("repone-oi-historia", *args)
+
+
+def test_los_lotes_solo_son_de_la_historia(m):
+    for verbo in ("repone-oi", "repara-diario"):
+        filas = m.raiz / f"var/tmp/{verbo}/filas.tsv"
+        filas.parent.mkdir(parents=True)
+        filas.write_text("tabla\n")
+        m.rechaza(verbo, "--sha256", HUELLA, "--lotes", "1")
+
+
 def test_repone_oi_pide_su_fichero_y_no_un_enlace(m):
     m.rechaza("repone-oi", "--sha256", HUELLA)
     filas = m.raiz / "var/tmp/repone-oi/filas.tsv"
