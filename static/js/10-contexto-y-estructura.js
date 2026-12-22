@@ -1093,6 +1093,16 @@ function renderPerfilVolumen() {
 // 5 minutos, `events` es COUNT(*) de eventos, y baseline_5m es la MEDIANA -percentile_cont
 // (0.5)- del total por bucket de 5 min en las 3 horas anteriores. Por eso la comparacion que
 // importa se rotula con esas dos ventanas y no con un adjetivo.
+//
+// EL TOTAL QUE FALTA POR UN VENUE. La respuesta lo trae nulo; lo oido, que es un minimo, son sus largos mas sus cortos,
+// y que venue no se escucho entero lo nombra su `reason`. Si no se oyo nada no hay minimo que dar: null, y la fila dice «sin dato».
+function totalRafaga(lb) {
+  const oido = [lb.long_liq, lb.short_liq].filter(v => typeof v === 'number');
+  if (lb.available !== false || lb.total !== null || !oido.length) return null;
+  const venues = / min \((?:solo )?([a-z]+(?: y [a-z]+)?)\)/.exec(lb.reason || '');
+  return `al menos ${money(oido.reduce((a, b) => a + b, 0), 2)}${venues ? ` · no se escuchó entero: ${venues[1]}` : ''}`;
+}
+
 function renderLiqBurst() {
   const body = $('liq-burst-body'); if (!body) return;
   body.replaceChildren();
@@ -1116,7 +1126,7 @@ function renderLiqBurst() {
   };
   fila('Largos liquidados', cifra('long_liq', v => money(v, 2)), 'negative', 'fila-liq-largos');
   fila('Cortos liquidados', cifra('short_liq', v => money(v, 2)), 'positive', 'fila-liq-cortos');
-  fila('Total', cifra('total', v => money(v, 2)), 'neutral', 'fila-liq-total');
+  fila('Total', totalRafaga(lb) || cifra('total', v => money(v, 2)), 'neutral', 'fila-liq-total');
   fila('Eventos', cifra('events', v => number(v, 0)), 'neutral', 'fila-liq-eventos');
   fila('Mediana por 5 min en 3 h', cifra('baseline_5m', v => money(v, 2)), 'neutral', 'fila-liq-mediana');
   // La razon contra la mediana es lo que dice si esto es una cascada; se calcula aqui y se
