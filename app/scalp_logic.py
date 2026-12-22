@@ -444,11 +444,11 @@ async def scalp_context(
                book.spread_bps,book.imbalance_l1,book.imbalance_l5,book.imbalance_l10,book.wall_up_pct,book.wall_down_pct,
                CASE
                  WHEN book.ts IS NULL THEN 'missing'
-                 WHEN EXTRACT(EPOCH FROM $8::timestamptz-book.ts)::float8
+                 WHEN EXTRACT(EPOCH FROM $8::timestamptz-COALESCE(book.oldest_source_ts,book.ts))::float8
                         BETWEEN 0 AND 10 THEN 'ok'
                  ELSE 'stale'
                END AS book_status,
-               EXTRACT(EPOCH FROM $8::timestamptz-book.ts)::float8 AS book_lag_seconds,
+               EXTRACT(EPOCH FROM $8::timestamptz-COALESCE(book.oldest_source_ts,book.ts))::float8 AS book_lag_seconds,
                liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,vwap.session_vwap,
                $5::timestamptz AS oi_window_start,
                $6::timestamptz AS oi_window_end,
@@ -1395,7 +1395,7 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
           WHERE symbol=$1 AND interval='1min' AND ts >= now()-interval '15 minutes'
         ), book AS (
           SELECT imbalance_l5,
-                 CASE WHEN ts >= now()-interval '10 seconds' THEN 'ok' ELSE 'stale' END AS status
+                 CASE WHEN COALESCE(oldest_source_ts,ts) >= now()-interval '10 seconds' THEN 'ok' ELSE 'stale' END AS status
           FROM orderbook_snapshot
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2 ORDER BY ts DESC LIMIT 1
         )

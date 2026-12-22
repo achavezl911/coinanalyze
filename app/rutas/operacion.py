@@ -415,10 +415,11 @@ async def stream_generator(request: Request) -> AsyncIterator[bytes]:
                 )
                 books = await conn.fetch(
                     """
-                    SELECT DISTINCT ON (symbol) symbol,ts,spread_bps,imbalance_l5
-                    FROM orderbook_snapshot
-                    WHERE exchange='combined' AND venue_count=2 AND ts >= now()-interval '30 seconds'
-                    ORDER BY symbol,ts DESC
+                    SELECT DISTINCT ON (o.symbol) o.symbol,COALESCE(o.oldest_source_ts,o.ts) AS ts,o.spread_bps,o.imbalance_l5
+                    FROM orderbook_snapshot o  -- ts servido y 30 s: la hora de la fuente mas lenta (Z2-08)
+                    WHERE o.exchange='combined' AND venue_count=2 AND o.ts >= now()-interval '30 seconds'
+                      AND COALESCE(o.oldest_source_ts,o.ts) >= now()-interval '30 seconds'
+                    ORDER BY o.symbol,o.ts DESC
                     """
                 )
                 payload = {

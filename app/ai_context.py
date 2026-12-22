@@ -553,14 +553,17 @@ async def data_confidence_row(conn: asyncpg.Connection, symbol: str) -> dict[str
           WHERE symbol=$1 AND exchange IN ('binance','bybit') GROUP BY exchange
         ), book AS (
           SELECT exchange,MAX(ts) AS ts FROM orderbook_snapshot
-          WHERE symbol=$1 AND exchange IN ('binance','bybit','combined') GROUP BY exchange
+          WHERE symbol=$1 AND exchange IN ('binance','bybit') GROUP BY exchange
+        ), combinado AS (  -- la edad del combinado es la de su fuente mas lenta (Z2-08)
+          SELECT COALESCE(oldest_source_ts,ts) AS ts FROM orderbook_snapshot
+          WHERE symbol=$1 AND exchange='combined' ORDER BY orderbook_snapshot.ts DESC LIMIT 1
         )
         SELECT $1::text AS symbol,
           EXTRACT(EPOCH FROM now()-(SELECT ts FROM snap))::float8 AS snapshot_lag_seconds,
           (SELECT COUNT(*) FROM spot WHERE ts >= now()-interval '30 seconds') AS spot_venues_live,
           (SELECT COUNT(*) FROM fut WHERE ts >= now()-interval '30 seconds') AS futures_venues_live,
-          (SELECT COUNT(*) FROM book WHERE exchange IN ('binance','bybit') AND ts >= now()-interval '30 seconds') AS book_venues_live,
-          EXTRACT(EPOCH FROM now()-(SELECT ts FROM book WHERE exchange='combined'))::float8 AS combined_book_lag_seconds
+          (SELECT COUNT(*) FROM book WHERE ts >= now()-interval '30 seconds') AS book_venues_live,
+          EXTRACT(EPOCH FROM now()-(SELECT ts FROM combinado))::float8 AS combined_book_lag_seconds
         """,
         symbol,
         WS_SYMBOL_MAP[symbol],
@@ -654,21 +657,36 @@ def quality_score(confidence: dict[str, Any]) -> int:
 # cambiar de fuente. Los predicados viven aqui y los usan los dos; tenerlos duplicados es
 # como se separaron la primera vez.
 ORDERBOOK_MAX_AGE_SECONDS = 30
+# Z2-08 · en la tabla, el `ts` de la fila combinada es cuando se CONOCIO el conjunto; lo que se sirve como `ts`, y lo que
+# se compara con los 30 s, sigue siendo la hora del DATO: la de su fuente mas lenta. Se ordena por el ts de la tabla.
+# Las columnas van por su nombre: una nueva en la tabla no es una clave nueva en la respuesta.
 ORDERBOOK_FRESCAS_SQL = """
-    SELECT DISTINCT ON (exchange) * FROM orderbook_snapshot
-    WHERE symbol=$1 AND ts >= now()-make_interval(secs => $2)
-      AND (exchange <> 'combined' OR venue_count=2)
-    ORDER BY exchange,ts DESC
+    SELECT DISTINCT ON (o.exchange) COALESCE(o.oldest_source_ts,o.ts) AS ts,o.symbol,o.exchange,
+      o.bid_px,o.ask_px,o.mid_px,o.spread_bps,o.bid_notional_l1,o.ask_notional_l1,o.bid_notional_l5,o.ask_notional_l5,
+      o.bid_notional_l10,o.ask_notional_l10,o.imbalance_l1,o.imbalance_l5,o.imbalance_l10,
+      o.wall_up_pct,o.wall_down_pct,o.venue_count
+    FROM orderbook_snapshot o
+    WHERE o.symbol=$1 AND o.ts >= now()-make_interval(secs => $2)
+      AND COALESCE(o.oldest_source_ts,o.ts) >= now()-make_interval(secs => $2)
+      AND (o.exchange <> 'combined' OR o.venue_count=2)
+    ORDER BY o.exchange,o.ts DESC
 """
 # La edad se pregunta SIN el filtro de 30 s, que es justo lo que el filtro esconde. Va en su
 # propia consulta y no quitando el filtro de la de arriba: medido en 140 el 2026-08-26, un
 # DISTINCT ON sin acotar tarda 97.8 ms sobre esta tabla y este LIMIT 1 tarda 0.165 ms. El
 # predicado de venue es el mismo, o sea que "lo mas nuevo que serviria" y no "lo mas nuevo
-# que hay".
+# que hay". En dos mitades desde Z2-08: la ultima fila de la tabla seria siempre la combinada, y su dato es el del
+# venue mas lento; lo mas nuevo es lo mayor de las dos, cada una con su LIMIT 1.
 ORDERBOOK_EDAD_SQL = """
-    SELECT ts FROM orderbook_snapshot
-    WHERE symbol=$1 AND (exchange <> 'combined' OR venue_count=2)
-    ORDER BY ts DESC LIMIT 1
+    SELECT max(ts) FROM (
+      (SELECT ts FROM orderbook_snapshot
+       WHERE symbol=$1 AND exchange <> 'combined'
+       ORDER BY ts DESC LIMIT 1)
+      UNION ALL
+      (SELECT COALESCE(o.oldest_source_ts,o.ts) FROM orderbook_snapshot o
+       WHERE o.symbol=$1 AND o.exchange = 'combined' AND o.venue_count=2
+       ORDER BY o.ts DESC LIMIT 1)
+    ) x
 """
 
 
