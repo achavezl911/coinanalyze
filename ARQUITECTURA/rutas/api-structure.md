@@ -71,7 +71,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.metrics.current_nyse_start` — `app/metrics.py:53`
+- `app.metrics.current_nyse_start` — `app/metrics.py:62`
 - `app.scalp_logic._acuerdo` — `app/scalp_logic.py:997`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:968`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`

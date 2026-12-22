@@ -71,7 +71,7 @@ Llamadas directas del handler:
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
-- `app.metrics.session_bounds` — `app/metrics.py:64`
+- `app.metrics.session_bounds` — `app/metrics.py:73`
 
 </details>
 

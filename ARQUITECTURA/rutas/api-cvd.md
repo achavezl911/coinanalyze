@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd` · `app/rutas/series.py:703` (cuerpo hasta la 774) · decorador en la linea 702.
+Handler `cvd` · `app/rutas/series.py:691` (cuerpo hasta la 762) · decorador en la linea 690.
 
 ## Parametros de entrada
 
@@ -21,12 +21,12 @@ Handler `cvd` · `app/rutas/series.py:703` (cuerpo hasta la 774) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:596 |
-| `data_gaps` | literal en app/rutas/series.py:597 |
-| `interval` | literal en app/rutas/series.py:594 |
-| `rows` | literal en app/rutas/series.py:595 |
-| `symbol` | literal en app/rutas/series.py:593 |
-| `tramos` | asignado en app/rutas/series.py:773 |
+| `coverage` | literal en app/rutas/series.py:584 |
+| `data_gaps` | literal en app/rutas/series.py:585 |
+| `interval` | literal en app/rutas/series.py:582 |
+| `rows` | literal en app/rutas/series.py:583 |
+| `symbol` | literal en app/rutas/series.py:581 |
+| `tramos` | asignado en app/rutas/series.py:761 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -87,13 +87,14 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1023`
-- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1018`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:449`
-- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
+- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1011`
+- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1006`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:437`
+- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:53`
 
 <details><summary>Alcanzables de forma indirecta (19)</summary>
 
+- `app.cutoffs.tramo_certificado` — `app/cutoffs.py:50`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
 - `app.data_gaps.align_down` — `app/data_gaps.py:240`
@@ -101,18 +102,17 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1054`
-- `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:313`
-- `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:291`
-- `app.rutas.series.cubierto` — `app/rutas/series.py:286`
-- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:344`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:218`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:379`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:226`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:918`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:940`
-- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:266`
-- `app.rutas.series.une_tramos` — `app/rutas/series.py:275`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1055`
+- `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
+- `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
+- `app.rutas.series.cubierto` — `app/rutas/series.py:274`
+- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:332`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:215`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:367`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:223`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:906`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:928`
+- `app.rutas.series.une_tramos` — `app/rutas/series.py:263`
 
 </details>
 
@@ -132,7 +132,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:55` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:56` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -188,6 +188,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
+| `app.cutoffs.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-cutoffs.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.rutas.series.anula_sin_barrido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.barridos_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
@@ -197,7 +198,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.series.declared_series_response` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.lo_pedido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.minutos_de_las_filas` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.une_tramos` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.comun.mask_gapped_series_rows` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.series.minutos_que_faltan` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |

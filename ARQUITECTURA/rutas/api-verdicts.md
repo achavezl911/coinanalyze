@@ -150,7 +150,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.ventana_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.ventana_de_sesion` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-data_gaps.md) |
 | `app.daily_agg.sesiones_por_version` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-daily_agg.md) |
 | `app.daily_agg.versiones_de_veredicto` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-daily_agg.md) |
 | `app.rutas.estructura._session_window` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |

@@ -116,9 +116,9 @@ Llamadas directas del handler:
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
-- `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.metrics.optional_finite` — `app/metrics.py:83`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:54`
+- `app.metrics.current_nyse_start` — `app/metrics.py:62`
+- `app.metrics.optional_finite` — `app/metrics.py:92`
 - `app.scalp_logic._acuerdo` — `app/scalp_logic.py:997`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:968`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`

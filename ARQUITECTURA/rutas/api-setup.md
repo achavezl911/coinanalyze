@@ -19,14 +19,14 @@ Handler `setup` · `app/rutas/estructura.py:622` (cuerpo hasta la 634) · decora
 
 | campo | de donde sale |
 |---|---|
-| `daily_flow_source` | literal en app/interpretation.py:203 |
-| `daily_slope` | literal en app/interpretation.py:202 |
-| `daily_streak` | literal en app/interpretation.py:201 |
-| `primary` | literal en app/interpretation.py:204 |
-| `setups` | literal en app/interpretation.py:205 |
+| `daily_flow_source` | literal en app/interpretation.py:217 |
+| `daily_slope` | literal en app/interpretation.py:216 |
+| `daily_streak` | literal en app/interpretation.py:215 |
+| `primary` | literal en app/interpretation.py:218 |
+| `setups` | literal en app/interpretation.py:219 |
 | `snapshot_ts` | literal en app/rutas/estructura.py:632 |
 | `symbol` | literal en app/rutas/estructura.py:631 |
-| `warning` | literal en app/interpretation.py:206 |
+| `warning` | literal en app/interpretation.py:220 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -45,35 +45,32 @@ LEE:
 
 ## Funciones que la componen
 
-13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.enmascara_para_leer` — `app/ai_context.py:950`
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:141`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:153`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (8)</summary>
+<details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
-- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1771`
-- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1829`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1808`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:210`
+- `app.interpretation._flujo_sin_medir` — `app/interpretation.py:141`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:272`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (2)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (3)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `HTTPException`
+- `enmascara_para_leer`
 - `request.app.state.pool.acquire`
 
 </details>
@@ -134,11 +131,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.data_gaps.ventana_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._anula_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._huecos_diarios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.enmascara_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
-| `app.ai_context.enmascara_para_leer` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |
+| `app.interpretation._flujo_sin_medir` | 4 | **0** | 3 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.latest_snapshot` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

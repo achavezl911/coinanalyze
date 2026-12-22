@@ -64,7 +64,7 @@ Llamadas directas del handler:
 - `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
 - `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1771`
 - `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1808`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:210`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:272`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
@@ -104,7 +104,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:318`, `static/js/07-decision-y-ciclos.js:420`, `static/js/07-decision-y-ciclos.js:530` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124`, `tests/test_compara_rutas.py:164`, `tests/test_dashboard_presentation.py:87` _(+1)_ | `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+7)_ |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124`, `tests/test_compara_rutas.py:164`, `tests/test_dashboard_presentation.py:87` _(+1)_ | `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+9)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -144,10 +144,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.data_gaps.ventana_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._anula_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._huecos_diarios` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.enmascara_diario` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.ventana_de_sesion` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._anula_diario` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._huecos_diarios` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.enmascara_diario` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-data_gaps.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.estructura._hueco_declarado` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |

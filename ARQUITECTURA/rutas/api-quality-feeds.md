@@ -125,9 +125,9 @@ Llamadas directas del handler:
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
-- `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.metrics.optional_finite` — `app/metrics.py:83`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:54`
+- `app.metrics.current_nyse_start` — `app/metrics.py:62`
+- `app.metrics.optional_finite` — `app/metrics.py:92`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:544`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:110`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:591`

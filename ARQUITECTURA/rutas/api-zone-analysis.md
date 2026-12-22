@@ -64,7 +64,7 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics.current_nyse_start` — `app/metrics.py:53`
+- `app.metrics.current_nyse_start` — `app/metrics.py:62`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1457`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`

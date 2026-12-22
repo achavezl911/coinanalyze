@@ -119,9 +119,9 @@ Llamadas directas del handler:
 - `app.external_macro._pillar` — `app/external_macro.py:556`
 - `app.external_macro._state` — `app/external_macro.py:498`
 - `app.external_macro.build_external_macro_context` — `app/external_macro.py:565`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
-- `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.metrics.optional_finite` — `app/metrics.py:83`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:54`
+- `app.metrics.current_nyse_start` — `app/metrics.py:62`
+- `app.metrics.optional_finite` — `app/metrics.py:92`
 - `app.scalp_logic._acuerdo` — `app/scalp_logic.py:997`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3256`
 - `app.scalp_logic._beta` — `app/scalp_logic.py:3640`
