@@ -1717,6 +1717,7 @@ BEGIN
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ] LOOP
         parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
@@ -1782,6 +1783,7 @@ DECLARE
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ];
     schema_name text := current_schema();
@@ -3671,6 +3673,7 @@ BEGIN
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ] LOOP
         parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
@@ -3736,6 +3739,7 @@ DECLARE
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ];
     schema_name text := current_schema();
@@ -3841,6 +3845,50 @@ CREATE TABLE IF NOT EXISTS libro_minuto (
     PRIMARY KEY (minuto, venue, symbol)
 ) PARTITION BY RANGE (minuto);
 -- <<< T35
+
+-- L67 >>>
+-- Lo que se anade y lo que se quita del libro a menos de 10 pb del precio, por minuto, venue y activo, en unidades del
+-- activo (app/libro.py lo cuenta con cada cambio que aplica; app/libro_reposicion.py lo escribe). `ts` es el minuto, por la
+-- hora de RECEPCION, como en libro_cobertura.
+--   La banda de cada mensaje: con m = (mejor compra + mejor venta) / 2 ANTES del mensaje, la compra en los precios
+--   >= m * 0.999 y la venta en los <= m * 1.001.
+--   inicio, fin        la profundidad de la banda al empezar y al acabar el minuto (o su parte con libro valido)
+--   anadido, retirado  lo que crecieron y lo que menguaron los niveles de la banda; retirado = ejecutado + cancelado
+--   entra, sale        lo que entro o salio de la banda SIN un cambio del mercado: el precio la movio, la ventana de los N
+--                      niveles del venue corrio, o el libro se perdio o se releyo entero (en neto). No es reposicion.
+--   cambios            niveles de la banda que cambiaron de cantidad
+--   En toda fila, exacto: fin - inicio = anadido - retirado + entra - sale.
+--   segundos           con el libro seguido cambio a cambio: 60 = el minuto entero. Una relectura del libro lo deja en 59
+--                      como mucho aunque libro_cobertura diga 60.
+--   banda_entera       false: en algun momento el libro no llego a los 10 pb; la profundidad es hasta donde llego.
+-- SIN FILA: el minuto no tuvo un segundo de libro valido (esta en libro_cobertura y en data_gap) o la cuenta fallo (sin fila
+-- aqui y segundos > 0 en libro_cobertura). Nunca es un cero. Retencion LIBRO_REPOSICION_RETENTION_DAYS.
+CREATE TABLE IF NOT EXISTS libro_reposicion (
+    ts timestamptz NOT NULL CHECK (ts = date_trunc('minute', ts, 'UTC')),
+    compra_cambios integer NOT NULL CHECK (compra_cambios >= 0),
+    venta_cambios integer NOT NULL CHECK (venta_cambios >= 0),
+    segundos smallint NOT NULL CHECK (segundos BETWEEN 1 AND 60),
+    banda_entera boolean NOT NULL,
+    venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
+                                         'okx_spot', 'okx_swap', 'coinbase_spot', 'bitget_usdt', 'deribit_perp')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    compra_inicio numeric NOT NULL CHECK (compra_inicio >= 0),
+    compra_fin numeric NOT NULL CHECK (compra_fin >= 0),
+    compra_anadido numeric NOT NULL CHECK (compra_anadido >= 0),
+    compra_retirado numeric NOT NULL CHECK (compra_retirado >= 0),
+    compra_entra numeric NOT NULL CHECK (compra_entra >= 0),
+    compra_sale numeric NOT NULL CHECK (compra_sale >= 0),
+    venta_inicio numeric NOT NULL CHECK (venta_inicio >= 0),
+    venta_fin numeric NOT NULL CHECK (venta_fin >= 0),
+    venta_anadido numeric NOT NULL CHECK (venta_anadido >= 0),
+    venta_retirado numeric NOT NULL CHECK (venta_retirado >= 0),
+    venta_entra numeric NOT NULL CHECK (venta_entra >= 0),
+    venta_sale numeric NOT NULL CHECK (venta_sale >= 0),
+    CHECK (compra_fin - compra_inicio = compra_anadido - compra_retirado + compra_entra - compra_sale),
+    CHECK (venta_fin - venta_inicio = venta_anadido - venta_retirado + venta_entra - venta_sale),
+    PRIMARY KEY (ts, venue, symbol) WITH (fillfactor = 100)  -- solo se anade por el final: hojas llenas
+) PARTITION BY RANGE (ts);
+-- <<< L67
 
 CREATE TABLE IF NOT EXISTS libro_cobertura (
     ts timestamptz NOT NULL,
