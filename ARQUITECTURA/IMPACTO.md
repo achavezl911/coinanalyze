@@ -402,7 +402,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ai_context.rough_token_estimate`](impacto/app-ai_context.md) | `app/ai_context.py:286` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.sin_perder_los_nulos`](impacto/app-ai_context.md) | `app/ai_context.py:267` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.verdict_history`](impacto/app-ai_context.md) | `app/ai_context.py:500` | 2 | **0** | 0 | **2** |
-| [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:677` | 0 | **2** | 2 | **2** |
+| [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:647` | 0 | **2** | 2 | **2** |
 | [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:689` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.estado_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:62` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.latido`](impacto/app-datos-bot.md) | `app/datos/bot.py:54` | 0 | **2** | 2 | **2** |
@@ -897,14 +897,14 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.external_macro._misma_publicacion`](impacto/app-external_macro.md) | `app/external_macro.py:265` | 0 | **0** | 3 ↑ | **0** |
 | [`app.external_macro._plain_html`](impacto/app-external_macro.md) | `app/external_macro.py:319` | 0 | **0** | 3 ↑ | **0** |
 | [`app.external_macro._unfold_ics`](impacto/app-external_macro.md) | `app/external_macro.py:134` | 0 | **0** | 3 ↑ | **0** |
-| [`app.bot.servicio._sin_nul`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:160` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.aperturas`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:289` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.cierres_abiertos`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:351` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:332` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:170` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.limpia`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:147` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.posiciones_publicas`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:300` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:317` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.bybit.aperturas`](impacto/app-bot-bybit.md) | `app/bot/bybit.py:200` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.bybit.posiciones_publicas`](impacto/app-bot-bybit.md) | `app/bot/bybit.py:211` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio._sin_nul`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:161` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.cierres_abiertos`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:321` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:302` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:171` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.limpia`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:148` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:287` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:357` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._entero`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:176` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._hora`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:428` | 0 | **0** | 2 ↑ | **0** |

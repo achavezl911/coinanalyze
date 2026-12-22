@@ -192,3 +192,34 @@ class Bybit:
             return objeto(r.json())
         except ValueError:
             return {"retCode": -r.status_code, "retMsg": f"HTTP {r.status_code} sin JSON"}
+
+
+PUBLICOS = ("symbol", "cantidad", "entrada", "marca", "liquidacion", "stop", "objetivo", "apalancamiento", "pnl_abierto")
+
+
+def aperturas(pos: dict) -> dict:
+    """clave -> la apertura (ms) de la VIDA que el bot asigna a cada posicion presente y no en suspenso: va en su id,
+    «<symbol>:<side>:<ms>» (vidas.py, nueva). Un id que no se entiende, sin apertura."""
+    out = {}
+    for i, p in pos.items():
+        c, _, ms = str(i).rpartition(":")
+        if c == p.get("clave") and ms.isdigit():
+            out[c] = int(ms)
+    return out
+
+
+def posiciones_publicas(lista: list | None, leida: str | None, clave: bool, abiertas: dict | None = None) -> dict:
+    """Las posiciones ABIERTAS que el bot publica en bot_estado (legible por el rol de lectura, F1 X2): la ultima lista
+    BUENA de position/list con la hora de su lectura, que envejece si las siguientes fallan. Solo estos campos: ni
+    cartera, ni margen, ni ids, ni la clave; el historial y el PnL realizado siguen en las tablas privadas. «abierta»
+    (F2 PR 10): la apertura de su vida (aperturas), null si aun no tiene (primera lectura o en suspenso)."""
+    if not clave:
+        return {"leida": None, "lista": [], "motivo": "sin clave de Bybit"}
+    out = []
+    for p in lista or []:
+        a, ap = p.get("actualizada"), (abiertas or {}).get(p.get("clave"))
+        out.append({k: p.get(k) for k in PUBLICOS} | {
+            "lado": "largo" if p.get("lado") == 1 else "corto",
+            "actualizada": datetime.fromtimestamp(a / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if a else None,
+            "abierta": datetime.fromtimestamp(ap / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if ap else None})
+    return {"leida": leida if lista is not None else None, "lista": out}
