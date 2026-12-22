@@ -128,8 +128,9 @@ async def al_corte(conn, fila: dict[str, Any], r: dict[str, Any], hasta: datetim
     Si todas las velas que uso habian cerrado en `hasta` va tal cual, tambien su firmeza de ahora; si no, se resuelve otra
     vez con las cerradas. No se guarda."""
     corte = hasta - RES.MINUTO  # la ultima vela de 1 min cerrada en `hasta` empieza como tarde aqui
-    # asentado_en = el cierre de la ultima vela que uso + ASENTAMIENTO; sin salida (NO EVALUABLE) se decidio en el
-    espera = RES.ASENTAMIENTO if r["instante"] else timedelta(0)
+    # asentado_en = el cierre de la ultima vela que uso + ASENTAMIENTO; lo que cerro la gracia (NO EVALUABLE, o un T1 con T2 y
+    # T3 sin saber: lleva sabido_hasta) se decidio en el, y antes no se sabia
+    espera = RES.ASENTAMIENTO if r["instante"] and not r["sabido_hasta"] else timedelta(0)
     if r["asentado_en"] and RES._t(r["asentado_en"]) - espera <= hasta:
         return r
     entonces = await resolver_fila(conn, await _con_foto(conn, fila), corte)
@@ -137,11 +138,15 @@ async def al_corte(conn, fila: dict[str, Any], r: dict[str, Any], hasta: datetim
     if entonces["salida"] or not parado or RES._t(parado) > corte or parado == r["sabido_hasta"]:
         return entonces
     # Se paro en una vela que `r` si vio: ya se podo (HARD_DATA_RETENTION_DAYS) y no se puede rehacer. El T1 que ya se
-    # sabia en `hasta` no se pierde (sin los T2 y T3 cruzados despues); si no habia salida, se dice.
+    # sabia en `hasta` no se pierde (sin los T2 y T3 cruzados despues) y su motivo es el de entonces: el seguimiento iba por
+    # la primera vela que faltaba. Si no habia salida, se dice.
     if r["instante"] and RES._t(r["instante"]) <= corte:
         luego = {k: {**r[k], "cruzado": None, "instante": None} for k in ("t2", "t3")
                  if r[k] and not (r[k]["instante"] and RES._t(r[k]["instante"]) <= corte)}
-        return {**r, "firmeza": RES.PROVISIONAL, "asentado_en": None, **luego}
+        falta = corte.replace(second=0, microsecond=0) + RES.MINUTO  # la primera vela que en `hasta` no habia cerrado
+        falta = RES.iso(min(falta, RES._t(r["sabido_hasta"])) if r["sabido_hasta"] else falta)
+        return {**r, "firmeza": RES.PROVISIONAL, "asentado_en": None, "sabido_hasta": falta,
+                "motivo": f"T2 y T3 se siguen hasta el fin del plan: falta la vela de las {falta}", **luego}
     return {**entonces, "motivo": f"a las {RES.iso(hasta)} no se le conocia salida; las velas de 1 min con que rehacerlo ya "
             "no estan en la base"}
 

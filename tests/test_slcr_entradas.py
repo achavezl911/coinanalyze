@@ -130,6 +130,95 @@ async def test_un_t2_cruzado_despues_no_se_nombra(base):  # noqa: F811
         assert ("ya no estan en la base" in r["motivo"]) is podadas
 
 
+T1_T3 = {"2026-10-12T20:30": (100.0, 102.5, 100.0, 102.0), "2026-10-12T21:00": (102.0, 104.5, 102.0, 104.0)}
+T1_SOLO = {"2026-10-12T20:30": (100.0, 102.5, 100.0, 102.0)}
+T1_STOP = {**T1_SOLO, "2026-10-12T21:00": (100.0, 100.0, 98.9, 99.5)}
+CADUCA = T + timedelta(minutes=240)
+GRACIA = CADUCA + MIN + RES.ASENTAMIENTO + RES.GRACIA  # aqui se decide lo que espera a una vela que falta
+
+
+async def _vivo(c, hasta) -> dict:
+    """Lo que la peticion viva decia en `hasta`: el reloj ahi y solo las velas de 1 min ya cerradas. Se deshace."""
+    tr = c.transaction()
+    await tr.start()
+    try:
+        await c.execute("DELETE FROM ohlcv WHERE ts > $1", hasta - MIN)
+        await _reloj(c, hasta)
+        return resultado(await pide(c))
+    finally:
+        await tr.rollback()
+
+
+@pytest.mark.parametrize("cambios, falta", [
+    pytest.param(T1_T2, None, id="t2_despues"), pytest.param(T1_T3, None, id="t2_y_t3_en_la_misma"),
+    pytest.param(T1_SOLO, None, id="ninguno_mas"), pytest.param(T1_STOP, None, id="stop_tras_t1"),
+    pytest.param(T1_T2, T + 90 * MIN, id="falta_una_vela"), pytest.param(T1_SOLO, STOP_T + MIN, id="falta_la_siguiente")])
+async def test_un_t1_con_las_velas_podadas_dice_lo_que_se_decia_entonces(base, cambios, falta):  # noqa: F811
+    """El resultado guardado es lo unico que queda: ni su motivo (el de la gracia), ni su asentamiento, ni hasta donde se supo
+    nombran nada posterior a `hasta`. Con velas o sin ellas sale lo mismo que decia la peticion viva."""
+    await registra(base, fila())
+    await siembra(base, fila(), cambios)
+    if falta:
+        await base.execute("DELETE FROM ohlcv WHERE ts = $1", falta)
+    minutos = [31, 32, 45, 60, 61, 62, 89, 90, 91, 92, 120, 239]
+    cortes = [T + m * MIN + d for m in minutos for d in (timedelta(0), 25 * SEG)]
+    cortes += [CADUCA + timedelta(days=3)] if falta else []
+    vivos = {h: await _vivo(base, h) for h in cortes}
+    await _reloj(base, GRACIA + timedelta(days=1))
+    await RS.asentar_pendientes(base)
+    assert await base.fetchval("SELECT count(*) FROM entrada_resultado") == 1
+    con_velas = {h: resultado(await pide(base, h)) for h in cortes}
+    await base.execute("DELETE FROM ohlcv")
+    provisionales = 0
+    for h in cortes:
+        r, vivo = resultado(await pide(base, h)), vivos[h]
+        assert r["salida"] == vivo["salida"] == RES.OBJETIVO, h
+        if r["firmeza"] == RES.FINAL:  # todas las velas que uso habian cerrado: solo su firmeza es la de ahora
+            assert falta is None and RES._t(r["asentado_en"]) - RES.ASENTAMIENTO <= h
+            vivo = {**vivo, "firmeza": RES.FINAL}
+        else:
+            provisionales += 1
+            assert r["asentado_en"] is None and "gracia" not in r["motivo"] and RES._t(r["sabido_hasta"]) <= h
+        assert r == con_velas[h] == vivo, h
+    assert provisionales > 0
+
+
+async def test_la_salida_cuyo_minuto_cierra_justo_en_hasta_no_se_pierde_con_las_velas_podadas(base):  # noqa: F811
+    await registra(base, fila())
+    await siembra(base, fila(), T1_T2)
+    await _reloj(base, T + timedelta(hours=30))
+    await RS.asentar_pendientes(base)
+    await base.execute("DELETE FROM ohlcv")
+    for hasta in (STOP_T + MIN, STOP_T + MIN + US, STOP_T + MIN + SEG):
+        r = resultado(await pide(base, hasta))
+        assert (r["salida"], r["instante"], r["firmeza"]) == (RES.OBJETIVO, "2026-10-12T20:30:00Z", RES.PROVISIONAL), hasta
+        assert r["pnl"] and r["t2"]["cruzado"] is None and r["sabido_hasta"] == "2026-10-12T20:31:00Z"
+    for hasta in (STOP_T + MIN - US, STOP_T + MIN - SEG):
+        r = resultado(await pide(base, hasta))
+        assert (r["salida"], r["instante"], r["pnl"], r["asentado_en"]) == (None, None, None, None), hasta
+        assert r["motivo"].startswith("a las 2026-10-12T20:30:59Z no se le conocia salida; las velas")
+
+
+@pytest.mark.parametrize("podadas", [False, True])
+async def test_lo_que_decidio_la_gracia_no_se_sabe_antes_de_ella(base, podadas):  # noqa: F811
+    """Un T1 con T2 y T3 sin saber se cierra en la gracia y no al cerrar una vela: hasta ese instante seguia provisional."""
+    await registra(base, fila())
+    await siembra(base, fila(), T1_SOLO)
+    await base.execute("DELETE FROM ohlcv WHERE ts = $1", T + 90 * MIN)
+    await _reloj(base, GRACIA + timedelta(days=1))
+    await RS.asentar_pendientes(base)
+    if podadas:
+        await base.execute("DELETE FROM ohlcv")
+    ahora = resultado(await pide(base))
+    assert ahora["firmeza"] == RES.FINAL and "gracia" in ahora["motivo"] and ahora["asentado_en"] == RES.iso(GRACIA)
+    for hasta in (GRACIA - RES.ASENTAMIENTO - US, GRACIA - RES.ASENTAMIENTO, GRACIA - US):
+        r = resultado(await pide(base, hasta))
+        assert (r["salida"], r["firmeza"], r["asentado_en"]) == (RES.OBJETIVO, RES.PROVISIONAL, None), hasta
+        assert r["motivo"] == "T2 y T3 se siguen hasta el fin del plan: falta la vela de las 2026-10-12T21:30:00Z"
+    for hasta in (GRACIA, GRACIA + US):
+        assert resultado(await pide(base, hasta)) == ahora, hasta
+
+
 async def test_sin_velas_no_se_inventa_salida(base):  # noqa: F811
     await registra(base, fila())
     await _reloj(base, T + timedelta(hours=2))
