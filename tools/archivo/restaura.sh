@@ -22,7 +22,17 @@
 # de identidad de la tabla (las que diga el catalogo) sigue por encima del mayor id; nunca retrocede. Es ALTER SEQUENCE y
 # no setval porque se deshace con la transaccion. En esas tablas, y solo en ellas, los demas escritores esperan a que acabe
 # la carga (LOCK ... SHARE ROW EXCLUSIVE); leer se puede.
+# NO DEJA SESIONES ATRAS (L52-R): un psql parado en COPY retiene todo CREATE y DROP DATABASE del servidor. `vigila`, que le
+# pasa la carga a psql, mira cada segundo (y al momento si muere este guion). Corta si este guion muere, si lo que lee el
+# fichero lleva parado mas de ENTRADA_PARADA_MAX_S con psql esperando, o si el trabajo entero lleva ese rato suspendido
+# (Ctrl-Z): mata a psql y a quien lee, y nada se confirma. La base mira a su vez cada segundo si su cliente sigue ahi, tambien
+# mientras trabaja o espera un candado (client_connection_check_interval, desde Postgres 14).
 set -euo pipefail
+# Segundos sin recibir NADA del fichero mientras psql espera. Un disco dormido arranca en unos 15 s; una orden perdida agota
+# los 30 s del nucleo y se reintenta: 120 s son cuatro de esas esperas. Lo que tarda la base en tragar no cuenta.
+ENTRADA_PARADA_MAX_S=${ENTRADA_PARADA_MAX_S:-120}
+[[ $ENTRADA_PARADA_MAX_S =~ ^[1-9][0-9]{0,5}$ ]] || { echo "ENTRADA_PARADA_MAX_S no son segundos enteros: $ENTRADA_PARADA_MAX_S" >&2; exit 2; }
+for x in python3 setpriv; do command -v $x > /dev/null || { echo "falta $x: sin el no puedo vigilar la carga, no empiezo" >&2; exit 2; }; done
 mes=; [ "${1:-}" = --mes ] && { mes=1; shift; }
 [ $# -ge 2 ] || { echo "uso: restaura.sh [--mes] <fichero.tsv.gz> <dsn> [MANIFIESTO.tsv]" >&2; exit 2; }
 dsn=$2; m=${3:-}
@@ -64,8 +74,10 @@ con_secuencia="attrelid = '$tabla'::regclass AND attnum > 0 AND NOT attisdropped
 identidades=$(sql "SELECT count(*) FROM pg_attribute WHERE $con_secuencia")
 carga() {  # $1 = el fichero pedido: el guion entero de psql, con los datos dentro; solo acaba en COMMIT si todo se pudo leer
   local v
-  echo "SET TIME ZONE 'UTC'; BEGIN ISOLATION LEVEL REPEATABLE READ;"
+  echo "$BASHPID"  # la primera linea es para vigila: a quien matar si la entrada se para
   echo '\o /dev/null'
+  echo "SELECT set_config(name, '1s', false) FROM pg_settings WHERE name = 'client_connection_check_interval';"
+  echo "SET TIME ZONE 'UTC'; BEGIN ISOLATION LEVEL REPEATABLE READ;"
   # antes de la primera consulta: la foto de REPEATABLE READ se toma con los escritores ya fuera
   [ "$identidades" = 0 ] || echo "LOCK TABLE $tabla IN SHARE ROW EXCLUSIVE MODE;"
   [ -n "$mes" ] || echo "SELECT ensure_temporal_partitions('$hora', 0, 0) FROM pg_class WHERE oid = '$tabla'::regclass AND relkind = 'p';"
@@ -110,8 +122,97 @@ carga() {  # $1 = el fichero pedido: el guion entero de psql, con los datos dent
         END \$x\$;"
   echo "COMMIT;"
 }
-hechas=$(carga "$1" | psql "$dsn" -X -A -t -q -v ON_ERROR_STOP=1 -f -) \
-  || { [ $? = 2 ] && q="se perdio la conexion con la base: comprobar en ella si entro" || q="no se confirmo nada, la base destino queda como estaba"
+vigila() {  # $@ = la orden psql: le pasa la entrada y no la deja sola. rc: el de psql; 1 si corta la carga
+  python3 -I -c '
+import os, select, signal, subprocess, sys, time
+
+guion, tope = int(sys.argv[1]), int(sys.argv[2])
+psql = lector = parado = None
+
+
+def corta(porque, rc=1):
+    if psql:
+        psql.kill()  # la base ve el corte y deshace la transaccion
+    try:
+        if lector:  # carga y su zcat, aunque esten parados: si no, el guion se quedaria esperandolos
+            with open(f"/proc/{lector}/task/{lector}/children") as f:
+                for pid in (lector, *map(int, f.read().split())):
+                    os.kill(pid, signal.SIGKILL)
+    except OSError:
+        pass
+    try:
+        os.write(2, f"corto la carga: {porque}\n".encode())
+    except OSError:
+        pass
+    os._exit(rc)
+
+
+def para(*_):
+    global parado
+    parado = parado or time.monotonic()
+
+
+def sigue(*_):
+    global parado, visto
+    parado, visto = None, time.monotonic()
+
+
+try:  # pidfd: se entera al momento, tambien si el muerto sigue de zombi
+    vivos = [os.pidfd_open(guion), os.pidfd_open(os.getppid())]
+except ProcessLookupError:
+    corta("el guion ya no esta")
+linea = b""
+while not linea.endswith(b"\n"):
+    b = os.read(0, 1)
+    if not b:
+        corta("no llego nada que cargar")
+    linea += b
+lector, visto = int(linea), time.monotonic()
+psql = subprocess.Popen(["setpriv", "--pdeathsig", "KILL", *sys.argv[3:]], stdin=subprocess.PIPE)
+for s in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+    if signal.getsignal(s) != signal.SIG_IGN:  # con nohup, cerrar el terminal no corta
+        signal.signal(s, lambda s, _: corta(f"senal {s}", 128 + s))
+signal.signal(signal.SIGTSTP, para)
+signal.signal(signal.SIGCONT, sigue)
+fin, salida = os.pidfd_open(psql.pid), psql.stdin.fileno()
+os.set_blocking(salida, False)
+pend, entrada = b"", True
+while True:
+    p = select.poll()
+    for fd in (*vivos, fin):
+        p.register(fd, select.POLLIN)
+    if pend:
+        p.register(salida, select.POLLOUT)
+    elif entrada:
+        p.register(0, select.POLLIN)
+    listos = dict(p.poll(1000))
+    if any(fd in listos for fd in vivos):
+        corta("ha muerto el guion que la lanzo")
+    if fin in listos:
+        break
+    if salida in listos:
+        try:
+            pend = pend[os.write(salida, pend):]
+        except BlockingIOError:
+            pass
+        except BrokenPipeError:  # psql ha parado por un error: su rc dira cual
+            pend, entrada = b"", False
+        visto = time.monotonic()
+    elif 0 in listos:
+        pend, visto = os.read(0, 1 << 16), time.monotonic()
+        if not pend:
+            entrada = lector = None
+            psql.stdin.close()
+    if parado and time.monotonic() - parado > tope:
+        corta(f"lleva mas de {tope} s suspendida")
+    if entrada and not pend and time.monotonic() - visto > tope:
+        corta(f"la entrada lleva mas de {tope} s parada (el disco del fichero no da datos, o quien lo lee esta parado)")
+rc = psql.wait()
+sys.exit(rc if rc >= 0 else 128 - rc)
+' "$$" "$ENTRADA_PARADA_MAX_S" "$@"
+}
+hechas=$(carga "$1" | vigila psql "$dsn" -X -A -t -q -v ON_ERROR_STOP=1 -f -) \
+  || { r=$?; [[ $r = 2 || $r -gt 128 ]] && q="se perdio la conexion con la base: comprobar en ella si entro" || q="no se confirmo nada, la base destino queda como estaba"
        echo "$tabla $hora: $q" >&2; exit 1; }
 while IFS='|' read -r v nuevas antes despues; do
   echo "restaurada $tabla $hora v$v: ${filas_de[v]} filas, $nuevas nuevas (el tramo de $periodo tenia $antes en la base y ahora $despues)"
