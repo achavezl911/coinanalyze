@@ -57,6 +57,7 @@ def test_las_excepciones_son_pocas_y_llevan_su_razon():
     "def _a():\n    def dentro():\n        return time.time()\n    return dentro()\nT = _a()",
     "from time import time as reloj\nT = reloj()", "try:\n    T = time.time()\nexcept OSError:\n    T = 0",
     "async def _a():\n    return datetime.now(UTC)\nimport asyncio\nT = asyncio.run(_a())", "AHORA: datetime = datetime.now(UTC)",
+    "class C:\n    def __init__(self):\n        self.t = time.time()\nCASOS = [C()]",
 ])
 def test_cada_forma_de_leerlo_al_importar_sale(tmp_path, linea):
     assert list(_planta(tmp_path, tests__test_x=CABECERA + linea + "\n")) == ["tests/test_x.py"]
@@ -66,6 +67,7 @@ def test_cada_forma_de_leerlo_al_importar_sale(tmp_path, linea):
     "T = datetime(2026, 1, 1, tzinfo=UTC)", "T = datetime.fromtimestamp(0, UTC)", "T = time.gmtime(0)", "T = time.strftime('%Y', time.gmtime(0))",
     "def test_x():\n    return datetime.now(UTC)", "@pytest.fixture(autouse=True)\ndef _t():\n    global T\n    T = datetime.now(UTC)",
     "_ahora = lambda: datetime.now(UTC)", "CORTES = {'a': lambda: datetime.now(UTC)}", "class C:\n    def f(self):\n        return time.time()",
+    "class C:\n    def __init__(self):\n        self.t = time.time()", "class C:\n    def f(self):\n        return time.time()\nc = C()",
     "def _a():\n    def test_y():\n        return time.time()\n    return test_y\ntest_y = _a()", "T = '''datetime.now(UTC)'''  # datetime.now(UTC)",
     "if __name__ == '__main__':\n    print(time.time())", "if __name__ == '__main__' and True:\n    print(time.time())",
     "T = time.monotonic()", "def f(t: 'datetime.now(UTC)' = None):\n    return t",
