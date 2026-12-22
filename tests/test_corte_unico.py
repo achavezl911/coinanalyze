@@ -144,21 +144,14 @@ def F(cortes: frozenset[str] | set[str], campos: str, causa: str) -> tuple[froze
     return frozenset(cortes), frozenset(campos.split()), causa
 
 
-UMBRAL_HASTA = ("orderflow_umbral.hasta se escribe al llegar el U siguiente (app/orderflow_lectura.py _umbral_json): el "
-                "pasado se sirve con un fin que en T no existia")
 CONOCIDOS_RUTAS: Fallos = {
     "entradas": [F(TODOS, "cuentas generador papel por_lado reglamento resultados",
                    "app/entradas/ruta.py: el rango solo acota la lista de la ventana; vivos, cuentas, latidos, papel y el "
                    "resultado de cada plan son el estado de AHORA")],
     "orderflow/grandes-capa": [
-        F(A_MINUTO, "umbrales[].hasta", UMBRAL_HASTA),
         F(A_MINUTO - {"cierre"}, "fuentes[] ultimo_dato",
           "app/orderflow_lectura.py _fuentes: la hora abierta en T sale de la cinta y, cuando se marca despues, de "
           "orderflow_orden; mismas celdas, otra procedencia")],
-    "orderflow/grandes-zona": [
-        F({"cierre"}, "umbrales[].hasta", UMBRAL_HASTA),
-        F({"cierre"}, "ultima_hora", "app/orderflow_lectura.py: es la ultima hora marcada de todo el activo, no la de "
-                                     "la ventana pedida")],
     "orderflow/indicadores": [
         F(A_MINUTO, "liquidaciones_barrido.hasta", "el latido del barrido es una sola fila que se pisa: dice hasta donde "
                                                    "certifica AHORA, no lo que certificaba en T")],
@@ -171,7 +164,7 @@ CONOCIDOS_LECTORAS: Fallos = {
 # (corte, campo) conocidos por nombre. SOLO BAJA: al arreglar uno se quita de arriba y se baja aqui; subirla es anadir
 # una mirada al futuro.
 TOPE = {
-    "entradas": 48, "orderflow/grandes-capa": 10, "orderflow/grandes-zona": 2,
+    "entradas": 48, "orderflow/grandes-capa": 6,
     "orderflow/indicadores": 4,
     "scalp_context": 48,
 }
