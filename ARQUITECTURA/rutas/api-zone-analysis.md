@@ -47,7 +47,7 @@ LEE:
 
 ## Funciones que la componen
 
-17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+18 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -59,15 +59,16 @@ Llamadas directas del handler:
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:279`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1437`
 
-<details><summary>Alcanzables de forma indirecta (11)</summary>
+<details><summary>Alcanzables de forma indirecta (12)</summary>
 
 - `app.interpretation.number` — `app/interpretation.py:10`
+- `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
 - `app.zones._effort_result` — `app/zones.py:128`
-- `app.zones._narrative` — `app/zones.py:420`
+- `app.zones._narrative` — `app/zones.py:421`
 - `app.zones._oi_behaviour` — `app/zones.py:208`
 - `app.zones._percentile` — `app/zones.py:121`
 - `app.zones._rejection` — `app/zones.py:194`
@@ -145,6 +146,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

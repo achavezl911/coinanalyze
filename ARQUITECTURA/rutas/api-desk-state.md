@@ -271,7 +271,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:245` | — |
-| **tests** | `tests/test_rutas_mercado.py:301`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:743`, `tests/test_pr22_cvd_semantics.py:772`, `tests/test_v150_desk_snapshot.py:22` |
+| **tests** | `tests/test_rutas_mercado.py:301`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:744`, `tests/test_pr22_cvd_semantics.py:773`, `tests/test_v150_desk_snapshot.py:22` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -311,7 +311,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
-| `app.metrics.current_nyse_start` | 16 | **0** | 15 ↑ | **16** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |

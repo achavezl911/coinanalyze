@@ -94,7 +94,7 @@
 | `/api/signals/visibility` | GET | 10 | 3 | 4 | [ficha](rutas/api-signals-visibility.md) |
 | `/api/snapshot` | GET | 35 | 1 | 3 | [ficha](rutas/api-snapshot.md) |
 | `/api/stream` | GET | **0 · PENDIENTE** | 3 | 2 | [ficha](rutas/api-stream.md) |
-| `/api/structure` | GET | 6 | 6 | 11 | [ficha](rutas/api-structure.md) |
+| `/api/structure` | GET | 6 | 6 | 12 | [ficha](rutas/api-structure.md) |
 | `/api/structure-detail` | GET | 7 | 2 | 12 | [ficha](rutas/api-structure-detail.md) |
 | `/api/swing-score` | GET | 16 | 4 | 44 | [ficha](rutas/api-swing-score.md) |
 | `/api/symbols` | GET | 2 | 0 | 0 | [ficha](rutas/api-symbols.md) |
@@ -104,7 +104,7 @@
 | `/api/volume-profile` | GET | 17 | 1 | 6 | [ficha](rutas/api-volume-profile.md) |
 | `/api/whale/delta` | GET | 5 | 2 | 15 | [ficha](rutas/api-whale-delta.md) |
 | `/api/wyckoff` | GET | 10 | 2 | 22 | [ficha](rutas/api-wyckoff.md) |
-| `/api/zone/analysis` | GET | 1 | 2 | 17 | [ficha](rutas/api-zone-analysis.md) |
+| `/api/zone/analysis` | GET | 1 | 2 | 18 | [ficha](rutas/api-zone-analysis.md) |
 | `/espacio` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/espacio.md) |
 | `/flujo` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/flujo.md) |
 | `/libro` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/libro.md) |
