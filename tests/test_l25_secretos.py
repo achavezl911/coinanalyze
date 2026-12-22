@@ -158,7 +158,8 @@ def test_borde_de_doce_caracteres(tmp_path, n, rc):
 def _base_mira(f: Path) -> list[int]:
     """Las lineas que marcaba la base (los tres grep de b5d76915), para el diferencial."""
     t = BUSCA.read_text()
-    res = "\n".join(re.findall(r"^RE_\w+=.*$", t, re.M))
+    res = "\n".join(re.findall(r"^RE_(?:PEM|ASIG|NETRC|PREFIJO)=.*$", t, re.M))
+    assert res.count("\n") == 3
     guion = res + """
 grep -nIE -e "$RE_PEM" -e "$RE_ASIG" -e "$RE_NETRC" -e "$RE_PREFIJO" "$1" 2>/dev/null \\
   | grep -vE '[=:][[:space:]]*["'"'"']?\\$' | grep -vE '\\$\\{[A-Za-z_]'"""
@@ -166,21 +167,32 @@ grep -nIE -e "$RE_PEM" -e "$RE_ASIG" -e "$RE_NETRC" -e "$RE_PREFIJO" "$1" 2>/dev
     return [int(x.split(":", 1)[0]) for x in out.splitlines()]
 
 
-def test_diferencial_marca_las_mismas_lineas_que_la_base(tmp_path):
+def _forma_nueva(linea: str) -> bool:
+    """L25-R, dicho de otra manera: nombre de credencial, comilla opcional, `=` o `:` y 12+ signos que mezclan clases."""
+    for m in re.finditer(r"""(?i)(?:secret|token|api_key)[a-z_]*["']?\s*[=:]\s*["']?\s*([a-z0-9/+_.-]{12,})={0,2}(?![a-z0-9/+_.=${(\[-])""", linea):
+        if sum(bool(re.search(c, m[1])) for c in ("[a-z]", "[A-Z]", "[0-9]")) > 1:
+            return True
+    return False
+
+
+def test_diferencial_marca_las_mismas_lineas_que_la_base_mas_las_formas_nuevas(tmp_path):
     rng = random.Random(25)
     piezas = ["token=", "secret: ", '"', "'", "$X", "${Y}", "a" * 11, "b" * 12, "ghp_", "AKIA" + "Z" * 12, " ", ":", "=",
               "-----BEGIN RSA PRIVATE" + " KEY-----", "password hunter22", "machine h login u password abcdef", "prosa",
               "sk-" + "q" * 20, "ñ", "api_key='"]
-    total = 0
+    total = nuevas = 0
     for i in range(25):
         f = tmp_path / f"f{i}"
         f.write_text("".join("".join(rng.choices(piezas, k=rng.randint(1, 5))) + "\n" for _ in range(30)))
         base = _base_mira(f)
+        mas = {n for n, x in enumerate(f.read_text().splitlines(), 1) if _forma_nueva(x)} - set(base)
+        base = sorted({*base, *mas})
+        nuevas += len(mas)
         r = busca(f)
         assert r.stdout == "".join(f"   {f}:{n}\n" for n in base)
         assert r.returncode == (1 if base else 0)
         total += len(base)
-    assert total > 50
+    assert total > 50 and 0 < nuevas < total / 4
 
 
 # ---- respalda-libretas, entero -----------------------------------------------------------------------------------------

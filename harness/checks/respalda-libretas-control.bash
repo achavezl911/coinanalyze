@@ -128,6 +128,8 @@ printf 'la prosa habla de password, token y secret sin dar ninguno\n' > "$CORPUS
 printf 'md5 01b4b06786a7e5572487c97643808db5 publicado como prueba\n' > "$CORPUS/huella.md"
 printf 'PGPASSWORD="$PG_PASSWORD" pg_dump\nAPI_TOKEN=${TOKEN}\n' > "$CORPUS/referencias.sh"
 printf 'un token enmascarado: ghp_<treinta-y-seis-caracteres>\n' > "$CORPUS/enmascarado.md"
+printf 'API_KEY=replace_with_your_api_key\nToken: identificador de la fila\n"max_tokens": 4096\n' > "$CORPUS/huecos.env"
+printf 'curl -H "Authorization: Bearer $TOKEN" https://maquina:8443/x?a@b\n"token": "<el-tuyo>"\n' > "$CORPUS/cabecera.sh"
 "$ORIG/harness/bin/busca-secretos" "$CORPUS" >/dev/null 2>&1; rc_neg=$?
 comprueba "R5a NEGATIVO: prosa, huella publicada, referencias y enmascarado NO disparan (rc=$rc_neg)" \
   "$([ "$rc_neg" = 0 ] && echo si || echo no)"
@@ -139,9 +141,24 @@ comprueba "R5b POSITIVO: el mismo corpus con UN secreto SI dispara (rc=$rc_pos)"
   "$([ "$rc_pos" = 1 ] && echo si || echo no)"
 comprueba "R5c y NOMBRA el fichero, no dice solo que hay algo" \
   "$(printf '%s' "$salida_pos" | grep -q 'se-colo.txt' && echo si || echo no)"
-comprueba "R5d y NO arrastra a los cuatro inocentes" \
-  "$(printf '%s' "$salida_pos" | grep -qE 'prosa.md|huella.md|referencias.sh|enmascarado.md' && echo no || echo si)"
+comprueba "R5d y NO arrastra a los inocentes" \
+  "$(printf '%s' "$salida_pos" | grep -qE 'prosa.md|huella.md|referencias.sh|enmascarado.md|huecos.env|cabecera.sh' && echo no || echo si)"
 rm -f "$CORPUS/se-colo.txt"
+# Las formas que no veia hasta el 2026-12-22, cada una sola y con su valor hecho aqui.
+v="$(printf 'q7%.0s' $(seq 1 12))"; n=0; mudas=''
+while IFS= read -r forma; do
+  n=$((n+1)); printf 'una linea\n%s\n' "${forma//@@/$v}" > "$CORPUS/se-colo.txt"
+  salida_pos=$("$ORIG/harness/bin/busca-secretos" "$CORPUS" 2>&1); rc_pos=$?
+  [ "$rc_pos" = 1 ] && [[ $salida_pos == *"se-colo.txt:2"* && $salida_pos != *q7q7* ]] || mudas="$mudas $n"
+done <<'FORMAS'
+API_KEY=@@
+{"token": "@@"}
+Authorization: Bearer @@
+postgresql://uno:@@@maquina/base
+FORMAS
+rm -f "$CORPUS/se-colo.txt"
+comprueba "R5e mayusculas, JSON, Authorization y URL con contrasena disparan, sin repetir el valor ($n)" \
+  "$([ "$n" = 4 ] && [ -z "$mudas" ] && echo si || echo "no:$mudas")"
 
 echo
 total=$((pasan+fallos))
