@@ -35,6 +35,18 @@ def test_confirma_en_la_hora_que_toca():
     assert len(r) == 1  # el siguiente no puede usar datos de antes de la salida, y lo que queda es plano
 
 
+def test_el_rango_no_se_fecha_antes_de_tener_sus_bordes():
+    """El maximo que hace de borde llega en el ultimo minuto de la hora 34: el rango no puede llevar una hora anterior."""
+    t = np.arange(24 * 60)
+    c = np.r_[np.full(10 * 60, 0.5), 0.01 * np.sin(2 * np.pi * t / 480), np.full(20 * 60, 0.05)]
+    fin = 34 * 60
+    c[fin - 1] = 0.012
+    r = confirma(serie(c), 24)
+    assert [x["t"] for x in r] == [fin]  # antes de la hora 34, las 24 h previas aun incluyen el tramo de 0,5
+    assert r[0]["hi"] == c[fin - 24 * 60:fin].max() == 0.012 and r[0]["lo"] == c[fin - 24 * 60:fin].min()
+    assert r[0]["x"] == pytest.approx(1.0) and (r[0]["fin"], r[0]["sale"]) == (fin + 1, 1)
+
+
 def test_acierto_menos_vecinos():
     rs = [{"x": i / 30, "sale": 1 if i >= 15 else -1, "ret": 10.0 if i >= 15 else -10.0, "E": 1, "fund": 2.0, "bl": i} for i in range(30)]
     o = acierto(rs, "E")
@@ -57,3 +69,13 @@ def test_r1_rangos_y_etiquetas():
                 n += 1
                 assert etiquetas(P, X, q, oi, fund) == etiquetas(p, x, w, o, f)
     assert n > 60
+
+
+@con_datos
+def test_r1_cada_rango_existe_ya_a_su_hora():
+    """Con los datos cortados en su propio instante, el rango ya sale, y es el ultimo: ni una hora antes ni una despues."""
+    todo = confirma(entradas("BTC")[0], 24)
+    for i in np.random.default_rng(32052).choice(len(todo), 20, replace=False):
+        r = todo[i]
+        b = confirma(entradas("BTC", r["t"])[0], 24)
+        assert b and [b[-1][k] for k in ("t", "lo", "hi", "x")] == [r[k] for k in ("t", "lo", "hi", "x")]

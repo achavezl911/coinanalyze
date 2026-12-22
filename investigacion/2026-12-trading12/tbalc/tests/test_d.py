@@ -46,6 +46,35 @@ def test_umbral_diario_a_mano():
     assert q[dia8 + puntos.PUBLICA - 1] == 7 * puntos.VD and q[dia8 + puntos.PUBLICA] == 1.0
 
 
+def test_el_umbral_del_dia_rige_desde_la_01_15():
+    """La hora va escrita a mano (01:15Z = ventana 15), no leida del codigo: si alguien lo adelanta a las 00:00Z, esto cae."""
+    d9 = 9 * 288  # las 00:00Z del dia 9: hasta las 01:15Z rige el umbral de los dias 1 a 7; despues, el de los dias 2 a 8
+    for n in (10 * 288, d9 + 100):  # con el dia 9 ya cerrado y con el dia 9 en curso
+        t = np.ones(n)
+        t[288 + 5] = 7 * 288  # el dia 1 tuvo una ventana enorme
+        q = puntos.umbral_diario(t, np.ones(n, bool))
+        assert (q[d9:d9 + 15] == 7 * 288).all() and (q[d9 + 15:] == 1.0).all(), n
+
+
+def test_un_hueco_del_flujo_no_es_cero(monkeypatch):
+    """Tres ventanas y dos bolsas: a una le falta un minuto en la 1, a las dos en la 2. Ningun hueco puede salir como 0."""
+    cinta = {("compra_usd", "a"): np.full(15, 3.0), ("venta_usd", "a"): np.full(15, 1.0),
+             ("compra_usd", "b"): np.full(15, 10.0), ("venta_usd", "b"): np.full(15, 30.0)}
+    cinta["venta_usd", "a"][7] = np.nan  # solo falta la venta: la bolsa entera deja de contar en esa ventana
+    cinta["compra_usd", "a"][12] = cinta["compra_usd", "b"][10] = np.nan
+    precio = np.repeat([100.0, 101.0, 102.0], 5)
+    monkeypatch.setattr(puntos, "carga", lambda activo, col, bolsa="a", mercado="perpetuo": cinta.get((col, bolsa), precio))
+    monkeypatch.setattr(puntos, "umbral_diario", lambda tam, valido: np.full(len(tam), 50.0))
+    d, b, n = puntos.flujo("BTC", "perpetuo", bolsas=("a", "b"))
+    np.testing.assert_array_equal(d, [-90.0, -100.0, np.nan])
+    np.testing.assert_array_equal(b, [220.0, 200.0, np.nan])
+    assert list(n) == [2, 1, 0]
+    v = puntos.ventanas("BTC", "perpetuo", bolsas=("a", "b"))
+    assert list(v["valido"]) == [False, True, False]  # la 0 no tiene retorno; la 2 no tiene flujo
+    np.testing.assert_array_equal(v["absorbido"], [np.nan, 100.0, np.nan])
+    assert list(v["punto"]) == [0, 1, 0]
+
+
 def test_ventana_que_falta_no_es_cero():
     x = np.arange(10.0)
     x[7] = np.nan
