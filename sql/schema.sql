@@ -1891,6 +1891,38 @@ $$;
 COMMIT;
 -- <<< L51 cadencia
 
+-- L26V componentes >>>
+-- daily_verdict guarda swing_components sin la regla que si tiene daily_verdict_snapshot: una lista, o NULL. Entra
+-- NOT VALID y se valida si las filas guardadas la cumplen; si no, las cuenta, avisa y la deja NOT VALID sin fallar.
+-- No va por esquema_ddl() por lo mismo que la de arriba. Validada, solo se mira el catalogo.
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+DO $$
+DECLARE
+    malas bigint;
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'daily_verdict'::regclass
+               AND conname = 'daily_verdict_swing_components_lista_check' AND convalidated) THEN
+        RETURN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'daily_verdict'::regclass
+                   AND conname = 'daily_verdict_swing_components_lista_check') THEN
+        ALTER TABLE daily_verdict ADD CONSTRAINT daily_verdict_swing_components_lista_check CHECK (
+            swing_components IS NULL OR jsonb_typeof(swing_components) = 'array'
+        ) NOT VALID;
+    END IF;
+    SELECT count(*) INTO malas FROM daily_verdict WHERE jsonb_typeof(swing_components) <> 'array';
+    IF malas > 0 THEN
+        RAISE WARNING 'L26V: % filas de daily_verdict con swing_components que no es una lista; '
+            'daily_verdict_swing_components_lista_check queda NOT VALID', malas;
+        RETURN;
+    END IF;
+    ALTER TABLE daily_verdict VALIDATE CONSTRAINT daily_verdict_swing_components_lista_check;
+END
+$$;
+COMMIT;
+-- <<< L26V componentes
+
 -- psql deployment entry point: CREATE TABLE IF NOT EXISTS cannot convert legacy
 -- ordinary tables. This include executes the verified transactional conversion.
 -- Inlined from sql/migrations/20260809_temporal_partitioning.sql.

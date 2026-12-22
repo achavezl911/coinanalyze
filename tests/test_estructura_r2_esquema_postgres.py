@@ -73,6 +73,8 @@ MAIN_SQL = re.sub(r"-- T11b guarda >>>.*?-- <<< T11b guarda\n", "", MAIN_SQL, fl
 MAIN_SQL = re.sub(r" {4}-- L51 cierre >>>\n.*?-- <<< L51 cierre\n", "", MAIN_SQL, flags=re.S)
 # Y sin la cadencia positiva de data_gap (L51, Z2-23).
 MAIN_SQL = re.sub(r"-- L51 cadencia >>>\n.*?-- <<< L51 cadencia\n\n", "", MAIN_SQL, flags=re.S)
+# Y sin la lista de swing_components en daily_verdict (L26-V).
+MAIN_SQL = re.sub(r"-- L26V componentes >>>\n.*?-- <<< L26V componentes\n\n", "", MAIN_SQL, flags=re.S)
 # Y sin daily-verdict-v5 en el CHECK de procedencia del veredicto (L26-V): la lista, la pareja y su comentario.
 MAIN_SQL = re.sub(r" {4}-- L26-V: .*?\n( {4}OR \()", r"\1", MAIN_SQL, count=1, flags=re.S)
 for _nuevo, _viejo in (
