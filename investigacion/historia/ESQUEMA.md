@@ -74,7 +74,7 @@ Un fichero con su sha256 correcto puede venir mal. Se arregla al derivar (fuente
 | causa | como se sabe | que se hace |
 |---|---|---|
 | ids repetidos (Binance 2022-09-11..13; spot BTC 2026-02-11; OKX sueltos) | el id ya se leyo en ese fichero | cuenta la primera aparicion. «Id que baja» no es repetido: SOL 2023-11 y 2023-12 traen dos tramos intercalados |
-| el mensual de Binance no trae un dia, o solo un trozo (corta en 20.000.000 de filas) | salto en los ids | manda el fichero diario (`--complemento`) |
+| el mensual de Binance no trae un dia, o solo un trozo (corta en 20.000.000 de filas) | salto en los ids | el dia sale como `hueco_con_vela` y falla hasta que manda el fichero diario (`--complemento`); lo que tampoco trae ese se queda sin dato |
 | faltan operaciones y no las trae nadie | salto en los ids (Binance y OKX los dan seguidos), o la vela tiene volumen y la cinta ni una operacion | minutos de dentro: `cobertura` 0. Los del borde valen si a su vela no le falta mas del 0,5 % |
 | faltan operaciones sueltas (Bybit perpetuo 2021-10..12, Bybit spot 2023-02..10) | el dia sigue corto frente a la vela de 1 min o a la de 1 h (tiene que pasar las dos) | `cobertura` 0 en los minutos que no casan con su vela de 1 min |
 | unidad del tamano de OKX (2022-07-22 viene en moneda base) | mediana horaria de vela / tamano, fichero a fichero | el factor que se prueba; si no casa ninguno, el fichero no entra |
@@ -86,5 +86,7 @@ Un fichero con su sha256 correcto puede venir mal. Se arregla al derivar (fuente
 `oi_no_positivo`, `oi_parcial`.
 
 La vela tambien falla (minutos a 0 con operaciones seguidas en la cinta): esos dias salen en `dias_no_validos.tsv` con
-`culpable` = `vela` y no se tocan. `sin_comparar`: la bolsa no publica vela de ese dia (Bybit ETH antes de 2021-03-10
+`culpable` = `vela` y no se tocan. En OKX, cuya vela no dice cuantas operaciones hay, solo si el exceso no pasa del 1 %. A la
+vela de 1 min del perpetuo de Bybit le falta entre un 0,5 y un 1,7 % en 82 dias de 2021-02 a 2021-04 (BTC y ETH), y la de 1 h
+casa: ahi la mala es la de 1 min. `dias_por_minuto.tsv` = dias de OKX y Bybit que piden la vela de 1 min (`velas.py --minutos`). `sin_comparar`: la bolsa no publica vela de ese dia (Bybit ETH antes de 2021-03-10
 y SOL antes de 2021-10-15).

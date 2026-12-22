@@ -63,6 +63,47 @@ def _contrasta(tmp_path, *extra, bolsa='binance', mercado='perpetuo'):
     return rc, _tsv(tmp_path / 's/dias_no_validos.tsv')
 
 
+# ---------- 1. un hueco que la vela desmiente pide el fichero diario ----------
+def _hueco(*minutos):
+    c = np.ones(1440, np.int8)
+    c[list(minutos)] = 0
+    return c
+
+
+def test_dia_que_falta_entero_falla_y_baja_su_diario(tmp_path, monkeypatch):
+    """SOL 2022-10-29: el mensual no lo trae. Sin esto la corrida lo dejaba como hueco y no bajaba nada."""
+    _cinta(tmp_path / 'd', np.zeros(1440), np.zeros(1440, np.int64), np.zeros(1440, np.int8),
+           diarios={'binance-futuros/BTCUSDT/BTCUSDT-aggTrades-2024-03.zip': {}})
+    _velas(tmp_path / 'v', _velas_de(_dia()))
+    pedido = []
+    monkeypatch.setattr(contraste, 'baja_con_suma', lambda url: pedido.append(url) or b'zip')
+    rc, f = _contrasta(tmp_path, '--baja-diarios', str(tmp_path / 'c'))
+    assert rc == 1 and [(x['dia'], x['causa'], x['culpable']) for x in f] == [('2024-03-01', 'hueco_con_vela', 'cinta')]
+    assert [u.rsplit('/', 1)[1] for u in pedido] == ['BTCUSDT-aggTrades-2024-03-01.zip'] and (tmp_path / 'c' / DIARIO).exists()
+    assert derivar.pedidas(tmp_path / 's/dias_no_validos.tsv') == [('binance', 'perpetuo', 'BTC', '2024-03')]
+    _contrasta(tmp_path, '--baja-diarios', str(tmp_path / 'c'))
+    assert len(pedido) == 1  # ya esta en su manifiesto: no se vuelve a bajar
+
+
+@pytest.mark.parametrize('ficheros,bolsa,vela,falla', [
+    ({}, 'binance', 0.5, True),
+    ({DIARIO: {}}, 'binance', 0.5, False),  # el diario ya se uso y tampoco lo trae: queda dicho y no se repite siempre
+    ({DIARIO: {'excluido': 'sin verificar o verificacion fallida'}}, 'binance', 0.5, True),
+    ({DIARIO.replace('03-01', '03-02'): {}}, 'binance', 0.5, True),  # el diario de otro dia no vale
+    ({}, 'binance', 0.0, False),  # la vela tampoco tiene volumen: ahi no falta nada
+    ({}, 'bybit', 0.5, False),  # no hay otro fichero que pedir
+])
+def test_un_minuto_sin_dato_con_volumen_en_la_vela(tmp_path, ficheros, bolsa, vela, falla):
+    vol = np.full(1440, 0.5)
+    vol[700] = 0
+    _cinta(tmp_path / 'd', vol, cobertura=_hueco(700), bolsa=bolsa, diarios=ficheros)
+    _velas(tmp_path / 'v', [(T0 + k * MIN, 60, vela if k == 700 else 0.5, 1) for k in range(1440)], bolsa=bolsa)
+    rc, f = _contrasta(tmp_path, bolsa=bolsa)
+    assert (rc, [x['causa'] for x in f]) == ((1, ['hueco_con_vela']) if falla else (0, []))
+    dicho = _tsv(tmp_path / 's/contraste_dias.tsv')[0]['detalle']
+    assert ('el fichero diario tampoco los trae' in dicho) == (DIARIO in ficheros and not falla)
+
+
 # ---------- 2. OI de Binance por episodios ----------
 def _oi(lecturas):
     """{minuto: oi} -> (minutos que quedan, los que se quitan con oi > 0)."""
@@ -148,6 +189,77 @@ def test_dos_corridas_dejan_los_mismos_bytes(tmp_path):
     assert len(g) > 300_000 and g == sorted(g)
     ficheros = [p.relative_to(tmp_path / 'a') for p in (tmp_path / 'a').rglob('*') if p.suffix in ('.parquet', '.json')]
     assert len(ficheros) == 5 and all((tmp_path / 'a' / p).read_bytes() == (tmp_path / 'b' / p).read_bytes() for p in ficheros)
+
+
+# ---------- 4. OKX no publica cuantas operaciones hay en la vela ----------
+def _okx_dia(tmp_path, veces, n_vela=None):
+    """La cinta con el tamano multiplicado y los ids del fichero seguidos."""
+    raiz = tmp_path / 'h'
+    for d in ('2024-02-29', '2024-03-01', '2024-03-02', '2024-03-03'):
+        ini = int(pd.Timestamp(d, tz='UTC').timestamp() * 1000) - 8 * 60 * MIN
+        id0 = (ini - T0) // MIN + 100_000
+        _okx(raiz, d, [(id0 + k, ini + k * MIN + 1, 60000, 50, 'buy') for k in range(1440)])
+    _cinta(tmp_path / 'd', np.full(1440, 0.5 * veces), bolsa='okx')
+    _velas(tmp_path / 'v', [(T0 + h * 60 * MIN, 3600, 30.0, n_vela) for h in range(24)], bolsa='okx')
+    return _contrasta(tmp_path, bolsa='okx')
+
+
+@pytest.mark.parametrize('veces,causa,culpable,rc', [
+    (1.0, None, None, 0), (1.005, None, None, 0), (1.0053, 'sobran_operaciones', 'vela', 0),
+    (1.01, 'sobran_operaciones', 'vela', 0), (1.0101, 'sobran_operaciones', 'cinta', 1), (1.1, 'sobran_operaciones', 'cinta', 1),
+    (2.0, 'sobran_operaciones', 'cinta', 1), (10.0, 'sobran_operaciones', 'cinta', 1), (100.0, 'unidad', 'cinta', 1)])
+def test_sin_numero_de_operaciones_la_vela_solo_paga_hasta_un_uno_por_ciento(tmp_path, veces, causa, culpable, rc):
+    r, f = _okx_dia(tmp_path, veces)
+    assert (r, [(x['causa'], x['culpable']) for x in f]) == (rc, [(causa, culpable)] if causa else [])
+
+
+@pytest.mark.parametrize('veces,causa', [(0.01, 'unidad'), (100.0, 'unidad'), (0.5, 'faltan_operaciones')])
+def test_la_unidad_equivocada_se_llama_unidad(tmp_path, veces, causa):
+    """Que «unidad» no se marque nunca es un mutante que antes pasaba: el dia fallaba igual, con otra causa."""
+    rc, f = _okx_dia(tmp_path, veces)
+    assert rc == 1 and [(x['causa'], x['culpable']) for x in f] == [(causa, 'cinta')]
+
+
+# ---------- 5. un dia tiene que pasar la vela de 1 min y la de 1 h ----------
+def _dos_velas(tmp_path, r_min, r_hora):
+    """Cinta de 1 por minuto; las velas se separan de ella en la primera hora hasta que el dia da esas razones."""
+    _cinta(tmp_path / 'd', np.ones(1440), bolsa='bybit')
+    falta = lambda r: 1440 / r - 1440  # noqa: E731
+    v = [(T0 + k * MIN, 60, 1 + (falta(r_min) / 10 if k < 10 else 0), None) for k in range(1440)] if r_min else []
+    v += [(T0 + h * 60 * MIN, 3600, 60 + (falta(r_hora) if h == 0 else 0), None) for h in range(24)]
+    _velas(tmp_path / 'v', v, bolsa='bybit')
+    return _contrasta(tmp_path, bolsa='bybit')
+
+
+@pytest.mark.parametrize('r_min,r_hora,falla', [
+    (1.0, 1.0, False), (0.9954, 0.9868, True), (1.00097, 0.9909, True),  # BTC 2021-02-23 y 2021-03-22
+    (0.99452, 0.99547, True),  # ETH 2021-11-15, al reves
+    (0.9950, 0.9950, False), (0.9950, 0.9949, True), (0.9949, 0.9950, True), (1.0, 1.0051, True), (1.0, 1.0050, False),
+    (1.0116, 1.0051, True)])
+def test_el_dia_tiene_que_pasar_las_dos_velas(tmp_path, r_min, r_hora, falla):
+    rc, f = _dos_velas(tmp_path, r_min, r_hora)
+    assert (rc, [x['culpable'] for x in f]) == ((1, ['cinta']) if falla else (0, []))
+    if falla and abs(r_min - 1) <= 0.005:
+        assert 'no la de 1 h' in f[0]['detalle']
+
+
+def test_si_la_de_1_h_casa_la_corta_es_la_de_1_min(tmp_path):
+    """ETH 2021-03-29 y otros 81 dias de 2021-02..04: a la vela de 1 min de Bybit le falta un 1 % y la de 1 h casa."""
+    rc, f = _dos_velas(tmp_path, 1.01156, 1.0014)
+    assert rc == 0 and [(x['causa'], x['culpable']) for x in f] == [('sobran_operaciones', 'vela')]
+    assert 'a la de 1 min le faltan' in f[0]['detalle']
+
+
+@pytest.mark.parametrize('r_hora,pide', [(1.0, False), (0.9991, False), (0.9989, True), (1.0011, True), (0.98, True)])
+def test_que_dias_piden_la_vela_de_1_min(tmp_path, r_hora, pide):
+    _dos_velas(tmp_path, None, r_hora)
+    p = tmp_path / 's/dias_por_minuto.tsv'
+    assert p.read_text().splitlines()[1:] == (['bybit\tperpetuo\tBTC\t2024-03-01'] if pide else [])
+
+
+def test_el_dia_que_ya_tiene_la_de_1_min_no_la_vuelve_a_pedir(tmp_path):
+    _dos_velas(tmp_path, 0.98, 0.98)
+    assert len((tmp_path / 's/dias_por_minuto.tsv').read_text().splitlines()) == 1
 
 
 def _nulos(cinta, v1=None, v60=None, con_ids=False):

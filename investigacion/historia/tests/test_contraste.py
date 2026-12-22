@@ -121,7 +121,12 @@ def test_contraste_sin_vela_es_sin_comparar(tmp_path):
 
 
 def test_contraste_hueco_declarado_no_falla(tmp_path):
+    """Con el fichero diario ya leido, o si la vela tampoco tiene volumen; si no, hueco_con_vela (test_cinta_remate.py)."""
     c = _dia()
+    v = [(t, s, 0 if 100 <= (t - T0) // MIN < 300 else b, n) for t, s, b, n in _velas_de(c)]
+    rc, f = _mira(tmp_path, c, c[:100] + c[300:], velas=v, cobertura=dict.fromkeys(range(100, 300), 0))
+    assert (rc, f) == (0, [])
+    _agg(tmp_path / 'h', '2024-03-01', c)
     rc, f = _mira(tmp_path, c, c[:100] + c[300:], cobertura=dict.fromkeys(range(100, 300), 0))
     assert (rc, f) == (0, [])
 
