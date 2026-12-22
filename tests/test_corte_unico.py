@@ -129,6 +129,13 @@ LECTORAS: dict[str, dict[str, Any]] = {
 }
 
 # ------------------------------------------------------------------------------- lo que puede cambiar, y lo que falla
+# hojas que siguen al corte pedido o al reloj aunque no se lea ningun dato: que cambien no prueba que la respuesta mire nada.
+# Solo para «ni con otro corte cambia»; en la comparacion con el MISMO corte entran como las demas
+RELOJ = {
+    "as_of": "el corte pedido, o el instante en que se contesto",
+    "edad_s": "el corte menos el ultimo dato de la ventana: crece sola",
+    "generated_at": "el instante en que se armo la vista de calidad (feed_quality)",
+}
 ECO = {"desde", "hasta", "parametros", "ventana_servida", "ventana"}  # repiten lo pedido: que cambien no prueba nada
 # tablas de configuracion: sin instante, nada que sembrar despues de T
 SIN_INSTANTE = {"orderflow_paso": "el paso base de cada activo", "symbols": "el catalogo de simbolos"}
@@ -188,6 +195,10 @@ def difieren(a: Any, b: Any, donde: str = "") -> set[str]:
             return {donde + "[]"}
         return {x for i, j in zip(a, b, strict=True) for x in difieren(i, j, donde + "[]")}
     return set() if a == b and type(a) is type(b) else {donde}
+
+
+def sin_reloj(campos: set[str]) -> set[str]:
+    return {c for c in campos if c.split(".")[-1] not in RELOJ}
 
 
 class PoolEspia:
@@ -281,7 +292,7 @@ async def mide_rutas(corte: str, monkeypatch: pytest.MonkeyPatch) -> dict[str, s
                     assert tablas, r
                     luego, _ = await pregunta(c, pool, r, p, t + timedelta(hours=4),
                                               desde=t - timedelta(hours=p.horas) if p.horas > 24 else None)
-                    assert {x for x in difieren(antes[r, i][0], luego) if x.split(".")[0] not in ECO}, (
+                    assert {x for x in sin_reloj(difieren(antes[r, i][0], luego)) if x.split(".")[0] not in ECO}, (
                         f"{r}: ni con otro corte cambia: no mide nada")
     return cambian
 
@@ -309,7 +320,7 @@ async def mide_lectoras(corte: str, monkeypatch: pytest.MonkeyPatch) -> dict[str
             cambian[n] = difieren(antes[n][0], despues)
             if corte == "cierre":
                 luego, _ = await lee(n, t + timedelta(hours=26))
-                assert difieren(antes[n][0], luego), f"{n}: ni con otro corte cambia: no mide nada"
+                assert sin_reloj(difieren(antes[n][0], luego)), f"{n}: ni con otro corte cambia: no mide nada"
     return cambian
 
 
@@ -425,4 +436,38 @@ def test_h_la_lista_de_conocidos_solo_encoge():
                 assert cortes and cortes <= TODOS and campos and len(causa) > 40, nombre
                 cuenta[nombre] = cuenta.get(nombre, 0) + len(cortes) * len(campos)
     assert cuenta == TOPE, "solo puede bajar"
-    assert all(len(motivo) > 10 for motivo in SIN_INSTANTE.values())
+    assert all(len(motivo) > 10 for motivo in (*RELOJ.values(), *SIN_INSTANTE.values()))
+
+
+def _eco(corte: datetime) -> dict[str, Any]:
+    """Los tres campos de RELOJ, arriba y dentro de una lista, sacados del corte y de nada mas."""
+    hojas = {"as_of": corte.isoformat(), "edad_s": corte.timestamp(), "generated_at": corte.isoformat()}
+    return {**hojas, "filas": [hojas], "valor": 1}
+
+
+def test_i_una_lectora_que_solo_repite_su_corte_no_mide_nada(monkeypatch):
+    async def eco(conn, symbol, as_of):
+        return _eco(as_of)
+
+    monkeypatch.setattr(scalp_logic, "eco", eco, raising=False)
+    monkeypatch.setattr(sys.modules[__name__], "LECTORAS", {"eco": {}})
+    with pytest.raises(AssertionError, match="eco: ni con otro corte cambia"):
+        asyncio.run(mide_lectoras("cierre", monkeypatch))
+
+
+@pytest.mark.parametrize("dato", [False, True])
+def test_j_una_ruta_que_solo_repite_su_corte_no_mide_nada(monkeypatch, dato):
+    """Lee la base y tira lo que lee. Con una sola hoja que si sigue al dato, pasa: lo que cuenta es ella, no su eco."""
+    from app.rutas import estructura
+
+    async def eco(conn, symbol, interval, days, price, a, b):
+        n = await conn.fetchval("SELECT count(*) FROM ohlcv WHERE ts < $1", b)
+        return _eco(b) | ({"n": n} if dato else {})
+
+    monkeypatch.setattr(estructura, "delta_profile", eco)
+    monkeypatch.setattr(sys.modules[__name__], "PETICIONES", {"delta-profile": PETICIONES["delta-profile"]})
+    if dato:
+        assert asyncio.run(mide_rutas("cierre", monkeypatch)) == {"delta-profile": set()}
+    else:
+        with pytest.raises(AssertionError, match="delta-profile: ni con otro corte cambia"):
+            asyncio.run(mide_rutas("cierre", monkeypatch))
