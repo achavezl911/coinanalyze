@@ -429,9 +429,10 @@ async def test_la_vela_sin_ningun_minuto_se_sirve_nativa(banco, vacias, limite, 
     sin_apuntar = len(pedidas - set(range(CERRADAS + 1))) + (0 if declarado else len(pedidas & set(vacias)))
     assert bool(pedido["declared"]) is declarado and pedido["undeclared_buckets"] == sin_apuntar
     assert await banco.pide(limit=limite) == r
-    # El flujo de esa vela no se inventa en su ruta, y el diario no la recibe.
+    # El flujo de esa vela no se inventa en su ruta (desde L34-C el cubo sale, sin cifra), y el diario no la recibe.
     flujo = await rutas_series.cvd(SimpleNamespace(app=api.app), BTC, interval="4hour", limit=limite)
-    assert not {banco.vela(k) for k in nuevas} & {f["bucket"] for f in flujo["rows"]}
+    suyas = [f for f in flujo["rows"] if f["bucket"] in {banco.vela(k) for k in nuevas}]
+    assert [(f["delta_usd"], f["cvd"]) for f in suyas] == [(None, None)] * len(suyas)
     assert filas_a_velas(r["rows"], "4hour") == filas_a_velas(nuestras, "4hour")
 
 
