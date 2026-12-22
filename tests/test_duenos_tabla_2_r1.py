@@ -42,7 +42,14 @@ CAMBIAN = {
 }
 # Lectoras posteriores al fixture, por tabla. 2026-12-21 (AV-LIQ): solo GET /api/ai/context/liq-burst, y solo como
 # lectora de liquidations_realtime. Cualquier otra lectora nueva, o esta en otra tabla, tiene que seguir cayendo.
-LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"]}
+# 2026-12-22 (LR3): la rafaga mira el latido del canal, y las series que contesta declared_series_response quedan como
+# lectoras de daily_session_agg por barridos_de_sesion. Solo la llama con filas ralas: en verdad la lee /api/liquidations.
+SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
+LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
+                       "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES}
+# LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
+# generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
+MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
 # Retiradas a proposito despues del fixture, con quien hace ahora su trabajo. Solo valen si no escribian en ninguna tabla.
 # 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
 RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete"}

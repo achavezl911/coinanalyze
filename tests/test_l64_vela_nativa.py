@@ -377,6 +377,19 @@ async def test_un_minuto_de_volumen_cero_es_un_minuto_y_sin_volumen_no_se_guarda
             await banco.conn.execute("UPDATE ohlcv SET volume=NULL WHERE interval='1min' AND ts=$1", t)
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("volumen", "entra"), [(2390, True), (2390.001, False), (2389.999, False)])
+async def test_un_minuto_de_volumen_cero_cuenta_entre_los_240(banco, volumen, entra) -> None:
+    """LR3 (N1 de la auditoria de L64-R): con los 240 y uno a 0 la vela esta entera, y la nativa tiene que ser igual."""
+    await banco.minutos(BTC)
+    await banco.hueco(BTC, banco.vela(3) + 9 * MIN, banco.vela(3) + 10 * MIN)
+    await banco.conn.execute("UPDATE ohlcv SET volume=0, buy_volume=0 WHERE interval='1min' AND ts=$1",
+                             banco.vela(3) + 5 * MIN)
+    await banco.nativa(BTC, *range(CERRADAS + 1), precio=MINUTO, volumen=volumen)
+    f = banco.fila(await banco.pide(), 3)
+    assert _precio(f) == MINUTO if entra else _es_nula(f)
+
+
 # L64-R, 2 · la vela de 4 h sin ningun minuto nuestro. Las nativas van seguidas: cada una abre donde cerro la anterior.
 SEGUIDA = (200.0, 203.0, 198.0, 200.0)
 SIN_CONTAR = {"volume_usd": None, "sample_count": 0, "expected_count": 240, "last_sample": None, "is_complete": False,
