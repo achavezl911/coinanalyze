@@ -48,6 +48,7 @@ from app.logging_setup import configure_logging
 from app.metrics import (
     REGIME_LOGIC_VERSION,
     liquidation_history_observation,
+    segundos_cubiertos_sql,
     session_bounds,
 )
 from app.partitioning import apply_temporal_retention
@@ -67,6 +68,9 @@ def latest_closed_session_date(now_utc: datetime | None = None) -> date:
 # PR20/F3: una sesion NYSE no siempre dura 1440 minutos en UTC. El cambio de DST
 # produce sesiones de 23 h y 25 h. La cobertura se mide contra la duracion REAL de
 # session_bounds() y por fuente; 0 sigue significando una medicion cuyo neto fue cero.
+# Que se cuenta depende de la fuente: velas, OI y funding, sus filas; el flujo 2v (spot y
+# futuros), los SEGUNDOS escuchados (covered_seconds), porque un minuto a medias tambien
+# deja su fila. El umbral es el mismo, 95 %.
 SESSION_MIN_COVERAGE_RATIO = 0.95
 SESSION_COVERAGE_VERSION = 2
 DAILY_VERDICT_SNAPSHOT_VERSION = 1
@@ -89,7 +93,16 @@ def _coverage_complete(observed: int, expected: int) -> bool:
     return expected > 0 and observed * 100 >= expected * int(SESSION_MIN_COVERAGE_RATIO * 100)
 
 
-SESSION_QUERY = """
+def vela_de_cierre(session_date_value: date) -> datetime:
+    """Inicio de la vela de 1min que TERMINA en el limite de la sesion: la del cierre firme."""
+    return session_bounds(session_date_value)[1] - timedelta(minutes=1)
+
+
+def _consulta_sesion() -> str:
+    # En una funcion y no en una constante f-string: el generador de ARQUITECTURA/ solo ve
+    # las lecturas de una f-string si esta dentro de una funcion.
+    cubiertos = segundos_cubiertos_sql()
+    return f"""
 WITH fut AS (
   SELECT
     SUM(delta * close) AS cvd_fut,
@@ -106,7 +119,8 @@ WITH fut AS (
 fut2v AS (
   SELECT
     SUM(buy_vol_usd - sell_vol_usd) AS cvd_fut_2v,
-    COUNT(*)::int AS minutes
+    COUNT(*)::int AS minutes,
+    {cubiertos}::int AS seconds
   FROM futures_trades_agg
   WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
     AND ts >= $3 AND ts < $4
@@ -116,7 +130,8 @@ spot AS (
     -- Ausencia de filas = NULL. COALESCE(...,0) fabricaba una sesion spot neutral.
     SUM(buy_vol_usd - sell_vol_usd) AS cvd_spot,
     SUM(inst_buy_usd - inst_sell_usd) AS inst_delta,
-    COUNT(*)::int AS minutes
+    COUNT(*)::int AS minutes,
+    {cubiertos}::int AS seconds
   FROM spot_trades_agg
   WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
     AND ts >= $3 AND ts < $4
@@ -144,13 +159,17 @@ fr AS (
 )
 SELECT fut.cvd_fut, fut.price_open, fut.price_close, fut.samples,
        fut.price_high, fut.price_low, fut.volume_usd, fut.tx_count,
-       fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes,
+       fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes, fut2v.seconds AS fut_2v_seconds,
        spot.cvd_spot, spot.inst_delta, spot.minutes AS spot_2v_minutes,
+       spot.seconds AS spot_2v_seconds,
        oi.oi_open, oi.oi_close, oi.oi_high, oi.oi_low, oi.samples AS oi_5m_samples,
        liq.long_liq, liq.short_liq,
        fr.fr_avg, fr.samples AS funding_5m_samples
 FROM fut CROSS JOIN fut2v CROSS JOIN spot CROSS JOIN oi CROSS JOIN liq CROSS JOIN fr
 """
+
+
+SESSION_QUERY = _consulta_sesion()
 
 
 async def compute_session(
@@ -179,8 +198,9 @@ async def compute_session(
     funding_samples = int(row["funding_5m_samples"] or 0)
 
     complete_futures = _coverage_complete(futures_minutes, expected_minutes)
-    complete_spot = _coverage_complete(spot_minutes, expected_minutes)
-    complete_futures_2v = _coverage_complete(futures_2v_minutes, expected_minutes)
+    # El flujo 2v se acredita por segundos escuchados; sus filas se guardan aparte, como cuenta.
+    complete_spot = _coverage_complete(int(row["spot_2v_seconds"] or 0), expected_minutes * 60)
+    complete_futures_2v = _coverage_complete(int(row["fut_2v_seconds"] or 0), expected_minutes * 60)
     complete_oi = _coverage_complete(oi_samples, expected_5m)
     complete_funding = _coverage_complete(funding_samples, expected_5m)
     complete_liquidations = liquidation_observation is not None
@@ -326,6 +346,28 @@ async def compute_session(
     return True
 
 
+async def _cierre_por_corregir(
+    conn: asyncpg.Connection, symbol: str, session_date_value: date
+) -> bool:
+    """La vela del cierre firme esta guardada y el price_close de la fila no es el suyo."""
+    return bool(
+        await conn.fetchval(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM daily_session_agg AS sesion
+              JOIN ohlcv AS firme
+                ON firme.symbol=sesion.symbol AND firme.interval='1min' AND firme.ts=$3
+              WHERE sesion.symbol=$1 AND sesion.session_date=$2
+                AND firme.close IS DISTINCT FROM sesion.price_close
+            )
+            """,
+            symbol,
+            session_date_value,
+            vela_de_cierre(session_date_value),
+        )
+    )
+
+
 async def backfill(conn: asyncpg.Connection, symbols: tuple[str, ...], lookback: int) -> int:
     latest = latest_closed_session_date()
     inserted = 0
@@ -355,7 +397,14 @@ async def backfill(conn: asyncpg.Connection, symbols: tuple[str, ...], lookback:
             # El dia que suba a 3 mandara EXCLUDED y una revision tardia SI podria convertir en
             # NULL lo que una fuente ya podada no puede recalcular; eso tiene que entrar en la
             # decision de subirla.
-            if fila is not None and offset >= 2 and not fila["incompleta"]:
+            #
+            # LA EXCEPCION ES EL CIERRE: con el 95 % de las velas la fila sale completa aunque
+            # falte la ultima, y su price_close es provisional. Si la vela firme llega despues
+            # de esas dos pasadas la fila se rehace una vez: el resultado del veredicto la
+            # espera (materialize_daily_verdict_outcomes).
+            if fila is not None and offset >= 2 and not fila["incompleta"] and not (
+                await _cierre_por_corregir(conn, symbol, session_date_value)
+            ):
                 continue
             if await compute_session(conn, symbol, WS_SYMBOL_MAP[symbol], session_date_value):
                 inserted += 1
@@ -549,47 +598,71 @@ async def persist_verdicts(conn: asyncpg.Connection, symbols: tuple[str, ...]) -
 
 
 async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
-    """Record due v4 forward outcomes from one exact measured calendar target."""
+    """Record due v4 forward outcomes from one exact measured calendar target.
+
+    La fila es inmutable (disparadores de sql/schema.sql), asi que solo se escribe con el
+    cierre FIRME: la vela de 1min que termina en el limite de la sesion objetivo existe y
+    price_close es su cierre. Sin ella el resultado queda pendiente y lo registra una pasada
+    posterior; si no llega nunca, no hay resultado: no se usa el ultimo cierre disponible.
+    """
+    pendientes = await conn.fetch(
+        """
+        SELECT verdict.snapshot_id,horizon.horizon_sessions,target.session_date
+        FROM daily_verdict_snapshot AS verdict
+        CROSS JOIN unnest($3::integer[]) AS horizon(horizon_sessions)
+        JOIN daily_session_agg AS target
+          ON target.symbol=verdict.symbol
+         AND target.session_date=verdict.session_date+horizon.horizon_sessions
+        WHERE verdict.logic_version=$1
+          AND verdict.reference_price IS NOT NULL
+          AND target.session_coverage_version=2
+          AND target.price_close IS NOT NULL
+          AND target.updated_at IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM daily_verdict_outcome AS outcome
+            WHERE outcome.snapshot_id=verdict.snapshot_id
+              AND outcome.outcome_version=$2
+              AND outcome.horizon_sessions=horizon.horizon_sessions
+          )
+        """,
+        DAILY_VERDICT_LOGIC_VERSION,
+        DAILY_VERDICT_OUTCOME_VERSION,
+        list(DAILY_VERDICT_OUTCOME_HORIZONS),
+    )
+    if not pendientes:
+        return 0
     inserted = await conn.fetchval(
         """
-        WITH due AS (
-          SELECT
-            verdict.snapshot_id,
-            horizon.horizon_sessions,
-            target.session_date AS target_session_date,
-            target.price_close AS target_price_close,
-            target.session_coverage_version AS target_session_coverage_version,
-            target.updated_at AS source_projection_updated_at,
-            (target.price_close / verdict.reference_price - 1) * 100 AS return_pct
-          FROM daily_verdict_snapshot AS verdict
-          CROSS JOIN unnest($3::integer[]) AS horizon(horizon_sessions)
-          JOIN daily_session_agg AS target
-            ON target.symbol=verdict.symbol
-           AND target.session_date=verdict.session_date+horizon.horizon_sessions
-          WHERE verdict.logic_version=$1
-            AND verdict.reference_price IS NOT NULL
-            AND target.session_coverage_version=2
-            AND target.price_close IS NOT NULL
-            AND target.updated_at IS NOT NULL
-        ), stored AS (
+        WITH stored AS (
           INSERT INTO daily_verdict_outcome(
             snapshot_id,outcome_version,horizon_sessions,target_session_date,
             target_price_close,target_session_coverage_version,
             source_projection_updated_at,return_pct,recorded_at
           )
           SELECT
-            snapshot_id,$2,horizon_sessions,target_session_date,
-            target_price_close,target_session_coverage_version,
-            source_projection_updated_at,return_pct,clock_timestamp()
-          FROM due
+            verdict.snapshot_id,$1,pendiente.horizon_sessions,target.session_date,
+            target.price_close,target.session_coverage_version,target.updated_at,
+            (target.price_close / verdict.reference_price - 1) * 100,clock_timestamp()
+          FROM unnest($2::bigint[],$3::integer[],$4::timestamptz[])
+            AS pendiente(snapshot_id,horizon_sessions,vela_de_cierre)
+          JOIN daily_verdict_snapshot AS verdict ON verdict.snapshot_id=pendiente.snapshot_id
+          JOIN daily_session_agg AS target
+            ON target.symbol=verdict.symbol
+           AND target.session_date=verdict.session_date+pendiente.horizon_sessions
+          JOIN ohlcv AS firme
+            ON firme.symbol=target.symbol
+           AND firme.interval='1min'
+           AND firme.ts=pendiente.vela_de_cierre
+           AND firme.close=target.price_close
           ON CONFLICT(snapshot_id,outcome_version,horizon_sessions) DO NOTHING
           RETURNING 1
         )
         SELECT count(*)::int FROM stored
         """,
-        DAILY_VERDICT_LOGIC_VERSION,
         DAILY_VERDICT_OUTCOME_VERSION,
-        list(DAILY_VERDICT_OUTCOME_HORIZONS),
+        [fila["snapshot_id"] for fila in pendientes],
+        [fila["horizon_sessions"] for fila in pendientes],
+        [vela_de_cierre(fila["session_date"]) for fila in pendientes],
     )
     return int(inserted or 0)
 
