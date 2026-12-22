@@ -256,6 +256,27 @@ def _dsn() -> str:
     return dsn
 
 
+def _instantes() -> None:
+    """Los instantes del fichero, leidos en cada prueba. Al importar, si pasaban las 00:00Z antes de que la prueba creara su
+    esquema, los de antes caian fuera de sus particiones, que van de ayer a pasado manana.
+
+    M: un minuto UTC de hace una hora. T0: la medianoche de HOY; una sesion que la cruza tiene sus dos lados en la base. El
+    reloj se planta con _cerrado (el ultimo minuto que se da por escuchado). B0: una hora entera de hace dos, y un reloj
+    plantado a sus 37 min: lo que acabo hace menos de 15 min es PENDIENTE, lo de antes que falta es HUECO. H3: la hora en
+    curso, que nunca se suma."""
+    global M, T0, B0, H3, H0, AHORA_N1
+    ahora = datetime.now(UTC)
+    M = int(ahora.replace(second=0, microsecond=0).timestamp()) - 3600
+    T0 = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    H3 = _hora(ahora)
+    B0, H0, AHORA_N1 = H3 - timedelta(hours=2), H3 - timedelta(hours=3), H3 + timedelta(minutes=30)
+
+
+@pytest.fixture(autouse=True)
+def _instantes_de_la_prueba() -> None:
+    _instantes()
+
+
 @pytest.fixture
 async def conn():
     schema = f"orderflow_{uuid.uuid4().hex}"
@@ -264,6 +285,7 @@ async def conn():
     await connection.execute(f'SET search_path TO "{schema}", public')
     await connection.execute("SET TIME ZONE 'UTC'")
     await connection.execute(SCHEMA_SQL)
+    _instantes()  # otra vez, con las particiones ya creadas: `T0 - 30 min` tiene que caer en la de ayer
     try:
         yield connection
     finally:
@@ -289,10 +311,6 @@ class _Pool:
 
     def acquire(self) -> _Adquisicion:
         return _Adquisicion(self._conexion)
-
-
-# Un minuto UTC de hoy: las particiones que crea el esquema son de ayer a pasado manana.
-M = int(datetime.now(UTC).replace(second=0, microsecond=0).timestamp()) - 3600
 
 
 def _cubre_todo(alm: of.Almacen, desde: float) -> None:
@@ -631,11 +649,6 @@ async def test_una_conexion_abierta_que_no_entrega_no_cubre(monkeypatch):
 
 
 # --------------------------------------------------------------------------------------------- OF-3 (campana 143)
-# La medianoche de HOY: el esquema crea particiones de ayer a pasado manana, asi que una sesion que la cruza tiene sus
-# dos lados en la base. El reloj se planta con _cerrado (el ultimo minuto que se da por escuchado).
-T0 = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-
-
 def _reloj(monkeypatch, cerrado: datetime) -> None:
     monkeypatch.setattr(lec, "_cerrado", lambda _ahora: cerrado)
     monkeypatch.setattr(lec, "_ahora", lambda: cerrado + lec.CIERRE)  # L41: vwap no pinta velas posteriores a su reloj
@@ -766,11 +779,6 @@ async def test_las_rutas_de_of3_dicen_422_y_no_recortan_en_silencio(conn, monkey
 # ===================================================================================================================
 # OF-5a (campana 146) · LOS INDICADORES y LA ORDEN AGREGADA
 # ===================================================================================================================
-# Una hora entera de hace dos (las particiones de la cinta y de las sueltas van de ayer a pasado manana) y un reloj
-# plantado a sus 37 min: lo que acabo hace menos de 15 min es PENDIENTE, lo de antes que falta es HUECO.
-B0 = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(hours=2)
-
-
 def _m(minutos: float) -> datetime:
     return B0 + timedelta(minutes=minutos)
 
@@ -963,8 +971,6 @@ def _hora(momento: datetime) -> datetime:
     return momento.replace(minute=0, second=0, microsecond=0)
 
 
-H3 = _hora(datetime.now(UTC))  # la hora en curso: nunca se suma
-H0 = H3 - timedelta(hours=3)
 HORA_1 = timedelta(hours=1)
 VENUES_HORA = ("binance_usdm", "bybit_linear", "okx_swap")
 
@@ -1123,7 +1129,6 @@ async def test_la_liquidacion_se_pinta_donde_se_ejecuto(conn, monkeypatch):
 
 CAMPOS_MINUTO = ("compra_usd", "venta_usd", "compra_base", "venta_base", "compras", "ventas", "compra_grande_usd",
                  "venta_grande_usd", "compras_grandes", "ventas_grandes", "umbral_grande_usd")
-AHORA_N1 = H3 + timedelta(minutes=30)
 
 
 async def _minutos(conn, activo: str = "BTC") -> dict:
