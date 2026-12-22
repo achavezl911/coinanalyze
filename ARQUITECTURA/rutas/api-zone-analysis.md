@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:316` (cuerpo hasta la 340) · decorador en la linea 315.
+Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:388` (cuerpo hasta la 412) · decorador en la linea 387.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:316` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:311 |
+| `as_of` | asignado en app/rutas/estructura.py:383 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -56,16 +56,16 @@ Llamadas directas del handler:
 - `app.rutas.comun.fin_servido` — `app/rutas/comun.py:388`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:299`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1444`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:371`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1445`
 
 <details><summary>Alcanzables de forma indirecta (13)</summary>
 
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1438`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1439`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
 - `app.zones._effort_result` — `app/zones.py:128`
@@ -97,8 +97,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
-| 422 | low must be below high | `app/rutas/estructura.py:332` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:334` | el propio handler |
+| 422 | low must be below high | `app/rutas/estructura.py:404` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:406` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -145,7 +145,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |

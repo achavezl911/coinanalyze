@@ -71,7 +71,7 @@ Llamadas directas del handler:
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
 
 </details>
 
@@ -140,7 +140,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.ai_context.data_confidence_row` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-ai_context.md) |

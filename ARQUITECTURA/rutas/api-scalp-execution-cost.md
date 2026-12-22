@@ -93,36 +93,36 @@ Llamadas directas del handler:
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:185`
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:173`
 - `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:151`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:627`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:628`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5424`
 - `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5567`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:323`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:324`
 
 <details><summary>Alcanzables de forma indirecta (26)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:164`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:542`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:543`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5415`
 - `app.scalp_logic._bps` — `app/scalp_logic.py:5341`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:108`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:589`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:565`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:109`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:590`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:566`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:501`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:513`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:557`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:82`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:229`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:191`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:502`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:514`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:558`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:83`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:149`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:230`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:192`
 - `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5348`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:173`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:290`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:315`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:291`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:316`
 - `app.scalp_logic.walk_book` — `app/scalp_logic.py:5263`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
@@ -202,7 +202,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |

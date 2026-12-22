@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trading_profile` · `app/rutas/estructura.py:235` (cuerpo hasta la 251) · decorador en la linea 234.
+Handler `trading_profile` · `app/rutas/estructura.py:307` (cuerpo hasta la 323) · decorador en la linea 306.
 
 ## Parametros de entrada
 
@@ -20,7 +20,7 @@ Handler `trading_profile` · `app/rutas/estructura.py:235` (cuerpo hasta la 251)
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:249 |
+| `as_of` | literal en app/rutas/estructura.py:321 |
 | `bias` | literal en app/scalp_logic.py:5038 |
 | `confidence` | literal en app/scalp_logic.py:5040 |
 | `contradictions` | literal en app/scalp_logic.py:5044 |
@@ -32,7 +32,7 @@ Handler `trading_profile` · `app/rutas/estructura.py:235` (cuerpo hasta la 251)
 | `profile` | literal en app/scalp_logic.py:5036 |
 | `profile_label` | literal en app/scalp_logic.py:5037 |
 | `reference_only` | literal en app/scalp_logic.py:5043 |
-| `symbol` | literal en app/rutas/estructura.py:248 |
+| `symbol` | literal en app/rutas/estructura.py:320 |
 | `weights_note` | literal en app/scalp_logic.py:5046 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -116,8 +116,8 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:966`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:976`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:967`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:977`
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 - `app.scalp_logic._flow_bias` — `app/scalp_logic.py:4870`
@@ -130,14 +130,14 @@ Llamadas directas del handler:
 - `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
 - `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4640`
 - `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4560`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1235`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:149`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4804`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2932`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:173`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2873`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
 
@@ -159,7 +159,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:239` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:311` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -207,9 +207,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `level_breakout_endpoint` · `app/rutas/estructura.py:379` (cuerpo hasta la 392) · decorador en la linea 378.
+Handler `level_breakout_endpoint` · `app/rutas/estructura.py:451` (cuerpo hasta la 464) · decorador en la linea 450.
 
 ## Parametros de entrada
 
@@ -21,7 +21,7 @@ Handler `level_breakout_endpoint` · `app/rutas/estructura.py:379` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:311 |
+| `as_of` | asignado en app/rutas/estructura.py:383 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -47,8 +47,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:299`
-- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1710`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:371`
+- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1711`
 
 <details><summary>Alcanzables de forma indirecta (13)</summary>
 
@@ -83,7 +83,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:388` | el propio handler |
+| 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:460` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `divergences_endpoint` · `app/rutas/estructura.py:459` (cuerpo hasta la 462) · decorador en la linea 458.
+Handler `divergences_endpoint` · `app/rutas/estructura.py:531` (cuerpo hasta la 534) · decorador en la linea 530.
 
 ## Parametros de entrada
 
@@ -73,11 +73,11 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:966`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:967`
 - `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2076`
 - `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2063`
 - `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2031`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
 
 </details>
 
@@ -145,7 +145,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._complete_tail_values` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._intraday_divergences` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._return_stdev_pct` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |

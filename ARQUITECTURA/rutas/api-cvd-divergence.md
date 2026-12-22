@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:954` (cuerpo hasta la 1084) · decorador en la linea 953.
+Handler `cvd_divergence` · `app/rutas/series.py:1040` (cuerpo hasta la 1170) · decorador en la linea 1039.
 
 ## Parametros de entrada
 
@@ -21,19 +21,19 @@ Handler `cvd_divergence` · `app/rutas/series.py:954` (cuerpo hasta la 1084) · 
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:1083 |
-| `coverage.served_window` | literal en app/rutas/series.py:1083 |
+| `coverage` | literal en app/rutas/series.py:1169 |
+| `coverage.served_window` | literal en app/rutas/series.py:1169 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:287 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:285 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:286 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:288 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:283 |
-| `coverage.status` | literal en app/rutas/series.py:1083 |
-| `interval` | literal en app/rutas/series.py:1080 |
-| `rows` | literal en app/rutas/series.py:1081 |
-| `symbol` | literal en app/rutas/series.py:1079 |
-| `tramos` | literal en app/rutas/series.py:1082 |
+| `coverage.status` | literal en app/rutas/series.py:1169 |
+| `interval` | literal en app/rutas/series.py:1166 |
+| `rows` | literal en app/rutas/series.py:1167 |
+| `symbol` | literal en app/rutas/series.py:1165 |
+| `tramos` | literal en app/rutas/series.py:1168 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -95,15 +95,15 @@ Llamadas directas del handler:
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:901`
+- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:987`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:825`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:847`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:911`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:933`
 
 </details>
 
@@ -175,13 +175,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.declared_gap_windows` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.minutos_que_faltan` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.suma_por_tramos` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
