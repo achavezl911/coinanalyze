@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_series` · `app/rutas/series.py:928` (cuerpo hasta la 977) · decorador en la linea 927.
+Handler `liquidation_series` · `app/rutas/series.py:1041` (cuerpo hasta la 1101) · decorador en la linea 1040.
 
 ## Parametros de entrada
 
@@ -21,25 +21,25 @@ Handler `liquidation_series` · `app/rutas/series.py:928` (cuerpo hasta la 977) 
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:395 |
-| `coverage.served_window` | literal en app/rutas/series.py:395 |
-| `coverage.unit` | literal en app/rutas/series.py:332 |
-| `data_gaps` | literal en app/rutas/series.py:396 |
-| `data_gaps.age_seconds` | literal en app/rutas/series.py:407 |
-| `data_gaps.as_of` | literal en app/rutas/series.py:406 |
-| `data_gaps.declared` | literal en app/rutas/series.py:404 |
-| `data_gaps.exchanges` | literal en app/rutas/series.py:398 |
-| `data_gaps.feed` | literal en app/rutas/series.py:397 |
-| `data_gaps.market` | literal en app/rutas/series.py:399 |
-| `data_gaps.requested_window` | literal en app/rutas/series.py:408 |
-| `data_gaps.status` | literal en app/rutas/series.py:403 |
-| `data_gaps.symbol` | literal en app/rutas/series.py:400 |
-| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:405 |
-| `data_gaps.window_end` | literal en app/rutas/series.py:402 |
-| `data_gaps.window_start` | literal en app/rutas/series.py:401 |
-| `interval` | literal en app/rutas/series.py:393 |
-| `rows` | literal en app/rutas/series.py:394 |
-| `symbol` | literal en app/rutas/series.py:392 |
+| `coverage` | literal en app/rutas/series.py:400 |
+| `coverage.served_window` | literal en app/rutas/series.py:400 |
+| `coverage.unit` | literal en app/rutas/series.py:337 |
+| `data_gaps` | literal en app/rutas/series.py:401 |
+| `data_gaps.age_seconds` | literal en app/rutas/series.py:412 |
+| `data_gaps.as_of` | literal en app/rutas/series.py:411 |
+| `data_gaps.declared` | literal en app/rutas/series.py:409 |
+| `data_gaps.exchanges` | literal en app/rutas/series.py:403 |
+| `data_gaps.feed` | literal en app/rutas/series.py:402 |
+| `data_gaps.market` | literal en app/rutas/series.py:404 |
+| `data_gaps.requested_window` | literal en app/rutas/series.py:413 |
+| `data_gaps.status` | literal en app/rutas/series.py:408 |
+| `data_gaps.symbol` | literal en app/rutas/series.py:405 |
+| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:410 |
+| `data_gaps.window_end` | literal en app/rutas/series.py:407 |
+| `data_gaps.window_start` | literal en app/rutas/series.py:406 |
+| `interval` | literal en app/rutas/series.py:398 |
+| `rows` | literal en app/rutas/series.py:399 |
+| `symbol` | literal en app/rutas/series.py:397 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -80,6 +80,7 @@ LEE:
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
+- `r`
 - `required`
 
 ## Funciones que la componen
@@ -139,7 +140,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K31-cubos.py:41` |
-| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:497`, `tests/test_sobre_lo_pedido.py:134` |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:497`, `tests/test_l34c_series.py:267`, `tests/test_sobre_lo_pedido.py:134` |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

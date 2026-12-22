@@ -15,10 +15,10 @@
 | `/api/carry/matriz` | GET | 18 | 1 | 10 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 9 | [ficha](rutas/api-cross-asset.md) |
-| `/api/cvd` | GET | 19 | 3 | 18 | [ficha](rutas/api-cvd.md) |
+| `/api/cvd` | GET | 6 | 3 | 22 | [ficha](rutas/api-cvd.md) |
 | `/api/cvd-matrix` | GET | 18 | 1 | 20 | [ficha](rutas/api-cvd-matrix.md) |
-| `/api/cvd/divergence` | GET | 13 | 3 | 11 | [ficha](rutas/api-cvd-divergence.md) |
-| `/api/cvd/spot` | GET | 19 | 3 | 18 | [ficha](rutas/api-cvd-spot.md) |
+| `/api/cvd/divergence` | GET | 13 | 3 | 12 | [ficha](rutas/api-cvd-divergence.md) |
+| `/api/cvd/spot` | GET | 6 | 3 | 22 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 2 | 13 | [ficha](rutas/api-daily.md) |
 | `/api/dashboard/state` | GET | 168 | 14 | 46 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |

@@ -2343,6 +2343,16 @@
       "linea": 521,
       "sitio": "`app/rutas/senales.py:521`"
     },
+    "app.rutas.series.acumula_por_tramos": {
+      "fichero": "app/rutas/series.py",
+      "linea": 817,
+      "sitio": "`app/rutas/series.py:817`"
+    },
+    "app.rutas.series.cubos_sin_dato": {
+      "fichero": "app/rutas/series.py",
+      "linea": 812,
+      "sitio": "`app/rutas/series.py:812`"
+    },
     "app.rutas.series.cubos_sin_fila": {
       "fichero": "app/rutas/series.py",
       "linea": 165,
@@ -2355,23 +2365,23 @@
     },
     "app.rutas.series.cvd": {
       "fichero": "app/rutas/series.py",
-      "linea": 491,
-      "sitio": "`app/rutas/series.py:491`"
+      "linea": 497,
+      "sitio": "`app/rutas/series.py:497`"
     },
     "app.rutas.series.cvd_divergence": {
       "fichero": "app/rutas/series.py",
-      "linea": 753,
-      "sitio": "`app/rutas/series.py:753`"
+      "linea": 841,
+      "sitio": "`app/rutas/series.py:841`"
     },
     "app.rutas.series.cvd_spot": {
       "fichero": "app/rutas/series.py",
-      "linea": 564,
-      "sitio": "`app/rutas/series.py:564`"
+      "linea": 585,
+      "sitio": "`app/rutas/series.py:585`"
     },
     "app.rutas.series.declarar_tramo_no_medible": {
       "fichero": "app/rutas/series.py",
-      "linea": 980,
-      "sitio": "`app/rutas/series.py:980`"
+      "linea": 1104,
+      "sitio": "`app/rutas/series.py:1104`"
     },
     "app.rutas.series.declared_series_response": {
       "fichero": "app/rutas/series.py",
@@ -2380,8 +2390,8 @@
     },
     "app.rutas.series.divergencia_por_tramos": {
       "fichero": "app/rutas/series.py",
-      "linea": 691,
-      "sitio": "`app/rutas/series.py:691`"
+      "linea": 788,
+      "sitio": "`app/rutas/series.py:788`"
     },
     "app.rutas.series.historical_interval_value": {
       "fichero": "app/rutas/series.py",
@@ -2390,8 +2400,8 @@
     },
     "app.rutas.series.liquidation_series": {
       "fichero": "app/rutas/series.py",
-      "linea": 928,
-      "sitio": "`app/rutas/series.py:928`"
+      "linea": 1041,
+      "sitio": "`app/rutas/series.py:1041`"
     },
     "app.rutas.series.lo_pedido": {
       "fichero": "app/rutas/series.py",
@@ -2405,18 +2415,23 @@
     },
     "app.rutas.series.minutos_que_faltan": {
       "fichero": "app/rutas/series.py",
-      "linea": 669,
-      "sitio": "`app/rutas/series.py:669`"
+      "linea": 712,
+      "sitio": "`app/rutas/series.py:712`"
     },
     "app.rutas.series.ohlcv": {
       "fichero": "app/rutas/series.py",
-      "linea": 414,
-      "sitio": "`app/rutas/series.py:414`"
+      "linea": 419,
+      "sitio": "`app/rutas/series.py:419`"
     },
     "app.rutas.series.oi": {
       "fichero": "app/rutas/series.py",
-      "linea": 873,
-      "sitio": "`app/rutas/series.py:873`"
+      "linea": 975,
+      "sitio": "`app/rutas/series.py:975`"
+    },
+    "app.rutas.series.suma_por_tramos": {
+      "fichero": "app/rutas/series.py",
+      "linea": 734,
+      "sitio": "`app/rutas/series.py:734`"
     },
     "app.rutas.series.tramo_certificado": {
       "fichero": "app/rutas/series.py",
@@ -2430,8 +2445,8 @@
     },
     "app.rutas.series.whale_delta": {
       "fichero": "app/rutas/series.py",
-      "linea": 1039,
-      "sitio": "`app/rutas/series.py:1039`"
+      "linea": 1163,
+      "sitio": "`app/rutas/series.py:1163`"
     },
     "app.scalp_logic._as_utc_datetime": {
       "fichero": "app/scalp_logic.py",
@@ -3899,6 +3914,55 @@
         "total": 2,
         "total_exacto": 2
       },
+      "app.api._anota_la_senal": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.api.lifespan"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:66",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 0
+      },
       "app.api._asienta_resultados": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -3922,7 +3986,56 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:42",
+        "sitio": "app/api.py:45",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 0
+      },
+      "app.api._para": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.api.lifespan"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/api.py:92",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -3969,7 +4082,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:58",
+        "sitio": "app/api.py:108",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -33615,6 +33728,44 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.rutas.series.acumula_por_tramos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.series.cvd",
+          "app.rutas.series.cvd_spot"
+        ],
+        "por_llamada": [
+          "/api/cvd",
+          "/api/cvd/spot"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/series.py:817",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.rutas.series.cubos_sin_dato": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.series.cvd",
+          "app.rutas.series.cvd_spot"
+        ],
+        "por_llamada": [
+          "/api/cvd",
+          "/api/cvd/spot"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/series.py:812",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
       "app.rutas.series.cubos_sin_fila": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -33680,7 +33831,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:491",
+        "sitio": "app/rutas/series.py:497",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33695,7 +33846,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:753",
+        "sitio": "app/rutas/series.py:841",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33710,7 +33861,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:564",
+        "sitio": "app/rutas/series.py:585",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33727,7 +33878,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:980",
+        "sitio": "app/rutas/series.py:1104",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33771,7 +33922,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:691",
+        "sitio": "app/rutas/series.py:788",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33815,7 +33966,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:928",
+        "sitio": "app/rutas/series.py:1041",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33881,20 +34032,23 @@
       "app.rutas.series.minutos_que_faltan": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.rutas.series.cvd_divergence",
-          "app.rutas.series.divergencia_por_tramos"
+          "app.rutas.series.acumula_por_tramos",
+          "app.rutas.series.divergencia_por_tramos",
+          "app.rutas.series.suma_por_tramos"
         ],
         "por_llamada": [
-          "/api/cvd/divergence"
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:669",
+        "sitio": "app/rutas/series.py:712",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.rutas.series.ohlcv": {
         "cota_mas_ancha_que_k0": false,
@@ -33904,7 +34058,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:414",
+        "sitio": "app/rutas/series.py:419",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33919,12 +34073,35 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:873",
+        "sitio": "app/rutas/series.py:975",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
+      },
+      "app.rutas.series.suma_por_tramos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.series.acumula_por_tramos",
+          "app.rutas.series.cvd",
+          "app.rutas.series.cvd_divergence",
+          "app.rutas.series.cvd_spot",
+          "app.rutas.series.divergencia_por_tramos"
+        ],
+        "por_llamada": [
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/series.py:734",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
       },
       "app.rutas.series.tramo_certificado": {
         "cota_mas_ancha_que_k0": false,
@@ -33980,7 +34157,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/series.py:1039",
+        "sitio": "app/rutas/series.py:1163",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44610,11 +44787,11 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 501,
+    "funciones_alcanzables": 504,
     "rutas": 104,
     "rutas_con_campos": 94,
     "rutas_sin_campos": 10,
-    "sin_clave_temporal": 30,
+    "sin_clave_temporal": 32,
     "sin_consumidor": 5,
     "sin_declarar": 36,
     "sin_llamada": 13,
@@ -46018,6 +46195,7 @@
           ],
           "menciones": [
             "tests/test_compara_rutas.py:380",
+            "tests/test_l35p_parada.py:31",
             "tests/test_rutas_contexto.py:97"
           ]
         }
@@ -46025,7 +46203,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 7,
-        "n_menciones": 2,
+        "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -46478,25 +46656,12 @@
     {
       "camino": "/api/cvd",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:395",
-        "coverage.served_window": "literal en app/rutas/series.py:395",
-        "coverage.unit": "literal en app/rutas/series.py:332",
-        "data_gaps": "literal en app/rutas/series.py:396",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:407",
-        "data_gaps.as_of": "literal en app/rutas/series.py:406",
-        "data_gaps.declared": "literal en app/rutas/series.py:404",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:398",
-        "data_gaps.feed": "literal en app/rutas/series.py:397",
-        "data_gaps.market": "literal en app/rutas/series.py:399",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:408",
-        "data_gaps.status": "literal en app/rutas/series.py:403",
-        "data_gaps.symbol": "literal en app/rutas/series.py:400",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:405",
-        "data_gaps.window_end": "literal en app/rutas/series.py:402",
-        "data_gaps.window_start": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:393",
-        "rows": "literal en app/rutas/series.py:394",
-        "symbol": "literal en app/rutas/series.py:392"
+        "coverage": "literal en app/rutas/series.py:400",
+        "data_gaps": "literal en app/rutas/series.py:401",
+        "interval": "literal en app/rutas/series.py:398",
+        "rows": "literal en app/rutas/series.py:399",
+        "symbol": "literal en app/rutas/series.py:397",
+        "tramos": "asignado en app/rutas/series.py:567"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -46511,12 +46676,16 @@
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol",
+        "app.rutas.series.acumula_por_tramos",
+        "app.rutas.series.cubos_sin_dato",
         "app.rutas.series.cubos_sin_fila",
         "app.rutas.series.cubos_tolerados",
         "app.rutas.series.declared_series_response",
         "app.rutas.series.historical_interval_value",
         "app.rutas.series.lo_pedido",
         "app.rutas.series.minutos_de_las_filas",
+        "app.rutas.series.minutos_que_faltan",
+        "app.rutas.series.suma_por_tramos",
         "app.rutas.series.tramo_certificado"
       ],
       "cierre_indirecto": [
@@ -46532,14 +46701,11 @@
         "app.rutas.series.cubos_tolerados",
         "app.rutas.series.lo_pedido",
         "app.rutas.series.minutos_de_las_filas",
+        "app.rutas.series.minutos_que_faltan",
+        "app.rutas.series.suma_por_tramos",
         "app.rutas.series.tramo_certificado"
       ],
-      "claves_temporales": [
-        "coverage.served_window",
-        "data_gaps.requested_window",
-        "data_gaps.window_end",
-        "data_gaps.window_start"
-      ],
+      "claves_temporales": [],
       "codigos": [
         {
           "codigo": 404,
@@ -46572,13 +46738,15 @@
           "llamadas": [
             "tests/test_rutas_mercado.py:42"
           ],
-          "menciones": []
+          "menciones": [
+            "tests/test_l34c_series.py:1"
+          ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 3,
-        "n_menciones": 5,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -46594,30 +46762,33 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 490,
+      "decorador_linea": 496,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 547,
+      "fin": 568,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.cvd",
       "impacto_del_handler": 1,
-      "linea": 491,
+      "linea": 497,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol",
+        "app.rutas.series.acumula_por_tramos",
+        "app.rutas.series.cubos_sin_dato",
         "app.rutas.series.declared_series_response",
         "app.rutas.series.historical_interval_value"
       ],
       "llama_fuera": [
         "Query",
         "conn.fetch",
-        "request.app.state.pool.acquire"
+        "request.app.state.pool.acquire",
+        "row.pop"
       ],
       "metodos": [
         "GET"
@@ -46653,7 +46824,6 @@
         }
       ],
       "tablas_dudosas": [
-        "r",
         "required"
       ],
       "tablas_escribe": [],
@@ -46847,19 +47017,19 @@
     {
       "camino": "/api/cvd/divergence",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:868",
-        "coverage.served_window": "literal en app/rutas/series.py:868",
+        "coverage": "literal en app/rutas/series.py:970",
+        "coverage.served_window": "literal en app/rutas/series.py:970",
         "coverage.served_window.complete": "literal en app/data_gaps.py:283",
         "coverage.served_window.expected_buckets": "literal en app/data_gaps.py:281",
         "coverage.served_window.observed_buckets": "literal en app/data_gaps.py:282",
         "coverage.served_window.sources": "literal en app/data_gaps.py:284",
         "coverage.served_window.window_end": "literal en app/data_gaps.py:280",
         "coverage.served_window.window_start": "literal en app/data_gaps.py:279",
-        "coverage.status": "literal en app/rutas/series.py:868",
-        "interval": "literal en app/rutas/series.py:865",
-        "rows": "literal en app/rutas/series.py:866",
-        "symbol": "literal en app/rutas/series.py:864",
-        "tramos": "literal en app/rutas/series.py:867"
+        "coverage.status": "literal en app/rutas/series.py:970",
+        "interval": "literal en app/rutas/series.py:967",
+        "rows": "literal en app/rutas/series.py:968",
+        "symbol": "literal en app/rutas/series.py:966",
+        "tramos": "literal en app/rutas/series.py:969"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -46873,12 +47043,14 @@
         "app.rutas.comun.validate_symbol",
         "app.rutas.series.divergencia_por_tramos",
         "app.rutas.series.historical_interval_value",
-        "app.rutas.series.minutos_que_faltan"
+        "app.rutas.series.minutos_que_faltan",
+        "app.rutas.series.suma_por_tramos"
       ],
       "cierre_indirecto": [
         "app.data_gaps._aware_utc",
         "app.data_gaps._validated_window",
-        "app.rutas.series.minutos_que_faltan"
+        "app.rutas.series.minutos_que_faltan",
+        "app.rutas.series.suma_por_tramos"
       ],
       "claves_temporales": [
         "coverage.served_window",
@@ -46940,19 +47112,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 752,
+      "decorador_linea": 840,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 869,
+      "fin": 971,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.cvd_divergence",
       "impacto_del_handler": 1,
-      "linea": 753,
+      "linea": 841,
       "llama_directo": [
         "app.data_gaps.blocking_requirement_keys",
         "app.data_gaps.coverage_entry",
@@ -47006,6 +47178,8 @@
         }
       ],
       "tablas_dudosas": [
+        "comun",
+        "comun.bucket",
         "required"
       ],
       "tablas_escribe": [],
@@ -47019,25 +47193,12 @@
     {
       "camino": "/api/cvd/spot",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:395",
-        "coverage.served_window": "literal en app/rutas/series.py:395",
-        "coverage.unit": "literal en app/rutas/series.py:332",
-        "data_gaps": "literal en app/rutas/series.py:396",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:407",
-        "data_gaps.as_of": "literal en app/rutas/series.py:406",
-        "data_gaps.declared": "literal en app/rutas/series.py:404",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:398",
-        "data_gaps.feed": "literal en app/rutas/series.py:397",
-        "data_gaps.market": "literal en app/rutas/series.py:399",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:408",
-        "data_gaps.status": "literal en app/rutas/series.py:403",
-        "data_gaps.symbol": "literal en app/rutas/series.py:400",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:405",
-        "data_gaps.window_end": "literal en app/rutas/series.py:402",
-        "data_gaps.window_start": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:393",
-        "rows": "literal en app/rutas/series.py:394",
-        "symbol": "literal en app/rutas/series.py:392"
+        "coverage": "literal en app/rutas/series.py:400",
+        "data_gaps": "literal en app/rutas/series.py:401",
+        "interval": "literal en app/rutas/series.py:398",
+        "rows": "literal en app/rutas/series.py:399",
+        "symbol": "literal en app/rutas/series.py:397",
+        "tramos": "asignado en app/rutas/series.py:705"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -47052,12 +47213,16 @@
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol",
+        "app.rutas.series.acumula_por_tramos",
+        "app.rutas.series.cubos_sin_dato",
         "app.rutas.series.cubos_sin_fila",
         "app.rutas.series.cubos_tolerados",
         "app.rutas.series.declared_series_response",
         "app.rutas.series.historical_interval_value",
         "app.rutas.series.lo_pedido",
         "app.rutas.series.minutos_de_las_filas",
+        "app.rutas.series.minutos_que_faltan",
+        "app.rutas.series.suma_por_tramos",
         "app.rutas.series.tramo_certificado"
       ],
       "cierre_indirecto": [
@@ -47073,14 +47238,11 @@
         "app.rutas.series.cubos_tolerados",
         "app.rutas.series.lo_pedido",
         "app.rutas.series.minutos_de_las_filas",
+        "app.rutas.series.minutos_que_faltan",
+        "app.rutas.series.suma_por_tramos",
         "app.rutas.series.tramo_certificado"
       ],
-      "claves_temporales": [
-        "coverage.served_window",
-        "data_gaps.requested_window",
-        "data_gaps.window_end",
-        "data_gaps.window_start"
-      ],
+      "claves_temporales": [],
       "codigos": [
         {
           "codigo": 404,
@@ -47115,6 +47277,7 @@
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
           "menciones": [
+            "tests/test_l34c_series.py:1",
             "tests/test_whale_delta_minutes_postgres.py:202",
             "tests/test_whale_delta_minutes_postgres.py:276"
           ]
@@ -47123,7 +47286,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 5,
-        "n_menciones": 6,
+        "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -47139,30 +47302,33 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 563,
+      "decorador_linea": 584,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 663,
+      "fin": 706,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.cvd_spot",
       "impacto_del_handler": 1,
-      "linea": 564,
+      "linea": 585,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol",
+        "app.rutas.series.acumula_por_tramos",
+        "app.rutas.series.cubos_sin_dato",
         "app.rutas.series.declared_series_response",
         "app.rutas.series.historical_interval_value"
       ],
       "llama_fuera": [
         "Query",
         "conn.fetch",
-        "request.app.state.pool.acquire"
+        "request.app.state.pool.acquire",
+        "row.pop"
       ],
       "metodos": [
         "GET"
@@ -51907,25 +52073,25 @@
     {
       "camino": "/api/liquidations",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:395",
-        "coverage.served_window": "literal en app/rutas/series.py:395",
-        "coverage.unit": "literal en app/rutas/series.py:332",
-        "data_gaps": "literal en app/rutas/series.py:396",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:407",
-        "data_gaps.as_of": "literal en app/rutas/series.py:406",
-        "data_gaps.declared": "literal en app/rutas/series.py:404",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:398",
-        "data_gaps.feed": "literal en app/rutas/series.py:397",
-        "data_gaps.market": "literal en app/rutas/series.py:399",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:408",
-        "data_gaps.status": "literal en app/rutas/series.py:403",
-        "data_gaps.symbol": "literal en app/rutas/series.py:400",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:405",
-        "data_gaps.window_end": "literal en app/rutas/series.py:402",
-        "data_gaps.window_start": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:393",
-        "rows": "literal en app/rutas/series.py:394",
-        "symbol": "literal en app/rutas/series.py:392"
+        "coverage": "literal en app/rutas/series.py:400",
+        "coverage.served_window": "literal en app/rutas/series.py:400",
+        "coverage.unit": "literal en app/rutas/series.py:337",
+        "data_gaps": "literal en app/rutas/series.py:401",
+        "data_gaps.age_seconds": "literal en app/rutas/series.py:412",
+        "data_gaps.as_of": "literal en app/rutas/series.py:411",
+        "data_gaps.declared": "literal en app/rutas/series.py:409",
+        "data_gaps.exchanges": "literal en app/rutas/series.py:403",
+        "data_gaps.feed": "literal en app/rutas/series.py:402",
+        "data_gaps.market": "literal en app/rutas/series.py:404",
+        "data_gaps.requested_window": "literal en app/rutas/series.py:413",
+        "data_gaps.status": "literal en app/rutas/series.py:408",
+        "data_gaps.symbol": "literal en app/rutas/series.py:405",
+        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:410",
+        "data_gaps.window_end": "literal en app/rutas/series.py:407",
+        "data_gaps.window_start": "literal en app/rutas/series.py:406",
+        "interval": "literal en app/rutas/series.py:398",
+        "rows": "literal en app/rutas/series.py:399",
+        "symbol": "literal en app/rutas/series.py:397"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -51999,6 +52165,7 @@
           ],
           "menciones": [
             "tests/test_l34_series.py:497",
+            "tests/test_l34c_series.py:267",
             "tests/test_sobre_lo_pedido.py:134"
           ]
         }
@@ -52006,7 +52173,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 3,
-        "n_menciones": 3,
+        "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -52022,19 +52189,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 927,
+      "decorador_linea": 1040,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 977,
+      "fin": 1101,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.liquidation_series",
       "impacto_del_handler": 1,
-      "linea": 928,
+      "linea": 1041,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
@@ -52081,6 +52248,7 @@
         }
       ],
       "tablas_dudosas": [
+        "r",
         "required"
       ],
       "tablas_escribe": [],
@@ -53047,25 +53215,25 @@
     {
       "camino": "/api/ohlcv",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:395",
-        "coverage.served_window": "literal en app/rutas/series.py:395",
-        "coverage.unit": "literal en app/rutas/series.py:332",
-        "data_gaps": "literal en app/rutas/series.py:396",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:407",
-        "data_gaps.as_of": "literal en app/rutas/series.py:406",
-        "data_gaps.declared": "literal en app/rutas/series.py:404",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:398",
-        "data_gaps.feed": "literal en app/rutas/series.py:397",
-        "data_gaps.market": "literal en app/rutas/series.py:399",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:408",
-        "data_gaps.status": "literal en app/rutas/series.py:403",
-        "data_gaps.symbol": "literal en app/rutas/series.py:400",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:405",
-        "data_gaps.window_end": "literal en app/rutas/series.py:402",
-        "data_gaps.window_start": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:393",
-        "rows": "literal en app/rutas/series.py:394",
-        "symbol": "literal en app/rutas/series.py:392"
+        "coverage": "literal en app/rutas/series.py:400",
+        "coverage.served_window": "literal en app/rutas/series.py:400",
+        "coverage.unit": "literal en app/rutas/series.py:337",
+        "data_gaps": "literal en app/rutas/series.py:401",
+        "data_gaps.age_seconds": "literal en app/rutas/series.py:412",
+        "data_gaps.as_of": "literal en app/rutas/series.py:411",
+        "data_gaps.declared": "literal en app/rutas/series.py:409",
+        "data_gaps.exchanges": "literal en app/rutas/series.py:403",
+        "data_gaps.feed": "literal en app/rutas/series.py:402",
+        "data_gaps.market": "literal en app/rutas/series.py:404",
+        "data_gaps.requested_window": "literal en app/rutas/series.py:413",
+        "data_gaps.status": "literal en app/rutas/series.py:408",
+        "data_gaps.symbol": "literal en app/rutas/series.py:405",
+        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:410",
+        "data_gaps.window_end": "literal en app/rutas/series.py:407",
+        "data_gaps.window_start": "literal en app/rutas/series.py:406",
+        "interval": "literal en app/rutas/series.py:398",
+        "rows": "literal en app/rutas/series.py:399",
+        "symbol": "literal en app/rutas/series.py:397"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -53159,6 +53327,7 @@
           "llamadas": [
             "tests/test_compara_rutas.py:61",
             "tests/test_compara_rutas.py:63",
+            "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
             "tests/test_rutas_mercado.py:253",
             "tests/test_rutas_mercado.py:301"
@@ -53181,7 +53350,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 18,
+        "n_llamadas": 19,
         "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -53198,19 +53367,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 413,
+      "decorador_linea": 418,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 487,
+      "fin": 493,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.ohlcv",
       "impacto_del_handler": 1,
-      "linea": 414,
+      "linea": 419,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
@@ -53274,25 +53443,25 @@
     {
       "camino": "/api/oi",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:395",
-        "coverage.served_window": "literal en app/rutas/series.py:395",
-        "coverage.unit": "literal en app/rutas/series.py:332",
-        "data_gaps": "literal en app/rutas/series.py:396",
-        "data_gaps.age_seconds": "literal en app/rutas/series.py:407",
-        "data_gaps.as_of": "literal en app/rutas/series.py:406",
-        "data_gaps.declared": "literal en app/rutas/series.py:404",
-        "data_gaps.exchanges": "literal en app/rutas/series.py:398",
-        "data_gaps.feed": "literal en app/rutas/series.py:397",
-        "data_gaps.market": "literal en app/rutas/series.py:399",
-        "data_gaps.requested_window": "literal en app/rutas/series.py:408",
-        "data_gaps.status": "literal en app/rutas/series.py:403",
-        "data_gaps.symbol": "literal en app/rutas/series.py:400",
-        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:405",
-        "data_gaps.window_end": "literal en app/rutas/series.py:402",
-        "data_gaps.window_start": "literal en app/rutas/series.py:401",
-        "interval": "literal en app/rutas/series.py:393",
-        "rows": "literal en app/rutas/series.py:394",
-        "symbol": "literal en app/rutas/series.py:392"
+        "coverage": "literal en app/rutas/series.py:400",
+        "coverage.served_window": "literal en app/rutas/series.py:400",
+        "coverage.unit": "literal en app/rutas/series.py:337",
+        "data_gaps": "literal en app/rutas/series.py:401",
+        "data_gaps.age_seconds": "literal en app/rutas/series.py:412",
+        "data_gaps.as_of": "literal en app/rutas/series.py:411",
+        "data_gaps.declared": "literal en app/rutas/series.py:409",
+        "data_gaps.exchanges": "literal en app/rutas/series.py:403",
+        "data_gaps.feed": "literal en app/rutas/series.py:402",
+        "data_gaps.market": "literal en app/rutas/series.py:404",
+        "data_gaps.requested_window": "literal en app/rutas/series.py:413",
+        "data_gaps.status": "literal en app/rutas/series.py:408",
+        "data_gaps.symbol": "literal en app/rutas/series.py:405",
+        "data_gaps.undeclared_buckets": "literal en app/rutas/series.py:410",
+        "data_gaps.window_end": "literal en app/rutas/series.py:407",
+        "data_gaps.window_start": "literal en app/rutas/series.py:406",
+        "interval": "literal en app/rutas/series.py:398",
+        "rows": "literal en app/rutas/series.py:399",
+        "symbol": "literal en app/rutas/series.py:397"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -53387,14 +53556,15 @@
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
-            "tests/test_l34_series.py:572"
+            "tests/test_l34_series.py:572",
+            "tests/test_l34c_series.py:267"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 9,
-        "n_menciones": 7,
+        "n_menciones": 8,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -53410,19 +53580,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 872,
+      "decorador_linea": 974,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 924,
+      "fin": 1037,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.oi",
       "impacto_del_handler": 1,
-      "linea": 873,
+      "linea": 975,
       "llama_directo": [
         "app.rutas.comun.mask_gapped_series_rows",
         "app.rutas.comun.records",
@@ -53470,6 +53640,7 @@
         }
       ],
       "tablas_dudosas": [
+        "r",
         "required"
       ],
       "tablas_escribe": [],
@@ -61082,6 +61253,7 @@
             "tests/test_compara_rutas.py:412",
             "tests/test_deploy_health_gate.py:172",
             "tests/test_deploy_wrapper.py:310",
+            "tests/test_l35p_parada.py:104",
             "tests/test_rutas_mercado.py:52",
             "tests/test_smoke_arranque.py:40"
           ],
@@ -61097,7 +61269,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 10,
+        "n_llamadas": 11,
         "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -61731,11 +61903,11 @@
     {
       "camino": "/api/whale/delta",
       "campos": {
-        "coverage": "literal en app/rutas/series.py:395",
-        "data_gaps": "literal en app/rutas/series.py:396",
-        "interval": "literal en app/rutas/series.py:393",
-        "rows": "literal en app/rutas/series.py:394",
-        "symbol": "literal en app/rutas/series.py:392"
+        "coverage": "literal en app/rutas/series.py:400",
+        "data_gaps": "literal en app/rutas/series.py:401",
+        "interval": "literal en app/rutas/series.py:398",
+        "rows": "literal en app/rutas/series.py:399",
+        "symbol": "literal en app/rutas/series.py:397"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -61812,6 +61984,7 @@
           "menciones": [
             "tests/test_data_gaps.py:326",
             "tests/test_l34_series.py:686",
+            "tests/test_l34c_series.py:267",
             "tests/test_sobre_unidad_bucket.py:3",
             "tests/test_sobre_unidad_bucket.py:9"
           ]
@@ -61820,7 +61993,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 6,
-        "n_menciones": 6,
+        "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -61836,19 +62009,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 1038,
+      "decorador_linea": 1162,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['interval', 'limit']: coverage de su propia serie"
       },
       "fichero": "app/rutas/series.py",
-      "fin": 1135,
+      "fin": 1270,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.series.whale_delta",
       "impacto_del_handler": 1,
-      "linea": 1039,
+      "linea": 1163,
       "llama_directo": [
         "app.rutas.comun.records",
         "app.rutas.comun.validate_symbol",
@@ -61895,7 +62068,9 @@
           "tipo": "Annotated[int, Query(ge=10, le=2000)]"
         }
       ],
-      "tablas_dudosas": [],
+      "tablas_dudosas": [
+        "r"
+      ],
       "tablas_escribe": [],
       "tablas_lee": [
         "pipeline_heartbeat",
@@ -64115,7 +64290,7 @@
         {
           "funcion": "app.rutas.series.liquidation_series",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:939"
+          "sitio": "app/rutas/series.py:1052"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -64626,17 +64801,17 @@
         {
           "funcion": "app.rutas.series.ohlcv",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:428"
+          "sitio": "app/rutas/series.py:430"
         },
         {
           "funcion": "app.rutas.series.cvd",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:505"
+          "sitio": "app/rutas/series.py:508"
         },
         {
           "funcion": "app.rutas.series.cvd_divergence",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:765"
+          "sitio": "app/rutas/series.py:853"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -64933,7 +65108,7 @@
         {
           "funcion": "app.rutas.series.oi",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:884"
+          "sitio": "app/rutas/series.py:986"
         },
         {
           "funcion": "app.scalp_logic.market_structure",
@@ -65939,17 +66114,17 @@
         {
           "funcion": "app.rutas.series.whale_delta",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:1051"
+          "sitio": "app/rutas/series.py:1175"
         },
         {
           "funcion": "app.rutas.series.cvd_spot",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:576"
+          "sitio": "app/rutas/series.py:597"
         },
         {
           "funcion": "app.rutas.series.cvd_divergence",
           "origen": "literal",
-          "sitio": "app/rutas/series.py:765"
+          "sitio": "app/rutas/series.py:853"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",

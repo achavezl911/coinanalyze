@@ -73,6 +73,11 @@ La ficha de `whale/delta` lo tiene medido: sobre 21 arranques, la fraccion decla
 mediana 0.367 y la de volumen observada 0.182. Usar esta marca como factor de escala para
 "reparar" el delta es pasarse.
 
+**PROMESA · un minuto que falta corta la suma y se dice (L34-C, 2026-12-22).** La misma que `/api/cvd` (ver su
+ficha): `cvd` null en el cubo cortado, otra suma desde 0 en el siguiente completo, `tramo` en cada fila y
+`tramos` en la respuesta. Lo que corta es `missing_minutes > 0` o un hueco declarado; con `missing_minutes`
+null (el cubo cerro hace menos de 10 min) no se corta, porque aun puede llegar.
+
 **PROMESA propia · publica el CVD de spot como serie separada del de futuros, y esa
 separacion es la que hace posible la pregunta.**
 `/api/cvd` (futuros) y esta (spot) son dos rutas y no una con un parametro. La bateria mide

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `whale_delta` · `app/rutas/series.py:1039` (cuerpo hasta la 1135) · decorador en la linea 1038.
+Handler `whale_delta` · `app/rutas/series.py:1163` (cuerpo hasta la 1270) · decorador en la linea 1162.
 
 ## Parametros de entrada
 
@@ -21,11 +21,11 @@ Handler `whale_delta` · `app/rutas/series.py:1039` (cuerpo hasta la 1135) · de
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:395 |
-| `data_gaps` | literal en app/rutas/series.py:396 |
-| `interval` | literal en app/rutas/series.py:393 |
-| `rows` | literal en app/rutas/series.py:394 |
-| `symbol` | literal en app/rutas/series.py:392 |
+| `coverage` | literal en app/rutas/series.py:400 |
+| `data_gaps` | literal en app/rutas/series.py:401 |
+| `interval` | literal en app/rutas/series.py:398 |
+| `rows` | literal en app/rutas/series.py:399 |
+| `symbol` | literal en app/rutas/series.py:397 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -44,6 +44,11 @@ LEE:
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
 
+Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
+tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
+
+- `r`
+
 ## Funciones que la componen
 
 17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
@@ -53,7 +58,7 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:980`
+- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:1104`
 - `app.rutas.series.declared_series_response` — `app/rutas/series.py:268`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
 
@@ -102,7 +107,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K52b-la-ruta-no-falla-abierta.sh:57` | `harness/checks/K52b-la-ruta-no-falla-abierta.sh:6`, `harness/checks/K59-whale-vota-cero.sh:15` |
 | **panel** | `static/js/07-decision-y-ciclos.js:334` | — |
-| **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_l34_series.py:686`, `tests/test_sobre_unidad_bucket.py:3`, `tests/test_sobre_unidad_bucket.py:9` |
+| **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_l34_series.py:686`, `tests/test_l34c_series.py:267`, `tests/test_sobre_unidad_bucket.py:3` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**
 
