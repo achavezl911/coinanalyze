@@ -164,8 +164,22 @@ def test_borde_del_70_por_ciento():
     assert not I.basta(201, N) and I.basta(202, N) and I.basta(7, 10) and not I.basta(0, 0)
 
 
+@pytest.mark.parametrize("n, estado", [(0, I.SIN_CALIBRAR), (19, I.SIN_CALIBRAR), (20, "calibrado")])
+def test_borde_de_los_20_dias(n, estado):
+    c = I.comparacion(5.0, [float(i) for i in range(n)])
+    assert c["n_dias"] == n and c["estado"] == estado and (c["percentil"] is None) == (n < 20)
+    if n == 20:  # 0..5 son iguales o menores: 6 de 20
+        assert c["percentil"] == 30.0 and c["mediana"] == 9.5
+    else:
+        assert str(n) in c["motivo"]
+    assert I.comparacion(None, [1.0] * 25)["percentil"] is None
 
 
+def test_un_dia_con_menos_del_70_no_entra_en_la_comparacion():
+    f, s, bp = ruidosa(10, n=2 * N)
+    assert [len(x) for x in I.pendientes_por_dia(serie(f, s, bp), 2).values()] == [2] * 4
+    assert [len(x) for x in I.pendientes_por_dia(serie(f, s, bp, fuera=range(86)), 2).values()] == [2] * 4
+    assert [len(x) for x in I.pendientes_por_dia(serie(f, s, bp, fuera=range(87)), 2).values()] == [1] * 4
 
 
 # ---------------------------------------------------------------------------------------------------- absorcion
@@ -214,6 +228,7 @@ async def base(monkeypatch):
     if not dsn:
         pytest.skip("falta TEST_DATABASE_URL")
     conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
+    monkeypatch.setattr(I, "_COMPARA_CACHE", {})
     try:
         for t in ("orderflow_minuto", "orderflow_minuto_hecha", "orderflow_hora_hecha", "orderflow_cobertura", "ohlcv", "data_gap"):
             await conn.execute(f"CREATE TEMP TABLE {t} (LIKE public.{t} INCLUDING ALL)")

@@ -11,6 +11,7 @@ Un minuto oido entero (60 s) y sin operaciones si es flujo 0: eso esta medido.""
 from __future__ import annotations
 
 import math
+import time
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -28,6 +29,9 @@ HORA = timedelta(hours=1)
 BLOQUES_DIA = 288
 BLOQUES_HORA = 12
 MIN_PCT = 70  # de los bloques de 24 h; con menos no hay lambda, ni hoy ni en un dia de la comparacion
+DIAS_COMPARA = 30
+MIN_DIAS = 20
+COMPARA_TTL_S = 3600
 Z95 = 1.959964
 SIN_CALIBRAR = "SIN CALIBRAR"
 NOMBRES = ("futuros", "spot")
@@ -265,8 +269,32 @@ def absorcion(validos: dict[int, dict[str, Any]], ajustes: dict[str, Any], servi
     return base
 
 
+def pendientes_por_dia(validos: dict[int, dict[str, Any]], dias: int = DIAS_COMPARA) -> dict[str, list[float]]:
+    """La lambda de cada tramo de 24 h anterior, todos acabados a la misma hora UTC que el de hoy: con las reglas de hoy."""
+    fuera: dict[str, list[float]] = {"futuros": [], "spot": [], "conjunta.futuros": [], "conjunta.spot": []}
+    for d in range(dias):
+        dia = [validos[i] for i in range(d * BLOQUES_DIA, (d + 1) * BLOQUES_DIA) if i in validos]
+        if not basta(len(dia), BLOQUES_DIA):
+            continue
+        y, xs = [b["bp"] for b in dia], {k: [b[k] for b in dia] for k in NOMBRES}
+        for prefijo, pedidas in (("", ("futuros",)), ("", ("spot",)), ("conjunta.", NOMBRES)):
+            ajuste = ajusta(y, {k: xs[k] for k in pedidas})
+            if not isinstance(ajuste, str):
+                for k in pedidas:
+                    fuera[prefijo + k].append(ajuste["pendientes"][k])
+    return fuera
 
 
+def comparacion(hoy: float | None, previas: list[float]) -> dict[str, Any]:
+    n = len(previas)
+    if hoy is None or n < MIN_DIAS:
+        return {"percentil": None, "n_dias": n, "estado": SIN_CALIBRAR,
+                "motivo": "sin lambda de hoy" if hoy is None else f"{n} dias validos de los {MIN_DIAS} que hacen falta",
+                "mediana": None, "minimo": None, "maximo": None}
+    orden = sorted(previas)
+    mediana = (orden[(n - 1) // 2] + orden[n // 2]) / 2
+    return {"percentil": round(100 * sum(x <= hoy for x in previas) / n, 1), "n_dias": n, "estado": "calibrado",
+            "motivo": None, "mediana": _r(mediana), "minimo": _r(orden[0]), "maximo": _r(orden[-1])}
 
 
 # ------------------------------------------------------------------------------------------------------- lectura
@@ -283,8 +311,22 @@ async def _lee(conn: asyncpg.Connection, activo: str, inicio: datetime, fin: dat
                            inicio)
 
 
+# (activo, fin de la ventana) -> (reloj monotono, pendientes, cuando se calculo). Como scalp_persistence (app/rutas/comun.py):
+# en memoria del proceso y con plazo. La clave lleva la hora de cierre, que es la hora con la que se compara.
+_COMPARA_CACHE: dict[tuple[str, datetime], tuple[float, dict[str, list[float]], str]] = {}
 
 
+async def _previas(conn: asyncpg.Connection, activo: str, fin: datetime, ahora: datetime) -> tuple[dict[str, list[float]], str]:
+    reloj = time.monotonic()
+    hit = _COMPARA_CACHE.get((activo, fin))
+    if hit and reloj - hit[0] < COMPARA_TTL_S:
+        return hit[1], hit[2]
+    validos, _ = await _lee(conn, activo, fin - (DIAS_COMPARA + 1) * DIA, fin - DIA, ahora)
+    previas, cuando = pendientes_por_dia(validos), iso(ahora)
+    for clave in [k for k, v in _COMPARA_CACHE.items() if reloj - v[0] >= COMPARA_TTL_S]:
+        del _COMPARA_CACHE[clave]
+    _COMPARA_CACHE[(activo, fin)] = (reloj, previas, cuando)
+    return previas, cuando
 
 
 
