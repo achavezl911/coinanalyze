@@ -1,6 +1,6 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
-# puerta-instala, unidad-reenable, restaura-liq y canal-mudo.
+# puerta-instala, unidad-reenable, restaura-liq, canal-mudo y repara-diario.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -213,7 +213,7 @@ dia() {
 }
 
 liquidaciones() {
-    local verbo=$1 unidad rc=0 programa
+    local verbo=$1 programa
     shift
     local opciones=("$@")
     if [[ $verbo == restaura-liq ]]; then
@@ -228,10 +228,35 @@ liquidaciones() {
         shift 2
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
-    unidad=coinop-$verbo-$(date -u +%Y%m%dT%H%M%S%NZ)
+    como_coinalyze "$verbo" "${programa[@]}" "${opciones[@]}"
+}
+
+# El fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
+diario() {
+    local opciones=("$@") fichero=$raiz/var/tmp/repara-diario/filas.tsv programa
+    programa=(tools/archivo/repara_diario.py repara)
+    if [[ ${1-} == --deshace ]]; then
+        [[ ${2-} =~ ^[1-9][0-9]{0,8}$ ]] || rechaza 'lote inválido'
+        shift 2
+    else
+        [[ ${1-} == --sha256 && ${2-} =~ ^[0-9a-f]{64}$ ]] || rechaza 'falta --sha256 o --deshace, o su valor es inválido'
+        shift 2
+        if [[ ${1-} == --sin-precio ]]; then shift; fi
+        regular "$fichero" || rechaza "falta $fichero o no es un fichero regular"
+        programa+=("$fichero")
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    como_coinalyze repara-diario "${programa[@]}" "${opciones[@]}"
+}
+
+# Un programa del release, con el usuario y el entorno del servicio, en una unidad propia; y su diario.
+como_coinalyze() {
+    local unidad rc=0
+    unidad=coinop-$1-$(date -u +%Y%m%dT%H%M%S%NZ)
+    shift
     sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
-        "$actual/.venv/bin/python" "${programa[@]}" "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" "$@" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -251,5 +276,6 @@ case "$#:${1-}" in
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
+    [3-5]:repara-diario) diario "${@:2}" ;;
     *) rechaza 'verbo o número de argumentos inválido' ;;
 esac
