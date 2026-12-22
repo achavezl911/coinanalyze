@@ -155,6 +155,7 @@ class TradeStore:
     def __init__(self) -> None:
         self.realtime: dict[tuple[str, str, int], TradeBucket] = {}
         self.minute: dict[tuple[str, str, int], TradeBucket] = {}
+        self._mas_vieja = math.inf  # el inicio mas antiguo de las dos memorias en la ultima `_prune_locked`
         self.lock = asyncio.Lock()
 
     async def add(self, symbol: str, exchange: str, event_ms: int, price: float, qty: float, is_buy: bool) -> None:
@@ -162,16 +163,21 @@ class TradeStore:
         rt_ts = floor_ts_seconds(event_ms, 5)
         minute_ts = floor_ts_seconds(event_ms, 60)
         async with self.lock:
-            self.minute.setdefault((symbol, exchange, minute_ts), TradeBucket()).add(
-                usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
-            )
+            abre = False
+            minuto = self.minute.get((symbol, exchange, minute_ts))
+            if minuto is None:
+                abre = True
+                minuto = self.minute[(symbol, exchange, minute_ts)] = TradeBucket()
+            minuto.add(usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol])
             if event_ms >= admite_desde_ms():
-                if (symbol, exchange, rt_ts) not in self.realtime:
+                ventana = self.realtime.get((symbol, exchange, rt_ts))
+                if ventana is None:
+                    abre = True
                     self._retira_cerradas_locked()
-                self.realtime.setdefault((symbol, exchange, rt_ts), TradeBucket()).add(
-                    usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
-                )
-            self._prune_locked()
+                    ventana = self.realtime[(symbol, exchange, rt_ts)] = TradeBucket()
+                ventana.add(usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol])
+            if abre or self._mas_vieja < int(time.time()) - SETTINGS.TRADESTORE_MAX_BUCKET_MINUTES * 60:
+                self._prune_locked()
 
     def _retira_cerradas_locked(self) -> None:
         """Suelta las ventanas de 5 s a las que ya no puede llegarles nada y cuya ultima revision esta confirmada.
@@ -189,6 +195,13 @@ class TradeStore:
             del self.realtime[key]
 
     def _prune_locked(self) -> None:
+        """Olvida lo que pasa de los dos topes: la edad (TRADESTORE_MAX_BUCKET_MINUTES) y las ventanas por clave.
+
+        Recorre las ventanas abiertas, asi que `add` no la llama en cada operacion (L31): solo cuando puede quitar algo.
+        El tope por clave no se pasa sin abrir una ventana, y la edad no se cumple antes que la de la mas vieja, que se
+        apunta aqui. Entre dos llamadas las ventanas solo se van: `_mas_vieja` puede quedarse corta (una llamada de mas,
+        que no quita nada) y nunca larga. Lo que se olvida, y cuando, es lo mismo que recorriendolas en cada operacion.
+        """
         global TRADESTORE_DROPPED_BUCKETS, TRADESTORE_DROPPED_TRADES
         now_sec = int(time.time())
         ttl_cutoff = now_sec - (SETTINGS.TRADESTORE_MAX_BUCKET_MINUTES * 60)
@@ -214,6 +227,7 @@ class TradeStore:
                     "tradestore_pruned_stale store=%s buckets=%d dropped_buckets_total=%d dropped_trades_total=%d",
                     store_name, len(stale_keys), TRADESTORE_DROPPED_BUCKETS, TRADESTORE_DROPPED_TRADES,
                 )
+        self._mas_vieja = min((key[2] for store in (self.minute, self.realtime) for key in store), default=math.inf)
 
     async def prune(self) -> None:
         async with self.lock:
