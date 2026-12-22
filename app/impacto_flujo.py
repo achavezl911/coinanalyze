@@ -40,6 +40,7 @@ MIN_DIAS = 20
 EDAD_MAX = timedelta(hours=3)
 COMPARA_TTL_S = 3600
 Z95 = 1.959964
+GRANDE_PCT = 25  # un bloque que cambia la pendiente mas que esto se avisa en la lectura
 SIN_CALIBRAR = "SIN CALIBRAR"
 NOMBRES = ("futuros", "spot")
 
@@ -195,6 +196,12 @@ def _coma(x: float, cifras: int = 2, signo: bool = False) -> str:
     return ("0" + t[2:] if signo and not float(t) else t).replace(".", ",")
 
 
+def pesa_mucho(cambio: float, pend: float, error: float, por_errores: bool) -> bool:
+    """Si quitar un bloque cambia la pendiente mas de GRANDE_PCT. Cerca de 0 un tanto por ciento no dice nada: ahi
+    (`por_errores`) lo que cuenta es que la cambie mas que lo que ya admite su intervalo."""
+    return abs(cambio) > (Z95 * error if por_errores else GRANDE_PCT / 100 * abs(pend))
+
+
 def _coeficiente(validos: dict[int, dict[str, Any]], ajuste: dict[str, Any], nombre: str) -> dict[str, Any]:
     pend, error = ajuste["pendientes"][nombre], error_robusto(list(validos), ajuste, nombre)
     bajo, alto = pend - Z95 * error, pend + Z95 * error
@@ -204,10 +211,13 @@ def _coeficiente(validos: dict[int, dict[str, Any]], ajuste: dict[str, Any], nom
                                       (b["ts"] for b in validos.values()), strict=True)]
     cambio, ts = max(cambios, key=lambda c: abs(c[0]))
     mayor = next(b for b in validos.values() if b["ts"] == ts)
+    contiene = bajo <= 0 <= alto
     return {"bp_por_musd": _r(pend), "ic95": [_r(bajo), _r(alto)], "error_robusto": _r(error),
-            "contiene_cero": bajo <= 0 <= alto,
+            "contiene_cero": contiene,
             "bloque_que_mas_pesa": {"desde": iso(ts), "neto_musd": _r(mayor[nombre], 3), "movimiento_bp": _r(mayor["bp"], 2),
-                                    "bp_por_musd_sin_el": None if math.isinf(cambio) else _r(pend - cambio)}}
+                                    "bp_por_musd_sin_el": None if math.isinf(cambio) else _r(pend - cambio),
+                                    "cambio_pct": _r(100 * abs(cambio / pend), 1) if pend and not math.isinf(cambio) else None,
+                                    "aviso": pesa_mucho(cambio, pend, error, contiene or len(ajuste["pendientes"]) > 1)}}
 
 
 NO_EXPLICA = "el flujo no explica el movimiento: el intervalo del 95 % contiene el 0"
@@ -222,6 +232,18 @@ def _lectura(nombre: str, c: dict[str, Any]) -> str:
         return f"{nombre}: {NO_EXPLICA}"
     return (f"{nombre}: por cada millon neto de compra el precio se movio {_coma(c['bp_por_musd'], 3, True)} pb en el mismo "
             f"bloque ({_intervalo(c)})")
+
+
+def _aviso(c: dict[str, Any]) -> str:
+    b = c["bloque_que_mas_pesa"]
+    if not b["aviso"]:
+        return ""
+    sin, neto = b["bp_por_musd_sin_el"], b["neto_musd"]
+    lado = (" de compra" if neto > 0 else " de venta") if round(neto, 2) else ""
+    return (f". Aviso: un solo bloque pesa mucho en esta cifra, el de los 5 min desde las {b['desde'][11:16]} UTC del {b['desde'][:10]}: "
+            f"{_coma(abs(neto))} M USD netos{lado} y el precio "
+            f"{_coma(b['movimiento_bp'], 1, True)} pb; sin el "
+            + ("no habria pendiente que medir" if sin is None else f"la pendiente seria {_coma(sin, 3, True)} pb por millon"))
 
 
 def _lectura_conjunta(nombre: str, c: dict[str, Any], solo: dict[str, Any]) -> str:
@@ -261,7 +283,7 @@ def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[st
             continue
         c = _coeficiente(validos, ajuste, nombre)
         fuera[nombre] = {**c, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
-                         "motivo": None, "lectura": _lectura(nombre, c)}
+                         "motivo": None, "lectura": _lectura(nombre, c) + _aviso(c)}
     ajuste, corr = ajusta(y, flujos), correlacion(validos)
     if isinstance(ajuste, str):
         fuera["conjunta"] = {"futuros": None, "spot": None, "n_bloques": len(y), "motivo": ajuste, "correlacion_flujos": corr}
@@ -269,7 +291,7 @@ def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[st
         cs = {k: _coeficiente(validos, ajuste, k) for k in NOMBRES}
         fuera["conjunta"] = {**cs, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
                              "motivo": None, "correlacion_flujos": corr,
-                             "lectura": ". ".join(_lectura_conjunta(k, c, fuera[k]) for k, c in cs.items())
+                             "lectura": ". ".join(_lectura_conjunta(k, c, fuera[k]) + _aviso(c) for k, c in cs.items())
                              + ". Cada una, con el flujo del otro mercado ya descontado; la correlacion entre los dos flujos es "
                              f"{_coma(corr['r'], 2, True)} en {len(y)} bloques"}
     return fuera, ajustes
@@ -435,7 +457,9 @@ METODO = {
                           "de 1, menos le queda por anadir a cada uno en conjunta aunque por si solo explique el movimiento",
     "ic95": "Newey-West (nucleo de Bartlett, 4·(n/100)^(2/9) retardos de reloj): los residuos de bloques seguidos se parecen y "
             "su varianza cambia con la hora, y el error clasico saldria corto",
-    "bloque_que_mas_pesa": "no se recorta ningun bloque: se dice el que mas mueve la pendiente y cuanto valdria sin el",
+    "bloque_que_mas_pesa": "no se recorta ningun bloque: se dice el que mas mueve la pendiente y cuanto valdria sin el. "
+                           f"aviso: quitarlo la cambia mas de un {GRANDE_PCT} %; en conjunta, o si el intervalo contiene el 0, mas de 1,96 "
+                           "errores, porque el tanto por ciento de una pendiente casi 0 no dice nada",
     "comparacion": "porcentaje de los 30 tramos de 24 h anteriores, acabados a la misma hora UTC, con una lambda igual o menor",
     "absorcion": "movimiento real de la ultima hora cerrada menos lambda x flujo neto de esa hora, entre la sigma de los residuos "
                  "de 5 min x raiz de 12",

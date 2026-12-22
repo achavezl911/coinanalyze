@@ -4290,7 +4290,7 @@
      "n_bloques": "num"
     },
     "futuros,spot": {
-     "bloque_que_mas_pesa": {"bp_por_musd_sin_el,movimiento_bp,neto_musd": "num", "desde": "texto"},
+     "bloque_que_mas_pesa": {"aviso": "bool", "bp_por_musd_sin_el,cambio_pct,movimiento_bp,neto_musd": "num", "desde": "texto"},
      "bp_por_musd,error_robusto,n_bloques,ordenada_bp,r2": "num",
      "comparacion": {"estado,motivo": "texto", "maximo,mediana,minimo,percentil": "null", "n_dias": "num"},
      "contiene_cero": "bool",

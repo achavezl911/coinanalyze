@@ -141,14 +141,59 @@ def test_un_bloque_enorme_se_dice_y_no_se_recorta():
     c = r["futuros"]
     assert limpio["futuros"]["bp_por_musd"] == pytest.approx(0.5, abs=0.06) and 0 < c["bp_por_musd"] < 0.15
     assert c["bloque_que_mas_pesa"] == {"desde": I.iso(FIN - I.DIA + 100 * I.BLOQUE), "neto_musd": 600.0, "movimiento_bp": 0.0,
-                                        "bp_por_musd_sin_el": limpio["futuros"]["bp_por_musd"]}
+                                        "bp_por_musd_sin_el": limpio["futuros"]["bp_por_musd"],
+                                        "cambio_pct": pytest.approx(100 * (limpio["futuros"]["bp_por_musd"] / c["bp_por_musd"] - 1), abs=0.2),
+                                        "aviso": True}
+    aviso = (". Aviso: un solo bloque pesa mucho en esta cifra, el de los 5 min desde las 22:20 UTC del 2026-11-19: 600,00 M USD netos de "
+             f"compra y el precio 0,0 pb; sin el la pendiente seria {I._coma(limpio['futuros']['bp_por_musd'], 3, True)} pb por millon")
+    assert c["lectura"] == I._lectura("futuros", c) + aviso and "Aviso" not in r["spot"]["lectura"] + limpio["futuros"]["lectura"]
+    # en la conjunta va detras de su mercado, con lo que valdria alli
+    futuros, dice, spot = r["conjunta"]["lectura"].split(". ")[:3]
+    assert futuros.startswith("futuros: ") and dice.startswith("Aviso: un solo bloque") and spot.startswith("spot: ")
+    assert r["conjunta"]["futuros"]["bloque_que_mas_pesa"]["aviso"] and "Aviso" not in limpio["conjunta"]["lectura"]
+
+
+@pytest.mark.parametrize("neto, dice", [(-201.905, "201,91 M USD netos de venta y"), (0.004, "0,00 M USD netos y"), (-0.004, "0,00 M USD netos y")])
+def test_el_aviso_dice_el_lado_y_a_cero_ninguno(neto, dice):
+    b = {"desde": "2026-12-14T08:35:00.000Z", "neto_musd": neto, "movimiento_bp": -33.29, "bp_por_musd_sin_el": 0.4706, "aviso": True}
+    assert I._aviso({"bloque_que_mas_pesa": b}) == (
+        ". Aviso: un solo bloque pesa mucho en esta cifra, el de los 5 min desde las 08:35 UTC del 2026-12-14: " + dice
+        + " el precio -33,3 pb; sin el la pendiente seria +0,471 pb por millon")
+    assert I._aviso({"bloque_que_mas_pesa": {**b, "aviso": False}}) == ""
+
+
+@pytest.mark.parametrize("signo", [1, -1])
+def test_borde_del_25_por_ciento_y_de_los_errores(signo):
+    u = 1e-9
+    assert not I.pesa_mucho(signo * 0.5, 2.0, 0.001, False) and I.pesa_mucho(signo * (0.5 + u), 2.0, 0.001, False)
+    assert not I.pesa_mucho(signo * 0.5, -2.0, 0.001, False) and I.pesa_mucho(signo * (0.5 + u), -2.0, 0.001, False)
+    # cerca de 0 el porcentaje no cuenta, sino 1,96 errores
+    assert not I.pesa_mucho(signo * I.Z95, 0.01, 1.0, True) and I.pesa_mucho(signo * (I.Z95 + u), 0.01, 1.0, True)
+    assert I.pesa_mucho(signo * float("inf"), 1.0, 1.0, False) and not I.pesa_mucho(0.0, 0.0, 0.0, True)
+
+
+def test_en_la_conjunta_y_con_el_0_dentro_no_avisa_por_el_porcentaje():
+    """Una pendiente casi 0 cambia mucho en tanto por ciento con cualquier bloque: eso no es un aviso."""
+    f, s, bp = ruidosa(9, lam=0.0, lam_spot=3)
+    r, _ = I.lambdas(serie(f, s, bp))
+    for c in (r["futuros"], r["conjunta"]["futuros"]):
+        b = c["bloque_que_mas_pesa"]
+        assert c["contiene_cero"] and b["cambio_pct"] > 25 and not b["aviso"]
+    assert "Aviso" not in r["futuros"]["lectura"] + r["conjunta"]["lectura"]
+    # ni en la conjunta con el 0 fuera: 33 % de cambio, dentro de lo que ya admite su intervalo
+    v = juntos(1, 0.5, 1.8)
+    v[50] = {**v[50], "futuros": 0.0, "spot": 4.0, "bp": -30.0}
+    c = I.lambdas(v)[0]["conjunta"]["spot"]
+    assert not c["contiene_cero"] and c["bloque_que_mas_pesa"]["cambio_pct"] > 30 and not c["bloque_que_mas_pesa"]["aviso"]
 
 
 def test_si_un_solo_bloque_trae_todo_el_flujo_sin_el_no_hay_pendiente():
     f = [0.0] * N
     f[7] = 50.0
     r, _ = I.lambdas(serie(f, [0.0] * N, [1.0, -1.0] * (N // 2)))
-    assert r["futuros"]["bloque_que_mas_pesa"]["bp_por_musd_sin_el"] is None
+    b = r["futuros"]["bloque_que_mas_pesa"]
+    assert b["bp_por_musd_sin_el"] is None and b["cambio_pct"] is None and b["aviso"]
+    assert r["futuros"]["lectura"].endswith("50,00 M USD netos de compra y el precio -1,0 pb; sin el no habria pendiente que medir")
 
 
 @pytest.mark.parametrize("valor", [0.0, 3.7])
