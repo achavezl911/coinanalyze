@@ -140,11 +140,13 @@ def test_un_fichero_ilegible_es_un_rechazo_y_los_demas_siguen(tmp_path, bz, monk
     for x in "abc":
         _escribe(bz, f"{x}.json", [_json(id=f'"{x}"', **BUENA)])
 
+    real = open
+
     def abre(ruta, *a, **kw):
         if str(ruta).endswith("b.json"):
             raise PermissionError(13, "Permission denied")
-        return open(ruta, *a, **kw)
-    monkeypatch.setattr(fu, "open", abre, raising=False)
+        return real(ruta, *a, **kw)
+    monkeypatch.setattr("builtins.open", abre)
     n, filas = _sella(tmp_path, bz)
     assert n == {"selladas": 2, "rechazadas": 1, "ficheros": 3}
     assert [f["id"] for f in filas] == ["fable:a", "fichero:b.json", "fable:c"] and "PermissionError" in filas[1]["motivo"]
