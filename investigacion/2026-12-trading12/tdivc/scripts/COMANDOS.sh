@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # De los datos crudos a cada cifra publicada, en orden. Horas de reloj con 5-6 nucleos: menos de una y media. Disco: unos 2 GB.
 #   bash COMANDOS.sh            todo
-#   DESDE=5 bash COMANDOS.sh    desde el paso 5 (los pasos 1 y 2 dejan la base en /datos/investigacion/trading12/tdiv)
+#   DESDE=5 bash COMANDOS.sh    desde el paso 5 (los pasos 1 y 2 dejan la base en /datos/investigacion/trading12/tdivc)
 # Todo es determinista (semilla 32052): repetirlo deja las mismas tablas byte a byte. Lo unico que cambia es coste_vivo.tsv, que mide tiempos.
 set -euo pipefail
 S="$(cd "$(dirname "$0")" && pwd)"
@@ -26,6 +26,6 @@ if paso 10; then
   P -c "import sys; sys.path.insert(0, '$S'); from pathlib import Path; import mide, usado; mide.AQUI = Path('$A'); sys.argv = ['u', '--corrige']; usado.main(); sys.argv = ['u', '--c7']; usado.main()"
   cmp "$A/tablas/usado_corregido.tsv" "$T/usado_corregido.tsv" && echo "usado_corregido.tsv: identica"
 fi
-if paso 11; then P "$S/confirma.py" --ensayo; rm -rf /datos/investigacion/trading12/tdiv/ensayo; fi    # confirma_ensayo.tsv
+if paso 11; then P "$S/confirma.py" --ensayo; rm -rf /datos/investigacion/trading12/tdivc/ensayo; fi    # confirma_ensayo.tsv
 if paso 12; then P "$S/resumen.py"; P "$S/informe.py"; fi       # HIPOTESIS.tsv, POTENCIA, COBERTURA, tablas.md y las tablas de INFORME.md
 if paso 13; then P "$S/huellas.py"; fi                          # HASHES.tsv

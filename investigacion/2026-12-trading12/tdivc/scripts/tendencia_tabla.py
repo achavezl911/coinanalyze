@@ -1,6 +1,6 @@
 """La tendencia de cada marco para las demas tareas, y cuanto se movio ya el precio cuando un pivote se confirma.
 
-- /datos/investigacion/trading12/tdiv/tendencia/<moneda>_<marco>.parquet: una fila por vela cerrada: conocido_ts (UTC), E, D (+1, 0, -1; nulo sin dato).
+- /datos/investigacion/trading12/tdivc/tendencia/<moneda>_<marco>.parquet: una fila por vela cerrada: conocido_ts (UTC), E, D (+1, 0, -1; nulo sin dato).
 - tablas/retraso_pivote.tsv: horas y recorrido (%) entre el extremo y la hora del aviso, por marco (ajuste y seleccion).
 """
 from __future__ import annotations

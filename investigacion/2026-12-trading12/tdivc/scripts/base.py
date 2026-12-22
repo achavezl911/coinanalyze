@@ -21,7 +21,7 @@ import pandas as pd
 
 VISION = Path("/datos/externo/binance-vision")
 V2 = Path("/datos/derivados/v2")
-SALIDA = Path("/datos/investigacion/trading12/tdiv")
+SALIDA = Path("/datos/investigacion/trading12/tdivc")
 ACTIVOS = ["BTC", "ETH", "SOL"]
 ORIGEN = pd.Timestamp("2020-01-01", tz="UTC")
 FIN = pd.Timestamp("2026-12-16", tz="UTC")

@@ -27,3 +27,6 @@ utc	fichero	sha256	nota
 2026-12-22T15:02:30Z	CONGELADO.md	63964bee334b86362022ed4e1ada09b54cb3c8c9f67f2a3b67a5692dfdff75a1	protocolo de confirmacion cerrado: C1-C5 el 2027-03-24, C6-C7 el 2027-12-22
 2026-12-22T15:02:30Z	scripts/confirma.py	ed69565541300a8fe0eaf67034cc7cfdd6d44c94acaf5e04ff96888d6acea06a	protocolo de confirmacion cerrado: C1-C5 el 2027-03-24, C6-C7 el 2027-12-22
 2026-12-22T15:02:30Z	tablas/confirma_huella.tsv	aa0c1020fc74d172328bcf0c23a444291f3cdaa0f44a9b1ed0d594c5cb980adb	protocolo de confirmacion cerrado: C1-C5 el 2027-03-24, C6-C7 el 2027-12-22
+2026-12-22T17:06:11Z	preregistro/R-continuacion.md	0927711c9d05238e2f9a86e036b9bc8bc91e2c4592bff796a1637e4e424c852b	continuacion: barreras al pie de la letra, sensibilidades y replica, antes de medirlas
+2026-12-22T17:06:11Z	scripts/mide_b24.py	571b6a783929fc30b3617fc66c5cdcef8292c994413bf8ce0b740caa3dd495e2	continuacion: barreras al pie de la letra, sensibilidades y replica, antes de medirlas
+2026-12-22T17:06:11Z	scripts/replica.py	39620b3a8336c91b370c3c1b3db6c3346e29346827551dc8c902e7e7832f9f4a	continuacion: barreras al pie de la letra, sensibilidades y replica, antes de medirlas
