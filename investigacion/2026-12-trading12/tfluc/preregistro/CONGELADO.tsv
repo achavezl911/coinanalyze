@@ -1,0 +1,43 @@
+id	familia	hipotesis	celda	signo	lectura	guion
+C1	E1	parte de futuros menos 50	BTC 1m precio=medio	1	2027-09-24	e
+C2	E1	parte de futuros menos 50	BTC 5m precio=medio	1	2027-09-24	e
+C3	E1	parte de futuros menos 50	BTC 15m precio=medio	1	2027-09-24	e
+C4	E1	parte de futuros menos 50	BTC 1h precio=medio	1	2027-09-24	e
+C5	E1	parte de futuros menos 50	BTC 4h precio=medio	1	2027-09-24	e
+C6	E1	parte de futuros menos 50	BTC 1d precio=medio	1	2027-09-24	e
+C7	E1	parte de futuros menos 50	ETH 1m precio=medio	1	2027-09-24	e
+C8	E1	parte de futuros menos 50	ETH 5m precio=medio	1	2027-09-24	e
+C9	E1	parte de futuros menos 50	ETH 15m precio=medio	1	2027-09-24	e
+C10	E1	parte de futuros menos 50	ETH 1h precio=medio	1	2027-09-24	e
+C11	E1	parte de futuros menos 50	ETH 4h precio=medio	1	2027-09-24	e
+C12	E1	parte de futuros menos 50	ETH 1d precio=medio	1	2027-09-24	e
+C13	E1	parte de futuros menos 50	SOL 1m precio=medio	1	2027-09-24	e
+C14	E1	parte de futuros menos 50	SOL 5m precio=medio	1	2027-09-24	e
+C15	E1	parte de futuros menos 50	SOL 15m precio=medio	1	2027-09-24	e
+C16	E1	parte de futuros menos 50	SOL 1h precio=medio	1	2027-09-24	e
+C17	E1	parte de futuros menos 50	SOL 4h precio=medio	1	2027-09-24	e
+C18	E2	corr(futuros t, contado t+1..5 s) menos la inversa	BTC 1 s Binance	-1	2027-09-24	e2
+C19	R3	R3 contado se adelanta en flujo (1-5 s), descontada la persistencia de cada uno	BTC 1 s Binance	1	2027-09-24	r
+C20	E4	ln(impacto contado / impacto futuros)	BTC 5m	1	2027-09-24	e
+C21	E5	fraccion de horas con lider nombrado: real menos barajado	BTC	1	2027-09-24	e
+C22	E5	fraccion de horas con lider nombrado: real menos barajado	ETH	1	2027-09-24	e
+C23	E5	fraccion de horas con lider nombrado: real menos barajado	SOL	1	2027-09-24	e
+C24	T50-Q	Q1 subidas de 4 h que de verdad se apoyan en contado, menos barajado	tres monedas	-1	2027-09-24	eq
+C25	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 5 min	1	2027-09-24	f
+C26	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 1 h	1	2027-09-24	f
+C27	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 5 min	1	2027-09-24	f
+C28	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 1 h	1	2027-09-24	f
+C29	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 5 min	1	2027-09-24	r
+C30	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 1 h	1	2027-09-24	r
+C31	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 5 min	1	2027-09-24	r
+C32	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 1 h	1	2027-09-24	r
+C33	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 4 h	1	2028-12-24	f
+C34	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 4 h	1	2028-12-24	r
+C35	T58-Q	Q4 la zona ya barrida se vuelve a tocar en 24 h, menos placebo	tres monedas	-1	2028-12-24	gq
+C36	R2	R2 volver a la zona ya barrida, a igual tiempo sin visitarla y volatilidad previa	tres monedas	-1	2028-12-24	r
+C37	F2	direccion: a favor del lado cargado menos su hora	BTC 02 % a 5 min	0	usado	f
+C38	F2	direccion: a favor del lado cargado menos su hora	BTC 02 % a 1 h	0	usado	f
+C39	F2	direccion: a favor del lado cargado menos su hora	BTC 02 % a 4 h	0	usado	f
+C40	F2	magnitud: |cambio| con el libro cargado menos su hora	BTC 02 % a 5 min	0	usado	f
+C41	F2	magnitud: |cambio| con el libro cargado menos su hora	BTC 02 % a 1 h	0	usado	f
+C42	F2	magnitud: |cambio| con el libro cargado menos su hora	BTC 02 % a 4 h	0	usado	f

@@ -1,0 +1,37 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+E3	movido menos calma	BTC 5m	preregistrado	ajuste	14081	18	65.4297	60.163	5.26665	1.99648	8.86589	0.00179982	puntos de %	n del comparador 53280; R2 juntos 0.71 contra 0.70			
+E3	finde menos eeuu	BTC 5m	preregistrado	ajuste	30240	53	63.2039	62.5231	0.680786	-1.6475	2.93897	0.562444	puntos de %	n del comparador 20273; R2 juntos 0.68 contra 0.71			
+E3	vela grande menos resto	BTC 5m	preregistrado	ajuste	5332	53	57.2151	67.3321	-10.117	-12.8496	-7.68954	9.999e-05	puntos de %	n del comparador 99757; R2 juntos 0.79 contra 0.55			
+E3	movido menos calma	BTC 5m	preregistrado	seleccion	64512	56	65.2005	65.1697	0.0308651	-1.77124	1.89944	0.974103	puntos de %	n del comparador 47232; R2 juntos 0.64 contra 0.59			
+E3	finde menos eeuu	BTC 5m	preregistrado	seleccion	44928	78	62.9197	66.6176	-3.69789	-5.53342	-1.7702	0.00029997	puntos de %	n del comparador 30498; R2 juntos 0.61 contra 0.63			
+E3	vela grande menos resto	BTC 5m	preregistrado	seleccion	9884	79	61.0146	68.9386	-7.92399	-9.48054	-6.33281	9.999e-05	puntos de %	n del comparador 147652; R2 juntos 0.74 contra 0.47			
+E3	movido menos calma	BTC 1h	preregistrado	ajuste	1172	18	63.8954	62.0877	1.8077	-1.43266	5.39767	0.294971	puntos de %	n del comparador 4440; R2 juntos 0.81 contra 0.83			
+E3	finde menos eeuu	BTC 1h	preregistrado	ajuste	2520	53	65.182	59.946	5.23597	1.95998	8.54006	0.00239976	puntos de %	n del comparador 1559; R2 juntos 0.79 contra 0.83			
+E3	vela grande menos resto	BTC 1h	preregistrado	ajuste	486	52	55.915	68.4514	-12.5364	-15.3285	-9.68231	9.999e-05	puntos de %	n del comparador 8270; R2 juntos 0.90 contra 0.68			
+E3	movido menos calma	BTC 1h	preregistrado	seleccion	5376	56	62.846	64.6514	-1.80538	-4.4494	0.931724	0.182782	puntos de %	n del comparador 3936; R2 juntos 0.74 contra 0.69			
+E3	finde menos eeuu	BTC 1h	preregistrado	seleccion	3744	78	63.0823	63.2209	-0.13858	-3.52794	3.26623	0.934907	puntos de %	n del comparador 2346; R2 juntos 0.76 contra 0.71			
+E3	vela grande menos resto	BTC 1h	preregistrado	seleccion	887	79	56.3445	70.8672	-14.5227	-16.8555	-12.2224	9.999e-05	puntos de %	n del comparador 12241; R2 juntos 0.83 contra 0.59			
+E3	movido menos calma	ETH 5m	preregistrado	ajuste	10656	12	70.3232	73.3463	-3.02306	-7.41594	2.26341	0.211179	puntos de %	n del comparador 69408; R2 juntos 0.65 contra 0.65			
+E3	finde menos eeuu	ETH 5m	preregistrado	ajuste	30240	53	73.0676	73.8862	-0.818595	-5.3298	4.0356	0.740026	puntos de %	n del comparador 20273; R2 juntos 0.65 contra 0.68			
+E3	vela grande menos resto	ETH 5m	preregistrado	ajuste	4736	53	65.5801	79.1324	-13.5523	-17.5286	-9.99683	9.999e-05	puntos de %	n del comparador 100353; R2 juntos 0.75 contra 0.51			
+E3	movido menos calma	ETH 5m	preregistrado	seleccion	88416	71	66.5171	62.5199	3.99723	1.73373	6.08843	0.00029997	puntos de %	n del comparador 20448; R2 juntos 0.63 contra 0.62			
+E3	finde menos eeuu	ETH 5m	preregistrado	seleccion	44928	78	65.0682	66.2136	-1.14546	-3.40095	1.03337	0.324668	puntos de %	n del comparador 30498; R2 juntos 0.60 contra 0.64			
+E3	vela grande menos resto	ETH 5m	preregistrado	seleccion	9222	79	58.5549	71.97	-13.4151	-14.739	-12.1231	9.999e-05	puntos de %	n del comparador 148314; R2 juntos 0.74 contra 0.48			
+E3	movido menos calma	ETH 1h	preregistrado	ajuste	888	12	62.6301	72.6918	-10.0617	-17.2587	-1.70079	0.0114989	puntos de %	n del comparador 5784; R2 juntos 0.77 contra 0.77			
+E3	finde menos eeuu	ETH 1h	preregistrado	ajuste	2520	53	76.4006	69.0001	7.40055	-0.518781	15.4043	0.0694931	puntos de %	n del comparador 1559; R2 juntos 0.77 contra 0.78			
+E3	vela grande menos resto	ETH 1h	preregistrado	ajuste	444	52	63.6325	76.1848	-12.5523	-17.7671	-7.11784	9.999e-05	puntos de %	n del comparador 8312; R2 juntos 0.86 contra 0.66			
+E3	movido menos calma	ETH 1h	preregistrado	seleccion	7368	71	63.8233	61.514	2.30928	-1.61954	6.1746	0.236676	puntos de %	n del comparador 1704; R2 juntos 0.73 contra 0.70			
+E3	finde menos eeuu	ETH 1h	preregistrado	seleccion	3744	78	62.5676	62.6018	-0.0342107	-4.29435	4.30398	0.988701	puntos de %	n del comparador 2346; R2 juntos 0.72 contra 0.75			
+E3	vela grande menos resto	ETH 1h	preregistrado	seleccion	869	79	56.9842	69.1111	-12.1269	-14.3723	-9.80811	9.999e-05	puntos de %	n del comparador 12259; R2 juntos 0.84 contra 0.61			
+E3	movido menos calma	SOL 5m	preregistrado	ajuste	26208	27	70.615	76.9773	-6.36232	-11.1055	-2.09163	0.00519948	puntos de %	n del comparador 45504; R2 juntos 0.62 contra 0.57			
+E3	finde menos eeuu	SOL 5m	preregistrado	ajuste	30240	53	75.3926	73.8025	1.59008	-4.49458	7.77152	0.664434	puntos de %	n del comparador 20273; R2 juntos 0.60 contra 0.62			
+E3	vela grande menos resto	SOL 5m	preregistrado	ajuste	5026	53	64.4824	79.7658	-15.2834	-18.8557	-11.9297	9.999e-05	puntos de %	n del comparador 100063; R2 juntos 0.72 contra 0.46			
+E3	movido menos calma	SOL 5m	preregistrado	seleccion	43200	48	66.2158	66.8307	-0.614872	-3.0323	1.81814	0.610439	puntos de %	n del comparador 56736; R2 juntos 0.55 contra 0.54			
+E3	finde menos eeuu	SOL 5m	preregistrado	seleccion	44928	78	66.7268	65.5363	1.19046	-1.35041	3.57283	0.349965	puntos de %	n del comparador 30498; R2 juntos 0.55 contra 0.56			
+E3	vela grande menos resto	SOL 5m	preregistrado	seleccion	8701	79	60.4872	70.3611	-9.87393	-11.6745	-8.07306	9.999e-05	puntos de %	n del comparador 148835; R2 juntos 0.68 contra 0.42			
+E3	movido menos calma	SOL 1h	preregistrado	ajuste	2184	27	70.4874	74.0408	-3.55342	-10.352	3.66188	0.367463	puntos de %	n del comparador 3792; R2 juntos 0.74 contra 0.70			
+E3	finde menos eeuu	SOL 1h	preregistrado	ajuste	2520	53	74.6194	73.0922	1.52725	-7.9186	9.19232	0.754125	puntos de %	n del comparador 1559; R2 juntos 0.71 contra 0.74			
+E3	vela grande menos resto	SOL 1h	preregistrado	ajuste	422	53	65.2337	76.1838	-10.9501	-17.9251	-4.1512	0.00049995	puntos de %	n del comparador 8334; R2 juntos 0.85 contra 0.61			
+E3	movido menos calma	SOL 1h	preregistrado	seleccion	3600	48	58.8015	62.612	-3.81048	-9.14395	1.72388	0.167383	puntos de %	n del comparador 4728; R2 juntos 0.64 contra 0.65			
+E3	finde menos eeuu	SOL 1h	preregistrado	seleccion	3744	78	62.6687	57.3659	5.30275	0.0116974	11.027	0.0607939	puntos de %	n del comparador 2346; R2 juntos 0.66 contra 0.66			
+E3	vela grande menos resto	SOL 1h	preregistrado	seleccion	766	79	52.6745	65.9636	-13.2891	-16.44	-10.2299	9.999e-05	puntos de %	n del comparador 12362; R2 juntos 0.80 contra 0.53			

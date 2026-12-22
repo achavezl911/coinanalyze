@@ -1,0 +1,9 @@
+celda	grupo	n	edad_mediana_h	contratos_%_del_OI	parte_del_lado_%	distancia_mediana_%	horas_hasta_el_toque	apal_100x_%	apal_10_25x_%	usd_mediana
+tres monedas	sin liquidaciones	1	8.709	0.7218	24.82	4.121	2.7	0	0	0
+tres monedas	con liquidaciones	505	25.87	0.8728	16.27	2.684	7.517	2.772	70.89	8.534e+05
+BTC	sin liquidaciones	0								
+BTC	con liquidaciones	162	29	1.007	16	2.362	8.017	1.852	72.84	2.599e+06
+ETH	sin liquidaciones	0								
+ETH	con liquidaciones	172	25.25	0.7091	16.24	2.654	7.592	3.488	68.6	9.989e+05
+SOL	sin liquidaciones	1	8.709	0.7218	24.82	4.121	2.7	0	0	0
+SOL	con liquidaciones	171	23.81	0.9368	16.37	2.826	7.033	2.924	71.35	1.502e+05

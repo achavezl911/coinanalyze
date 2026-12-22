@@ -1,0 +1,2 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+E4	ln(impacto contado / impacto futuros)	BTC 5m	preregistrado	usado	143904	77	0.479828	0.204365	0.853521	0.605324	1.09275	9.999e-05	ln; valor y control en pb por MUSD	razon 2.35			

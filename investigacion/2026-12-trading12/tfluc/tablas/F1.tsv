@@ -1,0 +1,25 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+F1	direccion: a favor del lado cargado menos su hora	BTC 1 % a 5 min	preregistrado	ajuste	2018	2018	0.713514	-0.0324404	0.745954	0.055207	1.48309	0.040296	pb por aviso	compras 1036, ventas 982; neto -11.8 [-12.5; -11.1]	-11.7865	-12.4898	-11.0889
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 5 min	preregistrado	ajuste	2018	2018	1.00037	0.749239	0.25113	0.210298	0.283276	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 1 % a 5 min	preregistrado	seleccion	2978	2978	0.683558	-0.0367084	0.720267	-0.224136	1.85516	0.167483	pb por aviso	compras 1458, ventas 1520; neto -11.8 [-12.8; -10.7]	-11.8164	-12.7933	-10.7049
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 5 min	preregistrado	seleccion	2978	2978	0.979184	0.815493	0.163691	0.115627	0.202822	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 1 % a 1 h	preregistrado	ajuste	2017	1859	1.27229	-0.212772	1.48507	-0.532206	3.60763	0.168883	pb por aviso	compras 1035, ventas 982; neto -11.2 [-13.3; -9.4]	-11.2368	-13.2999	-9.36609
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 1 h	preregistrado	ajuste	2017	1859	0.822208	0.716032	0.106176	0.0697741	0.138222	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 1 % a 1 h	preregistrado	seleccion	2978	2746	2.70616	-0.150089	2.85625	0.901015	5.31399	0.0137986	pb por aviso	compras 1458, ventas 1520; neto -9.8 [-12.0; -7.6]	-9.80292	-11.9635	-7.56587
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 1 h	preregistrado	seleccion	2978	2746	0.9038	0.797872	0.105928	0.0720538	0.130232	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 1 % a 4 h	preregistrado	ajuste	2017	1082	1.35617	-0.0936567	1.44983	-0.695179	3.95242	0.237476	pb por aviso	compras 1035, ventas 982; neto -11.2 [-13.6; -8.8]	-11.161	-13.5543	-8.81536
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 4 h	preregistrado	ajuste	2017	1082	0.787333	0.734208	0.0531245	0.0261894	0.0731021	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 1 % a 4 h	preregistrado	seleccion	2977	1646	1.3131	-0.155323	1.46843	-1.223	4.56559	0.357364	pb por aviso	compras 1457, ventas 1520; neto -11.2 [-14.4; -8.4]	-11.1915	-14.3856	-8.36586
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 4 h	preregistrado	seleccion	2977	1646	0.863229	0.799671	0.0635574	0.0352451	0.0877346	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 5 % a 5 min	preregistrado	ajuste	580	580	0.935766	-0.0307023	0.966468	-0.713257	3.11505	0.319168	pb por aviso	compras 268, ventas 312; neto -11.6 [-13.3; -9.4]	-11.5642	-13.2648	-9.44739
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 5 min	preregistrado	ajuste	580	580	1.25176	0.753401	0.498355	0.36565	0.640452	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 5 % a 5 min	preregistrado	seleccion	967	967	0.199414	-0.06893	0.268344	-2.12579	2.89914	0.833617	pb por aviso	compras 469, ventas 498; neto -12.3 [-14.7; -9.7]	-12.3006	-14.7492	-9.70651
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 5 min	preregistrado	seleccion	967	967	1.23867	0.830507	0.408161	0.307686	0.508858	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 5 % a 1 h	preregistrado	ajuste	580	574	6.79063	-0.0427597	6.83339	2.41397	12.0741	0.00579942	pb por aviso	compras 268, ventas 312; neto -5.8 [-10.5; -0.7]	-5.75473	-10.4742	-0.659177
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 1 h	preregistrado	ajuste	580	574	0.950037	0.718079	0.231958	0.149099	0.292922	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 5 % a 1 h	preregistrado	seleccion	966	945	3.1444	-0.338727	3.48313	-1.78254	9.21244	0.211979	pb por aviso	compras 469, ventas 497; neto -9.3 [-14.9; -3.6]	-9.34724	-14.8863	-3.59219
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 1 h	preregistrado	seleccion	966	945	1.01619	0.813917	0.202269	0.145056	0.258581	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 5 % a 4 h	preregistrado	ajuste	580	447	6.95706	0.666509	6.29055	0.600084	12.9414	0.0468953	pb por aviso	compras 268, ventas 312; neto -5.6 [-11.4; 0.8]	-5.60944	-11.4192	0.795818
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 4 h	preregistrado	ajuste	580	447	0.840174	0.733859	0.106315	0.0606027	0.153616	9.999e-05	sigmas				
+F1	direccion: a favor del lado cargado menos su hora	BTC 5 % a 4 h	preregistrado	seleccion	966	723	1.94096	-0.720732	2.66169	-4.09225	10.6806	0.470653	pb por aviso	compras 469, ventas 497; neto -10.5 [-18.0; -2.3]	-10.5352	-17.9691	-2.29257
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 4 h	preregistrado	seleccion	966	723	0.922198	0.814033	0.108164	0.0460142	0.178494	0.0019998	sigmas				

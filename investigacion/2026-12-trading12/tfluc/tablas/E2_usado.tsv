@@ -1,0 +1,2 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+E2	corr(futuros t, contado t+1..5 s) menos la inversa	BTC 1 s Binance	preregistrado	usado	91	91	-0.0140993	0	-0.0140993	-0.0184214	-0.00972876	9.999e-05	correlacion	cotas medias 21-99; dias fuera de 0..100 18			

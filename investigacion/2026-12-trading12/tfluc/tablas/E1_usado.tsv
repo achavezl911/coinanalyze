@@ -1,0 +1,18 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+E1	parte de futuros menos 50	BTC 1m precio=medio	preregistrado	usado	719520	72	62.0951	50	12.0951	10.538	13.6692	9.999e-05	puntos de %	R2 solo futuros 0.418; solo contado 0.311; juntos 0.444; p95 barajado 3.5			
+E1	parte de futuros menos 50	BTC 5m precio=medio	preregistrado	usado	143904	72	66.3807	50	16.3807	14.7495	18.0092	9.999e-05	puntos de %	R2 solo futuros 0.529; solo contado 0.351; juntos 0.542; p95 barajado 4.6			
+E1	parte de futuros menos 50	BTC 15m precio=medio	preregistrado	usado	47968	72	67.2994	50	17.2994	15.76	18.9156	9.999e-05	puntos de %	R2 solo futuros 0.599; solo contado 0.388; juntos 0.613; p95 barajado 5.0			
+E1	parte de futuros menos 50	BTC 1h precio=medio	preregistrado	usado	11992	72	66.9365	50	16.9365	15.0962	18.8763	9.999e-05	puntos de %	R2 solo futuros 0.642; solo contado 0.418; juntos 0.661; p95 barajado 5.0			
+E1	parte de futuros menos 50	BTC 4h precio=medio	preregistrado	usado	2998	72	67.5783	50	17.5783	14.4253	20.9249	9.999e-05	puntos de %	R2 solo futuros 0.660; solo contado 0.420; juntos 0.683; p95 barajado 5.4			
+E1	parte de futuros menos 50	BTC 1d precio=medio	preregistrado	usado	499	72	67.7359	50	17.7359	12.5248	23.1476	9.999e-05	puntos de %	R2 solo futuros 0.735; solo contado 0.468; juntos 0.751; p95 barajado 7.2			
+E1	parte de futuros menos 50	ETH 1m precio=medio	preregistrado	usado	719520	72	67.8019	50	17.8019	16.1071	19.5639	9.999e-05	puntos de %	R2 solo futuros 0.463; solo contado 0.294; juntos 0.475; p95 barajado 5.2			
+E1	parte de futuros menos 50	ETH 5m precio=medio	preregistrado	usado	143904	72	69.3955	50	19.3955	17.2898	21.6421	9.999e-05	puntos de %	R2 solo futuros 0.589; solo contado 0.358; juntos 0.597; p95 barajado 6.1			
+E1	parte de futuros menos 50	ETH 15m precio=medio	preregistrado	usado	47968	72	70.7789	50	20.7789	18.3011	23.4468	9.999e-05	puntos de %	R2 solo futuros 0.659; solo contado 0.382; juntos 0.666; p95 barajado 7.0			
+E1	parte de futuros menos 50	ETH 1h precio=medio	preregistrado	usado	11992	72	72.1032	50	22.1032	19.4439	24.7768	9.999e-05	puntos de %	R2 solo futuros 0.707; solo contado 0.391; juntos 0.715; p95 barajado 7.1			
+E1	parte de futuros menos 50	ETH 4h precio=medio	preregistrado	usado	2998	72	75.1678	50	25.1678	22.0777	28.0125	9.999e-05	puntos de %	R2 solo futuros 0.733; solo contado 0.361; juntos 0.740; p95 barajado 8.4			
+E1	parte de futuros menos 50	ETH 1d precio=medio	preregistrado	usado	499	72	71.0551	50	21.0551	15.4402	26.3818	9.999e-05	puntos de %	R2 solo futuros 0.783; solo contado 0.449; juntos 0.795; p95 barajado 9.5			
+E1	parte de futuros menos 50	SOL 1m precio=medio	preregistrado	usado	719520	72	68.7828	50	18.7828	16.8579	20.6796	9.999e-05	puntos de %	R2 solo futuros 0.391; solo contado 0.239; juntos 0.405; p95 barajado 5.2			
+E1	parte de futuros menos 50	SOL 5m precio=medio	preregistrado	usado	143904	72	69.2042	50	19.2042	17.3413	21.0644	9.999e-05	puntos de %	R2 solo futuros 0.507; solo contado 0.308; juntos 0.516; p95 barajado 5.4			
+E1	parte de futuros menos 50	SOL 15m precio=medio	preregistrado	usado	47968	72	66.6747	50	16.6747	14.7458	18.6259	9.999e-05	puntos de %	R2 solo futuros 0.564; solo contado 0.371; juntos 0.580; p95 barajado 4.9			
+E1	parte de futuros menos 50	SOL 1h precio=medio	preregistrado	usado	11992	72	64.8615	50	14.8615	12.2548	17.4957	9.999e-05	puntos de %	R2 solo futuros 0.596; solo contado 0.410; juntos 0.625; p95 barajado 4.5			
+E1	parte de futuros menos 50	SOL 4h precio=medio	preregistrado	usado	2998	72	65.2969	50	15.2969	11.7659	18.782	9.999e-05	puntos de %	R2 solo futuros 0.613; solo contado 0.415; juntos 0.647; p95 barajado 5.6			

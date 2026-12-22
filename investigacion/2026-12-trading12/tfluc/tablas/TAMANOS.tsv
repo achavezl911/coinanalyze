@@ -1,0 +1,9 @@
+que	dias	filas_dia	MB_dia_gz	MB_dia_texto
+libro-minuto, medido	16	38880	10.55	34.46
+flujo-minuto, medido	42	38605	1.295	3.737
+propuesta A: puesto y quitado por nivel y minuto (misma forma que libro-minuto, dos cantidades por nivel), estimado		37992	20.63	
+propuesta B: compra y venta a 0,1 / 0,2 / 0,5 / 1 % por bolsa y minuto (27 filas de 8 numeros), estimado		38880		4.277
+propuesta C: niveles que saltan de una foto a otra a 1 veces el umbral de orden grande o mas (9 bolsas, 3 monedas), medido		136159		
+propuesta C: niveles que saltan de una foto a otra a 3 veces el umbral de orden grande o mas (9 bolsas, 3 monedas), medido		29332		
+propuesta C: niveles que saltan de una foto a otra a 10 veces el umbral de orden grande o mas (9 bolsas, 3 monedas), medido		1976		
+propuesta C: niveles que saltan de una foto a otra a 30 veces el umbral de orden grande o mas (9 bolsas, 3 monedas), medido		1		

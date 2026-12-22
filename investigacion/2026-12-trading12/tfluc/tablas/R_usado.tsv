@@ -1,0 +1,8 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 5 min	robustez	usado	2662	2662	0.949472	0.799151	0.150321	0.102673	0.196343	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 1 h	robustez	usado	2661	2403	0.856122	0.793804	0.0623182	0.0305426	0.0884714	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 4 h	robustez	usado	2660	1484	0.847373	0.804314	0.0430582	0.0136932	0.0756675	0.00619938	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 5 min	robustez	usado	1021	1021	1.04238	0.815936	0.226439	0.152226	0.309688	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 1 h	robustez	usado	1021	1006	0.867917	0.802052	0.0658649	0.00166653	0.119861	0.0290971	sigmas				
+R2	R2 volver a la zona ya barrida, a igual tiempo sin visitarla y volatilidad previa	tres monedas	robustez	usado	5375	367	63.2372	65.5036	-2.26643	-4.98389	0.671312	0.118388	puntos de %				
+R3	R3 contado se adelanta en flujo (1-5 s), descontada la persistencia de cada uno	BTC 1 s Binance	robustez	usado	91	91	0.00314219	0	0.00314219	-0.00235782	0.00861833	0.255474	coeficiente tipificado				

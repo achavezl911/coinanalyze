@@ -1,0 +1,7 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+E2	cuota de futuros (componentes) menos 50	BTC 1 s Binance	preregistrado	ajuste	60	60	59.6243	50	9.62426	-1.16258	19.6844	0.070193	puntos de %	cotas medias 18-90; dias fuera de 0..100 16			
+E2	cuota de futuros (informacion, punto medio) menos 50	BTC 1 s Binance	preregistrado	ajuste	60	60	54.0108	50	4.01079	0.425674	7.3591	0.0242976	puntos de %	cotas medias 18-90; dias fuera de 0..100 16			
+E2	corr(futuros t, contado t+1..5 s) menos la inversa	BTC 1 s Binance	preregistrado	ajuste	60	60	-0.0832748	0	-0.0832748	-0.0941391	-0.0726592	9.999e-05	correlacion	cotas medias 18-90; dias fuera de 0..100 16			
+E2	cuota de futuros (componentes) menos 50	BTC 1 s Binance	preregistrado	seleccion	92	92	74.7118	50	24.7118	19.0628	29.9021	9.999e-05	puntos de %	cotas medias 18-98; dias fuera de 0..100 13			
+E2	cuota de futuros (informacion, punto medio) menos 50	BTC 1 s Binance	preregistrado	seleccion	92	92	57.6259	50	7.62593	6.26513	8.90717	9.999e-05	puntos de %	cotas medias 18-98; dias fuera de 0..100 13			
+E2	corr(futuros t, contado t+1..5 s) menos la inversa	BTC 1 s Binance	preregistrado	seleccion	92	92	-0.0382829	0	-0.0382829	-0.0430654	-0.0335882	9.999e-05	correlacion	cotas medias 18-98; dias fuera de 0..100 13			

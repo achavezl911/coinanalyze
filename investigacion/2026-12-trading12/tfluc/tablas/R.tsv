@@ -1,0 +1,31 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 5 min	robustez	ajuste	2018	2018	1.00037	0.778448	0.221922	0.180187	0.257808	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 5 min	robustez	seleccion	2978	2978	0.979184	0.828637	0.150547	0.104442	0.192829	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 1 h	robustez	ajuste	2017	1859	0.822208	0.734483	0.0877252	0.0456677	0.128051	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 1 h	robustez	seleccion	2978	2746	0.9038	0.802737	0.101063	0.0677597	0.129788	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 4 h	robustez	ajuste	2017	1082	0.787333	0.753711	0.0336223	0.00308538	0.0561609	0.0173983	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 4 h	robustez	seleccion	2977	1646	0.863229	0.803017	0.0602116	0.0317925	0.0813856	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 5 min	robustez	ajuste	580	580	1.25176	0.87401	0.377746	0.255976	0.518669	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 5 min	robustez	seleccion	967	967	1.23867	0.902876	0.335791	0.247629	0.430492	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 1 h	robustez	ajuste	580	574	0.950037	0.805567	0.14447	0.0656903	0.206902	0.00039996	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 1 h	robustez	seleccion	966	945	1.01619	0.86201	0.154176	0.107858	0.201641	9.999e-05	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 4 h	robustez	ajuste	580	447	0.840174	0.810469	0.0297053	-0.0292362	0.0829989	0.313469	sigmas				
+R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 4 h	robustez	seleccion	966	723	0.922198	0.854588	0.0676093	0.00395664	0.133744	0.0405959	sigmas				
+R2	R2 movimiento tras tocar la zona, a igual tiempo sin visitarla y volatilidad previa	tres monedas	robustez	ajuste	11131	3125	1.24513	1.27995	-0.0348196	-0.0746925	-0.000476181	0.0694931	sigmas de 60 min	sin visitar en 7 dias: zona 24 %, placebo 13 %			
+R2	R2 volver a la zona ya barrida, a igual tiempo sin visitarla y volatilidad previa	tres monedas	robustez	ajuste	10436	764	59.5631	61.8468	-2.28379	-3.9728	-0.42489	0.0140986	puntos de %				
+R2	R2 movimiento tras tocar la zona, a igual tiempo sin visitarla y volatilidad previa	tres monedas	robustez	seleccion	7324	1919	1.27021	1.25439	0.0158216	-0.0396456	0.0592151	0.538846	sigmas de 60 min	sin visitar en 7 dias: zona 28 %, placebo 15 %			
+R2	R2 volver a la zona ya barrida, a igual tiempo sin visitarla y volatilidad previa	tres monedas	robustez	seleccion	6872	429	62.0052	65.5649	-3.55966	-5.35825	-1.36679	0.00089991	puntos de %				
+R3	R3 contado se adelanta en flujo (1-5 s), descontada la persistencia de cada uno	BTC 1 s Binance	robustez	ajuste	61	61	0.0108779	0	0.0108779	0.00101227	0.0205545	0.0288971	coeficiente tipificado				
+R3	R3 contado se adelanta en flujo (1-5 s), descontada la persistencia de cada uno	BTC 1 s Binance	robustez	seleccion	92	92	0.0164656	0	0.0164656	0.0109696	0.0220928	9.999e-05	coeficiente tipificado				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	BTC 5m	robustez	ajuste	5327	53	-10.0927	-11.704	1.61132	-1.1205	4.03861	0.234277	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	BTC 5m	robustez	seleccion	9871	79	-7.90401	-13.4663	5.56226	4.0045	7.14733	9.999e-05	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	BTC 1h	robustez	ajuste	476	52	-12.5352	-13.3823	0.847121	-1.95486	3.6818	0.550445	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	BTC 1h	robustez	seleccion	876	79	-14.4036	-14.1193	-0.284266	-2.58489	2.0035	0.818418	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 5m	robustez	ajuste	4728	53	-13.5826	-16.1777	2.59512	-1.37959	6.14032	0.178982	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 5m	robustez	seleccion	9221	79	-13.3526	-13.632	0.279404	-1.01821	1.56114	0.672733	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 1h	robustez	ajuste	440	52	-13.0082	-15.3476	2.33932	-2.80245	7.73578	0.387461	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 1h	robustez	seleccion	876	79	-12.3416	-11.2957	-1.04591	-3.33802	1.30422	0.374763	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	SOL 5m	robustez	ajuste	5038	53	-15.3322	-13.9643	-1.36798	-4.91691	1.96415	0.439456	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	SOL 5m	robustez	seleccion	8700	79	-9.94271	-11.2122	1.26946	-0.515131	3.06595	0.159084	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	SOL 1h	robustez	ajuste	420	53	-10.8553	-10.1732	-0.682043	-7.67427	5.97939	0.869913	puntos de %				
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	SOL 1h	robustez	seleccion	766	79	-13.4049	-6.31944	-7.08551	-10.2562	-4.00645	9.999e-05	puntos de %				

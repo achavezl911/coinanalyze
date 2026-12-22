@@ -1,0 +1,15 @@
+medida	celda	n	valor_%	comparador_%
+muros que desaparecen con otro parecido que aparece a <= 5 niveles en la misma foto	tres todo	200000	56.22	22.14
+muros que desaparecen con otro parecido que aparece a <= 5 niveles en la misma foto	BTC contado	21705	54.46	16.15
+muros que desaparecen con otro parecido que aparece a <= 5 niveles en la misma foto	BTC futuros	26282	62.1	23.64
+muros que desaparecen con otro parecido que aparece a <= 5 niveles en la misma foto	ETH contado	38783	57.1	22.62
+muros que desaparecen con otro parecido que aparece a <= 5 niveles en la misma foto	ETH futuros	28357	55.15	20.61
+muros que desaparecen con otro parecido que aparece a <= 5 niveles en la misma foto	SOL contado	36505	55.8	23.18
+muros que desaparecen con otro parecido que aparece a <= 5 niveles en la misma foto	SOL futuros	48368	54.04	23.75
+frena al precio 15 min: muro contra nivel corriente tocado	tres todo; dif +2.5 [0.9; 4.1]	174577	19.3	16.83
+niveles guardados que llegan a U	BTC contado	117205	8.017	
+niveles guardados que llegan a U	BTC futuros	62419	14.27	
+niveles guardados que llegan a U	ETH contado	76768	26.98	
+niveles guardados que llegan a U	ETH futuros	67341	18.5	
+niveles guardados que llegan a U	SOL contado	92600	18.71	
+niveles guardados que llegan a U	SOL futuros	101112	25.36	

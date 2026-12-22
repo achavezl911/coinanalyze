@@ -1,0 +1,7 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+E4	ln(impacto contado / impacto futuros)	BTC 5m	preregistrado	ajuste	105089	53	1.13526	0.369809	1.12163	0.733645	1.39947	9.999e-05	ln; valor y control en pb por MUSD	razon 3.07			
+E4	ln(impacto contado / impacto futuros)	BTC 5m	preregistrado	seleccion	157536	79	0.36028	0.253389	0.351956	0.0400916	0.602197	0.0168983	ln; valor y control en pb por MUSD	razon 1.42			
+E4	ln(impacto contado / impacto futuros)	ETH 5m	preregistrado	ajuste	105089	53	1.0294	0.889591	0.145974	-0.318739	0.583237	0.548045	ln; valor y control en pb por MUSD	razon 1.16			
+E4	ln(impacto contado / impacto futuros)	ETH 5m	preregistrado	seleccion	157536	79	1.235	0.565387	0.781316	0.494063	1.02085	9.999e-05	ln; valor y control en pb por MUSD	razon 2.18			
+E4	ln(impacto contado / impacto futuros)	SOL 5m	preregistrado	ajuste	105089	53	0.92084	11.4212	-2.51794	-4.65217	-0.553947	0.0160138	ln; valor y control en pb por MUSD	razon 0.08			
+E4	ln(impacto contado / impacto futuros)	SOL 5m	preregistrado	seleccion	157536	79	4.10401	2.60346	0.455123	0.275968	0.631595	9.999e-05	ln; valor y control en pb por MUSD	razon 1.58			

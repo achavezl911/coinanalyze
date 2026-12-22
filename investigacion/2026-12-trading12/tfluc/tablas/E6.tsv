@@ -1,0 +1,10 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	BTC 5m seis mercados	descriptivo	propia	9842	37	77.9676	50	27.9676	23.9882	30.5539	9.999e-05	puntos de %	R2 0.544			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	BTC 5m nueve mercados	descriptivo	propia	9842	37	73.2585	50	23.2585	18.0051	26.5081	9.999e-05	puntos de %	R2 0.549			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	BTC 5m nueve sin coinbase mercados	descriptivo	propia	9842	37	78.1325	50	28.1325	24.3219	30.61	9.999e-05	puntos de %	R2 0.547			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	ETH 5m seis mercados	descriptivo	propia	9841	37	75.1842	50	25.1842	22.0293	28.2488	9.999e-05	puntos de %	R2 0.558			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	ETH 5m nueve mercados	descriptivo	propia	9841	37	72.1333	50	22.1333	18.9067	25.2159	9.999e-05	puntos de %	R2 0.561			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	ETH 5m nueve sin coinbase mercados	descriptivo	propia	9841	37	75.363	50	25.363	22.0737	28.507	9.999e-05	puntos de %	R2 0.561			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	SOL 5m seis mercados	descriptivo	propia	9842	37	75.3128	50	25.3128	20.2944	29.5733	9.999e-05	puntos de %	R2 0.514			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	SOL 5m nueve mercados	descriptivo	propia	9842	37	73.9674	50	23.9674	19.365	27.7962	9.999e-05	puntos de %	R2 0.519			
+E6	parte de futuros menos 50 (precio del perpetuo de Binance)	SOL 5m nueve sin coinbase mercados	descriptivo	propia	9842	37	75.6669	50	25.6669	20.5609	29.9446	9.999e-05	puntos de %	R2 0.520			

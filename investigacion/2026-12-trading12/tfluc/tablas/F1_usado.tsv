@@ -1,0 +1,12 @@
+familia	hipotesis	celda	estado	tramo	n	n_ef	valor	control	efecto	li	ls	p	unidad	nota	neto	neto_li	neto_ls
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 5 min	preregistrado	usado	2662	2662	0.949472	0.773755	0.175717	0.119803	0.223569	9.999e-05	sigmas				
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 1 h	preregistrado	usado	2661	2403	0.856122	0.780916	0.075206	0.0402631	0.100375	9.999e-05	sigmas				
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 4 h	preregistrado	usado	2660	1484	0.847373	0.791987	0.0553857	0.0253812	0.079622	9.999e-05	sigmas				
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 5 min	preregistrado	usado	1021	1021	1.04238	0.762865	0.279511	0.194678	0.374916	9.999e-05	sigmas				
+F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 1 h	preregistrado	usado	1021	1006	0.867917	0.762329	0.105588	0.0405303	0.15974	0.00069993	sigmas				
+F2	direccion: a favor del lado cargado menos su hora	BTC 02 % a 5 min	secundario	usado	3407	3407	0.0924474	-0.00901796	0.101465	-0.367609	0.590825	0.680632	pb por aviso	compras 1580, ventas 1827; neto -12.4 [-12.9; -11.9]	-12.4076	-12.8814	-11.9039
+F2	magnitud: |cambio| con el libro cargado menos su hora	BTC 02 % a 5 min	secundario	usado	3407	3407	0.812575	0.737076	0.0754992	0.0378573	0.107748	9.999e-05	sigmas				
+F2	direccion: a favor del lado cargado menos su hora	BTC 02 % a 1 h	secundario	usado	3407	2767	0.46085	-0.192645	0.653494	-0.493379	1.80388	0.261574	pb por aviso	compras 1580, ventas 1827; neto -12.0 [-13.1; -10.8]	-12.0277	-13.1438	-10.8449
+F2	magnitud: |cambio| con el libro cargado menos su hora	BTC 02 % a 1 h	secundario	usado	3407	2767	0.789459	0.749971	0.039488	0.020515	0.0531474	9.999e-05	sigmas				
+F2	direccion: a favor del lado cargado menos su hora	BTC 02 % a 4 h	secundario	usado	3406	1283	0.12819	-0.490205	0.618395	-1.82228	3.42198	0.630937	pb por aviso	compras 1580, ventas 1826; neto -12.3 [-14.8; -9.4]	-12.3447	-14.7953	-9.43579
+F2	magnitud: |cambio| con el libro cargado menos su hora	BTC 02 % a 4 h	secundario	usado	3406	1283	0.773794	0.761367	0.0124278	-0.00804355	0.0258233	0.146185	sigmas				
