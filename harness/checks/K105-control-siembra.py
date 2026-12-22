@@ -15,6 +15,7 @@
                               fila de v1 con la huella de comun de v2).
                               Imprime la huella de la foto antes/despues.
   release_evento <release>    mete en el calendario del release un evento ANTERIOR a su revision.
+  release_corto <release>     deja el calendario del release cubriendo solo 24 h desde ahora.
 
 Nunca toca una base que no se llame k105_ctl_*.
 """
@@ -27,7 +28,7 @@ import json
 import shutil
 import sys
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -192,6 +193,17 @@ def release_evento(release: str) -> None:
     print(f"plantado release_evento: huella del reglamento {antes[:12]} -> {R.huella(doc)[:12]}")
 
 
+def release_corto(release: str) -> None:
+    ruta = Path(release) / "config" / "entradas" / "reglamento.json"
+    doc = R.cargar(ruta)
+    rev = doc["calendario"]["revisiones"][-1]
+    antes = rev["cubre_hasta"]
+    rev["cubre_hasta"] = M.iso(datetime.now(UTC).replace(microsecond=0) + timedelta(hours=24))
+    rev["huella"] = R.huella_revision(rev)
+    ruta.write_text(R.formatea(doc) + "\n", encoding="utf-8")
+    print(f"plantado release_corto: cubre_hasta {antes} -> {rev['cubre_hasta']}")
+
+
 def main() -> None:
     orden = sys.argv[1]
     if orden == "escenario":
@@ -202,6 +214,8 @@ def main() -> None:
         asyncio.run(planta(sys.argv[2], sys.argv[3]))
     elif orden == "release_evento":
         release_evento(sys.argv[2])
+    elif orden == "release_corto":
+        release_corto(sys.argv[2])
     elif orden == "reglamento":
         _desechable(sys.argv[2])
         asyncio.run(solo_reglamento(sys.argv[2], sys.argv[3]))
