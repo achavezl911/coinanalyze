@@ -449,3 +449,12 @@ async def test_el_contexto_que_se_sirve_solo_gana_eventos(banco, monkeypatch):
     assert set(con["limitations"]) <= set(sin["limitations"])
     otras = con.keys() - {"event_risk", "limitations"}
     assert {k: con[k] for k in otras} == {k: sin[k] for k in otras}
+
+
+@pytest.mark.parametrize("celda", ["date-cell", "time-cell", "desc-cell"])
+def test_una_fila_con_otra_clase_no_pasa_por_entera(celda):
+    """AUD-LR1R N1: con la pagina «entera», el refresco retira lo que ya no lista; esa fila se perderia en silencio."""
+    otra = PAGINA.replace(CPI_ENERO, CPI_ENERO.replace(f'class="{celda}"', f'class="{celda} nueva"'))
+    assert otra != PAGINA and len(em.parse_bls_pagina(otra, 2027)[0]) == len(em.parse_bls_pagina(PAGINA, 2027)[0]) - 1
+    assert em.parse_bls_pagina(otra, 2027)[1] == "filas con otra forma"
+    assert em.parse_bls_pagina(PAGINA, 2027)[1] is None

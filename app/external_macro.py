@@ -269,7 +269,11 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
     faltan += [f"sin {label}" for label in BLS_NOMBRES.values() if label not in {e[2] for e in events}]
     if ilegibles:
         faltan.append(f"{ilegibles} eventos sin dia u hora legibles")
-    if text.count('class="desc-cell"') != len(filas):
+    # Una fila con otra clase no casa con _FILA_BLS ni con el recuento de celdas: se cuentan tambien los nombres.
+    nombrados = sum(
+        " ".join(unescape(n).lower().split()) in BLS_NOMBRES for n in re.findall(r"<strong[^>]*>([^<]*)</strong>", text)
+    )
+    if text.count('class="desc-cell"') != len(filas) or nombrados != len(events) + ilegibles:
         faltan.append("filas con otra forma")
     return events, ", ".join(faltan) or None
 
