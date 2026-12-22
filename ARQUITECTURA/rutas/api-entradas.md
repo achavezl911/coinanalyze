@@ -140,12 +140,12 @@ Llamadas directas del handler:
 - `app.entradas.reglamento.version` — `app/entradas/reglamento.py:405`
 - `app.entradas.reglamento.version_activa` — `app/entradas/reglamento.py:400`
 - `app.entradas.reglamento.versiones_en_curso` — `app/entradas/reglamento.py:395`
-- `app.entradas.resolutor._cero` — `app/entradas/resolutor.py:504`
-- `app.entradas.resolutor._cobros` — `app/entradas/resolutor.py:489`
+- `app.entradas.resolutor._cero` — `app/entradas/resolutor.py:505`
+- `app.entradas.resolutor._cobros` — `app/entradas/resolutor.py:490`
 - `app.entradas.resolutor._minuto` — `app/entradas/resolutor.py:187`
 - `app.entradas.resolutor._pata` — `app/entradas/resolutor.py:217`
 - `app.entradas.resolutor._t` — `app/entradas/resolutor.py:175`
-- `app.entradas.resolutor._t23` — `app/entradas/resolutor.py:482`
+- `app.entradas.resolutor._t23` — `app/entradas/resolutor.py:483`
 - `app.entradas.resolutor.cobros_funding` — `app/entradas/resolutor.py:207`
 - `app.entradas.resolutor.entrada_t` — `app/entradas/resolutor.py:196`
 - `app.entradas.resolutor.foto_de` — `app/entradas/resolutor.py:191`
@@ -187,7 +187,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K106-banco.py:52`, `harness/checks/K107-control.bash:73`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:35`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:37` _(+2)_ | `harness/checks/K107-control.bash:9`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:5`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:11`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:13` _(+3)_ |
-| **herramientas** | `tools/dato_sintetico.py:71`, `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74` _(+3)_ | `tools/compara_rutas.py:307`, `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:463` |
+| **herramientas** | `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74`, `tools/dato_sintetico.py:75` _(+3)_ | `tools/compara_rutas.py:307`, `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:464` |
 | **readme** | — | `README.md:55`, `README.md:88` |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:139`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:167` _(+3)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:664`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+3)_ |
 

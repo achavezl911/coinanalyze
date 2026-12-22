@@ -26,10 +26,10 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`upsert_liquidations`](#upsert-liquidations) | 247 | 0 | **5** | 33 ↑ | **5** |
 | [`upsert_long_short`](#upsert-long-short) | 272 | 0 | **3** | 33 ↑ | **3** |
 | [`upsert_ohlc_metric`](#upsert-ohlc-metric) | 199 | 0 | **24** | 33 ↑ | **24** |
-| [`_corre`](#-corre) | 1027 | 0 | **0** | 14 ↑ | **0** |
-| [`marca_error`](#marca-error) | 992 | 0 | **0** | 14 ↑ | **0** |
-| [`run_aligned_feed`](#run-aligned-feed) | 966 | 0 | **0** | 14 ↑ | **0** |
-| [`seconds_until_aligned_run`](#seconds-until-aligned-run) | 957 | 0 | **0** | 14 ↑ | **0** |
+| [`_corre`](#-corre) | 1029 | 0 | **0** | 14 ↑ | **0** |
+| [`marca_error`](#marca-error) | 994 | 0 | **0** | 14 ↑ | **0** |
+| [`run_aligned_feed`](#run-aligned-feed) | 968 | 0 | **0** | 14 ↑ | **0** |
+| [`seconds_until_aligned_run`](#seconds-until-aligned-run) | 959 | 0 | **0** | 14 ↑ | **0** |
 
 ## _reconcile_response_cadence
 
@@ -2597,7 +2597,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _corre
 
-`app/ingest.py:1027` · clave completa `app.ingest._corre`
+`app/ingest.py:1029` · clave completa `app.ingest._corre`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2662,7 +2662,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## marca_error
 
-`app/ingest.py:992` · clave completa `app.ingest.marca_error`
+`app/ingest.py:994` · clave completa `app.ingest.marca_error`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2727,7 +2727,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## run_aligned_feed
 
-`app/ingest.py:966` · clave completa `app.ingest.run_aligned_feed`
+`app/ingest.py:968` · clave completa `app.ingest.run_aligned_feed`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2792,7 +2792,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## seconds_until_aligned_run
 
-`app/ingest.py:957` · clave completa `app.ingest.seconds_until_aligned_run`
+`app/ingest.py:959` · clave completa `app.ingest.seconds_until_aligned_run`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
