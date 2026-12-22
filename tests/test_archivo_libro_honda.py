@@ -24,6 +24,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from doble_sync import DobleSync
 
 ROOT = Path(__file__).resolve().parents[1]
 GUION = ROOT / "tools/archivo/archiva.sh"
@@ -105,13 +106,17 @@ def archivador(tmp: Path, schema: str, texto: str | None = None):
     falsos.mkdir()
     (falsos / "pct").write_text(PCT)
     (falsos / "pct").chmod(0o755)
-    env = {**os.environ, "PATH": f"{falsos}:{os.environ['PATH']}", "FALSO_PG": os.environ["TEST_DATABASE_URL"],
+    sync = DobleSync(falsos, raiz / "coinalyze" / "MANIFIESTO.tsv")
+    env = {**os.environ, **sync.env, "PATH": f"{falsos}:{os.environ['PATH']}", "FALSO_PG": os.environ["TEST_DATABASE_URL"],
            # las opciones que sql140 pone dentro de 140 (el sh -c no corre aqui): la sesion en UTC, como alli
            "PGOPTIONS": f"-c search_path={schema},public -c default_transaction_read_only=on -c timezone=UTC"}
 
     def corre(*args: str, **extra: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["bash", str(copia), *args], env={**env, **extra}, capture_output=True, text=True,
-                              timeout=600)
+        p = subprocess.run(["bash", str(copia), *args], env={**env, **extra}, capture_output=True, text=True,
+                           timeout=600)
+        if "SYNC_RC" not in extra:
+            sync.revisa(p.stdout)
+        return p
     return corre, raiz / "coinalyze"
 
 
@@ -190,6 +195,38 @@ async def test_c_un_volcado_que_cae_a_mitad_no_publica_nada(base, tmp_path, cort
     assert p.returncode == 0 and f"ok libro_honda {iso(HORA)} 720 filas" in p.stdout, p.stdout + p.stderr
     assert [x.name for x in carpeta.iterdir()] == [Path(nombre(HORA)).name]
     assert [li[:3] for li in manifiesto(r)] == [["libro_honda", iso(HORA), "720"]]
+
+
+async def test_c_si_el_sync_falla_la_hora_no_se_da_por_archivada(base, tmp_path):
+    """Sin el sync en verde no hay linea en el manifiesto, y la pasada siguiente la vuelve a escribir."""
+    conn, schema = base
+    await planta(conn, HORA)
+    corre, r = archivador(tmp_path, schema)
+    p = corre("libro_honda", iso(HORA), SYNC_RC="1")
+    assert p.returncode == 1 and "ok libro_honda" not in p.stdout and manifiesto(r) == [], p.stdout + p.stderr
+    assert (tmp_path / "sync.apuntes").read_text() == f"2|-f {r / nombre(HORA)}|entero|1\n"
+
+
+SIN_SYNC = (' && sync -f "$f" || return 1', " || return 1")
+
+
+@pytest.mark.parametrize("cambios", [
+    pytest.param([SIN_SYNC], id="sin sync"),
+    pytest.param([('sync -f "$f"', 'sync "$f"')], id="el fichero y no su sistema de ficheros"),
+    pytest.param([('mv -f "$tmp" "$f" && sync -f "$f"', 'sync -f "$tmp" && mv -f "$tmp" "$f"')], id="antes de darle su nombre"),
+    pytest.param([SIN_SYNC, ('  echo "ok $t $h', '  sync -f "$f"; echo "ok $t $h')], id="despues del manifiesto"),
+    pytest.param([('sync -f "$f"', 'sync -f "$f" && sync -f "$f"')], id="dos veces"),
+])
+async def test_c_el_doble_de_sync_nota_si_la_llamada_cambia(base, tmp_path, cambios):
+    conn, schema = base
+    await planta(conn, HORA)
+    texto = GUION.read_text()
+    for viejo, nuevo in cambios:
+        assert texto.count(viejo) == 1
+        texto = texto.replace(viejo, nuevo)
+    corre, _ = archivador(tmp_path, schema, texto)
+    with pytest.raises(AssertionError):
+        corre("libro_honda", iso(HORA))
 
 
 def sin_libro_honda(texto: str) -> str:
