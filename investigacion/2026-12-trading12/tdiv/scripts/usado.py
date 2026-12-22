@@ -4,6 +4,7 @@ Se niega a correr si su tabla ya existe. No decide nada: el tramo esta gastado p
 
 `--corrige`: las mismas C1-C5 tras arreglar `reflejada()` (el hueco de SOL de 2022 dejaba sin series de azar a SOL desde entonces).
 Escribe usado_corregido.tsv y deja usado.tsv, la primera mirada, como estaba. Lo congelado no cambia.
+`--c7`: E en 1h, que tras el arreglo supera Holm en los dos tramos. Se congelo como C7 antes de mirar aqui; se anade a esa tabla.
 """
 from __future__ import annotations
 
@@ -20,7 +21,23 @@ import pandas as pd
 CONGELADO = [("E", "3m"), ("E", "9m"), ("E", "15m"), ("D", "3m"), ("D", "9m")]
 
 
+def c7() -> None:
+    t = pd.read_csv(M.AQUI / "tablas" / "usado_corregido.tsv", sep="\t")
+    if (t["marco"] == "1h").any():
+        sys.exit("C7 se mira UNA vez y ya se miro")
+    F7.ABIERTOS = ("usado",)
+    with Pool(3) as p:
+        r = p.map(F7.trabajo, [(s, "1h") for s in L.ACTIVOS], chunksize=1)
+    f = {"familia": "F7", "variante": "E", "marco": "1h", "tramo": "usado", **F7.s1(r, "E", "usado")}
+    t = pd.concat([t, pd.DataFrame([{**f, "p": f["p_s1"], "mismo_signo": f["S1"] < 0}])], ignore_index=True)
+    t["holm"] = L.holm(t["p"].to_numpy())
+    M.escribe(t, "usado_corregido")
+    print(t[["variante", "marco", "n", "S1", "S1_li", "S1_ls", "p", "holm"]].to_string())
+
+
 def main() -> None:
+    if "--c7" in sys.argv:
+        return c7()
     corrige = "--corrige" in sys.argv
     if (M.AQUI / "tablas" / ("usado_corregido.tsv" if corrige else "usado.tsv")).exists():
         sys.exit("el tramo ya usado se mira UNA vez y ya se miro")
