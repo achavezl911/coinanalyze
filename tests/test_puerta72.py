@@ -728,6 +728,102 @@ def _limpia(banco: Banco, feed: str) -> list[str]:
     return [ln for ln in sql(banco._cobertura(feed)).splitlines() if '"fin"' not in ln]
 
 
+# ---------------------------------------------------------------- F1 · lo que no tiene ni una fila no se podo: falta
+def _peor(d: dict, n: int) -> str:
+    return d["condiciones"][n - 1]["peor"]
+
+
+@pytest.mark.parametrize("feed", p72.FEEDS)
+def test_f1_un_feed_sin_una_fila_en_72_h_es_un_no_con_su_nombre(corre, banco, feed):
+    banco.cambia[f"{feed}_cobertura"] = lambda _: sql([])
+    rc, d = corre()
+    assert rc == 1 and {n for n, x in v(d).items() if x == "no"} == {1, 2, 3} and d["condiciones"][0]["cifra"] == "72 h 0 min"
+    assert _peor(d, 1) == _peor(d, 2) == f"{feed}_cobertura: nada en la ventana, ninguna de sus 27 series"
+    banco.cambia[f"{feed}_cobertura"] = lambda _: sql([], None)  # y aunque la tabla no tenga ninguna de ninguna fecha
+    assert {n for n, x in v(corre()[1]).items() if x == "no"} == {1, 2, 3}
+
+
+@pytest.mark.parametrize("venue,activo", TODAS)
+def test_f1_cada_una_de_las_27_series(corre, banco, venue, activo):
+    """En la cobertura de cada feed y en la cinta: la que no se ve es un NO y se dice cual."""
+    for feed, otra in (("libro", "orderflow"), ("orderflow", "libro")):
+        banco.cambia = {f"{feed}_cobertura": lambda _, f=feed: sql(
+            [x for x in banco._cobertura(f) if (x["venue"], x["symbol"]) != (venue, activo)])}
+        _, d = corre()
+        assert {n for n, x in v(d).items() if x == "no"} == {1, 2, 3}
+        assert _peor(d, 1) == f"{feed}_cobertura: nada en la ventana de {venue} {activo}" and otra not in _peor(d, 1)
+        assert causas(d) == {("nuestro", "servicio parado o arrancando"): 72 * 3600}
+    banco.cambia, banco.sin_cinta = {}, {(venue, activo)}
+    _, d = corre()
+    solo_falla(d, 3)
+    assert _peor(d, 3) == f"operaciones: nada en la ventana de {venue} {activo}"
+
+
+def test_f1_un_venue_entero_se_nombra_una_vez_y_una_serie_suelta_con_su_activo(corre, banco):
+    fuera = {("okx_spot", a) for a in p72.ACTIVOS} | {("deribit_perp", "SOL")}
+    banco.cambia["libro_cobertura"] = lambda _: sql([x for x in banco._cobertura("libro") if (x["venue"], x["symbol"]) not in fuera])
+    assert _peor(corre()[1], 1) == "libro_cobertura: nada en la ventana de okx_spot, deribit_perp SOL"
+
+
+@pytest.mark.parametrize("fuente,n", [("ohlcv", 3), ("orderflow_tamano_hecha", 6), ("orderflow_minuto_hecha", 6), ("daily_session_agg", 6)])
+def test_f1_la_misma_regla_en_las_demas_tablas_con_series(corre, banco, fuente, n):
+    entera = {"ohlcv": "velas", "orderflow_tamano_hecha": "tamano", "orderflow_minuto_hecha": "minuto", "daily_session_agg": "diaria"}
+    banco.cambia[fuente] = lambda _: sql([])
+    _, d = corre()
+    solo_falla(d, n)
+    assert _peor(d, n) == f"{fuente}: nada en la ventana, ninguna de sus 3 series"
+    banco.cambia.clear()
+    atributo = entera[fuente]
+    if fuente == "ohlcv":
+        banco.velas = {k: x for k, x in banco.velas.items() if k[0] != "ETH"}
+    else:
+        setattr(banco, atributo, [f for f in getattr(banco, atributo) if f["symbol"] not in ("ETH", "ETHUSDT_PERP.A")])
+    _, d = corre()
+    solo_falla(d, n)
+    assert _peor(d, n) == f"{fuente}: nada en la ventana de ETH"
+
+
+def test_f1_toda_fuente_con_series_esta_en_la_regla():
+    """La regla es una y va por FUENTES: series declaradas menos vistas. Una fila repetida o en otro orden no la cambia."""
+    for f, x in p72.FUENTES.items():
+        filas = [{"venue": s[0], "symbol": s[1], "n": 5} if isinstance(s, tuple) else {"symbol": s} for s in x.series]
+        assert p72.mudas(f, filas) == p72.mudas(f, filas[::-1] + filas) == [] and p72.mudas(f, []) == list(x.series)
+        for i, s in enumerate(x.series):
+            assert p72.mudas(f, filas[:i] + filas[i + 1:]) == [s]
+        assert bool(x.series) == bool(x.juzga) and set(x.juzga) <= set(x.condiciones)
+
+
+@pytest.mark.parametrize("feed", p72.FEEDS)
+def test_f1_lo_podado_acaba_en_lo_que_la_tabla_guarda_mas_dos_horas(feed):
+    """El borde, al minuto: sin ningun minuto completo a la vista solo pudo podarse lo de antes de ahora - lo que guarda + 2 h."""
+    guarda = {"libro": 3 * DIA, "orderflow": 30 * DIA}[feed]
+    ahora = A + guarda - 7200 + 600  # el borde cae en A + 600
+    filas = [{"venue": ve, "symbol": a, "t": B - 60, "s": 0, "ant": None, "sig": None, "entero": None} for ve, a in TODAS]
+    faltan = [c.t for c in p72.cortes_de(feed, filas, A, B, {}, ahora) if (c.venue, c.activo) == TODAS[0]]
+    assert faltan == list(range(A + 600, B, 60))
+    faltan = [c.t for c in p72.cortes_de(feed, filas, A, B, {}, ahora + 1) if (c.venue, c.activo) == TODAS[0]]
+    assert faltan[0] == A + 660  # un segundo mas tarde, el minuto A + 600 ya pudo podarse
+    filas = [{**f, "entero": A + 300} for f in filas]  # manda el mas viejo de los dos
+    assert min(c.t for c in p72.cortes_de(feed, filas, A, B, {}, ahora)) == A + 300
+    assert min(c.t for c in p72.cortes_de(feed, [{**f, "entero": A + 900} for f in filas], A, B, {}, ahora)) == A + 600
+
+
+def test_f1_lo_que_guarda_cada_tabla_es_lo_de_la_app():
+    from app.config import Settings
+    campos = {"libro": "LIBRO_RETENTION_DAYS", "orderflow": "ORDERFLOW_CELL_RETENTION_DAYS"}
+    assert {f: Settings.model_fields[c].default * DIA for f, c in campos.items()} == p72.GUARDA_S
+
+
+def test_f1_una_moneda_sin_velas_un_dia_no_pesa_cero(corre, banco):
+    """Sin una vela de ETH en su dia, lo que falta de ETH pudo pasar del tope: no se puede contestar."""
+    banco.velas = {k: x for k, x in banco.velas.items() if k[0] != "ETH" or k[1] >= A + DIA}
+    for i in range(170):
+        for ve in p72.VENUES[:4]:
+            banco.falta("libro", ve, "ETH", A + 7200 + 120 * i, 60, "source_failure", VACIO)
+    _, d = corre()
+    assert v(d)[3] == "no se puede contestar" and "faltan velas" in _peor(d, 3)
+
+
 # ---------------------------------------------------------------- lo que no se puede contestar
 FUENTES = {"libro_cobertura": {1, 2, 3}, "orderflow_cobertura": {1, 2, 3}, "operaciones": {1, 2, 3}, "data_gap": {1, 2, 3},
            "ohlcv": {3}, "orderflow_minuto": {3}, "data_gap_otros": set(), "orderflow_tamano_hecha": {6},

@@ -124,6 +124,22 @@ async def test_los_completos_podados_no_faltan(base, tmp_path):
     assert [c.veredicto for c in p.condiciones[:3]] == [p72.NC] * 3
 
 
+async def test_f1_lo_que_no_tiene_ni_una_fila_no_se_podo(base, tmp_path):
+    """Un venue, el feed entero y una moneda sin cinta, con las consultas de verdad."""
+    await base.execute("DELETE FROM libro_cobertura WHERE venue = 'okx_spot' AND ts >= $1", A)
+    await base.execute("UPDATE orderflow_cobertura SET operaciones = 0 WHERE venue = 'deribit_perp' AND symbol = 'SOL'")
+    p, textos, _ = await _pregunta(base, tmp_path)
+    assert [c.veredicto for c in p.condiciones[:3]] == ["no"] * 3
+    libro, cinta = "libro_cobertura: nada en la ventana de okx_spot", "operaciones: nada en la ventana de deribit_perp SOL"
+    assert [c.peor for c in p.condiciones[:3]] == [libro, libro, f"{libro}; {cinta}"]
+    ops = [json.loads(x) for x in textos["operaciones"].splitlines()][:-1]
+    assert {(f["venue"], f["symbol"]) for f in ops if f["t"] is None} == set(TODAS) and len(ops) == 4320 + 27
+    assert sum(f["n"] for f in ops if f["t"] is None) == sum(f["n"] for f in ops if f["t"]) == 26 * 3 * 4320
+    await base.execute("DELETE FROM libro_cobertura")
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert p.condiciones[0].veredicto == "no" and p.condiciones[0].datos["segundos"] == 72 * 3600
+
+
 async def test_la_noche_y_el_proveedor(base, tmp_path):
     await base.execute("INSERT INTO orderflow_tamano_hecha(dia, symbol, filas, perdida) SELECT d::date, s, CASE WHEN s = 'SOL' THEN NULL ELSE 5 END, "
                        "s = 'SOL' FROM generate_series(timestamptz '2031-03-01', '2031-03-04', '1 day') d, unnest($1::text[]) s", list(p72.ACTIVOS))

@@ -72,6 +72,10 @@ DIA_S = 86400
 ESCRITO_S = 600  # el order flow cierra un minuto <= 234 s despues de su inicio (app/orderflow.py, HORA_MARGEN)
 SERIE_S = 150  # healthz-serie trae una muestra por minuto; hasta aqui no falta mas que una
 VEZ_HORA_S, VEZ_DIA_S = 3600, 7200  # la vuelta siguiente ya paso: una hora o un dia sin su marca es trabajo sin hacer
+# Lo que guarda cada tabla de cobertura de sus minutos COMPLETOS (app/config.py: LIBRO_RETENTION_DAYS y
+# ORDERFLOW_CELL_RETENTION_DAYS) y el margen: la poda corre cada hora, asi que lo de hace menos que esto no se podo.
+GUARDA_S = {"libro": 3 * DIA_S, "orderflow": 30 * DIA_S}
+PODA_MARGEN_S = 2 * 3600
 COPIA_HORA = hora_del_dia(3, 15)  # deploy/systemd/coinalyze-backup.timer: 03:15 de 140, que esta en CDMX
 COPIA_PLAZO_S = 4 * 3600 + 600  # TimeoutStartSec=4h (20-tope.conf) + RandomizedDelaySec=10m
 VERIFY_HORA = hora_del_dia(6, 20)  # deploy/143/coinalyze-verify-noche.timer, UTC
@@ -99,6 +103,46 @@ EDAD_OTROS_S, EDAD_SIMBOLO_S = 900, 180
 INFORMATIVOS = ("orderflow", "libro", "derivados")  # app/rutas/operacion.py: laten y no ponen degraded
 
 SI, NO, NC = "si", "no", "no se puede contestar"
+
+
+# ---- LAS FUENTES ----
+class Fuente(NamedTuple):
+    """Lo que se le pide a 140. condiciones: las que no pueden ser un si sin ella. series: lo que tiene que traer si todo
+    esta vivo; la que falte es un NO con su nombre en las condiciones de `juzga`. Sin series, la fuente trae sucesos, y
+    ninguno tambien es respuesta."""
+    condiciones: tuple[int, ...]
+    series: tuple = ()
+    juzga: tuple[int, ...] = ()
+
+
+LIBROS = tuple((v, a) for v in VENUES for a in ACTIVOS)
+FUENTES = {
+    "libro_cobertura": Fuente((1, 2, 3), LIBROS, (1, 2, 3)), "orderflow_cobertura": Fuente((1, 2, 3), LIBROS, (1, 2, 3)),
+    "operaciones": Fuente((1, 2, 3), LIBROS, (3,)), "data_gap": Fuente((1, 2, 3)), "ohlcv": Fuente((3,), tuple(VELA), (3,)),
+    "orderflow_minuto": Fuente((3,)), "data_gap_otros": Fuente(()), "orderflow_tamano_hecha": Fuente((6,), ACTIVOS, (6,)),
+    "orderflow_minuto_hecha": Fuente((6,), ACTIVOS, (6,)), "daily_session_agg": Fuente((6,), tuple(VELA), (6,)),
+    "sucesos": Fuente((1, 2, 3)), "unidades": Fuente((4,)), "copias": Fuente((7,)),
+}
+
+
+def mudas(fuente: str, filas: list[dict]) -> list:
+    """Las series declaradas de `fuente` menos las que se ven en sus filas. Una serie con cero operaciones no se ve."""
+    vistas = {(f["venue"], f["symbol"]) if f.get("venue") else f.get("symbol") for f in filas if f.get("n") != 0}
+    return [s for s in FUENTES[fuente].series if s not in vistas]
+
+
+def nombra(fuente: str, faltan: list) -> str:
+    """«libro_cobertura: nada en la ventana de okx_spot, deribit_perp SOL»: un venue entero, por su nombre."""
+    todas = FUENTES[fuente].series
+    if len(faltan) == len(todas):
+        return f"{fuente}: nada en la ventana, ninguna de sus {len(todas)} series"
+    quien = []
+    for s in faltan:
+        entero = isinstance(s, tuple) and all((s[0], a) in faltan for a in ACTIVOS)
+        nombre = s[0] if entero else " ".join(s) if isinstance(s, tuple) else VELA.get(s, s)
+        if nombre not in quien:
+            quien.append(nombre)
+    return f"{fuente}: nada en la ventana de {_unos(quien)}"
 
 
 class SinRespuesta(Exception):
@@ -195,8 +239,9 @@ def q_cobertura(feed: str, a: int, b: int) -> tuple[str, str]:
 
 
 def q_operaciones(a: int, b: int) -> str:
-    return ("SELECT extract(epoch FROM ts)::bigint AS t, sum(operaciones)::bigint AS n FROM orderflow_cobertura "
-            f"WHERE symbol = ANY({_lista(ACTIVOS)}) AND {_ventana(a, b)} GROUP BY ts")
+    """Las operaciones de cada minuto (venue y symbol nulos) y las de cada serie en toda la ventana (t nulo)."""
+    return ("SELECT extract(epoch FROM ts)::bigint AS t, venue, symbol, sum(operaciones)::bigint AS n FROM orderflow_cobertura "
+            f"WHERE symbol = ANY({_lista(ACTIVOS)}) AND {_ventana(a, b)} GROUP BY GROUPING SETS ((ts), (venue, symbol))")
 
 
 def q_huecos(a: int, b: int) -> tuple[str, str]:
@@ -441,12 +486,13 @@ def de_quien(c: Corte, x: Contexto) -> tuple[str, str]:
     return NUESTRO, "sin clasificar"
 
 
-def cortes_de(feed: str, filas: list[dict], a: int, b: int, huecos: dict) -> list[Corte]:
-    """Los minutos incompletos de [a, b), tambien los que no tienen fila (0 s: nadie los escribio). Un minuto sin fila mas
-    viejo que el completo mas viejo, y que ningun hueco declara, estaba ENTERO y se podo: libro_cobertura guarda los
-    completos 3 dias (LIBRO_RETENTION_DAYS), justo la ventana; los incompletos y sus huecos no se podan."""
-    out, vistos = {}, set()
-    entero = next((f["entero"] for f in filas if f["entero"] is not None), b)
+def cortes_de(feed: str, filas: list[dict], a: int, b: int, huecos: dict, ahora: float) -> list[Corte]:
+    """Los minutos incompletos de [a, b), tambien los que no tienen fila (0 s: nadie los escribio). Un minuto sin fila que
+    ningun hueco declara estaba ENTERO y se podo solo si es mas viejo que el completo mas viejo Y que lo que la tabla
+    guarda (GUARDA_S, con el margen de su poda): libro_cobertura guarda los completos 3 dias, justo la ventana; los
+    incompletos y sus huecos no se podan. Una serie sin una fila en toda la ventana falta entera: eso no lo hace la poda."""
+    out = {}
+    entero = min([ahora - GUARDA_S[feed] + PODA_MARGEN_S, *(f["entero"] for f in filas if f["entero"] is not None)])
 
     def falta(venue: str, activo: str, desde: int, hasta: int) -> None:
         declarados = huecos.get((feed, venue, activo), ())
@@ -456,16 +502,13 @@ def cortes_de(feed: str, filas: list[dict], a: int, b: int, huecos: dict) -> lis
 
     for f in filas:
         v, act, t = f["venue"], f["symbol"], f["t"]
-        vistos.add((v, act))
         if f["s"] < 60:
             out[(v, act, t)] = Corte(feed, v, act, t, 60 - f["s"])
         if f["ant"] is None:
             falta(v, act, a, t)
         falta(v, act, t + 60, b if f["sig"] is None else f["sig"])
-    for v in VENUES:
-        for act in ACTIVOS:
-            if (v, act) not in vistos:
-                falta(v, act, a, b)
+    for v, act in mudas(f"{feed}_cobertura", filas):
+        out.update({(v, act, t): Corte(feed, v, act, t, 60, False) for t in range(a, b, 60)})
     return sorted(out.values(), key=lambda c: (c.venue, c.activo, c.t))
 
 
@@ -556,10 +599,11 @@ class Medida:
 def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) -> Medida:
     """velas: (activo, minuto) -> USD; medido: (activo, minuto) -> parte del volumen que tenemos (perpetuo de Binance)."""
     m = Medida()
-    mayor = defaultdict(int)
+    mayor, del_activo = defaultdict(int), defaultdict(int)
     for (activo, t), v in velas.items():
         k = (activo, (t - a) // DIA_S)
         mayor[k] = max(mayor[k], v)
+        del_activo[activo] = max(del_activo[activo], v)
         m.base[k[1]] += 60 * len(VENUES) * v
     for c in cortes:
         dueno, por = de_quien(c, x)
@@ -570,7 +614,8 @@ def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) ->
         falta = c.s if parte is None else max(c.s, min(60.0, 60 * (1 - parte)))
         v = velas.get((c.activo, c.t))
         if v is None:
-            m.sin_vela[k] += round(falta * mayor[(c.activo, k[1])])
+            # sin una vela en todo su dia, la mayor de la ventana: que no haya ninguna no es que no hubiera mercado
+            m.sin_vela[k] += round(falta * mayor.get((c.activo, k[1]), del_activo[c.activo]))
         else:
             m.volumen[k] += round(falta * v)
         if dueno == VENUE:
@@ -817,9 +862,6 @@ def dias_que_tocaban(a: int, b: int) -> tuple[list[int], list[date], list[date]]
 
 
 def cond_noche(tamano: list, minuto: list, diaria: list, a: int, b: int) -> Condicion:
-    for nombre, filas in (("orderflow_tamano_hecha", tamano), ("orderflow_minuto_hecha", minuto), ("daily_session_agg", diaria)):
-        if not filas:
-            raise SinRespuesta(f"{nombre} no trae ninguna fila de la ventana")
     horas, dias, sesiones = dias_que_tocaban(a, b)
     t = {(f["symbol"], f["dia"]): f["perdida"] for f in tamano}
     hechas = {(f["symbol"], f["t"]) for f in minuto}
@@ -1003,13 +1045,17 @@ def _llega(nombre: str, desde: int | None, a: int) -> None:
         raise SinRespuesta(f"{nombre} solo llega a {cdmx(desde)} (hace falta desde {cdmx(a)})")
 
 
-def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path, lista: pathlib.Path) -> Puerta:
+def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path, lista: pathlib.Path,
+           ahora: float | None = None) -> Puerta:
+    """ahora: el reloj de quien pregunta (dice que se pudo podar ya); sin el, b es lo ultimo que esta escrito entero."""
     a, r = b - VENTANA_S, Recogida()
+    ahora = b + ESCRITO_S if ahora is None else ahora
     bloques = VENTANA_S // DIA_S
 
     def con_alcance(nombre: str, consulta: tuple[str, str]):
         filas, desde = canal.sql(nombre, *consulta)
-        _llega(nombre, desde, a)
+        if filas or not FUENTES[nombre].series:  # sin una fila de lo que declara: no es que no se sepa, es un NO
+            _llega(nombre, desde, a)
         return filas
 
     def diario_desde(t: float, nombre: str, *unidades: str) -> None:
@@ -1017,12 +1063,12 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         if not canal.diario(nombre, "-q", *(x for u in unidades for x in ("-u", u)), f"--until=@{int(t)}", "-n", "1"):
             raise SinRespuesta(f"el diario de 140 no llega a {cdmx(t)}")
 
-    cob = {f: r(f, lambda f=f: con_alcance(f"{f}_cobertura", q_cobertura(f, a, b))) for f in FEEDS}
+    cob = {f: r(f"{f}_cobertura", lambda f=f: con_alcance(f"{f}_cobertura", q_cobertura(f, a, b))) for f in FEEDS}
     ops = r("operaciones", lambda: canal.sql("operaciones", q_operaciones(a, b))[0])
-    filas_hueco = r("huecos", lambda: con_alcance("data_gap", q_huecos(a, b)))
-    velas_f = r("velas", lambda: con_alcance("ohlcv", q_velas(a, b)))
-    medido_f = r("medido", lambda: canal.sql("orderflow_minuto", q_medido(a, b))[0])
-    ajenos = r("ajenos", lambda: canal.sql("data_gap_otros", q_ajenos(a, b))[0])
+    filas_hueco = r("data_gap", lambda: con_alcance("data_gap", q_huecos(a, b)))
+    velas_f = r("ohlcv", lambda: con_alcance("ohlcv", q_velas(a, b)))
+    medido_f = r("orderflow_minuto", lambda: canal.sql("orderflow_minuto", q_medido(a, b))[0])
+    ajenos = r("data_gap_otros", lambda: canal.sql("data_gap_otros", q_ajenos(a, b))[0])
     noche = {t: r(t, lambda t=t: canal.sql(t, q_noche(t, a, b))[0])
              for t in ("orderflow_tamano_hecha", "orderflow_minuto_hecha", "daily_session_agg")}
 
@@ -1064,9 +1110,9 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         if h not in huecos[k]:
             huecos[k].append(h)
             con_cola[k].append((h, f["cola"]))
-    cortes = [c for f in FEEDS if cob[f] is not None for c in cortes_de(f, cob[f], a, b, huecos)]
+    cortes = [c for f in FEEDS if cob[f] is not None for c in cortes_de(f, cob[f], a, b, huecos, ahora)]
     x = Contexto(huecos=huecos, sucesos=sucesos, de_linea=marca_linea(sucesos), tarde=tarde,
-                 operaciones={f["t"]: f["n"] for f in ops or ()}, diario=leidos is not None,
+                 operaciones={f["t"]: f["n"] for f in ops or () if f["t"] is not None}, diario=leidos is not None,
                  con_huecos=filas_hueco is not None, feeds=tuple(f for f in FEEDS if cob[f] is not None))
     for c in cortes:
         x.cortes.setdefault((c.feed, c.t), {})[(c.venue, c.activo)] = c.s
@@ -1074,13 +1120,20 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
     medido = {(f["symbol"], f["t"]): f["parte"] for f in medido_f or () if f["parte"] is not None}
     m = mide(cortes, x, velas, medido, a)
 
-    def condicion(n: int, nombre: str, hace, *claves: str) -> Condicion:
-        """hace() con lo que haya; si falta una de sus fuentes, un NO se queda en NO y lo demas no se puede contestar."""
-        falta = r.falta(*claves)
+    leido = {**{f"{f}_cobertura": cob[f] for f in FEEDS}, "operaciones": ops, "ohlcv": velas_f, **noche}
+    calladas = {f: nombra(f, faltan) for f, filas in leido.items() if filas is not None and (faltan := mudas(f, filas))}
+
+    def condicion(n: int, nombre: str, hace) -> Condicion:
+        """hace() con lo que haya. Una serie declarada que no se ve es un NO con su nombre; si falta una de sus fuentes
+        (FUENTES), un NO se queda en NO y lo demas no se puede contestar."""
+        falta = r.falta(*(f for f, x in FUENTES.items() if n in x.condiciones))
         try:
             c = hace()
         except SinRespuesta as e:
-            return Condicion(n, nombre, NC, "sin dato", "", str(e))
+            c = Condicion(n, nombre, NC, "sin dato", "", str(e))
+        callan = [que for f, que in calladas.items() if n in FUENTES[f].juzga]
+        if callan:
+            return Condicion(n, c.nombre, NO, c.cifra, c.tope, "; ".join(callan), c.datos)
         if falta and c.veredicto != NO:
             return Condicion(n, c.nombre, NC, "sin dato", c.tope, falta, c.datos)
         return c
@@ -1092,7 +1145,6 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
 
     unidades = r("unidades", lee_unidades)
     copias = r("copias", lee_copias)
-    base = ("libro", "orderflow", "huecos", "sucesos")
 
     def salud() -> Condicion:
         return cond_healthz(lee_healthz(_lee(estado / "healthz-serie.jsonl").splitlines(), a, b), a, b)
@@ -1103,11 +1155,11 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         return cond_rojos(_tablas(vn, (estado / "noche", noche_root)), explicados, malas, b)
 
     cs = [
-        condicion(1, "Hueco nuestro más largo", lambda: cond_hueco(m), *base, "operaciones"),
-        condicion(2, "Segundos que faltan, nuestros", lambda: cond_segundos(m, bloques, a), *base, "operaciones"),
+        condicion(1, "Hueco nuestro más largo", lambda: cond_hueco(m)),
+        condicion(2, "Segundos que faltan, nuestros", lambda: cond_segundos(m, bloques, a)),
         condicion(3, "Volumen que falta, nuestro, y cinta", lambda: cond_volumen(
-            m, r.falta("velas", "medido"), None if filas_hueco is None else cinta_perdida(con_cola, a, b),
-            None if ops is None else x.operaciones, bloques, a), *base, "operaciones", "velas", "medido"),
+            m, r.falta("ohlcv", "orderflow_minuto"), None if filas_hueco is None else cinta_perdida(con_cola, a, b),
+            None if ops is None else x.operaciones, bloques, a)),
         condicion(4, "Servicios que arrancaron solos", lambda: cond_servicios(lo_leido(unidades, "unidades"), a, b)),
         condicion(5, "Salud degradada por algo nuestro, de seguido", salud),
         condicion(6, "Trabajo de la noche sin hacer o perdido", lambda: cond_noche(
@@ -1121,7 +1173,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         f["datos"] for f in ajenos if f["clase"] == "cadence" and f["estado"] != "recovered")
     aparte = [f for f in ajenos or () if f["estado"] != "recovered"]
     return Puerta(a, b, cs, m if all(cob[f] is not None for f in FEEDS) else None, proveedor, aparte,
-                  [f"{k}: {v}" for k, v in r.fallos.items()])
+                  [v if v.startswith(k) else f"{k}: {v}" for k, v in r.fallos.items()])
 
 
 # ---- lo que se imprime ----
@@ -1245,10 +1297,11 @@ def main(argv: list[str] | None = None, ahora: float | None = None) -> int:
     p.add_argument("--noche-root", type=pathlib.Path, default=NOCHE_ROOT, help=argparse.SUPPRESS)
     p.add_argument("--lista", type=pathlib.Path, default=LISTA, help=argparse.SUPPRESS)
     o = p.parse_args(argv)
-    tope = int((time.time() if ahora is None else ahora) - ESCRITO_S) // 60 * 60
+    ahora = time.time() if ahora is None else ahora
+    tope = int(ahora - ESCRITO_S) // 60 * 60
     if o.hasta is not None and o.hasta > tope:
         p.error(f"--hasta: lo último que ya está escrito entero es {cdmx(tope)} (CDMX)")
-    r = puerta(o.hasta if o.hasta is not None else tope, Canal(), o.estado, o.noche_root, o.lista)
+    r = puerta(o.hasta if o.hasta is not None else tope, Canal(), o.estado, o.noche_root, o.lista, ahora)
     if o.json:
         print(json.dumps(en_json(r), ensure_ascii=False))
     else:

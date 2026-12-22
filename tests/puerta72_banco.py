@@ -102,6 +102,7 @@ class Banco:
         self.faltas: dict = {}
         self.huecos: list[dict] = []
         self.ops = {t: 20_000 for t in range(A, B, 60)}
+        self.sin_cinta: set = set()  # (venue, activo) sin una operacion en toda la ventana
         self.velas = {(a, t): 1000 for a in p72.ACTIVOS for t in range(A, B, 60)}
         self.medido: list[dict] = []
         self.ajenos: list[dict] = []
@@ -155,6 +156,12 @@ class Banco:
                     out.append({"symbol": a, "venue": v, "t": t, "s": 60 - mias.get(t, 0), "ant": ant, "sig": sig, "entero": A})
         return out
 
+    def _operaciones(self) -> list[dict]:
+        """Lo que devuelve q_operaciones: la suma de cada minuto, y la de cada serie en la ventana."""
+        total = sum(self.ops.values())
+        return [{"t": t, "venue": None, "symbol": None, "n": n} for t, n in self.ops.items()] + [
+            {"t": None, "venue": v, "symbol": a, "n": 0 if (v, a) in self.sin_cinta else total // 27} for v, a in TODAS if self.ops]
+
     def _tabla(self, fecha: str) -> str:
         filas = self.noches[fecha]
         n = [sum(e == x for _, e in filas) for x in ("VERDE", "ROJO", "NOMED")]
@@ -171,7 +178,7 @@ class Banco:
         ordena = lambda xs: "".join(ln for _, ln in sorted(xs))  # noqa: E731
         textos = {
             "libro_cobertura": sql(self._cobertura("libro")), "orderflow_cobertura": sql(self._cobertura("orderflow")),
-            "operaciones": sql([{"t": t, "n": n} for t, n in self.ops.items()], None),
+            "operaciones": sql(self._operaciones(), None),
             "data_gap": sql(self.huecos), "ohlcv": sql(velas), "orderflow_minuto": sql(self.medido, None),
             "data_gap_otros": sql(self.ajenos, None), "orderflow_tamano_hecha": sql(self.tamano, None),
             "orderflow_minuto_hecha": sql(self.minuto, None), "daily_session_agg": sql(self.diaria, None),
