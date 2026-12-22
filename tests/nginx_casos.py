@@ -1,0 +1,431 @@
+"""NGX · Las pruebas de `coin-op nginx-instala`, las mismas para el nginx de mentira (test_nginx_instala.py, en la CI) y para
+el de verdad (test_nginx_instala_real.py). Cada fichero pone su `motor`: la ruta del nginx, o "" para el de mentira.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import re
+import resource
+import signal
+
+import pytest
+from nginx_banco import HUECO, REPO, SIETE, TOKENS, Banco
+
+RUTAS = ("/api/healthz", "/static/js/a.js", "/flujo")
+
+
+@pytest.fixture
+def pon(tmp_path, motor):
+    vivos = []
+
+    def nuevo(**kw):
+        d = tmp_path / str(len(vivos))
+        d.mkdir()
+        vivos.append(Banco(d, motor, **kw))
+        return vivos[-1]
+    yield nuevo
+    for b in vivos:
+        b.cierra()
+
+
+@pytest.fixture
+def b(pon):
+    return pon()
+
+
+def _marcada(b):
+    return (b.copias / "en-curso.json").exists()
+
+
+def _sin_restos(b):
+    assert not _marcada(b)
+    assert [f.name for f in b.sitios.iterdir()] == ["coinalyze"]
+    assert not [f for f in b.copias.iterdir() if f.name.startswith(".")]
+
+
+# ------------------------------------------------------------------------------------------------ ida y vuelta
+@pytest.mark.parametrize("cual", TOKENS)
+def test_del_viejo_al_nuevo_y_vuelta_byte_a_byte(pon, cual):
+    b = pon(token=TOKENS[cual])
+    viejo, foto = b.viejo.encode(), b.foto()
+    assert b.con_limite("/static/js/a.js")  # el defecto de hoy: los estaticos gastan el cupo de la API
+
+    dicho = b.llama()
+    assert b.foto() == foto and b.llamadas == [] and not b.copias.exists()  # mirar no escribe ni pregunta a nginx
+    assert "+    location /static/ {" in dicho and "+        proxy_set_header X-Internal-Token ***;" in dicho
+    assert dicho.count("-# ***") == 2 and "apunte" not in dicho and "No se ha escrito nada" in dicho
+    assert "Usos de API_INTERNAL_TOKEN: 5 antes, 4 después:" in dicho
+    assert "  location /static/: 0 antes, 1 después" in dicho and "  comentarios: 2 antes, 0 después" in dicho
+    assert "location /:" not in dicho
+
+    dicho = b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and b.vivo.stat().st_mode & 0o7777 == 0o640
+    assert b.llamadas == ["nginx -t", "nginx -t", "systemctl reload nginx"]
+    copia, = b.copias.glob("*.conf")
+    assert copia.read_bytes() == viejo and str(copia) in dicho
+    _sin_restos(b)
+    for ruta in RUTAS:
+        assert b.pide(ruta, None)[0] == 401
+        codigo, cab = b.pide(ruta)
+        assert codigo == 200 and set(cab) >= SIETE, ruta
+    assert not b.con_limite("/static/js/a.js") and b.con_limite("/api/healthz")
+
+    foto = b.foto()
+    assert "ya es el del release" in b.llama("--escribe") and b.foto() == foto and b.llamadas == []  # repetido
+    dicho = b.llama("--deshace")
+    assert b.foto() == foto and b.llamadas == [] and "-    location /static/ {" in dicho and "+# ***" in dicho
+    b.llama("--deshace", "--escribe")
+    assert b.vivo.read_bytes() == viejo and b.vivo.stat().st_mode & 0o7777 == 0o640 and b.recargas == 1
+    _sin_restos(b)
+    assert b.con_limite("/static/js/a.js") and b.pide("/api/healthz")[0] in (200, 503)
+    foto = b.foto()
+    assert "ya es el de antes" in b.llama("--deshace", "--escribe") and b.foto() == foto and b.llamadas == []
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and len(list(b.copias.glob("*.conf"))) == 2
+
+
+def test_un_release_que_cambia_una_directiva_entra_si_el_vivo_lo_puso_este_verbo(b):
+    """El vivo es el del verbo, byte a byte: la directiva que el release nuevo ya no trae no la puso nadie a mano."""
+    b.llama("--escribe")
+    b.release(REPO.replace("proxy_read_timeout 30s", "proxy_read_timeout 45s"), "b" * 40)
+    dicho = b.llama("--escribe")
+    assert "-        proxy_read_timeout 30s;" in dicho and "+        proxy_read_timeout 45s;" in dicho
+    assert b.vivo.read_bytes() == b.nuevo and b.nuevo.count(b"45s") == 3
+    # y un solo byte cambiado despues ya no es el del verbo
+    b.vivo.write_bytes(b.nuevo + b"\n")
+    b.release(REPO, "c" * 40)
+    assert "proxy_read_timeout" in b.llama("--escribe", rc=2)
+
+
+# ------------------------------------------------------------------------------------------------ lo que no vale
+def test_nginx_t_en_rojo_vuelve_al_de_antes_y_dice_el_motivo_sin_valores(b):
+    b.release(REPO.replace("    client_max_body_size 16k;", '    client_max_body_size 16k;\n    directiva_rota "a";'))
+    dicho = b.llama("--escribe", rc=3)
+    assert 'unknown directive "directiva_rota" in ' in dicho and re.search(r"sites-[a-z]+/coinalyze:\d+$", dicho, re.M)
+    assert b.vivo.read_bytes() == b.viejo.encode() and b.recargas == 0
+    assert "otra vez el que había" in dicho and "no llegó a recargar" in dicho
+    _sin_restos(b)
+    assert "ya es el de antes" in b.llama("--deshace")
+
+
+def test_la_configuracion_de_ahora_ya_rota_no_se_toca(b):
+    """Si lo de antes tampoco pasa nginx -t, un fallo de despues no seria del cambio."""
+    b.release(REPO.replace("    client_max_body_size 16k;", '    client_max_body_size 16k;\n    directiva_rota "a";'))
+    b.vivo.write_bytes(b.viejo.replace("    client_max_body_size 16k;", '    client_max_body_size 16k;\n    directiva_rota "a";').encode())
+    foto = b.foto()
+    assert "ya no pasa nginx -t" in b.llama("--escribe", rc=1) and "No se ha cambiado nada" in b.dicho
+    del foto["var/lib"]
+    assert {k: v for k, v in b.foto().items() if k in foto} == foto and b.llamadas == ["nginx -t"]
+
+
+def test_la_recarga_que_falla(b):
+    (b.averias / "recarga").write_text("x\n")
+    dicho = b.llama("--escribe", rc=3)
+    assert "systemctl reload nginx salió con 1" in dicho and "nginx lo tiene cargado" in dicho
+    assert b.vivo.read_bytes() == b.viejo.encode() and b.recargas == 2 and b.pide("/api/healthz")[0] == 200
+    _sin_restos(b)
+
+
+def test_la_recarga_que_falla_tambien_al_volver_queda_dicha_y_se_acaba(b):
+    (b.averias / "recarga").write_text("x\nx\n")
+    dicho = b.llama("--escribe", rc=4)
+    assert b.vivo.read_bytes() == b.viejo.encode() and _marcada(b) and "coin-op nginx-instala --deshace --escribe" in dicho
+    foto = b.foto()
+    assert "se cortó a medias. El fichero vivo es el de ANTES de ella, entero" in b.llama() and b.foto() == foto
+    b.llama("--deshace", "--escribe")
+    assert b.recargas == 1 and b.vivo.read_bytes() == b.viejo.encode()
+    _sin_restos(b)
+
+
+def test_la_recarga_que_sale_con_0_y_no_carga_nada(b):
+    """`nginx -s reload` solo manda una señal: con 0 y los mismos procesos, nginx sigue con lo de antes."""
+    (b.averias / "sorda").write_text("x\n")
+    assert "no cargó la configuración" in b.llama("--escribe", rc=3)
+    assert b.vivo.read_bytes() == b.viejo.encode() and b.recargas == 2
+    _sin_restos(b)
+
+
+def test_la_api_que_deja_de_contestar_a_mitad(b):
+    (b.averias / "tira-api").write_text("x\n")
+    dicho = b.llama("--escribe", rc=3)
+    assert "la API contesta 403 a /api/healthz con el token del fichero, no 200" in dicho
+    assert b.vivo.read_bytes() == b.viejo.encode() and b.recargas == 2
+    _sin_restos(b)
+    # y con ella caida desde antes no se empieza
+    dicho = b.llama("--escribe", rc=1)
+    assert "Antes de tocar nada: la API contesta 403" in dicho and b.recargas == 0
+
+
+def test_deshacer_no_depende_de_que_la_api_conteste(b):
+    b.llama("--escribe")
+    (b.averias / "api").write_text("")
+    dicho = b.llama("--deshace", "--escribe", rc=4)
+    assert b.vivo.read_bytes() == b.viejo.encode() and b.recargas == 1 and "nginx lo tiene cargado, pero la API contesta 403" in dicho
+    _sin_restos(b)
+
+
+def test_la_lista_de_acceso_sin_la_propia_maquina(b):
+    if not b.nginx:
+        b.averias.joinpath("api").write_text("")  # el de mentira no lee la lista: basta con que tampoco empiece
+    else:
+        (b.raiz / "etc/nginx/snippets/coinalyze-allowlist.conf").write_text("deny all;\n")
+        os.kill(int(b.pid.read_text()), signal.SIGHUP)
+    dicho = b.llama("--escribe", rc=1)
+    assert "Antes de tocar nada" in dicho and b.vivo.read_bytes() == b.viejo.encode()
+    assert not b.nginx or "la lista de acceso no admite 127.0.0.1" in dicho
+
+
+# ------------------------------------------------------------------------------------------------ cambiado a mano
+MANO = {
+    "una directiva de mas": ("    server_tokens off;", "    server_tokens off;\n    gzip_static on;", "gzip_static"),
+    "un valor cambiado": ("rate=30r/s", "rate=60r/s", "limit_req_zone"),
+    "una repetida": ("    client_max_body_size 16k;", "    client_max_body_size 16k;\n    client_max_body_size 16k;", "client_max_body_size"),
+    "en otro sitio": ("    location / {", "    location / {\n        server_tokens off;", "server_tokens"),
+    "un bloque de mas": ("    location / {", "    location /otra {\n        return 404;\n    }\n\n    location / {", "location"),
+    "otro servidor": ("limit_conn_zone", "server {\n    listen 1.2.3.4:81;\n}\nlimit_conn_zone", "listen"),
+    "un secreto a mano": ("    server_tokens off;", "    server_tokens off;\n    proxy_set_header X-Otro CLAVE-A-MANO;", "proxy_set_header"),
+}
+
+
+@pytest.mark.parametrize("cual", MANO)
+def test_cambiado_a_mano_se_para_y_dice_que_directiva(b, cual):
+    a, c, nombre = MANO[cual]
+    a, c = a.replace("8443", str(b.tls)), c.replace("8443", str(b.tls))
+    assert a in b.viejo
+    texto = b.viejo.replace(a, c, 1)
+    b.vivo.write_bytes(texto.encode())
+    foto = b.foto()
+    linea = next(n for n, (x, y) in enumerate(zip(texto.split("\n"), b.viejo.split("\n"), strict=False), 1) if x != y)
+    for args in ((), ("--escribe",)):
+        dicho = b.llama(*args, rc=2)
+        assert "directivas que el del release no tiene" in dicho and "No se ha escrito nada" in dicho
+        halladas = dict(reversed(m) for m in re.findall(r"^línea (\d+): (\S+)$", dicho, re.M))
+        assert nombre in halladas and (cual == "otro servidor" or halladas[nombre] == str(linea)), dicho
+        assert "CLAVE-A-MANO" not in dicho and "60r/s" not in dicho and b.llamadas == []
+        assert {k: v for k, v in b.foto().items() if k in foto and k != "var/lib"} == {k: v for k, v in foto.items() if k != "var/lib"}
+
+
+@pytest.mark.parametrize("cual", ["sin ella", "vacia", "con el hueco sin rellenar", "dos valores"])
+def test_el_token_que_falta_o_no_es_uno(b, cual):
+    linea = f"        proxy_set_header X-Internal-Token {b.crudo};\n"
+    texto = {"sin ella": b.viejo.replace(linea, ""), "vacia": b.viejo.replace(b.crudo + ";", '"";'),
+             "con el hueco sin rellenar": b.viejo.replace(b.crudo, HUECO),
+             "dos valores": b.viejo.replace(linea, "        proxy_set_header X-Internal-Token OTRO-TOKEN;\n", 1)}[cual]
+    b.vivo.write_bytes(texto.encode())
+    dicho = b.llama("--escribe", rc=2)
+    assert ("API_INTERNAL_TOKEN tiene 2 valores distintos en el fichero vivo (líneas " if cual == "dos valores" else
+            "API_INTERNAL_TOKEN (líneas 50, 76, 91, 104 del release) no tiene valor") in dicho
+    assert "OTRO-TOKEN" not in dicho and b.vivo.read_bytes() == texto.encode() and b.llamadas == []
+
+
+def test_el_mismo_valor_escrito_de_dos_formas_es_uno(pon):
+    b = pon(token=TOKENS["hexadecimal"])
+    b.vivo.write_bytes(b.viejo.replace(f"Token {b.token};", f'Token "{b.token}";', 1).encode())
+    b.llama("--escribe")
+    assert b.vivo.read_bytes().replace(b'"' + b.token.encode() + b'"', b.token.encode()) == b.nuevo
+
+
+def test_cambiado_a_mano_despues_de_instalarlo_no_se_deshace(b):
+    """Volver a la copia perderia el cambio; con el token cambiado, ademas, la API dejaria de contestar."""
+    b.llama("--escribe")
+    for texto in (b.nuevo.replace(b.crudo.encode(), b"TOKEN-NUEVO"), b.nuevo + b"\n"):
+        b.vivo.write_bytes(texto)
+        dicho = b.llama("--deshace", "--escribe", rc=2)
+        assert "ha cambiado después de instalarlo" in dicho and "TOKEN-NUEVO" not in dicho
+        assert b.vivo.read_bytes() == texto and b.llamadas == []
+
+
+def test_deshacer_sin_copia_o_con_la_copia_estropeada(b):
+    assert "No hay ninguna copia" in b.llama("--deshace", "--escribe", rc=2)
+    b.llama("--escribe")
+    copia, = b.copias.glob("*.conf")
+    for roto in (b.viejo.encode()[:-1], b.viejo.encode() + b"\n", b""):
+        copia.write_bytes(roto)
+        assert "no es la que se guardó" in b.llama("--deshace", "--escribe", rc=2) and b.vivo.read_bytes() == b.nuevo
+    copia.unlink()
+    assert "falta" in b.llama("--deshace", "--escribe", rc=2) and b.vivo.read_bytes() == b.nuevo
+
+
+# ------------------------------------------------------------------------------------------------ disco lleno y muerte a mitad
+PRELUDIO = r"""
+import os as _o, subprocess as _s, signal as _g
+_n = 0
+def _pon(m, nombre, de_disco):
+    f = getattr(m, nombre)
+    def g(*a, **k):
+        global _n
+        if nombre == "write" and a[0] <= 2 or nombre == "open" and not a[1] & _o.O_CREAT: return f(*a, **k)
+        _n += 1
+        if _MODO == "mata" and _n == _CORTE: _o.kill(_o.getpid(), _g.SIGKILL)
+        if _MODO == "lleno" and de_disco and _n >= _CORTE: raise OSError(28, "No space left on device")
+        r = f(*a, **k)
+        if _MODO == "mata a medias" and nombre == "write" and _n >= _CORTE: _o.kill(_o.getpid(), _g.SIGKILL)
+        return r
+    setattr(m, nombre, g)
+for _x, _d in (("open", 1), ("write", 1), ("fsync", 1), ("link", 1), ("replace", 0), ("unlink", 0), ("fchmod", 0)): _pon(_o, _x, _d)
+_pon(_s, "run", 0)
+"""
+
+
+def _preludio(modo: str, corte: int) -> str:
+    return f"_MODO, _CORTE = {modo!r}, {corte}\n{PRELUDIO}"
+
+
+def _barre(pon, modo, prepara, orden, sigue):
+    """La misma corrida cortada en su operacion 1, 2, 3... hasta que ninguna la corta."""
+    b, corte, cortadas = pon(), 0, 0
+    while True:
+        corte += 1
+        assert corte < 120
+        for f in [*b.copias.glob("*"), *b.sitios.glob(".*")]:
+            f.unlink()
+        b.vivo.write_bytes(b.viejo.encode())
+        prepara(b)
+        antes = b.vivo.read_bytes()
+        b.llama(*orden, rc=None, preludio=_preludio(modo, corte))
+        assert b.vivo.read_bytes() in (b.viejo.encode(), b.nuevo) and b.vivo.stat().st_mode & 0o7777 == 0o640, corte
+        cortadas += b.rc != 0
+        if not sigue(b, corte, antes):
+            return cortadas
+
+
+@pytest.mark.parametrize("orden", [("--escribe",), ("--deshace", "--escribe")], ids=["escribe", "deshace"])
+@pytest.mark.parametrize("acaba", [("--escribe",), ("--deshace", "--escribe")], ids=["y acaba", "y vuelve"])
+def test_muerto_en_cualquier_punto_el_fichero_esta_entero_y_la_siguiente_lo_dice(pon, orden, acaba):
+    vistos = set()
+
+    def sigue(b, corte, antes):
+        if b.rc == 0:
+            return False
+        assert b.rc == 137, b.dicho
+        foto, marcada, cambiado = b.foto(), _marcada(b), b.vivo.read_bytes() != antes
+        dicho = b.llama(*(x for x in orden if x == "--deshace"), rc=None)
+        assert b.foto() == foto
+        assert ("se cortó a medias" in dicho) == marcada and marcada >= cambiado
+        if marcada:
+            assert ("el que ella puso, entero" if cambiado else "el de ANTES de ella, entero") in dicho
+            assert "--deshace --escribe" in dicho
+        vistos.add((marcada, cambiado))
+        sin_copia = acaba[0] == "--deshace" and not list(b.copias.glob("*.json"))
+        b.llama(*acaba, rc=2 if sin_copia else 0)
+        if not sin_copia:
+            assert b.vivo.read_bytes() == (b.nuevo if acaba == ("--escribe",) else b.viejo.encode()), corte
+            assert not _marcada(b)
+            if marcada:
+                assert b.recargas == 1, corte  # lo que hay en el disco queda cargado de verdad
+        return True
+
+    cortadas = _barre(pon, "mata", (lambda b: b.llama("--escribe")) if orden[0] == "--deshace" else (lambda b: None), orden, sigue)
+    assert cortadas > 12 and vistos == {(False, False), (True, False), (True, True)}
+
+
+def test_muerto_al_volver_de_un_nginx_t_en_rojo(pon):
+    rota = REPO.replace("    client_max_body_size 16k;", '    client_max_body_size 16k;\n    directiva_rota "a";')
+
+    def sigue(b, corte, antes):
+        if b.rc == 3:
+            assert b.vivo.read_bytes() == b.viejo.encode()
+            return False
+        assert b.rc == 137, b.dicho
+        if list(b.copias.glob("*.json")):
+            b.llama("--deshace", "--escribe")
+            assert b.vivo.read_bytes() == b.viejo.encode()
+            assert not _marcada(b)
+        return True
+    assert _barre(pon, "mata", lambda b: b.release(rota), ("--escribe",), sigue) > 12
+
+
+@pytest.mark.parametrize("orden", [("--escribe",), ("--deshace", "--escribe")], ids=["escribe", "deshace"])
+def test_el_disco_lleno_en_cualquier_punto(pon, orden):
+    def sigue(b, corte, antes):
+        if b.rc == 0:
+            return False
+        assert b.rc in (1, 3), b.dicho
+        assert b.vivo.read_bytes() == antes, corte
+        assert ("No se ha cambiado nada: No space left on device." in b.dicho) == (b.rc == 1), b.dicho
+        _sin_restos(b)
+        if orden == ("--escribe",) and b.rc == 1:
+            assert list(b.copias.iterdir()) == []
+        return True
+    assert _barre(pon, "lleno", (lambda b: b.llama("--escribe")) if orden[0] == "--deshace" else (lambda b: None), orden, sigue) > 5
+
+
+def test_volver_no_pide_sitio_en_el_disco(pon):
+    """El disco se llena justo despues de apuntar el cambio, y nginx no recarga: volver es cambiar un nombre."""
+    def sigue(b, corte, antes):
+        assert b.rc in (1, 3) and b.vivo.read_bytes() == b.viejo.encode(), b.dicho
+        _sin_restos(b)
+        return b.rc == 1
+    assert _barre(pon, "lleno", lambda b: (b.averias / "recarga").write_text("x\n"), ("--escribe",), sigue) > 5
+
+
+def test_el_disco_que_se_llena_a_mitad_de_un_fichero(b):
+    """Sin parches: el sistema corta la escritura en un tamaño menor que el fichero (y mayor que el registro)."""
+    tope = len(b.viejo.encode()) - 100
+
+    def antes():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (tope, tope))
+    foto = b.foto()
+    assert "No se ha cambiado nada" in b.llama("--escribe", rc=1, antes=antes)
+    assert b.vivo.read_bytes() == b.viejo.encode() and list(b.copias.iterdir()) == [] and b.foto().keys() - foto.keys() == {"var/lib/coin-op-nginx"}
+    _sin_restos(b)
+
+
+# ------------------------------------------------------------------------------------------------ quien mira se va
+def test_la_salida_cerrada_no_para_el_cambio(b):
+    def antes():
+        lee, escribe = os.pipe()
+        os.close(lee)
+        os.dup2(escribe, 1)
+    b.llama("--escribe", antes=antes)
+    assert b.vivo.read_bytes() == b.nuevo
+    _sin_restos(b)
+
+
+def test_un_cuelgue_de_la_sesion_o_un_ctrl_c_no_lo_dejan_a_medias(b):
+    (b.averias / "senales").write_text("x\n")
+    dicho = b.llama("--escribe")
+    assert "Hecho" in dicho and b.vivo.read_bytes() == b.nuevo and b.recargas == 1 and not (b.averias / "senales").read_text()
+    _sin_restos(b)
+
+
+def test_un_vivo_que_leen_otros_conserva_su_modo_y_se_dice(b):
+    assert "lo puede leer cualquier usuario" not in b.llama()
+    b.vivo.chmod(0o644)
+    assert "lo puede leer cualquier usuario" in b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and b.vivo.stat().st_mode & 0o7777 == 0o644
+
+
+def test_el_despliegue_o_otra_corrida_en_marcha(b):
+    cerrojo = b.raiz / "run/lock/deploy-coinalyze.lock"
+    cerrojo.touch()
+    with cerrojo.open() as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        assert "Despliegue en curso" in b.llama("--escribe", rc=1) and b.vivo.read_bytes() == b.viejo.encode()
+        b.llama()  # mirar si se puede
+    b.copias.mkdir(mode=0o700)
+    fd = os.open(b.copias, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        for args in ((), ("--escribe",)):
+            assert "Otra corrida en marcha" in b.llama(*args, rc=1)
+    finally:
+        os.close(fd)
+    assert b.vivo.read_bytes() == b.viejo.encode() and b.llamadas == []
+
+
+def test_la_marca_no_lleva_valores_y_una_marca_rota_no_estorba(b):
+    (b.averias / "recarga").write_text("x\nx\n")
+    b.llama("--escribe", rc=4)
+    marca = b.copias / "en-curso.json"
+    assert set(json.loads(marca.read_text())) == {"copia", "antes", "nuevo", "hora"} and b.token not in marca.read_text()
+    marca.write_text('{"copia":')
+    assert "se cortó" not in b.llama()
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo
+    _sin_restos(b)
+

@@ -34,6 +34,7 @@ tests/test_l42_vivos_postgres.py::test_diferencial_identico_a_la_base_si_ningun_
 tests/test_lote5.py::test_a_el_contrato_es_el_de_la_base	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
 tests/test_lote5.py::test_b_el_comparador_la_base_contra_el_lote_con_todas_las_urls_y_una_planta_por_modulo	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
 tests/test_mapa_medida.py::test_la_muestra_se_reproduce_con_biblioteca_estandar	pide /srv/coinanalyze/historia-bot, fuera de git	2027-03-31
+tests/test_nginx_instala_real.py	pide un nginx de verdad (NGINX_PRUEBAS), que la CI no trae; las mismas pruebas corren en test_nginx_instala.py con uno de mentira	2027-03-31
 tests/test_pg_ajuste.py::test_d_minuto_a_minuto_con_la_muestra_de_140	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
 tests/test_rol_lectura.py::test_a_es_frontera_no_freno	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
 tests/test_rol_lectura.py::test_b_particion_posterior_legible	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
