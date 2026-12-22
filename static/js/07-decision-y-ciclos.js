@@ -84,13 +84,13 @@ function sinDato(faltan, decidida) {
     trigger: 'Sin dato: no hay lectura que confirmar', invalidation: 'Sin dato',
   };
 }
-// DESDE QUE PRECIO SE MIDE Y CUANTAS SEÑALES QUEDAN FUERA. El recuento lo da la ruta dentro de `lectura` («N sin libro
+// DESDE QUE PRECIO SE MIDE Y CUANTOS MINUTOS QUEDAN FUERA (casi ninguno tenia señal: 1 de 80 en BTC el 12-22). El recuento lo da la ruta dentro de `lectura` («N sin libro
 // valido de Binance»); si no viene -una ruta anterior-, no se dice nada: ni un 0 ni una cifra escrita aqui.
 function origenTasaBase(tasaBase) {
   const fuera = /(?:^|\s)(\d+) sin libro valido de Binance/.exec(String(tasaBase.lectura || ''));
   if (!fuera) return '';
   const una = Number(fuera[1]) === 1;
-  return `, medido desde el precio medio de Binance; ${number(fuera[1], 0)} ${una ? 'señal' : 'señales'} sin precio válido ${una ? 'queda' : 'quedan'} fuera`;
+  return `, medido desde el precio medio de Binance; ${number(fuera[1], 0)} ${una ? 'minuto' : 'minutos'} sin precio válido ${una ? 'queda' : 'quedan'} fuera`;
 }
 function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidence, externalMacro = {}) {
   const body = $('decision-horizons');

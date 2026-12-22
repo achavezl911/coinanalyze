@@ -338,6 +338,7 @@ async def test_la_siembra_corre_una_sola_vez_con_la_version_vigente_y_no_tapa_un
         # Con filas, ni una cambia ni aparece: tampoco las de una observacion a la que le faltan.
         antes = await c.fetch(FILAS)
         tarde = await pg._obs(c, t + timedelta(minutes=3))
+        await pg._obs(c, t + timedelta(minutes=4), direction="neutral", periodic=True)  # la de cada minuto, casi todas las filas
         await c.execute(pg.OUTCOME_DDL)
         assert await c.fetch(FILAS) == antes
         assert await so.schedule_signal_outcomes(c, tarde, t) == 8  # a la nueva se los pone signal_ledger

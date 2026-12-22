@@ -125,6 +125,7 @@ async def _obs(
     direction: str = "long",
     reference_price: float | None = 100.0,
     mid_px: float | None = 100.0,
+    periodic: bool = False,
 ) -> int:
     if direction == "long":
         decision_status, actionable, state = "evaluable", True, "Long Momentum"
@@ -146,13 +147,13 @@ async def _obs(
           collector_shard_index,collector_shard_count,
           decision_fingerprint,evidence
         ) VALUES(
-          $1,date_trunc('minute',$1::timestamptz),'BTCUSDT_PERP.A','scalp',false,true,
+          $1,date_trunc('minute',$1::timestamptz),'BTCUSDT_PERP.A','scalp',$7,NOT $7,
           'scalp-summary-v1',1,1,$2,$3,$4,$5,'media','test',
           $6,'futures_realtime_combined',$1,
           75,25,80,0,1,repeat('a',64),'{}'::jsonb
         ) RETURNING observation_id
         """,
-        observed_at,decision_status,direction,actionable,state,reference_price
+        observed_at,decision_status,direction,actionable,state,reference_price,periodic
     ))
     # L56-R: el resultado parte del punto medio de Binance congelado con la observacion. Aqui vale lo mismo que el ultimo
     # cruce, asi que las cifras de estas pruebas son las de siempre con las dos versiones de la regla.

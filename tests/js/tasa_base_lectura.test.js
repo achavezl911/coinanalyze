@@ -87,7 +87,7 @@ const conVersion = (codigo, n) => tasa(codigo, { lectura: tasa(codigo).lectura +
 test('origen · la frase del dueño con el recuento de la ruta, en las cuatro salidas', () => {
   for (const codigo of ['se_come', 'ventaja', 'desventaja', 'sin_dato']) {
     const f = filaTasaBase(conVersion(codigo, 80));
-    assert.match(f, /27 días de arco, medido desde el precio medio de Binance; 80 señales sin precio válido quedan fuera\. /);
+    assert.match(f, /27 días de arco, medido desde el precio medio de Binance; 80 minutos sin precio válido quedan fuera\. /);
     assert.doesNotMatch(f, /version|calculadas|libro valido|43180/);
   }
   assert.match(filaTasaBase(conVersion('sin_dato', 80)),
@@ -95,9 +95,9 @@ test('origen · la frase del dueño con el recuento de la ruta, en las cuatro sa
 });
 
 test('origen · 0, 1 y miles', () => {
-  assert.match(filaTasaBase(conVersion('ventaja', 0)), /; 0 señales sin precio válido quedan fuera\./);
-  assert.match(filaTasaBase(conVersion('ventaja', 1)), /; 1 señal sin precio válido queda fuera\./);
-  assert.match(filaTasaBase(conVersion('ventaja', 1234)), /; 1,234 señales sin precio válido quedan fuera\./);
+  assert.match(filaTasaBase(conVersion('ventaja', 0)), /; 0 minutos sin precio válido quedan fuera\./);
+  assert.match(filaTasaBase(conVersion('ventaja', 1)), /; 1 minuto sin precio válido queda fuera\./);
+  assert.match(filaTasaBase(conVersion('ventaja', 1234)), /; 1,234 minutos sin precio válido quedan fuera\./);
 });
 
 test('origen · sin el recuento (ruta anterior) o con otra cosa en su sitio no se dice nada', () => {
