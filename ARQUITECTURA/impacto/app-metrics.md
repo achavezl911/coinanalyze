@@ -11,7 +11,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`compute_and_store_all`](#compute-and-store-all) | 764 | 0 | **0** | 54 ↑ | **0** |
 | [`session_bounds`](#session-bounds) | 64 | 2 | **0** | 54 ↑ | **2** |
 | [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 368 | 0 | **0** | 52 ↑ | **0** |
-| [`current_nyse_start`](#current-nyse-start) | 53 | 16 | **0** | 15 ↑ | **16** |
+| [`current_nyse_start`](#current-nyse-start) | 53 | 18 | **0** | 15 ↑ | **18** |
 | [`liquidation_history_observation`](#liquidation-history-observation) | 285 | 0 | **0** | 22 ↑ | **0** |
 | [`cobertura_suficiente`](#cobertura-suficiente) | 45 | 12 | **0** | 9 ↑ | **12** |
 | [`optional_finite`](#optional-finite) | 83 | 12 | **0** | 9 ↑ | **12** |
@@ -478,9 +478,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:53` · clave completa `app.metrics.current_nyse_start`
 
-**Radio exacto: 16 rutas** de 104 · **cota superior: 27** (mas ancha)
+**Radio exacto: 18 rutas** de 104 · **cota superior: 29** (mas ancha)
 
-### Por llamada — 16 rutas
+### Por llamada — 18 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -497,9 +497,11 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+- [`/api/structure`](../rutas/api-structure.md)
 - [`/api/structure-detail`](../rutas/api-structure-detail.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+- [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -551,7 +553,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/snapshot`](../rutas/api-snapshot.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 22 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 26 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## liquidation_history_observation
 

@@ -3165,8 +3165,8 @@
     },
     "app.zones._atr_abs": {
       "fichero": "app/zones.py",
-      "linea": 545,
-      "sitio": "`app/zones.py:545`"
+      "linea": 546,
+      "sitio": "`app/zones.py:546`"
     },
     "app.zones._atr_pct": {
       "fichero": "app/zones.py",
@@ -3180,8 +3180,8 @@
     },
     "app.zones._edge_episodes": {
       "fichero": "app/zones.py",
-      "linea": 525,
-      "sitio": "`app/zones.py:525`"
+      "linea": 526,
+      "sitio": "`app/zones.py:526`"
     },
     "app.zones._effort_result": {
       "fichero": "app/zones.py",
@@ -3190,8 +3190,8 @@
     },
     "app.zones._narrative": {
       "fichero": "app/zones.py",
-      "linea": 420,
-      "sitio": "`app/zones.py:420`"
+      "linea": 421,
+      "sitio": "`app/zones.py:421`"
     },
     "app.zones._oi_behaviour": {
       "fichero": "app/zones.py",
@@ -3200,8 +3200,8 @@
     },
     "app.zones._ols_slope": {
       "fichero": "app/zones.py",
-      "linea": 497,
-      "sitio": "`app/zones.py:497`"
+      "linea": 498,
+      "sitio": "`app/zones.py:498`"
     },
     "app.zones._percentile": {
       "fichero": "app/zones.py",
@@ -3215,13 +3215,13 @@
     },
     "app.zones._rotations": {
       "fichero": "app/zones.py",
-      "linea": 509,
-      "sitio": "`app/zones.py:509`"
+      "linea": 510,
+      "sitio": "`app/zones.py:510`"
     },
     "app.zones.range_validate_read": {
       "fichero": "app/zones.py",
-      "linea": 561,
-      "sitio": "`app/zones.py:561`"
+      "linea": 562,
+      "sitio": "`app/zones.py:562`"
     },
     "app.zones.zone_character_read": {
       "fichero": "app/zones.py",
@@ -29393,9 +29393,11 @@
           "app.rutas.contexto.desk_state",
           "app.rutas.contexto.macro_context_endpoint",
           "app.rutas.estructura.hypothesis",
+          "app.rutas.estructura.structure",
           "app.rutas.estructura.structure_detail_endpoint",
           "app.rutas.estructura.trading_profile",
           "app.rutas.estructura.trend_matrix_endpoint",
+          "app.rutas.estructura.zone_analysis_endpoint",
           "app.rutas.scalp.scalp_alerts",
           "app.rutas.scalp.scalp_execution_cost",
           "app.rutas.scalp.scalp_summary",
@@ -29403,10 +29405,12 @@
           "app.scalp_logic.feed_quality_view",
           "app.scalp_logic.horizon_structure",
           "app.scalp_logic.macro_context",
+          "app.scalp_logic.market_structure",
           "app.scalp_logic.scalp_context",
           "app.scalp_logic.structure_detail",
           "app.scalp_logic.swing_score",
-          "app.scalp_logic.trend_matrix"
+          "app.scalp_logic.trend_matrix",
+          "app.scalp_logic.zone_analysis"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -29422,9 +29426,11 @@
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/summary",
+          "/api/structure",
           "/api/structure-detail",
           "/api/swing-score",
-          "/api/trend-matrix"
+          "/api/trend-matrix",
+          "/api/zone/analysis"
         ],
         "por_tabla": [
           "/api/ai/context",
@@ -29470,8 +29476,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 27,
-        "total_exacto": 16
+        "total": 29,
+        "total_exacto": 18
       },
       "app.metrics.insert_snapshot": {
         "cota_mas_ancha_que_k0": false,
@@ -44245,7 +44251,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/zones.py:545",
+        "sitio": "app/zones.py:546",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44304,7 +44310,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/zones.py:525",
+        "sitio": "app/zones.py:526",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44340,7 +44346,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/zones.py:420",
+        "sitio": "app/zones.py:421",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44380,7 +44386,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/zones.py:497",
+        "sitio": "app/zones.py:498",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44438,7 +44444,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/zones.py:509",
+        "sitio": "app/zones.py:510",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44461,7 +44467,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/zones.py:561",
+        "sitio": "app/zones.py:562",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -45098,7 +45104,7 @@
             "tests/test_metrics_endpoint.py:227",
             "tests/test_orderbook_frescura.py:118",
             "tests/test_p0_data_integrity.py:115",
-            "tests/test_pr22_cvd_semantics.py:1204",
+            "tests/test_pr22_cvd_semantics.py:1205",
             "tests/test_rutas_operacion.py:3"
           ]
         }
@@ -45904,14 +45910,15 @@
           ],
           "menciones": [
             "tests/test_compara_rutas.py:380",
-            "tests/test_rutas_contexto.py:97"
+            "tests/test_rutas_contexto.py:97",
+            "tests/test_slc_umbral.py:104"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 7,
-        "n_menciones": 2,
+        "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -48441,8 +48448,8 @@
           ],
           "menciones": [
             "tests/test_pr22_cvd_semantics.py:180",
-            "tests/test_pr22_cvd_semantics.py:743",
-            "tests/test_pr22_cvd_semantics.py:772",
+            "tests/test_pr22_cvd_semantics.py:744",
+            "tests/test_pr22_cvd_semantics.py:773",
             "tests/test_v150_desk_snapshot.py:22"
           ]
         }
@@ -50356,7 +50363,7 @@
             "tests/test_v150_desk_snapshot.py:140"
           ],
           "menciones": [
-            "tests/test_pr22_cvd_semantics.py:745"
+            "tests/test_pr22_cvd_semantics.py:746"
           ]
         }
       },
@@ -56410,7 +56417,7 @@
             "tests/test_v150_desk_snapshot.py:140"
           ],
           "menciones": [
-            "tests/test_pr22_cvd_semantics.py:745"
+            "tests/test_pr22_cvd_semantics.py:746"
           ]
         }
       },
@@ -60394,6 +60401,7 @@
       },
       "campos_pendientes": [],
       "cierre": [
+        "app.metrics.current_nyse_start",
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
@@ -60407,6 +60415,7 @@
         "app.scalp_logic.resolve_matrix_as_of"
       ],
       "cierre_indirecto": [
+        "app.metrics.current_nyse_start",
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._cvd_fut_window",
@@ -61939,6 +61948,7 @@
       ],
       "cierre": [
         "app.interpretation.number",
+        "app.metrics.current_nyse_start",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.declara_ventana",
         "app.rutas.comun.validate_symbol",
@@ -61957,6 +61967,7 @@
       ],
       "cierre_indirecto": [
         "app.interpretation.number",
+        "app.metrics.current_nyse_start",
         "app.rutas.comun._utc_iso",
         "app.scalp_logic.as_float",
         "app.zones._atr_pct",
@@ -63097,12 +63108,12 @@
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1476"
+          "sitio": "app/scalp_logic.py:1500"
         },
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1497"
+          "sitio": "app/scalp_logic.py:1522"
         },
         {
           "funcion": "app.scalp_logic.zone_analysis",
@@ -64525,7 +64536,7 @@
         {
           "funcion": "app.scalp_logic.zone_analysis",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:1476"
+          "sitio": "app/scalp_logic.py:1500"
         },
         {
           "funcion": "app.scalp_logic.range_validate",
