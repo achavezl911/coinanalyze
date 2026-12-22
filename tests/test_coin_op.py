@@ -370,8 +370,51 @@ def test_repone_cinta_el_nombre_acaba_donde_acaba(m, cola):
     m.rechaza("repone-cinta", "--deshace", COPIA + cola)
 
 
+def test_repone_cinta_sin_argumentos_lista_las_copias_y_no_borra(m):
+    carpeta = m.raiz / "var/lib/coinalyze/repone-cinta"
+    assert m.llama("repone-cinta").splitlines() == [f"0 copias; la carpeta {carpeta} ocupa 0 bytes"]      # aun no hay carpeta
+    assert m.llamadas == [] and not carpeta.exists()
+
+    def pon(venue, dia, hora="061500", sha=True, deshecho=None, escrito=b"12345"):
+        f = _copia(m, f"repone-20261222T{hora}123456Z-{venue}-{dia}.jsonl.gz")                          # 5 bytes
+        base = f.name.removesuffix(".jsonl.gz")
+        for cola, x in ((".jsonl.gz.sha256", b"0123456789" if sha else None), (".escrito", escrito), (".deshecho", deshecho)):
+            if x is not None:
+                (carpeta / (base + cola)).write_bytes(x)
+        return f.name
+
+    una = pon("bybit_spot", "2026-12-20")
+    dos = pon("okx_swap", "2026-12-19", hora="070000", deshecho=b"0\n")
+    tres = pon("binance_spot", "2026-12-19", hora="080000", deshecho=b"12\n")
+    rara = pon("bitget_usdt", "2026-12-19", hora="090000", deshecho=b"$(id)\n")
+    corta = pon("coinbase_spot", "2026-12-19", hora="100000", sha=False)
+    # lo que no es una copia no se lista, y lo que ocupa si se cuenta
+    for nombre in ("otra.txt", ".x.tmp", una + "x", "repone-20261222T110000123456Z-otro-2026-12-19.jsonl.gz",
+                   "repone-20261222T110000123456Z-bybit_spot-2026-02-30.jsonl.gz"):
+        (carpeta / nombre).write_bytes(b"1234567")
+    fuera = m.raiz / "fuera"
+    fuera.write_bytes(b"x" * 1000)
+    (carpeta / "repone-20261222T120000123456Z-bybit_spot-2026-12-19.jsonl.gz").symlink_to(fuera)
+    antes = foto(m.raiz)
+    assert m.llama("repone-cinta").splitlines() == [
+        f"{una} día=2026-12-20 venue=bybit_spot bytes=20 sin deshacer",
+        f"{dos} día=2026-12-19 venue=okx_swap bytes=22 deshecha",
+        f"{tres} día=2026-12-19 venue=binance_spot bytes=23 deshecha en parte: 12 minutos no volvieron",
+        f"{rara} día=2026-12-19 venue=bitget_usdt bytes=26 sin deshacer",
+        f"{corta} día=2026-12-19 venue=coinbase_spot bytes=10 sin terminar: no vale y no se escribió nada con ella",
+        f"5 copias; la carpeta {carpeta} ocupa {20 + 22 + 23 + 26 + 10 + 5 * 7} bytes"]
+    assert m.llamadas == [] and foto(m.raiz) == antes
+
+
+def test_repone_cinta_no_lista_una_carpeta_que_es_un_enlace(m):
+    fuera = _copia(m).parent
+    fuera.rename(m.raiz / "fuera")
+    fuera.symlink_to(m.raiz / "fuera")
+    assert m.llama("repone-cinta").splitlines() == [f"0 copias; la carpeta {fuera} ocupa 0 bytes"]
+
+
 @pytest.mark.parametrize("args", [
-    (), ("--escribe",), ("--desde", "2026-12-20"), ("--desde", "2026-12-20", "--hasta", "2026-12-21"),
+    ("--escribe",), ("--desde", "2026-12-20"), ("--desde", "2026-12-20", "--hasta", "2026-12-21"),
     ("--desde", "2026-12-20", "--hasta", "2026-12-20", "--venue", "bybit_spot"),
     ("--desde", "2026-12-21", "--hasta", "2026-12-20", "--venue", "bybit_spot"),
     ("--hasta", "2026-12-21", "--desde", "2026-12-20", "--venue", "bybit_spot"),

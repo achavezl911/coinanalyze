@@ -279,3 +279,29 @@ async def test_n1_cada_dia_cierra_el_suyo(base, tmp_path):  # noqa: F811
     await corre(base, red, V, DIAS[1], DIAS[3] + timedelta(days=1), tmp_path)
     cs = copias(tmp_path)
     assert len(cs) == 3 and all(R._lee_escrito(c, _suma(c))[2] for c in cs)
+
+
+# ------------------------------------------------------------------------------------------------ la marca de deshecha
+@pytest.mark.parametrize("lleno", [False, True])
+async def test_4_deshacer_deja_su_marca_para_la_lista(base, tmp_path, monkeypatch, lleno):  # noqa: F811
+    """`.deshecho` se escribe despues de confirmar, con los minutos que no volvieron. Sin sitio para el, lo deshecho queda
+    deshecho y se dice. Ni un ensayo ni un intento que se para lo dejan."""
+    c, antes, _ = await repuesta(base, tmp_path)
+    marca, f = R._deshecho(c), R._escrito(c)
+    entero = f.read_text()
+    await deshace(base, c, escribe=False)
+    f.write_text("x" + entero)
+    with pytest.raises(R.NoDeshace):
+        await deshace(base, c)
+    assert not marca.exists()
+    f.write_text("".join(entero.splitlines(keepends=True)[:3]))
+    assert (await deshace(base, c))[:2] == (3, 1) and marca.read_text() == "2\n"
+    f.write_text(entero)
+    if lleno:
+        def no_cabe(ruta, datos):
+            raise OSError(28, "No space left on device")
+
+        monkeypatch.setattr(R, "_a_disco", no_cabe)
+    n, rc, log = await deshace(base, c)
+    assert (n, rc) == (2, 0) and await todo(base) == antes
+    assert marca.read_text() == ("2\n" if lleno else "0\n") and ("no se pudo apuntar en" in log) == lleno
