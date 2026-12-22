@@ -54,6 +54,8 @@ cp "$ORIG/harness/bin/arquitectura" "$LIMPIO/harness/bin/" || exit 2
 # el, el consumidor `panel` sale vacio y los brazos que fabrican un consumidor no muerden.
 cp "$ORIG/harness/bin/panel-fuentes" "$LIMPIO/harness/bin/" || exit 2
 cp "$CHK" "$LIMPIO/harness/checks/" || exit 2
+# el arbol fijo con la respuesta conocida y sus lineas (brazo 3) viaja con el check
+cp -r "$(dirname "$CHK")/K88-datos" "$LIMPIO/harness/checks/" || { echo "NO MEDIDO: falta K88-datos junto al check"; exit 2; }
 rm -rf "$LIMPIO/app/__pycache__" 2>/dev/null
 # app/api.py monta /static y no se importa sin el directorio: K88 (brazo 2b) importa la aplicacion.
 # Vacio a proposito: los ficheros del panel cambiarian los consumidores que el control fija.
@@ -267,12 +269,26 @@ caso "I3 IMPACTO.md borrado" 1 "no coincide con la regeneracion" i3
 # La averia inducida no es inventada: es la REGRESION concreta al comportamiento de F1
 # -devolver la linea donde abre el literal en vez de la del verbo SQL-, que ponia el
 # escritor de liquidations_realtime en :73 cuando esta en :74.
+# Desde el 2026-12-15 los controles del arbol vivo no miran la linea y este caso daba 0 (L25). Lo caza la respuesta
+# conocida del arbol fijo, y el patron exige que sea ESA y no otra: «lineas del arbol fijo».
 i4() {
   sed -i 's/^    for i, l in enumerate(texto.splitlines()):$/    for i, l in []:/' \
       "$T/harness/bin/arquitectura"
   python3 "$T/harness/bin/arquitectura" --repo "$T" >/dev/null 2>&1
 }
-caso "I4 generador con la regresion de F1 en las lineas" 1 "no cuadra con su respuesta conocida" i4
+caso "I4 generador con la regresion de F1 en las lineas" 1 "no cuadra con su respuesta conocida: lineas del arbol fijo: 5 de 9 citas" i4
+
+# I4b · EL NEGATIVO DE I4: las lineas del arbol VIVO se mueven en cada commit y eso no es una averia. Se desplaza el
+# modulo entero y se regenera: VERDE. Es lo que impedia tener una linea escrita en el control.
+i4b() {
+  sed -i '1i # una linea mas arriba de todo' "$T/app/datos/liquidations_realtime.py" "$T/app/datos/spot_trades_agg.py" &&
+  python3 "$T/harness/bin/arquitectura" --repo "$T" >/dev/null 2>&1
+}
+caso "I4b lineas del arbol vivo desplazadas y regenerado" 0 "9 citas fichero:linea del arbol fijo" i4b
+
+# I4c · sin el arbol fijo no hay respuesta conocida: NOMED, nunca VERDE.
+i4c() { rm -r "$T/harness/checks/K88-datos"; }
+caso "I4c falta el arbol fijo" 2 "NO MEDIDO: falta .*esperado.tsv" i4c
 
 # I5 · un generador de version anterior que no emite el bloque 'controles'. Regenera
 # coherente, asi que el brazo 1 pasa; el brazo 3 no puede juzgar y tiene que decir NOMED.
