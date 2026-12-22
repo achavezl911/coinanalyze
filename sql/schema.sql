@@ -1928,6 +1928,43 @@ $$;
 COMMIT;
 -- <<< L26V componentes
 
+-- L56-E guarda >>>
+-- LA VUELTA ATRAS. El codigo anterior a la version 2 del resultado termina TODA fila pendiente desde reference_price,
+-- sin mirar su version, y una fila terminada ya no se corrige. Aqui una fila de la version 2 solo se termina con SU
+-- regla: evaluada, desde el punto medio de su libro valido de Binance; sin ese libro, no evaluable y con el motivo del
+-- libro. Lo que no la cumple no se guarda: sigue pendiente, vuelve a la cola 15 min despues (MISSING_DATA_RETRY) y la
+-- pasada sigue con las demas; una excepcion pararia tambien las de la version 1. `attempts` cuenta los rechazos;
+-- last_attempt_at NO se mueve, porque la retencion lo lee. Los BEFORE corren por orden de nombre: primero
+-- signal_outcome_guard_update_delete (final o identidad tocada: excepcion) y despues este.
+-- Transaccion propia: el candado del CREATE TRIGGER dura lo que el CREATE, no lo que el bloque grande.
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+CREATE OR REPLACE FUNCTION signal_outcome_regla_de_su_version()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    medio double precision := (
+        SELECT libro.mid_px FROM signal_execution_snapshot AS libro
+        WHERE libro.observation_id = NEW.observation_id AND libro.exchange = 'binance' AND libro.status = 'valid');
+BEGIN
+    IF (NEW.status = 'evaluated' AND NEW.entry_reference_price IS DISTINCT FROM medio)
+       OR (NEW.status = 'not_evaluable' AND NOT starts_with(NEW.final_reason, 'own_market_book')
+           AND (medio IS NULL OR NEW.final_reason = 'missing_reference_price')) THEN
+        NEW := OLD;
+        NEW.attempts := OLD.attempts + 1;
+        NEW.next_attempt_at := clock_timestamp() + interval '15 minutes';
+    END IF;
+    RETURN NEW;
+END
+$$;
+SELECT esquema_ddl($ddl$CREATE TRIGGER signal_outcome_regla_de_su_version
+BEFORE UPDATE ON signal_outcome
+FOR EACH ROW WHEN (NEW.outcome_version = 2 AND NEW.status <> 'pending')
+EXECUTE FUNCTION signal_outcome_regla_de_su_version()$ddl$);
+COMMIT;
+-- <<< L56-E guarda
+
 -- psql deployment entry point: CREATE TABLE IF NOT EXISTS cannot convert legacy
 -- ordinary tables. This include executes the verified transactional conversion.
 -- Inlined from sql/migrations/20260809_temporal_partitioning.sql.
