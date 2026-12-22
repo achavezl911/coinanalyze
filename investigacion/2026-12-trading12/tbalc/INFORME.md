@@ -1,18 +1,19 @@
-# TBAL · passive whale, heat maps, one definition of whale, micro range (T49, T48, T39)
-1. **Nothing here is an advantage.** 44 pre-registered contrasts in two samples, no CANDIDATA. The maps and the green dot show where money was, not where price goes.
+# TBALC · passive whale, heat maps, one definition of whale, micro range (T49, T48, T39)
+1. **Nothing here is an advantage.** 52 pre-registered contrasts in two samples, no CANDIDATA. The maps and the green dot show where money was, not where price goes.
 2. **One definition of «whale» is ready to build** (`BALLENA.md`): the top 10 % of the money of its kind in the last 7 closed days, per coin and market, recomputed daily.
 3. **Today's weekly rule** captures 11.5–12.0 % instead of 10 %, is backdated to Monday 00:00Z and rarely has its seven days. The new one captures 9.3–10.4 % in every regime.
 4. **The owner's example is ordinary**: 1 M USD absorbed inside 100 USD of BTC happens 21–33 times a day in futures. A passive whale is ~40 M USD net in 5 minutes.
-5. **The green dot is the absorption signal with another size cut**: 98.7–100 % of dots meet production's price rule. Same family as the refuted «+1.6 ± 3.3 bp».
+5. **Following the green dot does not pay.** In spot it is production's absorption signal under another name (88 / 84 %) and we stop there. In futures it mostly is not (42 / 40 %), so direction was measured: no effect at 4 h or 24 h, net −7 to −23 bp.
 6. **Its zone holds like a random one**: 62.1 % vs 61.3 % (futures, n = 3,083). The estimated inventory adds nothing, and OI at the dot changes sign between samples.
-7. **Nobody can be told apart**: repeated block sizes return in later sells, but almost equally in the sells *before* and in the buys. A common size, not an entity.
-8. **A mute venue looks like a whale leaving**: one silent venue of three hides 57–59 % of futures dots (Binance 71–73 %). The screen must name the missing venue.
-9. **The most loaded zone of the map holds like a random level** (60.2 % vs 59.0 %, n = 2,688), in the three coins; no age up to 14 days shows an effect in both samples.
-10. **Holes must be striped, never cold**: two lost hours change 8–9 % of the top zones of a one-day map and make 12 % of the prices visited meanwhile look cold.
-11. **No label tells where a micro range breaks.** Six labels and their vote do no better than the price position inside it (lower third: up 28–29 %; upper third: 71–73 %).
-12. **What a dot does announce is movement**: the next 4 h move 0.17–0.20 sigmas more than the same hour of another day; not proven against equally large flow.
-13. **Start capturing now** what is added to and removed from the book each minute (~6 MB a day, estimate). And nothing in the app reads `libro_minuto` yet.
-14. **Frozen for future data**: three descriptors, one look each, dates fixed (`preregistro/CONGELADO.md`, `scripts/confirma.py`).
+7. **Nobody can be told apart**: block size, 1 ms groups, size with its cadence, and venue. None shows up after a purchase more than *before* it in both samples. The plain inventory stays.
+8. **A wall in the book is not a purchase**: on 2026-12-20, five of eight equal bids of ~7 M USD vanished from Binance spot; price never came closer than 290 USD. One case, SIN CALIBRAR.
+9. **A mute venue looks like a whale leaving**: one silent venue of three hides 57–59 % of futures dots (Binance 71–73 %). The screen must name the missing venue.
+10. **The most loaded zone of the map holds like a random level** (60.2 % vs 59.0 %, n = 2,688), in the three coins; no age up to 14 days shows an effect in both samples.
+11. **Holes must be striped, never cold**: two lost hours change 8–9 % of the top zones of a one-day map and make 12 % of the prices visited meanwhile look cold.
+12. **No label tells where a micro range breaks.** Six labels and their vote do no better than the price position inside it (lower third: up 28–29 %; upper third: 71–73 %).
+13. **What a dot does announce is movement**: the next 4 h move 0.17–0.22 sigmas more than the same hour of another day; not proven against equally large flow.
+14. **Start capturing now** what is added to and removed from the book each minute (~6 MB a day, estimate). And nothing in the app reads `libro_minuto` yet.
+15. **Frozen for future data**: three descriptors, one look each, dates fixed (`preregistro/CONGELADO.md`, `scripts/confirma.py`).
 
 ## How to read this
 
@@ -20,7 +21,7 @@ Fit 2020-01..2023-12, selection 2024-01..2025-06. The stretch 2025-07..2026-11-1
 BTC, ETH and SOL pooled unless said; three venues. s = daily sigma forecast (M1, previous data only). Block bootstrap 14 days (30 in D, 42 in the 7-day range), 10,000 replicas,
 seed 32052, 95 % CI; Holm at 5 % per family and sample. «Holm» shows fit / selection. n eff = independent observations that would give the same uncertainty.
 The three coins move together: read n eff, not n. DESCRIPTOR = passes Holm with the same sign in both samples. Full list, discarded variants included: `HIPOTESIS.tsv`
-(195 rows: 88 pre-registered tests, 5 in the spent stretch, 102 exploratory).
+(217 rows: 104 pre-registered tests, 5 in the spent stretch, 108 exploratory).
 
 ## D · One definition of whale → `BALLENA.md` (own commit `389d6121`)
 
@@ -31,14 +32,15 @@ The three coins move together: read n eff, not n. DESCRIPTOR = passes Holm with 
 | Volatility factor on top | perp / spot | −0.002 / −0.000 | +0.000 / +0.000 | 0.22, 0.69 / 1, 1 | RUIDO |
 
 BTC on 2026-11-12: large order 2.36 M USD futures, 491k spot; passive whale 39.9 M futures, 19.4 M spot. 0.5–1.3 dots per coin and day (SOL futures 2.7 in 2021).
-Inventory of the 16 places that use some «whale» or «large», with file:line, in `BALLENA.md` §4.
+Inventory of the 17 places that use some «whale» or «large», with file:line, in `BALLENA.md` §4.
 
 ## A · Passive whale and inventory by zone (T49)
 
-**Gate first (decision 5).** Production's absorption rule was rebuilt on the same flow. Dots that are also production absorption: spot 80–92 %, futures 32–49 %
-(`A0_IDENTIDAD.tsv`). The futures figure is below the registered 80 % gate, but every failing dot fails on size only: 98.7–100 % meet its price rule. So the detector is the same thing
-with a different cut, higher in spot and lower in futures, and direction was not tested again as a hypothesis. It is not the OI-price quadrant: by construction delta and price
-never share sign in a dot, against 66–81 % of all windows.
+**Gate first (decision 5).** Production's absorption rule was rebuilt on the same flow (`A0_IDENTIDAD.tsv`); the registered gate was «≥ 80 % of the dots are production absorption».
+- **Spot passes**: 88 % in fit, 84 % in selection, three coins together (by coin 79.6–91.8 %). The spot dot is that signal under another name, and its direction is not tested again.
+- **Futures do not**: 42 % and 40 % (by coin 32–49 %). There the dot is a different, looser size cut, so direction was measured in section E: nothing.
+- That every dot meets production's *price* rule (98.7–100 %; the rest lacks the ATR) is true by construction and proves nothing: a price that did not follow the flow also moved less than 0.1 ATR with it.
+- It is not the OI-price quadrant, because OI is not an input. But a dot's side is by construction the sign of its own 5-minute candle (or a flat one): delta only picks which candles count.
 
 | Contrast | Type | Fit: effect [CI] · n / n eff | Selection: effect [CI] · n / n eff | Holm | Class |
 |---|---|---|---|---|---|
@@ -54,12 +56,38 @@ never share sign in a dot, against 66–81 % of all windows.
 | A6 repeated buy size returns in sells − yesterday's size | perp | +0.140 [+0.096, +0.184] · 4,236 / 1,886 | +0.136 [+0.079, +0.189] · 2,142 / 1,226 | 0.001 / 0.001 | DESCRIPTOR, not identity |
 | | spot | +0.285 [+0.156, +0.410] · 776 / 192 | +0.143 [+0.066, +0.225] · 1,160 / 516 | 0.001 / 0.005 | DESCRIPTOR, not identity |
 
-- **The fingerprint does not identify anyone** (exploratory, `A_EXPLORATORIO.tsv`). In futures the same size is over-represented by +0.110 / +0.126 in the sells of the 6 h *before*, and by
-  +0.136 / +0.141 in the buys after. After minus before: +0.029 [+0.005, +0.053] and +0.010 [−0.011, +0.026]. 28–59 % of those sizes are round lots. Also a hard limit: on the
-  tape the size belongs to the aggressor; the passive side shows only in the book. **The plain inventory stays**, as a subtraction of anonymous figures.
+- **The block size does not identify anyone** (exploratory, `A_EXPLORATORIO.tsv`). In futures the same size is over-represented by +0.110 / +0.126 in the sells of the 6 h *before*, and by
+  +0.136 / +0.141 in the buys after. After minus before: futures +0.029 [+0.005, +0.053] and +0.010 [−0.011, +0.026]; spot +0.052 [−0.003, +0.150] and +0.043 [+0.012, +0.079]. In neither
+  market do both samples exclude 0. 28–59 % of those sizes are round lots. So yesterday's size, the registered control of A6, was too weak; section E uses the past as control. Also a hard
+  limit: on the tape the size belongs to the aggressor; the passive side shows only in the book.
 - Passive sale above a live inventory: OI falls in 40 % (n = 35) and 30 % (n = 27) of cases, no more than elsewhere (55 %, 48 %). It does not show closing. The second n is below 30: SIN CALIBRAR.
 - **Refilled orders**, own book 2026-12-06..21 (exploratory): 30 absorbed windows against 1,052 that moved price. Hit over prior depth within 10 bp: no difference (ln −0.000 [−0.107, +0.090]).
   Depth after / before: +0.072 [−0.039, +0.154]. Sixteen days: **SIN CALIBRAR**.
+
+### E · What A left open: direction in futures and three more fingerprints (family of 8; `E_CONTRASTES.tsv`)
+
+Registered at 16:52:34Z (`preregistro/E.md`, which lists what had already been seen). For the fingerprints, the value is how much more often the purchase's mark shows up in the sells *after* it than
+in the sells *before* it: someone who buys and later sells must give > 0. BTC on Binance, 6 h each side, odd months; venue: three coins, next against previous opposite dot, 7 days.
+
+| Contrast | Type | Fit: effect [CI] · n / n eff | Selection: effect [CI] · n / n eff | Holm | Net bp, fit / selection | Class |
+|---|---|---|---|---|---|---|
+| E1 dots that are not production absorption: signed 4 h − random (s) | perp | −0.034 [−0.088, +0.020] · 2,246 / 2,204 | +0.016 [−0.067, +0.100] · 754 / 754 | 1 / 1 | −15.2 [−27.5, −3.0] / −7.0 [−18.0, +4.7] | RUIDO |
+| E2 all dots: signed 24 h − random (s) | perp | −0.056 [−0.115, −0.001] · 3,873 / 2,491 | −0.035 [−0.115, +0.042] · 1,258 / 1,122 | 0.43 / 1 | −22.8 [−53.7, +10.7] / −20.3 [−44.1, +3.3] | RUIDO |
+| E3 total of a 1 ms group | perp | −0.009 [−0.028, +0.010] · 9,485 | −0.020 [−0.040, +0.004] · 5,096 | 1 / 0.50 | — | RUIDO |
+| E4 total of a 1 ms group | spot | −0.003 [−0.023, +0.018] · 5,619 | +0.015 [−0.027, +0.060] · 2,610 / 1,758 | 1 / 1 | — | RUIDO |
+| E5 size with its cadence | perp | +0.010 [−0.005, +0.025] · 11,591 | +0.021 [+0.002, +0.040] · 6,122 | 1 / 0.24 | — | RUIDO |
+| E6 size with its cadence | spot | +0.000 [−0.026, +0.025] · 2,623 | −0.032 [−0.054, −0.009] · 2,487 | 1 / 0.05 | — | RUIDO |
+| E7 dominant venue | perp | −0.040 [−0.084, +0.005] · 552 (40 % vs 44 %) | −0.002 [−0.072, +0.063] · 408 (33 % vs 34 %) | 0.58 / 1 | — | RUIDO |
+| E8 dominant venue | spot | −0.008 [−0.053, +0.032] · 389 (51 % vs 52 %) | +0.026 [−0.036, +0.086] · 572 / 436 (44 % vs 41 %) | 1 / 1 | — | RUIDO |
+
+n eff is given only where it is below n. **The plain inventory stays**, as a subtraction of anonymous figures (decision 3). No other fingerprint or cut was tried.
+
+**The only trace of the passive side is in the book: ladders of equal orders** (exploratory, own book 2026-12-06..21, SIN CALIBRAR; `E_ESCALERAS.tsv`, `E_ESCALERA_CASO.tsv`). The dark stripes
+at the bottom of `mapas/1-libro.png` are eight bids of 150–157 BTC (~7 M USD each, 56 M in total), 30–50 USD apart, on Binance spot.
+- **They were withdrawn, not filled**: between 05:17Z and 05:52Z on 2026-12-20 five of the eight disappeared. The best bid had never gone below 46,270, 290 USD above the first one.
+- **But equal sizes are not a signature in general.** Five or more large levels within 8 % appear in 6.7 % of BTC spot snapshots against 5.1 % with sizes drawn at random from the same venue; in the
+  other five groups, 0.2–17.5 % against 0.4–15.9 %. The random draw includes the ladders themselves, so it is a demanding control.
+- Of the 165 BTC spot ladders that lasted 30 minutes or more, price reached 132 and 28 went away first. A snapshot per minute cannot say how many of the 132 were filled.
 
 ### Bank questions T49 (family of 5; `T49_PREGUNTAS.tsv`)
 
@@ -74,6 +102,7 @@ never share sign in a dot, against 66–81 % of all windows.
 Net of costs (11 + 1.5 bp + funding), following a futures dot for 4 h: calm −15.0 / −21.7 bp, normal −7.6 / −14.6, moved −11.2 / +3.4 (fit / selection). The stress of +2 bp turns the only
 positive one into +1.4, n = 483, not separable from 0. Muting a venue rarely fakes a «half distributed» zone (0.4–0.8 % in futures); it more often hides a real one (6.7–6.8 %). To +2 s, Q4 gives
 46 % vs 42 % and 34 % vs 35 %. In Q5 big buys weigh *less* at lows than elsewhere in every session (4.1 % vs 5.1 %; 4.0 % vs 5.3 %).
+Q1 in spot, not the primary contrast: +0.014 [−0.099, +0.128] in fit and +0.317 [+0.129, +0.494] in selection. It appears in one sample only, so it stays EXPLORATORY and is not frozen.
 
 ## C · Heat maps (T48)
 
@@ -147,17 +176,17 @@ Hit = breaks on the side of the label. Control = the 20 ranges with the most sim
 |---|---|---|
 | Refill of a passive order | own book per minute only since 2026-12-06; 30 cases | ~300 cases by mid-May 2027 at the present rate |
 | Refill cadence below one minute, cancellations | one snapshot per minute; changes are not stored | only from the day it is captured (`DISENO.md`, CAP-1) |
-| Whether buyer and later seller are the same | anonymous data; fingerprint fails | never with public data |
+| Whether buyer and later seller are the same | anonymous data; the four fingerprints fail (A6, E3 to E8) | never with public data |
 | Liquidations as a range label | own events since 2026-11-09, with holes | ~300 micro ranges by October 2027 |
 | Long history of book maps | same as the first row | grows by one day a day |
 | The nine production venues | the long tape has three | U and Q recomputed in production from the first day of D-1 |
 
 ## Method notes a reviewer should know
 
-- R1 is tested at 20 random T per family (`tests/`): dots and Q, sigma, live inventory, map and its zones, ranges and their labels, with the data cut at T.
-- Real times: a dot is known when its 5-minute window closes (live, about 90 s later); thresholds rule from 01:15Z; OI is read 5 min after the window closes; a range is confirmed on the hour.
+- R1 is tested at 20 random T per family (`tests/`), with the data cut at T: dots, Q and U, sigma, live inventory, dominant venue, map and its zones, «zone fills» alerts, ranges and their labels.
+- Real times: a dot is known when its 5-minute window closes; live, about 90 s later, and that delay is not charged in the 4 h and 24 h results. Thresholds rule from 01:15Z; OI is read 5 min after the window closes; a range is confirmed on the hour.
 - One deviation from plan B: in B9/B10 a range with no exit counts as the limit, in both arms, instead of being dropped. It affects 2 ranges of 1,988.
 - Not independent: A1 and A2 share events; the seven micro labels share ranges. Holm covers it, conservatively.
 - The holding rule needs price to leave the zone and come back: about a fifth of the dots are not in A1 because it did not happen within 7 days or was not resolved. The random arm has the same rule.
-- Section A plan put the 80 % gate on one figure; futures came below it. Reading both markets as «the same detector» rests on the price-rule figure, not on the gate.
-- Figures come from `scripts/COMANDOS.sh`; every file is in `HASHES.tsv`.
+- The first session read the 80 % gate of plan A as passed in both markets. It was passed only in spot; plan E, written before measuring, covers what that left open in futures.
+- Two sessions. The first did D, A, C, B, the bank questions and the freeze. The second re-ran all of it from raw data into an empty folder (every table and map came out byte-identical), added E, the ladders, four tests and `HASHES.tsv`, and corrected the gate.

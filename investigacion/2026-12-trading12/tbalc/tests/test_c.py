@@ -3,8 +3,10 @@
 import numpy as np
 import pytest
 from conftest import VEINTE, con_datos
+from lib import TRAMOS
 from mapa import Mapa, cargadas, fria, reparte, toque, volumen
 from sucesos import Serie
+from t48 import lleno
 from test_a import serie
 
 
@@ -57,3 +59,21 @@ def test_r1_mapa():
             assert cargadas(a.h) == cargadas(b.h) and fria(a.h, cargadas(a.h)) == fria(b.h, cargadas(b.h))
             assert a.h.sum() == pytest.approx(np.nansum(v[T - 7 * 1440:T]), rel=1e-6)
     assert n >= 15
+
+
+@con_datos
+def test_r1_se_llena_la_zona():
+    """T48-Q2: los avisos «se llena» dados hasta T, con su resultado ya cumplido, no cambian al cortar los datos en T."""
+    def avisos(S, v, tramo):
+        return [(x["bl"], x["y"], x["m"], x["pb"]) for x in lleno(S, v, tramo)]
+
+    S, v = Serie("BTC", "perpetuo"), volumen("BTC")
+    todo = {t: avisos(S, v, t) for t in ("ajuste", "seleccion")}
+    frontera = TRAMOS["ajuste"][1]
+    n = 0
+    for T in VEINTE:
+        tramo = "ajuste" if frontera > T else "seleccion"
+        c = avisos(Serie("BTC", "perpetuo", T), volumen("BTC", T), tramo)
+        assert c == todo[tramo][: len(c)]
+        n += len(c)
+    assert n > 1000

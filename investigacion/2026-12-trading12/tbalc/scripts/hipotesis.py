@@ -12,7 +12,8 @@ CAB = ["id", "origen", "plan", "tipo", "hipotesis", "control", "tramo", "n", "n_
 CONTROL = {"D1": "regla semanal de produccion (V5: frente a V3)", "A1": "AZAR: 20 instantes, mismas sigmas", "A2": "el mismo reparto en AZAR", "A3": "FLUJO: 5 ventanas igual de grandes que movieron el precio",
            "A4m": "AZAR", "A5": "FLUJO", "A6": "el tamano mas repetido a la misma hora del dia anterior", "C": "nivel al azar a la misma distancia", "T48-Q1": "AZAR de cada moneda", "T48-Q2": "mismo volumen, repartido",
            "T48-Q3": "AZAR del mismo tramo de edad", "T48-Q4": "AZAR", "T48-Q5": "envejecer el mapa 120 min", "T49-Q1": "AZAR", "T49-Q2": "flujo barajado", "T49-Q3": "encoger el flujo en la misma proporcion",
-           "T49-Q4": "AZAR", "T49-Q5": "las mismas horas fuera de minimos", "B": "20 rangos de posicion parecida", "B9": "bandas al azar a las mismas sigmas", "B10": "bandas al azar a las mismas sigmas"}
+           "T49-Q4": "AZAR", "T49-Q5": "las mismas horas fuera de minimos", "B": "20 rangos de posicion parecida", "B9": "bandas al azar a las mismas sigmas", "B10": "bandas al azar a las mismas sigmas",
+           "E1": "AZAR", "E3": "la misma huella ANTES de la compra"}
 PERO = {"A6": "el mismo tamano sale igual ANTES de la compra y en las compras: es un tamano corriente, no una entidad (A_EXPLORATORIO.tsv)",
         "A4m": "contra un flujo igual de grande que si movio el precio no pasa (A3)", "B9": "desaparece a escala de la volatilidad real de las 24 h previas (B_EXPLORATORIO.tsv): es calma que dura",
         "T49-Q2": "al azar saldrian MAS puntos, no menos", "D1 V0-V1": "el umbral fijo es peor"}
@@ -41,6 +42,12 @@ def filas() -> list[dict]:
         pon(x["familia"], "T48_MAPAS.tsv", "C.md", "perpetuo", x["que"], CONTROL[x["familia"] if "Q" in x["familia"] else "C"], x, x["primario"] == "1")
     for x in lee("T39_RANGOS.tsv"):
         pon(x["contraste"], "T39_RANGOS.tsv", "B.md", "perpetuo", x["que"], CONTROL.get(x["contraste"], CONTROL["B"]), x)
+    for x in lee("E_CONTRASTES.tsv"):
+        pon(x["contraste"], "E_CONTRASTES.tsv", "E.md", x["tipo"], x["que"], CONTROL["E1" if x["contraste"] in ("E1", "E2") else "E3"], x)
+    for x in lee("E_ESCALERAS.tsv"):
+        out.append({"id": "E exp.", "origen": "E_ESCALERAS.tsv", "plan": "E.md", "tipo": x["tipo"], "hipotesis": f"escaleras de ordenes iguales en el libro, {x['activo']}: % de fotos con escalera",
+                    "control": "los mismos niveles con tamanos sacados de otros minutos de su bolsa", "tramo": "libro propio 12-06..12-21", "n": x["fotos_por_lado"],
+                    "efecto": f"{float(x['pct_con_escalera']) - float(x['pct_azar']):.6g}", "clase": "SIN CALIBRAR", "nota": f"{x['pct_con_escalera']} % frente a {x['pct_azar']} % al azar"})
     for f in ("A_EXPLORATORIO.tsv", "B_EXPLORATORIO.tsv"):
         for x in lee(f):
             pon(f[0] + " exp.", f, "", x.get("tipo", "perpetuo"), x["que"], "el dicho en la frase", x, False)

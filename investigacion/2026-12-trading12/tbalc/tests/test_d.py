@@ -7,7 +7,7 @@ import numpy as np
 import puntos
 import pytest
 from conftest import VEINTE, con_datos
-from d1_umbral import KMAX, LN, cola, corte_escalera, corte_exacto, reglas
+from d1_umbral import KMAX, LN, cola, corte_escalera, corte_exacto, histogramas, reglas
 
 
 def test_corte_y_cola_a_mano():
@@ -77,6 +77,21 @@ def test_r1_puntos_y_q(mercado):
         k = t // puntos.W
         for c in ("punto", "Q", "absorbido", "n_bolsas"):
             np.testing.assert_array_equal(corte[c][:k], todo[c][:k], err_msg=f"{c} T={t}")
+
+
+@con_datos
+def test_r1_umbral_de_orden_grande():
+    """El U que rige el dia d sale igual con los datos cortados a las 00:00Z de ese dia, y con el propio dia cambiado."""
+    if not (lib.DATOS / "d1_hist.npz").exists():
+        pytest.skip("sin histogramas (d1_umbral.py)")
+    for (a, m), (dia, _, _) in histogramas().items():
+        todo = reglas(dia)
+        for d in sorted({t // 1440 for t in VEINTE}):
+            corte = dia[: d + 1].copy()
+            corte[d] = 1e12  # lo de hoy no puede pesar en el umbral de hoy
+            u = reglas(corte)
+            for v in ("V1", "V3"):
+                np.testing.assert_array_equal(u[v], todo[v][: d + 1], err_msg=f"{a} {m} {v} dia {d}")
 
 
 @con_datos

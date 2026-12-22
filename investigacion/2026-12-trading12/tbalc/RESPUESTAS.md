@@ -35,7 +35,7 @@ No hay prueba de que signifique algo en ninguno de los dos. En futuros, seguir a
 En 2024 y 2025 dejó un −0,22 % en los tranquilos y un +0,03 % en los movidos (n = 353 y 483); esa diferencia todavía puede ser suerte.
 
 **«Veo el punto verde de la ballena: ¿qué me demostraría que fue casualidad?»**
-Que después de un punto real el precio haga lo mismo que después de uno inventado, y es lo que pasa: a las 4 horas no hay diferencia clara (n = 5.489 puntos en futuros).
+Que después de un punto real el precio haga lo mismo que en un momento cualquiera, y es lo que pasa: ni a las 4 horas (n = 5.489 puntos en futuros) ni a las 24 (n = 5.131) hay una diferencia clara.
 Contar puntos no sirve de prueba: sale cerca de uno al día por moneda, y barajando los movimientos del precio saldrían 12 o 13.
 
 **«Si una bolsa se queda muda, ¿la ballena se fue o solo dejamos de verla?»**
@@ -50,8 +50,14 @@ Con zonas al azar sale casi lo mismo: entre 17 y 23, y entre 35 y 42. Es una est
 No. En los mínimos las compras grandes pesan menos que fuera de ellos, no más: 4,1 % del volumen contra 5,1 % en fin de semana y madrugada (n = 10.747 horas), y pasa lo mismo en horario de EE. UU.
 En 2024 y 2025 sale igual: 4,0 % contra 5,3 % (n = 4.327 horas).
 
+## Algo que vimos al revisar los mapas
+
+Una orden en espera no es una compra. La noche del 19 de diciembre había en Binance spot ocho compras iguales de unos 7 M USD cada una, entre 45.700 y 45.980. A partir de las 23:17 (hora de Ciudad de México)
+cinco desaparecieron, y el precio nunca estuvo a menos de 290 USD de ellas. Es un solo caso: enseña que una pared del mapa se puede quitar, no dice cada cuánto pasa.
+
 ## Lo que no se puede medir todavía
 
 - Si la ballena vuelve a poner su orden cuando se la comen: no se puede medir todavía. Solo guardamos el libro desde el 6 de diciembre de 2026 y hay 30 casos. Hacia mayo de 2027 habrá unos 300.
-- Si quien compró es quien luego vende: no se puede saber con estos datos. Probamos con el tamaño repetido de las órdenes y no distingue a nadie: ese mismo tamaño ya salía igual antes de la compra.
+- Si quien compró es quien luego vende: no se puede saber con estos datos. Probamos cuatro pistas (el tamaño repetido, las órdenes partidas en el mismo instante, el ritmo y la bolsa) y ninguna
+  distingue a nadie: aparecen casi igual antes de la compra que después.
 - Si las liquidaciones ayudan a leer un micro rango: no se puede medir todavía. Las guardamos una a una desde el 9 de noviembre de 2026; hará falta esperar a otoño de 2027.

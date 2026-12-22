@@ -29,6 +29,11 @@ nice -n 10 "${PY_CAIRO:-/usr/bin/python3}" "$AQUI/mapas_png.py"  # mapas/*.png (
 $PY "$AQUI/t39.py"                     # T39_RANGOS.tsv
 $PY "$AQUI/b_ejemplo.py"               # B_EXPLORATORIO.tsv, B_EJEMPLO.tsv
 
+# E · lo que A dejo abierto: direccion en futuros, tres huellas mas y las escaleras del libro
+$PY "$AQUI/e_continua.py"              # E_CONTRASTES.tsv
+$PY "$AQUI/e_escaleras.py"             # E_ESCALERAS.tsv, E_ESCALERAS_MAYORES.tsv, E_ESCALERA_CASO.tsv
+$PY "$AQUI/c_tamanos.py"               # C_TAMANOS.tsv
+
 # El tramo ya usado, una sola vez, y el registro
 $PY "$AQUI/confirma.py" usado          # CONFIRMA_USADO.tsv
 $PY "$AQUI/hipotesis.py" --hashes      # HIPOTESIS.tsv, HASHES.tsv
