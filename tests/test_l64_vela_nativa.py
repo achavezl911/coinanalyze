@@ -120,7 +120,9 @@ class Banco:
 
     def fila(self, r: dict, k: int) -> dict:
         t = self.vela(k)
-        return next(f for f in r["rows"] if datetime.fromisoformat(f["bucket"]) == t)
+        filas = [f for f in r["rows"] if datetime.fromisoformat(f["bucket"]) == t]
+        assert len(filas) == 1, f"{len(filas)} filas de la vela {t}"
+        return filas[0]
 
 
 @pytest.fixture
@@ -373,3 +375,119 @@ async def test_un_minuto_de_volumen_cero_es_un_minuto_y_sin_volumen_no_se_guarda
     with pytest.raises(asyncpg.NotNullViolationError):
         async with banco.conn.transaction():
             await banco.conn.execute("UPDATE ohlcv SET volume=NULL WHERE interval='1min' AND ts=$1", t)
+
+
+# L64-R, 2 · la vela de 4 h sin ningun minuto nuestro. Las nativas van seguidas: cada una abre donde cerro la anterior.
+SEGUIDA = (200.0, 203.0, 198.0, 200.0)
+SIN_CONTAR = {"volume_usd": None, "sample_count": 0, "expected_count": 240, "last_sample": None, "is_complete": False,
+              "is_closed": True}
+
+
+async def _sin_minutos(banco, *cuales: int, symbol: str = BTC, declarado: bool = True) -> None:
+    await banco.minutos(symbol, sin=tuple(banco.vela(k) + m * MIN for k in cuales for m in range(240)))
+    if declarado:
+        for k in cuales:
+            await banco.hueco(symbol, banco.vela(k), banco.vela(k) + H4)
+
+
+def _hace(banco, r: dict) -> list[int]:
+    """Cuantas velas hace que empezo cada fila, en el orden de la respuesta."""
+    return [round((banco.t0 - datetime.fromisoformat(f["bucket"])) / H4) for f in r["rows"]]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("declarado", [True, False], ids=["declarado", "sin_declarar"])
+@pytest.mark.parametrize(("vacias", "limite", "servidas"), [
+    ((4,), 5, [4, 3, 2, 1, 0]),  # la primera de la ventana, con `limit` justo: sale la 5, que es nuestra
+    ((3,), 10, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]),
+    ((1,), 10, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]),
+    ((1, 0), 10, [9, 8, 7, 6, 5, 4, 3, 2, 1]),  # la captura sigue parada: detras de nuestra ultima fila
+    ((5, 4), 10, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]),
+    ((5, 4, 3), 6, [5, 4, 3, 2, 1, 0]),  # salen las tres nuestras mas viejas
+    ((6, 4, 3), 6, [5, 4, 3, 2, 1, 0]),  # y aqui, ademas, una nativa
+], ids=["principio", "en_medio", "final", "final_abierto", "dos_seguidas", "tres_con_limit_justo", "tres_una_fuera"])
+async def test_la_vela_sin_ningun_minuto_se_sirve_nativa(banco, vacias, limite, servidas, declarado) -> None:
+    await _sin_minutos(banco, *vacias, declarado=declarado)
+    antes = await banco.pide(limit=limite)
+    assert not set(vacias) & set(_hace(banco, antes)) and "nativas" not in antes  # sin nativa no hay ni fila
+    await banco.nativa(BTC, *range(CERRADAS + 1), precio=SEGUIDA)
+    r = await banco.pide(limit=limite)
+    assert _hace(banco, r) == servidas and len(r["rows"]) <= limite
+    nuevas = [k for k in servidas if k in vacias]
+    assert r.get("nativas") == [banco.fila(r, k)["bucket"] for k in nuevas]
+    for k in nuevas:
+        fila = banco.fila(r, k)
+        assert _precio(fila) == SEGUIDA and fila["fuente"] == "nativa" and float(fila["coverage_pct"]) == 0.0
+        assert {c: fila[c] for c in SIN_CONTAR} == SIN_CONTAR
+        assert set(fila) == {*antes["rows"][0], "fuente"}  # ni flujo, ni delta, ni operaciones: la ruta no los sirve
+    # Las nuestras, tal cual; y el sobre sigue diciendo que esos minutos faltan.
+    nuestras = [f for k, f in zip(_hace(banco, antes), antes["rows"], strict=True) if k in servidas]
+    assert [f for f in r["rows"] if "fuente" not in f] == nuestras
+    assert (r["coverage"], r["data_gaps"]) == (antes["coverage"], antes["data_gaps"])
+    pedido = r["data_gaps"]["requested_window"]
+    pedidas = set(range(1, limite + 1))  # la 10 es anterior a nuestro primer minuto, y tampoco la apunto nadie
+    sin_apuntar = len(pedidas - set(range(CERRADAS + 1))) + (0 if declarado else len(pedidas & set(vacias)))
+    assert bool(pedido["declared"]) is declarado and pedido["undeclared_buckets"] == sin_apuntar
+    assert await banco.pide(limit=limite) == r
+    # El flujo de esa vela no se inventa en su ruta, y el diario no la recibe.
+    flujo = await rutas_series.cvd(SimpleNamespace(app=api.app), BTC, interval="4hour", limit=limite)
+    assert not {banco.vela(k) for k in nuevas} & {f["bucket"] for f in flujo["rows"]}
+    assert filas_a_velas(r["rows"], "4hour") == filas_a_velas(nuestras, "4hour")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("signo", [1, -1], ids=["arriba", "abajo"])
+@pytest.mark.parametrize("lado", ["anterior", "siguiente"])
+@pytest.mark.parametrize(("pb", "entra"), [(2.9, True), (3, True), (3.1, False)])
+async def test_sin_minutos_la_nativa_tiene_que_seguir_a_sus_vecinas(banco, lado, pb, entra, signo) -> None:
+    await _sin_minutos(banco, 3)
+    antes = await banco.pide()
+    await banco.nativa(BTC, *range(CERRADAS + 1), precio=SEGUIDA)
+    movida = round(200 * (1 + signo * pb / 10000), 6)
+    await banco.nativa(BTC, 3 if lado == "anterior" else 2, precio=(movida, *SEGUIDA[1:]))  # su apertura
+    r = await banco.pide()
+    if entra:
+        assert r.get("nativas") == [banco.fila(r, 3)["bucket"]]
+    else:
+        assert r == antes
+
+
+@pytest.mark.asyncio
+async def test_sin_minutos_y_sin_una_vecina_no_hay_vela_hasta_que_llega(banco) -> None:
+    await _sin_minutos(banco, 3)
+    await _sin_minutos(banco, 3, symbol=ETH)
+    await banco.nativa(ETH, *range(CERRADAS + 1), precio=SEGUIDA)  # las de otro simbolo no valen de vecinas
+    antes = await banco.pide()
+    await banco.nativa(BTC, 5, 3, 2, 1, precio=SEGUIDA)
+    assert await banco.pide() == antes  # falta la anterior
+    await banco.conn.execute("DELETE FROM ohlcv WHERE symbol=$1 AND interval='4hour'", BTC)
+    await banco.nativa(BTC, 5, 4, 3, 1, precio=SEGUIDA)
+    assert await banco.pide() == antes  # falta la siguiente: puede ser una foto a medias
+    await banco.nativa(BTC, 2, precio=SEGUIDA)
+    r = await banco.pide()
+    assert r.get("nativas") == [banco.fila(r, 3)["bucket"]]
+    # Llega un minuto nuestro: deja de estar vacia, y con el hueco declarado manda el volumen, no la continuidad.
+    await banco.conn.execute(
+        """INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
+           VALUES($1,$2,'1min',100,101,99,100.5,2400,6,3,1)""", banco.vela(3), BTC)
+    assert _es_nula(banco.fila(await banco.pide(), 3))
+    await banco.nativa(BTC, 3, volumen=2400.001)
+    assert _precio(banco.fila(await banco.pide(), 3)) == NATIVA
+
+
+@pytest.mark.asyncio
+async def test_ni_antes_de_nuestro_primer_minuto_ni_la_que_esta_en_curso(banco) -> None:
+    await _sin_minutos(banco, 9, 8, 0)
+    antes = await banco.pide(limit=20)
+    await banco.nativa(BTC, *range(-1, 13), precio=SEGUIDA)
+    assert await banco.pide(limit=20) == antes and _hace(banco, antes) == [7, 6, 5, 4, 3, 2, 1]
+
+
+@pytest.mark.asyncio
+async def test_la_enmascarada_que_sale_por_limit_sale_tambien_de_la_lista(banco) -> None:
+    await _sin_minutos(banco, 2)
+    await banco.rompe(BTC, 4, 5)
+    await banco.nativa(BTC, *range(CERRADAS + 1), precio=SEGUIDA)
+    r = await banco.pide(limit=5)  # nuestras: 5, 4, 3, 1, 0
+    assert _hace(banco, r) == [4, 3, 2, 1, 0]
+    assert r.get("nativas") == [banco.fila(r, 4)["bucket"], banco.fila(r, 2)["bucket"]]

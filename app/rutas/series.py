@@ -79,6 +79,9 @@ def unpriced_candles_are_not_covered(rows: list[dict[str, Any]]) -> None:
 # tabla lo hace rollup_5m con nuestros mismos minutos: no es una segunda fuente.
 INTERVALOS_CON_NATIVA = frozenset({"4hour"})
 FUENTE_NATIVA = "nativa"
+# Lo que puede saltar el precio entre el cierre de una vela nativa y la apertura de la siguiente. Medido en 140 sobre
+# 7308 parejas guardadas: 1,86 pb como mucho.
+CONTINUIDAD_PB = 3
 
 
 async def sirve_velas_nativas(
@@ -88,8 +91,10 @@ async def sirve_velas_nativas(
     symbol: str,
     interval: str,
     bucket: timedelta,
+    limit: int,
 ) -> list[datetime]:
-    """Pone el OHLC del proveedor en las velas que el hueco declarado dejo sin precio. Devuelve sus inicios.
+    """Pone el OHLC del proveedor en las velas que el hueco declarado dejo sin precio y anade las cerradas que no tienen
+    NINGUN minuto nuestro. Cambia `rows` y devuelve los inicios de las nativas que quedan en ella.
 
     Que nos falte un minuto NO prueba que el proveedor lo tenga: medido en 140 (2026-08-18 a 12-21), 11 de las 26 velas
     enmascaradas con nativa son nuestra vela a medias, con el mismo OHLC, volumen y operaciones. Por eso la nativa solo
@@ -99,6 +104,12 @@ async def sirve_velas_nativas(
     La comparacion es exacta en milesimas, sin margen: el volumen guardado es una suma de flotantes del proveedor
     (38475.956999998954 por 38475.957) y en crudo 121 de 123 velas enteras de la muestra salen distintas de sus minutos,
     71 de ellas «mayores»; en milesimas, el paso mas fino de los tres contratos, son iguales las 123.
+
+    SIN NINGUN MINUTO no hay volumen con que comparar: se le pide continuidad con las nativas de al lado. Abre a
+    CONTINUIDAD_PB o menos del cierre de la anterior y cierra a CONTINUIDAD_PB o menos de la apertura de la siguiente; sin
+    una de las dos no se sirve, y sigue sin fila. Las vecinas son las nativas y no las nuestras porque junto a un apagon
+    la nuestra suele estar a medias. Se buscan desde nuestra primera fila hasta la ultima vela cerrada; antes de la
+    primera no: ahi no falta nada, es que aun no guardabamos. Con ellas la lista no pasa de `limit`: salen las mas viejas.
 
     La vela lleva `fuente` = nativa; lo que se cuenta con minutos no cambia: `volume_usd` (suma por minuto de volumen
     por cierre; con la nativa solo saldria aproximado, hasta 177 pb) sigue nulo, y la cobertura sigue a cero.
@@ -114,12 +125,20 @@ async def sirve_velas_nativas(
         for row in rows
         if row.get("is_closed") and any(row.get(key) is None for key in OHLC_KEYS)
     }
-    if not sin_precio:
+    con_fila = {row["bucket"] for row in rows}
+    sin_fila: set[datetime] = set()
+    if rows:
+        primera = rows[0]["bucket"]
+        fin = max(rows[-1]["bucket"], align_down(datetime.now(UTC), bucket) - bucket)
+        sin_fila = {primera + k * bucket for k in range(1, (fin - primera) // bucket + 1)} - con_fila
+    if not sin_precio and not sin_fila:
         return []
     velas = await conn.fetch(
         """
         SELECT n.ts, n.open, n.high, n.low, n.close
         FROM ohlcv n
+        JOIN ohlcv s ON s.symbol = $1 AND s.interval = $2 AND s.ts = n.ts + $4::interval
+        LEFT JOIN ohlcv a ON a.symbol = $1 AND a.interval = $2 AND a.ts = n.ts - $4::interval
         CROSS JOIN LATERAL (
           SELECT count(*) AS minutos, sum(round(m.volume::numeric, 3)) AS volumen,
                  (array_agg(m.open ORDER BY m.ts))[1] AS open, max(m.high) AS high, min(m.low) AS low,
@@ -128,9 +147,10 @@ async def sirve_velas_nativas(
           WHERE m.symbol = $1 AND m.interval = '1min' AND m.ts >= n.ts AND m.ts < n.ts + $4::interval
         ) p
         WHERE n.symbol = $1 AND n.interval = $2 AND n.ts = ANY($3::timestamptz[])
-          AND EXISTS (SELECT 1 FROM ohlcv s
-                      WHERE s.symbol = $1 AND s.interval = $2 AND s.ts = n.ts + $4::interval)
-          AND CASE WHEN p.minutos < $5
+          AND CASE WHEN p.minutos = 0
+                   THEN abs(n.open::numeric - a.close::numeric) * 10000 <= $6 * a.close::numeric
+                        AND abs(s.open::numeric - n.close::numeric) * 10000 <= $6 * n.close::numeric
+                   WHEN p.minutos < $5
                    THEN round(n.volume::numeric, 3) > p.volumen
                    ELSE (n.open, n.high, n.low, n.close, round(n.volume::numeric, 3))
                         = (p.open, p.high, p.low, p.close, p.volumen) END
@@ -138,13 +158,24 @@ async def sirve_velas_nativas(
         """,
         symbol,
         interval,
-        list(sin_precio),
+        [*sin_precio, *sin_fila],
         bucket,
         bucket // timedelta(minutes=1),
+        CONTINUIDAD_PB,
     )
+    if not velas:
+        return []
+    vacia = dict.fromkeys(rows[0]) | {"expected_count": rows[0]["expected_count"], "is_closed": True}
+    unpriced_candles_are_not_covered([vacia])
     for vela in velas:
-        sin_precio[vela["ts"]].update({key: vela[key] for key in OHLC_KEYS}, fuente=FUENTE_NATIVA)
-    return [vela["ts"] for vela in velas]
+        row = sin_precio.get(vela["ts"])
+        if row is None:
+            row = vacia | {"bucket": vela["ts"]}
+            rows.append(row)
+        row.update({key: vela[key] for key in OHLC_KEYS}, fuente=FUENTE_NATIVA)
+    rows.sort(key=lambda row: row["bucket"])
+    del rows[:-limit]
+    return [row["bucket"] for row in rows if "fuente" in row]
 
 
 GAP_STATUS_UNDECLARED = "undeclared"
@@ -552,7 +583,6 @@ async def ohlcv(
             value_keys=("open", "high", "low", "close", "volume_usd"),
         )
         unpriced_candles_are_not_covered(result)
-        nativas = await sirve_velas_nativas(conn, result, symbol=selected, interval=interval, bucket=bucket)
         respuesta = await declared_series_response(
             conn,
             result,
@@ -563,6 +593,11 @@ async def ohlcv(
             market="perpetual",
             symbol=selected,
             limit=limit,
+        )
+        # Detras del sobre: `coverage` y `data_gaps` cuentan NUESTROS cubos, y al que se sirve nativo le siguen faltando
+        # los minutos. `respuesta["rows"]` es esta misma lista.
+        nativas = await sirve_velas_nativas(
+            conn, result, symbol=selected, interval=interval, bucket=bucket, limit=limit
         )
         # Solo cuando hay alguna: sin velas nativas la respuesta es la de siempre, byte a byte. Por eso las derivadas
         # no llevan `fuente` y la lista dice cuales no lo son.
