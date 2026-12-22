@@ -1620,38 +1620,38 @@
     },
     "app.libro_lectura._escalera": {
       "fichero": "app/libro_lectura.py",
-      "linea": 531,
-      "sitio": "`app/libro_lectura.py:531`"
+      "linea": 533,
+      "sitio": "`app/libro_lectura.py:533`"
     },
     "app.libro_lectura.mensaje": {
       "fichero": "app/libro_lectura.py",
-      "linea": 548,
-      "sitio": "`app/libro_lectura.py:548`"
+      "linea": 550,
+      "sitio": "`app/libro_lectura.py:550`"
     },
     "app.libro_lectura.parametros": {
       "fichero": "app/libro_lectura.py",
-      "linea": 559,
-      "sitio": "`app/libro_lectura.py:559`"
+      "linea": 561,
+      "sitio": "`app/libro_lectura.py:561`"
     },
     "app.libro_lectura.paso_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 79,
-      "sitio": "`app/libro_lectura.py:79`"
+      "linea": 81,
+      "sitio": "`app/libro_lectura.py:81`"
     },
     "app.libro_lectura.reagrega": {
       "fichero": "app/libro_lectura.py",
-      "linea": 91,
-      "sitio": "`app/libro_lectura.py:91`"
+      "linea": 93,
+      "sitio": "`app/libro_lectura.py:93`"
     },
     "app.libro_lectura.ultimo": {
       "fichero": "app/libro_lectura.py",
-      "linea": 647,
-      "sitio": "`app/libro_lectura.py:647`"
+      "linea": 694,
+      "sitio": "`app/libro_lectura.py:694`"
     },
     "app.libro_lectura.venues_de": {
       "fichero": "app/libro_lectura.py",
-      "linea": 69,
-      "sitio": "`app/libro_lectura.py:69`"
+      "linea": 71,
+      "sitio": "`app/libro_lectura.py:71`"
     },
     "app.metrics.cobertura_suficiente": {
       "fichero": "app/metrics.py",
@@ -28818,7 +28818,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:531",
+        "sitio": "app/libro_lectura.py:533",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28838,7 +28838,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:548",
+        "sitio": "app/libro_lectura.py:550",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28858,7 +28858,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:559",
+        "sitio": "app/libro_lectura.py:561",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28879,7 +28879,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:79",
+        "sitio": "app/libro_lectura.py:81",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28900,7 +28900,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:91",
+        "sitio": "app/libro_lectura.py:93",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28917,7 +28917,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:647",
+        "sitio": "app/libro_lectura.py:694",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -28943,7 +28943,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/libro_lectura.py:69",
+        "sitio": "app/libro_lectura.py:71",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -30552,10 +30552,10 @@
       "app.orderflow_lectura.pasos": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.libro_lectura._atiende",
+          "app.libro_lectura._bases_o_nada",
+          "app.libro_lectura._lee_bases",
           "app.libro_lectura.referencia",
           "app.libro_lectura.ultimo",
-          "app.libro_lectura.vivo",
           "app.orderflow_lectura._ventana_de_sesiones",
           "app.orderflow_lectura.footprint",
           "app.orderflow_lectura.grandes_capa",
@@ -63573,7 +63573,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:353"
+          "sitio": "app/libro_lectura.py:355"
         },
         {
           "funcion": "app.liq_canal_mudo.horas_mudas",
@@ -66423,7 +66423,7 @@
         {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
-          "sitio": "app/libro_lectura.py:345"
+          "sitio": "app/libro_lectura.py:347"
         }
       ]
     },
@@ -66440,17 +66440,17 @@
         {
           "funcion": "app.libro_lectura.fotos",
           "origen": "constante FOTOS_SQL",
-          "sitio": "app/libro_lectura.py:111"
+          "sitio": "app/libro_lectura.py:113"
         },
         {
           "funcion": "app.libro_lectura.mapa",
           "origen": "constante MAPA_SQL",
-          "sitio": "app/libro_lectura.py:161"
+          "sitio": "app/libro_lectura.py:163"
         },
         {
           "funcion": "app.libro_lectura.mapa",
           "origen": "constante MAPA_ULTIMO_SQL",
-          "sitio": "app/libro_lectura.py:175"
+          "sitio": "app/libro_lectura.py:177"
         },
         {
           "funcion": "app.libro_minuto.Copiador.vuelta",
@@ -66477,12 +66477,12 @@
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_ULTIMA_SQL",
-          "sitio": "app/libro_lectura.py:369"
+          "sitio": "app/libro_lectura.py:371"
         },
         {
           "funcion": "app.libro_lectura.honda",
           "origen": "constante HONDA_RANGO_SQL",
-          "sitio": "app/libro_lectura.py:372"
+          "sitio": "app/libro_lectura.py:374"
         }
       ]
     },
