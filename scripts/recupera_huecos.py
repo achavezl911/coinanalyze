@@ -73,9 +73,11 @@ from scripts.archive_beyond_horizon import (  # noqa: E402
     CONTROL_RETRASO,
     CONTROL_SPAN,
     MARGEN_ANCHO,
+    SinRespuesta,
     Sondeo,
     _sondea_ancho,
     decidir,
+    marcas_de,
     simbolo_de_proveedor,
 )
 from scripts.archive_beyond_horizon import pide_marcas as _marcas  # noqa: E402
@@ -846,6 +848,10 @@ async def parte(
                     if devueltos:
                         await plan.store(conn, payload, mapa, s, e, {})
                         run[2] += len(devueltos)
+                    try:
+                        marcas_de(payload, ident["symbol"], s, e)
+                    except SinRespuesta:  # no habla de lo pedido: el tramo no queda preguntado entero (L76-A-R)
+                        run[3] = False
                     cursor = tope
             if any(run[2] for run in ausentes):
                 await reconcilia_hueco_entero(conn, plan, ident, ini, fin, RECUPERA_DETECTION_SOURCE)

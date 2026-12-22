@@ -232,7 +232,7 @@ def test_el_borde_de_lo_pedido(t, vale):
 
 
 def test_la_regla_es_una_sola():
-    assert rh._marcas is abh.pide_marcas
+    assert rh._marcas is abh.pide_marcas and rh.marcas_de is abh.marcas_de and rh.SinRespuesta is abh.SinRespuesta
     assert issubclass(abh.SinRespuesta, ValueError)
 
 
@@ -261,6 +261,28 @@ async def test_el_archivador_a_mano_con_la_misma_regla(esquema, forma, papel):  
     assert sum(m != ABIERTO for m in (await metodos(c)).values()) == esperan, salidas
     if cierran == NADA:
         assert all(s["accion"] == "rechazar" and set(s) == {"gap", "accion", "motivo"} for s in salidas) and cache == {}
+
+
+# ---------------------------------------------------------------------------------------------- --parte, la misma regla
+@pytest.mark.parametrize(("forma", "archiva"), [
+    ("lista vacia del todo", True), ("el simbolo con history vacia", True), ("otro simbolo sin filas", False),
+    ("history null", False), ("t null", False), ("una fila null", False), ("todas en ms", False),
+])
+async def test_parte_no_archiva_con_una_respuesta_que_no_habla_de_lo_pedido(esquema, forma, archiva):  # noqa: F811
+    _, c = esquema
+    ahora = datetime.now(UTC).replace(second=0, microsecond=0)
+    ini = ahora - 40 * HORA
+    await hueco(c, ini, fin=ini + 10 * MIN)
+    await c.execute("INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
+                    " SELECT $1::timestamptz + k * interval '1 minute',$2,'1min',1,1,1,1,1,1,1,1 FROM generate_series(5,9) k", ini, BTC)
+
+    def contesta(_simbolo, i, f):
+        return FORMAS[forma][0]([], i, f) if i < _s(ahora - DIA) else nombra([_fila(i)])
+    async with cliente(contesta)() as cli:
+        info = (await rh.parte(c, cli, ahora=ahora, permitidos=frozenset({BTC}), seco=False))["uniones"][0]
+    assert info["hijos"] == 2 and info["archivados_fuera_del_reloj"] == int(archiva), info
+    hijo = await c.fetchval("SELECT status FROM data_gap WHERE start_ts=$1 AND end_ts=$2", ini, ini + CINCO)
+    assert hijo == ("unrecoverable" if archiva else ABIERTO)
 
 
 # ---------------------------------------------------------------------------------------------------- el cliente (punto 2)
