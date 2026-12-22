@@ -223,6 +223,10 @@ def test_d_cierre_de_imports(tmp_path):
         base, rama, main = _cierre(base_arbol, modulo), _cierre(RAIZ, modulo), _cierre(main_arbol, modulo)
         assert f"{modulo.replace('.', '/')}.py" in base and not (base | main) & nuevos, modulo
         ganados = rama - base - main
+        if modulo == "app.ws_collector":  # L61 (Z2-11): declara el relevo entre repartos, o sea que escribe en data_gap
+            l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
+            assert l61 <= ganados
+            ganados -= l61
         assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")

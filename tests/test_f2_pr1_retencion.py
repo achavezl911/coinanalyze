@@ -196,6 +196,7 @@ async def test_c5_si_la_tarea_muere_el_proceso_cae_y_el_arranque_declara_el_sile
         monkeypatch.setattr(scalp, nombre, lambda *a, _n=nombre, **k: _para_siempre(_n))
     monkeypatch.setattr(scalp, "binance_market_loop", _muere)
     monkeypatch.setattr(scalp, "reset_liquidation_feed_health", _nada)
+    monkeypatch.setattr(scalp.relevo, "declara", _nada)  # L61: el arranque pregunta a la base si hubo relevo
     monkeypatch.setattr(scalp, "drenar_minutos", _nada)
 
     class _ConPool(_Cosa):

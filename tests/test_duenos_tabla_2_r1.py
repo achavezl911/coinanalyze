@@ -113,6 +113,11 @@ def test_a_cota_igual_que_en_main(rama):
                  i.get("por_tabla", []))
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora
+    # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
+    # el hueco y el latido
+    k0, cota, *_ = distintas.pop("app.sharding.symbol_shard")
+    assert (k0, sorted(set(cota) - set(MAIN["funciones"]["app.sharding.symbol_shard"][1]))) == (
+        [], ["data_gap", "market_feed_health", "market_feed_health_shard"])
     assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
     for clave, (k0, cota, rk0, rcota) in distintas.items():
         k0_main, cota_main = MAIN["funciones"][clave]
