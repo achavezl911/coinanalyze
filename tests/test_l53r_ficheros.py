@@ -287,7 +287,8 @@ async def test_6_una_fuente_que_cae_a_mitad_deja_lo_escrito_y_cuenta_lo_que_falt
     ("los dos", 1, "minutos hechos 3, pendientes 2, fallidos 3"),
     ("ensayo", 0, "ensayo, no se escribe (8 minutos listos para --escribe): minutos hechos 0, pendientes 0, fallidos 0"),
 ])
-async def test_6_el_codigo_de_salida_y_la_ultima_linea(bd, dsn, monkeypatch, capsys, caso, rc, ultima):  # noqa: F811
+async def test_6_el_codigo_de_salida_y_la_ultima_linea(bd, dsn, monkeypatch, capsys, tmp_path, caso, rc, ultima):  # noqa: F811
+    monkeypatch.setenv("STATE_DIRECTORY", str(tmp_path))          # el mandato guarda ahi la copia de lo que borra (LR2)
     await tres_dias(bd, V)
     dias = {x.date().isoformat(): bueno(V, x) for x in DIAS}
     if caso in ("fallido", "los dos"):
