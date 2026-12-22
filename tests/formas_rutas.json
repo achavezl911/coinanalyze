@@ -5829,6 +5829,64 @@
    }
   }
  },
+ "registro": {
+  "con_dato": {
+   "aviso,clase,fuente,hora": "texto",
+   "n,total": "num",
+   "operaciones": {
+    "[]": {
+     "abierta,lado,posicion,registrada_en,symbol,version": "texto",
+     "cierre": {
+      "cerrada,excursion,motivo,registrada_en,version": "texto",
+      "corregida": "bool",
+      "detalle": {
+       "al_menos,ampliada": "bool",
+       "control": {"fuente,hora": "texto", "minutos,n,neto_pb": "num"},
+       "entrada_media,mae_pb,mfe_pb,minutos_enteros,nominal_usd,ordenes,parciales,perdida_stop_usd,sigma_d_pct": "num",
+       "fuente": "texto",
+       "sin": "{}"
+      },
+      "duracion_min,mae_sigmas,mfe_sigmas,minutos_sin_dato,neto_pb,r": "num",
+      "neto_motivo": "null"
+     },
+     "contexto": {
+      "avisos_24h,contado,empuja,flujo,funding_binance,funding_bybit,funding_okx,futuros,libro,objetivo_sigmas,oi_binance,oi_bybit,plan,rango_vivo,sigma_d,stop_sigmas,tendencia_1d,tendencia_4h,tercil_volatilidad,zonas": {"estado,motivo": "texto", "fuente,hora,valor": "null"},
+      "precio": {"edad_s,limite_s,valor": "num", "estado,fuente,hora": "texto"},
+      "sesion": {"estado,fuente,hora,valor": "texto"}
+     }
+    }
+   }
+  },
+  "vacia": {"aviso,clase,fuente,hora": "texto", "n,total": 0, "operaciones": "[]"}
+ },
+ "registro/analitica": {
+  "con_dato": {
+   "celdas": {
+    "[]": {
+     "al_menos,faltan_para_25_pb,ganan_pct,horas,li,ls,mae_sigmas,mfe_sigmas,n_excursion,n_r,neto_pb,r": "null",
+     "celda,clase,motivo,texto": "texto",
+     "control": {"dif_pb,neto_pb": "null", "motivo": "texto", "n,operaciones": "num"},
+     "faltan_para_30,ganan,n": "num"
+    }
+   },
+   "clase,corte,fuente,hora,texto": "texto",
+   "contexto_tardio,faltan_para_30,n,total": "num",
+   "control": {"fuente,regla": "texto"},
+   "cortes": {"[]": "texto"},
+   "fuera": {"por_estado": "{}", "sin_cierre,sin_cifra,sin_dato": "num"},
+   "por_celda_para_25_pb": "null"
+  },
+  "vacia": {
+   "celdas": "[]",
+   "clase,corte,fuente,hora,texto": "texto",
+   "contexto_tardio,n,total": 0,
+   "control": {"fuente,regla": "texto"},
+   "cortes": {"[]": "texto"},
+   "faltan_para_30": 30,
+   "fuera": {"por_estado": "{}", "sin_cierre,sin_cifra,sin_dato": 0},
+   "por_celda_para_25_pb": "null"
+  }
+ },
  "scalp/absorption": {
   "con_dato": {
    "[]": {

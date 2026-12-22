@@ -3198,6 +3198,72 @@
   ],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/registro": {
+  "atiende": "GET /api/registro",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "registro_de_operaciones",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
+    "alias": "limite",
+    "defecto": 100,
+    "en": "query",
+    "nombre": "limite",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=500)"
+    ],
+    "tipo": "int"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/registro/analitica": {
+  "atiende": "GET /api/registro/analitica",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "registro_analitica",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "corte",
+    "defecto": "tendencia",
+    "en": "query",
+    "nombre": "corte",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/scalp/absorption": {
   "atiende": "GET /api/scalp/absorption",
   "cabeceras": {

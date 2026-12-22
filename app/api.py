@@ -30,6 +30,7 @@ from app.rutas import libro as rutas_libro
 from app.rutas import operacion as rutas_operacion
 from app.rutas import orderflow as rutas_orderflow
 from app.rutas import paginas as rutas_paginas
+from app.rutas import registro as rutas_registro
 from app.rutas import scalp as rutas_scalp
 from app.rutas import senales as rutas_senales
 from app.rutas import series as rutas_series
@@ -212,6 +213,7 @@ app.include_router(rutas_estructura.router)
 app.include_router(rutas_senales.router)
 app.include_router(rutas_contexto.router)
 app.include_router(rutas_operacion.router)  # PR 27: operacion, salud, ia y mesa
+app.include_router(rutas_registro.router)  # T51: el registro de operaciones, privado
 app.include_router(rutas_paginas.router)  # PR 27: las paginas
 
 

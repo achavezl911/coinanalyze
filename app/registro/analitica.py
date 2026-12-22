@@ -1,0 +1,226 @@
+"""T51 · LO QUE SIRVEN GET /api/registro y /api/registro/analitica: la lista de operaciones con su contexto, y como salieron
+partidas por UN campo de ese contexto. Solo lectura y privado del dueno: token y no-store, como todo /api/.
+
+  · Con menos de MINIMO (5) operaciones una celda da su cuenta y nada mas: ni porcentaje ni media. Con menos de CALIBRA (30)
+    es SIN CALIBRAR y dice cuantas faltan. De ahi en adelante describe lo que paso; tampoco es una ventaja demostrada.
+  · Una operacion cuyo campo no esta «ok», o sin cifra segura, no entra en ninguna celda: se cuenta aparte.
+  · El intervalo remuestrea DIAS (app/diario/marcador.py) y pide 10 distintos: varias del mismo dia no son varias pruebas.
+  · El control son las mismas horas de la rejilla (app/registro/cierre.py), nunca la media del mercado; la diferencia es
+    pareada: cada operacion menos su propia hora.
+  · operacion_cierre es solo anadir: si closed-pnl corrigio despues la cifra, manda la ultima de bot_evaluacion.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+import statistics
+from collections import Counter
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+
+from app.diario.marcador import N_DIAS, SEMILLA, B
+from app.registro.contexto import iso
+
+MINIMO, CALIBRA = 5, 30
+DIFERENCIA_PB = 25
+POTENCIA = 2 * (1.96 + 0.84) ** 2  # 80 % de verla con un 5 % a dos lados (T51_potencia.tsv)
+
+REGISTRO_SQL = """
+SELECT c.posicion, c.symbol, c.lado, c.abierta, c.registrada_en, c.version, c.contexto, r.posicion IS NOT NULL AS con_cierre,
+       r.cerrada, r.neto_pb, r.r, r.mae_sigmas, r.mfe_sigmas, r.duracion_min, r.motivo, r.minutos_sin_dato,
+       r.registrada_en AS cierre_en, r.version AS cierre_version, r.detalle, k.posicion IS NOT NULL AS corregida, k.pnl_usd
+  FROM operacion_contexto c
+  LEFT JOIN operacion_cierre r ON r.posicion = c.posicion
+  LEFT JOIN LATERAL (SELECT e.posicion, e.pnl_usd FROM bot_evaluacion e
+                      WHERE e.tipo = 'cierre' AND e.posicion = c.posicion AND e.detalle ? 'correccion'
+                      ORDER BY e.ts DESC LIMIT 1) k ON true
+ WHERE ($1::text IS NULL OR c.symbol = $1)
+ ORDER BY c.abierta DESC, c.posicion LIMIT $2"""
+CUENTA_SQL = "SELECT count(*) FROM operacion_contexto WHERE ($1::text IS NULL OR symbol = $1)"
+
+
+def _frente(sentido: Any, lado: int, neutro: str) -> str:
+    return neutro if not sentido else "a favor" if sentido == lado else "en contra"
+
+
+def _funding(v: dict, lado: int) -> str:
+    x = v["previsto_pct"] * lado
+    return "lo paga" if x > 0 else "lo cobra" if x < 0 else "cero"
+
+
+# corte -> (campo del contexto, su celda a partir de (valor, lado), como se nombra). Los de contexto.SIN_FUENTE se leeran con
+# esta forma cuando la suya entre: tendencia {"sentido": 1 | -1 | 0}, tercil «tranquilo | medio | movido», rango {"dentro"}.
+CORTES: dict[str, tuple[str, Callable[[Any, int], str], str]] = {
+    "tendencia": ("tendencia_4h", lambda v, lado: _frente(v["sentido"], lado, "sin tendencia"), "Tendencia de 4 horas"),
+    "tendencia_1d": ("tendencia_1d", lambda v, lado: _frente(v["sentido"], lado, "sin tendencia"), "Tendencia de 1 día"),
+    "volatilidad": ("tercil_volatilidad", lambda v, lado: str(v), "Mercado"),
+    "rango": ("rango_vivo", lambda v, lado: "dentro" if v["dentro"] else "fuera", "Rango"),
+    "sesion": ("sesion", lambda v, lado: str(v), "Horario"),
+    "empuje": ("empuja", lambda v, lado: _frente(v["sentido"], lado, "nadie"), "Quien empuja"),
+    "funding": ("funding_bybit", _funding, "Funding de Bybit"),
+    "moneda": ("", lambda v, lado: str(v), "Moneda"),
+    "lado": ("", lambda v, lado: "largo" if lado > 0 else "corto", "Lado"),
+}
+
+
+def _json(x: Any) -> Any:
+    return json.loads(x) if isinstance(x, str) else x
+
+
+def _coma(x: float, cifras: int = 2) -> str:
+    return f"{x:.{cifras}f}".replace(".", ",")
+
+
+def _cifra(f: Any) -> tuple[float | None, float | None, str | None]:
+    """(neto_pb, r, motivo de que no haya neto) de un cierre, con la ultima correccion de closed-pnl si la hubo."""
+    detalle = _json(f["detalle"])
+    if not f["corregida"]:
+        return f["neto_pb"], f["r"], detalle["sin"].get("neto_pb") or detalle["sin"].get("cierre")
+    pnl, nominal, riesgo = f["pnl_usd"], detalle.get("nominal_usd"), detalle.get("perdida_stop_usd")
+    if pnl is None or not nominal:
+        return None, None, "la bolsa corrigió después la cifra y ya no se sabe"
+    return round(pnl / nominal * 1e4, 4), round(pnl / riesgo, 4) if riesgo else None, None
+
+
+def _excursion(f: Any, detalle: dict) -> str:
+    if f["mae_sigmas"] is None:
+        return "sin dato: " + detalle["sin"].get("mae", detalle["sin"].get("cierre", "no se pudo medir"))
+    cifras = f"{_coma(f['mae_sigmas'])} sigmas en contra y {_coma(f['mfe_sigmas'])} a favor"
+    if not f["minutos_sin_dato"]:
+        return cifras
+    return f"al menos {cifras}: faltan {f['minutos_sin_dato']} de {detalle['minutos_enteros']} minutos"
+
+
+def _operacion(f: Any) -> dict:
+    out = {"posicion": f["posicion"], "symbol": f["symbol"], "lado": "largo" if f["lado"] > 0 else "corto",
+           "abierta": iso(f["abierta"]), "registrada_en": iso(f["registrada_en"]), "version": f["version"],
+           "contexto": _json(f["contexto"]), "cierre": None}
+    if not f["con_cierre"]:
+        return out | {"cierre_motivo": "sin apuntar: sigue abierta, acaba de cerrar (se apunta al menos una hora después) o"
+                                       " espera hasta 24 h a que se repongan velas que faltan"}
+    neto, r, motivo = _cifra(f)
+    detalle = _json(f["detalle"])
+    return out | {"cierre": {
+        "cerrada": iso(f["cerrada"]), "neto_pb": neto, "r": r, "neto_motivo": motivo, "corregida": f["corregida"],
+        "mae_sigmas": f["mae_sigmas"], "mfe_sigmas": f["mfe_sigmas"], "excursion": _excursion(f, detalle),
+        "minutos_sin_dato": f["minutos_sin_dato"], "duracion_min": f["duracion_min"], "motivo": f["motivo"],
+        "registrada_en": iso(f["cierre_en"]), "version": f["cierre_version"], "detalle": detalle}}
+
+
+async def registro(conn: Any, symbol: str | None, limite: int, ahora: datetime) -> dict:
+    filas = await conn.fetch(REGISTRO_SQL, symbol, limite)
+    return {"hora": iso(ahora), "fuente": "operacion_contexto y operacion_cierre", "n": len(filas),
+            "total": await conn.fetchval(CUENTA_SQL, symbol), "clase": "SIN CALIBRAR",
+            "aviso": "Es un registro de lo que pasó, con lo que se sabía al abrir. No dice qué hacer.",
+            "operaciones": [_operacion(f) for f in filas]}
+
+
+def _media(xs: list[float]) -> float:
+    return math.fsum(xs) / len(xs)
+
+
+def intervalo(por_dia: dict[Any, list[float]]) -> tuple[float, float] | None:
+    """El 95 % de la media remuestreando dias con reemplazo; None con menos de N_DIAS dias distintos."""
+    if len(por_dia) < N_DIAS:
+        return None
+    dias, az = [(math.fsum(x), len(x)) for _, x in sorted(por_dia.items())], random.Random(SEMILLA)
+    medias = []
+    for _ in range(B):
+        m = [az.choice(dias) for _ in dias]
+        medias.append(math.fsum(s for s, _ in m) / sum(n for _, n in m))
+    medias.sort()
+    return round(medias[int(0.025 * B)], 4), round(medias[int(0.975 * B) - 1], 4)
+
+
+def por_celda(netos: list[float]) -> int | None:
+    """Operaciones por celda para ver 25 pb de diferencia con la dispersion de estas (tratadas como independientes)."""
+    if len(netos) < MINIMO:
+        return None
+    return math.ceil(POTENCIA * statistics.variance(netos) / DIFERENCIA_PB ** 2)
+
+
+def _clase(n: int) -> tuple[str, int, str]:
+    if n < CALIBRA:
+        return "SIN CALIBRAR", CALIBRA - n, f"SIN CALIBRAR: faltan {CALIBRA - n} para {CALIBRA}."
+    return "DESCRIPTIVA", 0, "Describe lo que pasó: no demuestra que vuelva a pasar."
+
+
+def _control(ops: list[dict]) -> dict:
+    """Cada operacion contra la misma operacion simulada en las marcas de su misma hora."""
+    con = [(o["neto"], o["control"]) for o in ops if o["control"].get("neto_pb") is not None]
+    c = {"operaciones": len(con), "n": sum(x["n"] for _, x in con), "neto_pb": None, "dif_pb": None}
+    if len(con) < MINIMO:
+        return c | {"motivo": f"con su hora de rejilla hay {len(con)} y hacen falta {MINIMO}"}
+    return c | {"neto_pb": round(_media([x["neto_pb"] for _, x in con]), 4),
+                "dif_pb": round(_media([neto - x["neto_pb"] for neto, x in con]), 4)}
+
+
+def _celda(nombre: str, titulo: str, ops: list[dict]) -> dict:
+    n, netos = len(ops), [o["neto"] for o in ops]
+    ganan, (clase, faltan, frase) = sum(1 for x in netos if x > 0), _clase(n)
+    texto = f"{titulo}, {nombre}: {n} {'operación' if n == 1 else 'operaciones'}, {ganan} en positivo. {frase}"
+    c = {"celda": nombre, "n": n, "ganan": ganan, "ganan_pct": None, "neto_pb": None, "li": None, "ls": None, "r": None,
+         "n_r": None, "mae_sigmas": None, "mfe_sigmas": None, "n_excursion": None, "al_menos": None, "horas": None,
+         "clase": clase, "faltan_para_30": faltan, "faltan_para_25_pb": None, "control": _control(ops), "motivo": None}
+    if n < MINIMO:
+        return c | {"motivo": f"con menos de {MINIMO} operaciones no se da porcentaje ni media", "texto": texto}
+    dias: dict[Any, list[float]] = {}
+    for o in ops:
+        dias.setdefault(o["dia"], []).append(o["neto"])
+    ic, hacen_falta = intervalo(dias), por_celda(netos)
+    if ic is None:
+        c["motivo"] = f"sin intervalo: {len(dias)} días distintos y hacen falta {N_DIAS}"
+    else:
+        c["li"], c["ls"] = ic
+    erres = [o["r"] for o in ops if o["r"] is not None]
+    mae = [o for o in ops if o["mae"] is not None]
+    c |= {"ganan_pct": round(100 * ganan / n, 1), "neto_pb": round(_media(netos), 4), "n_r": len(erres), "n_excursion": len(mae),
+          "al_menos": sum(1 for o in mae if o["faltan"]), "horas": round(statistics.median(o["horas"] for o in ops), 2),
+          "faltan_para_25_pb": max(hacen_falta - n, 0)}
+    if len(erres) >= MINIMO:
+        c["r"] = round(_media(erres), 4)
+    if len(mae) >= MINIMO:
+        c |= {"mae_sigmas": round(_media([o["mae"] for o in mae]), 4), "mfe_sigmas": round(_media([o["mfe"] for o in mae]), 4)}
+    return c | {"texto": f"{texto} Para distinguir una diferencia de {DIFERENCIA_PB} pb harían falta unas {hacen_falta} por celda."}
+
+
+async def analitica(conn: Any, corte: str, ahora: datetime) -> dict:
+    nombre, celda, titulo = CORTES[corte]
+    celdas: dict[str, list[dict]] = {}
+    fuera: Counter[str] = Counter()
+    sin_cierre = sin_cifra = tarde = 0
+    filas = await conn.fetch(REGISTRO_SQL, None, None)
+    for f in filas:
+        datos = _json(f["contexto"])
+        c = datos[nombre] if nombre else {"estado": "ok", "valor": f["symbol"]}
+        if c["estado"] != "ok":
+            fuera[c["estado"]] += 1
+            continue
+        if not f["con_cierre"]:
+            sin_cierre += 1
+            continue
+        neto, r, _ = _cifra(f)
+        if neto is None:
+            sin_cifra += 1
+            continue
+        tarde += "registrada_en" in datos["sesion"]
+        celdas.setdefault(celda(c["valor"], f["lado"]), []).append({
+            "neto": neto, "r": r, "mae": f["mae_sigmas"], "mfe": f["mfe_sigmas"], "faltan": f["minutos_sin_dato"],
+            "horas": f["duracion_min"] / 60, "dia": f["abierta"].date(), "control": _json(f["detalle"])["control"]})
+    usadas, sin_dato = [o["neto"] for v in celdas.values() for o in v], sum(fuera.values())
+    clase, faltan, frase = _clase(len(usadas))
+    hacen_falta = por_celda(usadas)
+    return {"corte": corte, "cortes": list(CORTES), "hora": iso(ahora),
+            "fuente": "operacion_contexto y operacion_cierre; la cifra corregida, de bot_evaluacion",
+            "total": len(filas), "n": len(usadas), "clase": clase, "faltan_para_30": faltan,
+            "fuera": {"sin_dato": sin_dato, "por_estado": dict(fuera), "sin_cierre": sin_cierre, "sin_cifra": sin_cifra},
+            "contexto_tardio": tarde,
+            "celdas": [_celda(k, titulo, v) for k, v in sorted(celdas.items())],
+            "control": {"fuente": "ohlcv 1min: la misma operación desde las 12 marcas de 5 min de la misma hora",
+                        "regla": "cada operación contra su propia hora, no contra la media del mercado"},
+            "por_celda_para_25_pb": hacen_falta,
+            "texto": f"{len(usadas)} de {len(filas)} operaciones con este dato y con resultado; {sin_dato} sin dato: no cuentan ni a"
+                     f" favor ni en contra. {frase}"}

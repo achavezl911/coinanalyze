@@ -41,6 +41,7 @@ FALTA = {
 SOBRA = {
     "carry/matriz": "sin parametro de simbolo (la matriz es de todos): rechaza lo que no reconoce",
     "posicion": "sin parametro de simbolo (la posicion del bot): rechaza lo que no reconoce",
+    "registro/analitica": "sin parametro de simbolo (todas las operaciones; la moneda es un corte): rechaza lo que no reconoce",
     "libro/referencia": "sin parametro de simbolo (referencia fija del codigo): rechaza lo que no reconoce",
     "orderflow/referencia": "sin parametro de simbolo (referencia fija del codigo): rechaza lo que no reconoce",
 }

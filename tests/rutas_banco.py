@@ -40,6 +40,7 @@ import asyncpg  # noqa: E402
 import compara_rutas as cr  # noqa: E402
 from conftest import _borra, _con_base, _copia  # noqa: E402
 from corte_unico_siembra import ACTIVO, siembra  # noqa: E402
+from t51_apoyo import una_apuntada  # noqa: E402
 
 FORMAS = RAIZ / "tests" / "formas_rutas.json"
 A = "/" + "api" + "/"  # partido: un camino entero escrito en tests/ contaria como consumidor de la ruta en ARQUITECTURA/
@@ -239,6 +240,7 @@ async def _prepara(origen: str, nombre: str, reloj: datetime, con_dato: bool) ->
         if con_dato:
             await siembra(c, reloj, False)
             await _lo_que_falta(c, reloj)
+            await una_apuntada(c, reloj - timedelta(hours=5))  # T51: el registro de operaciones
     finally:
         await c.close()
     await cr._reloj_base(dsn, reloj.isoformat())

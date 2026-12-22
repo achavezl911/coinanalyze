@@ -140,6 +140,17 @@ def test_a_cota_igual_que_en_main(rama):
     # SL-C-R2: entradas/resultados.py escribe sus instantes con resolutor.iso; a un salto se guarda el resultado
     k0, cota, *_ = distintas.pop("app.entradas.resolutor.iso")
     assert (k0, cota) == ([], ["entrada_resultado"])
+    # T51: /api/registro lee la cifra corregida de bot_evaluacion, que hasta ahora no leia ninguna ruta: la tabla entra en el mapa
+    # con quien la escribe, el bot. Y el cierre del registro usa calc.perdida_al_stop. 19 ganan solo eso, 3 ganan solo las dos
+    # rutas (la tabla ya la tenian) y ninguna pierde nada.
+    del_bot = {clave: distintas.pop(clave) for clave in list(distintas) if clave.startswith("app.bot.")}
+    ganan = 0
+    for clave, (k0, cota, *_) in del_bot.items():
+        k0_main, cota_main = (set(x) for x in MAIN["funciones"][clave])
+        gana = {"operacion_cierre" if clave == "app.bot.calc.perdida_al_stop" else "bot_evaluacion"}
+        assert cota_main <= set(cota) <= cota_main | gana and k0_main <= set(k0) <= k0_main | gana, clave
+        ganan += set(cota) != cota_main
+    assert (ganan, len(del_bot)) == (19, 22)
     assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
     for clave, (k0, cota, rk0, rcota) in distintas.items():
         k0_main, cota_main = MAIN["funciones"][clave]
