@@ -35,9 +35,11 @@ def test_un_tick_a_cada_lado_del_nivel(activo, estado, clave, hacia, evento):
     assert _structure_event(_horizonte(estado, clave, activo, -hacia)) == (None, None)
 
 
-def test_el_caso_existe_un_tick_se_ve_como_cero_en_la_distancia_servida():
+def test_la_distancia_servida_a_un_tick_guarda_su_lado():
+    """Salia 0 por el redondeo a 3 decimales; SL-A la sirve sin redondear cuando el redondeo le borra el signo."""
     for activo in ("BTC", "ETH"):
-        assert _horizonte("LH_LL", "invalidation_level", activo, -1)["distance_to_invalidation_pct"] == 0
+        d = [_horizonte("LH_LL", "invalidation_level", activo, t)["distance_to_invalidation_pct"] for t in (-1, 0, 1)]
+        assert d[0] < 0 == d[1] < d[2] and round(d[0], 3) == round(d[2], 3) == 0
 
 
 @pytest.mark.parametrize("ticks,confirma", [(-1, False), (0, False), (1, True)])
