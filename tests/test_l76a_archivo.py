@@ -364,6 +364,40 @@ async def test_lo_que_llega_despues_lo_desmiente_k04(liq, k04):  # noqa: F811
     assert rc == 1 and ": 1 archivados cuya prueba" in texto
 
 
+async def test_las_marcas_de_alrededor_son_las_del_venue_entero(liq):
+    """Diferencial de LIQUIDACIONES_SQL, que busca simbolo a simbolo, contra min() y max() sobre todo el venue."""
+    azar, ids = random.Random(76), []
+    for k in range(120):
+        await evento(liq, VIEJO + azar.randrange(-9 * 1440, 9 * 1440) * MIN + timedelta(seconds=k % 60),
+                     venue=azar.choice(("binance", "bybit")), symbol=azar.choice((BTC, ETH)))
+    for k in range(80):
+        ini = VIEJO + azar.randrange(-9 * 1440, 9 * 1440) * MIN + timedelta(microseconds=k + 1)
+        if k % 4 == 0:  # el borde: un evento en el primer instante del hueco es de dentro, no de antes
+            await evento(liq, ini)
+        ids.append(await hueco_liq(liq, venue=azar.choice(("binance", "bybit")), ini=ini, fin=ini + azar.randrange(1, 300) * MIN))
+    assert len(set(ids)) > 40
+    q = "SELECT {}(ts) FROM liquidations_realtime WHERE exchange=$1 AND ts >= $2 AND ts < $3"
+    vistos = set()
+    for f in await liq.fetch(rh.LIQUIDACIONES_SQL, ids):
+        antes = await liq.fetchval(q.format("max"), f["exchange"], f["start_ts"] - 7 * DIA, f["start_ts"])
+        despues = await liq.fetchval(q.format("min"), f["exchange"], f["end_ts"], f["end_ts"] + 7 * DIA)
+        assert (f["evento_antes"], f["evento_despues"]) == (antes, despues)
+        vistos.add((antes is None, despues is None))
+    assert (False, False) in vistos and len(vistos) > 1
+
+
+async def test_la_lectura_va_sin_jit_y_la_conexion_queda_como_estaba(liq, monkeypatch):
+    """Con JIT y una particion por dia la consulta pasaba de los 20 s de statement_timeout: se lee con el apagado, y solo ella."""
+    n = await hueco_liq(liq)
+    await liq.execute("SET jit = on")
+    monkeypatch.setattr(rh, "LIQUIDACIONES_SQL", rh.LIQUIDACIONES_SQL.replace("SELECT g.id,", "SELECT current_setting('jit') AS jit, g.id,", 1))
+    vistos, de_verdad = [], rh.decide_liquidaciones
+    monkeypatch.setattr(rh, "decide_liquidaciones", lambda f, corte: vistos.append(f["jit"]) or de_verdad(f, corte))
+    await pasada(liq, Fuente())
+    assert vistos == ["off"] and await liq.fetchval("SHOW jit") == "on"
+    assert (await estados(liq))[n] == SIN_EVENTOS
+
+
 async def test_varias_de_un_dia_en_una_linea_y_los_dos_mundos_juntos(liq, capsys):
     a, b = await hueco_liq(liq), await hueco_liq(liq, venue="bybit")
     await evento(liq, LI - MIN, venue="bybit")
