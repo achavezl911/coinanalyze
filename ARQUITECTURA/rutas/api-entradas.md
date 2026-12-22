@@ -194,9 +194,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K106-banco.py:52`, `harness/checks/K107-control.bash:73`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:35`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:37` _(+2)_ | `harness/checks/K107-control.bash:9`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:5`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:11`, `harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:13` _(+3)_ |
-| **herramientas** | `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74`, `tools/dato_sintetico.py:75` _(+3)_ | `tools/compara_rutas.py:307`, `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:464` |
+| **herramientas** | `tools/dato_sintetico.py:72`, `tools/dato_sintetico.py:73`, `tools/dato_sintetico.py:74`, `tools/dato_sintetico.py:75` _(+3)_ | `tools/compara_rutas.py:308`, `tools/dato_sintetico.py:49`, `tools/dato_sintetico.py:467` |
 | **readme** | — | `README.md:55`, `README.md:88` |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:139`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:167` _(+3)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:664`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+4)_ |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:140`, `tests/test_compara_rutas.py:158`, `tests/test_compara_rutas.py:168` _(+3)_ | `tests/test_compara_rutas.py:18`, `tests/test_compara_rutas.py:665`, `tests/test_entradas_resultados_postgres.py:248`, `tests/test_entradas_ruta.py:1` _(+4)_ |
 
 **No la llama el panel**, pero si 20 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -235,7 +235,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 37 | **0** | 0 | **37** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.entradas.reglamento.cargar_valido` | 2 | **0** | 16 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.valores` | 2 | **0** | 16 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.versiones_en_curso` | 2 | **0** | 16 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |

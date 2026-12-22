@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `derivados_vivo` — `sql/schema.sql:3607`, 10 columnas
-  - la llena `app.derivados.escribe` (INSERT) — `app/derivados.py:600`
+  - la llena `app.derivados.escribe` (INSERT) — `app/derivados.py:658`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -127,7 +127,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
+| `app.config.activo_pedido` | 27 | **0** | 0 | **27** | [impacto](../impacto/app-config.md) |
 | `app.derivados_lectura._texto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.derivados_vivo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.venue` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |

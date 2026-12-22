@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/escucha.py:54` · clave completa `app.escucha.segundos_sin_oir`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 

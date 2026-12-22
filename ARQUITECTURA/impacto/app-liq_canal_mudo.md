@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/liq_canal_mudo.py:228` · clave completa `app.liq_canal_mudo.vuelta`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 

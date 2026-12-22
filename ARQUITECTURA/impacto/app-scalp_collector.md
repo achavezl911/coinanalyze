@@ -45,7 +45,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/scalp_collector.py:774` · clave completa `app.scalp_collector._restore_liquidation_heartbeat`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 12 rutas** de 108 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -171,7 +171,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:540` · clave completa `app.scalp_collector.declare_liquidation_silence`
 
-**Radio exacto: 19 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 19 rutas** de 108 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -304,7 +304,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:738` · clave completa `app.scalp_collector.reset_liquidation_feed_health`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -416,7 +416,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1807` · clave completa `app.scalp_collector.owns_global_cleanup`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -523,7 +523,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:786` · clave completa `app.scalp_collector.all_expected_fresh`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 28** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -619,7 +619,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1691` · clave completa `app.scalp_collector.monitor`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 28** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -715,7 +715,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:677` · clave completa `app.scalp_collector.persist_liquidation_health_snapshot`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 28** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -811,7 +811,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1766` · clave completa `app.scalp_collector.vigila_canal_mudo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 28** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -907,7 +907,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1579` · clave completa `app.scalp_collector.persist_scalp_signals`
 
-**Radio exacto: 5 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 5 rutas** de 108 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1006,7 +1006,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:607` · clave completa `app.scalp_collector._write_liquidation_health`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 25** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 25** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1093,7 +1093,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:994` · clave completa `app.scalp_collector._write_combined_minute`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 7 rutas** de 108 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1189,7 +1189,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:965` · clave completa `app.scalp_collector._write_combined_realtime`
 
-**Radio exacto: 17 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 17 rutas** de 108 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1295,7 +1295,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:894` · clave completa `app.scalp_collector._write_trade_rows`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1382,7 +1382,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:794` · clave completa `app.scalp_collector.flush_trades`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 23** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1469,7 +1469,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1872` · clave completa `app.scalp_collector._corre`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1550,7 +1550,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1097` · clave completa `app.scalp_collector._write_combined_books`
 
-**Radio exacto: 15 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 15 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1649,7 +1649,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1065` · clave completa `app.scalp_collector._write_ladders`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1735,7 +1735,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1198` · clave completa `app.scalp_collector.binance_loop`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1816,7 +1816,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1318` · clave completa `app.scalp_collector.binance_market_loop`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1897,7 +1897,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1372` · clave completa `app.scalp_collector.bybit_loop`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1978,7 +1978,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1842` · clave completa `app.scalp_collector.cleanup`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2060,7 +2060,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1811` · clave completa `app.scalp_collector.cleanup_expired_rows`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 7 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2151,7 +2151,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:865` · clave completa `app.scalp_collector.drenar_minutos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2233,7 +2233,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1022` · clave completa `app.scalp_collector.flush_books`
 
-**Radio exacto: 15 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 15 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2332,7 +2332,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1167` · clave completa `app.scalp_collector.flush_liquidations`
 
-**Radio exacto: 16 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 16 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2431,7 +2431,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1257` · clave completa `app.scalp_collector.handle_binance`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2512,7 +2512,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1463` · clave completa `app.scalp_collector.handle_bybit`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2593,7 +2593,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:781` · clave completa `app.scalp_collector.mark_exchange_disconnected`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2674,7 +2674,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:648` · clave completa `app.scalp_collector.persist_liquidation_feed_state`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2755,7 +2755,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:842` · clave completa `app.scalp_collector.segundos_cubiertos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 18** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2828,7 +2828,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:714` · clave completa `app.scalp_collector.persist_liquidation_event_loss`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2892,7 +2892,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_collector.py:1792` · clave completa `app.scalp_collector.reconecta_liquidaciones`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 

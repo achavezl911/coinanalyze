@@ -20,7 +20,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/libro_lectura.py:71` · clave completa `app.libro_lectura.venues_de`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -44,7 +44,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/libro_lectura.py:540` · clave completa `app.libro_lectura._escalera`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -67,7 +67,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/libro_lectura.py:557` · clave completa `app.libro_lectura.mensaje`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -90,7 +90,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/libro_lectura.py:568` · clave completa `app.libro_lectura.parametros`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -113,7 +113,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/libro_lectura.py:81` · clave completa `app.libro_lectura.paso_de`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -136,7 +136,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/libro_lectura.py:93` · clave completa `app.libro_lectura.reagrega`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -159,7 +159,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/libro_lectura.py:701` · clave completa `app.libro_lectura.ultimo`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

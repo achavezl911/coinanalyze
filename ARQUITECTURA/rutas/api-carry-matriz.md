@@ -19,24 +19,24 @@ Handler `carry_matriz` · `app/rutas/contexto.py:96` (cuerpo hasta la 111) · de
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/carry.py:234 |
-| `cobertura` | literal en app/carry.py:220 |
-| `cobertura.celdas_esperadas` | literal en app/carry.py:221 |
-| `cobertura.celdas_sin_funding` | literal en app/carry.py:222 |
-| `cobertura.celdas_sin_oi` | literal en app/carry.py:223 |
-| `cobertura.nota` | literal en app/carry.py:226 |
-| `coste` | literal en app/carry.py:201 |
-| `coverage` | literal en app/carry.py:210 |
-| `coverage.served_window` | literal en app/carry.py:211 |
-| `desde` | literal en app/carry.py:199 |
-| `dias_pedidos` | literal en app/carry.py:197 |
-| `dias_servidos` | literal en app/carry.py:198 |
-| `funding_por_dia` | literal en app/carry.py:202 |
-| `hasta` | literal en app/carry.py:200 |
-| `oi_por_dia` | literal en app/carry.py:203 |
-| `simbolos` | literal en app/carry.py:196 |
-| `sin_dato` | literal en app/carry.py:204 |
-| `unidades` | literal en app/carry.py:233 |
+| `as_of` | literal en app/carry.py:250 |
+| `cobertura` | literal en app/carry.py:236 |
+| `cobertura.celdas_esperadas` | literal en app/carry.py:237 |
+| `cobertura.celdas_sin_funding` | literal en app/carry.py:238 |
+| `cobertura.celdas_sin_oi` | literal en app/carry.py:239 |
+| `cobertura.nota` | literal en app/carry.py:242 |
+| `coste` | literal en app/carry.py:217 |
+| `coverage` | literal en app/carry.py:226 |
+| `coverage.served_window` | literal en app/carry.py:227 |
+| `desde` | literal en app/carry.py:215 |
+| `dias_pedidos` | literal en app/carry.py:213 |
+| `dias_servidos` | literal en app/carry.py:214 |
+| `funding_por_dia` | literal en app/carry.py:218 |
+| `hasta` | literal en app/carry.py:216 |
+| `oi_por_dia` | literal en app/carry.py:219 |
+| `simbolos` | literal en app/carry.py:212 |
+| `sin_dato` | literal en app/carry.py:220 |
+| `unidades` | literal en app/carry.py:249 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -49,23 +49,26 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
+- `funding_pago` — `sql/schema.sql:4262`, 6 columnas
+  - la llena `app.funding_pago.guarda` (INSERT) — `app/funding_pago.py:237`
 
 ## Funciones que la componen
 
-12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.carry.matriz_de_carry` — `app/carry.py:100`
+- `app.carry.matriz_de_carry` — `app/carry.py:106`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
-<details><summary>Alcanzables de forma indirecta (10)</summary>
+<details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.carry._iso` — `app/carry.py:68`
-- `app.carry._pct` — `app/carry.py:64`
-- `app.carry.coste_de_carry` — `app/carry.py:72`
-- `app.carry.quien_paga` — `app/carry.py:89`
+- `app.carry._iso` — `app/carry.py:69`
+- `app.carry._pct` — `app/carry.py:65`
+- `app.carry.a_8h` — `app/carry.py:90`
+- `app.carry.coste_de_carry` — `app/carry.py:73`
+- `app.carry.quien_paga` — `app/carry.py:95`
 - `app.daily_agg._coverage_complete` — `app/daily_agg.py:118`
 - `app.daily_agg._expected_session_samples` — `app/daily_agg.py:109`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
@@ -103,7 +106,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **herramientas** | `tools/compara_rutas.py:112`, `tools/dato_sintetico.py:64` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:324` | `static/js/10-contexto-y-estructura.js:374` |
 | **panel-html** | — | `static/index.html:243` |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:136`, `tests/test_compara_rutas.py:163`, `tests/test_contrato_rutas.py:74` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:137`, `tests/test_compara_rutas.py:164`, `tests/test_contrato_rutas.py:74` _(+3)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -142,7 +145,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.metrics.session_bounds` | 1 | **0** | 54 ↑ | **1** | [impacto](../impacto/app-metrics.md) |
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 37 | **0** | 0 | **37** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.daily_agg._coverage_complete` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
 | `app.daily_agg._expected_session_samples` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
 | `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
@@ -150,6 +153,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.carry._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry._pct` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
+| `app.carry.a_8h` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry.coste_de_carry` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry.matriz_de_carry` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry.quien_paga` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |

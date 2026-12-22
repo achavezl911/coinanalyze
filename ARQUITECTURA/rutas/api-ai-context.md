@@ -233,7 +233,7 @@ Llamadas directas del handler:
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:288`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:269`
 - `app.ai_context.verdict_history` — `app/ai_context.py:502`
-- `app.config.get_settings` — `app/config.py:452`
+- `app.config.get_settings` — `app/config.py:455`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:104`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:95`
@@ -443,7 +443,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K101-un-nombre-dos-cosas.sh:126`, `harness/checks/K101-un-nombre-dos-cosas.sh:207`, `harness/checks/K102-mesa.py:681`, `harness/checks/K102-mesa.py:719` _(+30)_ | `harness/checks/K101-un-nombre-dos-cosas.sh:26`, `harness/checks/K102-control.bash:977`, `harness/checks/K102-mesa.py:676`, `harness/checks/K31-eslabon5.sh:60` _(+10)_ |
 | **panel** | `static/js/02-canal.js:40`, `static/js/02-canal.js:55`, `static/js/02-canal.js:59`, `static/js/10-contexto-y-estructura.js:928` _(+8)_ | — |
 | **panel-html** | `static/index.html:85` | — |
-| **tests** | `tests/js/panel_sobre.test.js:96`, `tests/test_bot.py:342`, `tests/test_bot_estructura.py:137`, `tests/test_compara_rutas.py:62` _(+8)_ | `tests/test_compara_rutas.py:7`, `tests/test_compara_rutas.py:178`, `tests/test_compara_rutas.py:337`, `tests/test_compara_rutas.py:425` _(+9)_ |
+| **tests** | `tests/js/panel_sobre.test.js:96`, `tests/test_bot.py:342`, `tests/test_bot_estructura.py:137`, `tests/test_compara_rutas.py:63` _(+8)_ | `tests/test_compara_rutas.py:7`, `tests/test_compara_rutas.py:179`, `tests/test_compara_rutas.py:338`, `tests/test_compara_rutas.py:426` _(+9)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -480,7 +480,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.config.get_settings` | 3 | **0** | 53 ↑ | **3** | [impacto](../impacto/app-config.md) |
+| `app.config.get_settings` | 3 | **0** | 55 ↑ | **3** | [impacto](../impacto/app-config.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.external_macro._acaban_antes` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
@@ -499,8 +499,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
+| `app.scalp_logic.basis_quality` | 12 | **0** | 11 ↑ | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.config.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-config.md) |
 | `app.scalp_logic._closed_5m_oi_bounds` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |

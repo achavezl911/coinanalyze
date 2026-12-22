@@ -22,12 +22,13 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
 | [`data_gap`](#data-gap) | 21 | 19 | 0 |
-| [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
+| [`derivados_vivo`](#derivados-vivo) | 1 | 3 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
 | [`entrada_reglamento`](#entrada-reglamento) | 1 | 2 | 0 |
 | [`entrada_resultado`](#entrada-resultado) | 1 | 2 | 2 |
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
+| [`funding_pago`](#funding-pago) | 1 | 4 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
@@ -53,7 +54,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 3 | 12 | 0 |
-| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 13 | 0 |
+| [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 14 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -69,11 +70,11 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 76 tablas del esquema |
+| | de 77 tablas del esquema |
 |---|---|
-| de SERIE | **47** |
+| de SERIE | **48** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
-| de serie que NO declaran ninguna | **40** |
+| de serie que NO declaran ninguna | **41** |
 
 | tabla | columnas de cobertura |
 |---|---|
@@ -85,7 +86,7 @@ Definiciones, escritas antes del recuento:
 | `spot_trades_agg` | `covered_seconds`, `venue_count` |
 | `spot_trades_realtime` | `venue_count` |
 
-**Las 40 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 41 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -100,6 +101,7 @@ distinguir un periodo vacio de uno no medido:
 - `daily_verdict_snapshot`
 - `derivados_vivo`
 - `external_api_rate_event`
+- `funding_pago`
 - `funding_rate`
 - `libro_cobertura`
 - `libro_foto`
@@ -350,11 +352,13 @@ La escriben:
 
 La escriben:
 
-- `app.derivados.escribe` — **INSERT** en `app/derivados.py:600`
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:658`
 
-**Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `derivados_vivo`, estas 3 rutas lo notan:**
 
+- [`/api/base/trimestrales`](rutas/api-base-trimestrales.md)
 - [`/api/derivados/vivo`](rutas/api-derivados-vivo.md)
+- [`/api/funding/bolsas`](rutas/api-funding-bolsas.md)
 
 ### entrada_latido
 
@@ -424,6 +428,21 @@ La escriben:
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
+
+### funding_pago
+
+`sql/schema.sql:4262`, 6 columnas.
+
+La escriben:
+
+- `app.funding_pago.guarda` — **INSERT** en `app/funding_pago.py:237`
+
+**Si cambia el contenido o el esquema de `funding_pago`, estas 4 rutas lo notan:**
+
+- [`/api/base/trimestrales`](rutas/api-base-trimestrales.md)
+- [`/api/carry/bolsas`](rutas/api-carry-bolsas.md)
+- [`/api/carry/matriz`](rutas/api-carry-matriz.md)
+- [`/api/funding/bolsas`](rutas/api-funding-bolsas.md)
 
 ### funding_rate
 
@@ -959,10 +978,11 @@ La escriben:
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:429`
 - `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:449`
 
-**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
+**Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 14 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/base/trimestrales`](rutas/api-base-trimestrales.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](rutas/api-data-confidence.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)

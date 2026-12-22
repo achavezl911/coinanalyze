@@ -29,7 +29,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/orderflow.py:66` · clave completa `app.rutas.orderflow.orderflow_cinta`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -52,7 +52,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:97` · clave completa `app.rutas.orderflow.orderflow_cobertura`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -75,7 +75,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:26` · clave completa `app.rutas.orderflow.orderflow_footprint`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -98,7 +98,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:81` · clave completa `app.rutas.orderflow.orderflow_grandes`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -121,7 +121,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:203` · clave completa `app.rutas.orderflow.orderflow_grandes_ahora`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -144,7 +144,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:235` · clave completa `app.rutas.orderflow.orderflow_grandes_capa`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -167,7 +167,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:228` · clave completa `app.rutas.orderflow.orderflow_grandes_spot`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -190,7 +190,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:208` · clave completa `app.rutas.orderflow.orderflow_grandes_zona`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -213,7 +213,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:169` · clave completa `app.rutas.orderflow.orderflow_indicadores`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -236,7 +236,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:184` · clave completa `app.rutas.orderflow.orderflow_ordenes`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -259,7 +259,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:49` · clave completa `app.rutas.orderflow.orderflow_perfil`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -282,7 +282,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:18` · clave completa `app.rutas.orderflow.orderflow_referencia`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -305,7 +305,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:114` · clave completa `app.rutas.orderflow.orderflow_sesiones`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -328,7 +328,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:223` · clave completa `app.rutas.orderflow.orderflow_tamanos`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -351,7 +351,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:132` · clave completa `app.rutas.orderflow.orderflow_tpo`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -374,7 +374,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/orderflow.py:149` · clave completa `app.rutas.orderflow.orderflow_vwap`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

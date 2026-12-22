@@ -22,7 +22,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/signal_execution.py:441` · clave completa `app.signal_execution.load_signal_execution_inputs`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -84,7 +84,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:460` · clave completa `app.signal_execution.persist_signal_execution_snapshots`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -150,7 +150,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:151` · clave completa `app.signal_execution._canonical_json`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 7** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -203,7 +203,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:275` · clave completa `app.signal_execution.execution_snapshot_record`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 7** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -256,7 +256,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:139` · clave completa `app.signal_execution._aware_utc`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -296,7 +296,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:257` · clave completa `app.signal_execution._cost_curve`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -336,7 +336,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:180` · clave completa `app.signal_execution._decode_depth_levels`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -376,7 +376,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:162` · clave completa `app.signal_execution._hash_book_payload`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -416,7 +416,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_execution.py:201` · clave completa `app.signal_execution._ordered_depth`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 

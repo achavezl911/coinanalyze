@@ -104,7 +104,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K25-visibilidad-de-lo-final.sh:115`, `harness/checks/K43-control.bash:93`, `harness/checks/K43-foto-unica.sh:164` | — |
 | **herramientas** | `tools/dato_sintetico.py:45`, `tools/dato_sintetico.py:58`, `tools/dato_sintetico.py:61` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:521` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:113`, `tests/test_compara_rutas.py:154`, `tests/test_compara_rutas.py:160` _(+1)_ | `tests/test_signals_visibility.py:1` |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:114`, `tests/test_compara_rutas.py:155`, `tests/test_compara_rutas.py:161` _(+1)_ | `tests/test_signals_visibility.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -141,7 +141,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 37 | **0** | 0 | **37** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.senales.signals_visibility` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-senales.md) |

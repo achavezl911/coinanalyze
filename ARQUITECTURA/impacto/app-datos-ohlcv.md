@@ -18,7 +18,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/ohlcv.py:198` · clave completa `app.datos.ohlcv.retencion`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 57** (mas ancha)
+**Radio exacto: 42 rutas** de 108 · **cota superior: 57** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -222,7 +222,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:176` · clave completa `app.datos.ohlcv.rollup_5m`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 42 rutas** de 108 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -407,7 +407,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:172` · clave completa `app.datos.ohlcv.upsert`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 42 rutas** de 108 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -592,7 +592,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:143` · clave completa `app.datos.ohlcv.finales`
 
-**Radio exacto: 22 rutas** de 105 · **cota superior: 30** (mas ancha)
+**Radio exacto: 22 rutas** de 108 · **cota superior: 30** (mas ancha)
 
 ### Por llamada — 22 rutas
 
@@ -672,7 +672,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/ohlcv.py:166` · clave completa `app.datos.ohlcv.tabla_finales`
 
-**Radio exacto: 18 rutas** de 105 · **cota superior: 18** (igual al exacto)
+**Radio exacto: 18 rutas** de 108 · **cota superior: 18** (igual al exacto)
 
 ### Por llamada — 18 rutas
 

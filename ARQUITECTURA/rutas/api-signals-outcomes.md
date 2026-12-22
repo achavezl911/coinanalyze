@@ -100,7 +100,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K22-resultado-por-horizonte.sh:36` | `harness/checks/K31-cubos.py:150` |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:58` | — |
-| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:104`, `tests/test_compara_rutas.py:153`, `tests/test_compara_rutas.py:160` | `tests/test_dashboard_layout.py:241`, `tests/test_familia_demanda.py:129`, `tests/test_signals_outcomes.py:1` |
+| **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:105`, `tests/test_compara_rutas.py:154`, `tests/test_compara_rutas.py:161` | `tests/test_dashboard_layout.py:241`, `tests/test_familia_demanda.py:129`, `tests/test_signals_outcomes.py:1` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -137,7 +137,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 37 | **0** | 0 | **37** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.senales.signals_outcomes` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-senales.md) |

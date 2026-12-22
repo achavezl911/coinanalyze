@@ -56,6 +56,7 @@
     "entrada_resultado": "`sql/schema.sql:3200`, 12 columnas",
     "external_api_rate_event": "`sql/schema.sql:1512`, 3 columnas",
     "external_macro_observation": "`sql/schema.sql:1434`, 5 columnas",
+    "funding_pago": "`sql/schema.sql:4262`, 6 columnas",
     "funding_rate": "`sql/schema.sql:247`, 7 columnas",
     "futures_trades_agg": "`sql/schema.sql:374`, 11 columnas",
     "futures_trades_realtime": "`sql/schema.sql:357`, 11 columnas",
@@ -298,6 +299,13 @@
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
       "es_serie": false,
+      "por_alter": []
+    },
+    "funding_pago": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": true,
       "por_alter": []
     },
     "funding_rate": {
@@ -811,7 +819,7 @@
         "/api/rango/estructura",
         "/api/whale/delta"
       ],
-      "por_tabla_k2_cota": 19,
+      "por_tabla_k2_cota": 20,
       "pregunta": "a que rutas llega lo que _write_minute escribe ella misma (o con su conn en app/datos/)",
       "rutas_que_leen_spot_trades_agg": [
         "/api/ai/context",
@@ -1052,28 +1060,33 @@
     },
     "app.carry._iso": {
       "fichero": "app/carry.py",
-      "linea": 68,
-      "sitio": "`app/carry.py:68`"
+      "linea": 69,
+      "sitio": "`app/carry.py:69`"
     },
     "app.carry._pct": {
       "fichero": "app/carry.py",
-      "linea": 64,
-      "sitio": "`app/carry.py:64`"
+      "linea": 65,
+      "sitio": "`app/carry.py:65`"
+    },
+    "app.carry.a_8h": {
+      "fichero": "app/carry.py",
+      "linea": 90,
+      "sitio": "`app/carry.py:90`"
     },
     "app.carry.coste_de_carry": {
       "fichero": "app/carry.py",
-      "linea": 72,
-      "sitio": "`app/carry.py:72`"
+      "linea": 73,
+      "sitio": "`app/carry.py:73`"
     },
     "app.carry.matriz_de_carry": {
       "fichero": "app/carry.py",
-      "linea": 100,
-      "sitio": "`app/carry.py:100`"
+      "linea": 106,
+      "sitio": "`app/carry.py:106`"
     },
     "app.carry.quien_paga": {
       "fichero": "app/carry.py",
-      "linea": 89,
-      "sitio": "`app/carry.py:89`"
+      "linea": 95,
+      "sitio": "`app/carry.py:95`"
     },
     "app.config.activo_pedido": {
       "fichero": "app/config.py",
@@ -1082,8 +1095,8 @@
     },
     "app.config.get_settings": {
       "fichero": "app/config.py",
-      "linea": 452,
-      "sitio": "`app/config.py:452`"
+      "linea": 455,
+      "sitio": "`app/config.py:455`"
     },
     "app.config.realtime_leg_fresh": {
       "fichero": "app/config.py",
@@ -1715,6 +1728,111 @@
       "linea": 72,
       "sitio": "`app/field_disambiguation.py:72`"
     },
+    "app.funding_bolsas._desvios": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 329,
+      "sitio": "`app/funding_bolsas.py:329`"
+    },
+    "app.funding_bolsas._es": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 167,
+      "sitio": "`app/funding_bolsas.py:167`"
+    },
+    "app.funding_bolsas._hora": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 159,
+      "sitio": "`app/funding_bolsas.py:159`"
+    },
+    "app.funding_bolsas._junta": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 171,
+      "sitio": "`app/funding_bolsas.py:171`"
+    },
+    "app.funding_bolsas._perpetuo": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 341,
+      "sitio": "`app/funding_bolsas.py:341`"
+    },
+    "app.funding_bolsas._previsto": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 220,
+      "sitio": "`app/funding_bolsas.py:220`"
+    },
+    "app.funding_bolsas._r": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 163,
+      "sitio": "`app/funding_bolsas.py:163`"
+    },
+    "app.funding_bolsas.atrasado": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 70,
+      "sitio": "`app/funding_bolsas.py:70`"
+    },
+    "app.funding_bolsas.base_trimestrales": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 363,
+      "sitio": "`app/funding_bolsas.py:363`"
+    },
+    "app.funding_bolsas.carry_bolsas": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 282,
+      "sitio": "`app/funding_bolsas.py:282`"
+    },
+    "app.funding_bolsas.casos_de_la_regla": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 111,
+      "sitio": "`app/funding_bolsas.py:111`"
+    },
+    "app.funding_bolsas.completa": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 56,
+      "sitio": "`app/funding_bolsas.py:56`"
+    },
+    "app.funding_bolsas.funding_bolsas": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 239,
+      "sitio": "`app/funding_bolsas.py:239`"
+    },
+    "app.funding_bolsas.media_8h": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 89,
+      "sitio": "`app/funding_bolsas.py:89`"
+    },
+    "app.funding_bolsas.pagos_por_bolsa": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 213,
+      "sitio": "`app/funding_bolsas.py:213`"
+    },
+    "app.funding_bolsas.percentil": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 94,
+      "sitio": "`app/funding_bolsas.py:94`"
+    },
+    "app.funding_bolsas.regla": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 106,
+      "sitio": "`app/funding_bolsas.py:106`"
+    },
+    "app.funding_bolsas.tocaba": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 64,
+      "sitio": "`app/funding_bolsas.py:64`"
+    },
+    "app.funding_bolsas.vencimiento": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 138,
+      "sitio": "`app/funding_bolsas.py:138`"
+    },
+    "app.funding_bolsas.ventana": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 77,
+      "sitio": "`app/funding_bolsas.py:77`"
+    },
+    "app.funding_pago.intervalos": {
+      "fichero": "app/funding_pago.py",
+      "linea": 138,
+      "sitio": "`app/funding_pago.py:138`"
+    },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
       "linea": 768,
@@ -2274,6 +2392,21 @@
       "fichero": "app/rutas/estructura.py",
       "linea": 280,
       "sitio": "`app/rutas/estructura.py:280`"
+    },
+    "app.rutas.funding.base_de_trimestrales": {
+      "fichero": "app/rutas/funding.py",
+      "linea": 30,
+      "sitio": "`app/rutas/funding.py:30`"
+    },
+    "app.rutas.funding.carry_por_bolsa": {
+      "fichero": "app/rutas/funding.py",
+      "linea": 41,
+      "sitio": "`app/rutas/funding.py:41`"
+    },
+    "app.rutas.funding.funding_por_bolsa": {
+      "fichero": "app/rutas/funding.py",
+      "linea": 19,
+      "sitio": "`app/rutas/funding.py:19`"
     },
     "app.rutas.libro.cada_para": {
       "fichero": "app/rutas/libro.py",
@@ -4277,7 +4410,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:66",
+        "sitio": "app/api.py:67",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4326,7 +4459,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:45",
+        "sitio": "app/api.py:46",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4375,7 +4508,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:92",
+        "sitio": "app/api.py:93",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4422,7 +4555,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:108",
+        "sitio": "app/api.py:109",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -6239,7 +6372,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/carry.py:68",
+        "sitio": "app/carry.py:69",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6257,7 +6390,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/carry.py:64",
+        "sitio": "app/carry.py:65",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.carry.a_8h": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.carry.matriz_de_carry",
+          "app.rutas.contexto.carry_matriz"
+        ],
+        "por_llamada": [
+          "/api/carry/matriz"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/carry.py:90",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6275,7 +6426,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/carry.py:72",
+        "sitio": "app/carry.py:73",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6292,7 +6443,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/carry.py:100",
+        "sitio": "app/carry.py:106",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6310,7 +6461,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/carry.py:89",
+        "sitio": "app/carry.py:95",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6378,6 +6529,9 @@
           "app.derivados_lectura.derivados_vivo",
           "app.rutas.comun._orderflow",
           "app.rutas.contexto.flujo_neto_ruta",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -6402,8 +6556,11 @@
           "app.rutas.orderflow.orderflow_vwap"
         ],
         "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
           "/api/derivados/vivo",
           "/api/flujo/neto",
+          "/api/funding/bolsas",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -6433,8 +6590,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 24,
-        "total_exacto": 24
+        "total": 27,
+        "total_exacto": 27
       },
       "app.config.get_settings": {
         "cota_mas_ancha_que_k0": true,
@@ -6448,6 +6605,8 @@
           "app.derivados.poda",
           "app.derivados.run",
           "app.flujo_neto.neto",
+          "app.funding_pago._historia",
+          "app.funding_pago.main",
           "app.ingest.run",
           "app.libro._corre",
           "app.libro.poda",
@@ -6477,6 +6636,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -6492,6 +6652,7 @@
           "/api/estructura/cerrada",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -6530,8 +6691,9 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/config.py:452",
+        "sitio": "app/config.py:455",
         "solo_por_tabla": [
+          "/api/base/trimestrales",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -6546,6 +6708,7 @@
           "/api/estructura/cerrada",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -6647,7 +6810,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 55,
         "total_exacto": 3
       },
       "app.config.realtime_leg_fresh": {
@@ -13053,9 +13216,12 @@
         "total_exacto": 19
       },
       "app.datos.data_gap.archiva_ausencia_por_id": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.data_gaps.reconcile_cadence_coverage",
+          "app.funding_pago.Pagos._serie",
+          "app.funding_pago.carga",
+          "app.funding_pago.guarda",
           "app.ingest._reconcile_persisted_cadence",
           "app.ingest._reconcile_response_cadence"
         ],
@@ -13063,6 +13229,9 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13070,6 +13239,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -13106,6 +13276,9 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13113,6 +13286,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -13131,13 +13305,19 @@
             "app.data_gaps.record_data_gap",
             "app.datos.data_gap.archiva_ausencia_por_id",
             "app.datos.data_gap.reabre",
-            "app.datos.data_gap.recupera_por_cadencia"
+            "app.datos.data_gap.recupera_en_tabla",
+            "app.datos.data_gap.recupera_por_cadencia",
+            "app.datos.data_gap.registra",
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
           ]
         },
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 19,
+        "total": 23,
         "total_exacto": 19
       },
       "app.datos.data_gap.archiva_horizonte": {
@@ -13413,12 +13593,14 @@
           "app.derivados.declara_parada_anterior",
           "app.derivados.escribe",
           "app.derivados.escritor",
-          "app.derivados.guarda_trimestrales"
+          "app.derivados.guarda_trimestrales",
+          "app.derivados.vuelta_okx"
         ],
         "por_llamada": [],
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13427,6 +13609,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -13463,6 +13646,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13471,6 +13655,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -13498,7 +13683,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 20,
+        "total": 22,
         "total_exacto": 19
       },
       "app.datos.data_gap.marca_irrecuperable": {
@@ -13924,14 +14109,20 @@
         "total_exacto": 19
       },
       "app.datos.data_gap.recupera_en_tabla": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.data_gaps.concilia_contra_tabla"
+          "app.data_gaps.concilia_contra_tabla",
+          "app.funding_pago.Pagos._serie",
+          "app.funding_pago.carga",
+          "app.funding_pago.guarda"
         ],
         "por_llamada": [],
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13939,6 +14130,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -13975,6 +14167,9 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13982,6 +14177,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -13996,13 +14192,19 @@
         "tablas_escritas": {
           "data_gap": [
             "app.data_gaps.concilia_contra_tabla",
-            "app.datos.data_gap.recupera_en_tabla"
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.recupera_en_tabla",
+            "app.datos.data_gap.registra",
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
           ]
         },
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 19,
+        "total": 23,
         "total_exacto": 19
       },
       "app.datos.data_gap.recupera_por_cadencia": {
@@ -14094,19 +14296,25 @@
         "total_exacto": 19
       },
       "app.datos.data_gap.registra": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.data_gaps._apunta_y_reabre",
           "app.data_gaps._rellena_tramo",
           "app.data_gaps.partition_gap_by_source_coverage",
           "app.data_gaps.reconcile_cadence_coverage",
           "app.data_gaps.record_data_gap",
-          "app.data_gaps.record_event_stream_loss"
+          "app.data_gaps.record_event_stream_loss",
+          "app.funding_pago.Pagos._serie",
+          "app.funding_pago.carga",
+          "app.funding_pago.guarda"
         ],
         "por_llamada": [],
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -14114,6 +14322,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -14150,6 +14359,9 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -14157,6 +14369,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -14177,14 +14390,19 @@
             "app.datos.data_gap.archiva_ausencia_por_id",
             "app.datos.data_gap.marca_recuperado",
             "app.datos.data_gap.reabre",
+            "app.datos.data_gap.recupera_en_tabla",
             "app.datos.data_gap.recupera_por_cadencia",
-            "app.datos.data_gap.registra"
+            "app.datos.data_gap.registra",
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
           ]
         },
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 19,
+        "total": 23,
         "total_exacto": 19
       },
       "app.datos.data_gap.repone": {
@@ -18036,6 +18254,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18046,6 +18265,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -18080,6 +18300,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18090,6 +18311,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -18153,7 +18375,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 42,
         "total_exacto": 0
       },
       "app.db._ingest_required_max_ages": {
@@ -18397,6 +18619,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18407,6 +18630,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -18441,6 +18665,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18451,6 +18676,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -18516,7 +18742,7 @@
         "tablas_k0": [
           "service_ownership"
         ],
-        "total": 40,
+        "total": 42,
         "total_exacto": 0
       },
       "app.db.ai_context_required_max_ages": {
@@ -18558,6 +18784,7 @@
           "app.derivados.escribe",
           "app.derivados.poda",
           "app.external_macro.refresh_external_macro",
+          "app.funding_pago.Pagos._serie",
           "app.ingest.ingest_metrics_cycle",
           "app.ingest.ingest_ohlcv_cycle",
           "app.ingest.publish_snapshot",
@@ -18603,6 +18830,9 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -18619,6 +18849,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -18674,6 +18905,9 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -18690,6 +18924,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -18753,6 +18988,7 @@
             "app.datos.data_gap.declara_hueco_derivados",
             "app.derivados.declara_parada_anterior",
             "app.derivados.escribe",
+            "app.funding_pago.guarda",
             "app.libro.declara_hueco",
             "app.orderflow.declara_hueco",
             "app.scalp_collector.declare_liquidation_silence"
@@ -18765,6 +19001,9 @@
           ],
           "external_macro_observation": [
             "app.external_macro.refresh_external_macro"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
           ],
           "funding_rate": [
             "app.ingest.upsert_ohlc_metric"
@@ -18919,7 +19158,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 71,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -18946,6 +19185,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18956,6 +19196,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -18990,6 +19231,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -19000,6 +19242,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -19070,7 +19313,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 42,
         "total_exacto": 0
       },
       "app.db.db_identity": {
@@ -19144,9 +19387,13 @@
           "app.derivados.escritor",
           "app.derivados.guarda_trimestrales",
           "app.derivados.latido",
+          "app.derivados.okx_previsto",
           "app.derivados.poda",
           "app.derivados.trimestrales",
+          "app.derivados.vuelta_okx",
           "app.external_macro.refresh_external_macro",
+          "app.funding_pago.Pagos._serie",
+          "app.funding_pago.tarea",
           "app.ingest._corre",
           "app.ingest.ingest_cycle",
           "app.ingest.ingest_metrics_cycle",
@@ -19213,6 +19460,9 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -19229,6 +19479,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -19284,6 +19535,9 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -19300,6 +19554,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -19363,6 +19618,7 @@
             "app.datos.data_gap.declara_hueco_derivados",
             "app.derivados.declara_parada_anterior",
             "app.derivados.escribe",
+            "app.funding_pago.guarda",
             "app.libro.declara_hueco",
             "app.orderflow.declara_hueco",
             "app.scalp_collector.declare_liquidation_silence"
@@ -19372,6 +19628,9 @@
           ],
           "external_macro_observation": [
             "app.external_macro.refresh_external_macro"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
           ],
           "funding_rate": [
             "app.ingest.upsert_ohlc_metric"
@@ -19529,7 +19788,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 71,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -19592,7 +19851,9 @@
           "app.db.heartbeat_owned",
           "app.db.heartbeat_shard",
           "app.derivados.latido",
+          "app.derivados.okx_previsto",
           "app.derivados.trimestrales",
+          "app.funding_pago.tarea",
           "app.ingest._corre",
           "app.ingest.ingest_cycle",
           "app.ingest.ingest_metrics_cycle",
@@ -19611,6 +19872,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -19685,6 +19947,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -19794,7 +20057,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 55,
+        "total": 56,
         "total_exacto": 14
       },
       "app.db.heartbeat_component": {
@@ -20036,7 +20299,9 @@
           "app.daily_agg.run",
           "app.derivados._corre",
           "app.derivados.latido",
+          "app.derivados.okx_previsto",
           "app.derivados.trimestrales",
+          "app.funding_pago.tarea",
           "app.libro._corre",
           "app.libro.latido",
           "app.orderflow._corre",
@@ -20048,6 +20313,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -20063,6 +20329,7 @@
           "/api/estructura/cerrada",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -20107,6 +20374,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -20122,6 +20390,7 @@
           "/api/estructura/cerrada",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -20204,7 +20473,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 57,
         "total_exacto": 0
       },
       "app.db.heartbeat_shard": {
@@ -20220,6 +20489,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -20268,6 +20538,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -20319,7 +20590,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 29,
+        "total": 30,
         "total_exacto": 14
       },
       "app.db.mark_feed_connected": {
@@ -20729,6 +21000,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20739,6 +21011,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -20773,6 +21046,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20783,6 +21057,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -20846,7 +21121,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 42,
         "total_exacto": 0
       },
       "app.db.read_db_identity": {
@@ -20867,6 +21142,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20877,6 +21153,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -20911,6 +21188,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20921,6 +21199,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -20991,7 +21270,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 42,
         "total_exacto": 0
       },
       "app.db.required_heartbeat_failures": {
@@ -21066,6 +21345,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21076,6 +21356,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -21110,6 +21391,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21120,6 +21402,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -21193,7 +21476,7 @@
           "market_assets",
           "symbols"
         ],
-        "total": 40,
+        "total": 42,
         "total_exacto": 0
       },
       "app.db.wait_for_stop_or_lock_loss": {
@@ -21216,6 +21499,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21226,6 +21510,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidations",
@@ -21252,6 +21537,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21262,6 +21548,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidations",
@@ -21309,7 +21596,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 32,
+        "total": 34,
         "total_exacto": 0
       },
       "app.delta_profile._floor_log10": {
@@ -21428,6 +21715,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21436,6 +21724,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21448,10 +21737,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:803",
+        "sitio": "app/derivados.py:896",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21460,6 +21750,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21484,7 +21775,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados._hasta": {
@@ -21493,6 +21784,7 @@
           "app.derivados._corre",
           "app.derivados.cortador",
           "app.derivados.escritor",
+          "app.derivados.okx_previsto",
           "app.derivados.sondeo",
           "app.derivados.trimestrales"
         ],
@@ -21500,6 +21792,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21508,6 +21801,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21520,10 +21814,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:654",
+        "sitio": "app/derivados.py:712",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21532,6 +21827,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21556,7 +21852,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados._ts": {
@@ -21566,12 +21862,14 @@
           "app.derivados.declara_parada_anterior",
           "app.derivados.escribe",
           "app.derivados.escritor",
-          "app.derivados.guarda_trimestrales"
+          "app.derivados.guarda_trimestrales",
+          "app.derivados.vuelta_okx"
         ],
         "por_llamada": [],
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21580,6 +21878,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21592,10 +21891,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:605",
+        "sitio": "app/derivados.py:663",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21604,6 +21904,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21629,7 +21930,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados.cortador": {
@@ -21642,6 +21943,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21650,6 +21952,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21662,10 +21965,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:667",
+        "sitio": "app/derivados.py:725",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21674,6 +21978,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21698,7 +22003,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados.declara_parada_anterior": {
@@ -21706,13 +22011,16 @@
         "llamadores_hasta_k": [
           "app.derivados._corre",
           "app.derivados.guarda_trimestrales",
+          "app.derivados.okx_previsto",
           "app.derivados.run",
-          "app.derivados.trimestrales"
+          "app.derivados.trimestrales",
+          "app.derivados.vuelta_okx"
         ],
         "por_llamada": [],
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21721,6 +22029,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21753,10 +22062,11 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/derivados.py:627",
+        "sitio": "app/derivados.py:685",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21765,6 +22075,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21792,7 +22103,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 20,
+        "total": 22,
         "total_exacto": 19
       },
       "app.derivados.escribe": {
@@ -21801,13 +22112,16 @@
           "app.derivados._corre",
           "app.derivados.escritor",
           "app.derivados.guarda_trimestrales",
+          "app.derivados.okx_previsto",
           "app.derivados.run",
-          "app.derivados.trimestrales"
+          "app.derivados.trimestrales",
+          "app.derivados.vuelta_okx"
         ],
         "por_llamada": [],
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21816,6 +22130,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21830,6 +22145,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21838,6 +22154,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21849,10 +22166,11 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/derivados.py:609",
+        "sitio": "app/derivados.py:667",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21861,6 +22179,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21889,8 +22208,8 @@
           "data_gap",
           "derivados_vivo"
         ],
-        "total": 20,
-        "total_exacto": 20
+        "total": 22,
+        "total_exacto": 22
       },
       "app.derivados.escritor": {
         "cota_mas_ancha_que_k0": true,
@@ -21902,6 +22221,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21910,6 +22230,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21922,10 +22243,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:672",
+        "sitio": "app/derivados.py:730",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21934,6 +22256,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21958,19 +22281,21 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados.estado": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.derivados._corre",
-          "app.derivados.latido"
+          "app.derivados.latido",
+          "app.derivados.okx_previsto"
         ],
         "por_llamada": [],
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21979,6 +22304,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -21991,10 +22317,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:703",
+        "sitio": "app/derivados.py:761",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22003,6 +22330,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22027,7 +22355,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados.estado_trimestrales": {
@@ -22040,6 +22368,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22048,214 +22377,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
-          "/api/hypothesis",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/derivados.py:714",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/derivados/vivo",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.derivados.declara_parada_anterior",
-            "app.derivados.escribe"
-          ],
-          "derivados_vivo": [
-            "app.derivados.escribe"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 20,
-        "total_exacto": 0
-      },
-      "app.derivados.guarda_trimestrales": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.derivados._corre",
-          "app.derivados.run",
-          "app.derivados.trimestrales"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/derivados/vivo",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/derivados.py:645",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/derivados/vivo",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.derivados.declara_parada_anterior",
-            "app.derivados.escribe"
-          ],
-          "derivados_vivo": [
-            "app.derivados.escribe"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 20,
-        "total_exacto": 0
-      },
-      "app.derivados.latido": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.derivados._corre",
-          "app.derivados.run"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/derivados/vivo",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/derivados.py:759",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/derivados/vivo",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
-          "/api/hypothesis",
-          "/api/mesa/entradas",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/passive-flow",
-          "/api/profile",
-          "/api/quality/feeds",
-          "/api/scalp/delta-matrix",
-          "/api/swing-score",
-          "/api/trend-matrix"
-        ],
-        "tablas_escritas": {
-          "data_gap": [
-            "app.derivados.declara_parada_anterior",
-            "app.derivados.escribe"
-          ],
-          "derivados_vivo": [
-            "app.derivados.escribe"
-          ],
-          "service_ownership": [
-            "app.db.acquire_service_lock"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 20,
-        "total_exacto": 0
-      },
-      "app.derivados.poda": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.derivados._corre",
-          "app.derivados.run"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd-matrix",
-          "/api/cvd/divergence",
-          "/api/cvd/spot",
-          "/api/derivados/vivo",
-          "/api/desk/state",
-          "/api/entradas",
-          "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22272,6 +22394,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22280,6 +22403,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22304,7 +22428,300 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
+        "total_exacto": 0
+      },
+      "app.derivados.guarda_trimestrales": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.derivados._corre",
+          "app.derivados.run",
+          "app.derivados.trimestrales"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/derivados.py:703",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.derivados.declara_parada_anterior",
+            "app.derivados.escribe"
+          ],
+          "derivados_vivo": [
+            "app.derivados.escribe"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 22,
+        "total_exacto": 0
+      },
+      "app.derivados.latido": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.derivados._corre",
+          "app.derivados.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/derivados.py:852",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.derivados.declara_parada_anterior",
+            "app.derivados.escribe"
+          ],
+          "derivados_vivo": [
+            "app.derivados.escribe"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 22,
+        "total_exacto": 0
+      },
+      "app.derivados.okx_previsto": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.derivados._corre",
+          "app.derivados.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/derivados.py:833",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.derivados.declara_parada_anterior",
+            "app.derivados.escribe"
+          ],
+          "derivados_vivo": [
+            "app.derivados.escribe"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 22,
+        "total_exacto": 0
+      },
+      "app.derivados.poda": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.derivados._corre",
+          "app.derivados.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/derivados.py:865",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.derivados.declara_parada_anterior",
+            "app.derivados.escribe"
+          ],
+          "derivados_vivo": [
+            "app.derivados.escribe"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados.relevo": {
@@ -22317,6 +22734,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22325,6 +22743,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22337,10 +22756,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:688",
+        "sitio": "app/derivados.py:746",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22349,6 +22769,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22373,7 +22794,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados.sondeo": {
@@ -22386,6 +22807,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22394,6 +22816,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22406,10 +22829,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:661",
+        "sitio": "app/derivados.py:719",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22418,6 +22842,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22442,7 +22867,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados.trimestrales": {
@@ -22455,6 +22880,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22463,6 +22889,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22475,10 +22902,11 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/derivados.py:736",
+        "sitio": "app/derivados.py:794",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22487,6 +22915,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/mesa/entradas",
           "/api/ohlcv",
@@ -22511,7 +22940,80 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 22,
+        "total_exacto": 0
+      },
+      "app.derivados.vuelta_okx": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.derivados._corre",
+          "app.derivados.okx_previsto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/derivados.py:817",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.derivados.declara_parada_anterior",
+            "app.derivados.escribe"
+          ],
+          "derivados_vivo": [
+            "app.derivados.escribe"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 22,
         "total_exacto": 0
       },
       "app.derivados_lectura._texto": {
@@ -28596,6 +29098,892 @@
         "total": 2,
         "total_exacto": 2
       },
+      "app.funding_bolsas._desvios": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.rutas.funding.base_de_trimestrales"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:329",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas._es": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:167",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas._hora": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas._perpetuo",
+          "app.funding_bolsas._previsto",
+          "app.funding_bolsas.atrasado",
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.casos_de_la_regla",
+          "app.funding_bolsas.funding_bolsas",
+          "app.funding_bolsas.ventana",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:159",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas._junta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:171",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.funding_bolsas._perpetuo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.rutas.funding.base_de_trimestrales"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:341",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas._previsto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:220",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas._r": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas._perpetuo",
+          "app.funding_bolsas._previsto",
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:163",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas.atrasado": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.funding_bolsas.ventana",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:70",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas.base_trimestrales": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.funding.base_de_trimestrales"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:363",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.carry_bolsas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.funding.carry_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/carry/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:282",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.casos_de_la_regla": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.carry_bolsas",
+          "app.rutas.funding.carry_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/carry/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:111",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.completa": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.funding_bolsas.pagos_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:56",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas.funding_bolsas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:239",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.media_8h": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:89",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas.pagos_por_bolsa": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:213",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas.percentil": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:94",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.regla": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.casos_de_la_regla",
+          "app.rutas.funding.carry_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/carry/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:106",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.tocaba": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.atrasado",
+          "app.funding_bolsas.funding_bolsas",
+          "app.funding_bolsas.ventana"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:64",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas.vencimiento": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.rutas.funding.base_de_trimestrales"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:138",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.ventana": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:77",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_pago.Pagos._serie": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_pago.py:312",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 23,
+        "total_exacto": 0
+      },
+      "app.funding_pago.carga": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.funding_pago._historia",
+          "app.funding_pago.main"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_pago.py:384",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 23,
+        "total_exacto": 0
+      },
+      "app.funding_pago.faltan": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.funding_pago.Pagos._serie",
+          "app.funding_pago._historia",
+          "app.funding_pago.carga",
+          "app.funding_pago.guarda"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_pago.py:154",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.recupera_en_tabla",
+            "app.datos.data_gap.registra",
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 23,
+        "total_exacto": 0
+      },
+      "app.funding_pago.guarda": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_pago.Pagos._serie",
+          "app.funding_pago._historia",
+          "app.funding_pago.carga"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "sitio": "app/funding_pago.py:258",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.recupera_en_tabla",
+            "app.datos.data_gap.registra",
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
+          ]
+        },
+        "tablas_k0": [
+          "data_gap",
+          "funding_pago"
+        ],
+        "total": 23,
+        "total_exacto": 23
+      },
+      "app.funding_pago.intervalos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.completa",
+          "app.funding_bolsas.pagos_por_bolsa",
+          "app.funding_pago.Pagos._serie",
+          "app.funding_pago._historia",
+          "app.funding_pago.carga",
+          "app.funding_pago.faltan",
+          "app.funding_pago.guarda"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_pago.py:138",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/carry/matriz",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.datos.data_gap.archiva_ausencia_por_id",
+            "app.datos.data_gap.recupera_en_tabla",
+            "app.datos.data_gap.registra",
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago": [
+            "app.funding_pago.guarda"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 23,
+        "total_exacto": 3
+      },
+      "app.funding_pago.tarea": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.derivados._corre",
+          "app.derivados.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_pago.py:365",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/base/trimestrales",
+          "/api/cvd",
+          "/api/cvd-matrix",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/derivados/vivo",
+          "/api/desk/state",
+          "/api/entradas",
+          "/api/external-macro",
+          "/api/funding/bolsas",
+          "/api/hypothesis",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/delta-matrix",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "tablas_escritas": {
+          "data_gap": [
+            "app.derivados.declara_parada_anterior",
+            "app.derivados.escribe"
+          ],
+          "derivados_vivo": [
+            "app.derivados.escribe"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 22,
+        "total_exacto": 0
+      },
       "app.guardian.base_contesta": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -28611,6 +29999,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -28621,6 +30010,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/liquidation-map",
           "/api/mesa/decide",
@@ -28653,6 +30043,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -28663,6 +30054,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/hypothesis",
           "/api/liquidation-map",
           "/api/mesa/decide",
@@ -28720,7 +30112,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 38,
+        "total": 40,
         "total_exacto": 0
       },
       "app.ingest._cobertura_de": {
@@ -35728,6 +37120,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -35746,6 +37139,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -35791,6 +37185,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -35809,6 +37204,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/level/breakout",
@@ -35940,7 +37336,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 61,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -35961,6 +37357,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -35971,6 +37368,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -36005,6 +37403,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36015,6 +37414,7 @@
           "/api/desk/state",
           "/api/entradas",
           "/api/external-macro",
+          "/api/funding/bolsas",
           "/api/healthz",
           "/api/hypothesis",
           "/api/liquidation-map",
@@ -36085,7 +37485,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 42,
         "total_exacto": 0
       },
       "app.posicion._fecha": {
@@ -36485,6 +37885,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36511,6 +37912,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36549,7 +37951,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.relevo.cierra": {
@@ -36565,6 +37967,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36591,6 +37994,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36629,7 +38033,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.relevo.declara": {
@@ -36645,6 +38049,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36671,6 +38076,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36709,7 +38115,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.relevo.relevados": {
@@ -36724,6 +38130,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36750,6 +38157,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -36788,7 +38196,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 23,
         "total_exacto": 0
       },
       "app.rutas.comun._orderflow": {
@@ -37047,6 +38455,9 @@
           "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.estructura.estructura_cerrada_endpoint",
           "app.rutas.estructura.rango_estructura",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -37079,10 +38490,13 @@
           "app.rutas.senales.signals_visibility"
         ],
         "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
           "/api/carry/matriz",
           "/api/entradas",
           "/api/estructura/cerrada",
           "/api/flujo/neto",
+          "/api/funding/bolsas",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -37120,8 +38534,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 34,
-        "total_exacto": 34
+        "total": 37,
+        "total_exacto": 37
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -38163,6 +39577,51 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/rutas/estructura.py:280",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.funding.base_de_trimestrales": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/base/trimestrales"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/funding.py:30",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.funding.carry_por_bolsa": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/carry/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/funding.py:41",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.funding.funding_por_bolsa": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/funding.py:19",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44908,6 +46367,8 @@
         "llamadores_hasta_k": [
           "app.ai_context._armar_sobre",
           "app.ai_context.build_mesa_decide",
+          "app.funding_bolsas._perpetuo",
+          "app.funding_bolsas.base_trimestrales",
           "app.rutas.contexto.dashboard_state",
           "app.rutas.contexto.desk_state",
           "app.rutas.estructura.hypothesis",
@@ -44924,6 +46385,7 @@
         "por_llamada": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/desk/state",
           "/api/hypothesis",
@@ -44967,8 +46429,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 18,
-        "total_exacto": 11
+        "total": 19,
+        "total_exacto": 12
       },
       "app.scalp_logic.classify_absorption": {
         "cota_mas_ancha_que_k0": true,
@@ -47428,6 +48890,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -47445,6 +48908,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -47466,7 +48930,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.sharding.symbol_shard": {
@@ -47485,6 +48949,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -47518,6 +48983,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -47564,7 +49030,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 29,
+        "total": 30,
         "total_exacto": 0
       },
       "app.signal_execution._aware_utc": {
@@ -49516,6 +50982,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -49539,6 +51006,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -49569,7 +51037,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 19,
+        "total": 20,
         "total_exacto": 0
       },
       "app.ws_collector._corre": {
@@ -49581,6 +51049,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49598,6 +51067,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49619,7 +51089,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector._cortes": {
@@ -49681,6 +51151,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -49717,6 +51188,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -49750,7 +51222,7 @@
         "tablas_k0": [
           "spot_trades_agg"
         ],
-        "total": 19,
+        "total": 20,
         "total_exacto": 12
       },
       "app.ws_collector.binance_consumer": {
@@ -49763,6 +51235,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49780,6 +51253,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49801,7 +51275,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.binance_url": {
@@ -49814,6 +51288,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49831,6 +51306,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49852,7 +51328,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.bybit_consumer": {
@@ -49865,6 +51341,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49882,6 +51359,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -49903,7 +51381,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.drain_closed_minutes": {
@@ -49916,6 +51394,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -49939,6 +51418,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -49969,7 +51449,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 19,
+        "total": 20,
         "total_exacto": 0
       },
       "app.ws_collector.flush_minute": {
@@ -49982,6 +51462,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -50005,6 +51486,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd/divergence",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -50035,7 +51517,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 19,
+        "total": 20,
         "total_exacto": 0
       },
       "app.ws_collector.flush_realtime": {
@@ -50048,6 +51530,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -50063,6 +51546,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -50079,6 +51563,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -50102,8 +51587,8 @@
         "tablas_k0": [
           "spot_trades_realtime"
         ],
-        "total": 13,
-        "total_exacto": 13
+        "total": 14,
+        "total_exacto": 14
       },
       "app.ws_collector.heartbeat_loop": {
         "cota_mas_ancha_que_k0": true,
@@ -50115,6 +51600,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -50140,6 +51626,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -50173,7 +51660,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 21,
+        "total": 22,
         "total_exacto": 0
       },
       "app.ws_collector.segundos_cubiertos": {
@@ -50236,6 +51723,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -50253,6 +51741,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -50274,7 +51763,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ws_collector.valid_trade": {
@@ -50288,6 +51777,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -50305,6 +51795,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/base/trimestrales",
           "/api/dashboard/state",
           "/api/data-confidence",
           "/api/desk/state",
@@ -50326,7 +51817,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 13,
+        "total": 14,
         "total_exacto": 0
       },
       "app.wyckoff._atr_abs": {
@@ -50881,17 +52372,17 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 550,
-    "rutas": 105,
-    "rutas_con_campos": 95,
+    "funciones_alcanzables": 575,
+    "rutas": 108,
+    "rutas_con_campos": 98,
     "rutas_sin_campos": 10,
-    "sin_clave_temporal": 33,
+    "sin_clave_temporal": 35,
     "sin_consumidor": 5,
-    "sin_declarar": 37,
+    "sin_declarar": 40,
     "sin_llamada": 13,
     "solo_mencion": 8,
-    "tablas_alcanzadas": 37,
-    "tablas_catalogo": 76
+    "tablas_alcanzadas": 38,
+    "tablas_catalogo": 77
   },
   "rutas": [
     {
@@ -51515,21 +53006,21 @@
             "tests/js/panel_sobre.test.js:96",
             "tests/test_bot.py:342",
             "tests/test_bot_estructura.py:137",
-            "tests/test_compara_rutas.py:62",
-            "tests/test_compara_rutas.py:339",
-            "tests/test_compara_rutas.py:430",
-            "tests/test_compara_rutas.py:433",
-            "tests/test_compara_rutas.py:439",
-            "tests/test_compara_rutas.py:449",
-            "tests/test_compara_rutas.py:451",
+            "tests/test_compara_rutas.py:63",
+            "tests/test_compara_rutas.py:340",
+            "tests/test_compara_rutas.py:431",
+            "tests/test_compara_rutas.py:434",
+            "tests/test_compara_rutas.py:440",
+            "tests/test_compara_rutas.py:450",
+            "tests/test_compara_rutas.py:452",
             "tests/test_contrato_rutas.py:98",
             "tests/test_rutas_mercado.py:52"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:7",
-            "tests/test_compara_rutas.py:178",
-            "tests/test_compara_rutas.py:337",
-            "tests/test_compara_rutas.py:425",
+            "tests/test_compara_rutas.py:179",
+            "tests/test_compara_rutas.py:338",
+            "tests/test_compara_rutas.py:426",
             "tests/test_contrato_rutas.py:25",
             "tests/test_contrato_rutas.py:28",
             "tests/test_l35_diario_mascara.py:307",
@@ -52316,7 +53807,7 @@
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:264",
+            "tests/test_duenos_tabla_2.py:265",
             "tests/test_duenos_tabla_2_r1.py:43",
             "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
@@ -52429,7 +53920,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:118"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -52487,6 +53978,181 @@
       "tipo_retorno": "dict[str, Any]"
     },
     {
+      "camino": "/api/base/trimestrales",
+      "campos": {
+        "clase": "literal en app/funding_bolsas.py:407",
+        "contratos": "literal en app/funding_bolsas.py:405",
+        "desde": "literal en app/funding_bolsas.py:407",
+        "desvios_del_perpetuo": "literal en app/funding_bolsas.py:406",
+        "desvios_del_perpetuo.bolsas": "literal en app/funding_bolsas.py:333",
+        "desvios_del_perpetuo.clase": "literal en app/funding_bolsas.py:335",
+        "desvios_del_perpetuo.fuente": "literal en app/funding_bolsas.py:337",
+        "desvios_del_perpetuo.motivo": "literal en app/funding_bolsas.py:334",
+        "desvios_del_perpetuo.muestra": "literal en app/funding_bolsas.py:335",
+        "desvios_del_perpetuo.nota": "literal en app/funding_bolsas.py:336",
+        "desvios_del_perpetuo.que": "literal en app/funding_bolsas.py:332",
+        "frase": "literal en app/funding_bolsas.py:407",
+        "fuente": "literal en app/funding_bolsas.py:408",
+        "funding_anual_pct": "literal en app/funding_bolsas.py:405",
+        "hora": "literal en app/funding_bolsas.py:412",
+        "n_dias": "literal en app/funding_bolsas.py:407",
+        "perpetuo": "literal en app/funding_bolsas.py:406",
+        "perpetuo.base_contado_pct": "asignado en app/funding_bolsas.py:359",
+        "perpetuo.base_indice_pct": "asignado en app/funding_bolsas.py:351",
+        "perpetuo.contado_edad_s": "asignado en app/funding_bolsas.py:356",
+        "perpetuo.motivos": "literal en app/funding_bolsas.py:347",
+        "sin_dato": "literal en app/funding_bolsas.py:407",
+        "symbol": "literal en app/funding_bolsas.py:405",
+        "unidades": "literal en app/funding_bolsas.py:410"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.config.activo_pedido",
+        "app.funding_bolsas._desvios",
+        "app.funding_bolsas._es",
+        "app.funding_bolsas._hora",
+        "app.funding_bolsas._junta",
+        "app.funding_bolsas._perpetuo",
+        "app.funding_bolsas._r",
+        "app.funding_bolsas.atrasado",
+        "app.funding_bolsas.base_trimestrales",
+        "app.funding_bolsas.completa",
+        "app.funding_bolsas.media_8h",
+        "app.funding_bolsas.pagos_por_bolsa",
+        "app.funding_bolsas.tocaba",
+        "app.funding_bolsas.vencimiento",
+        "app.funding_bolsas.ventana",
+        "app.funding_pago.intervalos",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.scalp_logic.basis_quality"
+      ],
+      "cierre_indirecto": [
+        "app.funding_bolsas._desvios",
+        "app.funding_bolsas._es",
+        "app.funding_bolsas._hora",
+        "app.funding_bolsas._junta",
+        "app.funding_bolsas._perpetuo",
+        "app.funding_bolsas._r",
+        "app.funding_bolsas.atrasado",
+        "app.funding_bolsas.completa",
+        "app.funding_bolsas.media_8h",
+        "app.funding_bolsas.pagos_por_bolsa",
+        "app.funding_bolsas.tocaba",
+        "app.funding_bolsas.vencimiento",
+        "app.funding_bolsas.ventana",
+        "app.funding_pago.intervalos",
+        "app.scalp_logic.basis_quality"
+      ],
+      "claves_temporales": [
+        "perpetuo.contado_edad_s"
+      ],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/funding.py:35",
+          "propio": true
+        }
+      ],
+      "consumidores": {
+        "herramientas": {
+          "llamadas": [
+            "tools/dato_sintetico.py:92",
+            "tools/dato_sintetico.py:93"
+          ],
+          "menciones": [
+            "tools/compara_rutas.py:114"
+          ]
+        },
+        "tests": {
+          "llamadas": [
+            "tests/test_compara_rutas.py:59",
+            "tests/test_duenos_tabla_2_r1.py:53",
+            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:55",
+            "tests/test_rutas_mercado.py:57"
+          ],
+          "menciones": []
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 7,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-base-trimestrales.md",
+        "secciones": []
+      },
+      "decorador_linea": 29,
+      "familia_ventana": {
+        "candidata": 1,
+        "por": "solo pide symbol (o nada): estado ambiente"
+      },
+      "fichero": "app/rutas/funding.py",
+      "fin": 37,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.funding.base_de_trimestrales",
+      "impacto_del_handler": 1,
+      "linea": 30,
+      "llama_directo": [
+        "app.config.activo_pedido",
+        "app.funding_bolsas.base_trimestrales",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "llama_fuera": [
+        "<llamada dinamica>",
+        "HTTPException",
+        "conn.fetchval",
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "derivados_vivo",
+        "funding_pago",
+        "spot_trades_realtime"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
       "camino": "/api/baselines",
       "campos": {
         "fallback_min_ratio": "literal en app/rutas/contexto.py:253",
@@ -52529,14 +54195,14 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:134",
-            "tests/test_compara_rutas.py:165",
-            "tests/test_compara_rutas.py:390",
-            "tests/test_compara_rutas.py:392",
+            "tests/test_compara_rutas.py:135",
+            "tests/test_compara_rutas.py:166",
+            "tests/test_compara_rutas.py:391",
+            "tests/test_compara_rutas.py:393",
             "tests/test_rutas_contexto.py:122"
           ],
           "menciones": [
-            "tests/test_compara_rutas.py:380",
+            "tests/test_compara_rutas.py:381",
             "tests/test_l35_volcado_parada.py:23",
             "tests/test_l35p_parada.py:31",
             "tests/test_rutas_contexto.py:98",
@@ -52619,31 +54285,203 @@
       "tipo_retorno": "dict[str, Any]"
     },
     {
+      "camino": "/api/carry/bolsas",
+      "campos": {
+        "bolsas": "literal en app/funding_bolsas.py:311",
+        "clase": "literal en app/funding_bolsas.py:311",
+        "coste": "literal en app/funding_bolsas.py:312",
+        "coste.partes": "literal en app/funding_bolsas.py:312",
+        "coste.total_pb": "literal en app/funding_bolsas.py:312",
+        "dias": "literal en app/funding_bolsas.py:311",
+        "estudio": "literal en app/funding_bolsas.py:315",
+        "estudio.episodios": "literal en app/funding_bolsas.py:315",
+        "estudio.fuente": "literal en app/funding_bolsas.py:317",
+        "estudio.hacen_falta": "literal en app/funding_bolsas.py:316",
+        "estudio.ic95_pb": "literal en app/funding_bolsas.py:316",
+        "estudio.muestra": "literal en app/funding_bolsas.py:315",
+        "estudio.neto_7d_pb": "literal en app/funding_bolsas.py:315",
+        "estudio.sin_los_dos_mejores_pb": "literal en app/funding_bolsas.py:316",
+        "estudio.ventanas": "literal en app/funding_bolsas.py:315",
+        "frase": "literal en app/funding_bolsas.py:311",
+        "fuente": "literal en app/funding_bolsas.py:319",
+        "hora": "literal en app/funding_bolsas.py:319",
+        "no_incluye": "literal en app/funding_bolsas.py:318",
+        "regla": "literal en app/funding_bolsas.py:313",
+        "regla.origen": "literal en app/funding_bolsas.py:314",
+        "regla.que": "literal en app/funding_bolsas.py:313",
+        "regla.ventana_dias": "literal en app/funding_bolsas.py:313",
+        "sin_dato": "literal en app/funding_bolsas.py:311",
+        "symbol": "literal en app/funding_bolsas.py:311"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.config.activo_pedido",
+        "app.funding_bolsas._es",
+        "app.funding_bolsas._hora",
+        "app.funding_bolsas._r",
+        "app.funding_bolsas.atrasado",
+        "app.funding_bolsas.carry_bolsas",
+        "app.funding_bolsas.casos_de_la_regla",
+        "app.funding_bolsas.completa",
+        "app.funding_bolsas.media_8h",
+        "app.funding_bolsas.pagos_por_bolsa",
+        "app.funding_bolsas.regla",
+        "app.funding_bolsas.tocaba",
+        "app.funding_bolsas.ventana",
+        "app.funding_pago.intervalos",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.funding_bolsas._es",
+        "app.funding_bolsas._hora",
+        "app.funding_bolsas._r",
+        "app.funding_bolsas.atrasado",
+        "app.funding_bolsas.casos_de_la_regla",
+        "app.funding_bolsas.completa",
+        "app.funding_bolsas.media_8h",
+        "app.funding_bolsas.pagos_por_bolsa",
+        "app.funding_bolsas.regla",
+        "app.funding_bolsas.tocaba",
+        "app.funding_bolsas.ventana",
+        "app.funding_pago.intervalos"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/funding.py:46",
+          "propio": true
+        }
+      ],
+      "consumidores": {
+        "herramientas": {
+          "llamadas": [
+            "tools/dato_sintetico.py:93"
+          ],
+          "menciones": [
+            "tools/compara_rutas.py:114"
+          ]
+        },
+        "tests": {
+          "llamadas": [
+            "tests/test_compara_rutas.py:59",
+            "tests/test_duenos_tabla_2_r1.py:55",
+            "tests/test_rutas_mercado.py:57"
+          ],
+          "menciones": []
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 4,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-carry-bolsas.md",
+        "secciones": []
+      },
+      "decorador_linea": 40,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['dias', 'symbol']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/rutas/funding.py",
+      "fin": 48,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.funding.carry_por_bolsa",
+      "impacto_del_handler": 1,
+      "linea": 41,
+      "llama_directo": [
+        "app.config.activo_pedido",
+        "app.funding_bolsas.carry_bolsas",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "llama_fuera": [
+        "<llamada dinamica>",
+        "HTTPException",
+        "Query",
+        "conn.fetchval",
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "7",
+          "lo_inyecta_el_framework": false,
+          "nombre": "dias",
+          "obligatorio": false,
+          "tipo": "Annotated[int, Query(ge=1, le=90)]"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "funding_pago"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
       "camino": "/api/carry/matriz",
       "campos": {
-        "as_of": "literal en app/carry.py:234",
-        "cobertura": "literal en app/carry.py:220",
-        "cobertura.celdas_esperadas": "literal en app/carry.py:221",
-        "cobertura.celdas_sin_funding": "literal en app/carry.py:222",
-        "cobertura.celdas_sin_oi": "literal en app/carry.py:223",
-        "cobertura.nota": "literal en app/carry.py:226",
-        "coste": "literal en app/carry.py:201",
-        "coverage": "literal en app/carry.py:210",
-        "coverage.served_window": "literal en app/carry.py:211",
-        "desde": "literal en app/carry.py:199",
-        "dias_pedidos": "literal en app/carry.py:197",
-        "dias_servidos": "literal en app/carry.py:198",
-        "funding_por_dia": "literal en app/carry.py:202",
-        "hasta": "literal en app/carry.py:200",
-        "oi_por_dia": "literal en app/carry.py:203",
-        "simbolos": "literal en app/carry.py:196",
-        "sin_dato": "literal en app/carry.py:204",
-        "unidades": "literal en app/carry.py:233"
+        "as_of": "literal en app/carry.py:250",
+        "cobertura": "literal en app/carry.py:236",
+        "cobertura.celdas_esperadas": "literal en app/carry.py:237",
+        "cobertura.celdas_sin_funding": "literal en app/carry.py:238",
+        "cobertura.celdas_sin_oi": "literal en app/carry.py:239",
+        "cobertura.nota": "literal en app/carry.py:242",
+        "coste": "literal en app/carry.py:217",
+        "coverage": "literal en app/carry.py:226",
+        "coverage.served_window": "literal en app/carry.py:227",
+        "desde": "literal en app/carry.py:215",
+        "dias_pedidos": "literal en app/carry.py:213",
+        "dias_servidos": "literal en app/carry.py:214",
+        "funding_por_dia": "literal en app/carry.py:218",
+        "hasta": "literal en app/carry.py:216",
+        "oi_por_dia": "literal en app/carry.py:219",
+        "simbolos": "literal en app/carry.py:212",
+        "sin_dato": "literal en app/carry.py:220",
+        "unidades": "literal en app/carry.py:249"
       },
       "campos_pendientes": [],
       "cierre": [
         "app.carry._iso",
         "app.carry._pct",
+        "app.carry.a_8h",
         "app.carry.coste_de_carry",
         "app.carry.matriz_de_carry",
         "app.carry.quien_paga",
@@ -52658,6 +54496,7 @@
       "cierre_indirecto": [
         "app.carry._iso",
         "app.carry._pct",
+        "app.carry.a_8h",
         "app.carry.coste_de_carry",
         "app.carry.quien_paga",
         "app.daily_agg._coverage_complete",
@@ -52716,10 +54555,11 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:136",
-            "tests/test_compara_rutas.py:163",
+            "tests/test_compara_rutas.py:137",
+            "tests/test_compara_rutas.py:164",
             "tests/test_contrato_rutas.py:74",
             "tests/test_contrato_rutas.py:75",
+            "tests/test_duenos_tabla_2_r1.py:55",
             "tests/test_rutas_contexto.py:74"
           ],
           "menciones": [
@@ -52730,7 +54570,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 12,
+        "n_llamadas": 13,
         "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -52791,7 +54631,8 @@
       "tablas_dudosas": [],
       "tablas_escribe": [],
       "tablas_lee": [
-        "daily_session_agg"
+        "daily_session_agg",
+        "funding_pago"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -53845,14 +55686,14 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:123",
-            "tests/test_compara_rutas.py:163",
+            "tests/test_compara_rutas.py:124",
+            "tests/test_compara_rutas.py:164",
             "tests/test_dashboard_presentation.py:87",
-            "tests/test_duenos_tabla_2_r1.py:54"
+            "tests/test_duenos_tabla_2_r1.py:60"
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:58",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
             "tests/test_l35m_texto_cobertura.py:1",
@@ -54322,7 +56163,7 @@
             "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -55162,7 +57003,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -55627,9 +57468,9 @@
             "tools/dato_sintetico.py:88"
           ],
           "menciones": [
-            "tools/compara_rutas.py:307",
+            "tools/compara_rutas.py:308",
             "tools/dato_sintetico.py:49",
-            "tools/dato_sintetico.py:464"
+            "tools/dato_sintetico.py:467"
           ]
         },
         "readme": {
@@ -55642,16 +57483,16 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:139",
-            "tests/test_compara_rutas.py:157",
-            "tests/test_compara_rutas.py:167",
-            "tests/test_compara_rutas.py:175",
+            "tests/test_compara_rutas.py:140",
+            "tests/test_compara_rutas.py:158",
+            "tests/test_compara_rutas.py:168",
+            "tests/test_compara_rutas.py:176",
             "tests/test_entradas_ruta.py:78",
             "tests/test_rutas_mercado.py:53"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:18",
-            "tests/test_compara_rutas.py:664",
+            "tests/test_compara_rutas.py:665",
             "tests/test_entradas_resultados_postgres.py:248",
             "tests/test_entradas_ruta.py:1",
             "tests/test_entradas_vista.py:10",
@@ -56092,11 +57933,11 @@
           "llamadas": [
             "tests/js/mesa_f12a.test.js:174",
             "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:127",
-            "tests/test_compara_rutas.py:155",
-            "tests/test_compara_rutas.py:165",
+            "tests/test_compara_rutas.py:128",
+            "tests/test_compara_rutas.py:156",
             "tests/test_compara_rutas.py:166",
-            "tests/test_compara_rutas.py:172",
+            "tests/test_compara_rutas.py:167",
+            "tests/test_compara_rutas.py:173",
             "tests/test_dashboard_layout.py:134",
             "tests/test_deploy_wrapper.py:310"
           ],
@@ -56639,6 +58480,157 @@
       "tablas_lee": [
         "funding_rate",
         "predicted_funding_rate"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/funding/bolsas",
+      "campos": {
+        "bolsas": "literal en app/funding_bolsas.py:273",
+        "diferencia_8h_pct": "literal en app/funding_bolsas.py:274",
+        "frase": "literal en app/funding_bolsas.py:275",
+        "fuente": "literal en app/funding_bolsas.py:276",
+        "hora": "literal en app/funding_bolsas.py:278",
+        "signo_distinto": "literal en app/funding_bolsas.py:275",
+        "sin_dato": "literal en app/funding_bolsas.py:275",
+        "symbol": "literal en app/funding_bolsas.py:273",
+        "unidades": "literal en app/funding_bolsas.py:277"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.config.activo_pedido",
+        "app.funding_bolsas._es",
+        "app.funding_bolsas._hora",
+        "app.funding_bolsas._junta",
+        "app.funding_bolsas._previsto",
+        "app.funding_bolsas._r",
+        "app.funding_bolsas.atrasado",
+        "app.funding_bolsas.completa",
+        "app.funding_bolsas.funding_bolsas",
+        "app.funding_bolsas.media_8h",
+        "app.funding_bolsas.pagos_por_bolsa",
+        "app.funding_bolsas.percentil",
+        "app.funding_bolsas.tocaba",
+        "app.funding_bolsas.ventana",
+        "app.funding_pago.intervalos",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.funding_bolsas._es",
+        "app.funding_bolsas._hora",
+        "app.funding_bolsas._junta",
+        "app.funding_bolsas._previsto",
+        "app.funding_bolsas._r",
+        "app.funding_bolsas.atrasado",
+        "app.funding_bolsas.completa",
+        "app.funding_bolsas.media_8h",
+        "app.funding_bolsas.pagos_por_bolsa",
+        "app.funding_bolsas.percentil",
+        "app.funding_bolsas.tocaba",
+        "app.funding_bolsas.ventana",
+        "app.funding_pago.intervalos"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/funding.py:24",
+          "propio": true
+        }
+      ],
+      "consumidores": {
+        "herramientas": {
+          "llamadas": [
+            "tools/dato_sintetico.py:93"
+          ],
+          "menciones": [
+            "tools/compara_rutas.py:114"
+          ]
+        },
+        "tests": {
+          "llamadas": [
+            "tests/test_compara_rutas.py:59",
+            "tests/test_duenos_tabla_2_r1.py:53",
+            "tests/test_duenos_tabla_2_r1.py:55",
+            "tests/test_rutas_mercado.py:57"
+          ],
+          "menciones": []
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 5,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-funding-bolsas.md",
+        "secciones": []
+      },
+      "decorador_linea": 18,
+      "familia_ventana": {
+        "candidata": 1,
+        "por": "solo pide symbol (o nada): estado ambiente"
+      },
+      "fichero": "app/rutas/funding.py",
+      "fin": 26,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.funding.funding_por_bolsa",
+      "impacto_del_handler": 1,
+      "linea": 19,
+      "llama_directo": [
+        "app.config.activo_pedido",
+        "app.funding_bolsas.funding_bolsas",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "llama_fuera": [
+        "<llamada dinamica>",
+        "HTTPException",
+        "conn.fetchval",
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "derivados_vivo",
+        "funding_pago"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -57484,9 +59476,9 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:56",
-            "tests/test_compara_rutas.py:142",
-            "tests/test_compara_rutas.py:157",
-            "tests/test_compara_rutas.py:595"
+            "tests/test_compara_rutas.py:143",
+            "tests/test_compara_rutas.py:158",
+            "tests/test_compara_rutas.py:596"
           ],
           "menciones": [
             "tests/test_l39_breakout_por_tiempo.py:1",
@@ -57783,7 +59775,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:756",
+            "tests/test_compara_rutas.py:757",
             "tests/test_k20_barrido.py:60",
             "tests/test_l19_libro_cada.py:73",
             "tests/test_l19_libro_cada.py:79",
@@ -58079,12 +60071,12 @@
         "tests": {
           "llamadas": [
             "tests/js/terminal_vistas.test.js:19",
-            "tests/test_compara_rutas.py:756",
+            "tests/test_compara_rutas.py:757",
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:131",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:134",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -58231,13 +60223,13 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:121"
+            "tools/compara_rutas.py:122"
           ],
           "menciones": []
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:745"
+            "tests/test_compara_rutas.py:746"
           ],
           "menciones": []
         }
@@ -58362,7 +60354,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:122"
+            "tools/compara_rutas.py:123"
           ],
           "menciones": []
         },
@@ -58371,7 +60363,7 @@
             "tests/js/terminal_escalera.test.js:38",
             "tests/js/terminal_escalera.test.js:132",
             "tests/js/terminal_escalera.test.js:248",
-            "tests/test_compara_rutas.py:745",
+            "tests/test_compara_rutas.py:746",
             "tests/test_libro.py:673",
             "tests/test_t19_convenio_simbolo.py:88"
           ],
@@ -58740,12 +60732,12 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:60",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:46",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:58",
             "tests/test_l34_series.py:497",
             "tests/test_l34c_series.py:267",
             "tests/test_lr3_liquidaciones.py:3",
@@ -58912,8 +60904,8 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:125",
-            "tests/test_compara_rutas.py:163"
+            "tests/test_compara_rutas.py:126",
+            "tests/test_compara_rutas.py:164"
           ],
           "menciones": []
         }
@@ -59913,16 +61905,16 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:61",
-            "tests/test_compara_rutas.py:63",
+            "tests/test_compara_rutas.py:62",
+            "tests/test_compara_rutas.py:64",
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:256",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:259",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": [
-            "tests/test_compara_rutas.py:337",
+            "tests/test_compara_rutas.py:338",
             "tests/test_contrato_rutas.py:25",
             "tests/test_huecos_r1_apagon_postgres.py:38",
             "tests/test_huecos_r1_apagon_postgres.py:152",
@@ -60752,15 +62744,15 @@
         "tests": {
           "llamadas": [
             "tests/js/libro_hueco_vivo.test.js:89",
-            "tests/test_compara_rutas.py:61",
-            "tests/test_compara_rutas.py:64",
-            "tests/test_compara_rutas.py:304",
-            "tests/test_compara_rutas.py:352",
-            "tests/test_compara_rutas.py:358",
+            "tests/test_compara_rutas.py:62",
+            "tests/test_compara_rutas.py:65",
+            "tests/test_compara_rutas.py:305",
+            "tests/test_compara_rutas.py:353",
             "tests/test_compara_rutas.py:359",
+            "tests/test_compara_rutas.py:360",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:125",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:128",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -61880,7 +63872,7 @@
             "tests/js/terminal_escalera.test.js:38",
             "tests/js/terminal_escalera.test.js:134",
             "tests/js/terminal_escalera.test.js:248",
-            "tests/test_compara_rutas.py:61"
+            "tests/test_compara_rutas.py:62"
           ],
           "menciones": []
         }
@@ -62020,13 +64012,13 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:120"
+            "tools/compara_rutas.py:121"
           ],
           "menciones": []
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:746",
+            "tests/test_compara_rutas.py:747",
             "tests/test_posicion.py:246"
           ],
           "menciones": []
@@ -62140,7 +64132,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:129"
+            "tests/test_rutas_mercado.py:132"
           ],
           "menciones": []
         }
@@ -62407,7 +64399,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_compara_rutas.py:61"
+            "tests/test_compara_rutas.py:62"
           ],
           "menciones": []
         }
@@ -62896,10 +64888,10 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/dato_sintetico.py:92"
+            "tools/dato_sintetico.py:95"
           ],
           "menciones": [
-            "tools/dato_sintetico.py:670"
+            "tools/dato_sintetico.py:693"
           ]
         },
         "tests": {
@@ -65652,8 +67644,8 @@
           "llamadas": [
             "tests/js/mesa_f12a.test.js:117",
             "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:117",
-            "tests/test_compara_rutas.py:162"
+            "tests/test_compara_rutas.py:118",
+            "tests/test_compara_rutas.py:163"
           ],
           "menciones": [
             "tests/test_dashboard_layout.py:160"
@@ -66207,9 +68199,9 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:107",
-            "tests/test_compara_rutas.py:153",
-            "tests/test_compara_rutas.py:161"
+            "tests/test_compara_rutas.py:108",
+            "tests/test_compara_rutas.py:154",
+            "tests/test_compara_rutas.py:162"
           ],
           "menciones": [
             "tests/test_signals_execution.py:1"
@@ -66418,8 +68410,8 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:101",
-            "tests/test_compara_rutas.py:153",
+            "tests/test_compara_rutas.py:102",
+            "tests/test_compara_rutas.py:154",
             "tests/test_rutas_senales.py:236"
           ],
           "menciones": [
@@ -66611,9 +68603,9 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:104",
-            "tests/test_compara_rutas.py:153",
-            "tests/test_compara_rutas.py:160"
+            "tests/test_compara_rutas.py:105",
+            "tests/test_compara_rutas.py:154",
+            "tests/test_compara_rutas.py:161"
           ],
           "menciones": [
             "tests/test_dashboard_layout.py:241",
@@ -66818,9 +68810,9 @@
           "llamadas": [
             "tests/js/mesa_f12a.test.js:137",
             "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:110",
-            "tests/test_compara_rutas.py:153",
-            "tests/test_compara_rutas.py:161"
+            "tests/test_compara_rutas.py:111",
+            "tests/test_compara_rutas.py:154",
+            "tests/test_compara_rutas.py:162"
           ],
           "menciones": [
             "tests/test_signals_replay.py:1"
@@ -67024,10 +69016,10 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:113",
-            "tests/test_compara_rutas.py:154",
-            "tests/test_compara_rutas.py:160",
-            "tests/test_compara_rutas.py:162"
+            "tests/test_compara_rutas.py:114",
+            "tests/test_compara_rutas.py:155",
+            "tests/test_compara_rutas.py:161",
+            "tests/test_compara_rutas.py:163"
           ],
           "menciones": [
             "tests/test_signals_visibility.py:1"
@@ -67861,8 +69853,8 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:130",
-            "tests/test_compara_rutas.py:155"
+            "tests/test_compara_rutas.py:131",
+            "tests/test_compara_rutas.py:156"
           ],
           "menciones": []
         }
@@ -67974,7 +69966,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:119"
+            "tools/compara_rutas.py:120"
           ],
           "menciones": []
         },
@@ -67986,7 +69978,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:412",
+            "tests/test_compara_rutas.py:413",
             "tests/test_deploy_health_gate.py:174",
             "tests/test_deploy_wrapper.py:310",
             "tests/test_l35p_parada.py:104",
@@ -68303,7 +70295,7 @@
             "tools/dato_sintetico.py:66"
           ],
           "menciones": [
-            "tools/dato_sintetico.py:283"
+            "tools/dato_sintetico.py:286"
           ]
         },
         "panel": {
@@ -68315,9 +70307,9 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:120",
-            "tests/test_compara_rutas.py:164",
-            "tests/test_compara_rutas.py:176",
+            "tests/test_compara_rutas.py:121",
+            "tests/test_compara_rutas.py:165",
+            "tests/test_compara_rutas.py:177",
             "tests/test_rutas_estructura.py:117"
           ],
           "menciones": [
@@ -69310,7 +71302,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -69479,7 +71471,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -69628,7 +71620,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -69781,7 +71773,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -69875,7 +71867,7 @@
         "herramientas": {
           "llamadas": [],
           "menciones": [
-            "tools/compara_rutas.py:221"
+            "tools/compara_rutas.py:222"
           ]
         },
         "tests": {
@@ -69888,7 +71880,7 @@
             "tests/test_rutas_senales.py:54"
           ],
           "menciones": [
-            "tests/test_compara_rutas.py:316",
+            "tests/test_compara_rutas.py:317",
             "tests/test_contrato_rutas.py:94",
             "tests/test_metrics_endpoint.py:3",
             "tests/test_metrics_endpoint.py:4",
@@ -70006,7 +71998,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -70177,7 +72169,7 @@
         {
           "funcion": "app.carry.matriz_de_carry",
           "origen": "literal",
-          "sitio": "app/carry.py:105"
+          "sitio": "app/carry.py:111"
         },
         {
           "funcion": "app.daily_agg._cierre_por_corregir",
@@ -70629,6 +72621,11 @@
           "sitio": "app/entradas/resultados.py:53"
         },
         {
+          "funcion": "app.funding_pago.guarda",
+          "origen": "constante HUECOS_SQL",
+          "sitio": "app/funding_pago.py:246"
+        },
+        {
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
           "sitio": "app/libro_lectura.py:355"
@@ -70687,7 +72684,7 @@
         {
           "funcion": "app.derivados.escribe",
           "origen": "constante FILA_SQL",
-          "sitio": "app/derivados.py:600",
+          "sitio": "app/derivados.py:658",
           "verbo": "INSERT"
         }
       ],
@@ -70700,16 +72697,33 @@
         {
           "funcion": "app.derivados.declara_parada_anterior",
           "origen": "literal",
-          "sitio": "app/derivados.py:636"
+          "sitio": "app/derivados.py:694"
         },
         {
           "funcion": "app.derivados_lectura.derivados_vivo",
           "origen": "constante ULTIMO_SQL",
           "sitio": "app/derivados_lectura.py:18"
+        },
+        {
+          "funcion": "app.funding_bolsas.base_trimestrales",
+          "origen": "constante VIVO_SQL",
+          "sitio": "app/funding_bolsas.py:182"
+        },
+        {
+          "funcion": "app.funding_bolsas.funding_bolsas",
+          "origen": "constante VIVO_SQL",
+          "sitio": "app/funding_bolsas.py:182"
+        },
+        {
+          "funcion": "app.funding_bolsas.base_trimestrales",
+          "origen": "constante CONTRATOS_SQL",
+          "sitio": "app/funding_bolsas.py:197"
         }
       ],
       "leida_por": [
-        "/api/derivados/vivo"
+        "/api/base/trimestrales",
+        "/api/derivados/vivo",
+        "/api/funding/bolsas"
       ]
     },
     "entrada_latido": {
@@ -70920,6 +72934,45 @@
         "/api/ai/context",
         "/api/ai/context/bundle",
         "/api/external-macro"
+      ]
+    },
+    "funding_pago": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.funding_pago.guarda",
+          "origen": "constante PAGO_SQL",
+          "sitio": "app/funding_pago.py:237",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.carry.matriz_de_carry",
+          "origen": "literal",
+          "sitio": "app/carry.py:111"
+        },
+        {
+          "funcion": "app.funding_bolsas.pagos_por_bolsa",
+          "origen": "constante PAGOS_SQL",
+          "sitio": "app/funding_bolsas.py:177"
+        },
+        {
+          "funcion": "app.funding_pago.Pagos._serie",
+          "origen": "constante ULTIMO_SQL",
+          "sitio": "app/funding_pago.py:239"
+        },
+        {
+          "funcion": "app.funding_pago.guarda",
+          "origen": "constante CONOCIDOS_SQL",
+          "sitio": "app/funding_pago.py:242"
+        }
+      ],
+      "leida_por": [
+        "/api/base/trimestrales",
+        "/api/carry/bolsas",
+        "/api/carry/matriz",
+        "/api/funding/bolsas"
       ]
     },
     "funding_rate": {
@@ -73229,6 +75282,11 @@
           "sitio": "app/ai_context.py:559"
         },
         {
+          "funcion": "app.funding_bolsas.base_trimestrales",
+          "origen": "constante CONTADO_SQL",
+          "sitio": "app/funding_bolsas.py:190"
+        },
+        {
           "funcion": "app.rutas.operacion.stream_generator",
           "origen": "literal",
           "sitio": "app/rutas/operacion.py:404"
@@ -73252,6 +75310,7 @@
       "leida_por": [
         "/api/ai/context",
         "/api/ai/context/bundle",
+        "/api/base/trimestrales",
         "/api/dashboard/state",
         "/api/data-confidence",
         "/api/desk/state",
