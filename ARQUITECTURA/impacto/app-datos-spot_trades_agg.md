@@ -15,7 +15,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/spot_trades_agg.py:76` · clave completa `app.datos.spot_trades_agg.retencion`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 57** (mas ancha)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 57** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -189,7 +189,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/spot_trades_agg.py:69` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 0 rutas
 

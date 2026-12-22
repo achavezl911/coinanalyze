@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_liquidations` · `app/rutas/scalp.py:181` (cuerpo hasta la 184) · decorador en la linea 180.
+Handler `scalp_liquidations` · `app/rutas/scalp.py:207` (cuerpo hasta la 210) · decorador en la linea 206.
 
 ## Parametros de entrada
 
@@ -107,7 +107,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.scalp_liquidations` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_liquidations` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 

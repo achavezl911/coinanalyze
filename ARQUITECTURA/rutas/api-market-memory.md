@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:446` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:508 |
-| `analogs` | literal en app/interpretation.py:507 |
-| `available` | literal en app/interpretation.py:491 |
-| `coverage` | literal en app/interpretation.py:492 |
-| `current` | literal en app/interpretation.py:500 |
-| `historical_tilt` | literal en app/interpretation.py:499 |
-| `method` | literal en app/interpretation.py:515 |
-| `phase` | literal en app/interpretation.py:498 |
-| `reason` | literal en app/interpretation.py:412 |
-| `sessions` | literal en app/interpretation.py:411 |
-| `source` | literal en app/interpretation.py:516 |
+| `analog_summary` | literal en app/interpretation.py:510 |
+| `analogs` | literal en app/interpretation.py:509 |
+| `available` | literal en app/interpretation.py:493 |
+| `coverage` | literal en app/interpretation.py:494 |
+| `current` | literal en app/interpretation.py:502 |
+| `historical_tilt` | literal en app/interpretation.py:501 |
+| `method` | literal en app/interpretation.py:517 |
+| `phase` | literal en app/interpretation.py:500 |
+| `reason` | literal en app/interpretation.py:414 |
+| `sessions` | literal en app/interpretation.py:413 |
+| `source` | literal en app/interpretation.py:518 |
 | `symbol` | literal en app/scalp_logic.py:1754 |
-| `warning` | literal en app/interpretation.py:517 |
+| `warning` | literal en app/interpretation.py:519 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -59,9 +59,9 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.interpretation._memory_features` — `app/interpretation.py:372`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:400`
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation._memory_features` — `app/interpretation.py:374`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:402`
+- `app.interpretation.number` — `app/interpretation.py:12`
 
 </details>
 
@@ -122,7 +122,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_features` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.market_memory_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |

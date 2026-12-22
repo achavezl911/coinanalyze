@@ -157,16 +157,16 @@ Llamadas directas del handler:
 - `app.scalp_logic.setup_confirmation_bundle` — `app/scalp_logic.py:2522`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2433`
 - `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6335`
-- `app.setups.build_setup_context` — `app/setups.py:1192`
+- `app.setups.build_setup_context` — `app/setups.py:1200`
 
 <details><summary>Alcanzables de forma indirecta (72)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -213,25 +213,25 @@ Llamadas directas del handler:
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2870`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
-- `app.setups._apertura` — `app/setups.py:815`
-- `app.setups._bars_closed_beyond` — `app/setups.py:877`
-- `app.setups._breakout_frontier` — `app/setups.py:758`
-- `app.setups._gap_in` — `app/setups.py:870`
-- `app.setups._last_pivots` — `app/setups.py:996`
-- `app.setups._level_defended` — `app/setups.py:1079`
-- `app.setups._norm_bars` — `app/setups.py:794`
-- `app.setups._obs` — `app/setups.py:733`
-- `app.setups._pullback` — `app/setups.py:1003`
-- `app.setups._retest_done` — `app/setups.py:960`
-- `app.setups._returned_inside` — `app/setups.py:916`
+- `app.setups._apertura` — `app/setups.py:823`
+- `app.setups._bars_closed_beyond` — `app/setups.py:885`
+- `app.setups._breakout_frontier` — `app/setups.py:766`
+- `app.setups._gap_in` — `app/setups.py:878`
+- `app.setups._last_pivots` — `app/setups.py:1004`
+- `app.setups._level_defended` — `app/setups.py:1087`
+- `app.setups._norm_bars` — `app/setups.py:802`
+- `app.setups._obs` — `app/setups.py:741`
+- `app.setups._pullback` — `app/setups.py:1011`
+- `app.setups._retest_done` — `app/setups.py:968`
+- `app.setups._returned_inside` — `app/setups.py:924`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups._structure_event` — `app/setups.py:675`
-- `app.setups._tolerance` — `app/setups.py:779`
+- `app.setups._tolerance` — `app/setups.py:787`
 - `app.setups.classify_oi` — `app/setups.py:162`
-- `app.setups.episodio` — `app/setups.py:843`
-- `app.setups.evaluate_setup` — `app/setups.py:1330`
+- `app.setups.episodio` — `app/setups.py:851`
+- `app.setups.evaluate_setup` — `app/setups.py:1338`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
-- `app.setups.setup_observables` — `app/setups.py:1148`
+- `app.setups.setup_observables` — `app/setups.py:1156`
 - `app.setups.split_hypothesis` — `app/setups.py:88`
 
 </details>
@@ -271,7 +271,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:245` | — |
-| **tests** | `tests/test_rutas_mercado.py:301`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:744`, `tests/test_pr22_cvd_semantics.py:773`, `tests/test_v150_desk_snapshot.py:22` |
+| **tests** | `tests/test_rutas_mercado.py:304`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:744`, `tests/test_pr22_cvd_semantics.py:773`, `tests/test_v150_desk_snapshot.py:22` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -307,14 +307,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.scalp_context` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |

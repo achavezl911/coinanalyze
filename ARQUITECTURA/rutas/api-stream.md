@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/rutas/operacion.py:424` (cuerpo hasta la 429) · decorador en la linea 423.
+Handler `stream` · `app/rutas/operacion.py:438` (cuerpo hasta la 443) · decorador en la linea 437.
 
 ## Parametros de entrada
 
@@ -43,7 +43,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.operacion.stream_generator` — `app/rutas/operacion.py:376`
+- `app.rutas.operacion.stream_generator` — `app/rutas/operacion.py:390`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 

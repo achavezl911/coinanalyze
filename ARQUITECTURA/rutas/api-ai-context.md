@@ -21,58 +21,58 @@ Handler `ai_context` · `app/rutas/operacion.py:104` (cuerpo hasta la 118) · de
 
 | campo | de donde sale |
 |---|---|
-| `absorption` | literal en app/ai_context.py:1019 |
-| `asset` | literal en app/ai_context.py:971 |
-| `basis` | literal en app/ai_context.py:1024 |
-| `build_finished_at` | asignado en app/ai_context.py:1070 |
-| `build_started_at` | asignado en app/ai_context.py:1069 |
-| `context_metadata` | literal en app/ai_context.py:1025 |
-| `cross_asset` | literal en app/ai_context.py:991 |
-| `cvd_matrix` | literal en app/ai_context.py:985 |
-| `cvd_swing_90d` | literal en app/ai_context.py:977 |
-| `daily_history` | asignado en app/ai_context.py:1055 |
-| `data_confidence` | literal en app/ai_context.py:972 |
-| `data_quality` | literal en app/ai_context.py:1026 |
-| `delta_matrix` | literal en app/ai_context.py:978 |
-| `divergences` | literal en app/ai_context.py:1038 |
-| `envelope_cut` | literal en app/ai_context.py:949 |
-| `external_macro_context` | literal en app/ai_context.py:1037 |
-| `feed_quality` | literal en app/ai_context.py:1033 |
-| `funding_context` | literal en app/ai_context.py:992 |
-| `generated_at` | literal en app/ai_context.py:968 |
-| `interpretation_prompt` | literal en app/ai_context.py:937 |
-| `liq_burst` | literal en app/ai_context.py:1041 |
-| `liquidation_levels` | literal en app/ai_context.py:1042 |
-| `liquidation_map` | literal en app/ai_context.py:993 |
-| `local_alerts` | literal en app/ai_context.py:976 |
-| `macro_context` | literal en app/ai_context.py:1036 |
-| `market_impact` | literal en app/ai_context.py:1003 |
-| `market_memory_2y` | literal en app/ai_context.py:996 |
-| `market_structure` | literal en app/ai_context.py:982 |
-| `oi_context` | literal en app/ai_context.py:988 |
-| `operator_read` | literal en app/ai_context.py:975 |
-| `orderbook` | literal en app/ai_context.py:981 |
-| `passive_flow` | literal en app/ai_context.py:986 |
-| `positioning` | literal en app/ai_context.py:1008 |
-| `price_barriers` | literal en app/ai_context.py:995 |
-| `profile` | literal en app/ai_context.py:969 |
-| `recent_signals` | asignado en app/ai_context.py:1053 |
-| `reference_levels` | literal en app/ai_context.py:990 |
-| `rough_token_estimate` | asignado en app/ai_context.py:1071 |
-| `scalp` | literal en app/ai_context.py:974 |
-| `scalp_liquidations` | literal en app/ai_context.py:1023 |
-| `schema_version` | literal en app/ai_context.py:936 |
-| `setup` | asignado en app/ai_context.py:1051 |
-| `snapshot` | literal en app/ai_context.py:973 |
-| `structure_detail` | literal en app/ai_context.py:984 |
-| `structure_horizons` | literal en app/ai_context.py:983 |
-| `swing_score` | asignado en app/ai_context.py:1058 |
-| `symbol` | literal en app/ai_context.py:970 |
-| `trend_matrix` | literal en app/ai_context.py:987 |
-| `verdict_history` | asignado en app/ai_context.py:1057 |
-| `volatility` | literal en app/ai_context.py:989 |
-| `volume_profile` | literal en app/ai_context.py:994 |
-| `wyckoff` | literal en app/ai_context.py:1009 |
+| `absorption` | literal en app/ai_context.py:1030 |
+| `asset` | literal en app/ai_context.py:982 |
+| `basis` | literal en app/ai_context.py:1035 |
+| `build_finished_at` | asignado en app/ai_context.py:1081 |
+| `build_started_at` | asignado en app/ai_context.py:1080 |
+| `context_metadata` | literal en app/ai_context.py:1036 |
+| `cross_asset` | literal en app/ai_context.py:1002 |
+| `cvd_matrix` | literal en app/ai_context.py:996 |
+| `cvd_swing_90d` | literal en app/ai_context.py:988 |
+| `daily_history` | asignado en app/ai_context.py:1066 |
+| `data_confidence` | literal en app/ai_context.py:983 |
+| `data_quality` | literal en app/ai_context.py:1037 |
+| `delta_matrix` | literal en app/ai_context.py:989 |
+| `divergences` | literal en app/ai_context.py:1049 |
+| `envelope_cut` | literal en app/ai_context.py:960 |
+| `external_macro_context` | literal en app/ai_context.py:1048 |
+| `feed_quality` | literal en app/ai_context.py:1044 |
+| `funding_context` | literal en app/ai_context.py:1003 |
+| `generated_at` | literal en app/ai_context.py:979 |
+| `interpretation_prompt` | literal en app/ai_context.py:948 |
+| `liq_burst` | literal en app/ai_context.py:1052 |
+| `liquidation_levels` | literal en app/ai_context.py:1053 |
+| `liquidation_map` | literal en app/ai_context.py:1004 |
+| `local_alerts` | literal en app/ai_context.py:987 |
+| `macro_context` | literal en app/ai_context.py:1047 |
+| `market_impact` | literal en app/ai_context.py:1014 |
+| `market_memory_2y` | literal en app/ai_context.py:1007 |
+| `market_structure` | literal en app/ai_context.py:993 |
+| `oi_context` | literal en app/ai_context.py:999 |
+| `operator_read` | literal en app/ai_context.py:986 |
+| `orderbook` | literal en app/ai_context.py:992 |
+| `passive_flow` | literal en app/ai_context.py:997 |
+| `positioning` | literal en app/ai_context.py:1019 |
+| `price_barriers` | literal en app/ai_context.py:1006 |
+| `profile` | literal en app/ai_context.py:980 |
+| `recent_signals` | asignado en app/ai_context.py:1064 |
+| `reference_levels` | literal en app/ai_context.py:1001 |
+| `rough_token_estimate` | asignado en app/ai_context.py:1082 |
+| `scalp` | literal en app/ai_context.py:985 |
+| `scalp_liquidations` | literal en app/ai_context.py:1034 |
+| `schema_version` | literal en app/ai_context.py:947 |
+| `setup` | asignado en app/ai_context.py:1062 |
+| `snapshot` | literal en app/ai_context.py:984 |
+| `structure_detail` | literal en app/ai_context.py:995 |
+| `structure_horizons` | literal en app/ai_context.py:994 |
+| `swing_score` | asignado en app/ai_context.py:1069 |
+| `symbol` | literal en app/ai_context.py:981 |
+| `trend_matrix` | literal en app/ai_context.py:998 |
+| `verdict_history` | asignado en app/ai_context.py:1068 |
+| `volatility` | literal en app/ai_context.py:1000 |
+| `volume_profile` | literal en app/ai_context.py:1005 |
+| `wyckoff` | literal en app/ai_context.py:1020 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -89,7 +89,7 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
-- `daily_verdict_outcome` — `sql/schema.sql:2502`, 10 columnas
+- `daily_verdict_outcome` — `sql/schema.sql:2549`, 10 columnas
   - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:702`
 - `daily_verdict_snapshot` — `sql/schema.sql:1299`, 26 columnas
   - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:581`
@@ -199,37 +199,37 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-178 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+180 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:887`
+- `app.ai_context.build_ai_symbol_context` — `app/ai_context.py:898`
 - `app.ai_context.normalize_profile` — `app/ai_context.py:220`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (175)</summary>
+<details><summary>Alcanzables de forma indirecta (177)</summary>
 
-- `app.ai_context._armar_sobre` — `app/ai_context.py:905`
-- `app.ai_context._corte_unico` — `app/ai_context.py:851`
+- `app.ai_context._armar_sobre` — `app/ai_context.py:916`
+- `app.ai_context._corte_unico` — `app/ai_context.py:862`
 - `app.ai_context._round_number` — `app/ai_context.py:227`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:743`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:754`
 - `app.ai_context.compact_dict` — `app/ai_context.py:254`
 - `app.ai_context.compact_value` — `app/ai_context.py:238`
 - `app.ai_context.daily_data` — `app/ai_context.py:306`
-- `app.ai_context.daily_history` — `app/ai_context.py:395`
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:532`
+- `app.ai_context.daily_history` — `app/ai_context.py:402`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:543`
 - `app.ai_context.field_disambiguation` — `app/ai_context.py:75`
-- `app.ai_context.latest_orderbook` — `app/ai_context.py:676`
+- `app.ai_context.latest_orderbook` — `app/ai_context.py:687`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
-- `app.ai_context.liquidation_levels` — `app/ai_context.py:704`
-- `app.ai_context.local_alerts` — `app/ai_context.py:793`
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:664`
-- `app.ai_context.quality_score` — `app/ai_context.py:615`
-- `app.ai_context.recent_signals` — `app/ai_context.py:688`
+- `app.ai_context.liquidation_levels` — `app/ai_context.py:715`
+- `app.ai_context.local_alerts` — `app/ai_context.py:804`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:675`
+- `app.ai_context.quality_score` — `app/ai_context.py:626`
+- `app.ai_context.recent_signals` — `app/ai_context.py:699`
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:284`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:265`
-- `app.ai_context.verdict_history` — `app/ai_context.py:487`
+- `app.ai_context.verdict_history` — `app/ai_context.py:498`
 - `app.config.get_settings` — `app/config.py:417`
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
@@ -251,17 +251,19 @@ Llamadas directas del handler:
 - `app.external_macro.build_external_macro_context` — `app/external_macro.py:312`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:543`
 - `app.field_disambiguation.build` — `app/field_disambiguation.py:72`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation._cvd_observation` — `app/interpretation.py:521`
-- `app.interpretation._cvd_side` — `app/interpretation.py:570`
-- `app.interpretation._memory_features` — `app/interpretation.py:372`
-- `app.interpretation._percentile` — `app/interpretation.py:368`
-- `app.interpretation.cvd_swing_read` — `app/interpretation.py:578`
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:400`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation._consecutive_run` — `app/interpretation.py:535`
+- `app.interpretation._cvd_observation` — `app/interpretation.py:549`
+- `app.interpretation._cvd_side` — `app/interpretation.py:604`
+- `app.interpretation._memory_features` — `app/interpretation.py:374`
+- `app.interpretation._percentile` — `app/interpretation.py:370`
+- `app.interpretation._session_days` — `app/interpretation.py:523`
+- `app.interpretation.cvd_swing_read` — `app/interpretation.py:612`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:141`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:402`
+- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -414,10 +416,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K101-un-nombre-dos-cosas.sh:126`, `harness/checks/K101-un-nombre-dos-cosas.sh:207`, `harness/checks/K102-mesa.py:672`, `harness/checks/K102-mesa.py:710` _(+30)_ | `harness/checks/K101-un-nombre-dos-cosas.sh:26`, `harness/checks/K102-control.bash:914`, `harness/checks/K102-mesa.py:667`, `harness/checks/K31-eslabon5.sh:60` _(+10)_ |
+| **checks** | `harness/checks/K101-un-nombre-dos-cosas.sh:126`, `harness/checks/K101-un-nombre-dos-cosas.sh:207`, `harness/checks/K102-mesa.py:681`, `harness/checks/K102-mesa.py:719` _(+30)_ | `harness/checks/K101-un-nombre-dos-cosas.sh:26`, `harness/checks/K102-control.bash:977`, `harness/checks/K102-mesa.py:676`, `harness/checks/K31-eslabon5.sh:60` _(+10)_ |
 | **panel** | `static/js/02-canal.js:40`, `static/js/02-canal.js:55`, `static/js/02-canal.js:59`, `static/js/10-contexto-y-estructura.js:927` _(+8)_ | — |
 | **panel-html** | `static/index.html:85` | — |
-| **tests** | `tests/js/panel_sobre.test.js:96`, `tests/test_bot.py:342`, `tests/test_bot_estructura.py:135`, `tests/test_compara_rutas.py:62` _(+8)_ | `tests/test_compara_rutas.py:7`, `tests/test_compara_rutas.py:178`, `tests/test_compara_rutas.py:337`, `tests/test_compara_rutas.py:425` _(+7)_ |
+| **tests** | `tests/js/panel_sobre.test.js:96`, `tests/test_bot.py:342`, `tests/test_bot_estructura.py:137`, `tests/test_compara_rutas.py:62` _(+8)_ | `tests/test_compara_rutas.py:7`, `tests/test_compara_rutas.py:178`, `tests/test_compara_rutas.py:337`, `tests/test_compara_rutas.py:425` _(+7)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -453,19 +455,19 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.get_settings` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-config.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.scalp_context` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
-| `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
@@ -478,7 +480,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._first_present` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._liquidation_window_measured` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._measured_event_sum` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 154 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 156 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

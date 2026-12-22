@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`persist_signal_observations`](#persist-signal-observations) | 227 | 0 | **7** | 25 ↑ | **7** |
+| [`persist_signal_observations`](#persist-signal-observations) | 227 | 0 | **7** | 26 ↑ | **7** |
 | [`_validated_required_fields`](#-validated-required-fields) | 201 | 0 | **0** | 11 ↑ | **0** |
 | [`classify_signal_observation`](#classify-signal-observation) | 62 | 1 | **0** | 11 ↑ | **1** |
 | [`decision_fingerprint`](#decision-fingerprint) | 179 | 0 | **0** | 11 ↑ | **0** |
@@ -20,7 +20,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/signal_ledger.py:227` · clave completa `app.signal_ledger.persist_signal_observations`
 
-**Radio exacto: 7 rutas** de 104 · **cota superior: 25** (mas ancha)
+**Radio exacto: 7 rutas** de 105 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -42,9 +42,9 @@ Y esas tablas las leen:
 - [`/api/signals/replay`](../rutas/api-signals-replay.md)
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 
-### Por tabla · k<=2 — 25 rutas · **cota superior**
+### Por tabla · k<=2 — 26 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (25 contra 7). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (26 contra 7). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -63,6 +63,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -87,11 +88,12 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**25 rutas se enteran SOLO por el dato**, sin
+**26 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -122,7 +124,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_ledger.py:201` · clave completa `app.signal_ledger._validated_required_fields`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -184,7 +186,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_ledger.py:62` · clave completa `app.signal_ledger.classify_signal_observation`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -245,7 +247,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_ledger.py:179` · clave completa `app.signal_ledger.decision_fingerprint`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -307,7 +309,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_ledger.py:95` · clave completa `app.signal_ledger.select_reference_price`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -369,7 +371,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_ledger.py:166` · clave completa `app.signal_ledger.serialize_signal_evidence`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -431,7 +433,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_ledger.py:52` · clave completa `app.signal_ledger._finite`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 7** (mas ancha)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 7** (mas ancha)
 
 ### Por llamada — 1 rutas
 

@@ -32,7 +32,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
 | [`liquidations`](#liquidations) | 2 | 5 | 0 |
-| [`liquidations_realtime`](#liquidations-realtime) | 2 | 15 | 0 |
+| [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
 | [`market_feed_health`](#market-feed-health) | 4 | 11 | 0 |
@@ -190,7 +190,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3829`, 3 columnas.
+`sql/schema.sql:3902`, 3 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2502`, 10 columnas.
+`sql/schema.sql:2549`, 10 columnas.
 
 La escriben:
 
@@ -316,11 +316,11 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3437`, 10 columnas.
+`sql/schema.sql:3497`, 10 columnas.
 
 La escriben:
 
-- `app.derivados.escribe` — **INSERT** en `app/derivados.py:317`
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:600`
 
 **Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2910`, 8 columnas.
+`sql/schema.sql:2957`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2873`, 26 columnas.
+`sql/schema.sql:2920`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2863`, 6 columnas.
+`sql/schema.sql:2910`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3042`, 12 columnas.
+`sql/schema.sql:3099`, 12 columnas.
 
 La escriben:
 
@@ -487,10 +487,11 @@ La escriben:
 - `app.datos.liquidations_realtime.inserta` — **INSERT** en `app/datos/liquidations_realtime.py:17`
 - `app.datos.liquidations_realtime.restaura` — **INSERT** en `app/datos/liquidations_realtime.py:26`
 
-**Si cambia el contenido o el esquema de `liquidations_realtime`, estas 15 rutas lo notan:**
+**Si cambia el contenido o el esquema de `liquidations_realtime`, estas 16 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
@@ -751,7 +752,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3124`, 2 columnas.
+`sql/schema.sql:3181`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -869,7 +870,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2684`, 8 columnas.
+`sql/schema.sql:2731`, 8 columnas.
 
 La escriben:
 
@@ -948,13 +949,13 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1059`, `app/bot/servicio.py:1067`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1236`, `app/bot/servicio.py:1294`, `app/bot/servicio.py:1347`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1114`, `app/bot/servicio.py:1122`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1291`, `app/bot/servicio.py:1349`, `app/bot/servicio.py:1402`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:686`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1140`
-- `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
-- `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:741`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1195`
+- `bot_sombra` — la escriben 3: `app/bot/sombra.py:319`, `app/bot/sombra.py:325`, `app/bot/sombra.py:325`
+- `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:274`, `app/bot/sombra.py:328`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:622`, `app/daily_agg.py:920`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:74`, `app/coinalyze.py:93`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
