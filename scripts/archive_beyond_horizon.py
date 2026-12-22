@@ -33,6 +33,8 @@ LAS TRES NEGATIVAS, y las tres importan mas que el caso bueno:
      asi que no es horizonte, y no cubre el tramo, asi que no prueba ausencia. COLA.md ya
      lo tenia contado -- las "11 fuera de frontera, todas del 08-17, en la ventana que
      CRUZA la frontera" --. Se dice y se deja sin tocar.
+Y ANTES DE LAS TRES (L76-A-R): si la respuesta no habla de lo pedido -- otro simbolo, sin
+`history`, una fila de la que no se sabe la hora --, no es una respuesta. Ver `marcas_de`.
 
 EL MAPA SE INDEXA POR (feed, exchange), NO POR feed. data_gap distingue
 open_interest_5min@binance de open_interest_5min@bybit porque exchange esta dentro de la
@@ -64,6 +66,7 @@ from app.data_gaps import (
     archive_source_response_absence,
 )
 from app.db import create_pool
+from app.ingest import valid_ts
 
 # (feed, exchange) -> (endpoint del proveedor, intervalo). Declarado, nunca deducido.
 # Los endpoints son los que usa el ciclo vivo en app/ingest.py:725 y :793-825, no otros:
@@ -193,24 +196,34 @@ def decidir(
     )
 
 
+class SinRespuesta(ValueError):
+    """Lo que llego no habla de lo pedido: ni prueba una ausencia ni sirve de control."""
+
+
+def marcas_de(payload, pedido: str, start_ts: int, end_ts: int) -> list[datetime]:
+    """Las marcas de tiempo de una respuesta, en orden, o SinRespuesta. La regla de todo el que cierra un hueco (L76-A-R).
+
+    Prueba que la fuente no tiene nada SOLO la que nombra el simbolo pedido con su `history` en lista, vacia o no, y la
+    lista vacia del todo. Otro simbolo, algo que el cliente tuvo que descartar o una fila sin hora legible dentro de lo
+    pedido (con el margen de la ingesta, valid_ts) no prueban nada: lo que falta puede ser justo eso."""
+    if ilegibles := getattr(payload, "descartadas", 0):
+        raise SinRespuesta(f"respuesta con {ilegibles} elementos o filas ilegibles")
+    if payload and pedido not in payload:
+        raise SinRespuesta(f"la respuesta no nombra {pedido}")
+    try:
+        return sorted(valid_ts(fila["t"], start_ts, end_ts) for fila in payload.get(pedido, []))
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise SinRespuesta(f"respuesta con filas ilegibles: {type(exc).__name__}") from exc
+
+
 async def pide_marcas(
     client: CoinalyzeClient, gap: DataGap, desde: datetime, hasta: datetime
 ) -> list[datetime]:
     endpoint, interval = SONDA_POR_FEED[(gap.feed, gap.exchange)]
     pedido = simbolo_de_proveedor(gap.feed, gap.exchange, gap.symbol)
-    payload = await client.history(
-        endpoint,
-        [pedido],
-        interval=interval,
-        start_ts=int(desde.timestamp()),
-        end_ts=int(hasta.timestamp()) - 1,
-    )
-    marcas = [
-        datetime.fromtimestamp(int(fila["t"]), UTC)
-        for fila in payload.get(pedido, [])
-        if "t" in fila
-    ]
-    return sorted(marcas)
+    start_ts, end_ts = int(desde.timestamp()), int(hasta.timestamp()) - 1
+    payload = await client.history(endpoint, [pedido], interval=interval, start_ts=start_ts, end_ts=end_ts)
+    return marcas_de(payload, pedido, start_ts, end_ts)
 
 
 async def _sondea_ancho(client: CoinalyzeClient, gap: DataGap) -> Sondeo:
@@ -268,13 +281,16 @@ async def _procesar(
     if (gap.feed, gap.exchange) not in SONDA_POR_FEED:
         return {"gap": gap_id, **decidir(gap, sondeo=None, filas_control=0).__dict__}
 
-    sondeo = await _sondea_ancho(client, gap)
     clave = (gap.feed, gap.exchange, gap.symbol)
-    if clave not in control_cache:
-        # El control es la MISMA ventana reciente para toda la identidad, asi que se pide
-        # una vez. Cachearlo no relaja la prueba: cada fila archivada guarda ese conteo con las
-        # fechas de ESA peticion.
-        control_cache[clave] = await _consulta_control(client, gap)
+    try:
+        sondeo = await _sondea_ancho(client, gap)
+        if clave not in control_cache:
+            # El control es la MISMA ventana reciente para toda la identidad, asi que se pide
+            # una vez. Cachearlo no relaja la prueba: cada fila archivada guarda ese conteo con las
+            # fechas de ESA peticion.
+            control_cache[clave] = await _consulta_control(client, gap)
+    except SinRespuesta as exc:
+        return {"gap": gap_id, "accion": "rechazar", "motivo": f"no hay respuesta que valga de prueba: {exc}"}
     control = control_cache[clave]
 
     veredicto = decidir(gap, sondeo=sondeo, filas_control=control.filas)
