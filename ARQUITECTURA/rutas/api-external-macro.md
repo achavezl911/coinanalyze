@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `external_macro_endpoint` · `app/rutas/contexto.py:350` (cuerpo hasta la 356) · decorador en la linea 349.
+Handler `external_macro_endpoint` · `app/rutas/contexto.py:351` (cuerpo hasta la 357) · decorador en la linea 350.
 
 ## Parametros de entrada
 
@@ -32,10 +32,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1238`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
-- `data_gap` — `sql/schema.sql:1610`, 22 columnas
+- `data_gap` — `sql/schema.sql:1616`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -55,10 +55,10 @@ LEE:
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
-- `external_macro_observation` — `sql/schema.sql:1429`, 5 columnas
+- `external_macro_observation` — `sql/schema.sql:1435`, 5 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:659`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:680`
-- `macro_event` — `sql/schema.sql:1440`, 6 columnas
+- `macro_event` — `sql/schema.sql:1446`, 6 columnas
   - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:670`
   - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:683`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas

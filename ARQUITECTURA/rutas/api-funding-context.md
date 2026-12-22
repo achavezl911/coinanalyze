@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `funding_context_endpoint` · `app/rutas/contexto.py:286` (cuerpo hasta la 289) · decorador en la linea 285.
+Handler `funding_context_endpoint` · `app/rutas/contexto.py:287` (cuerpo hasta la 290) · decorador en la linea 286.
 
 ## Parametros de entrada
 

@@ -8,19 +8,19 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`load_signal_execution_inputs`](#load-signal-execution-inputs) | 437 | 0 | **0** | 11 ↑ | **0** |
-| [`persist_signal_execution_snapshots`](#persist-signal-execution-snapshots) | 456 | 0 | **1** | 11 ↑ | **1** |
-| [`_canonical_json`](#-canonical-json) | 147 | 0 | **0** | 7 ↑ | **0** |
-| [`execution_snapshot_record`](#execution-snapshot-record) | 271 | 0 | **0** | 7 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 135 | 0 | **0** | 1 ↑ | **0** |
-| [`_cost_curve`](#-cost-curve) | 253 | 0 | **0** | 1 ↑ | **0** |
-| [`_decode_depth_levels`](#-decode-depth-levels) | 176 | 0 | **0** | 1 ↑ | **0** |
-| [`_hash_book_payload`](#-hash-book-payload) | 158 | 0 | **0** | 1 ↑ | **0** |
-| [`_ordered_depth`](#-ordered-depth) | 197 | 0 | **0** | 1 ↑ | **0** |
+| [`load_signal_execution_inputs`](#load-signal-execution-inputs) | 441 | 0 | **0** | 11 ↑ | **0** |
+| [`persist_signal_execution_snapshots`](#persist-signal-execution-snapshots) | 460 | 0 | **2** | 11 ↑ | **2** |
+| [`_canonical_json`](#-canonical-json) | 151 | 0 | **0** | 7 ↑ | **0** |
+| [`execution_snapshot_record`](#execution-snapshot-record) | 275 | 0 | **0** | 7 ↑ | **0** |
+| [`_aware_utc`](#-aware-utc) | 139 | 0 | **0** | 2 ↑ | **0** |
+| [`_cost_curve`](#-cost-curve) | 257 | 0 | **0** | 2 ↑ | **0** |
+| [`_decode_depth_levels`](#-decode-depth-levels) | 180 | 0 | **0** | 2 ↑ | **0** |
+| [`_hash_book_payload`](#-hash-book-payload) | 162 | 0 | **0** | 2 ↑ | **0** |
+| [`_ordered_depth`](#-ordered-depth) | 201 | 0 | **0** | 2 ↑ | **0** |
 
 ## load_signal_execution_inputs
 
-`app/signal_execution.py:437` · clave completa `app.signal_execution.load_signal_execution_inputs`
+`app/signal_execution.py:441` · clave completa `app.signal_execution.load_signal_execution_inputs`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -82,9 +82,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## persist_signal_execution_snapshots
 
-`app/signal_execution.py:456` · clave completa `app.signal_execution.persist_signal_execution_snapshots`
+`app/signal_execution.py:460` · clave completa `app.signal_execution.persist_signal_execution_snapshots`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -92,17 +92,18 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 1 rutas · **exacto**
+### Por tabla · k=0 — 2 rutas · **exacto**
 
 Escribe **ella misma**: `signal_execution_snapshot`
 
 Y esas tablas las leen:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
 ### Por tabla · k<=2 — 11 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (11 contra 1). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (11 contra 2). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -147,7 +148,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _canonical_json
 
-`app/signal_execution.py:147` · clave completa `app.signal_execution._canonical_json`
+`app/signal_execution.py:151` · clave completa `app.signal_execution._canonical_json`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
 
@@ -200,7 +201,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## execution_snapshot_record
 
-`app/signal_execution.py:271` · clave completa `app.signal_execution.execution_snapshot_record`
+`app/signal_execution.py:275` · clave completa `app.signal_execution.execution_snapshot_record`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
 
@@ -253,9 +254,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _aware_utc
 
-`app/signal_execution.py:135` · clave completa `app.signal_execution._aware_utc`
+`app/signal_execution.py:139` · clave completa `app.signal_execution._aware_utc`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -268,9 +269,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -280,20 +281,22 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 Y esas tablas las leen:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _cost_curve
 
-`app/signal_execution.py:253` · clave completa `app.signal_execution._cost_curve`
+`app/signal_execution.py:257` · clave completa `app.signal_execution._cost_curve`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -306,9 +309,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -318,20 +321,22 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 Y esas tablas las leen:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _decode_depth_levels
 
-`app/signal_execution.py:176` · clave completa `app.signal_execution._decode_depth_levels`
+`app/signal_execution.py:180` · clave completa `app.signal_execution._decode_depth_levels`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -344,9 +349,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -356,20 +361,22 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 Y esas tablas las leen:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _hash_book_payload
 
-`app/signal_execution.py:158` · clave completa `app.signal_execution._hash_book_payload`
+`app/signal_execution.py:162` · clave completa `app.signal_execution._hash_book_payload`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -382,9 +389,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -394,20 +401,22 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 Y esas tablas las leen:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _ordered_depth
 
-`app/signal_execution.py:197` · clave completa `app.signal_execution._ordered_depth`
+`app/signal_execution.py:201` · clave completa `app.signal_execution._ordered_depth`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -420,9 +429,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 1 rutas · **cota superior**
+### Por tabla · k<=2 — 2 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (2 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -432,11 +441,13 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 Y esas tablas las leen:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
-**1 rutas se enteran SOLO por el dato**, sin
+**2 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](../rutas/api-signals-execution.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>

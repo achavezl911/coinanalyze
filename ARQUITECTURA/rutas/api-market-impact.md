@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_impact_endpoint` · `app/rutas/contexto.py:112` (cuerpo hasta la 116) · decorador en la linea 111.
+Handler `market_impact_endpoint` · `app/rutas/contexto.py:113` (cuerpo hasta la 117) · decorador en la linea 112.
 
 ## Parametros de entrada
 
@@ -34,7 +34,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
+- `metric_baseline` — `sql/schema.sql:1466`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`

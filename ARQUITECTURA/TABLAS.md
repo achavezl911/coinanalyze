@@ -47,7 +47,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
 | [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
 | [`scalp_signal_snapshot`](#scalp-signal-snapshot) | 1 | 5 | 0 |
-| [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 1 | 0 |
+| [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 2 | 0 |
 | [`signal_observation`](#signal-observation) | 1 | 7 | 0 |
 | [`signal_outcome`](#signal-outcome) | 4 | 3 | 0 |
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
@@ -190,7 +190,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3902`, 3 columnas.
+`sql/schema.sql:3925`, 3 columnas.
 
 La escriben:
 
@@ -204,7 +204,7 @@ La escriben:
 
 ### daily_session_agg
 
-`sql/schema.sql:1232`, 14 columnas.
+`sql/schema.sql:1238`, 14 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2549`, 10 columnas.
+`sql/schema.sql:2555`, 10 columnas.
 
 La escriben:
 
@@ -252,7 +252,7 @@ La escriben:
 
 ### daily_verdict_snapshot
 
-`sql/schema.sql:1299`, 26 columnas.
+`sql/schema.sql:1305`, 26 columnas.
 
 La escriben:
 
@@ -266,7 +266,7 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1610`, 22 columnas.
+`sql/schema.sql:1616`, 22 columnas.
 
 La escriben:
 
@@ -316,7 +316,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3497`, 10 columnas.
+`sql/schema.sql:3520`, 10 columnas.
 
 La escriben:
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2957`, 8 columnas.
+`sql/schema.sql:2980`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2920`, 26 columnas.
+`sql/schema.sql:2943`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2910`, 6 columnas.
+`sql/schema.sql:2933`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3099`, 12 columnas.
+`sql/schema.sql:3122`, 12 columnas.
 
 La escriben:
 
@@ -382,7 +382,7 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 ### external_macro_observation
 
-`sql/schema.sql:1429`, 5 columnas.
+`sql/schema.sql:1435`, 5 columnas.
 
 La escriben:
 
@@ -523,7 +523,7 @@ La escriben:
 
 ### macro_event
 
-`sql/schema.sql:1440`, 6 columnas.
+`sql/schema.sql:1446`, 6 columnas.
 
 La escriben:
 
@@ -538,7 +538,7 @@ La escriben:
 
 ### market_feed_health
 
-`sql/schema.sql:1516`, 7 columnas.
+`sql/schema.sql:1522`, 7 columnas.
 
 La escriben:
 
@@ -563,7 +563,7 @@ La escriben:
 
 ### metric_baseline
 
-`sql/schema.sql:1460`, 14 columnas.
+`sql/schema.sql:1466`, 14 columnas.
 
 La escriben:
 
@@ -589,7 +589,7 @@ La escriben:
 
 ### metrics_snapshot
 
-`sql/schema.sql:1145`, 35 columnas.
+`sql/schema.sql:1151`, 35 columnas.
 
 La escriben:
 
@@ -752,7 +752,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3181`, 2 columnas.
+`sql/schema.sql:3204`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -763,7 +763,7 @@ algo fuera del paquete analizado, o el SQL se arma en ejecucion.
 
 ### pipeline_heartbeat
 
-`sql/schema.sql:1479`, 5 columnas.
+`sql/schema.sql:1485`, 5 columnas.
 
 La escriben:
 
@@ -823,14 +823,15 @@ La escriben:
 
 ### signal_execution_snapshot
 
-`sql/schema.sql:987`, 21 columnas.
+`sql/schema.sql:993`, 21 columnas.
 
 La escriben:
 
-- `app.signal_execution.persist_signal_execution_snapshots` — **INSERT** en `app/signal_execution.py:479`
+- `app.signal_execution.persist_signal_execution_snapshots` — **INSERT** en `app/signal_execution.py:483`
 
-**Si cambia el contenido o el esquema de `signal_execution_snapshot`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `signal_execution_snapshot`, estas 2 rutas lo notan:**
 
+- [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/signals/execution`](rutas/api-signals-execution.md)
 
 ### signal_observation
@@ -857,10 +858,10 @@ La escriben:
 
 La escriben:
 
-- `app.signal_outcomes.schedule_signal_outcomes` — **INSERT** en `app/signal_outcomes.py:184`
-- `app.signal_outcomes._finalize_not_evaluable` — **UPDATE** en `app/signal_outcomes.py:214`
-- `app.signal_outcomes._defer_missing_path` — **UPDATE** en `app/signal_outcomes.py:241`
-- `app.signal_outcomes._finalize_evaluated` — **UPDATE** en `app/signal_outcomes.py:267`
+- `app.signal_outcomes.schedule_signal_outcomes` — **INSERT** en `app/signal_outcomes.py:338`
+- `app.signal_outcomes._finalize_not_evaluable` — **UPDATE** en `app/signal_outcomes.py:368`
+- `app.signal_outcomes._defer_missing_path` — **UPDATE** en `app/signal_outcomes.py:395`
+- `app.signal_outcomes._finalize_evaluated` — **UPDATE** en `app/signal_outcomes.py:421`
 
 **Si cambia el contenido o el esquema de `signal_outcome`, estas 3 rutas lo notan:**
 
@@ -870,11 +871,11 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2731`, 8 columnas.
+`sql/schema.sql:2745`, 8 columnas.
 
 La escriben:
 
-- `app.signal_visibility._certify_final_outcomes_once` — **INSERT** en `app/signal_visibility.py:420`
+- `app.signal_visibility._certify_final_outcomes_once` — **INSERT** en `app/signal_visibility.py:441`
 
 **Si cambia el contenido o el esquema de `signal_outcome_final_visibility`, estas 1 rutas lo notan:**
 
@@ -882,7 +883,7 @@ La escriben:
 
 ### signal_replay_frame
 
-`sql/schema.sql:940`, 7 columnas.
+`sql/schema.sql:946`, 7 columnas.
 
 La escriben:
 
@@ -982,7 +983,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 1: `app/db.py:340`
-- `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
-- `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:601`
+- `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:308`
+- `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:603`
 - `symbols` — la escriben 1: `app/db.py:309`
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flujo_neto_ruta` · `app/rutas/contexto.py:737` (cuerpo hasta la 741) · decorador en la linea 736.
+Handler `flujo_neto_ruta` · `app/rutas/contexto.py:766` (cuerpo hasta la 770) · decorador en la linea 765.
 
 ## Parametros de entrada
 
@@ -68,7 +68,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/compara_rutas.py:113` | — |
-| **tests** | `tests/test_flujo_neto.py:18`, `tests/test_rutas_contexto.py:73` | — |
+| **tests** | `tests/test_flujo_neto.py:18`, `tests/test_rutas_contexto.py:74` | — |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
