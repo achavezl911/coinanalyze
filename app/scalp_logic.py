@@ -994,6 +994,15 @@ def _contiguous_measured_suffix(rows: list, key: str) -> list[tuple[object, floa
 _MS_LAYER_HORIZONS = {"micro": "1m-15m", "mid": "30m-4h", "macro": "1d-7d"}
 
 
+def _acuerdo(sesgos: list[str | None]) -> str | None:
+    """El lado en que coinciden TODOS, o «mixto». Los que faltan no votan: si los medidos coinciden no se sabe si hay
+    acuerdo (None); si ya discrepan, o alguno es neutral, es «mixto» diga lo que diga el que falta."""
+    medidos = {b for b in sesgos if b is not None}
+    if len(medidos) > 1 or "neutral" in medidos:
+        return "mixto"
+    return medidos.pop() if medidos and None not in sesgos else None
+
+
 def _structure_layer(
     name: str, horizon: str, components: dict, price_structure: str | None
 ) -> dict[str, Any]:
@@ -4903,7 +4912,7 @@ def profile_view(
         votes = []
         for tf in conf["timeframes"]:
             if tf in tf_struct:
-                bias = str(tf_struct[tf].get("bias") or "neutral")
+                bias = str(tf_struct[tf].get("bias") or "sin_datos")
                 detail = tf_struct[tf].get("flow_state")
                 source = "trend_matrix"
             elif tf in tf_flow:
@@ -6325,6 +6334,21 @@ _TREND_TF = (
 )
 
 
+async def _precio_al_empezar(conn: asyncpg.Connection, symbol: str, sec: int, cutoff: datetime) -> float | None:
+    """El cierre con el que empieza la ventana. None si la ventana no tiene ni una vela: el precio de ahora seria ese
+    MISMO cierre, y su 0 % diria «no se movio» de un precio que nadie miro."""
+    return as_float(
+        await conn.fetchval(
+            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
+            "AND ts <= $2::timestamptz-($3::int*interval '1 second') "
+            "AND EXISTS (SELECT 1 FROM ohlcv v WHERE v.symbol=$1 AND v.interval='1min' "
+            "AND v.ts > $2::timestamptz-($3::int*interval '1 second') AND v.ts <= $2::timestamptz-interval '1 minute') "
+            "ORDER BY ts DESC LIMIT 1",
+            symbol, cutoff, sec,
+        )
+    )
+
+
 async def trend_matrix(
     conn: asyncpg.Connection,
     symbol: str,
@@ -6365,10 +6389,11 @@ async def trend_matrix(
         confirm: dict[str, Any] = {"vote": None, "state": "sin_datos", "agreement": None}
         if kind == "intra":
             sec = unit
+            px_ago = await _precio_al_empezar(conn, symbol, sec, cutoff)
             bars = await _resample_highs_lows(
                 conn, symbol, sec, 60, as_of=cutoff
             )
-            if len(bars) >= 7:
+            if len(bars) >= 7 and px_ago is not None:  # sin una vela en la ventana, los pivotes son de otro dia
                 st = _structure_from_swings(
                     [as_float(b["high"]) for b in bars],
                     [as_float(b["low"]) for b in bars],
@@ -6389,16 +6414,6 @@ async def trend_matrix(
             cvd_flow = spot_d - fut_d if spot_d is not None and fut_d is not None else None
             confirm = flow_confirmation(spot_d, fut_d)
             oi_chg = await _oi_change_pct(conn, symbol, sec, cutoff)
-            px_ago = as_float(
-                await conn.fetchval(
-                    "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-                    "AND ts <= $2::timestamptz-($3::int*interval '1 second') "
-                    "ORDER BY ts DESC LIMIT 1",
-                    symbol,
-                    cutoff,
-                    sec,
-                )
-            )
             # Sin precio de referencia el momentum es desconocido; 0.0 lo haria pasar por
             # "plano" y ademas se publicaba como si fuera una medicion real.
             mom = ((px_now / px_ago - 1) * 100) if (px_now and px_ago) else None
@@ -6444,7 +6459,9 @@ async def trend_matrix(
         if mom is not None and mom != 0:
             votes.append(1 if mom > 0 else -1)
         up, dn = sum(1 for v in votes if v > 0), sum(1 for v in votes if v < 0)
-        bias = "alcista" if up > dn else ("bajista" if dn > up else "neutral")
+        # Un empate es «neutral» solo si algo se midio: sin estructura, sin flujo y sin momentum no hay sesgo.
+        bias = None if st is None and confirm["vote"] is None and mom is None else (
+            "alcista" if up > dn else ("bajista" if dn > up else "neutral"))
         tfs[lab] = {
             "structure": st,
             "cvd_diff": round(cvd_flow) if kind == "intra" and cvd_flow is not None else None,
@@ -6462,11 +6479,7 @@ async def trend_matrix(
             "flow_source": "spot_y_futuros_por_signo" if kind == "intra" else "cvd_spot",
         }
     mid = [tfs[t]["bias"] for t in ("4h", "8h", "1d") if t in tfs]
-    align = (
-        "alcista"
-        if mid and all(b == "alcista" for b in mid)
-        else ("bajista" if mid and all(b == "bajista" for b in mid) else "mixto")
-    )
+    align = _acuerdo(mid)
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
@@ -6480,7 +6493,7 @@ async def trend_matrix(
         # para que no haga falta salir del bloque para saberlo.
         "bias_method": (
             "MAYORIA SIMPLE de hasta tres votos: estructura (el 'structure' de ESTE bloque), "
-            "flujo y momentum. Nunca es null; el empate sale 'neutral'. votes_up y "
+            "flujo y momentum. null si no se midio ninguno; el empate sale 'neutral'. votes_up y "
             "votes_down dicen con cuantos se decidio"
         ),
         "structure_method": (
