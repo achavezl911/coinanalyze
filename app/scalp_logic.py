@@ -414,7 +414,7 @@ async def scalp_context(
         ), vwap AS (
           SELECT SUM(close*volume)/NULLIF(SUM(volume),0) AS session_vwap
           FROM ohlcv
-          WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts <= $8
+          WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts <= $8::timestamptz-interval '1 minute'  -- cerrada, como price (Z3-05)
         ), liq_feed AS (
           SELECT
             MAX(status) FILTER (WHERE exchange='binance') AS liq_binance_status,
@@ -3938,8 +3938,8 @@ async def volume_profile(
     day0 = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)
     week0 = day0 - timedelta(days=day0.weekday())
     rows = await conn.fetch(
-        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts >= $2 AND ts <= $3 ORDER BY ts",
+        "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "  # velas CERRADAS al corte (Z3-05)
+        "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute' ORDER BY ts",
         symbol,
         day0,
         cutoff,
@@ -3955,7 +3955,7 @@ async def volume_profile(
         sd = var**0.5
     wr = await conn.fetch(
         "SELECT close, volume FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts >= $2 AND ts <= $3",
+        "AND ts >= $2 AND ts <= $3::timestamptz-interval '1 minute'",
         symbol,
         week0,
         cutoff,
