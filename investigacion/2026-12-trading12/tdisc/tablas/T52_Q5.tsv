@@ -1,0 +1,7 @@
+tramo	que	n	bruto_pb	neto_pb	neto_estres_pb	objetivo	stop	mae_sig	mfe_sig
+ajuste	los tres marcos	266	-13.23	-26.86	-28.86	0.4286	0.4398	0.3868	0.3535
+ajuste	cualquier hora del rango	27606	-9.568	-22.66	-24.66	0.438	0.4782	0.386	0.3625
+ajuste	solo 4h	18	-66.81	-80.14	-82.14	0.2778	0.6111	0.5597	0.2743
+seleccion	los tres marcos	255	-11.04	-24.32	-26.32	0.4275	0.4863	0.3691	0.3424
+seleccion	cualquier hora del rango	14241	-2.204	-15.59	-17.59	0.4511	0.463	0.3569	0.358
+seleccion	solo 4h	36	-13.53	-26.64	-28.64	0.4167	0.5278	0.3467	0.3118
