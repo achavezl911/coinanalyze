@@ -174,6 +174,16 @@ ORDERFLOW_HORA_MARGEN_S = 600
 # Constante y no variable de entorno: forma parte de la logica versionada de la senal.
 SCALP_VENTANA_3M_CUBOS_MIN = 24
 
+# L5b · cuando el latido de la ingesta da por parcial la respuesta del proveedor: UNA pasada, por serie y por activo.
+# Fraccion minima (0-1) de cubos distintos que tienen que volver: el 12-18 volvieron de 1 a 18 de 288 durante 7 h con el latido en ok.
+LATIDO_COBERTURA_MIN = 0.90
+# Cubos de 5 min cerrados, los mas nuevos, ausentes a la vez (OI, financiacion y prevista): 3 = 15 min; con 1 o 2 aun no es un corte.
+LATIDO_AUSENTES_DENSA = 3
+# Lo mismo en long/short: 6 = 30 min, porque su fuente salta cubos a diario (BTC y ETH traen 276-286 de 288; SOL, 234-262).
+LATIDO_AUSENTES_LONG_SHORT = 6
+# Cubos de 5 min seguidos sin liquidaciones hasta el corte: 36 = 3 h; un cubo vacio es normal (se llena el 64 % en BTC y ETH, el 44 % en SOL).
+LATIDO_VACIOS_LIQUIDACIONES = 36
+
 # Frescura de las patas realtime. Vivian en app/scalp_logic.py (que las reexporta): K132 congela su tamano.
 CLOCK_TOLERANCE_SECONDS = 0.5
 """Margen para desajustes menores de reloj entre el exchange y este host.
