@@ -206,3 +206,13 @@ def test_un_canal_caido_no_es_un_dia_tranquilo(banco):
     ejecutable(banco.tmp / "harness/bin/prod", "#!/bin/sh\nexit 255\n")
     rc, sale = banco.corre("06:01", "12:00", [])
     assert rc == 2 and "el canal del journal" in sale, sale
+
+
+@pytest.mark.parametrize("dia", [datetime(2027, 1, 1, 6, 0, tzinfo=UTC), datetime(2031, 7, 9, 6, 0, tzinfo=UTC)])
+def test_el_ano_que_viene_tambien_se_mide(banco, monkeypatch, dia):
+    """El filtro de las filas llevaba el 2026 escrito: desde el 2027-01-01 no quedaba ninguna y el check no media."""
+    monkeypatch.setitem(globals(), "DIA", dia)
+    rc, sale = banco.corre("06:01", "12:00", [])
+    assert rc == 0 and "1077 minutos sin reinicio" in sale, sale
+    rc, sale = banco.corre("06:01", "12:00", [], {"09:15": 45})
+    assert rc == 1 and "CONTROL POSITIVO ROTO: 3 buckets" in sale, sale

@@ -128,7 +128,7 @@ TODO=1 "$B/bin/prodsql" "
   FROM $TABLA
   WHERE exchange='combined' AND interval='1min'
     AND ts >= now() - interval '$HORAS hours' AND ts < date_trunc('minute', now()) - interval '4 minutes'
-  ORDER BY ts" 2>/dev/null | grep -E '^2026-' > "$DATOS"
+  ORDER BY ts" 2>/dev/null | grep -E '^20[0-9]{2}-' > "$DATOS"
 [ -s "$DATOS" ] || { echo "NO MEDIDO: $TABLA no devolvio filas en las ultimas $HORAS h"; exit 2; }
 
 python3 -c '
