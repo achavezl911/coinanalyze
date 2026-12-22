@@ -1970,13 +1970,7 @@ async def macro_context(
         last_closed_session,
     )
     if not rows:
-        return {
-            "symbol": symbol,
-            "as_of": cutoff.isoformat(),
-            "sessions": 0,
-            "metrics": [],
-            "tension": 0,
-        }
+        return {"symbol": symbol, "as_of": cutoff.isoformat(), "sessions": 0, "metrics": [], "tension": None}
     latest = rows[0]
     asc = list(reversed(rows))
     closes_asc = [as_float(r["price_close"]) for r in asc]
@@ -2004,7 +1998,7 @@ async def macro_context(
         "sessions": len(rows),
         "session_date": str(latest["session_date"]),
         "metrics": metrics,
-        "tension": tension,
+        "tension": tension if any(m["percentile"] is not None for m in metrics) else None,  # 0 extremos, de algo medido
         "conditional_note": (
             f"'conditional' = retorno posterior en las sesiones historicas cuyo percentil "
             f"cayo a +-{CONDITIONAL_BAND:.0f} puntos del actual (minimo "
