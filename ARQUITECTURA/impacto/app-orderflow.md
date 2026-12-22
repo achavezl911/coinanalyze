@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_trozos`](#-trozos) | 906 | 0 | **0** | 21 ↑ | **0** |
-| [`_ts`](#-ts) | 822 | 0 | **0** | 21 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 826 | 0 | **21** | 21 | **21** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 1085 | 0 | **0** | 21 ↑ | **0** |
-| [`escribe_minutos`](#escribe-minutos) | 834 | 0 | **0** | 21 ↑ | **0** |
-| [`nivel_de`](#nivel-de) | 559 | 1 | **0** | 0 | **1** |
+| [`_trozos`](#-trozos) | 886 | 0 | **0** | 21 ↑ | **0** |
+| [`_ts`](#-ts) | 800 | 0 | **0** | 21 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 804 | 0 | **21** | 21 | **21** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 1072 | 0 | **0** | 21 ↑ | **0** |
+| [`escribe_minutos`](#escribe-minutos) | 812 | 0 | **0** | 21 ↑ | **0** |
+| [`nivel_de`](#nivel-de) | 578 | 1 | **0** | 0 | **1** |
 
 ## _trozos
 
-`app/orderflow.py:906` · clave completa `app.orderflow._trozos`
+`app/orderflow.py:886` · clave completa `app.orderflow._trozos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -97,7 +97,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/orderflow.py:822` · clave completa `app.orderflow._ts`
+`app/orderflow.py:800` · clave completa `app.orderflow._ts`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -174,11 +174,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## declara_hueco
 
-`app/orderflow.py:826` · clave completa `app.orderflow.declara_hueco`
+`app/orderflow.py:804` · clave completa `app.orderflow.declara_hueco`
 
 **Radio exacto: 21 rutas** de 105 · **cota superior: 21** (igual al exacto)
 
@@ -278,7 +278,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/orderflow.py:1085` · clave completa `app.orderflow.declara_parada_anterior`
+`app/orderflow.py:1072` · clave completa `app.orderflow.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -361,7 +361,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minutos
 
-`app/orderflow.py:834` · clave completa `app.orderflow.escribe_minutos`
+`app/orderflow.py:812` · clave completa `app.orderflow.escribe_minutos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -445,7 +445,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## nivel_de
 
-`app/orderflow.py:559` · clave completa `app.orderflow.nivel_de`
+`app/orderflow.py:578` · clave completa `app.orderflow.nivel_de`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
