@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_hechos`](#-hechos) | 204 | 1 | **0** | 0 | **1** |
-| [`_prueba`](#-prueba) | 107 | 1 | **0** | 0 | **1** |
-| [`_pruebas`](#-pruebas) | 111 | 1 | **0** | 0 | **1** |
+| [`_hechos`](#-hechos) | 215 | 1 | **0** | 0 | **1** |
+| [`_prueba`](#-prueba) | 111 | 1 | **0** | 0 | **1** |
+| [`_pruebas`](#-pruebas) | 115 | 1 | **0** | 0 | **1** |
 | [`_ventana`](#-ventana) | 51 | 1 | **0** | 0 | **1** |
-| [`_veredicto`](#-veredicto) | 219 | 1 | **0** | 0 | **1** |
-| [`estructura_de_rango`](#estructura-de-rango) | 268 | 1 | **0** | 0 | **1** |
+| [`_veredicto`](#-veredicto) | 230 | 1 | **0** | 0 | **1** |
+| [`estructura_de_rango`](#estructura-de-rango) | 279 | 1 | **0** | 0 | **1** |
 
 ## _hechos
 
-`app/rango.py:204` · clave completa `app.rango._hechos`
+`app/rango.py:215` · clave completa `app.rango._hechos`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -40,7 +40,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _prueba
 
-`app/rango.py:107` · clave completa `app.rango._prueba`
+`app/rango.py:111` · clave completa `app.rango._prueba`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -63,7 +63,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pruebas
 
-`app/rango.py:111` · clave completa `app.rango._pruebas`
+`app/rango.py:115` · clave completa `app.rango._pruebas`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -109,7 +109,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _veredicto
 
-`app/rango.py:219` · clave completa `app.rango._veredicto`
+`app/rango.py:230` · clave completa `app.rango._veredicto`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 
@@ -132,7 +132,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## estructura_de_rango
 
-`app/rango.py:268` · clave completa `app.rango.estructura_de_rango`
+`app/rango.py:279` · clave completa `app.rango.estructura_de_rango`
 
 **Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
 

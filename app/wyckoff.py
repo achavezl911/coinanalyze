@@ -227,7 +227,10 @@ def _events(bars: list[dict[str, Any]], low: float, high: float) -> list[dict[st
             "volume_multiple": round(volume_multiple, 2) if volume_multiple is not None else None,
             "bars_ago": len(bars) - 1 - index,
         }
-        if low - low_px >= atr * 0.20 and close_px >= low and close_position >= 0.55:
+        # «De vuelta dentro» exige los DOS bordes: una vela que cruza ambos y cierra al otro lado
+        # no volvió al rango, lo rompió (Z3-24).
+        closed_inside = low <= close_px <= high
+        if low - low_px >= atr * 0.20 and closed_inside and close_position >= 0.55:
             found.append(
                 {
                     **common,
@@ -236,7 +239,7 @@ def _events(bars: list[dict[str, Any]], low: float, high: float) -> list[dict[st
                     "detail": "Perforo el soporte y cerro de vuelta dentro del rango.",
                 }
             )
-        if high_px - high >= atr * 0.20 and close_px <= high and close_position <= 0.45:
+        if high_px - high >= atr * 0.20 and closed_inside and close_position <= 0.45:
             found.append(
                 {
                     **common,

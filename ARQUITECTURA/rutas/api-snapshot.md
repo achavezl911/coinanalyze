@@ -112,7 +112,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K31-cubos.py:112` |
-| **tests** | — | `tests/test_t19_convenio_simbolo.py:71` |
+| **tests** | — | `tests/test_t19_convenio_simbolo.py:128` |
 
 **Nadie la llama.** Sus 2 rastros son todos MENCION -comentario,
 docstring o documento-. Es la forma del patron que en esta casa se ha repetido

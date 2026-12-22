@@ -41,7 +41,7 @@ LEE:
 
 ## Funciones que la componen
 
-15 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -50,18 +50,19 @@ Llamadas directas del handler:
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:232`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1710`
 
-<details><summary>Alcanzables de forma indirecta (12)</summary>
+<details><summary>Alcanzables de forma indirecta (13)</summary>
 
-- `app.breakout._atr` — `app/breakout.py:58`
-- `app.breakout._confirmation_checks` — `app/breakout.py:330`
-- `app.breakout._delta_usd` — `app/breakout.py:77`
-- `app.breakout._rate` — `app/breakout.py:187`
-- `app.breakout.attempt_features` — `app/breakout.py:149`
-- `app.breakout.breakout_read` — `app/breakout.py:215`
-- `app.breakout.build_corpus` — `app/breakout.py:173`
-- `app.breakout.classify_outcome` — `app/breakout.py:125`
-- `app.breakout.find_attempts` — `app/breakout.py:90`
-- `app.breakout.wilson_ci` — `app/breakout.py:46`
+- `app.breakout._atr` — `app/breakout.py:67`
+- `app.breakout._by_time` — `app/breakout.py:61`
+- `app.breakout._confirmation_checks` — `app/breakout.py:350`
+- `app.breakout._delta_usd` — `app/breakout.py:86`
+- `app.breakout._rate` — `app/breakout.py:203`
+- `app.breakout.attempt_features` — `app/breakout.py:164`
+- `app.breakout.breakout_read` — `app/breakout.py:231`
+- `app.breakout.build_corpus` — `app/breakout.py:188`
+- `app.breakout.classify_outcome` — `app/breakout.py:134`
+- `app.breakout.find_attempts` — `app/breakout.py:99`
+- `app.breakout.wilson_ci` — `app/breakout.py:49`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 
@@ -95,7 +96,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:456` | `harness/checks/K43-foto-unica.sh:106` |
 | **herramientas** | `tools/dato_sintetico.py:75` | `tools/dato_sintetico.py:36` |
 | **panel** | `static/js/10-contexto-y-estructura.js:873` | — |
-| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:142`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:545` | — |
+| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:142`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:545` | `tests/test_l39_breakout_por_tiempo.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -134,6 +135,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.breakout._atr` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
+| `app.breakout._by_time` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
 | `app.breakout._confirmation_checks` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
 | `app.breakout._delta_usd` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |
 | `app.breakout._rate` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |

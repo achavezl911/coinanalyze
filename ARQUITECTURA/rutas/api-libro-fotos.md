@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `libro_fotos` · `app/rutas/libro.py:46` (cuerpo hasta la 62) · decorador en la linea 45.
+Handler `libro_fotos` · `app/rutas/libro.py:54` (cuerpo hasta la 76) · decorador en la linea 53.
 
 ## Parametros de entrada
 
@@ -40,28 +40,32 @@ _ninguna consulta SQL literal en el cierre de esta ruta._
 
 ## Funciones que la componen
 
-6 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+8 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
+- `app.config.activo_pedido` — `app/config.py:137`
+- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
 - `app.rutas.comun._orderflow` — `app/rutas/comun.py:167`
+- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.ventana_por_defecto` — `app/rutas/comun.py:184`
 - `app.rutas.libro.cada_para` — `app/rutas/libro.py:35`
 
-<details><summary>Alcanzables de forma indirecta (3)</summary>
+<details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.config.activo_pedido` — `app/config.py:137`
+- `app.libro_lectura.venues_de` — `app/libro_lectura.py:68`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (3)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
+- `HTTPException`
 - `Query`
+- `str`
 
 </details>
 
@@ -71,6 +75,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:177` | una funcion de su cierre |
+| 422 | — | `app/rutas/libro.py:71` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -82,9 +87,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K114-control.bash:125` | `harness/checks/K110-el-libro.sh:18`, `harness/checks/K111-banco.py:14`, `harness/checks/K111-banco.py:30`, `harness/checks/K111-banco.py:208` _(+4)_ |
 | **herramientas** | `tools/compara_rutas.py:100`, `tools/compara_rutas.py:111` | — |
-| **tests** | `tests/test_compara_rutas.py:706`, `tests/test_k20_barrido.py:60`, `tests/test_libro.py:673` | `tests/test_t19_convenio_simbolo.py:8` |
+| **tests** | `tests/test_compara_rutas.py:706`, `tests/test_k20_barrido.py:60`, `tests/test_l19_libro_cada.py:73`, `tests/test_l19_libro_cada.py:79` _(+1)_ | `tests/test_l19_libro_cada.py:1`, `tests/test_t19_convenio_simbolo.py:8` |
 
-**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -125,6 +130,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.ventana_por_defecto` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.libro_lectura.venues_de` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-libro_lectura.md) |
+| `app.orderflow_lectura.activo_de` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.rutas.libro.cada_para` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-libro.md) |
 | `app.rutas.libro.libro_fotos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-libro.md) |
 

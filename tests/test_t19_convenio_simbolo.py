@@ -18,7 +18,9 @@ import asyncio
 import importlib.util
 import json
 import os
+import subprocess
 import sys
+import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -64,6 +66,61 @@ def _con_simbolo() -> set[str]:
             if k.startswith("GET " + A) and any(p["nombre"] == "symbol" for p in v["parametros"])}
 
 
+# El relevo del libro (app/libro_lectura.py RELEVO) es estado del PROCESO: arranca en la primera peticion de
+# /api/libro/ultimo y pasa de «sin escuchar» a «escuchando» cuando su conexion LISTEN termina de abrir, a mitad de la
+# captura segun la carga de la maquina (CI 2026-12-21, PR 371 y 374). El proceso que sirve (el --sirve de
+# compara_rutas) se lanza aqui con un envoltorio que, al entrar en el TestClient y ANTES de la primera peticion,
+# arranca el relevo en el bucle de la app y espera (sondeando, con tope) a que escuche: toda la captura lo ve
+# «escuchando». Si no llega en ESPERA_RELEVO_S, el proceso sale con rc 1 y la fixture falla diciendolo.
+ESPERA_RELEVO_S = 20.0
+_SIRVE_CON_RELEVO = r"""
+import asyncio, sys, time
+sys.path.insert(0, sys.argv.pop(1))
+import compara_rutas as cr
+from fastapi.testclient import TestClient
+
+ESPERA = float(sys.argv.pop(1))
+_entra = TestClient.__enter__
+
+
+def _entra_con_relevo(self):
+    cliente = _entra(self)
+    rutas = sys.modules["app.rutas.libro"]  # el SETTINGS con el que /api/libro/ultimo arranca el relevo
+    relevo = sys.modules["app.libro_lectura"].RELEVO
+
+    async def espera():
+        relevo.arranca(rutas.SETTINGS.pg_dsn)
+        tope = time.monotonic() + ESPERA
+        while relevo.estado != "escuchando" and time.monotonic() < tope:
+            await asyncio.sleep(0.02)
+        return relevo.estado
+
+    estado = cliente.portal.call(espera)
+    if estado != "escuchando":
+        raise SystemExit(f"T19: el relevo del libro no llego a 'escuchando' en {ESPERA:.0f} s (estado: {estado!r}):"
+                         " no se captura con el relevo a medio arrancar")
+    return cliente
+
+
+TestClient.__enter__ = _entra_con_relevo
+sys.exit(cr.main(sys.argv[1:]))
+"""
+
+
+def _corre_con_relevo_escuchando(dsn: str, reloj: str, urls: list[str]) -> dict:
+    """cr.corre con el relevo ya escuchando antes de la primera peticion (mismo proceso --sirve, mismo entorno)."""
+    with tempfile.TemporaryDirectory(prefix="t19-relevo-") as d:
+        salida = Path(d) / "respuestas.json"
+        r = subprocess.run(
+            [sys.executable, "-c", _SIRVE_CON_RELEVO, str(RAIZ / "tools"), str(ESPERA_RELEVO_S), "--sirve", str(RAIZ),
+             "--reloj", reloj, "--salida", str(salida)],
+            input=json.dumps(urls), capture_output=True, text=True, env=cr._entorno(dsn), cwd=RAIZ, timeout=1800,
+        )
+        if r.returncode != 0:
+            pytest.fail(f"T19: el arbol no sirvio (rc {r.returncode}): {r.stderr[-2000:]}", pytrace=False)
+        return json.loads(salida.read_text(encoding="utf-8"))
+
+
 def _llena(muestra: str | None):
     from test_compara_rutas import INICIO, _carga_muestra, _planta
 
@@ -90,7 +147,7 @@ def respuestas():
         reloj = cr.ventanas_del_dato(dsn, None)[0]
         with cr.reloj_plantado(dsn, reloj):
             cr.sintetico(dsn, reloj, set())
-            r = cr.corre(RAIZ, dsn, reloj, urls)
+            r = _corre_con_relevo_escuchando(dsn, reloj, urls)
     finally:
         asyncio.run(_borra(origen, nombre))
     sys.stderr.write(f"T19: {'muestra' if muestra else 'dato plantado'}, reloj {reloj}\n")

@@ -514,7 +514,8 @@ do_backup(){
   mv -- "$tmp" "$out"
 
   # Poda TRAS el volcado entero: se quedan el nuevo y el predeploy anterior mas reciente (el del ultimo despliegue que
-  # aplico esquema: los que no lo aplican no vuelcan).
+  # aplico esquema: los que no lo aplican no vuelcan). SOLO por cuenta, nunca por edad: entre dos despliegues con esquema
+  # pasan semanas, y el anterior es la foto de la base de antes del esquema que corre ahora.
   local f n=0
   while IFS= read -r -d '' f; do
     n=$((n + 1)); [ "$n" -le 2 ] && continue
@@ -522,7 +523,6 @@ do_backup(){
   done < <(find "$BACKUPDIR" -maxdepth 1 -type f -name 'predeploy-*.sql.gz' -printf '%T@ %p\0' | LC_ALL=C sort -z -rn)
 
   log "pre-deploy DB backup: $out"
-  find "$BACKUPDIR" -name 'predeploy-*.sql.gz' -mtime +14 -delete 2>/dev/null || true
 }
 
 # After the core app services are stopped, require that no other client backend

@@ -8,13 +8,37 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
+| [`venues_de`](#venues-de) | 68 | 2 | **0** | 0 | **2** |
 | [`_escalera`](#-escalera) | 490 | 1 | **0** | 0 | **1** |
 | [`mensaje`](#mensaje) | 507 | 1 | **0** | 0 | **1** |
 | [`parametros`](#parametros) | 518 | 1 | **0** | 0 | **1** |
 | [`paso_de`](#paso-de) | 78 | 1 | **0** | 0 | **1** |
 | [`reagrega`](#reagrega) | 90 | 1 | **0** | 0 | **1** |
 | [`ultimo`](#ultimo) | 600 | 1 | **0** | 0 | **1** |
-| [`venues_de`](#venues-de) | 68 | 1 | **0** | 0 | **1** |
+
+## venues_de
+
+`app/libro_lectura.py:68` · clave completa `app.libro_lectura.venues_de`
+
+**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
+
+### Por llamada — 2 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
+- [`/api/libro/ultimo`](../rutas/api-libro-ultimo.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _escalera
 
@@ -153,27 +177,4 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## venues_de
-
-`app/libro_lectura.py:68` · clave completa `app.libro_lectura.venues_de`
-
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
-
-### Por llamada — 1 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/libro/ultimo`](../rutas/api-libro-ultimo.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
-
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

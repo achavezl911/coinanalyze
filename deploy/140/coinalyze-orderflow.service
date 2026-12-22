@@ -14,6 +14,9 @@
 # Colgado: el guardian comun (app/guardian.py, T4 B) sale con 70 tras 180 s sin escribir y manda WATCHDOG=1 por el
 # socket de systemd (stdlib, sin sd_notify); si el hilo mismo se cuelga, WatchdogSec mata con SIGKILL. Restart=on-failure
 # lo rearranca. El apagado esta acotado a 25 s < TimeoutStopSec.
+# CPUQuota (12-21): el 50 % ahogaba las rafagas. Medido en 140: 0,205 ms de CPU por operacion, o sea ~146.000 por minuto con medio
+# nucleo; los 11 minutos de 14 dias con mas de 300.000 perdieron cinta (CINTA_TOPE), y ninguno de menos de 80.000.
+# Un nucleo entero es lo mas que usa un proceso de un solo hilo; la maquina tiene 6.
 [Unit]
 Description=Coinalyze orderflow (OF-1): cada operacion de nueve mercados, celdas, cinta, grandes y cobertura
 After=network-online.target postgresql.service coinalyze-api.service
@@ -35,7 +38,7 @@ WatchdogSignal=SIGKILL
 TimeoutStopSec=30s
 MemoryMax=303M
 MemorySwapMax=169M
-CPUQuota=50%
+CPUQuota=100%
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

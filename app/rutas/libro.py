@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import libro_lectura, orderflow_lectura
 from app.config import activo_pedido
-from app.libro import FOTO_S, VENUES
+from app.libro import FOTO_S
 from app.rutas.comun import (
     SETTINGS,
     VENTANA_POR_DEFECTO,
@@ -34,12 +34,20 @@ async def libro_referencia(request: Request) -> dict[str, Any]:
 
 def cada_para(venues: str | None, ventana: timedelta) -> int:
     """El menor multiplo de FOTO_S con el que la ventana cabe en el tope de fotos (venues x instantes): la regla del
-    panel (static/libro/libro-calculo.js, cadaPara)."""
-    n = len([v for v in venues.split(",") if v.strip()]) if venues else len(VENUES)
-    cada = FOTO_S
-    while max(n, 1) * -(-int(ventana.total_seconds()) // cada) > libro_lectura.TOPE_FOTOS:
-        cada += FOTO_S
-    return cada
+    panel (static/libro/libro-calculo.js, cadaPara). Los venues, con el MISMO venues_de de la lectura (un repetido
+    cuenta una vez; uno desconocido o la lista vacia, su Peticion). Forma cerrada, sin bucle (L19): n venues caben en
+    k = TOPE_FOTOS // n instantes, y ceil(s / cada) <= k pide cada >= ceil(s / k). Con k = 0 ni una foto por venue
+    cabe: Peticion, no un bucle sin fin (ceil(s / cada) nunca baja de 1)."""
+    n = len(libro_lectura.venues_de(venues))
+    instantes = libro_lectura.TOPE_FOTOS // n
+    if not instantes:
+        raise orderflow_lectura.Peticion(
+            f"mas de {libro_lectura.TOPE_FOTOS} fotos aun con un solo instante: pide menos venues")
+    minimo = -(-int(ventana.total_seconds()) // instantes)
+    return max(FOTO_S, -(-minimo // FOTO_S) * FOTO_S)
+
+
+FOTOS_PARAMETROS = ("symbol", "desde", "hasta", "venues", "paso", "cada")
 
 
 @router.get("/api/libro/fotos")
@@ -54,10 +62,16 @@ async def libro_fotos(
 ) -> dict[str, Any]:
     # T19 (C3): sin parametros, BTC, la ultima hora cerrada y el cada con que cabe en el tope de fotos
     if desde is None and hasta is None and cada is None:
-        cada = cada_para(venues, VENTANA_POR_DEFECTO)
+        # L19: antes de la base y en el orden de la lectura (parametros, symbol, venues), su mismo 422
+        rechaza_parametros_desconocidos(request, FOTOS_PARAMETROS)
+        try:
+            orderflow_lectura.activo_de(activo_pedido(symbol))
+            cada = cada_para(venues, VENTANA_POR_DEFECTO)
+        except orderflow_lectura.Peticion as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     desde, hasta = ventana_por_defecto(desde, hasta)
     return await _orderflow(
-        request, ("symbol", "desde", "hasta", "venues", "paso", "cada"), libro_lectura.fotos,
+        request, FOTOS_PARAMETROS, libro_lectura.fotos,
         symbol=symbol, desde=desde, hasta=hasta, venues=venues, paso=paso, cada=cada,
     )
 

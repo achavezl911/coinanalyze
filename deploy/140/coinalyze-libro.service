@@ -4,6 +4,8 @@
 # la pare (el despliegue necesita la base sin sesiones) y WantedBy hace que el `systemctl start` de la API la arranque.
 # La instala el OPERADOR una vez; la instruccion exacta esta en la entrega de la campana 144.
 # Limites: medido en el banco de 143 el 2026-10-17 con los nueve venues y el relevo, ver la entrega (P2).
+# CPUQuota (12-21): el 50 % ahogaba las rafagas. Medido en 140: 1.126 s frenado en 13,8 h (cpu.stat: 35.473 de 496.716 periodos).
+# Un nucleo entero es lo mas que usa un proceso de un solo hilo; la maquina tiene 6.
 [Unit]
 Description=Coinalyze libro (OF-4a): el libro de nueve mercados, su foto cada 5 s, su cobertura y el relevo en vivo
 After=network-online.target postgresql.service coinalyze-api.service
@@ -24,7 +26,7 @@ NotifyAccess=main
 WatchdogSignal=SIGKILL
 TimeoutStopSec=30s
 MemoryMax=384M
-CPUQuota=50%
+CPUQuota=100%
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
