@@ -4255,6 +4255,70 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
 COMMIT;
 
 
+-- T51 >>>
+-- =========================================================================================
+-- T51 · EL REGISTRO DE OPERACIONES DEL DUENO (app/registro, bucle «registro» del bot). PRIVADO. Bloque ADITIVO: dos tablas
+-- NUEVAS, una fila por vida de posicion (el identificador «<symbol>:<Buy|Sell>:<ms>» de app/bot/vidas.py), SOLO ANADIR y
+-- sin poda: el contexto de una entrada no se puede rehacer cuando sus velas (14 dias) se borran.
+--   operacion_contexto  lo que se sabia al abrir: por campo {valor, hora, fuente, estado}, ninguno posterior a `abierta`.
+--   operacion_cierre    como acabo. NULL es «no se sabe», con su motivo en detalle->'sin'; nunca un 0. Si closed-pnl corrige
+--                       despues la cifra, la correccion esta en bot_evaluacion y app/registro/analitica.py la aplica al leer.
+-- Permisos: el bot ("coinalyze-ai") anade y lee; el rol de lectura del arnes no lee NADA de ellas (bloque ROL LECTURA); no
+-- van en el archivo horario (tools/archivo/archiva.sh solo saca su lista). Los SELECT son las fuentes del contexto que el
+-- bot no leia hasta ahora; por el padre, las particiones no piden permiso.
+-- =========================================================================================
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS operacion_contexto (
+    posicion text PRIMARY KEY CHECK (posicion ~ '^[A-Z0-9]+:(Buy|Sell):[0-9]{1,14}$'),
+    symbol text NOT NULL CHECK (symbol = split_part(posicion, ':', 1)),
+    lado smallint NOT NULL CHECK (lado = CASE split_part(posicion, ':', 2) WHEN 'Buy' THEN 1 ELSE -1 END),
+    abierta timestamptz NOT NULL,
+    registrada_en timestamptz NOT NULL,
+    version text NOT NULL,
+    contexto jsonb NOT NULL CHECK (jsonb_typeof(contexto) = 'object')
+);
+SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS operacion_contexto_abierta_idx ON operacion_contexto (abierta DESC)$ddl$);
+
+CREATE TABLE IF NOT EXISTS operacion_cierre (
+    posicion text PRIMARY KEY REFERENCES operacion_contexto (posicion),
+    cerrada timestamptz,
+    neto_pb double precision CHECK (finite_float8(neto_pb)),
+    r double precision CHECK (finite_float8(r)),
+    mae_sigmas double precision CHECK (finite_float8(mae_sigmas) AND mae_sigmas >= 0),
+    mfe_sigmas double precision CHECK (finite_float8(mfe_sigmas) AND mfe_sigmas >= 0),
+    duracion_min double precision CHECK (finite_float8(duracion_min) AND duracion_min >= 0),
+    motivo text NOT NULL CHECK (motivo IN ('stop', 'objetivo', 'liquidacion', 'otro', 'sin_dato')),
+    minutos_sin_dato integer CHECK (minutos_sin_dato >= 0),
+    registrada_en timestamptz NOT NULL,
+    version text NOT NULL,
+    detalle jsonb NOT NULL CHECK (jsonb_typeof(detalle) = 'object'),
+    CHECK ((cerrada IS NULL) = (duracion_min IS NULL))
+);
+
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER operacion_contexto_solo_anadir BEFORE UPDATE OR DELETE ON operacion_contexto
+    FOR EACH ROW EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER operacion_contexto_sin_truncate BEFORE TRUNCATE ON operacion_contexto
+    FOR EACH STATEMENT EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER operacion_cierre_solo_anadir BEFORE UPDATE OR DELETE ON operacion_cierre
+    FOR EACH ROW EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER operacion_cierre_sin_truncate BEFORE TRUNCATE ON operacion_cierre
+    FOR EACH STATEMENT EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coinalyze-ai') THEN
+        GRANT SELECT, INSERT ON operacion_contexto, operacion_cierre TO "coinalyze-ai";
+        GRANT SELECT ON derivados_vivo, orderflow_celda, orderflow_cobertura, orderflow_minuto, orderflow_minuto_hecha,
+            libro_minuto, libro_cobertura TO "coinalyze-ai";
+    END IF;
+END
+$$;
+
+COMMIT;
+-- <<< T51
+
+
 -- ROL LECTURA >>>
 -- =========================================================================================
 -- F1 X2 · EL ROL DE LECTURA DEL ARNES (coinalyze_ro). Bloque ADITIVO e idempotente; va el ULTIMO del fichero para ver
@@ -4266,6 +4330,7 @@ COMMIT;
 --   · La LISTA PRIVADA vive aqui y solo aqui (P5): de esas tablas el rol lee las columnas que cita algun check
 --     (K117-bot.py:147,209,217-218,261) mas la de tiempo. `count(*)` funciona; `detalle`, `pnl_usd`, precios y
 --     cantidades no. Cambiar la lista = cambiar este jsonb; la columna que sale se revoca en el siguiente despliegue.
+--     Con la lista VACIA (T51, el registro de operaciones) no lee nada, ni cuantas filas hay.
 --   · ALTER DEFAULT PRIVILEGES: las particiones que la aplicacion crea en marcha (las crea el mismo rol que aplica
 --     este fichero, PG_USER de deploy-coinalyze) nacen legibles.
 -- `coinalyze.rol_lectura` solo lo cambian las pruebas (tests/test_rol_lectura.py), para no pisar un rol de todo el
@@ -4280,7 +4345,9 @@ DECLARE
         "bot_llamada":    ["ts", "coste_usd", "tope_usd"],
         "bot_operacion":  ["ts"],
         "bot_evaluacion": ["ts"],
-        "bot_crudo":      ["ts"]
+        "bot_crudo":      ["ts"],
+        "operacion_contexto": [],
+        "operacion_cierre":   []
     }';
     t record;
 BEGIN
@@ -4303,8 +4370,10 @@ BEGIN
                SELECT 1 FROM pg_attribute a WHERE a.attrelid = t.oid AND a.attnum > 0 AND NOT a.attisdropped
                   AND has_column_privilege(rol, t.oid, a.attnum, 'SELECT') <> (a.attname = ANY (t.lista))) THEN
             EXECUTE format('REVOKE SELECT ON %I.%I FROM %I', esquema, t.relname, rol);
-            EXECUTE format('GRANT SELECT (%s) ON %I.%I TO %I',
-                           (SELECT string_agg(quote_ident(x), ', ') FROM unnest(t.lista) x), esquema, t.relname, rol);
+            IF cardinality(t.lista) > 0 THEN
+                EXECUTE format('GRANT SELECT (%s) ON %I.%I TO %I',
+                               (SELECT string_agg(quote_ident(x), ', ') FROM unnest(t.lista) x), esquema, t.relname, rol);
+            END IF;
         END IF;
     END LOOP;
     EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON TABLES TO %I', esquema, rol);

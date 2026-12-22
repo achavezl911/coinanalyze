@@ -46,6 +46,8 @@ MAIN_SQL = re.sub(r"-- T14A >>>\n.*?-- <<< T14A\n", "", MAIN_SQL, flags=re.S)
 MAIN_SQL = re.sub(r"-- T30A >>>\n.*?-- <<< T30A\n\n", "", MAIN_SQL, flags=re.S).replace("        'derivados_vivo',\n", "")
 # Y sin el uso de las rutas marcadas (T20): no particionada, solo su bloque.
 MAIN_SQL = re.sub(r"-- T20 >>>\n.*?-- <<< T20\n\n", "", MAIN_SQL, flags=re.S)
+# Y sin el registro de operaciones (T51): dos tablas no particionadas, solo su bloque.
+MAIN_SQL = re.sub(r"\n\n-- T51 >>>\n.*?-- <<< T51\n", "", MAIN_SQL, flags=re.S)
 # Y sin la copia de las cifras reparadas a mano (LREP): su bloque, y el certificado de liquidaciones sin la version 2.
 MAIN_SQL = re.sub(r"-- LREP >>>\n.*?-- <<< LREP\n\n", "", MAIN_SQL, flags=re.S).replace(
     "AND liquidation_coverage_version IS NOT NULL AND liquidation_coverage_version IN (1,2)\n", "AND liquidation_coverage_version = 1\n").replace(

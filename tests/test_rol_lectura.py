@@ -22,7 +22,8 @@ from borra_base import borra_base
 
 RAIZ = Path(__file__).resolve().parents[1]
 ESQUEMA = (RAIZ / "sql" / "schema.sql").read_text(encoding="utf-8")
-PRIVADAS = ("bot_evento", "bot_operacion", "bot_llamada", "bot_crudo", "bot_evaluacion")
+NADA = ("operacion_contexto", "operacion_cierre")  # T51: ni una columna, tampoco la hora
+PRIVADAS = ("bot_evento", "bot_operacion", "bot_llamada", "bot_crudo", "bot_evaluacion", *NADA)
 VOLCADO = """
     SELECT 'T ' || c.relname || ' ' || coalesce(c.relacl::text, '-') FROM pg_class c
      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
@@ -155,6 +156,18 @@ def test_c_lo_privado_no_es_legible(banco):
     r = _corre(_como(banco, banco["ro"], """SELECT count(*) FROM pg_class c WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f')
         AND c.relnamespace = 'public'::regnamespace AND has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')"""))
     assert r[0][0] == 0
+
+
+@pytest.mark.parametrize("tabla", NADA)
+def test_c2_el_registro_de_operaciones_ni_se_cuenta(banco, tabla):
+    """T51: de las dos tablas de operaciones el rol de lectura no lee ni cuantas hay, ni la hora, ni una columna suelta."""
+    for q in ("count(*)", "*", "posicion", "registrada_en", "version"):
+        with pytest.raises(asyncpg.InsufficientPrivilegeError) as e:
+            _corre(_como(banco, banco["ro"], f"SELECT {q} FROM {tabla}"))
+        assert e.value.sqlstate == "42501", q
+    assert _corre(_como(banco, banco["du"], f"SELECT count(*) FROM {tabla}"))[0][0] == 0
+    assert _corre(_como(banco, banco["du"], f"""SELECT count(*) FROM pg_attribute WHERE attrelid = '{tabla}'::regclass
+        AND attacl::text LIKE '%{banco["ro"]}%'"""))[0][0] == 0
 
 
 def test_d_aplicar_dos_veces_no_cambia_los_privilegios(banco):
