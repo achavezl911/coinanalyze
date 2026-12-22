@@ -14,13 +14,16 @@
 # publico, sin credenciales). El sha tiene que estar en ESE main; la copia es un clon de ese clon con el sha sacado, y
 # se compara su arbol con <sha>^{tree} antes de servir. Su .venv lo construye root ahi mismo desde los requirements de
 # ese sha (verify corre como root con el, y nunca con el .venv de devops). Todo root:root, sin escritura para nadie mas.
+# Y su harness/panel/node_modules (el jsdom de K31, K72 y K99, que sin el salian NO MEDIDO cada noche; MED-6 item 17): de
+# package-lock.json de ese sha, con `npm ci --ignore-scripts` y SIN ser root ($PANEL_USER). Nunca de la carpeta de devops.
 #
 # Lo corre el OPERADOR, como root (la primera vez, desde el clon propio; despues, desde la copia vigente):
 #   bash /opt/coinalyze-143/current/deploy/143/instala.sh [<sha de main>]      (por omision, origin/main)
 # Con el repo PRIVADO (sin credencial): un bundle de git en un camino de root y el sha COMPLETO, que es el ancla de
 # confianza (lo lee el operador fuera de 143, en GitHub; las refs y etiquetas del bundle no cuentan):
 #   bash instala.sh <sha de 40> --bundle /root/main-<sha>.bundle
-# No sirve para un 143 SIN RED: el .venv de una copia nueva lo construye pip y necesita salida a internet.
+# No sirve para un 143 SIN RED: el .venv de una copia nueva lo construye pip, y su node_modules npm, y necesitan salida
+# a internet. Sin ella falla diciendolo y deja la copia anterior como estaba.
 # El fetch nunca pregunta (GIT_TERMINAL_PROMPT=0): sin acceso, rc 1 y lo dice.
 # Repetirlo con un sha mas nuevo es actualizar; con uno anterior, volver. Las copias viejas se quedan en /opt/coinalyze-143.
 set -Eeuo pipefail
@@ -38,6 +41,7 @@ UNITS=(coinalyze-bot-semanal.service coinalyze-bot-semanal.timer coinalyze-libre
        coinalyze-copia-fuera.service coinalyze-copia-fuera.timer
        coinalyze-verify-noche.service coinalyze-verify-noche.timer)
 K01B_TS=/mnt/k01b/ts
+PANEL_USER=nobody
 
 die(){ echo "instala.sh: $*" >&2; exit 1; }
 log(){ echo "instala.sh: $*"; }
@@ -95,9 +99,10 @@ fi
 arbol=$(G rev-parse "$sha^{tree}")
 
 # 1 · la copia: un clon del de root con $sha sacado (verify y K93 leen la historia), su arbol comprobado, y su .venv.
-copia_buena(){  # <dir>: el arbol sacado es el de $sha, sin cambios, y trae su .venv
+copia_buena(){  # <dir>: el arbol sacado es el de $sha, sin cambios, y trae su .venv y el jsdom de su panel
   [ "$(git -C "$1" rev-parse -q --verify 'HEAD^{tree}' 2>/dev/null)" = "$arbol" ] &&
-    [ -z "$(git -C "$1" status --porcelain 2>/dev/null)" ] && [ -x "$1/.venv/bin/python" ]
+    [ -z "$(git -C "$1" status --porcelain 2>/dev/null)" ] && [ -x "$1/.venv/bin/python" ] &&
+    [ -f "$1/harness/panel/node_modules/jsdom/package.json" ]
 }
 mkdir -p "$BASE"
 chown root:root "$BASE"
@@ -105,7 +110,8 @@ chmod 755 "$BASE"
 dest="$BASE/$sha"
 if ! copia_buena "$dest"; then
   tmp=$(mktemp -d "$BASE/.nueva.XXXXXX")
-  trap 'rm -rf -- "$tmp"' EXIT  # si algo falla (pip sin red), no queda la copia a medias
+  panel=
+  trap 'rm -rf -- "$tmp" ${panel:+"$panel"}' EXIT  # si algo falla (pip o npm sin red), no queda la copia a medias
   git clone -q --no-checkout "$ROOT_GIT" "$tmp"
   git -C "$tmp" -c advice.detachedHead=false checkout -q --detach "$sha"
   [ "$(git -C "$tmp" rev-parse 'HEAD^{tree}')" = "$arbol" ] && [ -z "$(git -C "$tmp" status --porcelain)" ] \
@@ -116,10 +122,20 @@ if ! copia_buena "$dest"; then
   # como el .venv de devops (pip install -e '.[dev]'), sin -e: el paquete y lo de [dev] dentro del .venv, de este sha
   PIP_NO_CACHE_DIR=1 "$tmp/.venv/bin/pip" install --disable-pip-version-check -q "$tmp[dev]" || die "pip: $sha[dev]"
   rm -rf "$tmp/build" "$tmp"/*.egg-info
+  # el jsdom del panel, en un directorio de $PANEL_USER que solo tiene package.json y el lock; root solo lo recoge
+  command -v npm >/dev/null || die "no hay npm en 143: sin el, la copia no trae harness/panel/node_modules (K31, K72, K99)"
+  panel=$(mktemp -d "$BASE/.panel.XXXXXX")
+  install -m 644 "$tmp/harness/panel/package.json" "$tmp/harness/panel/package-lock.json" "$panel/"
+  chown -R "$PANEL_USER" "$panel"
+  runuser -u "$PANEL_USER" -- env -i PATH="$PATH" HOME="$panel" npm_config_cache="$panel/.npm" \
+    timeout 600 npm ci --prefix "$panel" --ignore-scripts --no-audit --no-fund --loglevel=error \
+    || die "npm ci: harness/panel de $sha (sin red?). La copia anterior sigue como estaba"
+  mv -T "$panel/node_modules" "$tmp/harness/panel/node_modules"
   chown -R root:root "$tmp"
   chmod -R go-w "$tmp"
   chmod 755 "$tmp"
-  copia_buena "$tmp" || die "la copia de $sha no quedo limpia tras el .venv"
+  copia_buena "$tmp" || die "la copia de $sha no quedo limpia tras el .venv y node_modules"
+  rm -rf -- "$panel"
   [ -e "$dest" ] && mv -T "$dest" "$(mktemp -u "$BASE/.vieja.$sha.XXXXXX")"
   mv -T "$tmp" "$dest"
   trap - EXIT

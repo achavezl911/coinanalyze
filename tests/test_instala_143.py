@@ -19,6 +19,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 DEL_ARBOL = ("/srv/coinanalyze/repo", "/srv/coinanalyze/harness/bin")
 COPIADOS = (
@@ -31,6 +33,7 @@ COPIADOS = (
     "deploy/143/coinalyze-k01b.service", "deploy/143/coinalyze-k01b.timer",
     "deploy/143/coinalyze-copia-fuera.service", "deploy/143/coinalyze-copia-fuera.timer", "tools/copia_fuera.py",
     "deploy/143/coinalyze-verify-noche.service", "deploy/143/coinalyze-verify-noche.timer", "tools/verify_noche.py",
+    "harness/panel/package.json", "harness/panel/package-lock.json",
     "harness/bin/verify", "requirements.lock", "pyproject.toml", ".gitignore",
 )
 DIARIO = ("coinalyze-diario-cuarto.service", "coinalyze-diario-cuarto.timer",
@@ -51,6 +54,26 @@ echo "venv $3" >> "$SB/orden.log"
 {sys.executable} -c 'import sys, venv; venv.create(sys.argv[1], symlinks=False, with_pip=False)' "$3" || exit 1
 printf '#!/bin/sh\\necho "pip $*" >> "$SB/orden.log"\\n' > "$3/bin/pip"
 chmod 755 "$3/bin/pip"
+"""
+
+
+# npm y runuser de instala.sh (L76-B, item 17). El npm de verdad pide red: este deja el jsdom que copia_buena exige, con su
+# enlace en .bin, y apunta que habia en su directorio. Corre con `env -i`: lleva $SB escrito.
+NPM_DOBLE = """#!/bin/sh
+SB='{sb}'
+p=; for a in "$@"; do [ "$p" = toma ] && p=$a; [ "$a" = --prefix ] && p=toma; done
+echo "npm $* | HOME=$HOME | $(ls -A "$p" | tr '\\n' ' ')" >> "$SB/orden.log"
+[ -e "$SB/npm-falla" ] && {{ echo 'npm error network request to https://registry.npmjs.org failed' >&2; exit 1; }}
+cp "$p/package-lock.json" "$SB/lock-visto"
+mkdir -p "$p/node_modules/.bin" "$p/node_modules/jsdom"
+[ -e "$SB/npm-sin-jsdom" ] || echo '{{"name": "jsdom"}}' > "$p/node_modules/jsdom/package.json"
+ln -s ../jsdom/package.json "$p/node_modules/.bin/algo"
+"""
+RUNUSER_DOBLE = """#!/bin/sh
+echo "runuser $1 $2" >> "$SB/orden.log"
+[ "$1" = -u ] && [ "$3" = -- ] || exit 64
+shift 3
+exec "$@"
 """
 
 
@@ -89,6 +112,8 @@ def _banco(tmp_path: Path, extra: dict | None = None) -> dict:
     _x(bin_ / "systemctl", '#!/bin/sh\necho "$*" >> "$SB/systemctl.log"\n')
     _x(bin_ / "chown", '#!/bin/sh\necho "chown $*" >> "$SB/orden.log"\n')
     _x(bin_ / "python3-venv", PY_DOBLE)
+    _x(bin_ / "npm", NPM_DOBLE.format(sb=sb))
+    _x(bin_ / "runuser", RUNUSER_DOBLE)
     _x(bin_ / "crontab", CRONTAB)
     # T1: el TABLESPACE de K01b NUNCA contra el Postgres de 143 ni sobre /mnt/k01b (son del operador): psql es un doble
     # que anota y, si existe $SB/ts-creado, contesta que ya hay uno.
@@ -512,3 +537,82 @@ def test_r4_d_si_pip_falla_rc_distinto_de_0_y_no_queda_ninguna_nueva(tmp_path):
     assert r.returncode != 0 and "pip: requirements.lock" in r.stderr, r.stderr[-2000:]
     assert "pip install" in (b["sb"] / "orden.log").read_text(encoding="utf-8")  # pip SI se llego a correr
     assert [x.name for x in b["BASE"].iterdir()] == [] and not (b["BASE"] / "current").exists()
+
+
+# ---- L76-B item 17 (MED-6): la copia trae el jsdom del panel, o K31, K72 y K99 salen NO MEDIDO cada noche ----
+def _orden(b: dict) -> list[str]:
+    return (b["sb"] / "orden.log").read_text(encoding="utf-8").splitlines()
+
+
+def _sin_restos(b: dict) -> None:
+    assert not [x.name for x in b["BASE"].iterdir() if x.name.startswith((".nueva", ".panel"))]
+
+
+def test_l76b_el_jsdom_lo_instala_npm_ci_sin_ser_root_y_antes_del_chown(tmp_path):
+    b = _banco(tmp_path)
+    r = _corre(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    copia, orden = b["BASE"] / b["main"], _orden(b)
+    panel = copia / "harness/panel"
+    assert (panel / "node_modules/jsdom/package.json").is_file()
+    assert (b["sb"] / "lock-visto").read_bytes() == (ROOT / "harness/panel/package-lock.json").read_bytes()
+    (npm,) = [x for x in orden if x.startswith("npm ")]
+    assert npm.startswith("npm ci --prefix ") and " --ignore-scripts " in npm
+    assert npm.split(" | ")[2].split() == ["package-lock.json", "package.json"]  # nada mas del arbol a su alcance
+    donde = npm.split()[3]
+    assert f"HOME={donde}" in npm and donde.startswith(f"{b['BASE']}/.panel.")
+    i = orden.index(npm)
+    assert orden[i - 2:i] == [f"chown -R nobody {donde}", "runuser -u nobody"]
+    assert any(re.fullmatch(r"chown -R root:root \S+/\.nueva\.\w+", x) for x in orden[i + 1:])  # lo que root sirve, de root
+    assert _git(copia, "status", "--porcelain") == ""
+    _sin_restos(b)
+
+
+def _segundo_sha(b: dict) -> str:
+    _git(b["ORIGEN"], "stash", "-q")
+    _git(b["ORIGEN"], "checkout", "-q", "main")
+    (b["ORIGEN"] / "nuevo.txt").write_text("otro main\n", encoding="utf-8")
+    _git(b["ORIGEN"], "add", "nuevo.txt")
+    _git(b["ORIGEN"], "commit", "-q", "-m", "main 2")
+    return _git(b["ORIGEN"], "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize(("averia", "dice"), [
+    ("npm-falla", "npm ci: harness/panel de"), ("npm-sin-jsdom", "no quedo limpia tras el .venv y node_modules")])
+def test_l76b_sin_red_falla_diciendolo_y_deja_la_copia_anterior(tmp_path, averia, dice):
+    b = _banco(tmp_path)
+    assert _corre(b).returncode == 0
+    antes = sorted(x.name for x in b["BASE"].iterdir())
+    systemctl = (b["sb"] / "systemctl.log").read_text(encoding="utf-8")
+    sha = _segundo_sha(b)
+    (b["sb"] / averia).touch()
+    r = _corre(b)
+    assert r.returncode == 1 and dice in r.stderr, r.stderr[-2000:]
+    assert os.readlink(b["BASE"] / "current") == b["main"]
+    assert sorted(x.name for x in b["BASE"].iterdir()) == antes  # ni la nueva ni restos
+    assert (b["BASE"] / b["main"] / "harness/panel/node_modules/jsdom/package.json").is_file()
+    assert (b["sb"] / "systemctl.log").read_text(encoding="utf-8") == systemctl  # no llego a tocar las unidades
+    (b["sb"] / averia).unlink()  # vuelve la red: la misma orden instala
+    assert _corre(b).returncode == 0 and os.readlink(b["BASE"] / "current") == sha
+
+
+def test_l76b_sin_npm_lo_dice(tmp_path):
+    b = _banco(tmp_path)
+    b["guion"].write_text(b["guion"].read_text(encoding="utf-8").replace("command -v npm ", "command -v npm-que-no-hay "),
+                          encoding="utf-8")
+    r = _corre(b)
+    assert r.returncode == 1 and "no hay npm en 143" in r.stderr and not (b["BASE"] / "current").exists()
+    _sin_restos(b)
+
+
+def test_l76b_una_copia_sin_node_modules_no_es_buena_y_se_rehace(tmp_path):
+    """El caso del 143 de hoy: el sha vigente ya tiene su copia, sin jsdom. Repetir la instalacion la rehace; con el, no."""
+    b = _banco(tmp_path)
+    assert _corre(b).returncode == 0
+    assert _corre(b).returncode == 0 and len([x for x in _orden(b) if x.startswith("npm ")]) == 1
+    shutil.rmtree(b["BASE"] / b["main"] / "harness/panel/node_modules")
+    r = _corre(b)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert (b["BASE"] / b["main"] / "harness/panel/node_modules/jsdom/package.json").is_file()
+    assert len([x for x in b["BASE"].iterdir() if x.name.startswith(".vieja.")]) == 1
+    _sin_restos(b)
