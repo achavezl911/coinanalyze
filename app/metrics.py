@@ -9,8 +9,8 @@ from zoneinfo import ZoneInfo
 import asyncpg
 
 from app.config import WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP
-from app.cutoffs import ClosedCutoff
-from app.data_gaps import GapRequirement, blocking_requirement_keys
+from app.cutoffs import ClosedCutoff, tramo_certificado
+from app.data_gaps import GapRequirement, align_down, blocking_requirement_keys
 from app.datos import metrics_snapshot
 from app.db import INGEST_COMPONENT_MAX_AGES
 
@@ -352,8 +352,12 @@ async def _liquidation_history_observed(
     required_start: datetime,
     required_end: datetime,
     now_utc: datetime,
-) -> bool:
-    """Require a recent valid event observation covering the exact metric window."""
+) -> datetime | None:
+    """Hasta donde estan medidas las liquidaciones de la ventana; None si ningun barrido reciente y valido la cubre.
+
+    El barrido tiene que llegar a ``required_end``, y sus ultimos 5 min no cuentan (tramo_certificado, la regla de
+    /api/liquidations): la ventana acaba ahi, con la misma duracion. Con un barrido 5 min posterior acaba en
+    ``required_end``."""
     observation = await liquidation_history_observation(
         conn,
         symbol=symbol,
@@ -362,7 +366,13 @@ async def _liquidation_history_observed(
         now_utc=now_utc,
         max_age_seconds=INGEST_COMPONENT_MAX_AGES["metrics_5m"],
     )
-    return observation is not None
+    tramo = observation and tramo_certificado(
+        {"estado": "ok", "desde": observation.source_start_at, "hasta": observation.source_cutoff_at}
+    )
+    if not tramo:
+        return None
+    hasta = min(required_end, align_down(tramo[1], timedelta(minutes=5)))  # puntos de 5 min enteros
+    return hasta if tramo[0] <= hasta - (required_end - required_start) else None
 
 
 async def certified_metrics_cutoff(conn: asyncpg.Connection, floor: datetime) -> datetime:
@@ -471,8 +481,9 @@ pfund AS (
 liq AS (
     SELECT SUM(long_liq) AS long_value, SUM(short_liq) AS short_value
     FROM liquidations
+    -- $6 y no $5: 24 h que acaban donde el barrido certifica, 5 min antes de su hora (LR5-N1).
     WHERE symbol = $1 AND interval = '5min'
-      AND ts >= $5 - interval '24 hours' AND ts < $5
+      AND ts >= $6::timestamptz - interval '24 hours' AND ts < $6
 )
 SELECT
   fut.price, fut.price_ts, fut.vol_24h, fut.cvd_24h, fut.cvd_session, fut.delta_3min,
@@ -511,13 +522,14 @@ async def compute_snapshot(
     session_start = current_nyse_start(now_utc)
     price_cutoff = price_cutoff or ClosedCutoff.at(now_utc, 60).exclusive_boundary
     metrics_cutoff = metrics_cutoff or ClosedCutoff.at(now_utc, 300).exclusive_boundary
-    liquidations_measured = await _liquidation_history_observed(
+    liquidations_until = await _liquidation_history_observed(
         conn,
         symbol=symbol,
         required_start=metrics_cutoff - timedelta(hours=24),
         required_end=metrics_cutoff,
         now_utc=now_utc,
     )
+    liquidations_measured = liquidations_until is not None
     row = await conn.fetchrow(
         SNAPSHOT_QUERY,
         symbol,
@@ -525,6 +537,7 @@ async def compute_snapshot(
         session_start,
         price_cutoff,
         metrics_cutoff,
+        liquidations_until or metrics_cutoff,
     )
     data = dict(row) if row else {}
 

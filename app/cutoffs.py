@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 OHLCV_1M_REFRESH_LOOKBACK_SECONDS = 40 * 60
+# Un barrido no certifica los ultimos 5 min antes de su hora (LR5): el de las 14:00:19 daba por medido 13:55-14:00 antes de que
+# el proveedor lo entregase, y si la ingesta se paraba ahi la vela de las 13:00 se quedaba en 11.000 USD, y no en 911.000,
+# «clean» y completa para siempre. Ese cubo no se sabe hasta el barrido siguiente.
+ENTREGA_TARDIA = timedelta(minutes=5)
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,3 +45,12 @@ class ClosedCutoff:
     @property
     def exclusive_boundary(self) -> datetime:
         return datetime.fromtimestamp(self.boundary_ts, tz=UTC)
+
+
+def tramo_certificado(barrido: dict[str, Any] | None) -> tuple[datetime, datetime] | None:
+    """[desde, hasta) que el ultimo barrido certifica, solo si acabo ok y sin sus ultimos 5 min (ENTREGA_TARDIA). Fuera
+    de ahi, sin fila no es cero."""
+    if barrido and barrido.get("estado") == "ok" and barrido.get("desde") and barrido.get("hasta"):
+        hasta = barrido["hasta"] - ENTREGA_TARDIA
+        return (barrido["desde"], hasta) if barrido["desde"] < hasta else None
+    return None

@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import orderflow_lectura
 from app.config import WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP
+from app.cutoffs import ENTREGA_TARDIA, tramo_certificado
 from app.data_gaps import (
     GapRequirement,
     align_down,
@@ -209,10 +210,6 @@ RETRASO_TOLERADO = {
 # /api/oi pasa las horas de sus muestras y se cuentan esas, no las velas (Z4-09).
 CADENCIA_NATIVA = {"open_interest_5min": timedelta(minutes=5)}
 CADENCIA_LIQUIDACIONES = timedelta(minutes=5)
-# Un barrido no certifica los ultimos 5 min antes de su hora (LR5): el de las 14:00:19 daba por medido 13:55-14:00 antes de que
-# el proveedor lo entregase, y si la ingesta se paraba ahi la vela de las 13:00 se quedaba en 11.000 USD, y no en 911.000,
-# «clean» y completa para siempre. Ese cubo no se sabe hasta el barrido siguiente.
-ENTREGA_TARDIA = timedelta(minutes=5)
 
 
 def cubos_tolerados(feed: str, paso: timedelta) -> int | None:
@@ -261,15 +258,6 @@ def minutos_de_las_filas(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "missing_minutes_total": minutos,
         "buckets_con_minutos_sin_medir": sin_medir,
     }
-
-
-def tramo_certificado(barrido: dict[str, Any] | None) -> tuple[datetime, datetime] | None:
-    """[desde, hasta) que el ultimo barrido certifica, solo si acabo ok y sin sus ultimos 5 min (ENTREGA_TARDIA). Fuera
-    de ahi, sin fila no es cero."""
-    if barrido and barrido.get("estado") == "ok" and barrido.get("desde") and barrido.get("hasta"):
-        hasta = barrido["hasta"] - ENTREGA_TARDIA
-        return (barrido["desde"], hasta) if barrido["desde"] < hasta else None
-    return None
 
 
 def une_tramos(tramos: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:

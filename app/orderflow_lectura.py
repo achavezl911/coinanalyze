@@ -16,6 +16,7 @@ from typing import Any
 
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
+from app.cutoffs import tramo_certificado
 from app.orderflow import ACTIVOS, CINTA_VENCE, MERCADOS, VENUES_SPOT, carga_config
 
 MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
@@ -977,8 +978,8 @@ REGLA_CORTE = (
 REGLA_LIQ = (
     "Coinalyze no publica los cubos de 5 min SIN liquidaciones (medido en 140 el 2026-10-18: 120 de 288 cubos de BTC en "
     "24 h tienen fila, y ninguna con los dos ceros). Un cubo sin fila es un CERO solo si lo cubre el ultimo barrido de la "
-    "ingesta (latido ingest:liquidations_history con estado ok, de source_start_ts a source_cutoff_ts); fuera, no se "
-    "sabe: falta."
+    "ingesta (latido ingest:liquidations_history con estado ok, de source_start_ts a 5 min antes de source_cutoff_ts: los "
+    "ultimos 5 min pueden no haber llegado aun); fuera, no se sabe: pendiente si acaba de cerrar, y si no, falta."
 )
 FUENTE_SUELTAS = "liquidaciones sueltas · binance y bybit perpetuos (colector propio: cada liquidacion)"
 # DONDE SE EJECUTO cada liquidacion (campana 150, remate 1). `price` es la `p` de la orden forzada (limite en binance,
@@ -1069,6 +1070,7 @@ async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
 def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como: str, barrido: dict,
           ahora: datetime, hasta: datetime) -> dict[str, Any]:
     """Un cubo con sus puntos de 5 min acabados en `hasta` o antes; los de despues son pendientes: ni valor ni cero."""
+    certificado = tramo_certificado(barrido) if como == "suma" else None
     puntos = [inicio + CADENCIA * k for k in range(cubo // CADENCIA)]
     presentes = [por_ts[p] for p in puntos if p in por_ts and p + CADENCIA <= hasta]
     ceros = faltan = pendientes = 0
@@ -1077,8 +1079,7 @@ def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como:
             pendientes += 1
         elif p in por_ts:
             continue
-        elif (como == "suma" and barrido["estado"] == "ok" and barrido["desde"] is not None
-                and barrido["desde"] <= p and p + CADENCIA <= barrido["hasta"]):
+        elif certificado and certificado[0] <= p and p + CADENCIA <= certificado[1]:
             ceros += 1
         elif p + CADENCIA > ahora - ESPERA_PUNTO:
             pendientes += 1
