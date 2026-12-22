@@ -22,12 +22,14 @@ pide --escribe. Lo que el job diario haya derivado entretanto (daily_verdict_out
 EXTRAE monta ese fichero con las MISMAS funciones que escriben la fila cada dia (rollup_open_interest_daily y
 compute_session de app/daily_agg.py) sobre tablas temporales, en una transaccion que siempre se deshace.
 
-rc: 0 bien · 1 base ocupada o error · 2 fichero o argumentos malos · 3 alguna cifra no es la esperada.
+rc: 0 bien · 1 base ocupada o error, sin escribir nada · 2 fichero o argumentos malos · 3 alguna cifra no es la esperada ·
+4 la conexion se perdio AL CONFIRMAR: no se sabe si escribio (el mensaje dice que orden lo contesta).
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import csv
 import gzip
 import hashlib
@@ -73,6 +75,9 @@ SESIONES_CON_VEREDICTO = {date(2026, 8, 29), date(2026, 11, 17)}
 NUMERO = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 MAX_CASOS = 20
+PLAZO_CONFIRMAR_S = 60.0
+# Lo que se ve cuando la conexion se va: el servidor la cierra, se cae la red o asyncpg ya no la tiene.
+SIN_CONEXION = (OSError, asyncpg.InterfaceError, asyncpg.PostgresConnectionError, asyncpg.OperatorInterventionError)
 
 
 class Para(Exception):
@@ -224,6 +229,27 @@ def lee(fichero: Path, sha256: str) -> list[Cambio]:
 # ----------------------------------------------------------------- la base
 
 
+@contextlib.asynccontextmanager
+async def _transaccion(conn: asyncpg.Connection, *, escribe: bool, pregunta: str):
+    """Todo o nada, y distingue las dos formas de perder la conexion: ANTES del COMMIT no se escribio nada; EN el COMMIT la
+    base pudo confirmarlo sin que llegara su respuesta, y entonces no se afirma ninguna de las dos cosas (rc 4)."""
+    tr = conn.transaction(**({} if escribe else {"readonly": True, "isolation": "repeatable_read"}))
+    await tr.start()
+    try:
+        yield
+    except BaseException:
+        with contextlib.suppress(*SIN_CONEXION):  # sin conexion la deshace el servidor; el error que cuenta es el primero
+            await tr.rollback()
+        raise
+    try:
+        await asyncio.wait_for(tr.commit(), PLAZO_CONFIRMAR_S)
+    except SIN_CONEXION as exc:  # TimeoutError es un OSError
+        if not escribe:
+            raise
+        raise Para(4, f"la conexion se perdio al confirmar ({type(exc).__name__}): NO SE SABE si se escribio. Lo contesta "
+                      f"{pregunta}") from None
+
+
 async def _filas(conn: asyncpg.Connection, tabla: str, claves: set[str], *, bloquea: bool) -> dict[str, Any]:
     """clave -> su fila. Al escribir la bloquea SIN esperar: quien no espera no puede formar un interbloqueo con el
     ciclo diario, que toca estas mismas filas en una transaccion larga."""
@@ -285,6 +311,7 @@ async def _cerrojo(conn: asyncpg.Connection) -> None:
 
 
 def _tabla_de_cuentas(cuentas: dict[tuple[str, str], Counter], mayor: dict[tuple[str, str], tuple], verbo: str) -> None:
+    """Con el verbo en pasado (cambiadas, devueltas), solo despues de confirmar."""
     for (tabla, columna), n in cuentas.items():
         m = mayor.get((tabla, columna))
         unidad = " s" if columna in INSTANTES else "" if not m or m[1] is None else f" ({m[1]:.4g} %)"
@@ -341,8 +368,9 @@ async def repara(conn: asyncpg.Connection, cambios: list[Cambio], sha256: str, *
           f"{'ESCRIBE' if escribe else 'solo muestra (sin --escribe no se escribe nada)'}")
     if sin_precio:
         print(f"--sin-precio: {len(fuera)} fuera (precio y futuros de {', '.join(map(str, sorted(SESIONES_CON_VEREDICTO)))})")
-    modo = {} if escribe else {"readonly": True, "isolation": "repeatable_read"}
-    async with conn.transaction(**modo):
+    lote = None
+    async with _transaccion(conn, escribe=escribe, pregunta="la misma orden sin --escribe: «cambiaria: 0 cifras» es que se "
+                            "escribio entero; cualquier otro numero, que no se escribio nada"):
         if escribe:
             await _cerrojo(conn)
         actuales = await _actuales(conn, pedidos, bloquea=escribe)
@@ -365,7 +393,8 @@ async def repara(conn: asyncpg.Connection, cambios: list[Cambio], sha256: str, *
                 pendientes.append(c)
                 if (salto := _salto(c.viejo, c.nuevo)) and salto[0] > mayor.get(cual, (-1,))[0]:
                     mayor[cual] = (*salto, c.clave)
-        _tabla_de_cuentas(cuentas, mayor, "cambiadas" if escribe else "cambiaria")
+        if otras or not escribe:
+            _tabla_de_cuentas(cuentas, mayor, "cambiaria")
         for caso in otras[:MAX_CASOS]:
             print(caso)
         if otras:
@@ -385,28 +414,29 @@ async def repara(conn: asyncpg.Connection, cambios: list[Cambio], sha256: str, *
         if cierres := [c for c in pendientes if c.columna == "price_close"]:
             await _resultados_de_veredicto(conn, cierres)
         filas = len(_por_fila(pendientes))
-        if not escribe or not pendientes:
-            print(f"{'cambiadas' if escribe else 'cambiaria'}: {len(pendientes)} cifras en {filas} filas")
-            return 0
-        lote = await conn.fetchval("SELECT COALESCE(max(lote), 0) + 1 FROM reparacion_diaria")
-        await conn.execute(
-            """
-            INSERT INTO reparacion_diaria (lote, tabla, clave, columna, valor_viejo, valor_nuevo, fuente, sha256)
-            SELECT $1, v.*, $2 FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[]) AS v
-            """,
-            lote, sha256, [c.tabla for c in pendientes], [c.clave for c in pendientes],
-            [c.columna for c in pendientes], [texto(c.viejo) for c in pendientes],
-            [texto(c.nuevo) for c in pendientes], [c.fuente for c in pendientes])
-        await _pon(conn, pendientes, "nuevo")
-    print(f"cambiadas: {len(pendientes)} cifras en {filas} filas; lote={lote} (se deshace con --deshace {lote})")
+        if escribe and pendientes:
+            lote = await conn.fetchval("SELECT COALESCE(max(lote), 0) + 1 FROM reparacion_diaria")
+            await conn.execute(
+                """
+                INSERT INTO reparacion_diaria (lote, tabla, clave, columna, valor_viejo, valor_nuevo, fuente, sha256)
+                SELECT $1, v.*, $2 FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[]) AS v
+                """,
+                lote, sha256, [c.tabla for c in pendientes], [c.clave for c in pendientes],
+                [c.columna for c in pendientes], [texto(c.viejo) for c in pendientes],
+                [texto(c.nuevo) for c in pendientes], [c.fuente for c in pendientes])
+            await _pon(conn, pendientes, "nuevo")
+    if escribe:  # confirmado: ya se puede decir en pasado
+        _tabla_de_cuentas(cuentas, mayor, "cambiadas")
+    print(f"{'cambiadas' if escribe else 'cambiaria'}: {len(pendientes)} cifras en {filas} filas"
+          + (f"; lote={lote} (se deshace con --deshace {lote})" if lote else ""))
     return 0
 
 
 async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
     """Devuelve lo que el lote guardo, cifra a cifra, donde la fila sigue valiendo lo que el lote puso."""
     print(f"deshace lote={lote} {'ESCRIBE' if escribe else 'solo muestra (sin --escribe no se escribe nada)'}")
-    modo = {} if escribe else {"readonly": True, "isolation": "repeatable_read"}
-    async with conn.transaction(**modo):
+    async with _transaccion(conn, escribe=escribe, pregunta=f"--deshace {lote} sin --escribe: si las cifras salen en "
+                            "ya_deshechas, se deshizo; si salen en devolveria, no"):
         if escribe:
             await _cerrojo(conn)
         guardadas = await conn.fetch("SELECT * FROM reparacion_diaria WHERE lote = $1 ORDER BY tabla, clave, columna",
@@ -441,7 +471,6 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
         for tipo, cs in (("cambia", vuelven), ("esta", estaban), ("otra", otras)):
             for c in cs:
                 cuentas[c.tabla, c.columna][tipo] += 1
-        _tabla_de_cuentas(cuentas, {}, "devueltas" if escribe else "devolveria")
         for c, motivo in list(otras.items())[:MAX_CASOS]:
             print(f"no vuelve {c.tabla} {c.clave} {c.columna}: {motivo}")
         if escribe and (vuelven or estaban):
@@ -460,6 +489,7 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
             WHERE o.recorded_at >= $2 AND v.symbol || '/' || to_char(o.target_session_date, 'YYYY-MM-DD') = ANY($1)
             """,
             [g["clave"] for g in guardadas if g["columna"] == "price_close"], guardadas[0]["escrita_en"])
+    _tabla_de_cuentas(cuentas, {}, "devueltas" if escribe else "devolveria")
     print(f"{'devueltas' if escribe else 'devolveria'}: {len(vuelven)} cifras; ya_deshechas={len(guardadas) - len(cambios)} "
           f"ya_valian_lo_viejo={len(estaban)} no_vuelven={len(otras)}")
     if quedan:
@@ -699,12 +729,18 @@ async def corre(args: argparse.Namespace) -> int:
                 return await deshace(conn, args.deshace, escribe=args.escribe)
             return await repara(conn, cambios, args.sha256, escribe=args.escribe, sin_precio=args.sin_precio)
         finally:
-            await conn.close()
+            with contextlib.suppress(TimeoutError, *SIN_CONEXION):  # si ya no hay conexion, cerrarla no es otro error
+                await conn.close(timeout=10)
     except Para as exc:
-        print(f"PARA sin escribir nada: {exc}")
+        print(f"PARA: {exc}" if exc.rc == 4 else f"PARA sin escribir nada: {exc}")
         return exc.rc
     except asyncpg.LockNotAvailableError:
         print("PARA sin escribir nada: otra transaccion tiene alguna de estas filas (la pasada de daily dura minutos); repite")
+        return 1
+    except SIN_CONEXION as exc:
+        if args.orden != "repara":
+            raise
+        print(f"PARA sin escribir nada: se perdio la conexion con la base antes de confirmar ({type(exc).__name__}: {exc})")
         return 1
 
 

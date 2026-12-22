@@ -1,6 +1,7 @@
 """LREP · lo comun de tests/test_repara_diario*.py: el modulo cargado por ruta, un esquema por prueba y las filas plantadas."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import importlib.util
 import os
@@ -9,6 +10,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import asyncpg
 import pytest
@@ -185,3 +187,56 @@ async def a_csv(c, tabla: str, ruta: Path, filtro: str = "true") -> Path:
     with ruta.open("wb") as f:
         await c.copy_from_query(f"SELECT * FROM {tabla} WHERE {filtro}", output=f, format="csv", header=True)
     return ruta
+
+
+# ----------------------------------------------------------------- una conexion que se pierde donde se le diga
+
+
+@asynccontextmanager
+async def corta_en(c, marca: bytes, *, llega: bool):
+    """Un DSN al esquema de la prueba que pasa por un intermediario. En cuanto el cliente manda `marca` la conexion se corta:
+    con `llega`, la base recibio la orden y la hizo, y lo que se pierde es su respuesta; sin el, la orden no llego."""
+    direccion = c._addr
+    puestos: list[asyncio.StreamWriter] = []
+
+    async def atiende(lee_cli, escribe_cli) -> None:
+        lee_srv, escribe_srv = await (asyncio.open_unix_connection(direccion) if isinstance(direccion, str)
+                                      else asyncio.open_connection(*direccion))
+        puestos.extend((escribe_cli, escribe_srv))
+        cortada = asyncio.Event()
+
+        async def ida() -> None:
+            while datos := await lee_cli.read(65536):
+                if marca in datos:
+                    cortada.set()
+                    if not llega:
+                        break
+                escribe_srv.write(datos)
+                await escribe_srv.drain()
+
+        async def vuelta() -> None:
+            while datos := await lee_srv.read(65536):
+                if cortada.is_set():
+                    break  # la respuesta a esa orden: hecha, y se pierde
+                escribe_cli.write(datos)
+                await escribe_cli.drain()
+
+        tareas = [asyncio.create_task(ida()), asyncio.create_task(vuelta())]
+        await asyncio.wait(tareas, return_when=asyncio.FIRST_COMPLETED)
+        for t in tareas:
+            t.cancel()
+        for w in (escribe_cli, escribe_srv):
+            w.close()
+
+    servidor = await asyncio.start_server(atiende, "127.0.0.1", 0)
+    puerto = servidor.sockets[0].getsockname()[1]
+    partes = urlsplit(await dsn_de(c))
+    quien = partes.netloc.rpartition("@")[0]
+    pide = [(k, v) for k, v in parse_qsl(partes.query) if k not in ("host", "port", "sslmode")]
+    try:
+        yield urlunsplit((partes.scheme, f"{quien}{'@' if quien else ''}127.0.0.1:{puerto}", partes.path,
+                          urlencode([*pide, ("sslmode", "disable")]), ""))
+    finally:
+        servidor.close()
+        for w in puestos:
+            w.close()

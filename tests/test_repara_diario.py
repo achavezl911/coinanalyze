@@ -26,6 +26,7 @@ from repara_diario_siembra import (
     SOL,
     certifica,
     contenido,
+    corta_en,
     dsn_de,
     esquema,
     fichero,
@@ -409,6 +410,63 @@ async def test_muerto_entre_la_copia_y_el_cambio_no_queda_nada(c, tmp_path) -> N
             break
         await asyncio.sleep(0.05)
     assert await foto(c) == antes and antes["reparacion_diaria"] == []
+
+
+async def _espera_a_que_nadie_escriba(c) -> None:
+    """El servidor acaba lo que tenia entre manos despues de que el cliente se fuera."""
+    for _ in range(200):
+        if not await c.fetchval("SELECT count(*) FROM pg_stat_activity WHERE application_name='repara_diario' "
+                                "AND datname=current_database() AND pid <> pg_backend_pid()"):
+            return
+        await asyncio.sleep(0.05)
+
+
+@pytest.mark.parametrize("llega", [True, False])
+async def test_perdida_al_confirmar_no_afirma_nada_y_dice_que_orden_lo_contesta(c, tmp_path, capsys, llega) -> None:
+    ruta, sha = fichero(tmp_path / "filas.tsv", await _planta(c))
+    antes = await foto(c)
+    orden = ["repara", str(ruta), "--sha256", sha]
+    async with corta_en(c, b"COMMIT", llega=llega) as malo:
+        assert await rd.corre(rd.argumentos([*orden, "--escribe", "--dsn", malo])) == 4
+    dicho = capsys.readouterr().out
+    assert "NO SE SABE si se escribio" in dicho and "la misma orden sin --escribe" in dicho
+    assert "cambiadas" not in dicho and "sin escribir nada" not in dicho.replace("(sin --escribe no se escribe nada)", "")
+    await _espera_a_que_nadie_escriba(c)
+    assert (await foto(c) == antes) is not llega
+    assert await rd.corre(rd.argumentos([*orden, "--dsn", await dsn_de(c)])) == 0  # la orden que lo contesta
+    assert f"cambiaria: {0 if llega else 18} cifras" in capsys.readouterr().out
+
+    if llega:  # y al deshacer, lo mismo
+        async with corta_en(c, b"COMMIT", llega=True) as malo:
+            assert await rd.corre(rd.argumentos(["repara", "--deshace", "1", "--escribe", "--dsn", malo])) == 4
+        dicho = capsys.readouterr().out
+        assert "NO SE SABE" in dicho and "devueltas" not in dicho
+        await _espera_a_que_nadie_escriba(c)
+        assert await rd.corre(rd.argumentos(["repara", "--deshace", "1", "--dsn", await dsn_de(c)])) == 0
+        assert "devolveria: 0 cifras; ya_deshechas=18" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("marca", [b"INSERT INTO reparacion_diaria", b"UPDATE daily_session_agg", b"pg_try_advisory_xact_lock"])
+async def test_perdida_antes_de_confirmar_no_escribio_nada_y_lo_dice(c, tmp_path, capsys, marca) -> None:
+    ruta, sha = fichero(tmp_path / "filas.tsv", await _planta(c))
+    antes = await foto(c)
+    async with corta_en(c, marca, llega=True) as malo:
+        assert await rd.corre(rd.argumentos(["repara", str(ruta), "--sha256", sha, "--escribe", "--dsn", malo])) == 1
+    dicho = capsys.readouterr().out
+    assert "PARA sin escribir nada: se perdio la conexion" in dicho and "cambiadas" not in dicho and "NO SE SABE" not in dicho
+    await _espera_a_que_nadie_escriba(c)
+    assert await foto(c) == antes
+
+
+async def test_un_commit_que_la_base_rechaza_no_es_una_duda(c, capsys) -> None:
+    """Una restriccion diferida cae en el COMMIT: la base contesto que no, y no se escribio nada."""
+    lineas = await _planta(c)
+    await c.execute("CREATE TABLE ref(n int PRIMARY KEY); ALTER TABLE reparacion_diaria ADD COLUMN n int DEFAULT 5 "
+                    "REFERENCES ref(n) DEFERRABLE INITIALLY DEFERRED")
+    antes = await foto(c)
+    with pytest.raises(asyncpg.ForeignKeyViolationError):
+        await _repara(c, lineas)
+    assert await foto(c) == antes and "cambiadas" not in capsys.readouterr().out
 
 
 async def test_dos_a_la_vez_la_segunda_se_niega_y_despues_no_cambia_nada(c, capsys) -> None:
