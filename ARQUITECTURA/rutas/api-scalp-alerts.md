@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_alerts` · `app/rutas/scalp.py:231` (cuerpo hasta la 292) · decorador en la linea 230.
+Handler `scalp_alerts` · `app/rutas/scalp.py:233` (cuerpo hasta la 294) · decorador en la linea 232.
 
 ## Parametros de entrada
 
@@ -19,8 +19,8 @@ Handler `scalp_alerts` · `app/rutas/scalp.py:231` (cuerpo hasta la 292) · deco
 
 | campo | de donde sale |
 |---|---|
-| `alerts` | literal en app/rutas/scalp.py:292 |
-| `symbol` | literal en app/rutas/scalp.py:292 |
+| `alerts` | literal en app/rutas/scalp.py:294 |
+| `symbol` | literal en app/rutas/scalp.py:294 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -70,7 +70,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:295`
+- `app.rutas.scalp.statistical_alerts` — `app/rutas/scalp.py:297`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
 - `app.scalp_logic.market_impact` — `app/scalp_logic.py:5885`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`

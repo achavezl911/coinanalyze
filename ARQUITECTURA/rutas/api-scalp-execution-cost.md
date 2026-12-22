@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_execution_cost` · `app/rutas/scalp.py:85` (cuerpo hasta la 146) · decorador en la linea 84.
+Handler `scalp_execution_cost` · `app/rutas/scalp.py:85` (cuerpo hasta la 148) · decorador en la linea 84.
 
 ## Parametros de entrada
 
@@ -30,9 +30,9 @@ Handler `scalp_execution_cost` · `app/rutas/scalp.py:85` (cuerpo hasta la 146) 
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/scalp_logic.py:5621 |
-| `assessment` | asignado en app/rutas/scalp.py:132 |
+| `assessment` | asignado en app/rutas/scalp.py:134 |
 | `note` | literal en app/scalp_logic.py:5623 |
-| `profiles` | asignado en app/rutas/scalp.py:145 |
+| `profiles` | asignado en app/rutas/scalp.py:147 |
 | `sizes_usd` | literal en app/scalp_logic.py:5620 |
 | `stale_after_seconds` | literal en app/scalp_logic.py:5622 |
 | `status` | literal en app/scalp_logic.py:5625 |
@@ -90,9 +90,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:183`
-- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:171`
-- `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:149`
+- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:185`
+- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:173`
+- `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:151`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5424`
@@ -103,7 +103,7 @@ Llamadas directas del handler:
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:162`
+- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:164`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5415`
 - `app.scalp_logic._bps` — `app/scalp_logic.py:5341`
@@ -151,10 +151,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/scalp.py:113` | el propio handler |
-| 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:119` | el propio handler |
-| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/rutas/scalp.py:121` | el propio handler |
-| 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:156` | una funcion de su cierre |
+| 422 | — | `app/rutas/scalp.py:115` | el propio handler |
+| 422 | sizes debe ser una lista de numeros | `app/rutas/scalp.py:121` | el propio handler |
+| 422 | hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD | `app/rutas/scalp.py:123` | el propio handler |
+| 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:158` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -164,9 +164,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K43-foto-unica.sh:165`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:79`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:93` | — |
+| **checks** | `harness/checks/K43-foto-unica.sh:165`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:82`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:96` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:431` | — |
-| **tests** | `tests/test_l33r_hipotesis_coste.py:292`, `tests/test_l33r_hipotesis_coste.py:307` | `tests/test_l33_coste_ejecucion.py:1`, `tests/test_l33r_hipotesis_coste.py:1` |
+| **tests** | `tests/test_l33n_coste_no_finito.py:121`, `tests/test_l33r_hipotesis_coste.py:292`, `tests/test_l33r_hipotesis_coste.py:307` | `tests/test_l33_coste_ejecucion.py:1`, `tests/test_l33n_coste_no_finito.py:3`, `tests/test_l33r_hipotesis_coste.py:1` |
 
 **La llama el panel: es superficie de producto.**
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_orderbook` · `app/rutas/scalp.py:199` (cuerpo hasta la 211) · decorador en la linea 198.
+Handler `scalp_orderbook` · `app/rutas/scalp.py:201` (cuerpo hasta la 213) · decorador en la linea 200.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:199` (cuerpo hasta la 211) · d
 
 | campo | de donde sale |
 |---|---|
-| `freshness` | literal en app/rutas/scalp.py:210 |
+| `freshness` | literal en app/rutas/scalp.py:212 |
 | `freshness.age_seconds` | literal en app/ai_context.py:711 |
 | `freshness.as_of` | literal en app/ai_context.py:710 |
 | `freshness.max_age_seconds` | literal en app/ai_context.py:712 |
 | `freshness.status` | literal en app/ai_context.py:709 |
-| `rows` | literal en app/rutas/scalp.py:209 |
-| `symbol` | literal en app/rutas/scalp.py:208 |
+| `rows` | literal en app/rutas/scalp.py:211 |
+| `symbol` | literal en app/rutas/scalp.py:210 |
 
 Forma de la respuesta segun el AST: objeto.
 

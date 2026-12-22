@@ -46,28 +46,28 @@ Handler `hypothesis` · `app/rutas/estructura.py:143` (cuerpo hasta la 231) · d
 | `evidence.pendiente` | literal en app/scalp_logic.py:5125 |
 | `execution` | literal en app/scalp_logic.py:5243 |
 | `execution.bands_note` | literal en app/scalp_logic.py:5553 |
-| `execution.cost_components_bps` | literal en app/scalp_logic.py:5526 |
-| `execution.cost_components_missing` | literal en app/scalp_logic.py:5527 |
-| `execution.cost_to_risk` | literal en app/scalp_logic.py:5531 |
-| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5533 |
-| `execution.cost_to_target` | literal en app/scalp_logic.py:5530 |
-| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5532 |
-| `execution.horizon` | literal en app/scalp_logic.py:5522 |
-| `execution.inputs` | literal en app/scalp_logic.py:5535 |
-| `execution.missing_inputs` | literal en app/scalp_logic.py:5534 |
+| `execution.cost_components_bps` | literal en app/scalp_logic.py:5527 |
+| `execution.cost_components_missing` | literal en app/scalp_logic.py:5528 |
+| `execution.cost_to_risk` | literal en app/scalp_logic.py:5532 |
+| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5534 |
+| `execution.cost_to_target` | literal en app/scalp_logic.py:5531 |
+| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5533 |
+| `execution.horizon` | literal en app/scalp_logic.py:5523 |
+| `execution.inputs` | literal en app/scalp_logic.py:5536 |
+| `execution.missing_inputs` | literal en app/scalp_logic.py:5535 |
 | `execution.note` | literal en app/scalp_logic.py:5558 |
 | `execution.plan_coherence` | literal en app/scalp_logic.py:5550 |
 | `execution.plan_incoherencias` | literal en app/scalp_logic.py:5551 |
 | `execution.plan_warning` | literal en app/scalp_logic.py:5552 |
-| `execution.profile` | literal en app/scalp_logic.py:5520 |
-| `execution.profile_label` | literal en app/scalp_logic.py:5521 |
-| `execution.risk_bps` | literal en app/scalp_logic.py:5529 |
-| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5547 |
-| `execution.spread_warning` | literal en app/scalp_logic.py:5546 |
-| `execution.status` | literal en app/scalp_logic.py:5523 |
-| `execution.target_bps` | literal en app/scalp_logic.py:5528 |
-| `execution.total_cost_bps` | literal en app/scalp_logic.py:5525 |
-| `execution.verdict` | literal en app/scalp_logic.py:5524 |
+| `execution.profile` | literal en app/scalp_logic.py:5521 |
+| `execution.profile_label` | literal en app/scalp_logic.py:5522 |
+| `execution.risk_bps` | literal en app/scalp_logic.py:5530 |
+| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5548 |
+| `execution.spread_warning` | literal en app/scalp_logic.py:5547 |
+| `execution.status` | literal en app/scalp_logic.py:5524 |
+| `execution.target_bps` | literal en app/scalp_logic.py:5529 |
+| `execution.total_cost_bps` | literal en app/scalp_logic.py:5526 |
+| `execution.verdict` | literal en app/scalp_logic.py:5525 |
 | `hypothesis` | literal en app/scalp_logic.py:5224 |
 | `invalidations` | literal en app/scalp_logic.py:5248 |
 | `label` | literal en app/scalp_logic.py:5231 |
@@ -210,9 +210,9 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:183`
-- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:171`
-- `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:149`
+- `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:185`
+- `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:173`
+- `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:151`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
 - `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4668`
 - `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5567`
@@ -238,7 +238,7 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:162`
+- `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:164`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3248`
 - `app.scalp_logic._banda` — `app/scalp_logic.py:5415`
@@ -326,7 +326,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/estructura.py:178` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:182` | el propio handler |
 | 422 | — | `app/rutas/estructura.py:186` | el propio handler |
-| 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:156` | una funcion de su cierre |
+| 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:158` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -336,10 +336,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:69`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:95`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:99`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:100` _(+8)_ | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:2` |
-| **tests** | `tests/test_duenos_tabla_2_r1.py:27`, `tests/test_l33r_hipotesis_coste.py:292`, `tests/test_l33r_hipotesis_coste.py:306`, `tests/test_v150_desk_snapshot.py:140` | `tests/test_duenos_tabla_2_r1.py:25`, `tests/test_l33r_hipotesis_coste.py:1`, `tests/test_pr22_cvd_semantics.py:746` |
+| **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:72`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:98`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:102`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:103` _(+8)_ | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:2` |
+| **tests** | `tests/test_duenos_tabla_2_r1.py:27`, `tests/test_l33n_coste_no_finito.py:121`, `tests/test_l33r_hipotesis_coste.py:292`, `tests/test_l33r_hipotesis_coste.py:306` _(+1)_ | `tests/test_duenos_tabla_2_r1.py:25`, `tests/test_l33n_coste_no_finito.py:3`, `tests/test_l33r_hipotesis_coste.py:1`, `tests/test_pr22_cvd_semantics.py:746` |
 
-**No la llama el panel**, pero si 16 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 17 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
