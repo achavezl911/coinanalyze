@@ -1229,6 +1229,61 @@ def test_un_canal_colgado_no_pasa_de_su_plazo(banco, corre, monkeypatch):
     assert p72.LLAMADA_S < 60 and p72.CONSULTA_MS == 9500
 
 
+# ---------------------------------------------------------------- F5 · los siete mutantes que aflojaban y vivian (AUD-LG2)
+def test_f5_m05_la_cinta_de_una_fila_que_empezo_antes_de_la_ventana_no_se_reparte(corre, banco):
+    banco.ops = {A + i * DIA: 1_000_000 for i in range(3)}
+    banco.hueco("orderflow", "binance_usdm", "BTC", A - 60, A + 60, "queue_full", "orderflow: 40000 operaciones sin cinta o grande (x)", cola=0)
+    solo_falla(corre()[1], 3, "no se puede contestar")
+
+
+def test_f5_m06_lo_medido_no_baja_de_los_segundos_declarados(corre, banco):
+    t = A + 6000
+    banco.falta("orderflow", "binance_usdm", "BTC", t, 60, "collector_outage")
+    banco.velas = {k: 0 for k in banco.velas}
+    for d in range(3):
+        banco.velas[("BTC", A + d * DIA)] = 1000
+    banco.velas[("BTC", t)] = 1000
+    banco.medido = [{"symbol": "BTC", "t": t, "parte": 1.0}]
+    _, d = corre()
+    solo_falla(d, 3)
+    assert d["condiciones"][2]["datos"]["pct"] > 1
+
+
+def test_f5_m09_el_resumen_de_la_noche_tiene_que_cuadrar_con_sus_filas(corre, banco, monkeypatch):
+    tabla = banco._tabla
+    monkeypatch.setattr(banco, "_tabla", lambda f: tabla(f).replace("# resumen 2 0 0", "# resumen 90 3 0"))
+    solo_falla(corre()[1], 9, "no se puede contestar")
+
+
+def test_f5_m15_el_proceso_tarde_empezo_a_perder_antes_de_decirlo(corre, banco):
+    """Lo dice a los 61 s del minuto y con 4.43 s de retraso: el minuto que perdio es el anterior."""
+    t = A + 7200
+    banco.falta("libro", "okx_spot", "BTC", t, 5)
+    banco.tarde = [(t + 61, app(t + 61, "libro", "libro_fotografo_tarde retraso=4.43s"))]
+    assert causas(corre()[1]) == {("nuestro", "proceso tarde"): 5}
+
+
+def test_f5_m17_un_simbolo_que_falta_en_healthz_es_nuestro(corre, banco):
+    _serie(banco, 100, 131, SIN_VELA.replace('"missing_symbols": []', '"missing_symbols": ["BTCUSDT_PERP.A"]'))
+    solo_falla(corre()[1], 5)
+
+
+def test_f5_m21_una_sesion_sin_su_fila_no_esta_hecha(corre, banco):
+    banco.diaria = [f for f in banco.diaria if f["dia"] != "2026-12-27"]
+    _, d = corre()
+    solo_falla(d, 6)
+    assert d["condiciones"][5]["datos"]["faltan"] == [f"{x} sesión 27-12 sin fila" for x in p72.ACTIVOS]
+
+
+def test_f5_una_parada_vale_para_un_arranque_y_no_para_el_siguiente(corre, banco):
+    """El septimo: tras un reinicio ordenado, otro arranque sin su parada no lo ordeno nadie."""
+    t = A + 9000
+    banco.unidades = [*ciclo(A + 6000, "coinalyze-ws"), (t, linea(t, "systemd[1]", "Started coinalyze-ws.service - Coinalyze."))]
+    _, d = corre()
+    solo_falla(d, 4)
+    assert d["condiciones"][3]["datos"] == {"solos": [[t, "coinalyze-ws", "arrancó sin una parada ordenada a la vista"]], "ordenados": 1}
+
+
 # ---------------------------------------------------------------- tarde, repetido y desordenado
 def test_lo_desordenado_y_lo_repetido_da_lo_mismo(corre, banco):
     _despliegue(banco, A + 6000)
