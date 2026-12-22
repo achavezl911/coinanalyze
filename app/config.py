@@ -293,8 +293,20 @@ class Settings(BaseSettings):
     ORDERFLOW_CINTA_DISCO_MIN_GB: int = Field(default=20, ge=0, le=100000)
     ORDERFLOW_CINTA_DISCO_RUTA: str = "/var/lib/postgresql"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
-    # Valor elegido para el histograma diario: admite hasta 14 min 24 s sin escucha en cada venue.
-    ORDERFLOW_DIA_COBERTURA_MIN: Decimal = Field(default=Decimal("0.99"), gt=0, le=1)
+    # L3b · Un dia entra en el histograma de tamanos por el VOLUMEN que le falta, no por los segundos (juzga_dia de
+    # app/orderflow.py). Los dos limites son partes de 1 del volumen estimado del dia y valen incluidos. En 65 dias de
+    # los tres activos ninguno cae entre el 3,9 y el 5,7 % por tipo; con un dia asi en la semana el umbral se mueve como
+    # mucho un 2,6 %, y con los siete, un 4,1 %. ORDERFLOW_DIA_COBERTURA_MIN (99 % de los segundos de cada venue) se
+    # quito; si sigue en el entorno se ignora y app/orderflow.py lo avisa al arrancar.
+    ORDERFLOW_DIA_FALTA_TIPO_MAX: Decimal = Field(default=Decimal("0.05"), gt=0, lt=1)
+    # Por venue, el doble: el peor dia que pasa pierde ahi un 7,8 %. Sin este limite, un venue pequeno podria faltar
+    # entero sin que lo notara su tipo.
+    ORDERFLOW_DIA_FALTA_VENUE_MAX: Decimal = Field(default=Decimal("0.10"), gt=0, lt=1)
+    # Horas desde el FINAL del dia UTC que se espera, como mucho, a lo que falte para juzgarlo (sus 24 horas sumadas por
+    # minuto y alguna vela); despues se da por perdido y se dice que faltaba. Es un techo: con el archivo al dia la cinta
+    # se tira en la vuelta de las 00:11 UTC de dos dias despues, y la ultima ocasion es la de las 23:11, a las 23 h del
+    # final. Las 48 solo cuentan cuando el archivo va atrasado. Mas de 72 no sirve: a esa edad la cinta ya esta vencida.
+    ORDERFLOW_DIA_ESPERA_H: int = Field(default=48, ge=1, le=72)
     # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
     ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)
     ORDERFLOW_LARGE_RETENTION_DAYS: int = Field(default=365, ge=1, le=3650)
