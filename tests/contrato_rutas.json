@@ -156,6 +156,33 @@
   "parametros": [],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/base/trimestrales": {
+  "atiende": "GET /api/base/trimestrales",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "base_de_trimestrales",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/baselines": {
   "atiende": "GET /api/baselines",
   "cabeceras": {
@@ -189,6 +216,45 @@
     "obligatorio": false,
     "restricciones": [],
     "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/carry/bolsas": {
+  "atiende": "GET /api/carry/bolsas",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "carry_por_bolsa",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "dias",
+    "defecto": 7,
+    "en": "query",
+    "nombre": "dias",
+    "obligatorio": false,
+    "restricciones": [
+     "Ge(ge=1)",
+     "Le(le=90)"
+    ],
+    "tipo": "int"
    }
   ],
   "retorno": "dict[str, Any]"
@@ -1034,6 +1100,33 @@
   "clase_respuesta": "JSONResponse",
   "codigo": null,
   "funcion": "funding_context_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/funding/bolsas": {
+  "atiende": "GET /api/funding/bolsas",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "funding_por_bolsa",
   "modelo": "dict[str, Any]",
   "parametros": [
    {

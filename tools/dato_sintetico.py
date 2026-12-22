@@ -88,7 +88,10 @@ MAPA: dict[str, dict[str, str | None]] = {
     "data_gap": dict.fromkeys(("/api/daily", *SWING, "/api/entradas")),
     # PR 25: la sesion asia de las rutas de sesion (la muestra no la trae) y las dos del lote 2 que leen tablas de fuera
     "orderflow_celda": dict.fromkeys(("/api/orderflow/sesiones", "/api/orderflow/tpo", "/api/orderflow/vwap"), ASIA),
-    "derivados_vivo": {"/api/derivados/vivo": f"symbol = '{ACTIVO}'"},
+    "derivados_vivo": {"/api/derivados/vivo": f"symbol = '{ACTIVO}'",
+                       "/api/base/trimestrales": f"starts_with(symbol, '{ACTIVO}') AND ts <= $1"},
+    "funding_pago": dict.fromkeys(("/api/funding/bolsas", "/api/base/trimestrales", "/api/carry/bolsas"),
+                                  f"symbol = '{ACTIVO}' AND ts <= $1"),
     "bot_estado": {"/api/posicion": "clave = 'bot'"},
 }
 # Las que se leen y con 0 filas estan BIEN: no deciden el juicio (se listan igual, con sus filas).
@@ -652,6 +655,24 @@ async def _celdas_asia(c, reloj: datetime) -> int:
     return len(filas)
 
 
+def _trimestral(reloj: datetime) -> str:
+    """El trimestral de Binance que vence el ultimo viernes del trimestre que viene (AAMMDD)."""
+    mes = (reloj.month - 1) // 3 * 3 + 7  # el primero de detras del trimestre que viene
+    fin = date(reloj.year + (mes - 1) // 12, (mes - 1) % 12 + 1, 1) - timedelta(days=1)
+    return f"{FUTURES_PAR}_{fin - timedelta(days=(fin.weekday() - 4) % 7):%y%m%d}"
+
+
+async def _pagos(c, reloj: datetime) -> None:
+    """funding_pago de ACTIVO: 100 dias de pagos cada 8 h de Binance y cada 4 h de Bybit, con signos distintos."""
+    for venue, horas, signo in (("binance_usdm", 8, 1), ("bybit_linear", 4, -1)):
+        fin = reloj.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+        fin -= timedelta(hours=fin.hour % horas)
+        pagos = [fin - timedelta(hours=horas * k) for k in range(100 * 24 // horas)]
+        await c.executemany("INSERT INTO funding_pago (venue, symbol, ts, tasa, intervalo_h, recibido) VALUES ($1,$2,$3,$4,$5,$6)",
+                            [(venue, ACTIVO, ts, round(signo * (0.0001 + _onda(k, 0.001)), 8), horas, ts)
+                             for k, ts in enumerate(pagos)])
+
+
 async def _derivados(c, reloj: datetime) -> None:
     """derivados_vivo de ACTIVO: un valor por minuto y venue en la ultima hora (edad corta: estado ok)."""
     filas = []
@@ -662,6 +683,8 @@ async def _derivados(c, reloj: datetime) -> None:
             filas.append((ts, ts + timedelta(seconds=2), venue, ACTIVO, oi, round(oi * marca, 2), marca,
                           round(marca * 0.9998, 2), round(0.0001 + _onda(k, 0.001), 8),
                           ts.replace(minute=0) + timedelta(hours=8 - ts.hour % 8)))
+        filas.append((ts, ts + timedelta(seconds=2), "binance_usdm", _trimestral(reloj), oi, round(oi * marca, 2),
+                      round(marca * 1.01, 2), marca, None, None))
     await c.executemany("INSERT INTO derivados_vivo (ts, recibido, venue, symbol, oi_base, oi_usd, marca, indice,"
                         " funding_previsto, funding_proximo) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", filas)
 
@@ -697,7 +720,7 @@ PLANTAS = {
     "daily_verdict_outcome": _retornos, "metric_baseline": _baselines, "external_macro_observation": _macro,
     "macro_event": _eventos, "entrada_reglamento": _reglamento, "entrada_registro": _entradas,
     "entrada_resultado": _resultados, "entrada_latido": _latidos,
-    "orderflow_celda": _celdas_asia, "derivados_vivo": _derivados, "bot_estado": _bot,
+    "orderflow_celda": _celdas_asia, "derivados_vivo": _derivados, "funding_pago": _pagos, "bot_estado": _bot,
 }
 TABLAS = tuple(PLANTAS)
 assert set(MAPA) == set(PLANTAS) | set(HUECO), set(MAPA) ^ (set(PLANTAS) | set(HUECO))

@@ -110,7 +110,8 @@ VENTANA_TABLA = {
 # Las del lote 2 que piden el ACTIVO sin ser de orderflow ni libro (PR 25): con el simbolo del perpetuo dan 422.
 # libro/fotos lleva symbol aunque desde T19 tenga BTC por defecto: la base de antes lo exige.
 MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60", "symbol": ACTIVO}, "/api/carry/matriz": {"dias": "90"},
-                "/api/derivados/vivo": {"symbol": ACTIVO}, "/api/flujo/neto": {"symbol": ACTIVO}}
+                "/api/derivados/vivo": {"symbol": ACTIVO}, "/api/flujo/neto": {"symbol": ACTIVO},
+                **dict.fromkeys(("/api/funding/bolsas", "/api/base/trimestrales", "/api/carry/bolsas"), {"symbol": ACTIVO})}
 # Las UNICAS que pueden responder lo mismo con la base vacia: no leen ninguna tabla de dato. Cualquier otra que compare
 # vacio contra vacio es SIN JUICIO (rc 3).
 SIN_DATO = {

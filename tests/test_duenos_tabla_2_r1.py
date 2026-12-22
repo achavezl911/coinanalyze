@@ -48,7 +48,13 @@ CAMBIAN = {
 SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
                        "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
-                       "signal_execution_snapshot": ["/api/dashboard/state"]}
+                       "signal_execution_snapshot": ["/api/dashboard/state"],
+                       # T57
+                       "derivados_vivo": ["/api/base/trimestrales", "/api/funding/bolsas"],
+                       "spot_trades_realtime": ["/api/base/trimestrales"],
+                       "funding_pago": ["/api/base/trimestrales", "/api/carry/bolsas", "/api/carry/matriz", "/api/funding/bolsas"]}
+for _f in ("app.db.assert_service_ownership", "app.db.fenced_transaction"):  # T57: la tabla nueva se escribe con el cerrojo
+    MAIN["funciones"][_f][1] = [*MAIN["funciones"][_f][1], "funding_pago"]
 # LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
 # generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]

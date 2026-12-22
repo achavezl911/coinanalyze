@@ -251,7 +251,8 @@ def test_e_arquitectura_controles():
     assert k0["cuadra"] is True and "/api/cvd/spot" in k0["por_tabla_k0"]
     assert k0["por_tabla_k0"] == k0["rutas_que_leen_spot_trades_agg"] == cb["write_minute_k0"]["por_tabla_k0"]
     # la cota k<=2 sigue siendo la de _write_minute, la misma que en la base, y MAYOR que k=0
-    assert k0["por_tabla_k2_cota"] == cb["write_minute_k0"]["por_tabla_k2_cota"] > len(k0["por_tabla_k0"]) == 12
+    # T57: +1, base/trimestrales lee el ultimo contado de spot_trades_realtime -> 20
+    assert k0["por_tabla_k2_cota"] == cb["write_minute_k0"]["por_tabla_k2_cota"] + 1 > len(k0["por_tabla_k0"]) == 12
     funciones = derivada["impacto"]["funciones"]
     impacto = funciones["app.datos.spot_trades_agg.escribe_minuto"]
     assert impacto["por_tabla_k0"] == k0["por_tabla_k0"] and impacto["tablas_k0"] == ["spot_trades_agg"]

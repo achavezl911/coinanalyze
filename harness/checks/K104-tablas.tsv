@@ -35,7 +35,7 @@ orderbook_snapshot_unpartitioned_backup	ts	sin_poda	resto de la migracion a part
 scalp_signal_snapshot_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release
 spot_trades_realtime_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release
 scalp_signal_snapshot	ts	horas:SCALP_SIGNAL_RETENTION_HOURS	app/scalp_collector.py:1698
-derivados_vivo	ts	dias:DERIVADOS_RETENTION_DAYS	app/derivados.py:773-779 (ts es la clave de la particion y el escritor solo inserta: app/derivados.py FILA_SQL)
+derivados_vivo	ts	dias:DERIVADOS_RETENTION_DAYS	app/derivados.py:865-875 (ts es la clave de la particion y el escritor solo inserta: app/derivados.py FILA_SQL)
 futures_trades_agg	ts	horas:SCALP_MINUTE_RETENTION_HOURS	app/scalp_collector.py:1683
 futures_trades_realtime	ts	horas:SCALP_TRADE_RETENTION_HOURS	app/scalp_collector.py:1675
 liquidations_realtime	ts	dias:LIQ_REALTIME_RETENTION_DAYS@2026-11-09	app/scalp_collector.py:1693 · SUELO 2026-11-09: hasta el #337 (desplegado el 2026-12-13T05:14Z) se podo a 30 dias y hoy son 400; la poda del 2026-12-09T03:54Z ya se habia llevado el 11-08 entero y el 11-09 hasta las 03:53:58Z, y la copia restaurada el 12-13 empieza justo ahi (hechos.tsv:3150-3151 y :3214; MED-6). Lo de antes no puede volver: no es perdida. El 11-10 se juzga entero
@@ -94,6 +94,7 @@ orderflow_tamano_hecha	dia	sin_poda	T41 PR-2: cero DELETE; el upsert de la marca
 orderflow_umbral	desde	sin_poda	T41 PR-2: versionada, cero DELETE; el UPDATE de app/orderflow.py:2015 solo pone hasta
 opciones_oi	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:189-190 particionada; la foto de una hora se reescribe (DELETE+INSERT por grupo, :170-173) solo dentro de esa hora: un dia cerrado no cambia
 opciones_oi_foto	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:192 (una fila por hora; el upsert de :60-64 no cambia ts)
+funding_pago	ts	sin_poda	T57: ON CONFLICT DO NOTHING y cero DELETE en app/funding_pago.py; UPDATE, DELETE y TRUNCATE los rechaza un disparador (27 filas/dia, sin particiones)
 ratio_posiciones_grandes	ts	sin_poda	T41 PR-4: ON CONFLICT DO NOTHING y cero DELETE en app/ratio_posiciones.py (~864 filas/dia, sin particiones)
 rutas_marcadas_uso	dia	sin_poda	T20: UPSERT que solo suma y cero DELETE en app/rutas_marcadas.py (<=24 filas/dia, sin particiones)
 orderflow_paso	-	no_juzgada:sin_columna_de_tiempo	3 filas de configuracion (symbol, paso) sin tiempo: sql/schema.sql:2986-2991

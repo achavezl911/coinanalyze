@@ -56,6 +56,7 @@ QUINCE = {"/api/signals/execution", "/api/signals/ledger", "/api/signals/outcome
           "/api/level/breakout"}
 # PR 25: las de sesion (la sesion asia, que la muestra no trae) y las dos del lote 2 que leen tablas de fuera de ella
 DE_PR25 = {"/api/orderflow/sesiones", "/api/orderflow/tpo", "/api/orderflow/vwap", "/api/derivados/vivo", "/api/posicion"}
+DE_T57 = {"/api/funding/bolsas", "/api/base/trimestrales", "/api/carry/bolsas"}
 SOLO_QUINCE = "^(" + "|".join(re.escape(c) for c in sorted(QUINCE)) + r")(\?|$)"
 # Las rutas que el dato plantado alimenta: tienen que salir CON dato; las demas leen tablas que aqui no se plantan.
 CUBIERTAS = {"/api/ohlcv", "/api/orderflow/footprint", "/api/orderflow/perfil", "/api/orderflow/tpo",
@@ -276,7 +277,7 @@ def _tablas(salida: str) -> dict[str, dict[str, int]]:
 def _todas_con_filas(salida: str) -> dict[str, dict[str, int]]:
     """R3 (a): las 15 (y las 5 de PR 25) con su mapa y cada tabla suya (salvo las de hueco) con filas > 0."""
     tablas = _tablas(salida)
-    assert set(tablas) == QUINCE | DE_PR25, sorted(set(tablas) ^ (QUINCE | DE_PR25))
+    assert set(tablas) == QUINCE | DE_PR25 | DE_T57, sorted(set(tablas) ^ (QUINCE | DE_PR25 | DE_T57))
     for ruta, filas in tablas.items():
         assert set(filas) == {t for t, rutas in cr.dato_sintetico.MAPA.items() if ruta in rutas}, (ruta, filas)
         assert all(n > 0 for t, n in filas.items() if t not in cr.dato_sintetico.HUECO), (ruta, filas)
