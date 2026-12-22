@@ -35,6 +35,11 @@ PUESTO = {A: MANIF[A], B: MANIF[B], E: MANIF[E], C: {QU: "quitada\n", **MANIF[C]
 NOMBRES = sorted({d for m in MANIF.values() for d in m})
 INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psql", "awk", "readlink", "base64")
 
+# Casi todas las llamadas no inyectan nada: esas no pagan el arranque de un bash.
+PUERTA = """#!/bin/sh
+[ -z "${INY_NO:-}" ] && [ -f "$SB/inyecta" ] && exec bash "$SB/bin/iny-NOMBRE" "$@"
+exec REAL "$@"
+"""
 INYECTOR = """#!/usr/bin/env bash
 real=REAL
 [ -z "${INY_NO:-}" ] && [ -f "$SB/inyecta" ] && mapfile -d '' -t quien < "/proc/$PPID/cmdline"
@@ -63,7 +68,7 @@ exec "$real" "$@"
 """
 
 
-# En los barridos el humo no es lo que se prueba y es casi todo el tiempo (unos 20 curl por humo): uno que mira lo mismo
+# En barridos y cortes el humo no es lo que se prueba y es casi todo el tiempo (unos 20 curl por humo): uno que mira lo mismo
 # que decide aqui, que los servicios corran y la API sea la de current. Los demas casos usan el smoke_test.sh de verdad.
 # VENENO es el release que no pasa.
 HUMO = """#!/usr/bin/env bash
@@ -101,7 +106,8 @@ case "$cmd" in enable) rm -f "$SB/deshabilitada-${1%.service}" ;; disable) touch
         if (sb / "bin" / nombre).exists():
             real = sb / "bin" / f"doble-{nombre}"
             (sb / "bin" / nombre).rename(real)
-        _x(sb / "bin" / nombre, INYECTOR.replace("REAL", str(real), 1).replace("NOMBRE", nombre))
+        for destino, texto in ((nombre, PUERTA), (f"iny-{nombre}", INYECTOR)):
+            _x(sb / "bin" / destino, texto.replace("REAL", str(real), 1).replace("NOMBRE", nombre))
     return b
 
 
@@ -342,6 +348,8 @@ def test_la_recuperacion_de_la_guarda_falla_en_cada_paso(tmp_path, orden, parte,
             if "WARNING: could not write" not in r.stderr:
                 if _resultado(b)["resultado"] == "revertido":
                     _coherente(b, B, A, fuera=(C,))
+                    if not TODOS:
+                        continue  # el estado de partida, entero: volver desde ahi ya lo prueban los demas
                 else:
                     assert "CRITICAL: " in r.stderr and f"automatic recovery to {B} OK" not in r.stderr
             destino = _estado(b)["previous_commit"]
@@ -472,7 +480,7 @@ def test_lo_que_contesta_systemd(tmp_path, respuesta, rc):
     (f"cp * *{OF}.prev", A), ("mv -Tf *", A), (f"mv *{OF}.new *", A), ("systemctl restart*", A), ("mv *deployment.json", B),
 ])
 def test_kill_9_y_despues_un_rollback_va_adonde_dice_deployment_json(tmp_path, patron, destino):
-    b = _con_b(tmp_path)
+    b = _con_b(tmp_path, HUMO)
     assert _despliega(b, C, inyecta=f"despues casa {patron}").returncode == -9
     assert _estado(b)["previous_commit"] == destino
     _vuelve(b, destino)
@@ -482,7 +490,7 @@ def test_kill_9_y_despues_un_rollback_va_adonde_dice_deployment_json(tmp_path, p
 @pytest.mark.parametrize("patron", [f"cp * *{OF}.prev", f"mv *{OF}.new *", "mv -Tf *", "systemctl restart*", "rm *extra.service",
                                     "systemctl disable --now *"])
 def test_kill_9_en_un_rollback_y_otro_rollback(tmp_path, patron):
-    b = _con_b(tmp_path)
+    b = _con_b(tmp_path, HUMO)
     assert _orden(b, "rollback", inyecta=f"despues casa {patron}").returncode == -9
     assert _estado(b)["commit"] == B
     r = _orden(b, "status")
@@ -505,7 +513,7 @@ def test_kill_9_mientras_la_guarda_recupera(tmp_path):
 @pytest.mark.parametrize("orden", ["deploy", "rollback"])
 def test_kill_9_a_mitad_de_la_copia_previa(tmp_path, orden):
     """El .prev se queda con 3 bytes: si la unidad constara ya como cambiada, la vuelta pondria eso en su sitio."""
-    b = _con_b(tmp_path)
+    b = _con_b(tmp_path, HUMO)
     cp = b["sb"] / "bin/cp"
     sano = cp.read_text(encoding="utf-8")
     _x(cp, f"""#!/usr/bin/env bash
@@ -529,7 +537,7 @@ def test_kill_9_mientras_la_guarda_repone_los_prev(tmp_path):
 
 
 def test_dos_rollbacks_seguidos_van_y_vuelven(tmp_path):
-    b = _con_b(tmp_path)
+    b = _con_b(tmp_path, HUMO)
     assert _despliega(b, C).returncode == 0
     for activo, anterior in ((B, C), (C, B), (B, C)):
         _vuelve(b, activo)
@@ -541,7 +549,7 @@ def test_dos_rollbacks_seguidos_van_y_vuelven(tmp_path):
 @pytest.mark.parametrize("unidad,sha", [(OF, C), (LI, B)], ids=["primera", "segunda"])
 def test_sin_copia_previa_no_se_cambia_nada_y_se_dice_por_que(tmp_path, unidad, sha, modo):
     """Disco lleno al respaldar: cp deja medio fichero (con rc 1, o con rc 0 y lo caza cmp)."""
-    b = _con_b(tmp_path) if sha == C else _banco_abc(tmp_path)
+    b = _con_b(tmp_path, HUMO) if sha == C else _banco_abc(tmp_path)
     antes, prev, efectos = _instaladas(b), _instaladas(b, ".prev"), _efectos(b)
     r = _despliega(b, sha, inyecta=f"{modo} casa cp * *{unidad}.prev")
     assert r.returncode == 18, r.stderr[-3000:]
