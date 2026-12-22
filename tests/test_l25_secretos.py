@@ -158,18 +158,21 @@ def test_borde_de_doce_caracteres(tmp_path, n, rc):
 def _base_mira(f: Path) -> list[int]:
     """Las lineas que marcaba la base (los tres grep de b5d76915), para el diferencial."""
     t = BUSCA.read_text()
-    res = "\n".join(re.findall(r"^RE_(?:PEM|ASIG|NETRC|PREFIJO)=.*$", t, re.M))
-    assert res.count("\n") == 3
+    res = "\n".join(re.findall(r"^RE_(?:PEM|ESP|ASIG|NETRC|PREFIJO)=.*$", t, re.M))
+    assert res.count("\n") == 4
     guion = res + """
 grep -nIE -e "$RE_PEM" -e "$RE_ASIG" -e "$RE_NETRC" -e "$RE_PREFIJO" "$1" 2>/dev/null \\
   | grep -vE '[=:][[:space:]]*["'"'"']?\\$' | grep -vE '\\$\\{[A-Za-z_]'"""
-    out = subprocess.run(["bash", "-c", guion, "x", str(f)], capture_output=True, text=True).stdout
+    # En C, que es como mira el buscador desde L25-R2: sus patrones cuentan bytes.
+    out = subprocess.run(["bash", "-c", guion, "x", str(f)], capture_output=True, text=True,
+                         env={**os.environ, "LC_ALL": "C"}).stdout
     return [int(x.split(":", 1)[0]) for x in out.splitlines()]
 
 
 def _forma_nueva(linea: str) -> bool:
-    """L25-R, dicho de otra manera: nombre de credencial, comilla opcional, `=` o `:` y 12+ signos que mezclan clases."""
-    for m in re.finditer(r"""(?i)(?:secret|token|api_key)[a-z_]*["']?\s*[=:]\s*["']?\s*([a-z0-9/+_.-]{12,})={0,2}(?![a-z0-9/+_.=${(\[-])""", linea):
+    """L25-R, dicho de otra manera: nombre de credencial, comilla opcional, `=` o `:` y 12+ signos que mezclan clases.
+    Un caracter que no es ASCII vale lo que un espacio (L25-R2)."""
+    for m in re.finditer(r"""(?i)(?:secret|token|api_key)[a-z_]*["']?[\s\x80-\U0010ffff]*[=:][\s\x80-\U0010ffff]*["']?[\s\x80-\U0010ffff]*([a-z0-9/+_.-]{12,})={0,2}(?![a-z0-9/+_.=${(\[-])""", linea):
         if sum(bool(re.search(c, m[1])) for c in ("[a-z]", "[A-Z]", "[0-9]")) > 1:
             return True
     return False
@@ -216,8 +219,8 @@ def banco(tmp_path):
     tmp.mkdir()
     subprocess.run(["git", "init", "-q", "--bare", str(remoto)], check=True)
 
-    def corre():
-        env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "TMPDIR": str(tmp), "LIBRETAS_REMOTO": str(remoto)}
+    def corre(**mas):
+        env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "TMPDIR": str(tmp), "LIBRETAS_REMOTO": str(remoto), **mas}
         r = subprocess.run(["bash", str(guion)], capture_output=True, text=True, env=env, timeout=60, errors="replace")
         assert list(tmp.iterdir()) == [], "quedo un temporal"
         return r
@@ -247,6 +250,18 @@ def test_respaldo_con_secreto_se_niega_sin_repetirlo(banco, donde):
     sin_rastro(r.stdout + r.stderr)
     f.write_text("limpia\n")  # quitado, vuelve a empujar
     assert banco().returncode == 0 and banco.commits() == 1
+
+
+@pytest.mark.parametrize("loc", [{"LANG": "C.UTF-8"}, {"LC_ALL": "C"}])
+@pytest.mark.parametrize("p", ["«API_KEY={}»", "TOKEN={}…", "“PASSWORD: {}”", "«Authorization: Bearer {}»", "TOKEN: «{}»",
+                               "«123456789:{}abc»"])
+def test_respaldo_con_la_clave_entre_comillas_tipograficas(banco, p, loc):
+    """El systemd de 143 corre en C.UTF-8, y ahi estas llegaban al remoto."""
+    v = "Zq7" + "xK4w" * 7 + "9"
+    (banco.ent / "fuga.md").write_text("limpia\n" + p.format(v) + "\n")
+    r = banco(**loc)
+    assert r.returncode == 1 and banco.commits() == 0 and "entregas/fuga.md:2\n" in r.stderr
+    sin_rastro(r.stdout + r.stderr, v)
 
 
 def test_respaldo_con_el_secreto_en_el_nombre(banco):
