@@ -1764,7 +1764,7 @@ async def build_mesa_decide(
 
     # LA EDAD, y si lo que se ensena esta rancio contra su tope DECLARADO.
     lag = as_float(confidence.get("snapshot_lag_seconds"))
-    rancio = lag is not None and lag > MESA_DECIDE_MAX_AGE_S
+    rancio = None if lag is None else lag > MESA_DECIDE_MAX_AGE_S  # sin edad no se sabe: ni rancio ni fresco
 
     # QUE INVALIDA, Y CON QUE NIVEL. Las cadenas de `invalidates_*` son constantes del
     # backend sin numero dentro; el NIVEL sale de dos claves servidas distintas, y cada una
@@ -1851,7 +1851,7 @@ async def build_mesa_decide(
             # 2026-09-30). El estado del libro YA se lee en pantalla dentro de `scalp.reason`
             # («book stale/L5 0.07») y, cuando decide la palabra, dentro de su motivo.
             "book_status": campo_mesa(summary, "book_status", "scalp.book_status"),
-            "reason": campo_mesa(summary, "reason", "scalp.reason", rancio=rancio),
+            "reason": campo_mesa(summary, "reason", "scalp.reason", rancio=bool(rancio)),
             "zone": {
                 "center": campo_mesa(
                     barriers, "active_zone.center", "price_barriers.active_zone.center"
