@@ -266,7 +266,9 @@ def test_d_cierre_de_imports(tmp_path):
     mfh = "app/datos/market_feed_health.py"  # quien importa app.db la arrastra
     # L61 (Z2-11): scalp_collector declara el relevo entre repartos con app/relevo.py. LR3: app/liq_escucha.py entra
     # con app.scalp_logic, que el colector ya importaba; solo lee
-    ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py"},
+    # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
+    ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py",
+                                      "app/datos/ohlcv.py"},
              "app.orderflow": {mfh},
              "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
