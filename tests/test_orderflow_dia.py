@@ -1,4 +1,5 @@
-"""L3 · La hija de la cinta y la escucha por venue del dia cerrado en UTC."""
+"""L3 y L3b · La hija de la cinta y lo que falta del dia cerrado en UTC. La regla del volumen, sus limites y la espera
+estan en test_orderflow_volumen.py."""
 
 import asyncio
 from datetime import UTC, datetime, timedelta
@@ -15,6 +16,8 @@ from test_orderflow_tamano import (
     _escucha,
     _otra_conexion,
     _Pool,
+    _suma_celdas,
+    _velas,
 )
 from test_orderflow_tamano import conn as conn
 
@@ -77,42 +80,48 @@ async def test_dia_sin_filas_con_hueco_declarado(conn):
 
 async def test_la_operacion_de_medianoche_no_sustituye_a_la_cobertura(conn):
     await _cinta(conn, [(DOMINGO, SPOT, "BTC", "10", True)])
+    await _suma_celdas(conn, DOMINGO, LUNES2)
+    await _velas(conn, DOMINGO, LUNES2)
     assert not await conn.fetchval("SELECT EXISTS (SELECT FROM orderflow_cobertura)")
     await of.suma_tamanos(_Pool(conn), None, 3, PASO)
     assert await _marca(conn) == (None, True)
     assert not await conn.fetchval("SELECT EXISTS (SELECT FROM orderflow_tamano)")
 
 
-@pytest.mark.parametrize(("segundos", "esperada"), [(36, (1, False)), (35, (None, True))])
-async def test_un_venue_con_85536_o_85535_segundos(conn, segundos, esperada):
+@pytest.mark.parametrize(("segundos", "esperada"), [(60, (1, False)), (59, (None, True))])
+async def test_un_venue_con_8640_u_8641_segundos_perdidos(conn, segundos, esperada):
+    """Con todos los minutos iguales, 144 de los 1440 son el 10 % justo de ese venue; un segundo mas ya no vale."""
     await _cinta(conn, [(DOMINGO, SPOT, "BTC", "10", True)])
     await _escucha(conn, DOMINGO, LUNES2)
-    # Faltan 14 minutos y parte del siguiente en un solo venue. El lunes no compensa ese segundo.
-    borde = DOMINGO + timedelta(minutes=14)
+    borde = DOMINGO + timedelta(minutes=144)
     venue = of.VENUES_CELDA[-1]
     await conn.execute("DELETE FROM orderflow_cobertura WHERE venue=$1 AND ts < $2", venue, borde)
     await conn.execute("UPDATE orderflow_cobertura SET segundos=$3 WHERE venue=$1 AND ts=$2", venue, borde, segundos)
-    await _escucha(conn, LUNES2, PASO)
+    await _escucha(conn, LUNES2, PASO)  # El lunes no compensa ese segundo.
     await of.suma_tamanos(_Pool(conn), None, 3, PASO)
     assert await _marca(conn) == esperada
-    assert await conn.fetchval("SELECT count(*) FROM orderflow_tamano") == (1 if segundos == 36 else 0)
+    assert await conn.fetchval("SELECT count(*) FROM orderflow_tamano") == (1 if segundos == 60 else 0)
 
 
 async def test_arranque_a_media_manana(conn):
+    """Las diez primeras horas no las sumara nadie: el dia espera su plazo y acaba perdido."""
     inicio = DOMINGO + 10 * HORA
     await _cinta(conn, [(inicio, SPOT, "BTC", "10", True)])
     await _escucha(conn, inicio, LUNES2)
     assert await of.suma_tamanos(_Pool(conn), None, 3, PASO) == []
+    assert await _marca(conn) is None
+    assert await of.suma_tamanos(_Pool(conn), None, 3, LUNES2 + 2 * DIA) == []
     assert await _marca(conn) == (None, True)
 
 
-async def test_minimo_configurable_sin_redondear_un_segundo(conn, monkeypatch):
+@pytest.mark.parametrize("ajuste", ["ORDERFLOW_DIA_FALTA_TIPO_MAX", "ORDERFLOW_DIA_FALTA_VENUE_MAX"])
+async def test_limites_configurables_sin_redondear_un_segundo(conn, monkeypatch, ajuste):
     await _cinta(conn, [(DOMINGO, SPOT, "BTC", "10", True)])
     await _escucha(conn, DOMINGO, LUNES2)
     await conn.execute("UPDATE orderflow_cobertura SET segundos=59 WHERE ts=$1 AND venue=$2", DOMINGO, SPOT)
-    ajustes = of.get_settings().model_copy(update={"ORDERFLOW_DIA_COBERTURA_MIN": Decimal("0.99999")})
+    ajustes = of.get_settings().model_copy(update={ajuste: Decimal("0.00001")})
     monkeypatch.setattr(of, "get_settings", lambda: ajustes)
-    # 86.399 segundos no llegan a 86.399,136.
+    # 1 segundo de 86.400 son 1,157 cienmilesimas.
     assert await of.suma_tamanos(_Pool(conn), None, 3, PASO) == []
     assert await _marca(conn) == (None, True)
 
