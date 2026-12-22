@@ -98,6 +98,10 @@ CIERRE_S = 2.0  # un minuto se escribe (fotos + cobertura + huecos, juntos) a lo
 RETRASO_MAX_S = 1.0  # el fotografo que despierta mas tarde que esto no fotografia: ese tiempo no se cubre
 MINUTOS_TOPE = 30  # minutos sin escribir que se guardan en memoria si la base no acepta; el resto se declara
 REFRESCO_S, REFRESCO_MIN_S = 600.0, 30.0  # Binance: foto REST nueva cada 10 min, o antes si el alcance se gasta
+# LG1 · en USD-M, a los 10 s: su foto son 1000 niveles, +-0,27 % en BTC (medido el 2026-12-22), y un movimiento de medio
+# minuto se la sale. Peso: 20 por foto x 3 activos x 6 por minuto = 360, mas los 180 de app/derivados.py (6 peticiones de
+# peso 1 cada 2 s) = 540 de los 2400 por minuto e IP. El spot sigue a 30 s: 5000 niveles, +-3 % en BTC, y 250 por foto.
+REFRESCO_MIN_USDM_S = 10.0
 # Diferencias de Binance esperando su foto REST: 30 s al techo de @100ms (10 por segundo), mas que el timeout de la foto
 # (15 s) y su reintento (2 s). En las 30 fotos REST grabadas en P1 la diferencia que casa llego DESPUES de pedirla
 # (+230..+440 ms): lo anterior no casa nunca. Con 3000 (5 min) y la foto fallando siempre, los seis libros de Binance
@@ -226,7 +230,7 @@ class Libro:
         self.cambiado = True  # para el relevo: algo que publicar
         self.resuscribir = False
         self.mal_desde: float | None = None  # desde cuando no hay libro (None: lo hay); un instante valido no lo borra
-        self.pedido, self.pedidos = 0.0, 0  # la ultima suscripcion de este libro y cuantas van desde que se perdio
+        self.pedido, self.pedidos = 0.0, 0  # su ultima suscripcion (o refresco REST) y cuantas van desde que se perdio
         # Binance: diferencias a la espera de su foto REST, y el refresco del alcance
         self.buffer: list[dict[str, Any]] = []
         self.descartadas = 0  # diferencias tiradas del buffer por BUFFER_TOPE (acumulado; va al latido)
@@ -730,9 +734,16 @@ async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco:
 
 
 def _refresco_toca(lib: Libro, ahora: float) -> bool:
-    """Binance: foto REST nueva cada REFRESCO_S, o antes (nunca a menos de REFRESCO_MIN_S de la anterior) si a un lado
-    le queda menos de la mitad del alcance que tenia al casar la foto: el precio se esta yendo hacia su borde."""
-    if not lib.valido or lib.refresco is not None or lib.pidiendo or ahora - lib.refrescado < REFRESCO_MIN_S:
+    """Binance: foto REST nueva cada REFRESCO_S, o antes (nunca a menos de REFRESCO_MIN_S de la anterior,
+    REFRESCO_MIN_USDM_S en USD-M) si a un lado le queda menos de la mitad del alcance que tenia al casar la foto: el
+    precio se esta yendo hacia su borde. Si esa foto falla o llega vieja, la siguiente espera REFRESCO_MIN_USDM_S desde que
+    se pidio, y no el mensaje siguiente: es lo que pone techo al peso (LG1)."""
+    if not lib.valido or lib.refresco is not None or lib.pidiendo:
+        return False
+    lib.refrescado, lib.pedido = min(lib.refrescado, ahora), min(lib.pedido, ahora)  # el reloj retrocedio: en el nuevo
+    if ahora - lib.pedido < REFRESCO_MIN_USDM_S:
+        return False
+    if ahora - lib.refrescado < (REFRESCO_MIN_USDM_S if lib.venue == "binance_usdm" else REFRESCO_MIN_S):
         return False
     if ahora - lib.refrescado > REFRESCO_S:
         return True
@@ -805,7 +816,7 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                                     tareas.add(t := asyncio.create_task(_foto_rest(cliente, v, lib, False)))
                                     t.add_done_callback(tareas.discard)
                                 elif _refresco_toca(lib, ahora):
-                                    lib.refresco, lib.pidiendo = [], True
+                                    lib.refresco, lib.pidiendo, lib.pedido = [], True, ahora
                                     tareas.add(t := asyncio.create_task(_foto_rest(cliente, v, lib, True)))
                                     t.add_done_callback(tareas.discard)
                         if enfermo:
