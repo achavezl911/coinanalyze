@@ -67,6 +67,13 @@ def test_borde_exacto_del_stop_a_un_lado_y_a_otro(entry, target, stop, dice) -> 
     assert (out["status"], out["verdict"]) == (SIN if dice else ("EVALUADO", "prohibitivo"))
 
 
+@pytest.mark.parametrize("stop", [99.0, math.nextafter(100, 0), math.nextafter(100, 200), 101.0])
+def test_un_objetivo_igual_a_la_entrada_no_tiene_lado_y_el_stop_no_carga_con_ello(stop) -> None:
+    out = evalua(entry=100.0, target=100.0, stop=stop)
+    assert (out["status"], out["verdict"], out["missing_inputs"]) == (*SIN, [])
+    assert out["cost_to_target_band"] is None and out["cost_to_risk_band"] is not None  # el riesgo si esta medido
+
+
 @pytest.mark.parametrize("cero", [0.0, -0.0])
 def test_el_cero_con_cualquier_signo_es_un_numero(cero) -> None:
     for campo in ("fee_bps_per_side", "funding_bps"):

@@ -359,6 +359,25 @@ async def test_borde_de_la_misma_publicacion_sin_pagina_que_lo_diga(banco, dias,
     assert [f for f, _ in await banco.filas()] == ([nueva] if quedan == 1 else [vieja, nueva])
 
 
+async def test_la_fecha_del_ics_sustituye_a_la_mas_cercana_de_la_pagina(banco):
+    """La pagina da el 13 y el 30 de enero; el .ics, el 18. Es la del 13 movida (5 dias), no la del 30 (12)."""
+    dos = PAGINA.replace("</tbody></table>\n", FILA.format("Saturday, January 30, 2027", "08:30 AM", "Consumer Price Index")
+                         + "</tbody></table>\n", 1)
+    await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 18, 13, 30))), _2027=dos)
+    assert (await banco.filas())[:2] == [(utc(2027, 1, 18, 13, 30), "BLS calendar"), (utc(2027, 1, 30, 13, 30), "BLS schedule")]
+
+
+@pytest.mark.parametrize("dias", [1, 14, 15])
+async def test_dos_fechas_que_ya_estaban_guardadas_no_son_una_movida(banco, dias):
+    """Solo una fecha NUEVA mueve a otra. Las paginas no contestan y el .ics confirma la segunda: la primera se queda."""
+    una, otra = utc(2027, 2, 2, 13, 30), utc(2027, 2, 2, 13, 30) + timedelta(days=dias)
+    pone = "INSERT INTO macro_event(event_key, event_at, title, importance, source) VALUES($1,$2,$3,3,$4)"
+    await banco.conn.execute(pone, f"bls-cpi-{una:%Y%m%d%H%M}", una, CPI, "BLS schedule")
+    await banco.conn.execute(pone, f"bls-cpi-{otra:%Y%m%d%H%M}", otra, CPI, "BLS calendar")
+    await banco.refresca(ics=ics(("Consumer Price Index", otra)), _2026=403, _2027=403)
+    assert await banco.filas() == [(una, "BLS schedule"), (otra, "BLS calendar")]
+
+
 async def test_si_difieren_vale_la_del_ics_y_se_dice(banco, caplog):
     await banco.refresca()
     r = await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 14, 13, 30))))
