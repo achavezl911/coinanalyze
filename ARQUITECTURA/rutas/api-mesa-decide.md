@@ -20,9 +20,9 @@ Handler `mesa_decide` · `app/rutas/operacion.py:433` (cuerpo hasta la 468) · d
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1936 |
-| `build_started_at` | asignado en app/ai_context.py:1935 |
-| `lectura_scalp` | asignado en app/ai_context.py:1915 |
+| `build_finished_at` | asignado en app/ai_context.py:1939 |
+| `build_started_at` | asignado en app/ai_context.py:1938 |
+| `lectura_scalp` | asignado en app/ai_context.py:1918 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -96,15 +96,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1585`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1588`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:439`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (57)</summary>
 
 - `app.ai_context._corte_unico` — `app/ai_context.py:862`
-- `app.ai_context._dura` — `app/ai_context.py:1438`
-- `app.ai_context._hora` — `app/ai_context.py:1434`
+- `app.ai_context._dura` — `app/ai_context.py:1441`
+- `app.ai_context._hora` — `app/ai_context.py:1437`
 - `app.ai_context._round_number` — `app/ai_context.py:227`
 - `app.ai_context._sin_lado` — `app/ai_context.py:1332`
 - `app.ai_context.build_operator_read` — `app/ai_context.py:754`
@@ -112,11 +112,11 @@ Llamadas directas del handler:
 - `app.ai_context.compact_dict` — `app/ai_context.py:254`
 - `app.ai_context.compact_value` — `app/ai_context.py:238`
 - `app.ai_context.data_confidence_row` — `app/ai_context.py:543`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1446`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1449`
 - `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
 - `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1223`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1427`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1453`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1430`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1456`
 - `app.ai_context.quality_score` — `app/ai_context.py:626`
 - `app.config.realtime_leg_fresh` — `app/config.py:178`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
@@ -188,11 +188,11 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K102-decide-lo-primero.sh:84`, `harness/checks/K102-decide-lo-primero.sh:108`, `harness/checks/K102-decide-lo-primero.sh:110`, `harness/checks/K102-decide-lo-primero.sh:115` _(+10)_ | `harness/checks/K102-decide-lo-primero.sh:38`, `harness/checks/K102-mesa.py:667`, `harness/checks/K102-mesa.py:677`, `harness/checks/K102-mesa.py:881` _(+2)_ |
+| **checks** | `harness/checks/K102-decide-lo-primero.sh:84`, `harness/checks/K102-decide-lo-primero.sh:108`, `harness/checks/K102-decide-lo-primero.sh:110`, `harness/checks/K102-decide-lo-primero.sh:115` _(+10)_ | `harness/checks/K102-decide-lo-primero.sh:38`, `harness/checks/K102-mesa.py:676`, `harness/checks/K102-mesa.py:686`, `harness/checks/K102-mesa.py:890` _(+2)_ |
 | **readme** | — | `README.md:76` |
-| **tests** | `tests/js/mesa_decide.test.js:275`, `tests/js/mesa_f12a.test.js:95`, `tests/js/mesa_f12a.test.js:232`, `tests/js/mesa_f12a.test.js:307` _(+5)_ | `tests/js/mesa_decide.test.js:30`, `tests/test_rutas_operacion.py:4`, `tests/test_rutas_operacion.py:86`, `tests/test_rutas_operacion.py:237` _(+1)_ |
+| **tests** | `tests/js/mesa_decide.test.js:275`, `tests/js/mesa_f12a.test.js:95`, `tests/js/mesa_f12a.test.js:232`, `tests/js/mesa_f12a.test.js:307` _(+6)_ | `tests/js/mesa_decide.test.js:30`, `tests/test_rutas_operacion.py:4`, `tests/test_rutas_operacion.py:86`, `tests/test_rutas_operacion.py:237` _(+1)_ |
 
-**No la llama el panel**, pero si 23 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 24 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
