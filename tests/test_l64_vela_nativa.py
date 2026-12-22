@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import asyncpg
 import pytest
 from fastapi.encoders import jsonable_encoder
+from reloj_fijo import RelojFijo
 
 import app.api as api
 from app.diario.velas import filas_a_velas
@@ -135,6 +136,7 @@ async def banco(monkeypatch):
     await tr.start()
     try:
         await conn.execute("SET LOCAL TIME ZONE 'UTC'")
+        await RelojFijo(monkeypatch, await conn.fetchval("SELECT now()")).en(conn)
         await conn.execute("DELETE FROM ohlcv")
         await conn.execute("DELETE FROM data_gap")
         for symbol, base in ((BTC, "BTC"), (ETH, "ETH")):

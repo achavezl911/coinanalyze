@@ -204,9 +204,10 @@ async def test_schema_is_ordinary_idempotent_and_preserves_rows() -> None:
 
 
 @pytest.mark.asyncio
-async def test_periodic_first_write_wins_and_transition_is_captured() -> None:
+async def test_periodic_first_write_wins_and_transition_is_captured(reloj) -> None:
     schema = _schema_name()
     conn = await _connect_schema(schema)
+    await reloj.en(conn)  # «el mismo minuto» de abajo lo es de verdad
     try:
         assert await _persist(conn) == 1
         first = await conn.fetchrow(

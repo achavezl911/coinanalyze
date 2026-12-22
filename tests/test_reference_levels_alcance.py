@@ -21,6 +21,8 @@ import pytest
 
 from app.scalp_logic import reference_levels
 
+pytestmark = pytest.mark.usefixtures("reloj")  # el minuto, el dia o la sesion no cambian entre la cifra y la respuesta
+
 
 class _Conn:
     """Devuelve siempre las mismas velas: lo que se mide aqui es el recuento, no el precio."""

@@ -23,6 +23,8 @@ from app import rutas_marcadas as rm
 RUTA, OTRA = "/api/baselines", "/api/" + "volatility"  # partida: K88 cuenta un literal como llamada
 UNIDAD = Path(__file__).resolve().parents[1] / "deploy" / "systemd" / "coinalyze-api.service"
 
+pytestmark = pytest.mark.usefixtures("reloj")  # la clave de la cuenta lleva el dia
+
 
 @pytest.fixture(autouse=True)
 def contador(monkeypatch):
