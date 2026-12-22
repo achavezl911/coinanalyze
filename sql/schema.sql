@@ -2938,6 +2938,16 @@ DECLARE
 BEGIN
     -- El reloj de la BASE, no el del cliente: lo que el cliente mande en registered_at se pisa.
     NEW.registered_at := clock_timestamp();
+    -- L51 cierre >>>
+    -- Z2-22: ningun estado se registra antes de que cierre su vela; el instante igual vale. Se compara SIN
+    -- redondear: retraso_s va a milisegundos y un adelanto de 0,4 ms se guardaria como 0. No es EN001: el
+    -- cliente lo convertiria en una SOMBRA «tardio», y un adelanto no es un retraso.
+    IF NEW.vela_cierre > NEW.registered_at THEN
+        RAISE EXCEPTION 'entrada_registro: % antes del cierre de su vela: cierra %, registrado %',
+            NEW.estado, NEW.vela_cierre, NEW.registered_at
+            USING ERRCODE = '23514';
+    END IF;
+    -- <<< L51 cierre
     NEW.retraso_s := round(extract(epoch FROM (NEW.registered_at - NEW.vela_cierre))::numeric, 3);
     PERFORM pg_advisory_xact_lock(hashtext(
         'entrada_registro|' || NEW.version || '|' || NEW.symbol || '|' || NEW.familia || '|'
