@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from saltadas_lista import NOMBRE, Linea, Veredicto, juzga, lee
+from saltadas_lista import NOMBRE, QUE_HACER, Linea, Veredicto, juzga, lee
 
 LISTA = Path(__file__).resolve().parent / NOMBRE
 _CLAVE = "saltadas_l18"
@@ -122,8 +122,7 @@ class Saltadas:
         for texto in v.fallos:
             tr.line(f"FALLO: {texto}", red=True)
         if v.fallos:
-            tr.line("Que hacer: que la prueba corra en la CI (dependencia en pyproject.toml, dato pequeno en el repo) o "
-                    f"una linea con motivo y fecha en tests/{self.lista.name}; una linea que sobra o caduco se quita.")
+            tr.line(QUE_HACER)
         tr.line(f"{len(self.saltos)} saltada(s): {len(v.permitidas)} permitida(s), {len(v.fallos)} fallo(s)")
 
 
