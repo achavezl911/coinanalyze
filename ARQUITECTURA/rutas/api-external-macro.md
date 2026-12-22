@@ -102,7 +102,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (48)</summary>
 
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.external_macro._direction` — `app/external_macro.py:204`
 - `app.external_macro._metric` — `app/external_macro.py:219`
 - `app.external_macro._pct_change` — `app/external_macro.py:198`

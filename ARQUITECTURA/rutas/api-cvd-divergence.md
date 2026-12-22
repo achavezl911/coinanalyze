@@ -23,12 +23,12 @@ Handler `cvd_divergence` · `app/rutas/series.py:623` (cuerpo hasta la 738) · d
 |---|---|
 | `coverage` | literal en app/rutas/series.py:737 |
 | `coverage.served_window` | literal en app/rutas/series.py:737 |
-| `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
-| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
-| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
-| `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
-| `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
-| `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
+| `coverage.served_window.complete` | literal en app/data_gaps.py:287 |
+| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:285 |
+| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:286 |
+| `coverage.served_window.sources` | literal en app/data_gaps.py:288 |
+| `coverage.served_window.window_end` | literal en app/data_gaps.py:284 |
+| `coverage.served_window.window_start` | literal en app/data_gaps.py:283 |
 | `coverage.status` | literal en app/rutas/series.py:737 |
 | `interval` | literal en app/rutas/series.py:735 |
 | `rows` | literal en app/rutas/series.py:736 |
@@ -84,8 +84,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
@@ -93,9 +93,9 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 
 </details>
 

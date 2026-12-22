@@ -79,7 +79,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
@@ -87,9 +87,9 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.metrics.session_bounds` — `app/metrics.py:64`
