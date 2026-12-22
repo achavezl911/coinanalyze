@@ -221,6 +221,54 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     }
 
 
+def notas_de_lo_callado(
+    history: list[dict[str, Any]], hidden: dict[str, list[date]], first: date
+) -> dict[str, str]:
+    """Que calla el historico diario del sobre por un hueco declarado, para sus tres textos; vacios si no calla nada.
+
+    `history` es toda la guardada (los percentiles van contra ella) y `first`, la primera sesion servida.
+    """
+    notes = {"cum": "", "pct": "", "note": ""}
+    if not any(hidden.values()):
+        return notes
+    spot, candles = set(hidden["spot_trades"]), set(hidden["ohlcv_1min"])
+    counts = [
+        f"{name} {sum(row[key] is not None and row['session_date'] not in out for row in history)}"
+        for name, key, out in (
+            ("pct_spot", "cvd_spot_usd", spot),
+            ("pct_diff", "cvd_diff_usd", spot | candles),
+            ("pct_ret", "price_chg_pct", candles),
+        )
+    ]
+    notes["pct"] = f", sin las sesiones calladas por un hueco declarado: n de {', '.join(counts)}"
+    served = {feed: sorted(day for day in days if day >= first) for feed, days in hidden.items()}
+    since = [
+        f"{name} desde la sesion {min(days)}"
+        for name, days in (
+            ("cum_spot", served["spot_trades"]),
+            ("cum_fut", served["ohlcv_1min"]),
+            ("cum_diff", served["spot_trades"] + served["ohlcv_1min"]),
+        )
+        if days
+    ]
+    if since:
+        notes["cum"] = f". Un hueco declarado no reinicia: desde el, el acumulado es null ({'; '.join(since)})"
+    said = [
+        f"{name} en {', '.join(map(str, days))}"
+        for name, days in (
+            ("precio, volumen y CVD de futuros", served["ohlcv_1min"]),
+            ("CVD de futuros de dos mercados", served["futures_trades"]),
+            ("CVD spot", served["spot_trades"]),
+            ("OI", served["open_interest_5min"]),
+            ("funding", served["funding_rate"]),
+        )
+        if days
+    ]
+    if said:
+        notes["note"] = f" Sin dato (null, no cero) por un hueco declarado dentro de la sesion: {'; '.join(said)}."
+    return notes
+
+
 def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Resume la última sesión cerrada sin convertir CVD en inventario no observable.
 
