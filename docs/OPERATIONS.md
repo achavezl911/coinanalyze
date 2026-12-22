@@ -70,19 +70,45 @@ Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que oc
 
 ## Reparar filas viejas de los resúmenes diarios
 
-`coin-op repara-diario` cambia cifras de `open_interest_daily` y `daily_session_agg` desde un fichero de cambios que se
-deja en `/var/tmp/repara-diario/filas.tsv` (legible por `coinalyze`; nunca en el repositorio) y que vale por su huella:
+`coin-op repara-diario` cambia cifras de `open_interest_daily` y `daily_session_agg` desde un fichero de cambios que
+está en `/var/tmp/repara-diario/filas.tsv` (nunca en el repositorio) y que vale por su huella:
 `coin-op repara-diario --sha256 <huella>` solo mira y dice, por tabla y columna, cuántas cambiarían, cuántas ya están,
 cuántas no valen lo esperado y el mayor cambio; con `--escribe` lo hace en una transacción, y si una sola cifra no vale lo
 que el fichero espera no escribe ninguna (rc 3). Antes guarda cada valor en `reparacion_diaria`: `--deshace <lote>`
-(también solo mira sin `--escribe`) lo devuelve, y esa tabla responde si una cifra se midió o se reconstruyó: tiene línea
+(también solo mira sin `--escribe`) lo devuelve —si otro lote posterior volvió a cambiar algo suyo no devuelve nada y dice
+cuáles van antes, del último al primero—, y esa tabla responde si una cifra se midió o se reconstruyó: tiene línea
 con `deshecha_en` NULL y la fila sigue valiendo `valor_nuevo`. Las liquidaciones reconstruidas llevan
 `liquidation_coverage_version = 2`; la 1 sigue siendo solo la observación publicada. **Lo que no se deshace:** con precio en
 las sesiones del 2026-08-29 y el 2026-11-17, la siguiente pasada de `daily` registra resultados en `daily_verdict_outcome`,
 que es inmutable (la muestra dice cuántos); `--sin-precio` deja fuera el precio y los futuros de esas dos sesiones, y sin
-el del 11-17 la lectura de medio plazo sigue «datos incompletos» hasta la sesión del 2027-02-16. El fichero lo monta, en una
-base de trabajo que no es producción, `tools/archivo/repara_diario.py extrae` (series y filas actuales en CSV con cabecera).
+el del 11-17 la lectura de medio plazo sigue «datos incompletos» hasta la sesión del 2027-02-16.
 Si dice «otra transacción tiene alguna de estas filas», es la pasada horaria de `daily`: repetir.
+
+**Una cifra medida no se cambia:** solo entra la que hoy es NULL, o la de una fila de `open_interest_daily` con menos
+muestras de las esperadas. Cualquier otra para el fichero entero con su línea, antes de escribir nada.
+
+**rc 4, «no se sabe»:** la conexión se perdió al confirmar. No repetir con `--escribe` a ciegas: la misma orden sin
+`--escribe` lo contesta (todo en «ya estaban» = quedó escrito; todo en «cambiaría» = no se escribió).
+
+**Montar el fichero**, en un servidor que no es producción y con un Postgres de trabajo donde crear una base de usar y tirar:
+
+1. `python tools/archivo/publico_spot.py baja CARPETA AAAA-MM-DD…` baja los ficheros públicos diarios (contado de los dos
+   mercados y velas de 1 min de futuros) con su suma, si la fuente la publica.
+2. `python tools/archivo/prepara_reparacion.py ENTRADAS SALIDA --publico CARPETA` escribe el fichero, y dice qué columnas y
+   filas lleva, qué queda fuera con su motivo y el sha256. Las mismas entradas dan los mismos bytes.
+
+**Llevarlo a 140.** `harness/bin/prod` no sirve: corre `ssh -n`, sin entrada estándar. Desde 143, con sus mismas variables:
+
+```bash
+. /srv/coinanalyze/harness/env
+H=$(sha256sum < filas.tsv | cut -d' ' -f1)
+ssh -o BatchMode=yes -o ConnectTimeout=8 -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
+  "$PROD_SSH_USER@$PROD_HOST" "sudo -n /usr/local/sbin/coin-op repara-diario --recibe --sha256 $H" < filas.tsv
+```
+
+`--recibe` no corre nada ni admite una ruta: lee como mucho 4 MiB, exige la cabecera de la herramienta y la huella, y deja
+`filas.tsv` (`root:coinalyze`, 0640) de un golpe. Si algo no cuadra no queda nada de lo recibido, y el fichero que hubiera
+sigue como estaba. El release activo tiene que llevar ya este `coin-op` (`coin-op puerta-instala`).
 
 ## Mantenimiento del LXC DEV
 
