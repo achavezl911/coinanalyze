@@ -149,7 +149,8 @@ async def test_pr21_verdict_history_reads_snapshot_not_mutable_projection() -> N
     result = await verdict_history(conn, "BTCUSDT_PERP.A", 12)
     assert "FROM daily_verdict_snapshot" in conn.query
     assert "FROM daily_verdict WHERE" not in conn.query
-    assert conn.args == ("BTCUSDT_PERP.A", 12, "daily-verdict-v5", 1)
+    # L26-V: la version en vigor y, detras, la anterior.
+    assert conn.args == ("BTCUSDT_PERP.A", 12, ["daily-verdict-v5", "daily-verdict-v4"], 1)
     assert result["available"] is False
     assert "first immutable observed verdict snapshot" in result["note"]
 
