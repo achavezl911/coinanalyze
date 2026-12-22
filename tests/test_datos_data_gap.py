@@ -36,6 +36,9 @@ K130 = RAIZ / "harness/checks/K130-el-dueno-de-cada-tabla.sh"
 LISTA = "harness/checks/K130-escritores.tsv"
 NOMBRES = sorted(n for n in dir(F) if n.endswith("_SQL"))
 VIEJO = {" ".join(getattr(F, n).split()): n for n in NOMBRES}
+# L32-P la cambio a proposito (declarar dos veces el mismo hueco no abre otra fila): el texto no es el de 5c3a4305; lo que
+# deja en la tabla con huecos sin repetir si lo es, y eso lo sigue mirando test_b. Lo demas, en test_l53r_volcado.py.
+CAMBIADOS = {"HUECO_ORDERFLOW_SQL"}
 
 
 def colapsa(sql: str) -> str:
@@ -112,7 +115,7 @@ async def test_c_textos_de_5c3a4305():
         await funcion(conn, *args)
     assert len(conn.vistas) == len(llamadas) == len(NOMBRES) == 15
     for (metodo, sql, a), (_, args, nombre, de_antes) in zip(conn.vistas, llamadas, strict=True):
-        assert colapsa(sql) == colapsa(getattr(F, nombre)), nombre
+        assert (colapsa(sql) == colapsa(getattr(F, nombre))) == (nombre not in CAMBIADOS), nombre
         args = args[1:] if nombre.startswith("HUECO_") else args  # el feed elige el texto, no viaja
         assert (metodo, a) == (de_antes, args), nombre
 
@@ -614,6 +617,7 @@ async def _lado(dsn, filas, latido, correr):
         async with conn.transaction():
             retorno = await correr(mira)
             ahora = await conn.fetchval("SELECT now()")
+        VIEJO.update({colapsa(getattr(DG(), n)): n for n in CAMBIADOS})
         escritas = [(s, f) for s, f in mira.sql if colapsa(s) in VIEJO]
         return await foto(conn, ahora), retorno, escritas, len(filas)
     finally:
