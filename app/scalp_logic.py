@@ -1035,7 +1035,7 @@ async def _cvd_fut_window(
             "SELECT SUM(buy_vol_usd-sell_vol_usd) FROM futures_trades_realtime "
             "WHERE symbol=$1 AND exchange='combined' AND venue_count=2 "
             "AND ts >= $3::timestamptz-($2::int * interval '1 second') "
-            "AND ts <= $3",
+            f"AND ts <= $3 AND {_evento_hasta('$3')}",
             symbol,
             seconds,
             cutoff,
@@ -2691,7 +2691,7 @@ async def _flow_windows(
             FROM {realtime_table}
             WHERE symbol=$1 AND exchange=e.exchange
               AND (exchange <> 'combined' OR venue_count=2)
-              AND ts <= $4::timestamptz
+              AND ts <= $4::timestamptz AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
           ) s
           WHERE s.lo IS NOT NULL
         ), agg_span AS (
@@ -2754,7 +2754,7 @@ async def _flow_windows(
             WHERE t.symbol=$1 AND t.exchange=c.exchange
               AND (c.exchange <> 'combined' OR t.venue_count=2)
               AND t.ts >= c.window_start
-              AND t.ts <= $4
+              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
           ) x
           WHERE c.realtime_complete AND x.rows > 0
           UNION ALL
@@ -2786,7 +2786,7 @@ async def _flow_windows(
               AND t.ts >= GREATEST(
                 c.window_start,COALESCE(c.agg_hi+interval '1 minute',c.window_start)
               )
-              AND t.ts <= $4
+              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
           ) x
           WHERE NOT c.realtime_complete AND x.rows > 0
         )
@@ -2974,7 +2974,7 @@ async def _cvd_src(
             f"AS n_{lab}"
         )
     cols = ", ".join(parts)
-    iv = "AND interval='1min' " if is_agg else ""
+    iv = "AND interval='1min' " if is_agg else f"AND {_evento_hasta('$2')} "
     rows = await conn.fetch(
         f"SELECT exchange, {cols} FROM ("
         f"  SELECT exchange, ts, buy_vol_usd - sell_vol_usd AS d, "
