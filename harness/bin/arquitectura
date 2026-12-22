@@ -58,8 +58,11 @@ RE_CREATE_TABLE = re.compile(
     r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)\s*\(",
     re.IGNORECASE,
 )
+# Desde #285 (2026-11-24) el esquema escribe `SELECT esquema_ddl($ddl$ALTER TABLE ...$ddl$)`, y exigir el ALTER a
+# principio de linea perdia 31 columnas de 6 tablas -K92 no podia juzgar-. Se admite ESE prefijo y ninguno mas: el
+# principio de linea sigue siendo lo que separa una orden de un texto que la cita, y sin comentarios (sin_comentarios_sql).
 RE_ALTER_ADD = re.compile(
-    r"^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_]*)\s+"
+    r"^(?:SELECT\s+esquema_ddl\(\s*\$ddl\$\s*)?ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_]*)\s+"
     r"ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_]*)",
     re.IGNORECASE | re.MULTILINE,
 )
