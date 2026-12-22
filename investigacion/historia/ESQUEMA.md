@@ -8,13 +8,16 @@ Salida: `/datos/derivados/v2/<tabla>/bolsa=<binance|bybit|okx>/mercado=<perpetuo
 
 - `ts` = inicio del intervalo; `conocido_ts` = `ts` + duracion. Todo valor de la fila se conocia ya en `conocido_ts`.
 - `cobertura` (1 min: 0/1; 1 h: fraccion de minutos): 1 si el minuto cae en la ventana de un fichero que paso la
-  verificacion (tamano y sha256, `_control/verificacion.tsv`). Con 0 TODO lo de operaciones es nulo (hueco).
+  verificacion (tamano y sha256, `_control/verificacion.tsv`) **y ese fichero lo trae** (ver «Defectos de la fuente»).
+  Con 0 TODO lo de operaciones es nulo (hueco); `grandes` no trae nada de ese minuto, ni `histograma` de esa hora.
+- Que un dia es bueno lo dice `_control/dias_no_validos.tsv` (contraste.py, contra las velas de la bolsa), no `cobertura`.
 - Cero no es hueco: minuto cubierto sin operaciones = volumenes 0 y `n_operaciones` 0; precios nulos (no hubo precio).
   Nada se rellena con cero ni con el valor anterior.
 - En 1 h las cifras de operaciones solo salen si los 60 minutos estan cubiertos (`cobertura` = 1); si no, nulas.
   compra/venta de 1 h: nulas si algun minuto de la hora tiene lado nulo (volumen y n si salen).
 - Ausente es NULL en todas las tablas, nunca NaN.
-- La serie empieza en la ventana de su primer fichero; antes no hay filas. Corte publico: 2026-11-13 00:00Z (excluido).
+- La serie empieza en el minuto de su primera operacion; antes no hay filas (hasta 2026-12 empezaba en la ventana de
+  su primer fichero: SOL de Binance salia cubierto a 0 dias antes de cotizar). Corte publico: 2026-11-13 00:00Z (excluido).
 
 ## velas_1m y velas_1h
 
@@ -56,3 +59,24 @@ del tomador. Nulo si la fuente no lo dice (ver OKX abajo).
 
 Unidad de tiempo: se decide valor a valor por magnitud (< 1e11 s, < 1e14 ms, si no us). Las operaciones fuera de la
 ventana de su fichero no se cuentan (`fuera_de_ventana` en `_hecho/*.json`), para no duplicar las de un fichero vecino.
+
+## Defectos de la fuente y que se hace con cada uno
+
+Un fichero con su sha256 correcto puede venir mal. Se arregla al derivar (fuentes.py, derivar.py), nunca sobre el Parquet:
+
+| causa | como se sabe | que se hace |
+|---|---|---|
+| ids repetidos (Binance 2022-09-11..13; spot BTC 2026-02-11; OKX sueltos) | el id ya se leyo en ese fichero | cuenta la primera aparicion. «Id que baja» no es repetido: SOL 2023-11 y 2023-12 traen dos tramos intercalados |
+| el mensual de Binance no trae un dia, o solo un trozo (corta en 20.000.000 de filas) | salto en los ids | manda el fichero diario (`--complemento`) |
+| faltan operaciones y no las trae nadie | salto en los ids (Binance y OKX los dan seguidos), o la vela tiene volumen y la cinta ni una operacion | minutos de dentro: `cobertura` 0. Los del borde valen si a su vela no le falta mas del 0,5 % |
+| faltan operaciones sueltas (Bybit perpetuo 2021-10..12, Bybit spot 2023-02..10) | el dia sigue corto frente a la vela | `cobertura` 0 en los minutos que no casan con su vela de 1 min |
+| unidad del tamano de OKX (2022-07-22 viene en moneda base) | mediana horaria de vela / tamano, fichero a fichero | el factor que se prueba; si no casa ninguno, el fichero no entra |
+| tamanos x100 (SOL de Binance, 2025-07-16) | mismas operaciones que la vela y 100 veces el volumen | se divide el tramo de ids (`TAMANOS_CON_FACTOR`); si la vela no lo confirma, `cobertura` 0 |
+| OI <= 0 | es imposible | nulo; y las lecturas de los 30 min siguientes que se separan mas de un 10 % del ultimo OI valido |
+
+`_hecho/*.json` dice que se hizo en cada mes: `duplicados`, `repetidos_dia`, `unidad`, `saltos_de_id`, `minutos_sin_dato`,
+`oi_no_positivo`, `oi_parcial`.
+
+La vela tambien falla (minutos a 0 con operaciones seguidas en la cinta): esos dias salen en `dias_no_validos.tsv` con
+`culpable` = `vela` y no se tocan. `sin_comparar`: la bolsa no publica vela de ese dia (Bybit ETH antes de 2021-03-10
+y SOL antes de 2021-10-15).

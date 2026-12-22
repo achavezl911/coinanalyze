@@ -3,16 +3,20 @@
 # e informa (C2, C6). Reanudable: verificar salta los ficheros ya comprobados con el mismo tamano y mtime (y toma
 # de PREVIA, sin releer, los de una tabla anterior sin mtime si su ctime es anterior a la creacion de esa tabla)
 # y derivar salta las tareas con marca _hecho; relanzar el mismo comando sigue donde se quedo.
-# Solo lee /datos/historia, /datos/externo y PREVIA.
+# Y contrasta cada dia con las velas que publica la bolsa (C7): lo que falla se rehace con el fichero diario de Binance y
+# las velas de 1 min; si despues sigue fallando, rc 6 y los dias quedan en _control/dias_no_validos.tsv.
+# Solo lee /datos/historia, /datos/externo y PREVIA. C7 baja de la red ficheros publicos de las bolsas.
 #   uso: bash investigacion/historia/corre.sh [DESDE=2020-01] [HASTA=2026-11]
 #   entorno: LIQ (obligatorio: directorio de las liquidaciones por evento), PROCESOS (6), SALIDA (/datos/derivados/v2), PY (/opt/investigacion/venv/bin/python),
 #            PREVIA (/datos/derivados/v1/_control/verificacion.tsv; vacio = no se usa),
+#            VELAS ($SALIDA/_velas) y COMPLEMENTO ($SALIDA/_complemento): lo que baja C7,
 #            VERIFICA_FILTRO (regex; vacio = todo el manifiesto; lo no verificado queda como hueco)
 set -u -o pipefail
 DESDE=${1:-2020-01}; HASTA=${2:-2026-11}
 PROCESOS=${PROCESOS:-6}; SALIDA=${SALIDA:-/datos/derivados/v2}; PY=${PY:-/opt/investigacion/venv/bin/python}
 EXTERNO=/datos/externo
 [ -n "${LIQ:-}" ] || { echo "falta LIQ: directorio de las liquidaciones por evento (LIQ=<dir> bash $0 ...)" >&2; exit 2; }
+VELAS=${VELAS:-$SALIDA/_velas}; COMPLEMENTO=${COMPLEMENTO:-$SALIDA/_complemento}
 PREVIA=${PREVIA-/datos/derivados/v1/_control/verificacion.tsv}
 RAIZ_REPO=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$SALIDA/_registro" "$SALIDA/_control"
@@ -28,10 +32,29 @@ COTA=0; [ -n "$PREVIA" ] && [ -f "$PREVIA" ] && COTA=$(stat -c %W "$PREVIA")  # 
 paso "C1 verificacion (tamano y sha256 de todo el manifiesto; salta lo hecho; previa=${PREVIA:-no} cota=$COTA)"
 "$PY" -m investigacion.historia.verificar --control "$SALIDA/_control" --procesos "$PROCESOS" \
   --filtro "${VERIFICA_FILTRO:-}" --previa "${PREVIA:-/dev/null}" --previa-cota "$COTA" || exit 4
+paso "C7 velas publicadas"
+"$PY" -m investigacion.historia.velas --velas "$VELAS" --locales "$EXTERNO/binance-vision/klines" \
+  --desde "$DESDE" --hasta "$HASTA" || exit 4
+mkdir -p "$COMPLEMENTO"; [ -f "$COMPLEMENTO/_manifiesto.tsv" ] || : > "$COMPLEMENTO/_manifiesto.tsv"
+deriva() {
+  "$PY" -m investigacion.historia.derivar --salida "$SALIDA" --control "$SALIDA/_control" --externo "$EXTERNO" \
+    --liquidaciones "$LIQ" --velas "$VELAS" --complemento "$COMPLEMENTO" --procesos "$PROCESOS" "$@"
+}
+contrasta() {
+  "$PY" -m investigacion.historia.contraste --derivados "$SALIDA" --velas "$VELAS" --complemento "$COMPLEMENTO" \
+    --salida "$SALIDA/_control" --desde "$DESDE-01" --hasta "$(ultimo_dia)" --procesos "$PROCESOS" "$@"
+}
+ultimo_dia() { date -u -d "$HASTA-01 +1 month -1 day" +%F; }
 paso "C3/C4 derivados"
-"$PY" -m investigacion.historia.derivar --salida "$SALIDA" --control "$SALIDA/_control" \
-  --externo "$EXTERNO" --liquidaciones "$LIQ" --desde "$DESDE" --hasta "$HASTA" --procesos "$PROCESOS"
+deriva --desde "$DESDE" --hasta "$HASTA"
 rc=$?
+paso "C7 contraste con las velas, dia a dia"
+if ! contrasta --baja-diarios "$COMPLEMENTO"; then
+  MALOS="$SALIDA/_control/dias_no_validos.tsv"
+  paso "C7 se rehacen los meses de $MALOS"
+  "$PY" -m investigacion.historia.velas --velas "$VELAS" --minutos "$MALOS" && deriva --tareas "$MALOS" || rc=5
+  contrasta || { rc=6; echo "quedan dias no validos: $MALOS" >&2; }
+fi
 paso "C2/C6 informe"
 "$PY" -m investigacion.historia.informe --salida "$SALIDA" --externo "$EXTERNO" || rc=5
 cp investigacion/historia/ESQUEMA.md "$SALIDA/ESQUEMA.md"
