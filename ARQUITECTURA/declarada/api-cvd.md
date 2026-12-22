@@ -84,11 +84,22 @@ diferencia entre `null` y un numero rancio es la diferencia entre saberlo y no s
 **PROMESA · publica el DELTA y el ACUMULADO por separado.**
 `rows = [576]` con `bucket`, `delta_usd` y `cvd`. El acumulado sin el delta no se puede
 re-derivar; el delta sin el acumulado obliga a sumar en el cliente y a elegir un origen.
-Publicar los dos es lo que hace la serie **auditable**: `cvd[n] - cvd[n-1]` tiene que dar
-`delta_usd[n]`, y eso se comprueba sin salir de la respuesta.
+Publicar los dos es lo que hace la serie **auditable**: dentro de un mismo `tramo`,
+`cvd[n] - cvd[n-1]` tiene que dar `delta_usd[n]`, y eso se comprueba sin salir de la respuesta.
 
 *Que significa no cumplirlo:* que el acumulado se reiniciara en mitad de la ventana sin
 decirlo. Con las dos columnas, el salto se ve; con una sola, no.
+
+**PROMESA · un minuto que falta corta la suma y se dice (L34-C, 2026-12-22).** El cubo al que le falta
+un minuto, este o no en `data_gap`, vale null en `cvd`; el siguiente cubo completo empieza otra suma desde
+0. Cada fila lleva su `tramo` y la respuesta, `tramos` con los minutos que faltan. Los valores de dos
+tramos no se comparan. Es la regla de `/api/cvd/divergence`, con la misma funcion (`suma_por_tramos`, en
+`app/rutas/series.py`). `delta_usd` solo es null en un hueco declarado o sin ningun minuto: el de un cubo
+con un minuto ausente es la suma de los que hay.
+
+El cubo sin ningun minuto es una fila con sus null, y `coverage` no lo cuenta como observado. La ventana
+son los `limit` ultimos cubos de la rejilla, con o sin dato. Un cubo que cerro hace menos de 120 s (el
+retraso normal del feed) no se da por roto.
 
 
 ## SUPERFICIE

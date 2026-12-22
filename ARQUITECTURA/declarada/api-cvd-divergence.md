@@ -62,7 +62,7 @@ Hasta el primer corte, `cvd_diff = cvd_spot - cvd_fut` fila a fila. **Detras de 
 minuto que falta en una pata, este o no en `data_gap`, corta la suma de esa pata y la de la
 diferencia, y el siguiente cubo completo empieza otra desde 0. Lo que se comprueba entonces es el
 CAMBIO entre dos filas del mismo `tramo`: el de `cvd_diff` es el de `cvd_spot` menos el de `cvd_fut`.
-Los valores de dos tramos no se comparan (`divergencia_por_tramos`, en `app/rutas/series.py`).
+Los valores de dos tramos no se comparan (la regla es `suma_por_tramos`, en `app/rutas/series.py`).
 
 Y es lo que permite comprobar la afirmacion que la bateria ya midio en **P1.1** —*"el
 diferencial spot-futuros NO vota direccion"*—: con las dos patas publicadas se puede
