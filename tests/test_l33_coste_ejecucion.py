@@ -1,6 +1,7 @@
 """L33 · /api/scalp/execution-cost: el coste es el del mercado pedido, de la orden ENTERA y de los DOS lados.
 
 - Z4-01: spread y slippage salen de la misma foto del mercado que se pidio; sin foto fresca no hay coste.
+- Z4-02 y Z3-15: el veredicto exige que quepa todo el nominal en la compra y en la venta, y el evaluador lo comprueba.
 
 Cada prueba llama a la ruta entera sobre Postgres (SQL real) dentro de una transaccion que se deshace:
 `now()` queda quieto y los bordes de edad son exactos al microsegundo.
@@ -180,3 +181,109 @@ def test_el_evaluador_no_da_veredicto_sin_spread_ni_sin_mercado() -> None:
     assert sin_mercado["status"] == "SIN EVALUAR" and "mercado" in sin_mercado["missing_inputs"]
     # Una banda es un veredicto: sobre un coste a medias no sale ninguna.
     assert sin_spread["cost_to_target_band"] is None and sin_spread["cost_to_risk_band"] is None
+
+
+# ---------------- Z4-02 y Z3-15 · la orden entera en cada lado ----------------
+
+
+def libro_de(usd_compra: float, usd_venta: float) -> tuple[list, list]:
+    """Libro de un solo nivel por lado, a 1 pb, con esos USD exactos de profundidad (precios potencia de 2)."""
+    return [[65_536.0, usd_venta / 65_536.0]], [[65_544.0, usd_compra / 65_544.0]]
+
+
+@pytest.mark.parametrize("cubre", [0.0001, 0.01, 0.999, 1.0, 1.001])
+@pytest.mark.parametrize("fino", ["buy", "sell", "los dos"])
+async def test_el_veredicto_exige_todo_el_nominal_en_cada_lado(bd, fino, cubre) -> None:
+    hondo, corto = 1e9, 10_000 * cubre
+    await pon(bd, "bybit", *libro_de(corto if fino != "sell" else hondo, corto if fino != "buy" else hondo))
+    r = await coste(bd, "bybit")
+    a, v = r["assessment"], r["venues"][0]
+    faltan = [f"profundidad de {n} para todo el tamaño" for lado, n in (("buy", "compra"), ("sell", "venta"))
+              if cubre < 1 and fino in (lado, "los dos")]
+    assert [v["buy"][0]["insufficient_depth"], v["sell"][0]["insufficient_depth"]] == [
+        cubre < 1 and fino != "sell", cubre < 1 and fino != "buy"]
+    assert a["missing_inputs"] == faltan
+    # El coste de lo que si se lleno se sigue sirviendo, y no lleva ni veredicto ni banda.
+    assert a["cost_components_bps"]["slippage_bps"] == pytest.approx(0, abs=1e-6)
+    assert a["total_cost_bps"] == pytest.approx(4 + 8 / 65_540 * 10_000, abs=1e-3)
+    if cubre < 1:
+        assert veredicto(r) == SIN and a["cost_to_target_band"] is None and a["cost_to_risk_band"] is None
+    else:
+        assert veredicto(r) == ("EVALUADO", "aceptable")
+
+
+@pytest.mark.parametrize(("sobra", "vale"), [(-0.01, False), (0.0, True), (0.01, True)])
+@pytest.mark.parametrize("fino", ["buy", "sell"])
+async def test_borde_de_un_centimo(bd, fino, sobra, vale) -> None:
+    justo = 10_000 + sobra
+    await pon(bd, "bybit", *libro_de(justo if fino == "buy" else 1e9, justo if fino == "sell" else 1e9))
+    assert (veredicto(await coste(bd, "bybit")) == ("EVALUADO", "aceptable")) is vale
+
+
+async def test_un_lado_vacio_no_suma_medio_slippage(bd) -> None:
+    """Sin bids no hay venta que medir: el slippage entero falta, no vale el de la compra ni un cero."""
+    await pon(bd, "bybit", [], [[100_005, 0.05], [100_100, 100]])
+    a = (await coste(bd, "bybit"))["assessment"]
+    assert "profundidad de venta para todo el tamaño" in a["missing_inputs"]
+    assert "profundidad de compra para todo el tamaño" not in a["missing_inputs"]
+
+
+async def test_un_tamano_que_no_se_recorrio_no_toma_el_coste_de_otro(bd) -> None:
+    await pon(bd, "bybit", *UN_PB)
+    r = await coste(bd, "bybit", sizes="1000,5000", size_usd=7_000)
+    assert veredicto(r) == SIN and r["assessment"]["cost_components_bps"]["slippage_bps"] is None
+    # Repetido y desordenado en la lista: la fila de ese tamano es la misma.
+    r = await coste(bd, "bybit", sizes="7000,1000,7000", size_usd=7_000)
+    assert veredicto(r) == ("EVALUADO", "aceptable")
+
+
+def patas(tamano: float = 10_000.0, **cambios: Any) -> dict[str, Any]:
+    pata = {"size_usd": tamano, "slippage_bps": 0.5, "insufficient_depth": False, "shortfall_usd": 0.0}
+    return {"exchange": "bybit", "buy": dict(pata), "sell": {**pata, **cambios}}
+
+
+PLAN = dict(profile="intradia", spread_bps=1.0, fee_bps_per_side=2.0, size_usd=10_000.0, exchange="bybit",
+            entry=100.0, target=102.0, stop=99.0)
+
+
+@pytest.mark.parametrize("prueba", [
+    0.5,  # un numero suelto
+    None,
+    {},
+    patas(5_000.0),  # la prueba de otro tamaño
+    {**patas(), "exchange": "binance"},  # la de otro mercado
+    {k: v for k, v in patas().items() if k != "exchange"},
+    {**patas(), "sell": None},
+    {**patas(), "buy": None},
+    patas(insufficient_depth=True),
+    patas(insufficient_depth=None),
+    patas(shortfall_usd=0.01),  # dice que llena y le falta un centimo
+    patas(shortfall_usd=None),
+    patas(slippage_bps=None),
+])
+def test_el_evaluador_exige_la_prueba_y_no_se_fia_de_quien_llama(prueba) -> None:
+    out = execution_assessment(**PLAN, slippage_bps=prueba)
+    assert (out["status"], out["verdict"]) == SIN
+    assert any(f.startswith("profundidad de ") for f in out["missing_inputs"])
+    assert out["cost_to_target_band"] is None and out["cost_to_risk_band"] is None
+    bueno = execution_assessment(**PLAN, slippage_bps=patas())
+    assert (bueno["status"], bueno["verdict"], bueno["total_cost_bps"]) == ("EVALUADO", "aceptable", 6.0)
+
+
+@pytest.mark.parametrize("falta", ["spread_bps", "fee_bps_per_side", "size_usd", "exchange"])
+def test_sumar_las_piezas_que_hay_no_da_veredicto_ni_banda(falta) -> None:
+    out = execution_assessment(**{**PLAN, falta: None}, slippage_bps=patas())
+    assert (out["status"], out["verdict"]) == SIN and out["missing_inputs"]
+    assert out["cost_to_target_band"] is None and out["cost_to_risk_band"] is None
+
+
+def test_sin_stop_la_banda_del_objetivo_se_lee_igual_y_no_hay_veredicto() -> None:
+    """Falta el plan, no el coste: la banda del objetivo es la de siempre."""
+    out = execution_assessment(**{**PLAN, "stop": None}, slippage_bps=patas())
+    assert (out["status"], out["missing_inputs"]) == ("SIN EVALUAR", ["stop"])
+    assert (out["cost_to_target_band"], out["cost_to_risk_band"]) == ("aceptable", None)
+
+
+def test_el_funding_sin_declarar_sigue_sin_impedir_el_veredicto() -> None:
+    out = execution_assessment(**PLAN, slippage_bps=patas())
+    assert (out["status"], out["cost_components_missing"]) == ("EVALUADO", ["funding_bps"])

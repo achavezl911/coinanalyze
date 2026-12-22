@@ -25,7 +25,10 @@ def evalua(**kw):
         spread_bps=1.5,
         fee_bps_per_side=5.0,
         size_usd=10_000.0,
-        exchange="binance",  # L33 (Z4-01): el coste es el de UN mercado; sin el no hay veredicto
+        # L33: sin mercado, o sin la prueba de que cabe la orden entera en los dos lados, no hay veredicto.
+        exchange="binance",
+        slippage_bps={"exchange": "binance"} | dict.fromkeys(("buy", "sell"), {
+            "size_usd": 10_000.0, "slippage_bps": 0.0, "insufficient_depth": False, "shortfall_usd": 0.0}),
         entry=ENTRADA,
     )
     base.update(kw)
