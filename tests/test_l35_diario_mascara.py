@@ -166,9 +166,9 @@ HUECOS = {  # caso: (hueco, feeds cuyos campos se anulan)
     "velas_de_bybit": ({"exchange": "bybit"}, ()),
     "contado_de_eth": ({"feed": "spot_trades", "market": "spot", "symbol": "ETH"}, ()),
     "velas_de_5min": ({"feed": "ohlcv_5min"}, ()),
-    # fuentes por las que esta ruta no pregunta, como antes
-    "oi": ({"feed": "open_interest_5min"}, ()),
-    "funding": ({"feed": "funding_rate"}, ()),
+    "oi": ({"feed": "open_interest_5min"}, ("open_interest_5min",)),  # L35-M: el OI y el funding, con su feed
+    "funding": ({"feed": "funding_rate"}, ("funding_rate",)),
+    # el canal en directo, no el historico de 5 min del que sale el total de la sesion
     "liquidaciones": ({"feed": "liquidations"}, ()),
 }
 

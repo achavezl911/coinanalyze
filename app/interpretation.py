@@ -327,6 +327,7 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
         invalidation = "Venta conjunta con caída confirmaría que la demanda falló."
 
     confluence = "alta" if evidence >= 3 else "media" if evidence == 2 else "baja"
+    oi_change = number(latest.get("oi_chg_usd"))
     return {
         "available": True,
         "as_of": str(latest.get("session_date") or ""),
@@ -343,7 +344,7 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
             "cvd_spot_percentile": percentile,
             "cvd_fut_usd": futures,
             "price_chg_pct": price,
-            "oi_chg_usd": number(latest.get("oi_chg_usd"), 0.0),
+            "oi_chg_usd": oi_change if math.isfinite(oi_change) else None,  # sin medir no es «no cambio»
         },
         "method": "Cuartiles históricos de CVD spot + dirección de futuros + respuesta del precio + secuencia de hasta 4 sesiones.",
         "warning": "La confluencia mide acuerdo entre evidencias, no probabilidad de ganancia ni una orden de entrada.",
