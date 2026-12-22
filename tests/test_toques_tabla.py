@@ -5,6 +5,7 @@ comprueba lo que decide sin ella: que sus cuentas de contraste son las del estud
 import csv
 import json
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -284,3 +285,26 @@ def test_una_cinta_pequena_da_dos_veces_el_mismo_texto(cinta, monkeypatch):
     assert uno == dos
     t = T.prepara(json.loads(uno))
     assert t["estado"] == "SIN CALIBRAR" and all(b["n"] > 50 for b in t["bloques"].values())
+
+
+# ---------------------------------------------------------------- los casos de la nota
+def test_los_casos_de_la_nota_salen_de_la_tabla_y_de_las_mismas_barreras(cinta, monkeypatch):
+    monkeypatch.setattr(G, "HORIZONTES", (24,))
+    desde = G.ORIGEN + timedelta(days=440)
+    casos = G.casos_nuevos(cinta, "ETH", T.carga(), desde)
+    assert len(casos) == 2 * 30 and min(c["entrada_ts"] for c in casos) == desde
+    v = _todas(cinta, 24, 0, pasos=(), fijas=(0.02,))[1]
+    for c in casos:
+        k = v["inicio"].tolist().index(int((c["entrada_ts"] - G.ORIGEN) / timedelta(minutes=1)))
+        t, u = (v["sube"], v["baja"]) if c["lado"] == "largo" else (v["baja"], v["sube"])
+        assert c["salio"] == ("objetivo" if t[k, 0] < u[k, 0] else "stop" if u[k, 0] < 1440 else "ninguno")
+        assert abs(sum(c["tabla"].values()) - 1) < 1e-3 and abs(sum(c["referencia"].values()) - 1) < 1e-9
+        assert c["conocido_ts"] - c["entrada_ts"] == timedelta(hours=24)
+    r = T.puntua([c | {"entrada_ts": c["entrada_ts"].replace(year=2027), "conocido_ts": c["conocido_ts"].replace(year=2027)}
+                  for c in casos], datetime(2027, 6, 1, tzinfo=UTC))
+    assert not any(r["fuera"].values()) and all(p["cumple"] is None for p in r["plazos"])
+
+
+def test_la_nota_no_se_lee_antes_de_su_fecha(capsys):
+    assert G.main(["--puntua"], ahora=T.CALIBRA_HASTA - timedelta(seconds=1)) == 2
+    assert "NO MEDIDO" in capsys.readouterr().out

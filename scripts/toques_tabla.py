@@ -415,12 +415,55 @@ def escribe(tabla: dict) -> str:
     return "\n".join([*lineas, ",\n".join(trozos), "]}"]) + "\n"
 
 
-def main(argv: list[str] | None = None) -> int:
+# ---------------------------------------------------------------- la nota con ventanas nuevas (no se ha corrido)
+def casos_nuevos(cinta: dict, moneda: str, tabla: dict, desde: datetime) -> list[dict]:
+    """Los casos de app.toques.puntua: fase 00, barreras fijas de 2 % x raiz(dias), a 1:1 y sin dias malos. La tabla
+    pronostica con la sigma de cada entrada; la referencia, con lo que paso con esas mismas barreras sin mirar la sigma."""
+    rv, casos = varianza_5m(cinta["c"]), []
+    prevista = modelo(dias(rv, 0), 0)
+    refs = {}
+    for m, lado, h, ratio, _, n, tp, sl in tabla["sin_sigma"]["filas"]:
+        if (m, ratio) == (moneda, 1):
+            a = refs.setdefault((lado, h), [0, 0, 0])
+            refs[lado, h] = [a[0] + n, a[1] + tp, a[2] + sl]
+    for h in HORIZONTES:
+        fija = BARRERA_FIJA * math.sqrt(h / 24)
+        v = ventanas(cinta, moneda, h, 0, prevista, rv, np.array([]), np.array([fija]))
+        for k, i in enumerate(v["inicio"]):
+            t = ORIGEN + timedelta(minutes=int(i))
+            if t < desde or v["motivo"][k] == "sin_precio" or v["defecto"][k]:
+                continue
+            for lado, signo in T.LADOS.items():
+                s = v["sigma"][k]
+                sigma = {"valor": float(s), "horizonte_h": h, "version": tabla["sigma"]["version"],
+                         "hora": t.replace(hour=0)} if np.isfinite(s) else None
+                r = T.mide(moneda, lado, 1.0, math.exp(signo * fija), math.exp(-signo * fija), h, sigma, t, tabla=tabla)
+                n, tp, sl = refs[lado, h]
+                f, a = (v["sube"][k, 0], v["baja"][k, 0]) if lado == "largo" else (v["baja"][k, 0], v["sube"][k, 0])
+                gana, pierde, _ = compara(f, a, h * 60)
+                casos.append({"moneda": moneda, "lado": lado, "horizonte_h": h, "entrada_ts": t,
+                              "conocido_ts": t + timedelta(hours=h), "tabla": T.unida(r),
+                              "referencia": {"objetivo": tp / n, "stop": sl / n, "ninguno": 1 - (tp + sl) / n},
+                              "salio": None if sigma is None else "objetivo" if gana else "stop" if pierde else "ninguno"})
+    return casos
+
+
+def main(argv: list[str] | None = None, ahora: datetime | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--cinta", type=Path, default=CINTA)
     p.add_argument("--salida", type=Path)
     p.add_argument("--comprueba", action="store_true", help="rehace la tabla y la compara con la del repo")
+    p.add_argument("--puntua", action="store_true", help="la nota preregistrada; se niega antes de su fecha")
     a = p.parse_args(argv)
+    if a.puntua:
+        ahora = ahora or datetime.now(UTC)
+        if ahora < T.CALIBRA_HASTA:
+            print(f"NO MEDIDO: la nota se lee una sola vez, desde el {T.CALIBRA_HASTA:%Y-%m-%d}")
+            return 2
+        tabla = T.carga()
+        casos = [c for m in MONEDAS for c in casos_nuevos(lee_cinta(a.cinta, m, T.CALIBRA_HASTA), m, tabla, T.CALIBRA_DESDE)]
+        print(json.dumps(T.puntua(casos, ahora), ensure_ascii=False, indent=1))
+        return 0
     cintas = {m: lee_cinta(a.cinta, m) for m in MONEDAS}
     huellas = {m: hashlib.sha256(b"".join(c[k].tobytes() for k in "ohlc")).hexdigest() for m, c in cintas.items()}
     sale = escribe(construye(cintas, huellas, "perpetuo USDT de Binance, velas de 1 min de la cinta pública (derivados v2)",

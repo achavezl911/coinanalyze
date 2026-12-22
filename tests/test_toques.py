@@ -2,6 +2,7 @@
 import ast
 import json
 import math
+import re
 import sys
 from datetime import UTC, datetime, timedelta
 
@@ -204,9 +205,103 @@ def test_la_tabla_del_release_responde_y_dice_de_donde_sale():
     json.dumps(r, default=str)
 
 
+def test_ningun_texto_recomienda_nada():
+    prohibido = re.compile(r"\b(compr|vend|entra\b|entrar|cierr|cerrar|muev|mover|sub[ei] el stop|recomend|conviene|buen[ao]?\b)", re.I)
+    vistos = []
+
+    def recorre(x):
+        if isinstance(x, dict):
+            for v in x.values():
+                recorre(v)
+        elif isinstance(x, list | tuple):
+            for v in x:
+                recorre(v)
+        elif isinstance(x, str):
+            vistos.append(x)
+    for r in (_pide(comision_pb=11), _pide(2.0, 2.0, comision_pb=900), _pide(), _pide(0.1), _pide(sigma=None), T.puntua([], AHORA)):
+        recorre(r)
+    assert len(vistos) > 40 and not [v for v in vistos if prohibido.search(v)]
+    assert prohibido.search("entra ya")
+
+
 def test_es_puro_solo_biblioteca_estandar_y_sin_reloj():
     arbol = ast.parse((T.RUTA.parents[2] / "app" / "toques.py").read_text(encoding="utf-8"))
     modulos = {(n.module if isinstance(n, ast.ImportFrom) else n.names[0].name).split(".")[0]
                for n in ast.walk(arbol) if isinstance(n, ast.Import | ast.ImportFrom)}
     assert modulos <= set(sys.stdlib_module_names) | {"__future__"}
     assert not {n.attr for n in ast.walk(arbol) if isinstance(n, ast.Attribute)} & {"now", "utcnow", "today", "time"}
+
+
+# ---------------------------------------------------------------- la nota
+BUENA, PLANA = {"objetivo": 0.8, "stop": 0.1, "ninguno": 0.1}, {"objetivo": 0.34, "stop": 0.33, "ninguno": 0.33}
+
+
+def _casos(h=24, dias=365, desde=T.CALIBRA_DESDE, tabla=BUENA, ref=PLANA):
+    """Un ano de ventanas de un dia; de cada diez, ocho objetivo, una stop y una ninguno: lo que anuncia BUENA."""
+    sale = []
+    for m in ("BTC", "ETH", "SOL"):
+        for k in range(dias):
+            t = desde + timedelta(days=k)
+            for lado in T.LADOS:
+                sale.append({"moneda": m, "lado": lado, "horizonte_h": h, "entrada_ts": t, "conocido_ts": t + timedelta(hours=h),
+                             "tabla": tabla, "referencia": ref, "salio": T.SALIDAS[0 if k % 10 < 8 else k % 10 - 7]})
+    return sale
+
+
+def _plazo(r, h=24):
+    return next(p for p in r["plazos"] if p["horizonte_h"] == h)
+
+
+def test_la_nota_distingue_la_tabla_que_acierta_de_la_que_no():
+    r = T.puntua(_casos(), T.CALIBRA_HASTA)
+    p = _plazo(r)
+    a = (293 * (0.2 ** 2 + 2 * 0.1 ** 2) + 72 * (0.8 ** 2 + 0.9 ** 2 + 0.1 ** 2)) / 365      # 293 dias de 365 son objetivo
+    assert p["brier_tabla"] == pytest.approx(a) and p["n_por_moneda"] == {"BTC": 365, "ETH": 365, "SOL": 365}
+    assert p["diferencia_ic99"][1] < 0 and p["diferencia"] == pytest.approx(p["brier_tabla"] - p["brier_sin_sigma"])
+    assert p["cumple"] is True and r["estado"] == "SIN CALIBRAR"            # la etiqueta no cambia sola: es otra PR
+    assert _plazo(T.puntua(_casos(tabla=PLANA, ref=BUENA), T.CALIBRA_HASTA))["cumple"] is False
+    assert _plazo(T.puntua(_casos(tabla=PLANA), T.CALIBRA_HASTA))["cumple"] is False                 # igual que sin sigma
+    sesgada = {"objetivo": 0.70, "stop": 0.20, "ninguno": 0.10}             # gana en Brier, pero anuncia otra cosa
+    p = _plazo(T.puntua(_casos(tabla=sesgada), T.CALIBRA_HASTA))
+    assert p["diferencia_ic99"][1] < 0 and not p["fiabilidad"]["objetivo"]["dentro"] and p["cumple"] is False
+
+
+def test_la_nota_no_se_da_antes_de_tiempo_ni_con_pocas():
+    antes = _plazo(T.puntua(_casos(), T.CALIBRA_HASTA - timedelta(microseconds=1)))
+    assert antes["cumple"] is None and "una sola vez" in antes["motivo"] and "brier_tabla" not in antes
+    todos = _casos()                                                       # a ETH le faltan 3 dias de 11 meses: 365 - 33 = 332
+    justo = [c for c in todos if c["moneda"] != "ETH" or c["entrada_ts"].day > 3 or c["entrada_ts"].month == 12]
+    cuantas = len({c["entrada_ts"] for c in justo if c["moneda"] == "ETH"})
+    assert cuantas == 332 > T.CALIBRA_N[24] == 330 and _plazo(T.puntua(justo, T.CALIBRA_HASTA))["cumple"] is True
+    tres = sorted({c["entrada_ts"] for c in justo})[-3:]
+    poco = [c for c in justo if c["moneda"] != "ETH" or c["entrada_ts"] not in tres]
+    p = _plazo(T.puntua(poco, T.CALIBRA_HASTA))
+    assert p["cumple"] is None and p["n_por_moneda"]["ETH"] == 329 and "hacen falta 330" in p["motivo"]
+
+
+def test_la_nota_con_casos_ausentes_tardios_repetidos_y_en_desorden():
+    casos = _casos()
+    limpio = T.puntua(casos, T.CALIBRA_HASTA)
+    assert T.puntua(casos[::-1], T.CALIBRA_HASTA) == limpio
+    uno = casos[0]
+    malos = [uno, uno | {"entrada_ts": T.CALIBRA_DESDE - timedelta(microseconds=1)},
+             uno | {"entrada_ts": T.CALIBRA_HASTA - timedelta(hours=1), "conocido_ts": T.CALIBRA_HASTA + timedelta(hours=23)},
+             uno | {"entrada_ts": uno["entrada_ts"] + timedelta(hours=1), "conocido_ts": uno["conocido_ts"] + timedelta(hours=1), "tabla": None},
+             uno | {"entrada_ts": uno["entrada_ts"] + timedelta(hours=2)},                                # sabido antes de acabar
+             uno | {"entrada_ts": uno["entrada_ts"] + timedelta(hours=3), "conocido_ts": uno["conocido_ts"] + timedelta(hours=3),
+                    "tabla": {"objetivo": 0.9, "stop": 0.3, "ninguno": 0.1}}]
+    r = T.puntua(casos + malos, T.CALIBRA_HASTA)
+    assert r["fuera"] == {"anterior_al_preregistro": 1, "posterior_a_la_lectura": 1, "repetido": 1, "sin_dato": 1, "imposible": 2}
+    assert r["plazos"] == limpio["plazos"]
+
+
+def test_la_nota_no_cuenta_dos_veces_las_ventanas_que_se_pisan():
+    casos = _casos()
+    pisadas = [c | {"entrada_ts": c["entrada_ts"] + timedelta(hours=6), "conocido_ts": c["conocido_ts"] + timedelta(hours=6)}
+               for c in casos if c["entrada_ts"] < T.CALIBRA_HASTA - timedelta(days=2)]
+    assert _plazo(T.puntua(casos + pisadas, T.CALIBRA_HASTA))["n_por_moneda"]["BTC"] == 365
+
+
+def test_lo_que_pronostica_la_tabla_en_la_nota_suma_los_dos_periodos():
+    assert T.unida(_pide(1.0, 1.0)) == pytest.approx({"objetivo": 0.255, "stop": 0.30, "ninguno": 0.445})
+    assert T.unida(_pide(sigma=None)) is None

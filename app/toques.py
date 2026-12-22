@@ -2,11 +2,12 @@
 
 De las ventanas pasadas de una moneda, un lado y un plazo, con el objetivo y el stop a la misma distancia medida en
 movimientos normales (sigma del plazo), en cuantas llego antes el objetivo, en cuantas el stop y en cuantas ninguno. Es
-una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR mientras no se compruebe con datos nuevos.
+una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR hasta que puntua() la compruebe con datos nuevos.
 
   carga     la tabla congelada config/volatilidad/toques-1.json (la hace scripts/toques_tabla.py, byte a byte)
   mide      moneda, lado, entrada, objetivo, stop, plazo y sigma -> las celdas usadas y sus frecuencias, en los dos
             periodos por separado. Lo que no se puede medir es «sin dato» con su motivo: nunca se extrapola
+  puntua    lo que decidira si deja de estar SIN CALIBRAR: Brier de la tabla contra la frecuencia que no usa sigma
 
 Puro y solo con la biblioteca estandar: no lee el reloj, la red ni la base. La sigma la calcula otro y entra como dato.
 
@@ -26,7 +27,8 @@ from __future__ import annotations
 import copy
 import json
 import math
-from datetime import datetime, timedelta
+import random
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -42,6 +44,13 @@ SIGMA_EDAD_MAX = timedelta(hours=24)   # la tabla uso siempre la prevision diari
 MISMO_PASO = 1e-9                      # a esta distancia relativa de un paso, es ese paso (ruido de flotante)
 UN_DIA_H = 24
 
+# LO PREREGISTRADO para dejar de estar SIN CALIBRAR (entrega M2-A). Se lee UNA vez, con el ano entero.
+CALIBRA_DESDE = datetime(2027, 1, 1, tzinfo=UTC)
+CALIBRA_HASTA = datetime(2028, 1, 1, tzinfo=UTC)
+CALIBRA_MESES = 12
+CALIBRA_N = {4: 2000, 8: 1000, 24: 330, 72: 110, 216: 100}   # ventanas sin solape por moneda, fase 00 UTC
+CALIBRA_NIVEL = 0.99                                         # 95 % repartido entre los cinco plazos
+SEMILLA, REPETICIONES = 32052, 10000
 
 
 # ---------------------------------------------------------------- la tabla
@@ -243,7 +252,15 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
         "fuente": tabla["fuente"]["texto"], "datos_hasta": tabla["fuente"]["hasta"]}
 
 
-# ---------------------------------------------------------------- cuantas ventanas hay de verdad
+# ---------------------------------------------------------------- la nota (preregistrada, no se ha corrido)
+def unida(respuesta: dict) -> dict | None:
+    """Lo que la tabla pronosticaria para la nota: los DOS periodos sumados por su n, sin escoger."""
+    if not respuesta["disponible"]:
+        return None
+    n = sum(p["n"] for p in respuesta["periodos"])
+    return {k: sum(p["frecuencias"][k]["valor"] * p["n"] for p in respuesta["periodos"]) / n for k in SALIDAS}
+
+
 def sin_solape(inicios: list, dura) -> int:
     """Cuantas ventanas de esa duracion caben sin pisarse entre las que empiezan en `inicios`: el n efectivo."""
     n, libre = 0, None
@@ -251,3 +268,88 @@ def sin_solape(inicios: list, dura) -> int:
         if libre is None or t >= libre:
             n, libre = n + 1, t + dura
     return n
+
+
+def _brier(p: dict, salio: str) -> float:
+    return sum((p[k] - (k == salio)) ** 2 for k in SALIDAS)
+
+
+def _cuantil(orden: list[float], q: float) -> float:
+    x = (len(orden) - 1) * q
+    i = math.floor(x)
+    return orden[i] + (orden[min(i + 1, len(orden) - 1)] - orden[i]) * (x - i)
+
+
+def _margen_por_meses(meses: dict[tuple, list[float]], nivel: float) -> list[float]:
+    """Intervalo de la media remuestreando meses enteros, como el estudio."""
+    azar = random.Random(SEMILLA)
+    sumas = [(math.fsum(v), len(v)) for _, v in sorted(meses.items())]
+    medias = []
+    for _ in range(REPETICIONES):
+        toma = azar.choices(sumas, k=len(sumas))
+        medias.append(math.fsum(a for a, _ in toma) / sum(b for _, b in toma))
+    medias.sort()
+    return [_cuantil(medias, (1 - nivel) / 2), _cuantil(medias, (1 + nivel) / 2)]
+
+
+def puntua(casos: list[dict], hasta: datetime, monedas: tuple[str, ...] = ("BTC", "ETH", "SOL")) -> dict:
+    """La nota de la tabla en ventanas NUEVAS, por plazo: Brier de las tres salidas con la tabla menos Brier con la
+    frecuencia que no usa sigma (las mismas barreras en %, la misma historia). Negativo = la tabla se equivoca menos.
+
+    Cada caso: moneda, lado, horizonte_h, entrada_ts, conocido_ts (cuando se supo el resultado), tabla y referencia
+    ({objetivo, stop, ninguno} que suman 1; None si la tabla dio «sin dato») y salio. `hasta` es el momento de la lectura:
+    lo que se supo despues no entra. En n cuentan solo las ventanas sin solape: largo y corto de una misma son UNA.
+
+    `cumple` solo es True si a ese plazo la diferencia entera, con margen al 99 %, queda por debajo de 0 y la frecuencia
+    media anunciada de cada salida cae en el margen de la observada. Es None (sin dato) antes de tiempo o con poca n."""
+    fuera = {"anterior_al_preregistro": 0, "posterior_a_la_lectura": 0, "repetido": 0, "sin_dato": 0, "imposible": 0}
+    vistos, por_plazo = set(), {h: [] for h in CALIBRA_N}
+    for c in sorted(casos, key=lambda c: (c["entrada_ts"], c["conocido_ts"], c["moneda"], c["lado"], c["horizonte_h"])):
+        clave = (c["moneda"], c["lado"], c["horizonte_h"], c["entrada_ts"])
+        if c["entrada_ts"] < CALIBRA_DESDE:
+            fuera["anterior_al_preregistro"] += 1
+        elif c["conocido_ts"] > hasta or c["conocido_ts"] > CALIBRA_HASTA:
+            fuera["posterior_a_la_lectura"] += 1
+        elif clave in vistos:
+            fuera["repetido"] += 1
+        elif c["tabla"] is None or c["referencia"] is None or c["salio"] is None:
+            fuera["sin_dato"] += 1
+        elif (c["horizonte_h"] not in por_plazo or c["moneda"] not in monedas or c["lado"] not in LADOS
+              or c["salio"] not in SALIDAS or c["conocido_ts"] < c["entrada_ts"] + timedelta(hours=c["horizonte_h"])
+              or any(set(c[p]) != set(SALIDAS) or not all(0 <= x <= 1 for x in c[p].values())
+                     or abs(sum(c[p].values()) - 1) > 1e-3 for p in ("tabla", "referencia"))):
+            fuera["imposible"] += 1
+        else:
+            vistos.add(clave)
+            por_plazo[c["horizonte_h"]].append(c)
+    plazos = []
+    for h, suyos in por_plazo.items():
+        n = {m: sin_solape([c["entrada_ts"] for c in suyos if c["moneda"] == m], timedelta(hours=h)) for m in monedas}
+        meses: dict[tuple, list[dict]] = {}
+        for c in suyos:
+            t = c["entrada_ts"].astimezone(UTC)
+            meses.setdefault((t.year, t.month), []).append(c)
+        dato = {"horizonte_h": h, "n_por_moneda": n, "n_minimo": CALIBRA_N[h], "meses": len(meses), "cumple": None,
+                "motivo": None}
+        if hasta < CALIBRA_HASTA:
+            dato["motivo"] = f"sin dato: se lee una sola vez, desde el {CALIBRA_HASTA:%Y-%m-%d}"
+        elif min(n.values()) < CALIBRA_N[h] or len(meses) < CALIBRA_MESES:
+            dato["motivo"] = f"sin dato: hacen falta {CALIBRA_N[h]} ventanas por moneda en {CALIBRA_MESES} meses"
+        else:
+            tabla = [_brier(c["tabla"], c["salio"]) for c in suyos]
+            ref = [_brier(c["referencia"], c["salio"]) for c in suyos]
+            dif = {m: [_brier(c["tabla"], c["salio"]) - _brier(c["referencia"], c["salio"]) for c in v]
+                   for m, v in meses.items()}
+            margen = _margen_por_meses(dif, CALIBRA_NIVEL)
+            fiable = {}
+            for k in SALIDAS:
+                desvio = {m: [(c["salio"] == k) - c["tabla"][k] for c in v] for m, v in meses.items()}
+                lo, hi = _margen_por_meses(desvio, CALIBRA_NIVEL)
+                fiable[k] = {"anunciada": sum(c["tabla"][k] for c in suyos) / len(suyos),
+                             "observada": sum(c["salio"] == k for c in suyos) / len(suyos),
+                             "desvio_ic99": [lo, hi], "dentro": lo <= 0 <= hi}
+            dato |= {"brier_tabla": sum(tabla) / len(tabla), "brier_sin_sigma": sum(ref) / len(ref),
+                     "diferencia": (sum(tabla) - sum(ref)) / len(ref), "diferencia_ic99": margen, "fiabilidad": fiable,
+                     "cumple": margen[1] < 0 and all(f["dentro"] for f in fiable.values())}
+        plazos.append(dato)
+    return {"estado": ESTADO, "desde": CALIBRA_DESDE.isoformat(), "hasta": hasta.isoformat(), "fuera": fuera, "plazos": plazos}
