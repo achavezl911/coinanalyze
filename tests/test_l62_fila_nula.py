@@ -2,7 +2,8 @@
 
 El cliente quita la fila nula y solo da su total; la ingesta veia el bucket ausente con sus dos vecinos presentes y lo
 archivaba como `unrecoverable` con la prueba «la fuente lo cubrio y no lo mando», que es falsa: lo mando roto. Ahora
-sigue `unresolved`, la ingesta lo vuelve a mirar 24 h y recupera lo sigue pidiendo mientras dura el horizonte.
+sigue `unresolved`, la ingesta lo vuelve a mirar 24 h y recupera lo sigue pidiendo mientras dura el horizonte. Pasado este no
+se archiva sola: hace falta la herramienta a mano (tests/test_l62r_esperas.py).
 """
 
 from __future__ import annotations

@@ -16,10 +16,13 @@ QUE HACE, cada vez que lo lanza coinalyze-recupera.timer:
   3. Guarda lo devuelto y corre UN reconcile sobre el hueco entero, con lo que hay guardado.
   4. Lo que la fuente no da y tenemos capturado (OI y funding previsto de Binance) se rellena con lo nuestro, y la fila
      del hueco lo dice en recovered_by (L62). Ver `rellena_con_lo_nuestro`. Las liquidaciones no: por sucesos y otros venues.
+     Una respuesta VACIA no es «no lo da»: el hueco espera, aunque nuestra captura este entera, hasta las 192 h.
   5. Escribe un latido (hora, pedidas, pendientes y el pendiente con menos reloj) que lee la vigia.
 
 LO QUE NO HACE, a proposito: no archiva y no marca irrecuperable. Que la fuente no conteste ahora no
-prueba nada (puede estar caida); eso sigue siendo cosa del repaso con --archive-exhausted y su control.
+prueba nada (puede estar caida); eso sigue siendo cosa del repaso con --archive-exhausted y su control. Una fila nula del
+proveedor tampoco se archiva sola, ni al salir del horizonte: si no llega ni se rellena, sigue 'unresolved' y bloqueando
+hasta que alguien corre a mano scripts/archive_beyond_horizon.py.
 La excepcion es --parte, a mano y nunca en el timer: ver el bloque "--parte" (recupera-r1).
 
     scripts/recupera_huecos.py                         # una corrida; el latido en $RECUPERA_LATIDO
@@ -80,7 +83,9 @@ HORIZONTE: dict[tuple[str, str], timedelta] = {
 }
 # Las cuatro series de metricas de 5 min (OI de las dos bolsas, funding y funding previsto; L5-R): la ingesta las vuelve a
 # pedir 24 h y despues no lo hacia nadie. Su horizonte tampoco esta medido: se toma el mismo suelo que el de ohlcv 5min
-# (mismo proveedor y misma granularidad). Pedir de mas solo gasta cupo; lo que quede fuera sigue abierto, no se archiva.
+# (mismo proveedor y misma granularidad). Lo que quede fuera sigue abierto, no se archiva. Si el horizonte real es mas
+# corto, el proveedor contesta VACIO por lo que ya no sirve, y eso no cuenta como respuesta: el hueco espera bloqueado hasta
+# las 192 h, a dos peticiones por corrida, aunque nuestra captura lo tenga entero (AUD-L62, punto 5 del operador).
 HORIZONTE_METRICAS = HORIZONTE_OHLCV_5MIN
 # Lo de los ultimos minutos es de la ingesta en vivo: no se le disputa.
 FRESCO = timedelta(minutes=10)
@@ -199,7 +204,8 @@ async def _archiva_saltos(conn, plan, ident, devueltos: Devueltos, ini: datetime
     con sus DOS vecinos en esa misma respuesta es ausencia probada: se archivan las filas que caben enteras en el tramo,
     con archive_source_response_absence, que vuelve a exigir el straddle. Un tramo en el borde de la respuesta no.
     Una respuesta VACIA no es un salto -la fuente muda contesta igual-: ni se apunta ni se archiva. Y una con filas
-    ilegibles tampoco (L5-R): el bucket que falta puede ser el de la fila nula, y sigue pendiente mientras haya reloj."""
+    ilegibles tampoco (L5-R): el bucket que falta puede ser el de la fila nula. Se sigue pidiendo mientras haya reloj, y
+    despues la fila queda 'unresolved': de aqui no sale 'unrecoverable' sin una respuesta limpia que lo rodee."""
     if not devueltos or devueltos.ilegibles:
         return 0
     tramos: list[list[datetime]] = []
@@ -376,7 +382,8 @@ async def rellena_con_lo_nuestro(conn, uniones: list[dict], *, ahora: datetime, 
     """Los huecos que la fuente no da, desde derivados_vivo (L62). Va detras de las peticiones: lo que la fuente dio en esta
     corrida ya esta en la tabla y no se toca. Un bucket nos toca si la fuente contesto sin el (en esta corrida, o la fila
     quedo archivada por eso), si ya salio de su horizonte, o si a nuestra captura le quedan menos de APURO_CAPTURA para
-    podarse. Mientras la fuente calla o da error, se espera."""
+    podarse. Mientras la fuente calla o da error, se espera. Una respuesta vacia es callar: no basta con que nuestra
+    captura este entera, hay que llegar a uno de esos tres casos."""
     resumen: Counter = Counter()
     borde = _techo(ahora - HORIZONTE_METRICAS, timedelta(minutes=5))
     for serie in SERIES_CAPTURA.values():
