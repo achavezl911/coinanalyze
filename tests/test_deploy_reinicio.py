@@ -49,13 +49,16 @@ for a in "$@"; do
 done
 set -- "${args[@]}"
 cmd=$1; shift
-efecto(){
+desde=""
+efecto(){  # con lo menos posible fuera de bash: lo llama cada orden, por cada unidad
   echo "$1 $2" >> "$SB/efecto.log"
   if [ "$1" = stop ]; then
-    touch "$SB/parado-$2"; echo 0 > "$SB/pid-$2"
+    : > "$SB/parado-$2"; echo 0 > "$SB/pid-$2"
   else
-    rm -f "$SB/parado-$2"; n=$(( $(cat "$SB/pid.n" 2>/dev/null || echo 100) + 1 )); echo "$n" > "$SB/pid.n"
-    mkdir -p "$SB/proc/$n"; ln -sfn "$(readlink -f "$SB/opt/current")" "$SB/proc/$n/cwd"; echo "$n" > "$SB/pid-$2"
+    [ ! -e "$SB/parado-$2" ] || /bin/rm -f "$SB/parado-$2"
+    n=100; [ ! -f "$SB/pid.n" ] || read -r n < "$SB/pid.n"; n=$((n + 1)); echo "$n" > "$SB/pid.n"
+    [ -n "$desde" ] || desde="$(/bin/readlink -f "$SB/opt/current")"
+    /bin/mkdir -p "$SB/proc/$n"; /bin/ln -sfn "$desde" "$SB/proc/$n/cwd"; echo "$n" > "$SB/pid-$2"
   fi
 }
 case "$cmd" in
@@ -75,7 +78,7 @@ case "$cmd" in
         esac
       done
     done ;;
-  show) cat "$SB/pid-${!#}" 2>/dev/null || echo 0 ;;
+  show) n=0; [ ! -f "$SB/pid-${!#}" ] || read -r n < "$SB/pid-${!#}"; echo "$n" ;;
   is-enabled) [ "${DISABLED_UNIT:-}" != "${1%.service}" ] ;;
   is-failed) [ "${FAILED_UNIT:-}" = "$1" ] ;;
   is-active) [ "${FAILED_UNIT:-}" != "$1" ] && [ ! -e "$SB/parado-$1" ] ;;

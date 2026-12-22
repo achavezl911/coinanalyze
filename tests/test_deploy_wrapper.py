@@ -181,6 +181,8 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
         assert n == 1, k
+    # Lo que se espera antes de mirar quien sigue en pie es tiempo muerto aqui: lo vuelve a poner la prueba que lo mide.
+    texto = re.sub(r"^ASIENTO=.*$", "ASIENTO=0", texto, count=1, flags=re.M)
     # El envoltorio de antes de R1 aceptaba el tar solo bajo INCOMING: asi se le puede pasar el banco y ver que cae.
     texto = re.sub(r"^INCOMING=.*$", f"INCOMING={sb / 'incoming'}", texto, count=1, flags=re.M)
     texto = texto.replace('[ "$(id -u)" -eq 0 ] ||', "true ||", 1)

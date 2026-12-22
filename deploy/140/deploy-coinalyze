@@ -59,6 +59,9 @@ SMOKE_URL=http://127.0.0.1:8000
 # primer ciclo (~60 s) y la cola de simbolos (lag de metrics_snapshot <= 180 s). 450 s cubre los dos con margen.
 SMOKE_MAX_WAIT=450
 SMOKE_SLEEP=5
+# Quien sigue en pie se mira cuando han pasado al menos estos segundos del ultimo arranque: la que muere al nacer tarda en morir.
+# Un smoke normal ya los gasta; el que acaba antes espera lo que falte.
+ASIENTO=5
 # Latidos que tienen que haber llegado DESPUES del reinicio. daily no: late al acabar su ciclo (horario).
 SMOKE_REQUIRED_HEARTBEATS="api ingest ws scalp"
 SMOKE_SINCE=""
@@ -168,25 +171,71 @@ mide_vivas(){
   return "$rc"
 }
 
-# quedan_paradas [humo]: PARADAS dice cuales de las que corrian (en el camino parcial, de las que se reinician) no corren al
-# acabar, y la orden que las arranca; vacio si ninguna. Va lo primero del motivo: el aviso lo corta a 200 caracteres. Con «humo»
-# el smoke ya paso, y miro SERVICES.
+instalada(){ [ -f "$UNIT_DIR/$1" ] || [ -f "$UNIT_DIR/$1.service" ]; }
+
+# cuenta_reinicios <array asociativo> <unidad>...: cuantas veces ha vuelto a arrancar systemd a cada una por su cuenta, en una sola
+# pregunta. La que no lleva esa cuenta (un timer) no sale; rc 1 si no contesta.
+cuenta_reinicios(){
+  local -n _cuenta="$1"
+  local _texto _l _id="" _n=""
+  shift
+  _texto="$(systemctl show -p Id -p NRestarts "$@" 2>/dev/null)" || return 1
+  while IFS= read -r _l; do  # un bloque por unidad, con las dos lineas en el orden que systemd quiera
+    case "$_l" in
+      '') _id="" _n="" ;;
+      Id=*) _id="${_l#Id=}"; _id="${_id%.service}" ;;
+      NRestarts=[0-9]*) _n="${_l#NRestarts=}" ;;
+    esac
+    [ -z "$_id" ] || [ -z "$_n" ] || _cuenta[$_id]="$_n"
+  done <<< "$_texto"
+}
+
+# arrancadas <unidad>...: las que systemctl acaba de confirmar. Eso solo dice que el proceso nacio (Type=simple): la cuenta de
+# reinicios de ahora es con la que se compara al acabar, y la que ha subido es que cayo despues, aunque en ese momento este en pie.
+declare -A REINICIOS=()
+ULTIMO_ARRANQUE=0
+arrancadas(){
+  local u
+  ULTIMO_ARRANQUE=$EPOCHSECONDS
+  REINICIADAS+=("$@")
+  for u in "$@"; do REINICIOS[$u]=""; done
+  cuenta_reinicios REINICIOS "$@" || log "WARNING: systemd no dice cuantas veces ha reiniciado a: $*"
+}
+
+# quedan_paradas [enteras]: PARADAS dice cuales no corren al acabar, de las que corrian (en el camino parcial, de las que se
+# reinician) y de las que esta orden arranco,
+# y la orden que las arranca; vacio si ninguna. Una que cae y systemd vuelve a arrancar una y otra vez no corre. Va lo primero del motivo: el aviso lo corta a 200 caracteres. Con «enteras», las unidades instaladas
+# son las del release que se queda: la que no esta es que el no la tiene.
 PARADAS=""
 quedan_paradas(){
-  local u q no=() nose=() lista=("${CORRIAN[@]}")
+  local u q n i vistas=" " no=() nose=() bucle=() lista=("${CORRIAN[@]}") mudo=0
+  local -A ahora=()
   [ "$DEPLOY_PARTIAL" != 1 ] || lista=("${DEPLOY_RESTARTED[@]}")
+  lista+=("${REINICIADAS[@]}")
   PARADAS=""
+  for ((i = 0; i < ASIENTO && EPOCHSECONDS - ULTIMO_ARRANQUE < ASIENTO; i++)); do sleep 1 || true; done
+  [ "${#lista[@]}" = 0 ] || cuenta_reinicios ahora "${lista[@]}" || mudo=1
   for u in "${lista[@]}"; do
-    if [ "${1:-}" = humo ]; then case " ${SERVICES[*]} " in *" $u "*) continue ;; esac; fi
-    q=0; corre "$u" || q=$?
-    case "$q" in 1) no+=("$u") ;; 2) nose+=("$u") ;; esac
+    case "$vistas" in *" $u "*) continue ;; esac
+    vistas+="$u "
+    [ "${1:-}" != enteras ] || instalada "$u" || continue
+    q=0; unidad_esta is-active "$u" || q=$?
+    n="${ahora[$u]:-}"
+    if [ "$q" = 2 ] || [ "$q$mudo" = 01 ]; then nose+=("$u")
+    elif [ "$q" = 1 ] && [[ "$SYSTEMD_DICE" != activating* ]]; then no+=("$u")
+    elif [ "$q" = 1 ] || [ "${n:-0}" -gt "${REINICIOS[$u]:-${n:-0}}" ]; then bucle+=("$u"); fi
   done
   if [ "${#no[@]}" -gt 0 ]; then a_mano "${no[@]}"; PARADAS="quedan PARADAS; arrancarlas: $A_MANO"; fi
+  if [ "${#bucle[@]}" -gt 0 ]; then
+    a_mano "${bucle[@]}"
+    PARADAS+="${PARADAS:+; }se CAEN y systemd las vuelve a arrancar; por que: ${A_MANO/start/status}; arreglado eso: ${A_MANO/start/restart}"
+  fi
   if [ "${#nose[@]}" -gt 0 ]; then
     a_mano "${nose[@]}"; PARADAS+="${PARADAS:+; }systemd no contesta y pueden estar PARADAS: $A_MANO"
   fi
   [ -z "$PARADAS" ] || log "WARNING: $PARADAS"
 }
+
 A_MANO=""
 a_mano(){
   local IFS=, a
@@ -456,7 +505,7 @@ start_optional(){
   for u in "${todas[@]}"; do queda_parada "$u" || opt+=("$u"); done
   [ "${#opt[@]}" -gt 0 ] || return 0
   if systemctl start "${opt[@]}"; then
-    REINICIADAS+=("${opt[@]}")
+    arrancadas "${opt[@]}"
   else
     log "optional units did not start: ${opt[*]}"
   fi
@@ -467,14 +516,15 @@ start_optional(){
 # SERVICES, y un colector que se queda parado no lo veria nadie.
 START_DUDA=""
 start_services(){
-  local units=()
+  local units=() rc=0
   START_DUDA=""
   lee_lista units deploy_units start || START_DUDA="no se supo que unidades hay que arrancar; puede quedar alguna parada"
   [ "${#units[@]}" -gt 0 ] || units=("${SERVICES[@]}")
   SMOKE_SINCE="$(date +%s)"
-  systemctl "${1:-start}" "${units[@]}" || return 1
-  REINICIADAS+=("${units[@]}")
-  start_optional
+  ULTIMO_ARRANQUE=$EPOCHSECONDS
+  if systemctl "${1:-start}" "${units[@]}"; then arrancadas "${units[@]}"; else rc=1; fi
+  start_optional  # tambien si cayo alguna: se paro con las demas
+  [ "$rc" = 0 ] || return 1
   [ -z "$START_DUDA" ] || { FAIL_REASON="${FAIL_REASON:-$START_DUDA}"; return 1; }
 }
 
@@ -589,7 +639,7 @@ restart_units(){
     else
       systemctl restart "$u" || { log "systemctl no pudo reiniciar $u"; rc=1; continue; }
     fi
-    REINICIADAS+=("$u")
+    arrancadas "$u"
   done
   return "$rc"
 }
@@ -745,7 +795,7 @@ units_start(){
   for u in "${UNITS_ARRANCA[@]}"; do
     case " ${REINICIADAS[*]} " in *" ${u%.service} "*) continue ;; esac
     systemctl restart "$u" || { units_fail "$u corria antes del rollback que la retiro y no se pudo arrancar"; return 1; }
-    REINICIADAS+=("${u%.service}")
+    arrancadas "${u%.service}"
     log "units: $u arrancada: corria antes del rollback que la retiro"
   done
 }
@@ -826,7 +876,7 @@ units_undo(){
   [ "$rc" = 0 ] || { units_fail "hay unidades sin devolver ($UNITS_WIP)"; return 1; }
   # Con todos los ficheros en su sitio y antes de vaciar la lista: un corte aqui lo repite.
   if [ "${#arranca[@]}" -gt 0 ]; then
-    { systemctl daemon-reload && systemctl start "${arranca[@]}"; } || units_avisa "no se pudieron arrancar, y corrian; a mano: systemctl start ${arranca[*]}"
+    { systemctl daemon-reload && systemctl start "${arranca[@]}" && arrancadas "${arranca[@]%.service}"; } || units_avisa "no se pudieron arrancar, y corrian; a mano: systemctl start ${arranca[*]}"
   fi
   # Vaciar la lista ANTES de reponer los .prev: repetido tras un corte, no los confundiria con los del candidato.
   : > "$UNITS_WIP" || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
@@ -1204,7 +1254,7 @@ undo_transition(){
 judge_recovery(){
   local humo=humo
   smoke || humo=""
-  quedan_paradas "$humo"
+  quedan_paradas enteras
   if [ -z "$humo" ]; then
     log "CRITICAL: automatic recovery smoke FAILED for $DEPLOY_PREV"
     write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico \
@@ -1290,7 +1340,9 @@ recover_interrupted(){
        # El desenlace puede ser aun el «en curso» de esa orden, o el de otra: el suyo es «ok», porque solo se confirma tras el smoke.
        lee_desenlace
        if [[ "$DESENLACE" != *"\"candidato\": \"$DEPLOY_CANDIDATE\""* || "$DESENLACE" != *'"resultado": "ok"'* ]]; then
-         write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" ok "smoke OK; la orden murio ya confirmada y sin cerrar"
+         quedan_paradas enteras
+         write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" ok \
+           "smoke OK${PARADAS:+; $PARADAS}; la orden murio ya confirmada y sin cerrar"
        fi
        close_transition || { no_se_sigue "la transicion a $DEPLOY_CANDIDATE esta confirmada y no se pudo cerrar"; return 4; }
        return ;;
@@ -1598,9 +1650,8 @@ cmd_deploy(){
   fi
 
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
-  # La que corria sin estar habilitada no se arranca con el candidato: consta.
-  PARADAS=""
-  [ "$full" = 0 ] || quedan_paradas humo || true
+  # La que corria sin estar habilitada no se arranca con el candidato, y la que arranco puede haber muerto: consta.
+  quedan_paradas enteras || true
   write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}" || die "deployment.json no se pudo escribir" 12
   prune_releases || log "WARNING: la poda de releases fallo"
 
@@ -1639,7 +1690,8 @@ cmd_rollback(){
 
   # Si algo cae, la guarda devuelve enlace, unidades y servicios a $cur, como en un deploy.
   do_rollback_to "$target" || die "$ROLLBACK_FAIL" 13
-  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${UNITS_AVISO:+; $UNITS_AVISO}" \
+  quedan_paradas enteras || true
+  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${PARADAS:+; $PARADAS}${UNITS_AVISO:+; $UNITS_AVISO}" \
     || die "deployment.json no se pudo escribir" 13
   echo "ROLLBACK_OK to $target"
 }
