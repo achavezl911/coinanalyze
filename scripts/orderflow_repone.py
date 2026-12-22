@@ -23,7 +23,9 @@ Escritura, por minuto y en UNA transaccion, con el cerrojo de la suma horaria (a
     mensaje EN VIVO equivalente a cada fila historica, nivel_de() y los filtros de Almacen.anade;
   - su cobertura a 60 s con las operaciones de la fuente (definitivo);
   - las grandes (>= config/orderflow.json) con app.orderflow.GRANDES_SQL: ON CONFLICT DO NOTHING; el id es el del vivo
-    (bybit_spot no: su fichero numera por dia; las que ya estaban se reconocen por contenido);
+    (bybit_spot no: su fichero numera por dia). Las que ya estaban se casan UNA A UNA con las de la fuente, por id y, las
+    que queden, por contenido: N guardadas iguales tapan como mucho N. Si el vivo guardo una grande que la fuente no
+    trae, las celdas y las grandes no cuadrarian: ese minuto no se escribe y se dice;
   - la cinta NO (retencion de 48 h);
   - la MARCA DE ORIGEN: la fila de data_gap que cubre el minuto acumula en recovery_metadata.repone la fuente y los
     conteos, y pasa a status=recovered (recovered_by=scripts.orderflow_repone) cuando TODOS sus minutos estan repuestos.
@@ -46,6 +48,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -70,7 +73,6 @@ URL_BYBIT = {"bybit_linear": "https://public.bybit.com/trading/{i}/{i}{d}.csv.gz
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap": 0.12, "coinbase_spot": 0.15,
            "bitget_usdt": 0.12, "deribit_perp": 0.1, "bybit_spot": 0, "bybit_linear": 0}
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
-IDS_PROPIOS = {"bybit_spot"}
 VENTANA_PREVIOS = timedelta(hours=6)
 
 PASOS_SQL = "SELECT symbol, paso FROM orderflow_paso"
@@ -90,7 +92,7 @@ CELDAS_LEE_SQL = """
 SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FROM orderflow_celda
  WHERE symbol = $1 AND ts = $2 AND venue = $3"""
 GRANDES_LEE_SQL = """
-SELECT ts, precio, base, compra FROM orderflow_grande
+SELECT ts, precio, base, usd, compra, id FROM orderflow_grande
  WHERE venue = $1 AND symbol = $2 AND ts >= $3 AND ts < $3 + interval '1 minute'"""
 RAZON = "repuesto desde el historico publico del venue (scripts/orderflow_repone.py), con contraste previo"
 
@@ -523,6 +525,36 @@ def _contiene(acc: Acum, filas: list) -> str | None:
     return None
 
 
+def _casa_grandes(grandes: list[tuple], guardadas: list, umbral: Decimal) -> tuple[list[tuple], str | None]:
+    """(las grandes de la fuente que faltan en orderflow_grande, por que no cuadran si no cuadran). Se casan UNA A UNA:
+    primero por id; de las que quedan, por contenido (hora, precio, base y lado), donde cada guardada tapa UNA de la
+    fuente: dos operaciones iguales en el mismo ms son dos. Al acabar, guardadas + las que faltan = las de la fuente;
+    una guardada que la fuente no trae, o que trae con otro contenido, lo impide (una menor que `umbral`, de cuando el
+    umbral era otro, no cuenta: la fuente solo se mira desde `umbral`)."""
+    def contenido(f: Any) -> tuple:
+        return f["ts"], f["precio"], f["base"], f["compra"]
+
+    fuente = {g[7]: (g[0], g[3], g[4], g[6]) for g in grandes}
+    por_id = {f.get("id"): contenido(f) for f in guardadas if f.get("id") in fuente}
+    for i, c in por_id.items():
+        if c != fuente[i]:
+            return [], f"grande {i}: vivo {c[1]} x {c[2]} fuente {fuente[i][1]} x {fuente[i][2]}"
+    sueltas = [f for f in guardadas if f.get("id") not in por_id]
+    libres = Counter(contenido(f) for f in sueltas)
+    faltan = []
+    for g in grandes:
+        if g[7] in por_id:
+            continue
+        if libres[fuente[g[7]]]:
+            libres[fuente[g[7]]] -= 1
+        else:
+            faltan.append(g)
+    for f in sueltas:
+        if libres[contenido(f)] and f["usd"] >= umbral:
+            return [], f"grande {f['id']} ({f['precio']} x {f['base']}) guardada en vivo y la fuente no la trae"
+    return faltan, None
+
+
 async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], gaps: list, llenos: set,
                    oidos: set, paso: Decimal, umbral: Decimal, inf: dict, log: Callable[[str], None]) -> None:
     """`llenos`: los minutos de (venue, activo) que ya tienen 60 s; se le anade cada minuto repuesto. Una fila de
@@ -544,11 +576,11 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[dat
                 inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
                 log(f"{venue} {activo} {m.isoformat()}: la fuente trae MENOS que el vivo ({falta}); NO se escribe")
                 continue
-        grandes = acc.grandes
-        if venue in IDS_PROPIOS and grandes:
-            ya = {(f["ts"], f["precio"], f["base"], f["compra"]) for f in await db.fetch(GRANDES_LEE_SQL, venue,
-                                                                                         activo, m)}
-            grandes = [g for g in grandes if (g[0], g[3], g[4], g[6]) not in ya]
+        grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
+        if falta:
+            inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
+            log(f"{venue} {activo} {m.isoformat()}: las grandes no cuadran ({falta}); NO se escribe")
+            continue
         gids = [i for i, ms in suyos.items() if m in ms]
         meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat()}
         async with db.transaction():
