@@ -43,7 +43,7 @@ Loss L = |ln(captured share / 10 %)| per day; negative = better. Pre-registered 
 | V2 daily, same ladder − weekly | perp | −0.022 [−0.033, −0.012] | −0.008 [−0.018, +0.000] | 0.001 / **0.229** |
 | | spot | −0.021 [−0.028, −0.015] | −0.017 [−0.025, −0.010] | 0.001 / 0.001 |
 | **V3 daily, 7 days, exact cut − weekly** | perp | **−0.106 [−0.123, −0.090]** | **−0.076 [−0.092, −0.061]** | 0.001 / 0.001 |
-| | spot | **−0.050 [−0.060, −0.040]** | **−0.054 [−0.064, −0.043]** | 0.001 / 0.001 |
+| | spot | **−0.050 [−0.060, −0.040]** | **−0.053 [−0.064, −0.043]** | 0.001 / 0.001 |
 | V4 daily, 28 days, exact cut − weekly | perp | −0.070 [−0.089, −0.049] | −0.063 [−0.079, −0.047] | 0.001 / 0.001 |
 | | spot | −0.018 [−0.033, −0.002] | −0.041 [−0.057, −0.025] | **0.073** / 0.001 |
 | V5 = V3 × volatility factor − V3 | perp | −0.002 [−0.004, +0.000] | +0.001 [−0.002, +0.003] | 0.220 / 1 |
@@ -93,7 +93,7 @@ Unit: S = one execution; M = order (1 ms). «Per day» and «% vol.»: public ta
 | 5 | Bot notices GRA and CONT | sum of #3 in 1 minute and one side ≥ p99.9 of 10 days | `app/bot/seguimiento.py:40-41`, `:102-117`, `:228-238`, `:298-314` | the owner's phone (GRA); log only (CONT) | **Keep the rarity rule**, feed it with M ≥ U. Say «minuto cargado de órdenes grandes», not whale |
 | 6 | Capture floor | 250k / 100k / 37.5k perp; 32k / 23k / 11k spot; or U/4 if lower | `app/orderflow.py:203-204`, `:1629-1633` | storage only | **Keep.** Not a definition |
 | 7 | «Órdenes grandes» in the anatomy | S ≥ 100k and ≥ 1 M, all coins, perp and spot | `app/anatomia.py:50-51`, `:60-61`, `:101-104` | shadow candidates `app/bot/sombra.py:43`, `:59` | **Keep, rename** to «≥100k» and «≥1M»: frozen study variables; changing them voids the running shadow test. 100k is 64 % of BTC perp volume |
-| 8 | **Absorption notice ABS** | \|5-min delta\| ≥ p95 of 30 days and price ≤ 0.1 ATR in its favour | `app/bot/seguimiento.py:48-49`, `:341-348` | log only | **This is the green dot under another name.** Re-base on Q; measured in section A |
+| 8 | **Absorption notice ABS** | \|5-min delta\| ≥ p95 of 30 days and price ≤ 0.1 ATR in its favour | `app/bot/seguimiento.py:48-49`, `:341-348` | log only | **This is the green dot under another name.** Re-base on Q. Measured (`INFORME.md`, A): same price rule, other size cut; keep it log-only |
 | 9 | Absorption, 3 m to 4 h | \|delta\|/volume ≥ p75 of its window | `app/scalp_logic.py:190-206`, `:711`, `:5693`; route `app/rutas/scalp.py:214` | DECIDE (weight 20, `app/scalp_logic.py:738`), table at `static/index.html:459-460` | **Keep apart, never call it whale**: it is a ratio, with no size |
 | 10 | Absorption by visit | effort ÷ displacement ≥ 1.7 / 3.4 | `app/zones.py:68-69`, `:176` | zone analysis | **Keep apart**, same reason |
 | 11 | Large in the ladder | ≥ 3 × mean of the visible rows | `static/libro/libro-calculo.js:425`, `:450`; `libro-escalera.js:466` | bold row | **Keep, rename** «fila destacada»: resting, not executed, and depends on the zoom |

@@ -12,7 +12,20 @@ import sys
 import numpy as np
 from a_ballena import BLOQUE, media
 from d1_umbral import cola, histogramas, reglas
-from lib import ACTIVOS, AQUI, N_MIN, SEMILLA, TRAMOS, carga, escribe_tsv, exige_preregistro, holm, minuto, remuestrea, sha256
+from lib import (
+    ACTIVOS,
+    AQUI,
+    N_MIN,
+    SEMILLA,
+    TRAMOS,
+    carga,
+    escribe_tsv,
+    exige_preregistro,
+    holm,
+    minuto,
+    remuestrea,
+    sha256,
+)
 from rango import confirma
 from sucesos import DIA, Serie, azar, eventos, magnitud
 from t39 import PURGA, banda
@@ -84,7 +97,7 @@ def main() -> None:
     else:
         intacto()
         for k, f in (("F1", f1), ("F2", f2), ("F3", f3)):
-            if N_MIN < minuto(HASTA[k]):
+            if minuto(HASTA[k]) > N_MIN:
                 print(f"{k}: todavia no; hacen falta datos hasta {HASTA[k]} (excluido)")
                 continue
             TRAMOS["futuro"] = (minuto("2026-12-23"), minuto(HASTA[k]))

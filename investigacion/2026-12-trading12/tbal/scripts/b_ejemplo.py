@@ -8,15 +8,52 @@ from types import SimpleNamespace
 
 import numpy as np
 from a_explora import FLUJO, T1, conexion, propio
-from lib import T0, carga, escribe_tsv, rv_diaria, sigma_m1
-from rango import confirma, vueltas
+from lib import ACTIVOS, SEMILLA, T0, TRAMOS, carga, escribe_tsv, remuestrea, rv_diaria, sigma_m1
+from rango import confirma, salida, vueltas
+from sucesos import DIA, Serie
+from t39 import BLOQUE, PURGA
 
 
 def cuando(m: int) -> str:
     return (datetime.fromtimestamp(T1 * 60, UTC) + timedelta(minutes=int(m))).strftime("%Y-%m-%dT%H:%MZ")
 
 
+def calma() -> list[dict]:
+    """¿Dura mas el micro rango por ser rango, o porque las ultimas 24 h fueron tranquilas? La misma cuenta de B9 con las bandas al azar
+    escaladas por la volatilidad REAL de las 24 h previas de cada instante, no por la prevista."""
+    out = []
+    for t in ("ajuste", "seleccion"):
+        a_, b_ = TRAMOS[t]
+        y, bl = [], []
+        for a in ACTIVOS:
+            S, rng = Serie(a, "perpetuo"), np.random.default_rng(SEMILLA + 400 + ACTIVOS.index(a))
+            r2 = np.nan_to_num(np.diff(S.c[4::5], prepend=np.nan)) ** 2
+            ac = np.concatenate([[0.0], np.cumsum(r2)])
+
+            def real(m: int) -> float:
+                return float(np.sqrt(ac[m // 5] - ac[m // 5 - 288]))  # noqa: B023
+
+            for r in confirma(S, 24):
+                if not a_ <= r["t"] < b_ - PURGA["micro"]:
+                    continue
+                p, s0, x = float(S.c[r["t"] - 1]), real(r["t"]), []
+                for d in rng.permutation(np.arange(a_ // DIA + 2, (b_ - PURGA["micro"]) // DIA)):
+                    u = int(d) * DIA + r["t"] % DIA
+                    if abs(u - r["t"]) >= DIA and np.isfinite(S.c[u - 1]) and real(u) > 0:
+                        q, k = float(S.c[u - 1]), real(u) / s0
+                        x.append(np.log((salida(S, u, q + (r["lo"] - p) * k, q + (r["hi"] - p) * k, 24)[0] - u) / 60))
+                    if len(x) == 20:
+                        break
+                y.append(np.log((r["fin"] - r["t"]) / 60) - np.mean(x)), bl.append(r["t"] // BLOQUE["micro"])
+        out.append({"tramo": t, "que": "micro rango: ln(horas hasta salir) - bandas al azar a escala de la volatilidad real de las 24 h previas",
+                    **remuestrea(np.array(y), np.array(bl))})
+    return out
+
+
 def main() -> None:
+    q = calma()
+    escribe_tsv("B_EXPLORATORIO.tsv", q, ["tramo", "que", "n", "n_ef", "bloques", "efecto", "lo", "hi", "p"])
+    print(q)
     con = conexion()
     o = propio(con, "BTC")
     c = np.log(o["px"])

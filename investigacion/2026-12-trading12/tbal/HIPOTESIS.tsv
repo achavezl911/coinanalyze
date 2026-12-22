@@ -1,0 +1,196 @@
+id	origen	plan	tipo	hipotesis	control	tramo	n	n_ef	efecto	lo	hi	p	p_holm	neto_pb	clase	nota
+D1 V0-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V0-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4095		0.957822	0.625455	1.33849	9.999e-05	0.0009999		DESCRIPTOR	el umbral fijo es peor
+D1 V2-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V2-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4095		-0.0222687	-0.032603	-0.011781	9.999e-05	0.0009999		RUIDO	
+D1 V3-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V3-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4095		-0.106286	-0.123126	-0.0895778	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V4-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V4-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4042		-0.0694643	-0.0892968	-0.0490674	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V5-V3	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V5-V3, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4043		-0.00168338	-0.0037184	0.000397648	0.110189	0.220378		RUIDO	
+D1 V0-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V0-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4123		2.22244	1.75812	2.7345	9.999e-05	0.0009999		DESCRIPTOR	el umbral fijo es peor
+D1 V2-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V2-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4123		-0.0213246	-0.0278245	-0.0149441	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V3-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V3-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4123		-0.0500653	-0.0601049	-0.0396202	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V4-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V4-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4076		-0.017788	-0.0326355	-0.00160109	0.0243976	0.0731927		RUIDO	
+D1 V5-V3	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V5-V3, error de la cuota	regla semanal de produccion (V5: frente a V3)	ajuste	4043		-0.000255978	-0.00158303	0.000994993	0.690731	0.690731		RUIDO	
+D1 V0-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V0-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		0.626164	0.568759	0.682243	9.999e-05	0.0009999		DESCRIPTOR	el umbral fijo es peor
+D1 V2-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V2-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		-0.00831112	-0.0184302	7.46258e-05	0.0762924	0.228877		RUIDO	
+D1 V3-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V3-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		-0.0757877	-0.0915292	-0.0613616	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V4-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V4-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		-0.0634005	-0.079033	-0.0473219	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V5-V3	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V5-V3, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		0.000489142	-0.00220908	0.00317413	0.719728	1		RUIDO	
+D1 V0-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V0-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		0.53181	0.450268	0.613559	9.999e-05	0.0009999		DESCRIPTOR	el umbral fijo es peor
+D1 V2-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V2-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		-0.0171554	-0.0249656	-0.00962591	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V3-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V3-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		-0.0534692	-0.0642328	-0.0431397	9.999e-05	0.0009999		DESCRIPTOR	
+D1 V4-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V4-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		-0.0412294	-0.0568973	-0.0248488	9.999e-05	0.0009999		RUIDO	
+D1 V5-V3	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V5-V3, error de la cuota	regla semanal de produccion (V5: frente a V3)	seleccion	1641		0.000384463	-0.00170728	0.00242049	0.716028	1		RUIDO	
+D1 V3-V1	D1_CONTRASTES.tsv	D.md	perpetuo	umbral de orden grande: V3-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	usado	1500		-0.0688085	-0.0830354	-0.0530402	9.999e-05	0.00019998		DESCRIPTOR	tramo ya usado: no decide
+D1 V3-V1	D1_CONTRASTES.tsv	D.md	spot	umbral de orden grande: V3-V1, error de la cuota	regla semanal de produccion (V5: frente a V3)	usado	1500		-0.0440519	-0.0598581	-0.0285969	9.999e-05	0.00019998		DESCRIPTOR	tramo ya usado: no decide
+A1	A_CONTRASTES.tsv	A.md	perpetuo	la zona aguanta - AZAR (proporcion)	AZAR: 20 instantes, mismas sigmas	ajuste	3083	2410.74	0.00813183	-0.011328	0.0280194	0.414059	1		RUIDO	
+A2	A_CONTRASTES.tsv	A.md	perpetuo	aguante con inventario >=50 % - <50 %, neto de AZAR	el mismo reparto en AZAR	ajuste	2432	2432	-0.0394569	-0.0858389	0.0042714	0.0852915	0.341166		RUIDO	
+A3	A_CONTRASTES.tsv	A.md	perpetuo	magnitud 4 h - FLUJO igual (sigmas)	FLUJO: 5 ventanas igual de grandes que movieron el precio	ajuste	3879	1068.57	0.0799801	0.0114062	0.150541	0.0249975	0.149985		RUIDO	
+A4m	A_CONTRASTES.tsv	A.md	perpetuo	magnitud 4 h - AZAR (sigmas)	AZAR	ajuste	3879	967.309	0.201995	0.13284	0.272753	9.999e-05	0.00109989		DESCRIPTOR	contra un flujo igual de grande que si movio el precio no pasa (A3)
+A5	A_CONTRASTES.tsv	A.md	perpetuo	cambio de OI en contratos en la ventana - FLUJO igual (%)	FLUJO	ajuste	1878	1589.44	-0.0837496	-0.137753	-0.0324463	0.00189981	0.0132987		RUIDO	
+A1	A_CONTRASTES.tsv	A.md	spot	la zona aguanta - AZAR (proporcion)	AZAR: 20 instantes, mismas sigmas	ajuste	2908	2620.29	0.00586021	-0.0130594	0.0246602	0.544946	1		RUIDO	
+A2	A_CONTRASTES.tsv	A.md	spot	aguante con inventario >=50 % - <50 %, neto de AZAR	el mismo reparto en AZAR	ajuste	2326	1852.19	0.0593942	-0.00106483	0.11959	0.0533947	0.266973		RUIDO	
+A3	A_CONTRASTES.tsv	A.md	spot	magnitud 4 h - FLUJO igual (sigmas)	FLUJO: 5 ventanas igual de grandes que movieron el precio	ajuste	3674	1005.13	0.00941719	-0.066394	0.0923111	0.819618	1		RUIDO	
+A4m	A_CONTRASTES.tsv	A.md	spot	magnitud 4 h - AZAR (sigmas)	AZAR	ajuste	3674	824.942	0.216238	0.138071	0.300387	9.999e-05	0.00109989		DESCRIPTOR	contra un flujo igual de grande que si movio el precio no pasa (A3)
+A1	A_CONTRASTES.tsv	A.md	perpetuo	la zona aguanta - AZAR (proporcion)	AZAR: 20 instantes, mismas sigmas	seleccion	1001	835.412	0.00249466	-0.032519	0.0356827	0.887011	1		RUIDO	
+A2	A_CONTRASTES.tsv	A.md	perpetuo	aguante con inventario >=50 % - <50 %, neto de AZAR	el mismo reparto en AZAR	seleccion	833	783.142	-0.0132904	-0.129825	0.0934135	0.816318	1		RUIDO	
+A3	A_CONTRASTES.tsv	A.md	perpetuo	magnitud 4 h - FLUJO igual (sigmas)	FLUJO: 5 ventanas igual de grandes que movieron el precio	seleccion	1258	638.316	0.100622	0.0183367	0.185114	0.0182982	0.128087		RUIDO	
+A4m	A_CONTRASTES.tsv	A.md	perpetuo	magnitud 4 h - AZAR (sigmas)	AZAR	seleccion	1258	645.696	0.173219	0.0962517	0.253081	9.999e-05	0.00109989		DESCRIPTOR	contra un flujo igual de grande que si movio el precio no pasa (A3)
+A5	A_CONTRASTES.tsv	A.md	perpetuo	cambio de OI en contratos en la ventana - FLUJO igual (%)	FLUJO	seleccion	1256	1256	0.103251	0.0170427	0.193841	0.020498	0.128087		RUIDO	
+A1	A_CONTRASTES.tsv	A.md	spot	la zona aguanta - AZAR (proporcion)	AZAR: 20 instantes, mismas sigmas	seleccion	1115	1115	0.00472475	-0.0201842	0.0306465	0.710329	1		RUIDO	
+A2	A_CONTRASTES.tsv	A.md	spot	aguante con inventario >=50 % - <50 %, neto de AZAR	el mismo reparto en AZAR	seleccion	898	563.291	-0.0444154	-0.149833	0.0637823	0.415658	1		RUIDO	
+A3	A_CONTRASTES.tsv	A.md	spot	magnitud 4 h - FLUJO igual (sigmas)	FLUJO: 5 ventanas igual de grandes que movieron el precio	seleccion	1400	612.471	0.0459296	-0.0366447	0.133323	0.288871	1		RUIDO	
+A4m	A_CONTRASTES.tsv	A.md	spot	magnitud 4 h - AZAR (sigmas)	AZAR	seleccion	1400	535.576	0.182302	0.0961895	0.272429	9.999e-05	0.00109989		DESCRIPTOR	contra un flujo igual de grande que si movio el precio no pasa (A3)
+A6	A_CONTRASTES.tsv	A.md	perpetuo	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	el tamano mas repetido a la misma hora del dia anterior	ajuste	4236	1885.88	0.139754	0.0955826	0.184309	9.999e-05	0.00109989		DESCRIPTOR	el mismo tamano sale igual ANTES de la compra y en las compras: es un tamano corriente, no una entidad (A_EXPLORATORIO.tsv)
+A6	A_CONTRASTES.tsv	A.md	spot	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	el tamano mas repetido a la misma hora del dia anterior	ajuste	776	191.737	0.284794	0.156249	0.409573	9.999e-05	0.00109989		DESCRIPTOR	el mismo tamano sale igual ANTES de la compra y en las compras: es un tamano corriente, no una entidad (A_EXPLORATORIO.tsv)
+A6	A_CONTRASTES.tsv	A.md	perpetuo	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	el tamano mas repetido a la misma hora del dia anterior	seleccion	2142	1226.03	0.136321	0.0794183	0.188981	9.999e-05	0.00109989		DESCRIPTOR	el mismo tamano sale igual ANTES de la compra y en las compras: es un tamano corriente, no una entidad (A_EXPLORATORIO.tsv)
+A6	A_CONTRASTES.tsv	A.md	spot	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	el tamano mas repetido a la misma hora del dia anterior	seleccion	1160	516.167	0.143103	0.0660369	0.225056	0.00059994	0.00479952		DESCRIPTOR	el mismo tamano sale igual ANTES de la compra y en las compras: es un tamano corriente, no una entidad (A_EXPLORATORIO.tsv)
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto a 4 h menos AZAR, tercil calma (sigmas)	AZAR	ajuste	1427	1008.17	-0.0834131	-0.177116	0.00885222	0.0793921			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto a 4 h menos AZAR, tercil normal (sigmas)	AZAR	ajuste	939	406.401	-0.0402155	-0.17275	0.108475	0.579242			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto a 4 h menos AZAR, tercil movido (sigmas)	AZAR	ajuste	1009	1009	-0.00242503	-0.0710276	0.0683822	0.940706			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto movido - calma (sigmas)	AZAR	ajuste	1009	1009	0.080988	-0.0306109	0.195107	0.162984	0.162984		RUIDO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto a 4 h menos AZAR, tercil calma (sigmas)	AZAR	ajuste	1611	1611	-0.00994157	-0.0804645	0.0641881	0.785021			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto a 4 h menos AZAR, tercil normal (sigmas)	AZAR	ajuste	897	779.745	0.00250395	-0.0962049	0.0935456	0.962004			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto a 4 h menos AZAR, tercil movido (sigmas)	AZAR	ajuste	938	938	0.00375492	-0.0799219	0.0941775	0.927407			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto movido - calma (sigmas)	AZAR	ajuste	938	938	0.0136965	-0.0990622	0.12771	0.812819			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto a 4 h menos AZAR, tercil calma (sigmas)	AZAR	seleccion	353	353	-0.107938	-0.259256	0.0394115	0.151985			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto a 4 h menos AZAR, tercil normal (sigmas)	AZAR	seleccion	422	422	-0.0301177	-0.159318	0.0898391	0.634337			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto a 4 h menos AZAR, tercil movido (sigmas)	AZAR	seleccion	483	483	0.113948	0.0128196	0.219757	0.029697			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	perpetuo	efecto movido - calma (sigmas)	AZAR	seleccion	483	483	0.221886	0.031073	0.415275	0.0241976	0.0725927		RUIDO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto a 4 h menos AZAR, tercil calma (sigmas)	AZAR	seleccion	359	338.526	-0.193326	-0.346332	-0.0418342	0.0156984			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto a 4 h menos AZAR, tercil normal (sigmas)	AZAR	seleccion	490	490	-0.0891278	-0.225347	0.0335668	0.168783			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto a 4 h menos AZAR, tercil movido (sigmas)	AZAR	seleccion	551	551	0.123445	0.00975422	0.226871	0.0257974			EXPLORATORIO	
+T49-Q1	T49_PREGUNTAS.tsv	A.md	spot	efecto movido - calma (sigmas)	AZAR	seleccion	551	551	0.316771	0.129098	0.493629	0.00089991			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	perpetuo	puntos por dia y activo: reales - flujo barajado	flujo barajado	ajuste	3918	598.934	-11.5612	-12.2891	-10.846	9.999e-05	0.00049995		DESCRIPTOR	al azar saldrian MAS puntos, no menos
+T49-Q2	T49_PREGUNTAS.tsv	A.md	perpetuo	puntos por dia y activo: reales - lados al azar	flujo barajado	ajuste	3918	601.534	-11.7566	-12.4905	-11.0367	9.999e-05			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	perpetuo	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	flujo barajado	ajuste	4180	2996.1	-0.0428963	-0.0956375	0.00859017	0.105989			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	perpetuo	puntos por dia y activo: reales - flujo barajado	flujo barajado	seleccion	1641	393.834	-11.6684	-12.5041	-10.8489	9.999e-05	0.00049995		DESCRIPTOR	al azar saldrian MAS puntos, no menos
+T49-Q2	T49_PREGUNTAS.tsv	A.md	perpetuo	puntos por dia y activo: reales - lados al azar	flujo barajado	seleccion	1641	400.3	-11.8603	-12.6959	-11.0299	9.999e-05			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	perpetuo	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	flujo barajado	seleccion	1309	1309	0.00749116	-0.0630278	0.0786693	0.838716			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	spot	puntos por dia y activo: reales - flujo barajado	flujo barajado	ajuste	3993	669.899	-3.10168	-3.39788	-2.82832	9.999e-05			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	spot	puntos por dia y activo: reales - lados al azar	flujo barajado	ajuste	3993	661.955	-3.16023	-3.46243	-2.87809	9.999e-05			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	spot	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	flujo barajado	ajuste	3965	3905.72	-0.000304636	-0.0489457	0.0481422	0.987801			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	spot	puntos por dia y activo: reales - flujo barajado	flujo barajado	seleccion	1641	429.74	-4.69875	-5.14161	-4.25925	9.999e-05			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	spot	puntos por dia y activo: reales - lados al azar	flujo barajado	seleccion	1641	438.587	-4.78001	-5.22221	-4.34098	9.999e-05			EXPLORATORIO	
+T49-Q2	T49_PREGUNTAS.tsv	A.md	spot	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	flujo barajado	seleccion	1511	1501.1	-0.0295096	-0.101806	0.0456042	0.442456			EXPLORATORIO	
+T49-Q3	T49_PREGUNTAS.tsv	A.md	perpetuo	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	encoger el flujo en la misma proporcion	ajuste	796	796	-0.040201	-0.0545769	-0.0252324	9.999e-05	0.00049995		DESCRIPTOR	
+T49-Q3	T49_PREGUNTAS.tsv	A.md	perpetuo	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	encoger el flujo en la misma proporcion	seleccion	1323	1323	-0.0498866	-0.0614102	-0.0386837	9.999e-05	0.00049995		DESCRIPTOR	
+T49-Q3	T49_PREGUNTAS.tsv	A.md	spot	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	encoger el flujo en la misma proporcion	ajuste	961	961	-0.0492542	-0.0621533	-0.0362171	9.999e-05			EXPLORATORIO	
+T49-Q3	T49_PREGUNTAS.tsv	A.md	spot	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	encoger el flujo en la misma proporcion	seleccion	1526	1330.32	-0.0854085	-0.0982525	-0.0724733	9.999e-05			EXPLORATORIO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	perpetuo	P(mitad repartida antes de +1 sigma) - AZAR	AZAR	ajuste	2400	637.256	0.0352917	0.0025597	0.0722294	0.0491951	0.147585		RUIDO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	perpetuo	P(mitad repartida antes de +2 sigma) - AZAR	AZAR	ajuste	2400	544.641	0.0386875	-0.00229776	0.080815	0.0693931			EXPLORATORIO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	spot	P(mitad repartida antes de +1 sigma) - AZAR	AZAR	ajuste	1920	855.789	0.0552083	0.0248716	0.0849925	0.00049995			EXPLORATORIO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	spot	P(mitad repartida antes de +2 sigma) - AZAR	AZAR	ajuste	1920	633.286	0.0633073	0.0228433	0.102953	0.00179982			EXPLORATORIO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	perpetuo	P(mitad repartida antes de +1 sigma) - AZAR	AZAR	seleccion	774	439.991	-0.000129199	-0.0362782	0.0346848	0.9951	0.9951		RUIDO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	perpetuo	P(mitad repartida antes de +2 sigma) - AZAR	AZAR	seleccion	774	269.929	-0.00620155	-0.064288	0.0505622	0.834517			EXPLORATORIO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	spot	P(mitad repartida antes de +1 sigma) - AZAR	AZAR	seleccion	774	480.17	0.0186693	-0.0196761	0.0578028	0.354065			EXPLORATORIO	
+T49-Q4	T49_PREGUNTAS.tsv	A.md	spot	P(mitad repartida antes de +2 sigma) - AZAR	AZAR	seleccion	774	290.608	0.019186	-0.0387596	0.0757289	0.512049			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): fin de semana + madrugada	las mismas horas fuera de minimos	ajuste	10747		-0.219807	-0.244381	-0.195588	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): fin de semana	las mismas horas fuera de minimos	ajuste	6772		-0.210705	-0.250948	-0.171845	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): madrugada CDMX	las mismas horas fuera de minimos	ajuste	3975		-0.23103	-0.265219	-0.195551	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): EE. UU.	las mismas horas fuera de minimos	ajuste	4476		-0.262823	-0.299746	-0.226766	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	fin de semana y madrugada - EE. UU. (diferencia de ln)	las mismas horas fuera de minimos	ajuste	10747		0.043016	-0.00108686	0.0875928	0.0583942	0.147585		RUIDO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): fin de semana + madrugada	las mismas horas fuera de minimos	seleccion	4327		-0.289049	-0.326801	-0.246684	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): fin de semana	las mismas horas fuera de minimos	seleccion	2925		-0.291458	-0.337524	-0.238338	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): madrugada CDMX	las mismas horas fuera de minimos	seleccion	1402		-0.277329	-0.325957	-0.22533	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	ln(cuota de compra grande en minimos / fuera): EE. UU.	las mismas horas fuera de minimos	seleccion	2104		-0.259653	-0.301945	-0.218076	9.999e-05			EXPLORATORIO	
+T49-Q5	T49_PREGUNTAS.tsv	A.md	spot	fin de semana y madrugada - EE. UU. (diferencia de ln)	las mismas horas fuera de minimos	seleccion	4327		-0.029396	-0.0791992	0.024458	0.266573	0.533147		RUIDO	
+C1	T48_MAPAS.tsv	C.md	perpetuo	la zona mas cargada aguanta - AZAR	nivel al azar a la misma distancia	ajuste	2688	1938.32	0.0124537	-0.0126712	0.0369967	0.318368	0.318368		RUIDO	
+C2	T48_MAPAS.tsv	C.md	perpetuo	|retorno 4 h| desde el toque - AZAR (sigmas)	nivel al azar a la misma distancia	ajuste	2697	1502.16	-0.106769	-0.16809	-0.0428459	0.00089991	0.00269973		RUIDO	
+C3	T48_MAPAS.tsv	C.md	perpetuo	la zona fria PASA - AZAR	nivel al azar a la misma distancia	ajuste	2706	1826.86	0.0211016	-0.00504436	0.0472036	0.112789	0.225577		RUIDO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	aguanta - AZAR, BTC	AZAR de cada moneda	ajuste	944	859.056	0.0125191	-0.024267	0.0492628	0.505749			EXPLORATORIO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	aguanta - AZAR, ETH	AZAR de cada moneda	ajuste	983	631.051	-0.00667749	-0.0494072	0.0368416	0.763624			EXPLORATORIO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	aguanta - AZAR, SOL	AZAR de cada moneda	ajuste	761	732.525	0.0370847	-0.00397334	0.0771496	0.0715928			EXPLORATORIO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	(ETH y SOL) - BTC	AZAR de cada moneda	ajuste	1744	1418.91	-0.000100865	-0.0482399	0.0475861	0.9972	1		RUIDO	
+T48-Q2	T48_MAPAS.tsv	C.md	perpetuo	se llena la zona: el movimiento de 24 h sigue 4 h mas - volumen repartido (sigmas)	mismo volumen, repartido	ajuste	2506	2127.03	0.00341173	-0.0382695	0.0465503	0.871913	1		RUIDO	
+T48-Q2	T48_MAPAS.tsv	C.md	perpetuo	magnitud de las 4 h siguientes - volumen repartido (sigmas)	mismo volumen, repartido	ajuste	2506	1836.77	-0.0612886	-0.0926989	-0.0279816	9.999e-05			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 0-24 h: aguanta - AZAR	AZAR del mismo tramo de edad	ajuste	752	752	-0.0162289	-0.0525419	0.0197565	0.381262			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 1-3 d: aguanta - AZAR	AZAR del mismo tramo de edad	ajuste	287	208.706	0.00333122	-0.0775806	0.0820517	0.937306			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 3-7 d: aguanta - AZAR	AZAR del mismo tramo de edad	ajuste	178	112.073	0.0285759	-0.0865136	0.142916	0.634337			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 7-14 d: aguanta - AZAR	AZAR del mismo tramo de edad	ajuste	79	62.4702	-0.00614828	-0.148762	0.14824	0.932307			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	efecto con <= 24 h - efecto con 3-14 d	AZAR del mismo tramo de edad	ajuste	752	553.113	-0.0341308	-0.131418	0.0654491	0.488551	1		RUIDO	
+T48-Q4	T48_MAPAS.tsv	C.md	perpetuo	resistencia: PASA - AZAR	AZAR	ajuste	1392	799.463	-0.0288239	-0.0665331	0.00983709	0.135286	0.541146		RUIDO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 1 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	4024	4024	0.00125104	0.00100621	0.00151011	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 5 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	4024	4024	0.00527833	0.00472913	0.00582565	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 30 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	4024	4024	0.0278266	0.0263257	0.0293616	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 120 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	4024	4024	0.0840186	0.0814157	0.0865743	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d: cambia por un hueco de 120 min - por envejecer 120 min	envejecer el mapa 120 min	ajuste	3992	3992	-0.0486657	-0.0548205	-0.0424699	9.999e-05	0.00049995		DESCRIPTOR	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 1 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	3887	3887	0.000383329	0.000296253	0.000481928	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 5 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	3887	3887	0.00202984	0.00178032	0.00229683	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 30 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	3887	2951.9	0.00972987	0.00901248	0.010452	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 120 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	ajuste	3887	2316.75	0.030265	0.0287788	0.0317253	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d: cambia por un hueco de 120 min - por envejecer 120 min	envejecer el mapa 120 min	ajuste	3886	2676.94	-0.00674215	-0.0104209	-0.00319093	0.00029997			EXPLORATORIO	
+C1	T48_MAPAS.tsv	C.md	perpetuo	la zona mas cargada aguanta - AZAR	nivel al azar a la misma distancia	seleccion	1107	698.924	0.00376688	-0.0361771	0.0437198	0.849415	0.849415		RUIDO	
+C2	T48_MAPAS.tsv	C.md	perpetuo	|retorno 4 h| desde el toque - AZAR (sigmas)	nivel al azar a la misma distancia	seleccion	1112	340.917	-0.0637177	-0.168588	0.0614061	0.278472	0.556944		RUIDO	
+C3	T48_MAPAS.tsv	C.md	perpetuo	la zona fria PASA - AZAR	nivel al azar a la misma distancia	seleccion	1152	637.297	0.0293167	-0.0109987	0.0733579	0.170483	0.511449		RUIDO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	aguanta - AZAR, BTC	AZAR de cada moneda	seleccion	393	393	-0.032163	-0.0844648	0.0183746	0.219078			EXPLORATORIO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	aguanta - AZAR, ETH	AZAR de cada moneda	seleccion	377	289.136	0.00905073	-0.0531908	0.0703373	0.773023			EXPLORATORIO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	aguanta - AZAR, SOL	AZAR de cada moneda	seleccion	337	177.462	0.0397562	-0.0405984	0.116909	0.316868			EXPLORATORIO	
+T48-Q1	T48_MAPAS.tsv	C.md	perpetuo	(ETH y SOL) - BTC	AZAR de cada moneda	seleccion	714	527.83	0.0557064	-0.0236683	0.131755	0.162784	0.651135		RUIDO	
+T48-Q2	T48_MAPAS.tsv	C.md	perpetuo	se llena la zona: el movimiento de 24 h sigue 4 h mas - volumen repartido (sigmas)	mismo volumen, repartido	seleccion	1033	405.038	0.0183948	-0.0733568	0.111553	0.693831	0.942906		RUIDO	
+T48-Q2	T48_MAPAS.tsv	C.md	perpetuo	magnitud de las 4 h siguientes - volumen repartido (sigmas)	mismo volumen, repartido	seleccion	1033	720.941	-0.137852	-0.183506	-0.0906827	9.999e-05			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 0-24 h: aguanta - AZAR	AZAR del mismo tramo de edad	seleccion	301	301	0.0269382	-0.0283809	0.0842404	0.349465			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 1-3 d: aguanta - AZAR	AZAR del mismo tramo de edad	seleccion	136	90.1551	0.0600228	-0.0598257	0.173755	0.314969			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 3-7 d: aguanta - AZAR	AZAR del mismo tramo de edad	seleccion	92	51.3538	-0.0068323	-0.171718	0.136564	0.931807			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	zona de compra, edad 7-14 d: aguanta - AZAR	AZAR del mismo tramo de edad	seleccion	34	34	0.312255	0.113008	0.475807	0.00379962			EXPLORATORIO	
+T48-Q3	T48_MAPAS.tsv	C.md	perpetuo	efecto con <= 24 h - efecto con 3-14 d	AZAR del mismo tramo de edad	seleccion	301	205.031	-0.0523324	-0.188055	0.0913073	0.471453	0.942906		RUIDO	
+T48-Q4	T48_MAPAS.tsv	C.md	perpetuo	resistencia: PASA - AZAR	AZAR	seleccion	544	292.208	0.040606	-0.022927	0.102217	0.20438	0.651135		RUIDO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 1 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1641	0.00113549	0.000768836	0.00156415	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 5 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1380.42	0.00635639	0.0051461	0.00771087	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 30 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1453.39	0.0290778	0.0264945	0.0317447	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d, faltan 120 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1641	0.0921323	0.0874659	0.0965859	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 1 d: cambia por un hueco de 120 min - por envejecer 120 min	envejecer el mapa 120 min	seleccion	1641	1172.2	-0.0421557	-0.0538338	-0.0308526	9.999e-05	0.00049995		DESCRIPTOR	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 1 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1631.61	0.000438757	0.000279762	0.000615478	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 5 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1477.79	0.00232176	0.00187766	0.00282282	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 30 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1035.13	0.00999391	0.00889082	0.0112297	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d, faltan 120 min: parte de las 5 zonas que cambia	envejecer el mapa 120 min	seleccion	1641	1112.83	0.0314686	0.0291904	0.0338715	9.999e-05			EXPLORATORIO	
+T48-Q5	T48_MAPAS.tsv	C.md	perpetuo	mapa de 7 d: cambia por un hueco de 120 min - por envejecer 120 min	envejecer el mapa 120 min	seleccion	1641	1105.03	-0.00789762	-0.0141606	-0.00204069	0.0108989			EXPLORATORIO	
+B1	T39_RANGOS.tsv	B.md	perpetuo	micro: E1 acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	1227	1227	-0.0156072	-0.0412586	0.0109915	0.240776	1	-21.9539	RUIDO	
+B2	T39_RANGOS.tsv	B.md	perpetuo	micro: E2 acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	1227	1094.21	-0.00281174	-0.031536	0.0253589	0.847915	1	-9.97709	RUIDO	
+B3	T39_RANGOS.tsv	B.md	perpetuo	micro: E3 acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	700	700	-0.00378571	-0.0397578	0.0322866	0.842116	1	-16.8917	RUIDO	
+B4	T39_RANGOS.tsv	B.md	perpetuo	micro: E4 acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	828	828	0.00138889	-0.028662	0.0321516	0.930707	1	-10.43	RUIDO	
+B5	T39_RANGOS.tsv	B.md	perpetuo	micro: E5 acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	1005	640.042	-0.00144279	-0.0387363	0.0357066	0.940606	1	-16.4161	RUIDO	
+B6	T39_RANGOS.tsv	B.md	perpetuo	micro: E6 acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	1029	965.917	0.0202624	-0.0100871	0.051176	0.191481	1	-2.13353	RUIDO	
+B7	T39_RANGOS.tsv	B.md	perpetuo	micro: CONJUNTO acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	922	782.36	-0.0032538	-0.0363915	0.0311623	0.849015	1	-16.4606	RUIDO	
+B8	T39_RANGOS.tsv	B.md	perpetuo	rango: CONJUNTO acierta la salida - control por posicion	20 rangos de posicion parecida	ajuste	140	140	-0.0121429	-0.0925011	0.0634146	0.761624	1	79.6103	RUIDO	
+B9	T39_RANGOS.tsv	B.md	perpetuo	micro: ln(horas hasta salir) - bandas al azar (media y control en horas)	bandas al azar a las mismas sigmas	ajuste	1228	963.175	0.155219	0.0740755	0.240344	9.999e-05	0.0009999		DESCRIPTOR	desaparece a escala de la volatilidad real de las 24 h previas (B_EXPLORATORIO.tsv): es calma que dura
+B10	T39_RANGOS.tsv	B.md	perpetuo	rango: ln(horas hasta salir) - bandas al azar (media y control en horas)	bandas al azar a las mismas sigmas	ajuste	183	177.784	0.0241085	-0.165001	0.201022	0.792321	1		RUIDO	
+B1	T39_RANGOS.tsv	B.md	perpetuo	micro: E1 acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	503	503	0.00954274	-0.0304511	0.0479096	0.620838	1	-13.2484	RUIDO	
+B2	T39_RANGOS.tsv	B.md	perpetuo	micro: E2 acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	503	503	0.0252485	-0.00826701	0.0618646	0.160984	1	-6.1493	RUIDO	
+B3	T39_RANGOS.tsv	B.md	perpetuo	micro: E3 acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	282	282	-0.0310284	-0.0832801	0.0241428	0.261774	1	-18.1039	RUIDO	
+B4	T39_RANGOS.tsv	B.md	perpetuo	micro: E4 acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	503	320.138	-0.00974155	-0.0625723	0.0435271	0.715428	1	-14.9789	RUIDO	
+B5	T39_RANGOS.tsv	B.md	perpetuo	micro: E5 acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	448	448	0.0204241	-0.0161672	0.0562511	0.271473	1	-7.49962	RUIDO	
+B6	T39_RANGOS.tsv	B.md	perpetuo	micro: E6 acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	422	422	0.0196682	-0.0225392	0.0594259	0.353065	1	2.43493	RUIDO	
+B7	T39_RANGOS.tsv	B.md	perpetuo	micro: CONJUNTO acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	390	390	0.0144872	-0.0315853	0.0563733	0.507149	1	-6.25494	RUIDO	
+B8	T39_RANGOS.tsv	B.md	perpetuo	rango: CONJUNTO acierta la salida - control por posicion	20 rangos de posicion parecida	seleccion	52	26.571	-0.0932692	-0.283342	0.105835	0.355964	1	-185.242	RUIDO	
+B9	T39_RANGOS.tsv	B.md	perpetuo	micro: ln(horas hasta salir) - bandas al azar (media y control en horas)	bandas al azar a las mismas sigmas	seleccion	504	504	0.208875	0.0981615	0.322779	0.00019998	0.0019998		DESCRIPTOR	desaparece a escala de la volatilidad real de las 24 h previas (B_EXPLORATORIO.tsv): es calma que dura
+B10	T39_RANGOS.tsv	B.md	perpetuo	rango: ln(horas hasta salir) - bandas al azar (media y control en horas)	bandas al azar a las mismas sigmas	seleccion	73	59.3095	0.0501138	-0.383112	0.381357	0.791421	1		RUIDO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	reposicion: ln(golpe / profundidad previa a 10 pb), absorbidas - las que movieron el precio	el dicho en la frase	libro propio 12-06..12-21	30	30	-0.00010215	-0.107401	0.0897663	0.9983			SIN CALIBRAR	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	reposicion: ln(profundidad despues / antes), absorbidas - las que movieron el precio	el dicho en la frase	libro propio 12-06..12-21	30	30	0.0717663	-0.0394421	0.154074	0.126887			SIN CALIBRAR	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	el dicho en la frase	ajuste	4236	1885.88	0.139754	0.0955826	0.184309	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	el dicho en la frase	ajuste	4236	2135.89	0.110482	0.0698918	0.15352	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	el dicho en la frase	ajuste	4236	1687.02	0.135977	0.0886747	0.182493	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	el dicho en la frase	ajuste	4236	2477.38	0.131492	0.0933537	0.170335	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	el dicho en la frase	ajuste	4236	3254.58	0.0292729	0.00496585	0.0528341	0.0163984			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: ventas despues - compras despues	el dicho en la frase	ajuste	4236	3000.72	0.00377715	-0.0172105	0.0225185	0.715928			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	el dicho en la frase	ajuste	776	191.737	0.284794	0.156249	0.409573	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	el dicho en la frase	ajuste	776	158.578	0.233247	0.0793301	0.366312	0.00189981			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	el dicho en la frase	ajuste	776	192.951	0.305412	0.179255	0.431104	0.00019998			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	el dicho en la frase	ajuste	776	208.007	0.273196	0.136487	0.38354	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	el dicho en la frase	ajuste	776	445.269	0.0515464	-0.00258004	0.150099	0.162384			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: ventas despues - compras despues	el dicho en la frase	ajuste	776	776	-0.0206186	-0.0601217	0.0139638	0.238876			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	el dicho en la frase	seleccion	2142	1226.03	0.136321	0.0794183	0.188981	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	el dicho en la frase	seleccion	2142	1548.56	0.12605	0.0758469	0.174989	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	el dicho en la frase	seleccion	2142	1325.93	0.141457	0.0856731	0.191647	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	el dicho en la frase	seleccion	2142	1279.25	0.127451	0.072966	0.181856	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	el dicho en la frase	seleccion	2142	2142	0.0102708	-0.0105082	0.0258382	0.254475			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		perpetuo	huella: ventas despues - compras despues	el dicho en la frase	seleccion	2142	2142	-0.00513539	-0.0252103	0.0151221	0.619438			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	el dicho en la frase	seleccion	1160	516.167	0.143103	0.0660369	0.225056	0.00059994			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	el dicho en la frase	seleccion	1160	612.569	0.1	0.0245591	0.172535	0.00849915			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	el dicho en la frase	seleccion	1160	771.884	0.166379	0.103751	0.233934	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	el dicho en la frase	seleccion	1160	817.915	0.15	0.0884053	0.214116	9.999e-05			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	el dicho en la frase	seleccion	1160	1160	0.0431034	0.0124222	0.078535	0.0127987			EXPLORATORIO	
+A exp.	A_EXPLORATORIO.tsv		spot	huella: ventas despues - compras despues	el dicho en la frase	seleccion	1160	979.317	-0.0232759	-0.0583097	0.0123256	0.20278			EXPLORATORIO	
+B exp.	B_EXPLORATORIO.tsv		perpetuo	micro rango: ln(horas hasta salir) - bandas al azar a escala de la volatilidad real de las 24 h previas	el dicho en la frase	ajuste	1228	1095.47	-0.126234	-0.204361	-0.0465364	0.00079992			EXPLORATORIO	
+B exp.	B_EXPLORATORIO.tsv		perpetuo	micro rango: ln(horas hasta salir) - bandas al azar a escala de la volatilidad real de las 24 h previas	el dicho en la frase	seleccion	504	504	-0.0803709	-0.193213	0.0330482	0.164084			EXPLORATORIO	
+F2	CONFIRMA_USADO.tsv	CONGELADO.md	perpetuo	magnitud 4 h tras un punto - AZAR (sigmas)	el de su familia	usado	1109	712.074	0.099881	0.0283692	0.172704	0.00709929	0.0212979		DESCRIPTOR	tramo ya usado: no decide
+F2	CONFIRMA_USADO.tsv	CONGELADO.md	spot	magnitud 4 h tras un punto - AZAR (sigmas)	el de su familia	usado	1203	279.197	0.151713	0.0389352	0.299787	0.0246975	0.0246975		DESCRIPTOR	tramo ya usado: no decide
+F3	CONFIRMA_USADO.tsv	CONGELADO.md	perpetuo	micro rango: ln(horas hasta salir) - bandas al azar	el de su familia	usado	503	417.087	0.163008	0.0335265	0.289827	0.0122988	0.0245975		DESCRIPTOR	tramo ya usado: no decide
