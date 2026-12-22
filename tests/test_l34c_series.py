@@ -261,3 +261,25 @@ async def escribe(conn, pata, datos):
         " ON CONFLICT (symbol,exchange,interval,ts) DO UPDATE SET buy_vol_usd=EXCLUDED.buy_vol_usd",
         [(T + m * MIN, ACTIVO, max(v, 0.0), max(-v, 0.0)) for m, v in datos.items()],
     )
+
+
+async def test_las_series_con_huecos_sirven_los_mismos_cubos_que_agrupando_toda_la_historia(conn) -> None:
+    """/api/oi, /api/liquidations y /api/whale/delta: los `limit` ultimos cubos CON filas, por lejos que esten."""
+    azar = random.Random(36)
+    minutos = sorted(azar.sample(range(0, 60 * 24 * 40, 5), 400))  # 400 muestras sueltas en 40 dias
+    minutos = [m for m in minutos if not 20000 < m < 45000]  # y mas de dos semanas sin ninguna
+    await l34.interes(conn, minutos)
+    await conn.executemany("INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES($1,$2,'5min',$3,1)",
+                           [(T + m * MIN, PERP, float(m)) for m in minutos])
+    await contado(conn, minutos, compra=7.0)
+    pet = peticion(conn)
+    for ruta, clave, de in ((series.oi, "oi", lambda ms: 1000.0 + max(ms)), (series.liquidation_series, "long_liq", sum),
+                            (series.whale_delta, "whale_delta", lambda ms: 7.0 * len(ms))):
+        for interval, paso in (("15min", 15), ("4hour", 240)):
+            for limit in (10, 150, 1000):  # corto, uno que cruza las dos semanas y uno mayor que la historia
+                cubos = {}
+                for m in minutos:
+                    cubos.setdefault(m - m % paso, []).append(m)
+                r = await ruta(pet, ACTIVO, interval, limit)
+                assert [((f["bucket"] - T) // MIN, f[clave]) for f in r["rows"]] == [
+                    (c, de(ms)) for c, ms in sorted(cubos.items())[-limit:]], (clave, interval, limit)

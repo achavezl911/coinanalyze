@@ -979,12 +979,22 @@ async def oi(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            -- inicio de cada cubo con filas, del ultimo hacia atras, y luego se agrega solo desde el mas antiguo. Las cotas
+            -- comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
+            WITH RECURSIVE r(n, lo) AS (
+              SELECT 1, date_bin($2::interval, (SELECT ts FROM open_interest WHERE symbol=$1 AND (interval, ts) >= ('5min', '-infinity') AND (interval, ts) <= ('5min', 'infinity')
+                                                 ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+              UNION ALL
+              SELECT n + 1, date_bin($2::interval, (SELECT ts FROM open_interest WHERE symbol=$1 AND (interval, ts) >= ('5min', '-infinity') AND (interval, ts) < ('5min', r.lo)
+                                                     ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+              FROM r WHERE n < $3 AND lo IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
                      (array_agg(oi_close ORDER BY ts DESC))[1] AS oi,
                      -- las horas de las muestras de la vela: con ellas se cuenta la cobertura; no se sirven
                      array_agg(ts) AS muestras
-              FROM open_interest WHERE symbol=$1 AND interval='5min'
+              FROM open_interest WHERE symbol=$1
+               AND (interval, ts) >= ('5min', (SELECT min(lo) FROM r)) AND (interval, ts) < ('5min', 'infinity')  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             ) SELECT * FROM grouped ORDER BY bucket
             """,
@@ -1034,10 +1044,20 @@ async def liquidation_series(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            -- inicio de cada cubo con filas, del ultimo hacia atras, y luego se agrega solo desde el mas antiguo. Las cotas
+            -- comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
+            WITH RECURSIVE r(n, lo) AS (
+              SELECT 1, date_bin($2::interval, (SELECT ts FROM liquidations WHERE symbol=$1 AND (interval, ts) >= ('5min', '-infinity') AND (interval, ts) <= ('5min', 'infinity')
+                                                 ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+              UNION ALL
+              SELECT n + 1, date_bin($2::interval, (SELECT ts FROM liquidations WHERE symbol=$1 AND (interval, ts) >= ('5min', '-infinity') AND (interval, ts) < ('5min', r.lo)
+                                                     ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+              FROM r WHERE n < $3 AND lo IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
                      SUM(long_liq) AS long_liq,SUM(short_liq) AS short_liq
-              FROM liquidations WHERE symbol=$1 AND interval='5min'
+              FROM liquidations WHERE symbol=$1
+               AND (interval, ts) >= ('5min', (SELECT min(lo) FROM r)) AND (interval, ts) < ('5min', 'infinity')  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             ) SELECT * FROM grouped ORDER BY bucket
             """,
@@ -1146,7 +1166,16 @@ async def whale_delta(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH grouped AS (
+            -- inicio de cada cubo con filas, del ultimo hacia atras, y luego se agrega solo desde el mas antiguo. Las cotas
+            -- comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
+            WITH RECURSIVE r(n, lo) AS (
+              SELECT 1, date_bin($2::interval, (SELECT ts FROM spot_trades_agg WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                                                 ORDER BY symbol DESC, exchange DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+              UNION ALL
+              SELECT n + 1, date_bin($2::interval, (SELECT ts FROM spot_trades_agg WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) < ('1min', r.lo)
+                                                     ORDER BY symbol DESC, exchange DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+              FROM r WHERE n < $3 AND lo IS NOT NULL
+            ), grouped AS (
               SELECT date_bin($2::interval, ts, '1970-01-01'::timestamptz) AS bucket,
                      SUM(inst_buy_usd-inst_sell_usd) AS whale_delta,
                      -- las dos caras sumadas: dice si HUBO operaciones grandes; no se sirve
@@ -1193,7 +1222,8 @@ async def whale_delta(
                      END AS missing_minutes,
                      count(*) AS minutes_present
               FROM spot_trades_agg
-              WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
+              WHERE symbol=$1 AND exchange='combined' AND venue_count=2
+                AND (interval, ts) >= ('1min', (SELECT min(lo) FROM r)) AND (interval, ts) < ('1min', 'infinity')  -- cota de tiempo
               GROUP BY 1 ORDER BY 1 DESC LIMIT $3
             ) SELECT * FROM grouped ORDER BY bucket
             """,

@@ -27,6 +27,9 @@ CASOS = [
     ("ohlcv", "5min", 100, {"ohlcv": 500}),
     ("cvd", "5min", 100, {"ohlcv": 500}),
     ("cvd_spot", "5min", 100, {"spot_trades_agg": 500}),
+    ("oi", "15min", 100, {"open_interest": 300}),
+    ("liquidation_series", "1hour", 100, {"liquidations": 1200}),
+    ("whale_delta", "15min", 100, {"spot_trades_agg": 1500}),
 ]
 
 
