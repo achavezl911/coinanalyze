@@ -1,6 +1,6 @@
 """T53-A · la calculadora de tamano (app/calculadora.py, app/rutas/calculadora.py).
 
-(a) doce casos hechos a mano y el ejemplo del encargo;  (b) contra app/bot/calc.py con los costes de mas a 0;
+(a) doce casos hechos a mano y el ejemplo del encargo;  (b) contra app/bot/calc.py con los costes de mas a 0 y contra tests/hoja_calculadora.py;
 (c) propiedades en 10.000 casos al azar;                (d) liquidacion: bordes, tramos, apalancamiento maximo;
 (e) funding: los pagos de verdad, lo que no se sabe;     (f) redondeo y minimo;
 (g) lo que no vale, con su frase;                        (h) sigmas, origenes y textos.
@@ -11,11 +11,13 @@ from __future__ import annotations
 import inspect
 import random
 import re
+from collections import Counter
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 from pathlib import Path
 
+import hoja_calculadora as hoja
 import pytest
 
 from app import calculadora as c
@@ -140,6 +142,35 @@ def test_b_igual_que_la_del_bot_sin_los_costes_de_mas():
     assert dichas > 5000
 
 
+def test_b_200_casos_contra_la_hoja_aparte():
+    """tests/hoja_calculadora.py: sin nada de app/, con la liquidacion sacada de su definicion y no de la formula."""
+    assert set(re.findall(r"^(?:from|import) (\S+)", (RAIZ / "tests/hoja_calculadora.py").read_text(encoding="utf-8"), re.M)) == {"fractions"}
+    assert round(float(hoja.liquida("largo", 40_000, 1, 50, "0.005", 0, 3000 * hoja.F("1.00055"))), 2) == 36_380.25
+    rnd, vistos = random.Random(2212), Counter()
+    while sum(vistos.values()) < 200:
+        moneda, lado, e, s, r, x = _azar(rnd)
+        r = rnd.choice((r, r, str(rnd.randint(500, 30_000))))  # de vez en cuando, nominal de los tramos altos y por encima
+        x = rnd.choice((x, f"{rnd.uniform(3, 20):.1f}"))
+        n, h = cuenta(moneda, lado, e, s, r, x), hoja.plan(moneda, lado, e, s, r, x)
+        caso = (moneda, lado, e, s, r, x)
+        assert n["cabe"] == (h["cantidad"] is not None), caso
+        if not n["cabe"]:
+            continue
+        liq = n["liquidacion"]
+        for mia, suya in ((n["cantidad"], h["cantidad"]), (n["nominal_usd"], h["valor"]), (n["margen_usd"], h["margen"]),
+                          (n["perdida_al_stop"]["total_usd"], h["pierde_en_el_stop"]), (liq["comision_entrada_usd"], h["comision_entrada"]),
+                          (liq["comision_salida_usd"], h["comision_salida"]), (liq["perdida_real_usd"], h["pierde_al_liquidar"])):
+            assert float(mia) == pytest.approx(float(suya), rel=1e-12), caso
+        if h["liquida"] is None:
+            assert liq["precio"] is None and liq["llega"] is None, caso
+        else:
+            assert float(liq["precio"]) == pytest.approx(float(h["liquida"]), rel=1e-12), caso
+            assert liq["llega"] == hoja.antes_el_stop(moneda, lado, e, s, h["liquida"]), caso
+        tramo = next((i for i, t in enumerate(hoja.TABLA[moneda][3], 1) if h["valor"] <= t[0]), 0)
+        vistos[lado, tramo] += 1
+    assert min(vistos[lado, tramo] for lado in c.LADOS for tramo in (0, 1, 2)) >= 5, vistos  # los dos tramos y por encima
+
+
 # ------------------------------------------------------------------------------------------------------------- (c)
 def test_b_una_sola_formula_en_el_arbol():
     assert bot.precio_liquidacion is c.precio_liquidacion
@@ -163,7 +194,13 @@ def test_c_propiedades_en_10000_casos():
                 primero += 1
                 assert not n["avisos"] and n["stop_llega_primero"] is True, caso
             else:
-                assert n["avisos"][0]["tipo"].startswith("liquidacion_"), caso
+                aviso = n["avisos"][0]
+                assert aviso["tipo"].startswith("liquidacion_"), caso
+                # el apalancamiento que se dice es el que cuenta con el margen, en la cifra y en la frase
+                assert aviso["apalancamiento_max"] == liq["apalancamiento_max_con_margen"] != liq["apalancamiento_max_stop_primero"], caso
+                assert f", es {c._es(aviso['apalancamiento_max'], -1)}x" in aviso["texto"], caso
+                # junto al stop no se sabe cual llega primero: ni si ni no
+                assert n["stop_llega_primero"] is (None if liq["llega"] == "junto_al_stop" else False), caso
         # otro apalancamiento no mueve ni el tamano ni lo que se pierde en el stop
         otro = cuenta(moneda, lado, e, s, r, f"{rnd.uniform(1, 100):.2f}", horas, funding=f)
         assert (otro["cantidad"], otro["perdida_al_stop"], otro["riesgo"]) == (n["cantidad"], n["perdida_al_stop"], n["riesgo"]), caso
@@ -273,6 +310,9 @@ def test_d_los_tramos_y_por_encima_de_lo_grabado():
     # la segunda deduccion entra en la cuenta: 10 BTC a 100000: 100000 x (1 - 1 / 10 - 510 / 1000000) / 0,995
     r = cuenta(riesgo="21239", x="10")
     assert r["cantidad"] == 10 and float(r["liquidacion"]["precio"]) == pytest.approx(90401.005025, abs=1e-6)
+    # y en el apalancamiento mas alto: 1 / (0,005 - 0,00051 + 0,02 x 0,995) = 41,0004; con el margen, 0,02 + 0,007993 -> 30,918
+    assert (r["liquidacion"]["apalancamiento_max_stop_primero"], r["liquidacion"]["apalancamiento_max_con_margen"]) == (D(41), D("30.91"))
+    assert [cuenta(riesgo="21239", x=x)["liquidacion"]["llega"] for x in ("41", "41.01")] == ["junto_al_stop", "antes_del_stop"]
     # la tabla leida el 2026-12-22T21:01Z, tecleada: hasta USD, MMR en %, deduccion y apalancamiento maximo del tramo
     assert {k: [tuple(map(lambda v: v if v is None else float(v), (t.hasta_usd, 100 * t.mmr, t.deduccion, t.apalancamiento_max))) for t in v.tramos]
             for k, v in c.MERCADOS.items()} == {
