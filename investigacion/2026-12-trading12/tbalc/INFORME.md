@@ -194,7 +194,7 @@ Hit = breaks on the side of the label. Control = the 20 ranges with the most sim
 ## Notes of the operator's audit (2026-12-22)
 
 - **What «no effect» means here.** With the audit's placebo, a planted edge comes out CANDIDATA from about +30 bp at 4 h (+25 is missed) and +60 bp at 24 h (+50 is missed). A smaller edge would not be seen.
-- **A2 futures, 2024-25:** the published −0.039 depends on the draw of random controls; other seeds give −0.028 to +0.014. RUIDO in all of them.
+- **A2 futures, 2020-23 (fit; selection is −0.013):** the published −0.039 depends on the draw of random controls; other seeds give −0.028 to +0.014. RUIDO in all of them.
 - **Whale inventory, missing consumer:** `daily_session_agg.inst_delta_usd` (`app/daily_agg.py:158`) stores use #1 per day.
 - `scripts/hipotesis.py` could never write CANDIDATA. Fixed: it now does when Holm passes with a positive effect in both samples and the net CI stays above 0 in both. No class of the published table changes.
 
@@ -210,3 +210,4 @@ a window ending on a zero counted as −100 %, and a range could take a zero as 
 - **What moved** (`OI_CORREGIDO.tsv`, both versions side by side): three rows of 104, A5 in selection, B4 in fit and B7 in fit. No class changes. In A5 no dot was wrong: one false −100 % among the controls of 8 dots (the audit's count) carried the whole +0.103.
 - **What rests on OI and did not move:** A5 in fit, B4 and B7 in selection, B8 in both, the passive sales above a live inventory, and the share of dots with OI rising (passive buys 39 % and 43 %, passive sales 46 % and 53 %, fit and selection).
 - Every other published table and the five maps, redone from the raw tape in an empty folder, came out byte for byte the same.
+- **Days with a defective tape left out (second audit):** no class moves in 217 rows; a few 2020-2023 figures move by 1 in 100 or by 0.01 %.

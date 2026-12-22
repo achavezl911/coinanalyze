@@ -1,6 +1,6 @@
 # Respuestas a sus preguntas · mapas de calor y ballena pasiva
 
-Medido con BTC, ETH y SOL desde enero de 2020 hasta junio de 2025, en dos periodos: 2020 a 2023, y 2024 a junio de 2025. Solo damos algo por bueno si sale igual en los dos.
+Medido con BTC, ETH y SOL desde enero de 2020 (SOL, desde septiembre) hasta junio de 2025, en dos periodos: 2020 a 2023, y 2024 a junio de 2025. Solo damos algo por bueno si sale igual en los dos.
 «Aguanta» quiere decir que el precio vuelve a la zona y rebota en lugar de atravesarla. «Al azar», el mismo cálculo con niveles o momentos elegidos por sorteo. n es el número de casos.
 
 **En una frase:** el punto verde y las zonas cargadas del mapa sirven para ver dónde hubo dinero, pero hasta hoy no dicen hacia dónde irá el precio.
@@ -16,7 +16,7 @@ Que se llene no da motivo ni para una cosa ni para la otra. En las 4 horas sigui
 Lo que sí se vio es que esas 4 horas fueron algo más tranquilas de lo normal; no era la prueba principal y falta confirmarlo.
 
 **«¿Cuánto tiempo sirve una zona de compra pintada en el mapa antes de caducar?»**
-No caduca, porque no llega a servir: ni en las primeras 24 horas aguanta más que un nivel al azar (59 contra 60 de cada 100, n = 752; en 2024 y 2025, 62 contra 60, n = 301).
+No se puede poner una caducidad, porque no se ve que sirva: ni en las primeras 24 horas se distingue de un nivel al azar (59 contra 60 de cada 100, n = 752; en 2024 y 2025, 62 contra 60, n = 301).
 Entre los 3 y los 14 días tampoco vimos una diferencia que se repita en los dos periodos.
 
 **«Entré en largo debajo de una resistencia del mapa: ¿qué tendría que ver para aceptar que esa resistencia no existe?»**
@@ -35,7 +35,7 @@ No hay prueba de que signifique algo en ninguno de los dos. En futuros, seguir a
 En 2024 y 2025 dejó un −0,22 % en los tranquilos y un +0,03 % en los movidos (n = 353 y 483); esa diferencia todavía puede ser suerte.
 
 **«Veo el punto verde de la ballena: ¿qué me demostraría que fue casualidad?»**
-Que después de un punto real el precio haga lo mismo que en un momento cualquiera, y es lo que pasa: ni a las 4 horas (n = 5.489 puntos en futuros) ni a las 24 (n = 5.131) hay una diferencia clara.
+Que después de un punto real el precio haga lo mismo que en un momento cualquiera, y no hemos visto diferencia: ni a las 4 horas (n = 5.489 puntos en futuros) ni a las 24 (n = 5.131) hay una diferencia clara.
 Contar puntos no sirve de prueba: sale cerca de uno al día por moneda, y barajando los movimientos del precio saldrían 12 o 13.
 
 **«Si una bolsa se queda muda, ¿la ballena se fue o solo dejamos de verla?»**
