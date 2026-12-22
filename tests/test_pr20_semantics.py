@@ -188,7 +188,9 @@ async def test_pr20_baselines_exclude_open_source_and_target_buckets() -> None:
 
 def test_pr20_known_raw_htf_consumers_have_close_gates() -> None:
     scalp = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
-    assert scalp.count("ts + interval '4 hours' <=") >= 4
+    # Eran 4: zone_analysis tenia uno por referencia y ahora lee la serie una vez, con uno; el corte de cada visita lo mide
+    # tests/test_slcr_zona.py, contra la consulta de antes.
+    assert scalp.count("ts + interval '4 hours' <=") >= 3
     assert scalp.count("ts + interval '1 day' <=") >= 4
     assert "CASE WHEN $3='4hour' THEN interval '4 hours' ELSE interval '1 day' END <= $5" in scalp
     delta = (ROOT / "app" / "delta_profile.py").read_text(encoding="utf-8")
