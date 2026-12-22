@@ -565,7 +565,8 @@ def test_f2_repetido_y_desordenado(corre, banco):
     lineas += [(t, ln.split("]: ", 1)[1].strip()) for t, ln in ciclo(B + 60, "coinalyze-ws") + ciclo(B + 90, "coinalyze-bot")[3:]]
     bien = p72.arranques(lineas, A, B)
     assert bien == ([], 1, {"coinalyze-bot": (A + 9000, "parado y sin volver")},
-                    {"coinalyze-ws": (B + 60, "baja"), "coinalyze-bot": (B + 99, "sube")}, {"coinalyze-ws"})
+                    {"coinalyze-ws": (B + 60, "baja"), "coinalyze-bot": (B + 99, "sube")}, {"coinalyze-ws"},
+                    {"coinalyze-ws": [(A + 6009, 9)]})
     assert p72.arranques(lineas[::-1] + lineas, A, B) == bien
 
 
@@ -751,6 +752,41 @@ def test_lg2rc_f1_la_lectura_de_systemd_tiene_tope(corre, banco, monkeypatch):
     banco.unidades = [dice(A - 36 * DIA, "Stopped nginx.service - x.")]  # mas vieja que lo que se mira
     monkeypatch.setattr(p72, "SYSTEMD_LINEAS", 10_000)
     solo_falla(corre()[1], 0)
+
+
+def _paradas(b: Banco, u: str, *segundos: float, desde: float = A + 10, cada: float = 925) -> None:
+    for i, s in enumerate(segundos):
+        t = desde + cada * i
+        b.unidades += [dice(t, f"Stopping {u}.service - Coinalyze..."), dice(t + s, f"Started {u}.service - Coinalyze.")]
+
+
+@pytest.mark.parametrize("segundos,total", [((899,) * 280, 251_720), ((900, 900), None), ((900, 900, 1), 1801), ((600, 600, 600.4), 1801),
+                                            ((900,), None), ((132.5,) * 13, None), ((132.5,) * 14, 1855)])
+def test_lg2t_3_las_paradas_ordenadas_de_una_unidad_sumadas(corre, banco, segundos, total):
+    _paradas(banco, "coinalyze-derivados", *segundos)
+    _, d = corre()
+    solo_falla(d, 4 if total else 0)
+    assert d["condiciones"][3]["datos"]["ordenados"] == len(segundos)
+    assert _solos(d) == ([("coinalyze-derivados", f"estuvo parado {total} s en {len(segundos)} paradas ordenadas (tope 1800 s)")] if total else [])
+    assert d["condiciones"][3]["cifra"] == ("1" if total else "0")
+
+
+def test_lg2t_3_la_suma_es_de_una_unidad_y_de_la_ventana(corre, banco):
+    """Dos unidades no se suman; ni lo de antes de la ventana, ni lo de despues; lo repetido y lo desordenado, una vez."""
+    _paradas(banco, "coinalyze-bot", 900, 900)
+    _paradas(banco, "coinalyze-ws", 900, 900)
+    _paradas(banco, "coinalyze-libro", 900, desde=A - 1000)
+    _paradas(banco, "coinalyze-libro", 899, desde=A - 1 + .5)  # .5 s fuera de la ventana
+    _paradas(banco, "coinalyze-libro", 901 - .5, desde=A + 5000)  # mas de 900 s: es un servicio parado, no se suma dos veces
+    _, d = corre()
+    assert _solos(d) == [("coinalyze-libro", "estuvo parado 15 min")]
+    banco.unidades = [x for x in banco.unidades if "libro" not in x[1]]
+    _paradas(banco, "coinalyze-libro", 899.5, 900, 1, desde=A - .5, cada=2000)  # 899 dentro + 900 + 1
+    banco.unidades = banco.unidades[::-1] + banco.unidades
+    solo_falla(corre()[1], 0)
+    _paradas(banco, "coinalyze-libro", .5, desde=A + 9000)
+    _, d = corre()
+    assert _solos(d) == [("coinalyze-libro", "estuvo parado 1801 s en 4 paradas ordenadas (tope 1800 s)")]
 
 
 @pytest.mark.parametrize("u", p72.UNIDADES)

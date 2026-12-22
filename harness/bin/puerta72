@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
 import pathlib
 import re
@@ -74,6 +75,7 @@ DIA_S = 86400
 ESCRITO_S = 600  # el order flow cierra un minuto <= 234 s despues de su inicio (app/orderflow.py, HORA_MARGEN)
 AHORA_S = 3600  # una ventana que acaba hace menos que esto acaba AHORA: una unidad que hoy no corre es un NO sin mas
 ORDEN_S = 900  # un arranque es de la parada ordenada que tiene detras hasta aqui; mas es un servicio parado, no un reinicio
+PARADAS_S = 1800  # y las ordenadas de una unidad en la ventana, sumadas (operador, 2026-12-22): el mayor de 735 reinicios, 132.5 s
 VUELTA_S = 35 * 86400  # lo que se mira de systemd antes de la ventana: 140 guarda unas cinco semanas de journal
 SYSTEMD_LINEAS = 10_000  # y las que se leen como mucho, las mas nuevas: unos 200 despliegues, 1 MB
 SERIE_S = 150  # healthz-serie trae una muestra por minuto; hasta aqui no falta mas que una
@@ -814,6 +816,7 @@ class Arranques(NamedTuple):
     abajo: dict  # las que en b estaban paradas segun lo de antes de b: unidad -> (desde cuando, por que)
     luego: dict  # lo primero que se dice de cada una desde b: unidad -> (t, sube | baja | maquina)
     corria: set  # las que tienen un «Started» antes de b: si ademas no estan en abajo, corrian
+    paradas: dict  # unidad -> [(cuando volvio, los segundos de la ventana que estuvo parada)], una por reinicio ordenado
 
 
 def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> Arranques:
@@ -822,7 +825,7 @@ def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> Arranques:
     job», el arranque de la maquina o un arranque sin parada a la vista no los ordeno nadie. De parada solo se sale con
     «Started»: tras un arranque de la maquina, todas."""
     orden, solo, maquina, corria = {}, set(), set(), set()
-    malos, buenos, abajo, luego = [], 0, {}, {}
+    malos, buenos, abajo, luego, paradas = [], 0, {}, {}, defaultdict(list)
     for t, ln in sorted(dict.fromkeys(lineas), key=lambda x: x[0]):
         if ln == ARRANQUE:
             if t >= b:
@@ -851,6 +854,7 @@ def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> Arranques:
                 if a <= t:
                     if u in orden and u not in solo and t - orden[u] <= ORDEN_S:
                         buenos += 1
+                        paradas[u].append((t, t - max(orden[u], a)))
                     else:
                         malos.append((t, u, "se cayó y systemd lo rearrancó" if u in solo else "arrancó con la máquina"
                                       if u in maquina else f"estuvo parado {dura(t - orden[u])}" if u in orden
@@ -858,7 +862,7 @@ def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> Arranques:
                 orden.pop(u, None)
                 for s in (solo, maquina):
                     s.discard(u)
-    return Arranques(malos, buenos, abajo, luego, corria)
+    return Arranques(malos, buenos, abajo, luego, corria, dict(paradas))
 
 
 def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float, entero: bool) -> Condicion:
@@ -869,9 +873,14 @@ def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, 
     AL EMPEZAR es lo mismo: la que corria en b y no tiene ningun arranque desde a corria ya en a, porque un arranque
     siempre deja su linea y el journal llega hasta a. Asi se distinguen la que arranco antes de lo que el journal guarda
     (corre ahora y no hay arranque suyo que ver: bien) y la que no corria (no corre ahora, o arranco despues: NO).
+    Las paradas ordenadas de una unidad, sumadas, no pasan de PARADAS_S: 280 de 899 s son 70 h sin ella.
     lineas o activas None: esa fuente no contesto. entero: el journal llega a toda la ventana; si no, lo que diga de mal
     vale y la cuenta de los ordenados no."""
-    malos, buenos, abajo, luego, corria = arranques(lineas or [], a, b)
+    malos, buenos, abajo, luego, corria, paradas = arranques(lineas or [], a, b)
+    for u, ps in paradas.items():
+        total = math.ceil(round(sum(s for _, s in ps), 3))
+        if total > PARADAS_S:
+            malos.append((ps[-1][0], u, f"estuvo parado {total} s en {len(ps)} paradas ordenadas (tope {PARADAS_S} s)"))
     dudas = []
     for u in (x for x in UNIDADES if x not in abajo):
         (t, que), estado = luego.get(u, (ahora, None)), activas[u] if activas else VIVAS[0]
