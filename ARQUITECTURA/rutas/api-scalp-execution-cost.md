@@ -29,16 +29,16 @@ Handler `scalp_execution_cost` · `app/rutas/scalp.py:80` (cuerpo hasta la 139) 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5626 |
+| `as_of` | literal en app/scalp_logic.py:5621 |
 | `assessment` | asignado en app/rutas/scalp.py:125 |
-| `note` | literal en app/scalp_logic.py:5628 |
+| `note` | literal en app/scalp_logic.py:5623 |
 | `profiles` | asignado en app/rutas/scalp.py:138 |
-| `sizes_usd` | literal en app/scalp_logic.py:5625 |
-| `stale_after_seconds` | literal en app/scalp_logic.py:5627 |
-| `status` | literal en app/scalp_logic.py:5630 |
-| `symbol` | literal en app/scalp_logic.py:5623 |
-| `unit` | literal en app/scalp_logic.py:5624 |
-| `venues` | literal en app/scalp_logic.py:5629 |
+| `sizes_usd` | literal en app/scalp_logic.py:5620 |
+| `stale_after_seconds` | literal en app/scalp_logic.py:5622 |
+| `status` | literal en app/scalp_logic.py:5625 |
+| `symbol` | literal en app/scalp_logic.py:5618 |
+| `unit` | literal en app/scalp_logic.py:5619 |
+| `venues` | literal en app/scalp_logic.py:5624 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -94,8 +94,8 @@ Llamadas directas del handler:
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:154`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
-- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5429`
-- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5572`
+- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5424`
+- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5567`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
 
 <details><summary>Alcanzables de forma indirecta (26)</summary>
@@ -104,12 +104,12 @@ Llamadas directas del handler:
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:142`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
-- `app.scalp_logic._banda` — `app/scalp_logic.py:5420`
-- `app.scalp_logic._bps` — `app/scalp_logic.py:5346`
+- `app.scalp_logic._banda` — `app/scalp_logic.py:5415`
+- `app.scalp_logic._bps` — `app/scalp_logic.py:5341`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:564`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
@@ -117,12 +117,12 @@ Llamadas directas del handler:
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
-- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5353`
+- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5348`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
-- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5268`
+- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5263`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
 - `app.setups.oi_price_reading` — `app/setups.py:228`

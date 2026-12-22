@@ -19,22 +19,22 @@ Handler `passive_flow_endpoint` · `app/rutas/contexto.py:328` (cuerpo hasta la 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6301 |
-| `counts` | literal en app/scalp_logic.py:6307 |
-| `counts.neutral` | literal en app/scalp_logic.py:6230 |
-| `counts.reacumulacion_silenciosa` | literal en app/scalp_logic.py:6230 |
-| `counts.redistribucion_silenciosa` | literal en app/scalp_logic.py:6230 |
-| `horizons` | literal en app/scalp_logic.py:6305 |
-| `location` | literal en app/scalp_logic.py:6303 |
-| `note` | literal en app/scalp_logic.py:6308 |
-| `price` | literal en app/scalp_logic.py:6302 |
-| `reading_method` | literal en app/scalp_logic.py:6314 |
-| `summary` | literal en app/scalp_logic.py:6306 |
-| `symbol` | literal en app/scalp_logic.py:6300 |
-| `value_area` | literal en app/scalp_logic.py:6304 |
-| `value_area.poc` | literal en app/scalp_logic.py:6304 |
-| `value_area.vah` | literal en app/scalp_logic.py:6304 |
-| `value_area.val` | literal en app/scalp_logic.py:6304 |
+| `as_of` | literal en app/scalp_logic.py:6294 |
+| `counts` | literal en app/scalp_logic.py:6300 |
+| `counts.neutral` | literal en app/scalp_logic.py:6223 |
+| `counts.reacumulacion_silenciosa` | literal en app/scalp_logic.py:6223 |
+| `counts.redistribucion_silenciosa` | literal en app/scalp_logic.py:6223 |
+| `horizons` | literal en app/scalp_logic.py:6298 |
+| `location` | literal en app/scalp_logic.py:6296 |
+| `note` | literal en app/scalp_logic.py:6301 |
+| `price` | literal en app/scalp_logic.py:6295 |
+| `reading_method` | literal en app/scalp_logic.py:6307 |
+| `summary` | literal en app/scalp_logic.py:6299 |
+| `symbol` | literal en app/scalp_logic.py:6293 |
+| `value_area` | literal en app/scalp_logic.py:6297 |
+| `value_area.poc` | literal en app/scalp_logic.py:6297 |
+| `value_area.vah` | literal en app/scalp_logic.py:6297 |
+| `value_area.val` | literal en app/scalp_logic.py:6297 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -93,37 +93,38 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-23 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+24 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6207`
+- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6200`
 
-<details><summary>Alcanzables de forma indirecta (21)</summary>
+<details><summary>Alcanzables de forma indirecta (22)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
-- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6174`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4464`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3895`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4561`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3248`
+- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6167`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2616`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2646`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4463`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4427`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4640`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3888`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4560`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3237`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3932`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4804`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3925`
 
 </details>
 
@@ -197,6 +198,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._gap_and_baseline` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
