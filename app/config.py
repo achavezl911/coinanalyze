@@ -174,8 +174,8 @@ ORDERFLOW_HORA_MARGEN_S = 600
 # Constante y no variable de entorno: forma parte de la logica versionada de la senal.
 SCALP_VENTANA_3M_CUBOS_MIN = 24
 
-# L5b · la respuesta del proveedor, juzgada en UNA pasada, por serie y por activo. La fraccion decide el latido `proveedor`
-# (y, en ohlcv, tambien el de la ingesta sobre los ultimos 40 min); los ausentes, el de la ingesta.
+# L5b · la respuesta del proveedor, juzgada en UNA pasada, por serie y por activo. La fraccion decide corta= en el detalle
+# (y, en ohlcv, tambien el estado de la ingesta sobre los ultimos 40 min); los ausentes, el estado de la ingesta.
 # Fraccion minima (0-1) de cubos distintos que tienen que volver: el 12-18 volvieron de 1 a 18 de 288 durante 7 h con el latido en ok.
 LATIDO_COBERTURA_MIN = 0.90
 # Cubos de 5 min cerrados, los mas nuevos, ausentes a la vez (OI, financiacion y prevista): 3 = 15 min; con 1 o 2 aun no es un corte.

@@ -40,7 +40,6 @@ from app.datos import predicted_funding_rate as datos_predicted_funding_rate
 from app.db import (
     CADENCIAS_S,
     INGEST_COMPONENT_MAX_AGES,
-    PROVEEDOR_COMPONENT_MAX_AGES,
     ServiceOwnership,
     ServiceOwnershipLost,
     acquire_service_lock,
@@ -663,6 +662,10 @@ def _liquidation_history_observation(
 
 # Series que el detalle nombra una a una; de las demas, solo cuantas: caben tres dentro del corte de 500 caracteres.
 ALARMAS_EN_DETALLE = 3
+# Lo mas que admite pipeline_heartbeat.detail (CHECK de sql/schema.sql).
+DETALLE_MAX = 500
+# Lo que separa los campos de un detalle y las partes de su resumen (app/db.py, heartbeat_component).
+_SEPARADORES = str.maketrans(dict.fromkeys(",;=|\n", "_"))
 
 
 class SerieDelLatido(NamedTuple):
@@ -771,7 +774,8 @@ def _dice(serie: SerieDelLatido, cuantos: str, tramos: Sequence[tuple[datetime, 
     """Que serie, cuantos de cuantos y desde cuando (UTC): donde empieza el mas largo de los tramos."""
     desde = max(tramos, key=lambda t: t[1] - t[0], default=(None,))[0]
     nombre = serie.etiqueta.rsplit(":", 1)[0] + (f" {serie.activo}" if serie.activo else "")
-    return f"{nombre} {cuantos}" + (f" desde {desde.astimezone(UTC):%m-%d %H:%MZ}" if desde else "")
+    # Un nombre con un separador dentro no puede hacerse pasar por otro campo del detalle.
+    return f"{nombre.translate(_SEPARADORES)} {cuantos}" + (f" desde {desde.astimezone(UTC):%m-%d %H:%MZ}" if desde else "")
 
 
 def _no_llega(serie: SerieDelLatido) -> str | None:
@@ -797,8 +801,8 @@ def _no_llega(serie: SerieDelLatido) -> str | None:
 
 
 def _respuesta_corta(serie: SerieDelLatido) -> str | None:
-    """L5b · el estado de `proveedor`: la respuesta de ESTA pasada trae menos del 90 % de una serie y un activo, aunque lo
-    que falte ya este guardado. Nunca se juzga la suma de los tres.
+    """L5b · corta= en el detalle: la respuesta de ESTA pasada trae menos del 90 % de una serie y un activo, aunque lo que
+    falte ya este guardado. Nunca se juzga la suma de los tres.
 
     - densa (OI de los dos mercados, financiacion y prevista) y ohlcv: de los cubos de la ventana pedida;
     - long/short y liquidaciones: de los cubos que YA teniamos en la ventana. Su fuente salta cubos a diario, asi que los
@@ -817,16 +821,45 @@ def _respuesta_corta(serie: SerieDelLatido) -> str | None:
     return _dice(serie, cuantos, serie.cobertura.missing_windows[-1:] if calla else contra.missing_windows)
 
 
-def _nombra(textos: Sequence[str]) -> str:
-    """Las primeras ALARMAS_EN_DETALLE por su nombre y de las demas solo cuantas."""
-    resto = [f"y {len(textos) - ALARMAS_EN_DETALLE} mas"] if len(textos) > ALARMAS_EN_DETALLE else []
-    return "|".join([*textos[:ALARMAS_EN_DETALLE], *resto])
+def _nombra(textos: Sequence[str], nombres: int = ALARMAS_EN_DETALLE) -> str:
+    """Los primeros ``nombres`` por su nombre y de los demas solo cuantos."""
+    if not nombres:
+        return f"{len(textos)} series"
+    resto = [f"y {len(textos) - nombres} mas"] if len(textos) > nombres else []
+    return "|".join([*textos[:nombres], *resto])
 
 
-def _latido_del_proveedor(series: Iterable[SerieDelLatido]) -> tuple[str, str]:
-    """Estado y detalle de `proveedor`, que es informativo: no toca el estado global de healthz."""
-    cortas = [texto for serie in series if (texto := _respuesta_corta(serie))]
-    return ("degraded", _nombra(cortas)) if cortas else ("ok", "respuesta entera")
+def _respuestas_cortas(series: Iterable[SerieDelLatido]) -> list[str]:
+    """Las series que no vinieron enteras. Informa y no toca el estado de `ingest`: va en su detalle como corta=, no en una
+    fila propia de pipeline_heartbeat. Un release anterior vigila TODA fila que late: al volver atras, la que ya nadie
+    escribe lo dejaria en degraded para siempre y el humo de la vuelta fallaria. El detalle lo reescribe el que corra."""
+    return [texto for serie in series if (texto := _respuesta_corta(serie))]
+
+
+def _junta_el_detalle(
+    antes: list[str], alarmas: list[str], sumas: list[str], cortas: list[str], fuentes: list[str], filas: str, despues: list[str]
+) -> str:
+    """Los campos del detalle en DETALLE_MAX. Sin respuesta corta, los de siempre en su orden, y lo que sobre se corta.
+
+    Con ella no caben todos (el de metrics_5m mide 482 un dia normal) y se elige que se pierde, siempre campos o nombres
+    enteros: primero rows=; luego las fuentes de sources=, desde la ultima («y 2 mas»); luego los nombres de corta=, de tres
+    a ninguno («18 series»); y en un apagon, con muda= llena, los de alarma=. Quedan corta=, que lee el vigia; missing=, que
+    lee el humo; y rejected= y lo que le sigue, que dicen por que esta en degraded."""
+    def junta(de_alarma: int, de_corta: int, medio: list[str]) -> str:
+        alarma = [f"alarma={_nombra(alarmas, de_alarma)}"] if alarmas else []
+        corta = [f"corta={_nombra(cortas, de_corta)}"] if cortas else []
+        return ",".join([*antes, *alarma, *sumas, *corta, *medio, *despues])
+
+    todos = ALARMAS_EN_DETALLE
+    detalle = junta(todos, todos, [f"sources={'|'.join(fuentes)}", filas])
+    if not cortas or len(detalle) <= DETALLE_MAX:
+        return detalle[:DETALLE_MAX]
+    for de_alarma, de_corta in [*((todos, n) for n in range(todos, -1, -1)), *((n, 0) for n in range(todos - 1, -1, -1))]:
+        for n in range(len(fuentes), -1, -1):
+            detalle = junta(de_alarma, de_corta, [f"sources={_nombra(fuentes, n)}"] if n else [])
+            if len(detalle) <= DETALLE_MAX:
+                return detalle
+    return detalle[:DETALLE_MAX]
 
 
 def _lo_que_hay(
@@ -871,25 +904,19 @@ def _coverage_heartbeat_detail(
         total[0] += item.observed_buckets
         total[1] += item.expected_buckets
         total[2] += item.missing_buckets
-    source_text = "|".join(
-        f"{label}:{v[0]}/{v[1]}:m{v[2]}" for label, v in sorted(grouped.items())
-    )
+    fuentes = [f"{label}:{v[0]}/{v[1]}:m{v[2]}" for label, v in sorted(grouped.items())]
     # L5 (Z2-05): el silencio se mide por serie (cada entrada: una fuente y un simbolo) ANTES de sumar; una fuente
     # muda no se tapa con otra llena. Va tras feed= porque el detalle ya roza el corte de 500.
     mudas = sorted({label for label, item in coverages
                     if item.expected_buckets > 0 and item.observed_buckets == 0})
-    muda_text = f"muda={'|'.join(mudas)}," if rejected is not None and mudas else ""
+    muda = [f"muda={'|'.join(mudas)}"] if rejected is not None and mudas else []
     # L5b: tras source_cutoff= y antes de las sumas, para que ni el corte de 500 ni el resumen de `ingest` se la lleven.
     alarmas = [texto for serie in (*series, *eventos) if (texto := _no_llega(serie))]
-    alarma_text = f"alarma={_nombra(alarmas)}," if alarmas else ""
-    detail = (
-        f"feed={feed},{muda_text}source_cutoff={cutoff.isoformat()},{alarma_text}coverage={observed}/{expected},"
-        f"missing={missing},sources={source_text},rows={rows}"
+    detail = _junta_el_detalle(
+        [f"feed={feed}", *muda, f"source_cutoff={cutoff.isoformat()}"], alarmas,
+        [f"coverage={observed}/{expected}", f"missing={missing}"], _respuestas_cortas((*series, *eventos)), fuentes, f"rows={rows}",
+        [*([f"rejected={rejected}"] if rejected is not None else []), *([extra] if extra else [])],
     )
-    if rejected is not None:
-        detail += f",rejected={rejected}"
-    if extra:
-        detail += f",{extra}"
     # Un bucket que el proveedor no publica NO es un fallo nuestro; una fila que el
     # proveedor SI mando y nosotros tiramos, si. Es la misma distincion que ya hace
     # _liquidation_history_observation con returned_rows/accepted_rows.
@@ -905,10 +932,10 @@ def _coverage_heartbeat_detail(
     # Sigue degradando lo que si importa: filas rechazadas por nosotros, una serie que
     # se calla del todo (muda) y, desde L5b, un dato que no esta llegando (_no_llega). La
     # respuesta corta de lo que ya teniamos (12-18: de 1 a 18 de 288 cubos, siete horas) no
-    # es un dato que falte: la dice el latido `proveedor` (_latido_del_proveedor).
+    # es un dato que falte: la dice corta= en el detalle (_respuestas_cortas), sin tocar el estado.
     # muda solo cuenta en metrics_5m: en ohlcv una respuesta vacia ya es alarma y persisted24h no decide ni a cero.
     malo = bool(rejected) or bool(alarmas) or (rejected is not None and bool(mudas))
-    return ("degraded" if malo else "ok"), detail[:500]
+    return ("degraded" if malo else "ok"), detail
 
 
 async def ingest_cycle(
@@ -919,16 +946,6 @@ async def ingest_cycle(
 ) -> None:
     await ingest_ohlcv_cycle(pool, client, settings, ownership=ownership)
     await ingest_metrics_cycle(pool, client, settings, ownership=ownership)
-
-
-async def _late_el_proveedor(
-    conn: asyncpg.Connection, componente: str, series: Iterable[SerieDelLatido], ownership: ServiceOwnership | None
-) -> None:
-    """`proveedor:<componente>` y su resumen `proveedor`, en la MISMA transaccion que los datos y lo ultimo de ella: el
-    cerrojo del resumen, que comparten los dos ciclos, dura solo hasta el commit."""
-    estado, detalle = _latido_del_proveedor(series)
-    await heartbeat_component(conn, "proveedor", componente, PROVEEDOR_COMPONENT_MAX_AGES,
-                              status=estado, detail=detalle, ownership=ownership)
 
 
 async def ingest_ohlcv_cycle(
@@ -984,7 +1001,6 @@ async def ingest_ohlcv_cycle(
                 extra=f"rollup_5m={rolled_up}"
                 + (f",desalineadas={sum(desalineadas.values())}" if desalineadas else ""),
             )
-            await _late_el_proveedor(conn, "ohlcv_1m", ohlcv_coverages, ownership)
         # Feed data and cadence truth are committed above; publish_snapshot opens its own
         # re-reads committed state, serialized against the metrics cycle.
         # T4 B · C2 (remate R1, F-4): la base acaba de confirmar los DATOS del ciclo; eso es el progreso. Lo que viene
@@ -1181,7 +1197,6 @@ async def ingest_metrics_cycle(
             metrics_status = (
                 "ok" if dense_status == "ok" and liq_status == "ok" else "degraded"
             )
-            await _late_el_proveedor(conn, "metrics_5m", (*metrics_coverages, *liquidaciones), ownership)
         # Feed data, event observation health and cadence truth are committed above;
         # publish_snapshot opens its own transaction and
         # re-reads committed state, serialized against the OHLCV cycle.
