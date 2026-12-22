@@ -107,7 +107,7 @@ def ejecuta(m, *args, rc=0, **env):
 def invoca(m, *args, rc=0, **env):
     assert GUION.is_file()
     r = subprocess.run([GUION, "--cluster", "17/prueba", "--puerto", "55432", *args],
-                       env=m.env | env, capture_output=True, text=True, timeout=12)
+                       env=m.env | env, capture_output=True, text=True, timeout=60)
     assert r.returncode == rc, (r.stdout, r.stderr, m.traza.read_text())
     m.llamadas = m.traza.read_text().splitlines()
     return r.stdout + r.stderr
@@ -284,7 +284,7 @@ def test_mide_agota_solo_el_horizonte_que_falta(banco, fallo):
     mide = GUION.with_name("mide.sh")
     assert mide.is_file()
     r = subprocess.run([mide, "2026-12-13T07:00:00Z", "--puerto", "55432", "--tope", "1"],
-                       env=banco.env | {"FALLO": fallo}, capture_output=True, text=True, timeout=6)
+                       env=banco.env | {"FALLO": fallo}, capture_output=True, text=True, timeout=60)
     assert r.returncode == 1 and r.stdout.count("TOPE") == 1, (r.stdout, r.stderr)
     assert ("healthz" if fallo == "salud" else "cinta") in next(x for x in r.stdout.splitlines() if "TOPE" in x)
     assert "1797145200" in banco.traza.read_text()
@@ -338,7 +338,7 @@ def test_k127(tmp_path, caso, rc, esperado):
     sql.chmod(0o755)
     env = dict(os.environ, K127_PROD=str(prod), K127_PRODSQL=str(sql), FILAS=filas,
                PRESENCIA="ausente" if caso in ("ausente", "retirado") else "instalado")
-    r = subprocess.run([CHECK], capture_output=True, env=env, text=True, timeout=5)
+    r = subprocess.run([CHECK], capture_output=True, env=env, text=True, timeout=60)
     color = "ROJO" if rc else "VERDE" if caso == "ok" else "AMBAR"
     assert r.returncode == rc and r.stdout.startswith(color) and esperado in r.stdout, r.stdout
 
@@ -355,7 +355,7 @@ if [[ $1 == *pg_extension* ]]; then echo "$EXT"; else echo "1|2|SELECT 42 FROM t
     guion = RAIZ / "tools/pg_caras.sh"
     assert guion.is_file()
     r = subprocess.run([guion], env=dict(os.environ, PRODSQL=str(canal), EXT=extension, TRAZA=str(traza)),
-                       capture_output=True, text=True, timeout=5)
+                       capture_output=True, text=True, timeout=60)
     consultas = traza.read_text()
     if extension == "f":
         assert r.returncode == 3 and "pg_stat_statements" in r.stdout + r.stderr

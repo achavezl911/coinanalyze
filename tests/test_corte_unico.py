@@ -449,9 +449,9 @@ def test_i_una_lectora_que_solo_repite_su_corte_no_mide_nada(monkeypatch):
     async def eco(conn, symbol, as_of):
         return _eco(as_of)
 
-    monkeypatch.setattr(scalp_logic, "eco", eco, raising=False)
-    monkeypatch.setattr(sys.modules[__name__], "LECTORAS", {"eco": {}})
-    with pytest.raises(AssertionError, match="eco: ni con otro corte cambia"):
+    monkeypatch.setattr(scalp_logic, "cross_asset", eco)
+    monkeypatch.setattr(sys.modules[__name__], "LECTORAS", {"cross_asset": {}})
+    with pytest.raises(AssertionError, match="cross_asset: ni con otro corte cambia"):
         asyncio.run(mide_lectoras("cierre", monkeypatch))
 
 
