@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from conftest import VEINTE, con_datos
 from e_continua import HORA, cuenta, dominante, moda, tras_menos_antes, vecino
+from e_escaleras import episodios, escalera
 from sucesos import Serie
 
 
@@ -62,3 +63,18 @@ def test_r1_bolsa_dominante(mercado):
         assert np.array_equal(dominante(C, T), d[:k])
         vistos += int((d[:k] >= 0).sum())
     assert vistos > 100
+
+
+def test_escalera_a_mano():
+    # cinco de 150 a 160 (160/150 = 1,067) entre otros tamanos
+    x = np.array([10.0, 150, 300, 155, 152, 40, 160, 151])
+    assert list(escalera(x)) == [1, 3, 4, 6, 7]
+    assert escalera(np.array([150.0, 155, 152, 151])) is None  # cuatro no bastan
+    assert escalera(np.array([100.0, 109, 119, 130, 142])) is None  # cada uno se parece al vecino, no todos entre si
+
+
+def test_episodios_de_escalera():
+    m = np.array([0, 1, 2, 3, 20, 21, 200])
+    e = episodios(m, np.array([1, 1, 0, 1, 1, 0, 1], bool), lambda a, b: "retirada")
+    # 0-3 acaba en un hueco (la foto siguiente llega 17 min despues); 20 se ve acabar; 200 es la ultima foto
+    assert e == [(0, 3, "hueco"), (4, 4, "retirada"), (6, 6, "hueco")]
