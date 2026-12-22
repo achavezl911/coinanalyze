@@ -314,12 +314,15 @@ class Settings(BaseSettings):
     # entero sin que lo notara su tipo.
     ORDERFLOW_DIA_FALTA_VENUE_MAX: Decimal = Field(default=Decimal("0.10"), gt=0, lt=1)
     # Parte de 1 de las 1.440 velas de 1 min del dia (las del perpetuo de Binance, que pesan cada minuto) que hacen falta
-    # para juzgarlo; vale incluida: con 0,95, 1.368 velas. Un minuto sin vela pesa la media del dia: una hora sin escucha
+    # para juzgarlo; vale incluida: con 0,99, 1.426 velas. Un minuto sin vela pesa la media del dia: una hora sin escucha
     # y sin sus velas sale por un 4,17 % aunque moviera el 11,54 %, y dos horas flojas, por un 8,33 % en vez de un 2,22 %.
+    # Con 0,95 podian faltar 72 velas sin esperar a nadie: la cuenta las ve como un 5,00 %, que pasa el limite de tipo, y
+    # los 72 minutos seguidos mas movidos de un dia pesan hasta un 17,5 %. Las 14 que deja faltar 0,99 pesan como mucho un
+    # 8,1 % (18 dias enteros de la muestra, los tres activos).
     # Un dia marcado no se vuelve a juzgar, asi que con menos velas se espera a las que faltan hasta la ultima vuelta que
     # aun tiene la cinta segura (la de las 23 h del final del dia, o antes si acaba ORDERFLOW_DIA_ESPERA_H); esa lo juzga
-    # con las que haya, y el log dice cuantas. Hasta 72 velas que falten no hacen esperar a nadie.
-    ORDERFLOW_DIA_VELAS_MIN: Decimal = Field(default=Decimal("0.95"), gt=0, le=1)
+    # con las que haya, y el log dice cuantas. Hasta 14 velas que falten no hacen esperar a nadie.
+    ORDERFLOW_DIA_VELAS_MIN: Decimal = Field(default=Decimal("0.99"), gt=0, le=1)
     # Horas desde el FINAL del dia UTC que se espera, como mucho, a sus 24 horas sumadas por minuto y a su primera vela;
     # despues se da por perdido y se dice que faltaba. LO QUE ACABA LA ESPERA DE VERDAD ES LA CINTA, no este numero: con el
     # archivo al dia _poda_cinta la tira en la vuelta de las 00:11 UTC, a las 24 h 11 min del final, y lo hace ANTES de

@@ -216,7 +216,7 @@ async def test_la_vela_que_falta_pesa_la_media_del_dia(conn, caplog, minutos):
     await _velas(conn, DOMINGO + 10 * HORA, DOMINGO + 22 * HORA, usd=5000)
     await conn.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", a, b)
     await _calla(conn, [A], a, b)
-    m, lineas = await _juzga(conn, caplog)
+    m, lineas = await _juzga(conn, caplog, FIN + 23 * HORA)  # sin 60 velas el dia espera: se juzga al acabar la espera
     assert m == CUENTA
     pct = minutos / 1440 * 100
     assert f" {A}={pct:.3f}%(segundos={pct:.3f},cinta=0.000,pesa=segundos)" in lineas[0]
@@ -410,9 +410,9 @@ async def _quita_velas(conn, desde, n) -> None:
 ESPERA_VELAS = "orderflow_tamano_espera symbol=BTC dia=2026-12-20 falta=velas_del_dia:{}/1440 hasta=2026-12-21T23:00:00+00:00"
 
 
-@pytest.mark.parametrize(("velas", "marca"), [(1, None), (1367, None), (1368, CUENTA), (1369, CUENTA), (1439, CUENTA),
-                                              (1440, CUENTA)])
-async def test_hacen_falta_1368_de_las_1440_velas(conn, caplog, velas, marca):
+@pytest.mark.parametrize(("velas", "marca"), [(1, None), (1368, None), (1425, None), (1426, CUENTA), (1427, CUENTA),
+                                              (1439, CUENTA), (1440, CUENTA)])
+async def test_hacen_falta_1426_de_las_1440_velas(conn, caplog, velas, marca):
     await _dia(conn)
     await _quita_velas(conn, DOMINGO, 1440 - velas)
     assert await conn.fetchval("SELECT count(*) FROM ohlcv") == velas
@@ -428,12 +428,12 @@ async def test_hacen_falta_1368_de_las_1440_velas(conn, caplog, velas, marca):
 
 async def test_las_velas_que_llegan_entre_dos_vueltas(conn, caplog):
     """Llegan tarde, desordenadas y repetidas: solo cuenta cada minuto una vez, y el dia se juzga en la vuelta en que
-    llega la 1368."""
+    llega la 1426."""
     await _dia(conn)
-    await _quita_velas(conn, DOMINGO + 9 * HORA, 75)
+    await _quita_velas(conn, DOMINGO + 9 * HORA, 17)
     avisados: set = set()
-    assert await _vueltas(conn, caplog, 0, 1, avisados) == [ESPERA_VELAS.format(1365)]
-    await _velas(conn, DOMINGO + 10 * HORA, DOMINGO + 10 * HORA + 2 * MIN)
+    assert await _vueltas(conn, caplog, 0, 1, avisados) == [ESPERA_VELAS.format(1423)]
+    await _velas(conn, DOMINGO + 9 * HORA + 10 * MIN, DOMINGO + 9 * HORA + 12 * MIN)
     await _velas(conn, DOMINGO + 3 * HORA, DOMINGO + 5 * HORA)  # repetidas
     # Ni la de otro dia, ni la de otro intervalo, ni una fuera de su minuto (nadie la usa para pesar nada).
     await _velas(conn, LUNES2, LUNES2 + HORA)
@@ -441,10 +441,10 @@ async def test_las_velas_que_llegan_entre_dos_vueltas(conn, caplog):
                           VALUES ($1,'BTCUSDT_PERP.A','5min',4,4,4,4,1,0,1,0), ($2,'BTCUSDT_PERP.A','1min',4,4,4,4,1,0,1,0)""",
                        DOMINGO + 9 * HORA, DOMINGO + 9 * HORA + timedelta(seconds=30))
     assert await _vueltas(conn, caplog, 1, 3, avisados) == [] and await _marca(conn) is None
-    assert await _vueltas(conn, caplog, 3, 4, set()) == [ESPERA_VELAS.format(1367)]
+    assert await _vueltas(conn, caplog, 3, 4, set()) == [ESPERA_VELAS.format(1425)]
     await _velas(conn, DOMINGO + 9 * HORA, DOMINGO + 9 * HORA + MIN)
     lineas = await _vueltas(conn, caplog, 4, 6, avisados)
-    assert len(lineas) == 1 and lineas[0].endswith(" velas=1368/1440") and await _marca(conn) == CUENTA
+    assert len(lineas) == 1 and lineas[0].endswith(" velas=1426/1440") and await _marca(conn) == CUENTA
 
 
 @pytest.mark.parametrize(("usd", "sin_oir", "tarde", "nunca"), [
@@ -483,11 +483,11 @@ async def test_la_espera_a_las_velas_que_faltan_acaba_a_las_23_horas_o_con_el_aj
     ajustes = of.get_settings().model_copy(update={"ORDERFLOW_DIA_ESPERA_H": espera})
     monkeypatch.setattr(of, "get_settings", lambda: ajustes)
     await _dia(conn)
-    await _quita_velas(conn, DOMINGO, 73)
+    await _quita_velas(conn, DOMINGO, 15)
     m, lineas = await _juzga(conn, caplog, FIN + final * HORA - timedelta(microseconds=1))
     assert m is None and lineas[0].endswith(f" hasta={(FIN + final * HORA).isoformat()}")
     m, lineas = await _juzga(conn, caplog, FIN + final * HORA)
-    assert m == CUENTA and lineas[0].endswith(" velas=1367/1440")
+    assert m == CUENTA and lineas[0].endswith(" velas=1425/1440")
 
 
 @pytest.mark.parametrize("llega", [True, False])
@@ -510,7 +510,7 @@ async def test_sin_una_hora_y_con_pocas_velas_manda_la_hora(conn, caplog, llega)
 async def test_una_vela_que_desaparece_mientras_se_lee_la_cinta_deja_el_dia_para_la_vuelta_siguiente(conn, caplog,
                                                                                                     monkeypatch):
     await _dia(conn)
-    await _quita_velas(conn, DOMINGO, 72)
+    await _quita_velas(conn, DOMINGO, 14)
     suma = of._tamano_dia
 
     async def quita(*args):
@@ -520,7 +520,7 @@ async def test_una_vela_que_desaparece_mientras_se_lee_la_cinta_deja_el_dia_para
     with monkeypatch.context() as m:
         m.setattr(of, "_tamano_dia", quita)
         assert (await _juzga(conn, caplog))[1] == ["orderflow_tamano_dia_cambiado symbol=BTC dia=2026-12-20"]
-    assert await _juzga(conn, caplog) == (None, [ESPERA_VELAS.format(1367)])
+    assert await _juzga(conn, caplog) == (None, [ESPERA_VELAS.format(1425)])
 
 
 async def test_una_hora_que_no_se_marca_nunca(conn, caplog):
@@ -538,6 +538,7 @@ async def test_un_dia_de_23_horas_al_inicio_de_la_captura(conn, caplog):
     """La hora anterior a la primera celda no la suma nadie. El dia espera su plazo y se pierde; el siguiente cuenta."""
     await _cinta(conn, [(d + 12 * HORA, v, "BTC", "1000", True) for d in (DOMINGO, LUNES2) for v in of.VENUES_CELDA])
     await _escucha(conn, DOMINGO + HORA, LUNES2 + DIA)
+    await _velas(conn, DOMINGO, DOMINGO + HORA)  # las velas son de otro servicio: de esa hora solo falta la escucha
     lineas = await _vueltas(conn, caplog, 0, 60, set(), ("2026-12-20", "2026-12-21"))
     assert [x.split(" perp=")[0] for x in lineas] == [
         "orderflow_tamano_espera symbol=BTC dia=2026-12-20 falta=horas_sin_sumar:1(00) hasta=2026-12-23T00:00:00+00:00",
@@ -712,7 +713,7 @@ async def test_un_dia_que_espera_no_frena_a_los_demas_activos(conn, caplog):
 def test_los_ajustes_y_sus_limites() -> None:
     s = Settings(_env_file=None)
     assert (s.ORDERFLOW_DIA_FALTA_TIPO_MAX, s.ORDERFLOW_DIA_FALTA_VENUE_MAX, s.ORDERFLOW_DIA_ESPERA_H) == (CINCO, DIEZ, 48)
-    assert s.ORDERFLOW_DIA_VELAS_MIN * 1440 == 1368 and Settings(_env_file=None, ORDERFLOW_DIA_VELAS_MIN="1")
+    assert 1425 < s.ORDERFLOW_DIA_VELAS_MIN * 1440 <= 1426 and Settings(_env_file=None, ORDERFLOW_DIA_VELAS_MIN="1")
     for malo in ({"ORDERFLOW_DIA_FALTA_TIPO_MAX": "0"}, {"ORDERFLOW_DIA_FALTA_VENUE_MAX": "1"},
                  {"ORDERFLOW_DIA_ESPERA_H": "0"}, {"ORDERFLOW_DIA_ESPERA_H": "73"},
                  {"ORDERFLOW_DIA_VELAS_MIN": "0"}, {"ORDERFLOW_DIA_VELAS_MIN": "1.01"}):
