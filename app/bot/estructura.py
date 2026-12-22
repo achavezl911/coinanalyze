@@ -50,6 +50,9 @@ _PASIVO = {"reacumulacion_silenciosa": "ventas agresivas absorbidas y contado co
 
 LADOS = ("largos", "cortos")
 PAUSAS = (15.0, 30.0, 60.0, 120.0)  # s tras cada envio que Telegram no recibio (AV-LIQ R5)
+# La vuelta que toca a los 300 s cae unos ms antes o despues de la marca. Sin holgura se salta a la de 315 s, y lo liquidado en los
+# 15 s que siguen a un aviso queda fuera de la ventana sin avisarse nunca.
+HOLGURA = 0.5
 VENTANA = "5m"  # la de la suma cuando la fila no la dice (liq_burst.window, app/scalp_logic.py liquidation_burst)
 
 
@@ -247,7 +250,7 @@ def _libre(simbolo: str, lado: str, ventana: str, u: Umbrales, t: dict, ahora: f
     marcas = [t[k] for k in (f"liqburst:{simbolo}", f"liqburst:{simbolo}:{lado}") if k in t]
     if not marcas:
         return True
-    pasado = ahora - max(marcas)
+    pasado = ahora - max(marcas) + HOLGURA
     return pasado >= u.enfriamiento and pasado >= segundos(ventana) + max(edad, 0.0)
 
 
@@ -296,8 +299,10 @@ def aplaza(p: dict, ahora: float) -> None:
 
 
 def vivas(p: dict, t: dict) -> list[dict]:
-    """Las rafagas del aplazado que nadie ha entregado desde que se aplazo (otra instancia deja su marca en el registro)."""
-    return [r for r in p["rafagas"] if not any(t.get(k, -math.inf) > p["creado"] for k in (r["clave"], f"liqburst:{r['symbol']}"))]
+    """Las rafagas del aplazado que nadie ha entregado. Otra instancia deja en el registro la hora de SU primer intento, que
+    puede ser anterior a la de este: al aplazar no habia ninguna marca dentro de la ventana, asi que cualquiera es de otra."""
+    return [r for r in p["rafagas"] if not any(t.get(k, -math.inf) > p["creado"] - segundos(r["ventana"]) + HOLGURA
+                                               for k in (r["clave"], f"liqburst:{r['symbol']}"))]
 
 
 def restaura(guardado: Any) -> dict | None:

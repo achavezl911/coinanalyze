@@ -1566,13 +1566,14 @@ class Bot:
         s = await self.salud()
         texto = self.texto_salud(s, f"PARTE {n:%Y-%m-%d}") + "\n" + await self.texto_sombra(corto=True)
         texto += "\n" + await self.texto_sesgo(corto=True) + "\n" + self.cabeza_diario()
-        enviada = await self.manda(texto)
+        enviada, nota = await self._manda_sin_repetir(texto)  # si no se sabe si llego, cuenta como enviado (manda lo anota)
         if not enviada and self.tg:
             return  # se reintenta al minuto siguiente; el interruptor avisa si a las 13:30Z no ha salido
         # marcado SOLO despues de enviarlo (remate 4, R5: marcado antes, una base que tropezaba en salud() dejaba el dia
         # sin parte) y ANTES de registrarlo (si la base no lo apunta, no se repite cada minuto: remate 3, bug 4)
         self.parte_hoy = n.date()
-        await self.evento("parte", None, None, enviada, detalle={"texto": texto, "salud": s})
+        await self.evento("parte", None, None, enviada,
+                          detalle={"texto": texto, "salud": s} | ({"entrega": nota} if nota else {}))
 
     # ---------- BOT-5: la candidata en sombra ----------
     async def tic_sombra(self):
@@ -1773,7 +1774,7 @@ class Bot:
         if not texto:
             return est.registra(filas, s)
         espera = self._pide_esperar(ahora)
-        enviada, nota = await self._manda_estructura(texto) if u.modo == "enviar" and not espera else (False, None)
+        enviada, nota = await self._manda_sin_repetir(texto) if u.modo == "enviar" and not espera else (False, None)
         # Solo se marca si se entrego (o no se sabe) o se simulo la entrega.
         marcas = est.marca(filas, s, u, *cuando) if enviada or u.modo == "sombra" else {}
         aviso = [ahora, enviada]
@@ -1788,7 +1789,7 @@ class Bot:
     def _pide_esperar(self, ahora) -> bool:
         return self.tg is not None and ahora < self.tg.no_antes
 
-    async def _manda_estructura(self, texto) -> tuple[bool, str | None]:
+    async def _manda_sin_repetir(self, texto) -> tuple[bool, str | None]:
         """AV-LIQ R5: (cuenta como enviada, nota). Si Telegram pudo recibirlo, no se repite."""
         self.sin_confirmar = False
         if await self.manda(texto):
@@ -1821,21 +1822,23 @@ class Bot:
                 elif ahora >= p["proximo"] and not self._pide_esperar(ahora):
                     est.aplaza(p, ahora)  # antes de tocar la base: si falla, tambien espera su pausa
                     async with self._reserva_rafagas(p["rafagas"], 0.0) as conn:
-                        await self._reintenta_rafaga(p, ahora, quien, conn)
+                        await self._reintenta_rafaga(p, quien, conn)
 
-    async def _reintenta_rafaga(self, p, ahora, quien, conn):
+    async def _reintenta_rafaga(self, p, quien, conn):
         s = self.estructura
         vivas = est.vivas(p, s["t"])
         if not vivas:
             self.aplazados.remove(p)
             return log.info("ESTRUCTURA aviso de rafaga ya entregado por otra instancia (%s)", quien)
         texto = est.mensaje(p["generado"], [est.linea_rafaga(r) for r in vivas])
-        enviada, nota = await self._manda_estructura(texto)
+        enviada, nota = await self._manda_sin_repetir(texto)
         if not enviada:
             return
         self.aplazados.remove(p)
         p["aviso"][1] = True
-        marcas = {r["clave"]: float(ahora) for r in vivas}
+        # El silencio cuenta desde el PRIMER intento, que es hasta donde llega la suma del aviso: contado desde la entrega, la
+        # rafaga que cae mientras Telegram falla sale de la ventana sin avisarse.
+        marcas = {r["clave"]: float(p["creado"]) for r in vivas}
         s["t"].update(marcas)
         await self._apunta_estructura(p["generado"], texto, enviada, nota, marcas, conn)
 

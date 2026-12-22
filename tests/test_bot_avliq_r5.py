@@ -144,6 +144,16 @@ async def test_llegan_tarde_repetidas_y_desordenadas_y_sigue_siendo_un_aviso(mon
     assert [s for s, _ in enviados] == [30]
 
 
+@pytest.mark.parametrize("tarda", [0.0, 0.02, 0.4])
+async def test_lo_que_cae_justo_despues_de_un_aviso_sale_en_el_siguiente(monkeypatch, tarda):
+    """El 11-13 a las 05:56 UTC el aviso dijo $3.3M y en los 15 s siguientes cayeron 27.4 M que no salieron en ninguno: con
+    unos ms de lectura, la vuelta de los 300 s se quedaba corta y la de 315 s ya no los sumaba."""
+    m = Mercado(monkeypatch, (10, "long", 3_000_000), (20, "long", 27_400_000))
+    m.tarda = tarda
+    enviados = await m.corre(m.bot(), 900)
+    assert [(int(s), x.split("5m: ")[1].split(",")[0]) for s, x in enviados] == [(15, "$3.0M"), (315, "$27.4M")]
+
+
 async def test_lo_que_crece_dentro_del_silencio_calla(monkeypatch):
     m = Mercado(monkeypatch, (5, "long", 2_500_000), (10, "long", 100), (60, "long", 1_900_000), (100, "long", 90_000))
     assert [s for s, _ in await m.corre(m.bot(), 900)] == [15]
@@ -464,8 +474,61 @@ async def test_reiniciar_tras_entregar_un_reintento_no_repite(base, monkeypatch)
     m = Mercado(monkeypatch, *[(s, "long", 3_000_000) for s in range(-5, 600, 100)])
     tele = Tele(m, 502, "ok 0")
     await _corre_fino(m, _con_telegram(m, tele, base), 20)
-    await _corre_fino(m, _con_telegram(m, tele, base), 314, 21)
+    await _corre_fino(m, _con_telegram(m, tele, base), 299, 21)  # el silencio es el del primer intento (0 s), no el de la entrega
     assert tele.intentos == [0, 15] and len(tele.copias) == 1
+
+
+@pytest.mark.parametrize(("falla", "entrega"), [(60, 105), (180, 225), (290, 299)])
+async def test_la_rafaga_que_cae_mientras_telegram_falla_se_avisa_y_sin_repetir_filas(monkeypatch, falla, entrega):
+    """La segunda (3.5 M, a los 100 s) llega sola al umbral: con el silencio contado desde la entrega se perdia."""
+    m = Mercado(monkeypatch, RAFAGA, (100, "long", 3_500_000))
+    tele = Tele(m, "ok 0")
+    bot = _con_telegram(m, tele)
+    manda = bot.tg.manda
+
+    async def caido(texto):
+        if m.s < falla:
+            raise httpx.ConnectError("x")
+        return await manda(texto)
+    bot.tg.manda = caido
+    await _corre_fino(m, bot, 900)
+    assert [(s, x.split("5m: ")[1].split(",")[0]) for s, x in tele.copias] == [(entrega, "$3.0M"), (300, "$3.5M")]
+
+
+async def test_dos_instancias_con_telegram_caido_una_copia(base, monkeypatch):  # noqa: F811
+    """La que entrega deja la hora de su primer intento (0 s), anterior al de la otra (5 s): la otra lo reconoce igual."""
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, 502, 502, "ok 0")
+    uno, dos = _con_telegram(m, tele, base), _con_telegram(m, tele, base)
+    await uno.tic_liquidaciones()
+    m.s = 5.0
+    await dos.tic_liquidaciones()
+    for m.s in range(6, 299):
+        await uno.tic_reintentos()
+        await dos.tic_reintentos()
+    assert tele.intentos == [0, 5, 15] and len(tele.copias) == 1 and not uno.aplazados and not dos.aplazados
+
+
+@pytest.mark.parametrize(("guion", "intentos", "eventos"), [
+    (["ok 25"], 1, [(True, "sin confirmar")]), ([502, httpx.ConnectError("x"), "ok 0"], 3, [(True, None)])])
+async def test_el_parte_sin_confirmar_no_se_repite_y_el_rechazado_si(monkeypatch, caplog, guion, intentos, eventos):
+    m = Mercado(monkeypatch)
+    tele = Tele(m, *guion)
+    bot = _con_telegram(m, tele)
+
+    async def salud():
+        return {}
+
+    async def corto(corto=False):
+        return "x"
+    bot.salud, bot.texto_salud, bot.texto_sombra, bot.texto_sesgo, bot.cabeza_diario = salud, lambda s, t: t, corto, corto, lambda: "x"
+    bot.cargado, bot.parte_hoy = True, None
+    monkeypatch.setattr(sv, "PARTE_HORA_UTC", 0)
+    for _ in range(5):
+        await bot.tic_parte()
+    assert len(tele.intentos) == intentos and len(tele.copias) == 1
+    assert [(e, json.loads(d).get("entrega")) for e, d in bot.db.eventos] == eventos
+    assert len(_lineas(caplog, "CAUSA=TELEGRAM sin confirmar")) == (1 if guion == ["ok 25"] else 0)
 
 
 async def test_no_reintenta_lo_que_ya_entrego_otra_instancia(base, monkeypatch):  # noqa: F811
