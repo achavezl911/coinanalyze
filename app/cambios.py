@@ -1,0 +1,906 @@
+"""T52-A · «que cambio»: las cuentas de los cambios de estado de cada moneda, sin base ni reloj. Quien lee y escribe la base es
+app/cambios_pasada.py; lo que se sirve, app/rutas/cambios.py.
+
+UNA FUNCION POR CLASE. Recibe la Serie (lo guardado de una moneda) y dice, marca a marca, lo que se media en ese instante: solo
+mira lo cerrado hasta esa marca. Su `lee` lo convierte en un estado; la linea para salir de un estado no es la de entrar.
+
+UNA SOLA HISTERESIS (`avanza`) para todas: un estado nuevo tiene que repetirse `veces` marcas seguidas y, donde hay rearme, no se
+sale antes de `calla`. Una marca sin dato no cambia nada: el estado bueno se queda, la cuenta de repeticiones empieza de nuevo y,
+si al volver el valor es otro, el cambio lleva en su `caso` el tramo que no se vio. Pasar a un estado callado (rearmar) no es un
+cambio que se cuente.
+
+Las definiciones son las del estudio T52 (investigacion/2026-12-trading12/tdisc, scripts/cambios.py), sobre velas de 5 min en vez
+de 1 min. Lo que se midio de cada clase, y los pesos de la sigma del dia, estan en cambios_medido.json. Ninguna dijo hacia donde
+va el precio: los textos cuentan lo que ya paso.
+
+El tiempo va en segundos UTC (epoch). Una marca `e` es el cierre de lo ultimo que usa: el cambio se puede saber desde `e`."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import Counter
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
+from typing import Any
+
+MEDIDO = json.loads(Path(__file__).with_name("cambios_medido.json").read_text(encoding="utf-8"))
+LOGICA = "cambios-v1"  # sube con cualquier cambio de las definiciones de este fichero
+
+NAN = math.nan
+VELA, HORA, DIA = 300, 3600, 86400
+MINIMO = 0.9  # parte de sus piezas que hace falta para dar por buena una suma o una vela
+VENUES = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap", "coinbase_spot", "bitget_usdt",
+          "deribit_perp")
+BOLSA = {"binance_spot": "Binance (spot)", "binance_usdm": "Binance (futuros)", "bybit_spot": "Bybit (spot)",
+         "bybit_linear": "Bybit (futuros)", "okx_spot": "OKX (spot)", "okx_swap": "OKX (futuros)", "coinbase_spot": "Coinbase",
+         "bitget_usdt": "Bitget", "deribit_perp": "Deribit"}
+MARCOS = {"1h": (HORA, "1 hora"), "4h": (4 * HORA, "4 horas"), "8h": (8 * HORA, "8 horas"), "1d": (DIA, "1 día")}
+MOTIVOS = {  # por que no se pudo mirar una marca; la letra es la del latido (app/cambios_pasada.py)
+    "l": "no ha llegado la última lectura de su fuente",
+    "h": "falta historia para saber qué es lo normal",
+    "g": "hay un hueco en los datos que usa",
+    "r": "el registro de tendencias no está en esta base",
+    "s": "no hay previsión de volatilidad del día",
+}
+COLUMNAS = ("h", "l", "c", "v", "d", "ds", "oi")  # maximo, minimo, cierre, volumen y delta del perpetuo; delta de contado; OI
+
+
+def cubos(a: int, z: int, paso: int) -> range:
+    """Los multiplos de `paso` en (a, z]."""
+    return range((a // paso + 1) * paso, z + 1, paso)
+
+
+# ------------------------------------------------------------------------------------------------- lo guardado de una moneda
+class Serie:
+    """Lo guardado de una moneda. Los precios y flujos, en la rejilla de 5 minutos desde `inicio`; lo que falta es NaN, nunca 0."""
+
+    def __init__(self, inicio: int, hasta: int) -> None:
+        self.i0 = inicio // VELA
+        self.hasta = hasta  # solo cuenta lo cerrado hasta aqui
+        self.col: dict[str, list[float]] = {k: [] for k in COLUMNAS}
+        self.tamanos: dict[int, dict[int, float]] = {}  # dia -> escalon -> cuantas ordenes de Binance futuros
+        self.grandes: dict[int, dict[int, float]] = {}  # hora -> escalon -> compras menos ventas, en USD
+        self.tramos: dict[str, list[tuple[int, int]]] = {}  # venue -> minutos buenos seguidos, [ini, fin)
+        self.oidas: dict[str, int] = {}  # venue -> su primer minuto bueno: antes no se sabe si callaba o aun no se escuchaba
+        self.funding: dict[int, float] = {}  # hora del pago -> fraccion por 8 h
+        self.velas4h: dict[int, tuple[float, float, float, float]] = {}
+        self.giros: dict[str, list[tuple[int, str, str]]] | None = None  # marco -> (conocido, de, a); None = no hay registro
+        self.memoria: dict[Any, Any] = {}
+
+    def pon(self, columna: str, t: int, valor: float | None) -> None:
+        """La vela que abre en t. Fuera de la rejilla, o sin cerrar en `hasta`, no entra."""
+        i = t // VELA - self.i0
+        if i < 0 or t + VELA > self.hasta or valor is None:
+            return
+        x = self.col[columna]
+        if i >= len(x):
+            x.extend([NAN] * (i + 1 - len(x)))
+        x[i] = valor
+
+    def de(self, clave: Any, hace: Callable[[], Any]) -> Any:
+        """Lo calculado una vez por estado de la serie; quien cambia la serie vacia `memoria`."""
+        if clave not in self.memoria:
+            self.memoria[clave] = hace()
+        return self.memoria[clave]
+
+    def en(self, columna: str, e: int) -> float:
+        """El valor de la vela que cierra en e, o NaN."""
+        x, i = self.col[columna], e // VELA - 1 - self.i0
+        return x[i] if 0 <= i < len(x) else NAN
+
+    def tramo(self, columna: str, e: int, segundos: int) -> list[float]:
+        """Lo que hay (sin los que faltan) de las velas de los ultimos `segundos` hasta e."""
+        i = e // VELA - self.i0
+        return [y for y in self.col[columna][max(i - segundos // VELA, 0):max(i, 0)] if y == y]
+
+    def suma(self, columna: str, e: int, segundos: int) -> float:
+        """La suma de los ultimos `segundos` hasta e; NaN si falta mas del 10 %."""
+        ac, an = self.de(("ac", columna), lambda: _acumula(self.col[columna]))
+        n = segundos // VELA
+        z = e // VELA - self.i0
+        a = z - n
+        if a < 0 or z >= len(ac):
+            z = min(z, len(ac) - 1)
+            a = min(max(a, 0), z)
+        return ac[z] - ac[a] if an[z] - an[a] >= MINIMO * n else NAN
+
+
+def _acumula(x: Sequence[float]) -> tuple[list[float], list[int]]:
+    ac, an, s, n = [0.0], [0], 0.0, 0
+    for y in x:
+        if y == y:
+            s += y
+            n += 1
+        ac.append(s)
+        an.append(n)
+    return ac, an
+
+
+def desviaciones(d: Sequence[float], ventana: int, minimo: int) -> list[tuple[float, int]]:
+    """Por cada valor, (cuantas desviaciones tipicas de los `ventana` ANTERIORES mide, cuantos habia). NaN con menos de `minimo`."""
+    ac, an = _acumula(d)
+    a2, _ = _acumula([y * y for y in d])
+    out = []
+    for i, y in enumerate(d):
+        a = max(i - ventana, 0)
+        n = an[i] - an[a]
+        z = NAN
+        if n >= minimo and y == y:
+            var = ((a2[i] - a2[a]) - (ac[i] - ac[a]) ** 2 / n) / (n - 1)
+            if var > 0:
+                z = y / math.sqrt(var)
+        out.append((z, n))
+    return out
+
+
+def cuantil(x: Sequence[float], q: float) -> float:
+    """Percentil con interpolacion lineal."""
+    o = sorted(x)
+    p = q * (len(o) - 1)
+    i = int(p)
+    return o[i] + (o[min(i + 1, len(o) - 1)] - o[i]) * (p - i)
+
+
+# --------------------------------------------------------------------------------------------------------- la histeresis, una
+SIN_DATO = "sin dato"
+
+
+@dataclass(slots=True)
+class Estado:
+    """Donde esta una clase: su ultimo estado bueno, lo que lleva repetido el candidato y lo que no se ha podido mirar."""
+
+    a: str | None  # None: todavia no se sabe
+    desde: int = 0
+    caso: dict[str, Any] = field(default_factory=dict)  # lo medido al entrar (la caja del rango, la mediana del extremo)
+    vista: int = 0  # ultima marca juzgada
+    candidato: str | None = None
+    veces: int = 0
+    mudo: tuple[int, int] | None = None  # primera y ultima marca sin dato desde que se vio por ultima vez el estado bueno
+    sin: tuple[int, str] | None = None  # sin dato AHORA: desde que marca y por que
+    mudas: set[int] = field(default_factory=set)  # marcas juzgadas sin dato
+
+
+@dataclass(slots=True)
+class Cambio:
+    e: int
+    clase: str
+    de: str
+    a: str
+    lado: int
+    n: int
+    caso: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class Clase:
+    nombre: str
+    marcas: Callable[[Serie, int, int], Iterator[tuple[int, Any, str]]]  # (e, lo medido o None, motivo si None)
+    lee: Callable[[Any, Estado], str | None]  # el estado que dice; None = nada nuevo (se queda como estaba)
+    caso: Callable[[Any, Estado], dict[str, Any]]  # lo medido, para el registro; `n` es cuantos datos lo deciden
+    fuente: str
+    inicial: str | None = None  # el estado callado del que se parte; None = hay que verlo antes de poder decir que cambia
+    veces: Mapping[str, int] = field(default_factory=dict)  # marcas seguidas para entrar en cada estado; sin decir, 1
+    calla: int = 0  # segundos antes de poder rearmarse
+    lados: Mapping[str, int] = field(default_factory=dict)
+    gracia: int = 600  # lo que se espera a un dato que falta antes de dar la marca por no vista
+    historia: int = 7 * DIA  # lo que mira hacia atras
+
+
+def avanza(c: Clase, est: Estado, marcas: Iterator[tuple[int, Any, str]], ahora: int | None = None) -> list[Cambio]:
+    """Lleva `est` por las marcas posteriores a la ultima vista y devuelve los cambios. Con `ahora`, se para en la primera marca
+    sin dato que todavia esta en su gracia: el dato puede llegar en la vuelta siguiente."""
+    out: list[Cambio] = []
+    for e, valor, nota in marcas:
+        if e <= est.vista:
+            continue
+        leido = SIN_DATO if valor is None else c.lee(valor, est)
+        if leido == SIN_DATO:
+            if ahora is not None and ahora - e < c.gracia:
+                break
+            est.vista = e
+            est.sin = (est.sin[0] if est.sin else e, nota)
+            est.mudo = (est.mudo[0] if est.mudo else e, e)
+            est.mudas.add(e)
+            est.candidato, est.veces = None, 0
+            continue
+        est.vista, est.sin = e, None
+        if leido is None or leido == est.a:
+            est.candidato, est.veces = None, 0
+            if leido is not None:
+                est.mudo = None
+            continue
+        if leido == c.inicial and e - est.desde < c.calla:
+            est.candidato, est.veces = None, 0
+            continue
+        est.veces = est.veces + 1 if leido == est.candidato else 1
+        est.candidato = leido
+        if est.veces < c.veces.get(leido, 1):
+            continue
+        antes, mudo = est.a, est.mudo
+        caso = c.caso(valor, est)
+        est.a, est.desde, est.caso = leido, e, caso
+        est.candidato, est.veces, est.mudo = None, 0, None
+        if antes is None or leido == c.inicial:
+            continue
+        datos = {k: v for k, v in caso.items() if k != "n"}
+        if mudo:
+            datos["silencio"] = {"desde": iso(mudo[0]), "hasta": iso(mudo[1])}
+        out.append(Cambio(e, c.nombre, antes, leido, c.lados.get(leido, 0), caso["n"], datos))
+    return out
+
+
+def iso(e: int) -> str:
+    return datetime.fromtimestamp(e, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def epoch(texto: str) -> int:
+    return int(datetime.fromisoformat(texto).timestamp())
+
+
+# ----------------------------------------------------------------------------------------------- saltos: OI y ordenes grandes
+SUBE, BAJA, REARMA, SALTO_CALLA = 4.0, 2.0, "normal", 4 * HORA
+
+
+def lee_salto(valor: tuple[float, ...], est: Estado, arriba: str, abajo: str) -> str:
+    """Avisa con 4 desviaciones o mas; se rearma con menos de 2, y no antes de `calla`."""
+    z = valor[0]
+    if est.a in (arriba, abajo):
+        return REARMA if abs(z) < BAJA else est.a
+    return arriba if z >= SUBE else abajo if z <= -SUBE else REARMA
+
+
+def salto_oi(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
+    """El cambio de los contratos abiertos en 60 minutos, EN MONEDAS, en desviaciones de los 30 dias anteriores."""
+    x, es = s.col["oi"], cubos(a, z, VELA)
+    if not es:
+        return
+
+    def hace() -> tuple[list[float], list[tuple[float, int]]]:
+        lx = [math.log(y) if y > 0 else NAN for y in x]  # un OI de 0 es un fallo de la fuente; NaN > 0 es falso
+        d = [NAN] * min(12, len(lx)) + [lx[i] - lx[i - 12] for i in range(12, len(lx))]
+        return d, desviaciones(d, 8640, 4320)
+
+    d, zz = s.de("salto_oi", hace)
+    for e in es:
+        i = e // VELA - 1 - s.i0
+        if not (0 <= i < len(d)) or not x[i] > 0:
+            yield e, None, "l"
+        elif d[i] != d[i]:
+            yield e, None, "g"
+        elif zz[i][0] != zz[i][0]:
+            yield e, None, "h"
+        else:
+            yield e, (zz[i][0], math.expm1(d[i]), zz[i][1]), ""
+
+
+def caso_salto_oi(v: tuple[float, float, int], est: Estado) -> dict[str, Any]:
+    return {"z": round(v[0], 2), "cambio_pct": round(100 * v[1], 2), "n": v[2]}
+
+
+def umbral_ballena(tamanos: Mapping[int, Mapping[int, float]], dia: int, dias: int = 7, minimo: int = 5, parte: float = 0.001) -> int | None:
+    """El escalon desde el que las ordenes son, como mucho, una de cada mil: con los 7 dias que acaban ANTES DE AYER (el de ayer se
+    da por contado hasta las 23 h de hoy: usarlo haria que la misma hora tuviera dos umbrales). None con menos de 5 dias."""
+    hay = [tamanos[d] for d in range(dia - (dias + 1) * DIA, dia - DIA, DIA) if d in tamanos]
+    if len(hay) < minimo:
+        return None
+    n: Counter[int] = Counter()
+    for x in hay:
+        n.update(x)
+    total, encima, corte = sum(n.values()), 0.0, max(n) + 1
+    for k in sorted(n, reverse=True):
+        encima += n[k]
+        if encima > parte * total:
+            break
+        corte = k
+    return corte
+
+
+def ballena(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
+    """Compras menos ventas de la hora en ordenes por encima de una de cada mil, en desviaciones de los 30 dias anteriores."""
+    es = cubos(a, z, HORA)
+    if not es:
+        return
+
+    def hace() -> tuple[int, list[float], list[tuple[float, int]], dict[int, int | None]]:
+        if not s.grandes:
+            return 0, [], [], {}
+        h0, h1 = min(s.grandes), max(s.grandes)
+        corte = {d: umbral_ballena(s.tamanos, d) for d in range(h0 // DIA * DIA, h1 + 1, DIA)}
+        neto = []
+        for h in range(h0, h1 + 1, HORA):
+            k = corte[h // DIA * DIA]
+            x = s.grandes.get(h)
+            neto.append(NAN if x is None or k is None else sum(y for j, y in x.items() if j >= k))
+        return h0, neto, desviaciones(neto, 720, 360), corte
+
+    h0, neto, zz, corte = s.de("ballena", hace)
+    for e in es:
+        i = (e - HORA - h0) // HORA
+        if not (0 <= i < len(neto)) or neto[i] != neto[i]:
+            yield e, None, "l" if not neto or corte.get((e - HORA) // DIA * DIA) is not None else "h"
+        elif not cubierta(s, "binance_usdm", e - HORA, e):
+            yield e, None, "g"
+        elif zz[i][0] != zz[i][0]:
+            yield e, None, "h"
+        else:
+            yield e, (zz[i][0], neto[i], 2 ** (corte[(e - HORA) // DIA * DIA] / 2), zz[i][1]), ""
+
+
+def caso_ballena(v: tuple[float, float, float, int], est: Estado) -> dict[str, Any]:
+    return {"z": round(v[0], 2), "neto_usd": round(v[1]), "umbral_usd": round(v[2]), "n": v[3]}
+
+
+# ---------------------------------------------------------------------------------------------------- quien empuja y el pasivo
+def empuja(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
+    """El flujo neto de 4 h del contado y el de futuros, cada uno en sus desviaciones de los 30 dias anteriores, mirado cada hora."""
+    es = cubos(a, z, HORA)
+    if not es:
+        return
+
+    def hace() -> tuple[int, dict[str, list[tuple[float, int]]]]:
+        h0 = (s.i0 * VELA // HORA + 1) * HORA
+        horas = range(h0, s.hasta + 1, HORA)
+        return h0, {k: desviaciones([s.suma(k, e, 4 * HORA) for e in horas], 720, 360) for k in ("ds", "d")}
+
+    h0, zz = s.de("empuja", hace)
+    for e in es:
+        i = (e - h0) // HORA
+        con, fut = (zz[k][i] if 0 <= i < len(zz[k]) else (NAN, 0) for k in ("ds", "d"))
+        if con[0] == con[0] and fut[0] == fut[0]:
+            yield e, (con[0], fut[0], min(con[1], fut[1])), ""
+        elif s.suma("ds", e, 4 * HORA) != s.suma("ds", e, 4 * HORA) or s.suma("d", e, 4 * HORA) != s.suma("d", e, 4 * HORA):
+            yield e, None, "l" if s.en("d", e) != s.en("d", e) or s.en("ds", e) != s.en("ds", e) else "g"
+        else:
+            yield e, None, "h"
+
+
+def lee_empuja(v: tuple[float, float, int], est: Estado) -> str | None:
+    m = abs(v[0]) - abs(v[1])
+    return "spot" if m > 0.5 else "futuros" if m < -0.5 else None
+
+
+def caso_empuja(v: tuple[float, float, int], est: Estado) -> dict[str, Any]:
+    return {"z_spot": round(v[0], 2), "z_futuros": round(v[1], 2), "n": v[2]}
+
+
+def area_de_valor(s: Serie, e: int, cubos_: int = 50) -> tuple[float, float] | None:
+    """(VAL, VAH) del 70 % del volumen de 24 h, por precio tipico en 50 cubos entre su minimo y su maximo."""
+    z = e // VELA - s.i0
+    filas = [((h + b + c) / 3, v) for h, b, c, v in
+             zip(*(s.col[k][max(z - 288, 0):max(z, 0)] for k in ("h", "l", "c", "v")), strict=False) if h + b + c + v == h + b + c + v]
+    if len(filas) < MINIMO * 288:
+        return None
+    lo, hi = min(f[0] for f in filas), max(f[0] for f in filas)
+    ancho = max(hi - lo, 1e-12)
+    pf = [0.0] * cubos_
+    for t, v in filas:
+        pf[min(int((t - lo) / ancho * cubos_), cubos_ - 1)] += v
+    izq = der = pf.index(max(pf))
+    ac, meta = pf[izq], 0.7 * sum(pf)
+    while ac < meta and (izq > 0 or der < cubos_ - 1):
+        baja = pf[izq - 1] if izq > 0 else -1.0
+        sube = pf[der + 1] if der < cubos_ - 1 else -1.0
+        if sube >= baja:
+            der += 1
+            ac += sube
+        else:
+            izq -= 1
+            ac += baja
+    paso = (hi - lo) / cubos_
+    return lo + izq * paso, lo + (der + 1) * paso
+
+
+def velas(s: Serie, paso: int) -> tuple[int, list[tuple[float, float, float, float] | None]]:
+    """(cierre de la primera, velas cerradas de `paso` segundos): (maximo, minimo, cierre, delta); None si le falta mas del 10 %."""
+
+    def hace() -> tuple[int, list[tuple[float, float, float, float] | None]]:
+        primero = (-(-s.i0 * VELA // paso) + 1) * paso
+        out: list[tuple[float, float, float, float] | None] = []
+        for e in range(primero, s.hasta + 1, paso):
+            h, b, c, d = (s.tramo(k, e, paso) for k in ("h", "l", "c", "d"))
+            out.append((max(h), min(b), c[-1], sum(d)) if min(map(len, (h, b, c, d))) >= MINIMO * paso / VELA else None)
+        return primero, out
+
+    return s.de(("velas", paso), hace)
+
+
+def atr_pct(s: Serie, e: int, paso: int, n: int = 14) -> float | None:
+    """La media de los rangos verdaderos de las ultimas 14 velas cerradas de `paso`, en % del ultimo cierre."""
+    primero, v = velas(s, paso)
+    j = (e // paso * paso - primero) // paso
+    tr = v[j - n:j + 1] if j >= n else []
+    if len(tr) < n + 1 or any(x is None for x in tr):
+        return None
+    rangos = [max(x[0] - x[1], abs(x[0] - y[2]), abs(x[1] - y[2])) for y, x in zip(tr, tr[1:], strict=False)]
+    return 100 * sum(rangos) / n / tr[-1][2]
+
+
+def pasivo(s: Serie, a: int, z: int, paso: int) -> Iterator[tuple[int, Any, str]]:
+    """Lo que hace falta para `_classify_passive` (app/scalp_logic.py), mirado cada hora con la ventana de `paso`."""
+    for e in cubos(a, z, HORA):
+        fut, vol, con = s.suma("d", e, paso), s.suma("v", e, paso), s.suma("ds", e, paso)
+        precio, antes = s.en("c", e), s.en("c", e - paso)
+        if precio != precio or s.en("ds", e) != s.en("ds", e):
+            yield e, None, "l"
+            continue
+        area = s.de(("area", e), partial(area_de_valor, s, e))
+        if fut + vol + con + antes != fut + vol + con + antes or area is None:
+            yield e, None, "g"
+            continue
+        yield e, (fut, vol, 100 * (precio / antes - 1), con, precio, *area, atr_pct(s, e, paso), paso // VELA), ""
+
+
+def lee_pasivo(v: tuple[Any, ...], est: Estado) -> str:
+    """La misma regla que `_classify_passive` (tests/test_cambios.py las compara), sin su confianza."""
+    fut, vol, mueve, con, precio, val, vah, atr, _ = v
+    if vol > 0 and abs(fut) / vol >= 0.10:
+        margen = 0.5 * (atr or 0.4)
+        if fut < 0 and mueve >= -margen and con > 0 and precio < vah:
+            return "acumulacion"
+        if fut > 0 and mueve <= margen and con < 0 and precio > val:
+            return "distribucion"
+    return "neutral"
+
+
+def caso_pasivo(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    return {"parte_agresiva": round(abs(v[0]) / v[1], 3), "precio_pct": round(v[2], 2), "spot": round(v[3], 2), "n": v[8]}
+
+
+# ------------------------------------------------------------------------------------------------------------- divergencias
+K_PIVOTE, SEPARACION = 3, 60
+
+
+def divergencia(s: Serie, a: int, z: int, paso: int) -> Iterator[tuple[int, Any, str]]:
+    """Con los dos ultimos maximos (o minimos) confirmados de las velas de `paso`: el precio pasa el anterior y el flujo agresivo
+    acumulado de futuros no. Se sabe al cerrar la tercera vela tras el pivote."""
+    k, es = K_PIVOTE, cubos(a, z, paso)
+    if not es:
+        return
+    primero, v = velas(s, paso)
+
+    def hace() -> tuple[dict[int, list[int]], list[int], list[float]]:
+        """Los pivotes de cada lado, cuantas velas malas hay hasta cada una y el flujo acumulado."""
+        pivotes: dict[int, list[int]] = {-1: [], 1: []}
+        for p in range(k, len(v) - k):
+            w = v[p - k:p + k + 1]
+            if any(x is None for x in w):
+                continue
+            for lado, i, signo in ((-1, 0, 1), (1, 1, -1)):
+                x = [signo * y[i] for y in w]
+                if x[k] > max(x[:k]) and x[k] >= max(x[k + 1:]):
+                    pivotes[lado].append(p)
+        malas, cvd = [0], [0.0]
+        for x in v:
+            malas.append(malas[-1] + (x is None))
+            cvd.append(cvd[-1] + (x[3] if x is not None else 0.0))
+        return pivotes, malas, cvd[1:]
+
+    pivotes, malas, cvd = s.de(("pivotes", paso), hace)
+    for e in es:
+        j = (e - primero) // paso
+        if not (0 <= j < len(v)) or v[j] is None:
+            yield e, None, "l" if s.en("d", e) != s.en("d", e) else "g"
+            continue
+        p2, vistos, corta = j - k, [], False
+        for lado, i, signo in ((-1, 0, 1), (1, 1, -1)):
+            pos = s.de(("pos", paso, lado), lambda x=pivotes[lado]: {p: n for n, p in enumerate(x)}).get(p2)
+            if not pos:
+                continue
+            p1 = pivotes[lado][pos - 1]
+            if p2 - p1 > SEPARACION:
+                continue
+            if malas[j + 1] != malas[p1]:
+                corta = True  # hay velas sin dato por medio: el flujo acumulado no se puede comparar
+            elif signo * (v[p2][i] - v[p1][i]) > 0 and lado * (cvd[p2] - cvd[p1]) > 0:
+                vistos.append((lado, v[p1][i], v[p2][i], cvd[p2] - cvd[p1], p2 - p1))
+        yield (e, None, "g") if corta and not vistos else (e, tuple(vistos), "")
+
+
+def lee_divergencia(v: tuple[Any, ...], est: Estado) -> str:
+    return "ninguna" if not v else "ambas" if len(v) == 2 else "alcista" if v[0][0] > 0 else "bajista"
+
+
+def caso_divergencia(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    if not v:
+        return {"n": 0}
+    _, antes, ahora, flujo, separadas = v[0]
+    return {"extremo_anterior": antes, "extremo": ahora, "flujo_entre_los_dos": round(flujo, 2), "n": separadas}
+
+
+# --------------------------------------------------------------------------------------------- la sigma del dia, regimen y rango
+def varianzas(s: Serie) -> dict[int, float]:
+    """ln de la varianza de cada dia UTC, de sus velas de 4 h (Garman-Klass). Con 5 de 6 se lleva al dia entero; con menos, no hay."""
+    por: dict[int, list[float]] = {}
+    for t, (o, h, b, c) in s.velas4h.items():
+        por.setdefault(t // DIA * DIA, []).append(0.5 * math.log(h / b) ** 2 - (2 * math.log(2) - 1) * math.log(c / o) ** 2)
+    return {d: math.log(sum(x) * 6 / len(x)) for d, x in por.items() if len(x) >= 5 and sum(x) > 0}
+
+
+def sigmas(s: Serie, pesos: Sequence[float]) -> dict[int, float]:
+    """La sigma prevista de cada dia con los dias ANTERIORES (HAR: ayer, 7 y 30 dias); existe desde sus 00:00Z."""
+
+    def hace() -> dict[int, float]:
+        y, out = varianzas(s), {}
+        for d in range(min(y, default=0), max(y, default=-DIA) + 2 * DIA, DIA):
+            x = [y[d - k * DIA] for k in range(1, 31) if d - k * DIA in y]
+            x7 = [y[d - k * DIA] for k in range(1, 8) if d - k * DIA in y]
+            if d - DIA in y and len(x) >= 27 and len(x7) >= 6:
+                out[d] = math.exp(0.5 * (pesos[0] + pesos[1] * y[d - DIA] + pesos[2] * sum(x7) / len(x7) + pesos[3] * sum(x) / len(x)))
+        return out
+
+    return s.de("sigmas", hace)
+
+
+def regimen(s: Serie, a: int, z: int, pesos: Sequence[float]) -> Iterator[tuple[int, Any, str]]:
+    """La sigma del dia contra los tercios de las de los 365 dias anteriores."""
+    es = cubos(a, z, DIA)
+    if not es:
+        return
+    sig = sigmas(s, pesos)
+    for d in es:
+        previas = [sig[x] for x in range(d - 365 * DIA, d, DIA) if x in sig]
+        if d not in sig:
+            yield d, None, "l" if sig else "h"
+        elif len(previas) < 180:
+            yield d, None, "h"
+        else:
+            yield d, (sig[d], cuantil(previas, 1 / 3), cuantil(previas, 2 / 3), len(previas)), ""
+
+
+NIVELES = ("tranquilo", "medio", "movido")
+
+
+def lee_regimen(v: tuple[float, float, float, int], est: Estado, margen: float = 1.05) -> str:
+    """Se cambia de tercio al pasar su linea por mas del 5 %."""
+    x, *q = v[:3]
+    if est.a is None:
+        return NIVELES[(x > q[0]) + (x > q[1])]
+    k = NIVELES.index(est.a)
+    while k < 2 and x > q[k] * margen:
+        k += 1
+    while k > 0 and x < q[k - 1] / margen:
+        k -= 1
+    return NIVELES[k]
+
+
+def caso_regimen(v: tuple[float, float, float, int], est: Estado) -> dict[str, Any]:
+    return {"sigma_dia_pct": round(100 * v[0], 2), "lineas_pct": [round(100 * v[1], 2), round(100 * v[2], 2)], "n": v[3]}
+
+
+RANGO_ANCHO, RANGO_TOPE = 1.25, 7 * DIA
+
+
+def rango(s: Serie, a: int, z: int, pesos: Sequence[float]) -> Iterator[tuple[int, Any, str]]:
+    """Cada hora: el cierre, el maximo y el minimo de 24 h y la sigma del dia (None lo que falte)."""
+    es = cubos(a, z, HORA)
+    if not es:
+        return
+    sig = sigmas(s, pesos)
+    for e in es:
+        c = s.en("c", e)
+        if c != c:
+            yield e, None, "l"
+            continue
+        h, b = s.tramo("h", e, DIA), s.tramo("l", e, DIA)
+        hay = min(len(h), len(b)) >= MINIMO * 288
+        x = sig.get(e // DIA * DIA)
+        yield e, (c, max(h) if hay else None, min(b) if hay else None, x, e), "g" if not hay else "s"
+
+
+def lee_rango(v: tuple[Any, ...], est: Estado) -> str | None:
+    """Entra si el recorrido de 24 h no pasa de 1,25 sigmas del dia. La caja queda fija: se sale con un cierre horario fuera de
+    ella, y a los 7 dias caduca callada."""
+    c, h, b, x, e = v
+    if est.a == "en rango":
+        if c > est.caso["hasta"]:
+            return "sale por arriba"
+        if c < est.caso["desde"]:
+            return "sale por abajo"
+        return "fuera" if e - est.desde >= RANGO_TOPE else est.a
+    if h is None or x is None:
+        return SIN_DATO
+    return "en rango" if math.log(h / b) <= RANGO_ANCHO * x else est.a
+
+
+def caso_rango(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    if est.a == "en rango":  # sale: se queda con la caja de la que sale
+        return {"desde": est.caso["desde"], "hasta": est.caso["hasta"], "cierre": v[0], "n": 288}
+    return {"desde": v[2], "hasta": v[1], "sigma_dia_pct": round(100 * v[3], 2) if v[3] else None, "n": 288}
+
+
+# ------------------------------------------------------------------------------------------------------------------- funding
+PAGO, SABIDO = 8 * HORA, HORA + VELA  # la serie de la fuente trae la tasa ya pagada en el cubo de una hora despues del pago
+NEUTRO, NORMAL_F = 1e-5, 1e-4
+PAGOS, PAGOS_MIN = 240, 135
+
+
+def funding(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
+    """Cada pago de Binance (00, 08 y 16 UTC): la tasa por 8 h y el 95 %, el 5 % y la mitad de los 80 dias anteriores."""
+    for e in cubos(a - SABIDO, z - SABIDO, PAGO):
+        f = s.funding.get(e)
+        if f is None:
+            yield e + SABIDO, None, "l"
+            continue
+
+        def hace(e: int = e) -> tuple[float, float, float, int]:
+            x = [s.funding[t] for t in range(e - PAGOS * PAGO, e, PAGO) if t in s.funding]
+            return (cuantil(x, 0.95), cuantil(x, 0.05), cuantil(x, 0.5), len(x)) if len(x) >= PAGOS_MIN else (NAN, NAN, NAN, len(x))
+
+        yield e + SABIDO, (f, *s.de(("pagos", e), hace), e), ""
+
+
+def funding_extremo(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
+    for e, v, nota in funding(s, a, z):
+        yield (e, None, "h") if v is not None and v[1] != v[1] else (e, v, nota)
+
+
+def lee_signo(v: tuple[Any, ...], est: Estado) -> str | None:
+    return "positivo" if v[0] >= NEUTRO else "negativo" if v[0] <= -NEUTRO else None
+
+
+def lee_extremo(v: tuple[Any, ...], est: Estado) -> str:
+    f, alto, bajo = v[:3]
+    dice = "alto" if f > alto and f > NORMAL_F else "bajo" if f < bajo and f < 0 else None
+    if dice:
+        return dice
+    if est.a in ("alto", "bajo"):
+        cruza = f <= est.caso["mitad"] if est.a == "alto" else f >= est.caso["mitad"]
+        return "normal" if cruza else est.a
+    return "normal"
+
+
+def caso_signo(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    return {"tasa_8h_pct": round(100 * v[0], 5), "pago": iso(v[5]), "n": 1}
+
+
+def caso_extremo(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    return {"tasa_8h_pct": round(100 * v[0], 5), "linea_pct": round(100 * (v[1] if v[0] > 0 else v[2]), 5), "mitad": v[3],
+            "pago": iso(v[5]), "n": v[4]}
+
+
+# ----------------------------------------------------------------------------------------- huecos por bolsa y registro de T32
+SEGUIDOS = 5
+
+
+def cubierta(s: Serie, venue: str, a: int, z: int) -> bool:
+    """Si el 90 % de los minutos de [a, z) se escucharon."""
+    buenos = sum(max(min(y, z) - max(x, a), 0) for x, y in s.tramos.get(venue, ()))
+    return buenos >= MINIMO * (z - a)
+
+
+def hueco(s: Serie, a: int, z: int, venue: str) -> Iterator[tuple[int, Any, str]]:
+    """Cada minuto cerrado: si esa bolsa se escucho al menos 30 s. Un minuto sin fila, tras el primero bueno, no se escucho."""
+    tramos, i, oida = s.tramos.get(venue, []), 0, s.oidas.get(venue)
+    for e in cubos(a, z, 60):
+        if oida is None or e <= oida:
+            yield e, None, "l"
+            continue
+        while i < len(tramos) and tramos[i][1] < e:
+            i += 1
+        yield e, (i < len(tramos) and tramos[i][0] < e, e), ""
+
+
+def lee_hueco(v: tuple[bool, int], est: Estado) -> str:
+    return "con datos" if v[0] else "sin datos"
+
+
+def caso_hueco(v: tuple[bool, int], est: Estado) -> dict[str, Any]:
+    """`inicio`: el primer minuto del tramo nuevo; al volver, cuanto falto."""
+    inicio = v[1] - SEGUIDOS * 60
+    if v[0] and est.a == "sin datos" and "inicio" in est.caso:
+        return {"inicio": iso(inicio), "minutos_sin_dato": (inicio - epoch(est.caso["inicio"])) // 60, "n": SEGUIDOS}
+    return {"inicio": iso(inicio), "n": SEGUIDOS}
+
+
+def tendencia(s: Serie, a: int, z: int, marco: str) -> Iterator[tuple[int, Any, str]]:
+    """Los cambios que apunto el registro de T32 (tendencia_giro). Cada uno son dos marcas: el estado que habia y el nuevo."""
+    if s.giros is None:
+        yield z, None, "r"
+        return
+    for e, de, al in s.giros.get(marco, ()):
+        if a < e <= z:
+            yield e - 1, (de, False), ""
+            yield e, (al, True), ""
+
+
+def lee_tendencia(v: tuple[str, bool], est: Estado) -> str | None:
+    """La marca de antes solo dice el estado que habia si aun no se sabia: nunca cambia nada."""
+    return v[0] if v[1] or est.a is None else None
+
+
+SENTIDO = {"sube": "más altos", "baja": "más bajos"}
+_PERP = "velas de 5 min del perpetuo de Binance"
+
+CLASES: dict[str, Clase] = {c.nombre: c for c in (
+    *(Clase(f"tendencia_{m}", partial(tendencia, marco=m), lee_tendencia, lambda v, est: {"n": 4}, "registro de tendencias (T32), definición E",
+            lados={"sube": 1, "baja": -1}, gracia=0) for m in ("1h", "4h", "1d")),
+    Clase("ballena", ballena, partial(lee_salto, arriba="compran", abajo="venden"), caso_ballena,
+          "órdenes de futuros de Binance (orderflow_orden)", REARMA, calla=SALTO_CALLA, lados={"compran": 1, "venden": -1},
+          gracia=2 * HORA, historia=31 * DIA),
+    *(Clase(f"pasivo_{m}", partial(pasivo, paso=MARCOS[m][0]), lee_pasivo, caso_pasivo, f"{_PERP} y spot de Binance", "neutral",
+            {"neutral": 2}, lados={"acumulacion": 1, "distribucion": -1}) for m in ("1h", "4h", "8h")),
+    *(Clase(f"divergencia_{m}", partial(divergencia, paso=MARCOS[m][0]), lee_divergencia, caso_divergencia, _PERP, "ninguna",
+            lados={"alcista": 1, "bajista": -1}, historia=66 * MARCOS[m][0]) for m in ("1h", "4h")),
+    Clase("rango", partial(rango, pesos=()), lee_rango, caso_rango, f"{_PERP} y de 4 h", "fuera",
+          lados={"sale por arriba": 1, "sale por abajo": -1}, historia=DIA),
+    Clase("regimen_vol", partial(regimen, pesos=()), lee_regimen, caso_regimen, "velas de 4 h del perpetuo de Binance",
+          gracia=6 * HORA, historia=30 * DIA),
+    Clase("salto_oi", salto_oi, partial(lee_salto, arriba="sube", abajo="baja"), caso_salto_oi,
+          "contratos abiertos de Binance, en monedas (derivados_vivo)", REARMA, calla=SALTO_CALLA, historia=31 * DIA),
+    Clase("funding_signo", funding, lee_signo, caso_signo, "funding de Binance (funding_rate)", gracia=3 * HORA, historia=DIA),
+    Clase("funding_extremo", funding_extremo, lee_extremo, caso_extremo, "funding de Binance (funding_rate)", "normal",
+          gracia=3 * HORA, historia=PAGOS * PAGO),
+    Clase("empuja", empuja, lee_empuja, caso_empuja, f"{_PERP} y spot de Binance", veces={"spot": 2, "futuros": 2},
+          historia=31 * DIA),
+    *(Clase(f"hueco_{v}", partial(hueco, venue=v), lee_hueco, caso_hueco, "cobertura de la captura (orderflow_cobertura)",
+            veces={"con datos": SEGUIDOS, "sin datos": SEGUIDOS}, historia=HORA) for v in VENUES),
+)}
+
+
+def marcas(c: Clase, s: Serie, activo: str, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
+    """Las marcas de una clase en (a, z]; las dos que usan la sigma del dia llevan los pesos de su moneda."""
+    if c.nombre in ("rango", "regimen_vol"):
+        return c.marcas(s, a, z, pesos=MEDIDO["sigma"]["pesos"][activo])
+    return c.marcas(s, a, z)
+
+
+# ------------------------------------------------------------------------------------------- lo que le falta a la tabla
+@dataclass(frozen=True, slots=True)
+class Fila:
+    """La version mas alta de un cambio ya escrito."""
+
+    e: int
+    version: int
+    de: str
+    a: str
+    lado: int
+    caso: Mapping[str, Any]
+
+
+def arranque(c: Clase, previa: Fila | None, inicio: int) -> Estado:
+    """El estado con el que se vuelve a recorrer desde `inicio`: el del ultimo cambio escrito. Si es mas viejo que lo que se relee,
+    lo que rearma solo (un salto, una caja de 7 dias) ya se ha rearmado; lo que dura (quien empuja, el signo) sigue."""
+    if previa is None:
+        return Estado(c.inicial, vista=inicio)
+    if previa.e >= inicio:
+        return Estado(previa.a, previa.e, dict(previa.caso), vista=previa.e)
+    if c.inicial is not None:
+        return Estado(c.inicial, vista=inicio)
+    return Estado(previa.a, previa.e, dict(previa.caso), vista=inicio)
+
+
+def compara(clase: str, hechos: Sequence[Cambio], filas: Mapping[int, Fila], desde: int, hasta: int,
+            firme: int) -> list[tuple[Cambio, int]]:
+    """(cambio, version) que le faltan a la tabla en (desde, hasta] para decir lo que dicen ahora los datos. Nunca se reescribe: lo
+    que ya no sale añade una version que se queda donde estaba (a = de). Antes de `firme` falta historia de la que hubo al
+    escribirlo: ahi se añade lo que falte, pero no se corrige nada."""
+    out, vistos = [], set()
+    for h in hechos:
+        if not desde < h.e <= hasta:
+            continue
+        vistos.add(h.e)
+        f = filas.get(h.e)
+        if f is None:
+            out.append((h, 1))
+        elif (f.de, f.a, f.lado) != (h.de, h.a, h.lado) and h.e >= firme:
+            out.append((h, f.version + 1))
+    for e, f in filas.items():
+        if desde < e <= hasta and e not in vistos and f.de != f.a and e >= firme:
+            out.append((Cambio(e, clase, f.de, f.de, 0, 0, {"anula": f.version}), f.version + 1))
+    return sorted(out, key=lambda x: x[0].e)
+
+
+# -------------------------------------------------------------------------------------------------------------- lo que se dice
+def hhmm(texto: str) -> str:
+    return texto[11:16] + " UTC"
+
+
+def numero(x: float, decimales: int = 2) -> str:
+    """12345.6 -> «12.345,60»."""
+    return f"{x:,.{decimales}f}".translate(str.maketrans(",.", ".,"))
+
+
+def precio(x: float) -> str:
+    return numero(x, 0 if x >= 10_000 else 2)
+
+
+def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> str:
+    """Los textos del diseño (T52, seccion 4). Las cifras medidas salen de cambios_medido.json; ninguno aconseja."""
+    familia, _, resto = clase.partition("_")
+    cifras = MEDIDO["cifras"]
+    if familia == "tendencia":
+        dice = (f"{activo} pasa a máximos y mínimos {SENTIDO[a]} en velas de {MARCOS[resto][1]}. "
+                "Describe lo que ya pasó: medido, no adelanta hacia dónde va.")
+    elif familia == "ballena":
+        dice = (f"Órdenes grandes {a} más de lo habitual en la última hora en {activo}. No se sabe quién es ni si sigue. "
+                "Dirección: no demostrada.")
+    elif familia == "salto":
+        quien = "Entra gente nueva" if a == "sube" else "Se cierran posiciones"
+        dice = (f"Los contratos abiertos {'suben' if a == 'sube' else 'bajan'} de golpe un {numero(abs(caso['cambio_pct']))} % en {activo} "
+                f"(contados en monedas). {quien}, no se sabe de qué lado.")
+    elif familia == "pasivo":
+        que = "Ventas agresivas absorbidas y spot comprando" if a == "acumulacion" else "Compras agresivas absorbidas y spot vendiendo"
+        dice = f"{que}, en {MARCOS[resto][1]}."
+        if a == "acumulacion":
+            q = cifras["pasivo_largo_en_rango"]
+            dice += (f" Entrar largo con este aviso en un rango perdió {numero(abs(q['neto_pb']) / 100)} % por operación en la simulación"
+                     f" ({q['n']} casos, los tres marcos juntos).")
+        else:
+            dice += " Medido, no adelanta hacia dónde va."
+    elif familia == "divergencia":
+        que = {"bajista": "bajista de {}: máximo más alto con menos compra agresiva", "alcista": "alcista de {}: mínimo más bajo con menos venta agresiva",
+               "ambas": "de {} por los dos lados: máximo más alto con menos compra agresiva y mínimo más bajo con menos venta agresiva"}[a]
+        dice = f"Divergencia {que.format(MARCOS[resto][1])}. Sale a menudo contra la tendencia de 1 hora; no elige por ti."
+    elif familia == "empuja":
+        dice = f"Ahora {'empuja spot' if a == 'spot' else 'empujan los futuros'} (antes, {'futuros' if a == 'spot' else 'spot'}). " \
+               f"Este cambio dura unas {cifras['empuja_horas_mediana']['valor']} horas de mediana."
+    elif familia == "regimen":
+        dice = f"El mercado pasa de {de} a {a}. Cambia cuánto se mueve, no hacia dónde."
+    elif familia == "rango":
+        dice = (f"{activo} entra en rango entre {precio(caso['desde'])} y {precio(caso['hasta'])}." if a == "en rango" else
+                f"{activo} sale del rango {a.removeprefix('sale ')}. Medido, salir no adelanta que siga.")
+    elif clase == "funding_signo":
+        dice = (f"El funding de Binance pasa a {a}: pagan los {'largos' if a == 'positivo' else 'cortos'}. "
+                "Medido, no dice qué hará el precio.")
+    elif clase == "funding_extremo":
+        dice = (f"El funding de Binance ({numero(caso['tasa_8h_pct'], 4)} % por 8 horas) está entre el 5 % más {a} de los últimos 80 días. "
+                "Medido, no dice qué hará el precio.")
+    elif a == "sin datos":
+        dice = (f"Sin datos de {BOLSA[resto]} desde las {hhmm(caso['inicio'])}. Lo que dependa de esa bolsa sale como sin dato, "
+                "no como cero.")
+    else:
+        dice = f"Vuelven los datos de {BOLSA[resto]} a las {hhmm(caso['inicio'])}"
+        dice += f", tras {caso['minutos_sin_dato']} minutos sin ellos." if "minutos_sin_dato" in caso else "."
+    if "silencio" in caso and familia != "hueco":
+        x = caso["silencio"]
+        dice += (f" Entre el {x['desde'][:10]} a las {hhmm(x['desde'])} y el {x['hasta'][:10]} a las {hhmm(x['hasta'])} no hubo dato: "
+                 "el cambio pudo ser antes.")
+    return dice
+
+
+def medido(clase: str, a: str) -> dict[str, Any]:
+    """Lo que se midio de la clase, con su n; sin calibrar si el estudio no tuvo casos bastantes. En el rango, entrar y salir son
+    dos medidas."""
+    if clase == "rango":
+        clase = "rango_entra" if a == "en rango" else "rango_sale"
+    return MEDIDO["clases"]["hueco" if clase.startswith("hueco_") else clase]
+
+
+def en_contra(horas: Sequence[int]) -> str | None:
+    if not horas:
+        return None
+    cuando = " y ".join(hhmm(iso(e)) for e in sorted(set(horas)))
+    if len(horas) == 1:
+        return f"Hay otro aviso en contra a las {cuando}. Se enseñan los dos."
+    return f"Hay otros {len(horas)} avisos en contra a las {cuando}. Se enseñan todos."
+
+
+# ------------------------------------------------------------------------------------------- contradicciones y tope de lo servido
+CONTRA_S, TOPE_HORA = 3600, 3
+
+
+def contradicciones(filas: Sequence[Mapping[str, Any]]) -> dict[int, list[int]]:
+    """id -> ids de los cambios de otra clase y lado contrario a 60 minutos o menos, en los dos sentidos."""
+    con_lado = [f for f in filas if f["lado"]]
+    out: dict[int, list[int]] = {}
+    for f in con_lado:
+        contra = [g["id"] for g in con_lado if g["lado"] == -f["lado"] and g["clase"] != f["clase"] and abs(g["e"] - f["e"]) <= CONTRA_S]
+        if contra:
+            out[f["id"]] = sorted(contra)
+    return out
+
+
+def reparte(filas: Sequence[Mapping[str, Any]], tope: int = TOPE_HORA) -> tuple[list[Mapping[str, Any]], list[dict[str, Any]]]:
+    """(lo que se enseña, una linea por hora con lo que no cabe). Hora de reloj UTC; dentro de ella, por orden de escritura: lo que ya
+    se enseño no lo quita uno que llega despues."""
+    por: dict[int, list[Mapping[str, Any]]] = {}
+    for f in sorted(filas, key=lambda f: f["id"]):
+        por.setdefault(f["e"] // HORA * HORA, []).append(f)
+    caben = [f for g in por.values() for f in g[:tope]]
+    mas = [{"hora": iso(h), "n": len(g) - tope, "ids": [f["id"] for f in g[tope:]], "clases": sorted({f["clase"] for f in g[tope:]}),
+            "texto": f"y {len(g) - tope} cambio{'s' if len(g) - tope > 1 else ''} más"} for h, g in sorted(por.items()) if len(g) > tope]
+    return sorted(caben, key=lambda f: (f["e"], f["id"])), mas

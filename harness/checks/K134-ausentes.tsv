@@ -41,6 +41,7 @@ app/bot/vidas.py	Libro.desde	x[1].get('visto') or 0	1	por revisar	lectura sin ho
 app/bot/vidas.py	_suma	f['q'] or 0	1	por revisar	fila sin cantidad suma 0
 app/bot/vigia.py	_ojos	m.get('api_fallos') or 0	1	0 es verdad	cuenta
 app/breakout.py	breakout_read	_atr(subject_bars, index) or 0.0	1	por revisar	sin ATR no hay intentos recientes y no se dice
+app/cambios.py	avanza	c.lados.get(leido, 0)	1	0 es verdad	lado 0 es «esta clase no dice lado», no una medida (T52-A)
 app/carry.py	matriz_de_carry	d.get('funding_5m_samples') or 0	1	0 es verdad	cuenta
 app/carry.py	matriz_de_carry	d.get('oi_5m_samples') or 0	1	0 es verdad	cuenta
 app/daily_agg.py	_store_baseline	row['mad'] or 0.0	1	por revisar	MAD ausente se guarda como 0

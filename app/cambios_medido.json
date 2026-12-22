@@ -1,0 +1,388 @@
+{
+ "que_es": "Generado por tools/genera_cambios_medido.py --escribe desde las tablas del estudio T52. No se edita a mano.",
+ "fuentes": {
+  "investigacion/2026-12-trading12/tdisc/tablas/T52_frecuencia.tsv": "275b2c279a6424a644fabbff35ab9f9b6d8ad8bed7014bd06a121fd3a7bf9afc",
+  "investigacion/2026-12-trading12/tdisc/tablas/T52_contrastes.tsv": "5f49a41f4abf4368d73ab1e30fbe9b8de39fb5faef24493b386cf631d2dbaecd",
+  "investigacion/2026-12-trading12/tdisc/tablas/T52_valor.tsv": "b8effa28c0422d393610c867c0be2279ee3f1b4485a8f927a01e9321476c7877",
+  "investigacion/2026-12-trading12/tdisc/tablas/T52_Q4.tsv": "fce035a7f972d4f7aad08c8022564004f8af54f5505e9b8c438d6b421469ef91",
+  "investigacion/2026-12-trading12/tdisc/tablas/T52_Q5.tsv": "f5089825a1ae0fe17f0e44ce9004e7a724fd3b5eb7a1003385f3ae771beb23c9",
+  "investigacion/2026-12-trading12/tdisc/tablas/T52_huecos.tsv": "0aa629f0714be88b072fc1c6e72a47ee7dfd49bbaf3d55ea1464c4c532c9c0c2",
+  "investigacion/2026-12-trading12/t52a/tablas/SIGMA4H.tsv": "e7cb5d6e00936788b3ee960af0ba5062ee24aaf9d796feb343b8eb0f5b119bba"
+ },
+ "clases": {
+  "tendencia_1h": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 1418,
+   "n_efectivo": 400,
+   "por_semana": {
+    "BTC": 6.33,
+    "ETH": 6.14,
+    "SOL": 5.68
+   },
+   "recorrido_24h_sigmas": {
+    "valor": 0.027,
+    "li": -0.025,
+    "ls": 0.079
+   },
+   "direccion_24h_sigmas": {
+    "valor": -0.015,
+    "li": -0.069,
+    "ls": 0.04
+   },
+   "nota": "Medido con la regla del estudio (el patrón se repite en dos cierres). El registro de tendencias usa su definición E, que además pide que el cierre no haya perdido el último extremo."
+  },
+  "tendencia_4h": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 372,
+   "n_efectivo": 215,
+   "por_semana": {
+    "BTC": 1.6,
+    "ETH": 1.52,
+    "SOL": 1.65
+   },
+   "recorrido_24h_sigmas": {
+    "valor": 0.002,
+    "li": -0.129,
+    "ls": 0.122
+   },
+   "direccion_24h_sigmas": {
+    "valor": 0.041,
+    "li": -0.032,
+    "ls": 0.13
+   },
+   "nota": "Medido con la regla del estudio (el patrón se repite en dos cierres). El registro de tendencias usa su definición E, que además pide que el cierre no haya perdido el último extremo."
+  },
+  "tendencia_1d": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 61,
+   "n_efectivo": 54,
+   "por_semana": {
+    "BTC": 0.27,
+    "ETH": 0.32,
+    "SOL": 0.19
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.24,
+    "li": -0.415,
+    "ls": 0.004
+   },
+   "direccion_24h_sigmas": {
+    "valor": -0.006,
+    "li": -0.313,
+    "ls": 0.212
+   },
+   "nota": "Medido con la regla del estudio (el patrón se repite en dos cierres). El registro de tendencias usa su definición E, que además pide que el cierre no haya perdido el último extremo."
+  },
+  "ballena": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 370,
+   "n_efectivo": 181,
+   "por_semana": {
+    "BTC": 1.8,
+    "ETH": 1.59,
+    "SOL": 1.37
+   },
+   "recorrido_24h_sigmas": {
+    "valor": 0.213,
+    "li": 0.043,
+    "ls": 0.395
+   },
+   "direccion_24h_sigmas": {
+    "valor": 0.075,
+    "li": -0.059,
+    "ls": 0.161
+   },
+   "nota": "Medido con ejecuciones sueltas; aquí se cuentan órdenes (lo ejecutado en el mismo milisegundo), con el umbral de los siete días que acaban antes de ayer."
+  },
+  "pasivo_1h": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 903,
+   "n_efectivo": 325,
+   "por_semana": {
+    "BTC": 4.58,
+    "ETH": 4.35,
+    "SOL": 2.66
+   },
+   "recorrido_24h_sigmas": {
+    "valor": 0.06,
+    "li": 0.007,
+    "ls": 0.119
+   },
+   "direccion_24h_sigmas": {
+    "valor": 0.048,
+    "li": -0.048,
+    "ls": 0.138
+   }
+  },
+  "pasivo_4h": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 79,
+   "n_efectivo": 59,
+   "por_semana": {
+    "BTC": 0.47,
+    "ETH": 0.35,
+    "SOL": 0.19
+   },
+   "recorrido_24h_sigmas": {
+    "valor": 0.096,
+    "li": -0.208,
+    "ls": 0.452
+   },
+   "direccion_24h_sigmas": {
+    "valor": 0.119,
+    "li": -0.171,
+    "ls": 0.451
+   }
+  },
+  "pasivo_8h": {
+   "clase_medida": "SIN CALIBRAR",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 14,
+   "n_efectivo": 13,
+   "por_semana": {
+    "BTC": 0.12,
+    "ETH": 0.06,
+    "SOL": 0.0
+   },
+   "recorrido_24h_sigmas": null,
+   "direccion_24h_sigmas": null
+  },
+  "divergencia_1h": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 1092,
+   "n_efectivo": 366,
+   "por_semana": {
+    "BTC": 4.15,
+    "ETH": 4.57,
+    "SOL": 5.29
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.073,
+    "li": -0.134,
+    "ls": -0.017
+   },
+   "direccion_24h_sigmas": {
+    "valor": 0.056,
+    "li": -0.01,
+    "ls": 0.118
+   }
+  },
+  "divergencia_4h": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 278,
+   "n_efectivo": 184,
+   "por_semana": {
+    "BTC": 0.86,
+    "ETH": 1.25,
+    "SOL": 1.45
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.096,
+    "li": -0.218,
+    "ls": 0.014
+   },
+   "direccion_24h_sigmas": {
+    "valor": -0.024,
+    "li": -0.105,
+    "ls": 0.087
+   }
+  },
+  "regimen_vol": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 414,
+   "n_efectivo": 251,
+   "por_semana": {
+    "BTC": 1.77,
+    "ETH": 1.47,
+    "SOL": 2.06
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.005,
+    "li": -0.103,
+    "ls": 0.093
+   },
+   "direccion_24h_sigmas": null
+  },
+  "salto_oi": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 530,
+   "n_efectivo": 222,
+   "por_semana": {
+    "BTC": 2.24,
+    "ETH": 2.41,
+    "SOL": 2.16
+   },
+   "recorrido_24h_sigmas": {
+    "valor": 0.098,
+    "li": 0.008,
+    "ls": 0.191
+   },
+   "direccion_24h_sigmas": null
+  },
+  "empuja": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 1491,
+   "n_efectivo": 392,
+   "por_semana": {
+    "BTC": 5.95,
+    "ETH": 5.98,
+    "SOL": 7.19
+   },
+   "recorrido_24h_sigmas": {
+    "valor": 0.008,
+    "li": -0.035,
+    "ls": 0.054
+   },
+   "direccion_24h_sigmas": null
+  },
+  "rango_entra": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 930,
+   "n_efectivo": 318,
+   "por_semana": {
+    "BTC": 3.75,
+    "ETH": 3.66,
+    "SOL": 4.5
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.139,
+    "li": -0.177,
+    "ls": -0.087
+   },
+   "direccion_24h_sigmas": null
+  },
+  "rango_sale": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 930,
+   "n_efectivo": 312,
+   "por_semana": {
+    "BTC": 3.76,
+    "ETH": 3.67,
+    "SOL": 4.5
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.036,
+    "li": -0.079,
+    "ls": 0.025
+   },
+   "direccion_24h_sigmas": {
+    "valor": 0.023,
+    "li": -0.068,
+    "ls": 0.092
+   }
+  },
+  "funding_signo": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 564,
+   "n_efectivo": 206,
+   "por_semana": {
+    "BTC": 1.84,
+    "ETH": 1.56,
+    "SOL": 3.81
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.113,
+    "li": -0.231,
+    "ls": -0.005
+   },
+   "direccion_24h_sigmas": null
+  },
+  "funding_extremo": {
+   "clase_medida": "RUIDO",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 70,
+   "n_efectivo": 60,
+   "por_semana": {
+    "BTC": 0.26,
+    "ETH": 0.22,
+    "SOL": 0.42
+   },
+   "recorrido_24h_sigmas": {
+    "valor": -0.1,
+    "li": -0.345,
+    "ls": 0.124
+   },
+   "direccion_24h_sigmas": null
+  },
+  "hueco": {
+   "clase_medida": "HECHO",
+   "periodo": "2026-11-19..2026-12-15",
+   "n": 49,
+   "por_semana_y_bolsa": {
+    "binance_spot": 1.35,
+    "binance_usdm": 1.35,
+    "bitget_usdt": 1.35,
+    "bybit_linear": 1.35,
+    "bybit_spot": 1.35,
+    "coinbase_spot": 1.35,
+    "deribit_perp": 2.42,
+    "okx_spot": 1.35,
+    "okx_swap": 1.35
+   }
+  }
+ },
+ "cifras": {
+  "pasivo_largo_en_rango": {
+   "neto_pb": -24.32,
+   "n": 255,
+   "periodo": "2024-01-01..2025-06-30",
+   "que": "largo al salir el aviso de acumulación dentro de un rango, objetivo y stop a media sigma del día, 24 h, con costes"
+  },
+  "empuja_horas_mediana": {
+   "valor": 16,
+   "n": 1485,
+   "periodo": "2024-01-01..2025-06-30",
+   "que": "horas que dura el estado nuevo: la mediana de los que siguen a otro cambio en 24 h y la de los que no, ponderadas"
+  }
+ },
+ "sigma": {
+  "que_es": "ln(varianza del día) = w0 + w1·ayer + w7·media de 7 días + w30·media de 30, con la varianza de Garman-Klass de las velas de 4 h",
+  "ajuste": "2020-01-31..2023-12-31",
+  "pesos": {
+   "BTC": [
+    -0.53959,
+    0.38966,
+    0.456344,
+    0.093567
+   ],
+   "ETH": [
+    -0.274044,
+    0.396773,
+    0.429757,
+    0.149758
+   ],
+   "SOL": [
+    -0.598147,
+    0.547966,
+    0.272603,
+    0.089259
+   ]
+  },
+  "qlike": {
+   "ajuste": {
+    "BTC": 0.481,
+    "ETH": 0.446,
+    "SOL": 0.302
+   },
+   "seleccion": {
+    "BTC": 0.322,
+    "ETH": 0.301,
+    "SOL": 0.249
+   }
+  }
+ }
+}
