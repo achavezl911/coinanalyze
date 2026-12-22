@@ -17,12 +17,13 @@ QUE HACE, cada vez que lo lanza coinalyze-recupera.timer:
   4. Lo que la fuente no da y tenemos capturado (OI y funding previsto de Binance) se rellena con lo nuestro, y la fila
      del hueco lo dice en recovered_by (L62). Ver `rellena_con_lo_nuestro`. Las liquidaciones no: por sucesos y otros venues.
      Una respuesta VACIA no es «no lo da»: el hueco espera, aunque nuestra captura este entera, hasta las 192 h.
-  5. Escribe un latido (hora, pedidas, pendientes y el pendiente con menos reloj) que lee la vigia.
+  5. Una vez al dia cierra (unrecoverable, con su prueba) lo que la fuente ya no sirve y las liquidaciones en que no hubo
+     nada que perder (L76-A). Ver `archiva_lo_agotado`. RECUPERA_ARCHIVA=0 en el entorno lo quita.
+  6. Escribe un latido (hora, pedidas, pendientes y el pendiente con menos reloj) que lee la vigia.
 
-LO QUE NO HACE, a proposito: no archiva y no marca irrecuperable. Que la fuente no conteste ahora no
-prueba nada (puede estar caida); eso sigue siendo cosa del repaso con --archive-exhausted y su control. Una fila nula del
-proveedor tampoco se archiva sola, ni al salir del horizonte: si no llega ni se rellena, sigue 'unresolved' y bloqueando
-hasta que alguien corre a mano scripts/archive_beyond_horizon.py.
+LO QUE NO HACE, a proposito: dentro del horizonte no archiva por silencio. Que la fuente no conteste ahora no prueba nada
+(puede estar caida). Fuera de el tampoco basta: hace falta la pregunta ancha vacia y un control reciente que si conteste.
+Un hueco con parte de sus buckets en la tabla no se cierra entero: sigue 'unresolved' hasta que alguien corre --parte.
 La excepcion es --parte, a mano y nunca en el timer: ver el bloque "--parte" (recupera-r1).
 
     scripts/recupera_huecos.py                         # una corrida; el latido en $RECUPERA_LATIDO
@@ -43,6 +44,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import asyncpg
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -52,6 +54,7 @@ from app.data_gaps import (  # noqa: E402
     BLOQUEA_SQL,
     PARTITION_DETECTION_SOURCE,
     SERIES_CAPTURA,
+    DataGap,
     archive_beyond_source_horizon,
     archive_source_response_absence,
     close_partitioned_gap,
@@ -62,9 +65,22 @@ from app.data_gaps import (  # noqa: E402
     record_data_gap,
     rellena_de_captura,
 )
+from app.datos import data_gap as DG  # noqa: E402
 from app.db import create_pool  # noqa: E402
 from app.ingest import BARRIDO_CADENCIA, Devueltos, source_response_buckets, upsert_ohlc_metric  # noqa: E402
-from scripts.archive_beyond_horizon import simbolo_de_proveedor  # noqa: E402
+from app.liq_canal_mudo import CORTE_SQL, LATIDO_AGREGADO  # noqa: E402
+from scripts.archive_beyond_horizon import (  # noqa: E402
+    CONTROL_RETRASO,
+    CONTROL_SPAN,
+    MARGEN_ANCHO,
+    SinRespuesta,
+    Sondeo,
+    _sondea_ancho,
+    decidir,
+    marcas_de,
+    simbolo_de_proveedor,
+)
+from scripts.archive_beyond_horizon import pide_marcas as _marcas  # noqa: E402
 from scripts.recover_gaps import PLANES_METRICA, PlanMetrica  # noqa: E402
 from scripts.resweep_cadence_gaps import PLANS, FeedPlan, _control, reconcilia_hueco_entero  # noqa: E402
 
@@ -451,6 +467,236 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
     return resumen
 
 
+# --- LO QUE LA FUENTE YA NO SIRVE (L76-A, MED-6 punto 20) --------------------------------------------------------------
+# Hasta aqui nada archivaba solo: 794 filas llevaban mas de 24 h sin resolver y sin un solo intento, y cada apagon
+# anadia mas. Una pasada al dia, detras de recuperar, cierra lo que la fuente ya no sirve con la MISMA prueba que
+# scripts/archive_beyond_horizon.py (la pregunta ancha y un control reciente, y su `decidir`), agrupada por serie y dia.
+# La pasada va por id con un cursor en el latido: MAX_ARCHIVO huecos o TOPE_ARCHIVO_S por corrida, y sigue en la
+# siguiente. Acabada, no se vuelve a preguntar por lo que no se pudo cerrar hasta PASADA_CADA.
+# Un error de red, un 429 que no cede, un control vacio o una respuesta que no habla de lo pedido (`marcas_de`, L76-A-R)
+# NO cierran nada. Nunca se borra ni se escribe un dato: solo cambia el estado del hueco, y 'unrecoverable' tapa su tramo igual que 'unresolved' (BLOQUEA_SQL).
+MAX_ARCHIVO = 300
+TOPE_ARCHIVO_S = 480.0  # la unidad da 20 min a toda la corrida (TimeoutStartSec)
+TOPE_GRUPO_S = 240.0  # y un grupo no pasa de aqui: cada 429 puede esperar 60 s y cada hueco suelto es otra peticion
+PASADA_CADA = timedelta(hours=24)
+RITMO_S = 3.2  # entre dos peticiones: caben 19 en un minuto, por debajo de las 20 del operador
+ARCHIVO_PROOF = "recupera_huecos.archiva_lo_agotado"
+
+CANDIDATOS_SQL = """
+SELECT g.id, g.feed, g.feed_class, g.exchange, g.market, g.symbol, g.granularity, g.start_ts, g.end_ts,
+       g.expected_cadence, g.status
+  FROM data_gap g
+  LEFT JOIN unnest($3::text[], $4::text[], $5::text[], $6::timestamptz[]) AS s(feed, exchange, granularity, borde)
+    ON g.feed_class='cadence' AND g.evidence_type='missing_interval'
+   AND s.feed=g.feed AND s.exchange=g.exchange AND s.granularity=g.granularity
+ WHERE g.status='unresolved' AND g.id > $1 AND g.symbol = ANY($2::text[])
+   AND (g.end_ts <= s.borde OR (g.feed='liquidations' AND g.feed_class='event_stream'))
+ ORDER BY g.id LIMIT $7"""
+
+# Lo que se sabe de cada hueco de liquidaciones. Los eventos son del VENUE, de cualquier simbolo; el agregado, de su
+# simbolo y de todo cubo de 5 min que toque el intervalo. Las cuatro marcas de alrededor dicen que las dos tablas llegan
+# ahi: una tabla podada tambien tiene cero filas dentro. Las de eventos se buscan simbolo a simbolo, que es como esta el
+# indice; y sin JIT, que compilaba una vez por particion diaria. Medido con 404 particiones y 301 huecos: 27 s con max() y
+# JIT, 0,7 s asi; la conexion corta a los 20 (statement_timeout) y la corrida moriria sin latido.
+LIQUIDACIONES_SQL = """
+SELECT g.id, g.exchange, g.symbol, g.start_ts, g.end_ts, g.evidence_type,
+       (SELECT count(*) FROM liquidations_realtime e
+         WHERE e.exchange=g.exchange AND e.ts >= g.start_ts AND e.ts < g.end_ts) AS eventos,
+       (SELECT max(x.ts) FROM symbols s CROSS JOIN LATERAL (
+           SELECT e.ts FROM liquidations_realtime e WHERE e.symbol=s.symbol AND e.exchange=g.exchange
+              AND e.ts < g.start_ts AND e.ts >= g.start_ts - interval '7 days' ORDER BY e.ts DESC LIMIT 1) x) AS evento_antes,
+       (SELECT min(x.ts) FROM symbols s CROSS JOIN LATERAL (
+           SELECT e.ts FROM liquidations_realtime e WHERE e.symbol=s.symbol AND e.exchange=g.exchange
+              AND e.ts >= g.end_ts AND e.ts < g.end_ts + interval '7 days' ORDER BY e.ts LIMIT 1) x) AS evento_despues,
+       (SELECT coalesce(sum(a.long_liq + a.short_liq), 0) FROM liquidations a WHERE a.symbol=g.symbol
+           AND a.interval='5min' AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < g.end_ts) AS agregado_usd,
+       (SELECT max(a.ts) FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
+           AND a.ts <= g.start_ts - interval '5 minutes' AND a.ts >= g.start_ts - interval '1 day') AS agregado_antes,
+       (SELECT min(a.ts) FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
+           AND a.ts >= g.end_ts AND a.ts < g.end_ts + interval '1 day') AS agregado_despues
+  FROM data_gap g WHERE g.id = ANY($1::bigint[]) ORDER BY g.start_ts, g.id"""
+
+
+class Ritmo:
+    """El limitador de la casa con RITMO_S entre dos peticiones, reintentos del cliente incluidos."""
+
+    def __init__(self, dentro, *, duerme=asyncio.sleep, reloj=time.monotonic) -> None:
+        self.dentro, self.duerme, self.reloj, self.ultima = dentro, duerme, reloj, None
+
+    async def acquire(self, units: int) -> None:
+        if self.ultima is not None and (espera := self.ultima + RITMO_S - self.reloj()) > 0:
+            await self.duerme(espera)
+        await self.dentro.acquire(units)
+        self.ultima = self.reloj()
+
+
+def archiva_activado() -> bool:
+    """RECUPERA_ARCHIVA en el entorno: puesto salvo que diga no."""
+    return os.environ.get("RECUPERA_ARCHIVA", "1").strip().lower() not in {"0", "no", "off", "false"}
+
+
+def toca_archivar(previo: dict | None, ahora: datetime) -> bool:
+    """A medias, se sigue; acabada, cada PASADA_CADA; sin estado legible, desde el principio."""
+    try:
+        return bool(previo["cursor"]) or ahora - datetime.fromisoformat(previo["pasada"]) >= PASADA_CADA
+    except (KeyError, TypeError, ValueError):
+        return True
+
+
+def _sondeo(gap: DataGap, marcas: list[datetime]) -> Sondeo:
+    """El mismo Sondeo que daria la pregunta ancha de ESE hueco, sacado de la respuesta del grupo."""
+    suyas = [m for m in marcas if gap.start - MARGEN_ANCHO <= m < gap.end + MARGEN_ANCHO]
+    return Sondeo(sum(1 for m in suyas if gap.start <= m < gap.end), len(suyas), suyas[0] if suyas else None,
+                  suyas[-1] if suyas else None)
+
+
+async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counter, quedan: int) -> str:
+    """Un grupo: los huecos de una serie que empiezan el mismo dia, con UNA pregunta ancha y UN control. Primero se pregunta
+    todo y despues se cierra: si algo de lo que contesta no vale de respuesta, del grupo no se cierra nada (L76-A-R).
+    Devuelve el control para el registro."""
+    pendientes = []
+    for g in gaps:  # con buckets nuestros dentro, cerrarlo entero los taparia sin remedio: eso lo parte --parte
+        if await plan.almacenado(conn, {"symbol": g.symbol}, g.start, g.end):
+            cuenta["con_dato_dentro"] += 1
+        else:
+            pendientes.append(g)
+    if not pendientes:
+        return "sin pedir"
+    marcas = await _marcas(client, pendientes[0], min(g.start for g in pendientes) - MARGEN_ANCHO,
+                           max(g.end for g in pendientes) + MARGEN_ANCHO)
+    c_fin = datetime.now(UTC).replace(microsecond=0) - CONTROL_RETRASO
+    c_ini = c_fin - CONTROL_SPAN
+    control = len(await _marcas(client, pendientes[0], c_ini, c_fin))
+    sondeos = [_sondeo(g, marcas) for g in pendientes]
+    for k, g in enumerate(pendientes):
+        if control and marcas and not sondeos[k].ancha_filas:
+            # La respuesta del grupo trae otras horas y nada cerca de este hueco: si viniera cortada se leeria igual.
+            # Solo entonces se le pregunta a el solo.
+            sondeos[k] = await _sondea_ancho(client, g)
+    for g, sondeo in zip(pendientes, sondeos, strict=True):
+        accion = decidir(g, sondeo=sondeo, filas_control=control).accion
+        if accion == "rechazar":
+            cuenta["la_fuente_lo_sirve" if sondeo.filas_dentro else "control_vacio" if not control else "en_la_frontera"] += 1
+            continue
+        ident = {"feed": g.feed, "exchange": g.exchange, "market": g.market, "symbol": g.symbol, "granularity": g.granularity}
+        dentro = await conn.fetchval(
+            "SELECT count(*) FROM data_gap WHERE feed=$1 AND exchange=$2 AND market=$3 AND symbol=$4 AND granularity=$5"
+            " AND feed_class='cadence' AND start_ts >= $6 AND end_ts <= $7"
+            " AND (status='unresolved' OR (status='unrecoverable' AND recovery_metadata->>'method' IS NULL))",
+            *ident.values(), g.start, g.end)
+        if cuenta["horizonte"] + cuenta["ausencia"] + dentro > quedan:  # el archivador cierra tambien las anidadas
+            cuenta["sin_sitio"] += 1
+            continue
+        try:
+            if accion == "archivar_horizonte":
+                cuenta["horizonte"] += await archive_beyond_source_horizon(
+                    conn, **ident, window_start=g.start, window_end=g.end, control_start=c_ini, control_end=c_fin,
+                    control_returned_rows=control)
+            else:
+                cuenta["ausencia"] += await archive_source_response_absence(
+                    conn, **ident, window_start=g.start, window_end=g.end, response_first_bucket=sondeo.primera,
+                    response_last_bucket=sondeo.ultima, window_returned_rows=sondeo.filas_dentro,
+                    response_returned_rows=sondeo.ancha_filas, proof_source=ARCHIVO_PROOF)
+        except asyncpg.exceptions.LockNotAvailableError:
+            cuenta["aplazada"] += 1
+    return str(control)
+
+
+def decide_liquidaciones(f, corte: datetime | None) -> str:
+    """'' si no hubo nada que perder; si no, por que sigue abierto. `corte`: hasta donde certifica el agregado la ingesta."""
+    if f["evidence_type"] == "queue_full":
+        return "evento_tirado"  # un evento concreto se perdio: que no este en la tabla es el hueco, no su prueba
+    if f["eventos"] or f["agregado_usd"]:
+        return "no_concuerdan"
+    if f["evento_antes"] is None or f["agregado_antes"] is None:
+        return "sin_tabla_ahi"  # podada o sin empezar: cero filas no dice nada
+    if corte is None or corte < f["end_ts"] or f["evento_despues"] is None or f["agregado_despues"] is None:
+        return "aun_no"
+    return ""
+
+
+async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter) -> list[int]:
+    """Las de un venue y un dia. Devuelve los ids en que los eventos y el agregado no concuerdan."""
+    corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
+    tx = conn.transaction(readonly=True)
+    await tx.start()
+    try:
+        await conn.execute("SET LOCAL jit = off")
+        filas = await conn.fetch(LIQUIDACIONES_SQL, ids)
+    finally:
+        await tx.rollback()  # y no commit: el controlador puede dejar jit cambiado en la sesion (app/flujo_neto.py)
+    abiertos = []
+    for f in filas:
+        motivo = decide_liquidaciones(f, corte)
+        if motivo:
+            cuenta[motivo] += 1
+            if motivo == "no_concuerdan":
+                abiertos.append(int(f["id"]))
+            continue
+        prueba = {"eventos": 0, "agregado_usd": 0} | {
+            k: f[k].isoformat() for k in ("evento_antes", "evento_despues", "agregado_antes", "agregado_despues")}
+        try:
+            hecho = await DG.archiva_sin_eventos(conn, f["id"], json.dumps(prueba, sort_keys=True))
+            cuenta["sin_eventos"] += int(hecho.split()[-1])
+        except asyncpg.exceptions.LockNotAvailableError:
+            cuenta["aplazada"] += 1
+    return abiertos
+
+
+async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previo: dict | None = None,
+                             maximo: int = MAX_ARCHIVO, tope_s: float = TOPE_ARCHIVO_S,
+                             tope_grupo_s: float = TOPE_GRUPO_S) -> dict:
+    """La pasada (o su siguiente trozo). Devuelve lo que va al latido: cursor (0 = acabada), pasada y las cuentas."""
+    t0 = time.monotonic()
+    cursor = int((previo or {}).get("cursor") or 0)
+    planes = {(f["clave"][0], f["exchange"] or "binance", f["clave"][1]): f for f in _fuentes()}
+    filas = await conn.fetch(
+        CANDIDATOS_SQL, cursor, sorted(permitidos), [k[0] for k in planes], [k[1] for k in planes], [k[2] for k in planes],
+        [ahora - f["horizonte"] for f in planes.values()], maximo + 1)
+    sobran, filas = len(filas) > maximo, filas[:maximo]
+    grupos: dict[tuple, list] = {}
+    for f in filas:
+        dia = f["start_ts"].astimezone(UTC).date().isoformat()
+        clave = (f["feed"], f["exchange"], "" if f["feed"] == "liquidations" else f["symbol"], f["granularity"], dia)
+        grupos.setdefault(clave, []).append(f)
+    total: Counter = Counter(mirados=0)
+    discrepan: list[int] = []
+    seguidas, sin_mirar = 0, []
+    for (feed, exchange, symbol, granularity, dia), suyos in grupos.items():  # el primero es el del id mas bajo
+        if seguidas >= CAIDAS_SEGUIDAS or time.monotonic() - t0 > tope_s:
+            sin_mirar += [int(f["id"]) for f in suyos]
+            continue
+        cuenta: Counter = Counter()
+        listados, control = [], "no lleva"
+        try:
+            if feed == "liquidations":
+                listados = await _archiva_liquidaciones(conn, [f["id"] for f in suyos], cuenta)
+            else:
+                cerrados = sum(total[k] for k in ("horizonte", "ausencia", "sin_eventos"))
+                async with asyncio.timeout(tope_grupo_s):
+                    control = await _archiva_serie(conn, client, planes[(feed, exchange, granularity)]["plan"],
+                                                   [DataGap.from_record(f) for f in suyos], cuenta, maximo - cerrados)
+                seguidas = 0 if control != "sin pedir" else seguidas
+        except (CoinalyzeError, httpx.HTTPError, TimeoutError, ValueError, KeyError) as exc:
+            # SinRespuesta es un ValueError: cuenta como fallo del proveedor. Lo ya cerrado en el grupo tenia su prueba
+            # entera (se cierra despues de la ultima pregunta); lo demas, abierto. httpx.HTTPError: una conexion que el
+            # proveedor corta a medias no pasa por CoinalyzeError, y sin esto tiraba la corrida y su latido.
+            seguidas += 1
+            cuenta["error"] += 1
+            control = f"error: {str(exc)[:160] or type(exc).__name__}"
+        total["mirados"] += len(suyos)
+        total.update(cuenta)
+        discrepan += listados
+        print(f"recupera_huecos: archivo {feed}@{exchange} {symbol or 'todos'} {dia}: {len(suyos)} hueco(s), "
+              + (", ".join(f"{k} {n}" for k, n in sorted(cuenta.items())) or "nada que cerrar") + f"; control {control}"
+              + (f"; siguen abiertos {listados}" if listados else ""), file=sys.stderr)
+    cursor = min(sin_mirar) - 1 if sin_mirar else int(filas[-1]["id"]) if sobran else 0
+    estado = {"cursor": cursor, "pasada": ahora.isoformat(), **{k: n for k, n in total.items() if n}}
+    if discrepan:
+        estado["liquidaciones_que_no_concuerdan"] = discrepan
+    return estado
+
+
 # --- --parte: el hueco que CRUZA el reloj de la fuente (recupera-r1) -------------------------------------------------
 # El apagon del 2026-11-16 dejo padres de 34 h con las ultimas ~24 h ya en la base. reconcile solo recupera una fila con
 # TODOS sus buckets, asi que el padre no se recupera nunca y tapa los minutos que si estan. Este modo lo PARTE: hijos
@@ -602,6 +848,10 @@ async def parte(
                     if devueltos:
                         await plan.store(conn, payload, mapa, s, e, {})
                         run[2] += len(devueltos)
+                    try:
+                        marcas_de(payload, ident["symbol"], s, e)
+                    except SinRespuesta:  # no habla de lo pedido: el tramo no queda preguntado entero (L76-A-R)
+                        run[3] = False
                     cursor = tope
             if any(run[2] for run in ausentes):
                 await reconcilia_hueco_entero(conn, plan, ident, ini, fin, RECUPERA_DETECTION_SOURCE)
@@ -651,6 +901,15 @@ def escribe_latido(path: Path, datos: dict) -> None:
     os.replace(tmp, path)
 
 
+def archivo_del_latido(path: Path) -> dict | None:
+    """Donde quedo la pasada que cierra lo agotado; sin latido legible, None (empieza otra: cerrar es idempotente)."""
+    try:
+        previo = json.loads(Path(path).read_text(encoding="utf-8")).get("archivo")
+        return previo if isinstance(previo, dict) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def historia_del_latido(path: Path) -> str | None:
     """El cursor del conciliador que dejo la corrida anterior; sin latido legible, None (se recorre otra vez entera:
     cerrar es idempotente, solo cuesta tiempo)."""
@@ -676,6 +935,15 @@ async def run(limite: int, opciones: dict | None = None) -> dict:
                     resumen = await recupera(conn, client, ahora=ahora, permitidos=permitidos, limite=limite,
                                              historia=historia_del_latido(LATIDO),
                                              retencion_captura=timedelta(days=settings.DERIVADOS_RETENTION_DAYS))
+                    previo = archivo_del_latido(LATIDO)
+                    # Con un relleno nuestro aplazado por un candado no se cierra nada: una fila cerrada por horizonte ya no
+                    # es candidata a rellenarse de la captura, y ese dato lo tenemos.
+                    if archiva_activado() and toca_archivar(previo, ahora) and not resumen.get("captura_aplazada"):
+                        async with CoinalyzeClient(settings.COINALYZE_BASE_URL, settings.API_KEY, Ritmo(limiter)) as lento:
+                            resumen["archivo"] = await archiva_lo_agotado(conn, lento, ahora=ahora, permitidos=permitidos,
+                                                                          previo=previo)
+                    elif previo is not None:
+                        resumen["archivo"] = previo  # el latido se escribe entero: sin esto se perderia el cursor
                 elif opciones["seco"]:
                     # En seco ni pregunta a la fuente ni escribe: la transaccion de solo lectura lo garantiza.
                     async with conn.transaction(readonly=True):

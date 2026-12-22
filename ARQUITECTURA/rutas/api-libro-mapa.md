@@ -73,7 +73,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/compara_rutas.py:102` | — |
-| **tests** | `tests/js/terminal_vistas.test.js:19`, `tests/test_compara_rutas.py:756`, `tests/test_k20_barrido.py:60`, `tests/test_l76b_k31.py:14` _(+3)_ | — |
+| **tests** | `tests/js/terminal_vistas.test.js:19`, `tests/test_compara_rutas.py:812`, `tests/test_k20_barrido.py:60`, `tests/test_l76b_k31.py:14` _(+3)_ | — |
 
 **No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

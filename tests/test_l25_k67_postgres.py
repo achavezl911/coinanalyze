@@ -14,6 +14,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from reloj_fijo import RelojFijo
 
 from app.daily_agg import rollup_open_interest_daily
 
@@ -21,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / "harness/checks/K67-oi-diario-recalculado.sh"
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
 SIMBOLO = "BTCUSDT_PERP.A"
-HOY = datetime.combine(datetime.now(UTC).date(), time(), UTC)
 
 
 def dia(n: int) -> datetime:
@@ -29,7 +29,7 @@ def dia(n: int) -> datetime:
 
 
 @pytest.fixture
-async def banco(tmp_path):
+async def banco(tmp_path, monkeypatch):
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("TEST_DATABASE_URL is not configured")
@@ -41,13 +41,18 @@ async def banco(tmp_path):
     await conn.execute(SCHEMA_SQL)
     await conn.execute("INSERT INTO market_assets(base_asset) VALUES('BTC') ON CONFLICT DO NOTHING")
     await conn.execute("INSERT INTO symbols(symbol,base_asset) VALUES($1,'BTC') ON CONFLICT DO NOTHING", SIMBOLO)
+    # el de la prueba, el del resumen y el del check: con uno vivo, a medianoche el dia 0 se cierra
+    global HOY
+    ahora = datetime.now(UTC)
+    HOY = datetime.combine(ahora.date(), time(), UTC)
+    await RelojFijo(monkeypatch, ahora).en(conn)
     b = tmp_path / "harness"
     (b / "bin").mkdir(parents=True)
     (b / "env").write_text("")
     # to_regclass('public...') mira public: en el banco, el esquema de la prueba
     (b / "bin/prodsql").write_text(
         "#!/bin/bash\nq=${1//public./" + esquema + ".}\n"
-        f"PGOPTIONS='-c search_path={esquema},public -c timezone=America/Mexico_City' "
+        f"PGOPTIONS='-c search_path={esquema},pg_catalog,public -c timezone=America/Mexico_City' "
         f"exec psql -X -A -F'|' -t -v ON_ERROR_STOP=1 -q -d '{dsn}' -c \"$q\"\n")
     (b / "bin/prodsql").chmod(0o755)
     guion = tmp_path / "K67.sh"

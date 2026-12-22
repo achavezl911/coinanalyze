@@ -68,6 +68,33 @@ hueco. `--deshace COPIA --escribe` devuelve lo que había: sale 0 si vuelve todo
 nada) o si quedan minutos que esa corrida no apuntó, y 3 si vuelve lo apuntado por una corrida que se cortó.
 Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que ocupan. Nada las borra.
 
+`binance_usdm` tiene dos fuentes, y la salida dice de cuál sale cada hueco. Su API solo contesta a lo de las últimas
+48 h; un hueco más viejo (o cuyo contraste lo es) sale del fichero público de cada día, que Binance publica al día
+siguiente en `data.binance.vision`. Si la API falla, el hueco queda PENDIENTE: no se cambia de fuente. El fichero se
+baja a `/var/tmp` (158 MB el de BTC del 2026-12-05; como mucho uno por activo a la vez, si queda 1 GB libre) y se
+borra solo, aunque la corrida se corte. Si no vale entero (huella, cabecera, una fila que falta o de otro día) no se
+repone nada de ese día y la salida es 1. Para los dos cortes de diciembre, primero así y, si cada hueco dice
+`contraste cuadra`, otra vez con `--escribe` al final:
+
+```bash
+coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
+coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
+```
+
+Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
+
+### La puerta de las 72 horas
+
+`harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
+nueve se cumplen, 1 si alguna no y 2 si alguna no se puede contestar (una fuente que no contesta, viene cortada o no
+llega 72 h atrás no es un sí). `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
+mismo para máquinas; `--hasta 2026-12-28T10:00` (hora de CDMX) mira otra ventana, hasta donde lleguen las fuentes: la
+serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están en `TOPES`, al principio del guion;
+aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
+`harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
+lleva el operador y una línea caducada no explica nada. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+venue, la línea y el proveedor sale siempre aparte.
+
 ## Reparar filas viejas de los resúmenes diarios
 
 `coin-op repara-diario` cambia cifras de `open_interest_daily` y `daily_session_agg` desde un fichero de cambios que

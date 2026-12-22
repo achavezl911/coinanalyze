@@ -128,10 +128,10 @@ async function cargaArranques(mia) {
     return;
   }
   const t0 = Date.parse(v0.ts);
-  const sobre = await pedir(RUTA_SESIONES, {
+  const sobre = await pedirFirme(RUTA_SESIONES, {
     symbol: VISTA.activo, desde: isoZ(t0 - 60000), hasta: isoZ(t0), sesion: VISTA.sesion,
     paso: String(Number((Number(MODELO.paso_base) * PASO_ARRANQUE).toPrecision(12))),
-    venues: FAMILIAS[VISTA.familia].venues.join(','), unidad: VISTA.unidad });
+    venues: FAMILIAS[VISTA.familia].venues.join(','), unidad: VISTA.unidad }, () => mia === CARGA);
   apuntar(sobre);
   if (mia !== CARGA || !MODELO) return;
   const s = sobre.ok ? (sobre.datos.sesiones || []).find((x) => Date.parse(x.inicio) === ini) : null;
@@ -231,6 +231,13 @@ function modelo(d) {
   };
 }
 
+/* L76-A: lo que dice la linea de estado mientras se espera para volver a pedir algo que el servidor rechazo. */
+function reintenta(mia) {
+  return (ms) => {
+    if (mia === CARGA) pintaEstado(RECHAZADA + ': se vuelve a pedir en ' + ms / 1000 + ' s…');
+  };
+}
+
 /* ------------------------------------------------------------------ pedir */
 async function carga() {
   const mia = ++CARGA;
@@ -252,7 +259,8 @@ async function carga() {
   midePaneles(VISTA); // OF-5a: el alto de los paneles lo fija la VISTA, no el dato
   pintaEstado('pidiendo la historia…');
   const w = ventana(VISTA, Date.now());
-  let sobre = await pedir(RUTA, parametros(VISTA, w.desde, w.hasta, VISTA.paso));
+  const vale = () => mia === CARGA;
+  let sobre = await pedirFirme(RUTA, parametros(VISTA, w.desde, w.hasta, VISTA.paso), vale, reintenta(mia));
   // REMATE 3 (148): en 4h y 1d con paso auto, el paso mas fino que cabe (pasoFino, flujo-calculo.js)
   let fino = null;
   if (sobre.ok && VISTA.paso === 'auto' && (VISTA.marco === '4h' || VISTA.marco === '1d') && mia === CARGA) {
@@ -261,7 +269,7 @@ async function carga() {
       .map((v) => [Number(v.niveles[0].nivel), Number(v.niveles[v.niveles.length - 1].nivel)]);
     fino = pasoFino(rangos, Number(d.paso_base), Number(d.paso), LIENZO.altoGrafico(), FILA_MIN);
     if (fino && fino.paso !== Number(d.paso)) {
-      const otro = await pedir(RUTA, parametros(VISTA, w.desde, w.hasta, String(fino.paso)));
+      const otro = await pedirFirme(RUTA, parametros(VISTA, w.desde, w.hasta, String(fino.paso)), vale, reintenta(mia));
       if (otro.ok) sobre = otro;
       else fino = null;
     }
@@ -271,7 +279,7 @@ async function carga() {
   apunta(sobre); // OF-5a: lo que la pantalla APLICA (K112 lo compara con lo que llego)
   if (!sobre.ok) {
     FALLO = sobre;
-    LIENZO.pon({ velas: [] }, VISTA);
+    LIENZO.pon({ velas: [], sin_dato: sinDato(sobre) }, VISTA);
   } else {
     ULTIMA = { asOfMs: Date.parse(sobre.datos.as_of), t: reloj() };
     MODELO = modelo(sobre.datos);
@@ -398,6 +406,11 @@ function pararLatido() {
 /* ------------------------------------------------------------------ decir
  * OF-6a (campana 148): UNA linea, corta. Lo que importa de cada vela (incompleta, hueco, en curso) lo dice la vela y
  * la ficha; la fuente de cada panel, su cabecera; lo largo (los venues, la regla del paso, las capas), el `title`. */
+/* Un 503, en palabras y delante de su codigo; con un modelo a la vista hay dato, el ultimo que llego. */
+function rechazo(s, hay) {
+  return s.http !== 503 ? '' : (hay ? RECHAZADA : sinDato(s)) + ' · ';
+}
+
 function pintaEstado(pidiendo) {
   const caja = vaciar(document.getElementById('estado'));
   const grafico = document.getElementById('grafico');
@@ -417,8 +430,8 @@ function pintaEstado(pidiendo) {
     pon(' ');
     return n;
   };
-  if (FALLO) marca(0, 'error', 'HTTP ' + FALLO.http + ' · ' + (FALLO.motivo || '') + (MODELO ? ' · se enseña lo último que llegó' : ''));
-  CAPAS_FALLOS.forEach(([nombre, s]) => marca(0, 'error', 'capa ' + nombre + ': HTTP ' + s.http + ' · ' + (s.motivo || '')));
+  if (FALLO) marca(0, 'error', rechazo(FALLO, MODELO) + 'HTTP ' + FALLO.http + ' · ' + (FALLO.motivo || '') + (MODELO ? ' · se enseña lo último que llegó' : ''));
+  CAPAS_FALLOS.forEach(([nombre, s]) => marca(0, 'error', 'capa ' + nombre + ': ' + rechazo(s) + 'HTTP ' + s.http + ' · ' + (s.motivo || '')));
   if (MODELO && !VISTA.hasta && ULTIMA) {
     const edadS = (reloj() - ULTIMA.t) / 1000;
     rancio = edadS > RANCIO_S;
@@ -486,7 +499,7 @@ function textoCapas() {
 
 function estadoTPO(pon, titulo) {
   if (FALLO_TPO) {
-    const n = noSe('error', 'HTTP ' + FALLO_TPO.http + ' · ' + (FALLO_TPO.motivo || ''));
+    const n = noSe('error', rechazo(FALLO_TPO, MODELO_TPO) + 'HTTP ' + FALLO_TPO.http + ' · ' + (FALLO_TPO.motivo || ''));
     n.setAttribute('data-estado', 'error');
     pon(n);
     pon(' ');
@@ -625,7 +638,7 @@ async function cargaCapas(nombres) {
   await Promise.all(pide.map(async ([nombre, ruta, q]) => {
     SEQ[nombre] = (SEQ[nombre] || 0) + 1;
     const n = SEQ[nombre];
-    const sobre = await pedir(ruta, q);
+    const sobre = await pedirFirme(ruta, q, () => carga === CARGA && n === SEQ[nombre]);
     PENDIENTES -= 1;
     apuntar(sobre);
     if (carga !== CARGA || !MODELO || n !== SEQ[nombre]) return;
@@ -734,12 +747,12 @@ async function cargaTPO() {
   cargaVistaCinta();
   pintaSelectores();
   pintaEstado('pidiendo el TPO…');
-  const sobre = await pedir(RUTA_TPO, peticionTPO());
+  const sobre = await pedirFirme(RUTA_TPO, peticionTPO(), () => mia === CARGA, reintenta(mia));
   apuntar(sobre);
   if (mia !== CARGA) return;
   if (!sobre.ok) {
     FALLO_TPO = sobre;
-    LIENZO_TPO.pon({ clave: 'vacio', sesiones: [] });
+    LIENZO_TPO.pon({ clave: 'vacio', sesiones: [], sin_dato: sinDato(sobre) });
   } else {
     ULTIMA = { asOfMs: Date.parse(sobre.datos.as_of), t: reloj() };
     MODELO_TPO = modeloTPO(sobre.datos);

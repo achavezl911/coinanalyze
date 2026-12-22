@@ -35,9 +35,13 @@ def _hora(momento: datetime) -> datetime:
     return momento.replace(minute=0, second=0, microsecond=0)
 
 
-H3 = _hora(datetime.now(UTC))  # la hora en curso: nunca se suma
-H0 = H3 - 3 * HORA_1
-AHORA = H3 + timedelta(minutes=30)
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global H3, H0, AHORA, T
+    H3 = _hora(datetime.now(UTC))  # la hora en curso: nunca se suma
+    H0, AHORA = H3 - 3 * HORA_1, H3 + timedelta(minutes=30)
+    T = H0 + timedelta(minutes=5, seconds=7, milliseconds=123)
 
 
 def _dsn() -> str:
@@ -101,10 +105,10 @@ def _pm(fila: tuple) -> tuple:
     return (*fila[:8], round(fila[8], 12), *fila[9:])
 
 
-async def _referencia(conn, antes: datetime = H3) -> set:
+async def _referencia(conn, antes: datetime | None = None) -> set:
     """Lo que deberia haber, en Python: la cinta agrupada por (venue, activo, lado, milisegundo) y el suelo."""
     grupos: dict = defaultdict(list)
-    for f in await conn.fetch("SELECT * FROM orderflow_cinta WHERE ts < $1", antes):
+    for f in await conn.fetch("SELECT * FROM orderflow_cinta WHERE ts < $1", antes or H3):
         ms = f["ts"] - timedelta(microseconds=f["ts"].microsecond % 1000)
         grupos[ms, f["venue"], f["symbol"], f["compra"]].append(f)
     out = set()
@@ -118,36 +122,36 @@ async def _referencia(conn, antes: datetime = H3) -> set:
     return out
 
 
-T = H0 + timedelta(minutes=5, seconds=7, milliseconds=123)
-SEMBRADAS = [
-    # una orden de BTC perp en 5 ejecuciones del MISMO ms (microsegundos distintos), cada una < 250k, la suma 300k
-    *[(T + k * 200 * US, "binance_usdm", "BTC", 80000 + k, 60000, True) for k in range(5)],
-    # la venta del mismo ms es otra orden
-    *[(T + k * 300 * US, "binance_usdm", "BTC", 79990, 100000, False) for k in range(3)],
-    # dos ms seguidos de 200k cada uno: no se juntan y ninguno llega
-    (T + MS, "binance_usdm", "BTC", 80000, 200000, True),
-    (T + 2 * MS, "binance_usdm", "BTC", 80000, 200000, True),
-    # spot con su suelo (32k): la compra llega, la venta (30k) no
-    (T, "binance_spot", "BTC", 80000, 20000, True),
-    (T + 999 * US, "binance_spot", "BTC", 80002, 20000, True),
-    (T, "binance_spot", "BTC", 80000, 30000, False),
-    # 40k en un perp: pasaria el suelo spot, no el perp
-    (T + 5 * MS, "okx_swap", "BTC", 80000, 40000, True),
-    # justo en el suelo de ETH perp (100k): entra
-    (T, "okx_swap", "ETH", 3000, 100000, True),
-    # SOL spot en coinbase: 11k entra, 10.999,99 no
-    (T, "coinbase_spot", "SOL", 150, 11000, False),
-    (T + 7 * MS, "coinbase_spot", "SOL", 150, "10999.99", False),
-    # otra hora (H1) y la hora en curso (H3), que no se suma
-    (H0 + HORA_1 + timedelta(minutes=1), "bybit_linear", "BTC", 80000, 300000, False),
-    (H3 + timedelta(minutes=1), "bybit_linear", "BTC", 80000, 300000, False),
-    # un testigo por activo 1 µs antes de H0: la hora de min(ts) cuenta siempre como podada a medias (T41-R1 C4)
-    *[(H0 - US, "bitget_usdt", a, 80000, 1, True) for a in ("BTC", "ETH", "SOL")],
-]
+def _sembradas() -> list[tuple]:
+    return [
+        # una orden de BTC perp en 5 ejecuciones del MISMO ms (microsegundos distintos), cada una < 250k, la suma 300k
+        *[(T + k * 200 * US, "binance_usdm", "BTC", 80000 + k, 60000, True) for k in range(5)],
+        # la venta del mismo ms es otra orden
+        *[(T + k * 300 * US, "binance_usdm", "BTC", 79990, 100000, False) for k in range(3)],
+        # dos ms seguidos de 200k cada uno: no se juntan y ninguno llega
+        (T + MS, "binance_usdm", "BTC", 80000, 200000, True),
+        (T + 2 * MS, "binance_usdm", "BTC", 80000, 200000, True),
+        # spot con su suelo (32k): la compra llega, la venta (30k) no
+        (T, "binance_spot", "BTC", 80000, 20000, True),
+        (T + 999 * US, "binance_spot", "BTC", 80002, 20000, True),
+        (T, "binance_spot", "BTC", 80000, 30000, False),
+        # 40k en un perp: pasaria el suelo spot, no el perp
+        (T + 5 * MS, "okx_swap", "BTC", 80000, 40000, True),
+        # justo en el suelo de ETH perp (100k): entra
+        (T, "okx_swap", "ETH", 3000, 100000, True),
+        # SOL spot en coinbase: 11k entra, 10.999,99 no
+        (T, "coinbase_spot", "SOL", 150, 11000, False),
+        (T + 7 * MS, "coinbase_spot", "SOL", 150, "10999.99", False),
+        # otra hora (H1) y la hora en curso (H3), que no se suma
+        (H0 + HORA_1 + timedelta(minutes=1), "bybit_linear", "BTC", 80000, 300000, False),
+        (H3 + timedelta(minutes=1), "bybit_linear", "BTC", 80000, 300000, False),
+        # un testigo por activo 1 µs antes de H0: la hora de min(ts) cuenta siempre como podada a medias (T41-R1 C4)
+        *[(H0 - US, "bitget_usdt", a, 80000, 1, True) for a in ("BTC", "ETH", "SOL")],
+    ]
 
 
 async def test_la_orden_es_venue_activo_lado_y_milisegundo_con_su_suelo(conn):
-    await _cinta(conn, SEMBRADAS)
+    await _cinta(conn, _sembradas())
     hechas = await of.suma_ordenes(_Pool(conn), None, 9, ahora=AHORA)
     assert [(s, h) for s, h, _, _ in hechas] == [(s, H0 + k * HORA_1) for k in (2, 1, 0) for s in of.ACTIVOS]
     filas = await _ordenes(conn)
@@ -180,7 +184,7 @@ async def test_la_orden_es_venue_activo_lado_y_milisegundo_con_su_suelo(conn):
 
 async def test_sumar_dos_veces_da_lo_mismo_y_la_cinta_reescrita_vuelve_a_cuadrar(conn):
     pool = _Pool(conn)
-    await _cinta(conn, SEMBRADAS)
+    await _cinta(conn, _sembradas())
     await of.suma_ordenes(pool, None, 9, ahora=AHORA)
     foto = await conn.fetch("SELECT * FROM orderflow_orden ORDER BY symbol, ts, venue, compra")
     assert await of.suma_ordenes(pool, None, 9, ahora=AHORA) == []  # con la marca no se repite

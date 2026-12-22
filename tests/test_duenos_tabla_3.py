@@ -378,8 +378,15 @@ RELOJ = {"market_feed_health": ("healthy_since", "last_loss_at", "updated_at"),
          "market_feed_health_shard": ("healthy_since", "last_loss_at", "updated_at"),
          "bot_estado": ("ts",), "bot_evento": ("ts",), "orderflow_cobertura": ("escrito",),
          "orderflow_hora_hecha": ("hecha",), "orderflow_minuto_hecha": ("hecha",)}
-AHORA = datetime.now(UTC).replace(microsecond=0)
-PASADO = AHORA - timedelta(hours=2)
+
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Los dos instantes, al empezar cada prueba y con `bases` ya creada: leidos al importar, si pasaban las 00:00Z antes de
+    crear las bases, `AHORA - 1 dia` caia en una particion que ellas no tienen (de ayer a pasado manana)."""
+    global AHORA, PASADO
+    AHORA = datetime.now(UTC).replace(microsecond=0)
+    PASADO = AHORA - timedelta(hours=2)
 
 
 async def planta(conn, plantas):

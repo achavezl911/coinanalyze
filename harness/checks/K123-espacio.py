@@ -26,6 +26,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 AQUI = pathlib.Path(__file__).resolve().parent
@@ -82,6 +83,21 @@ def trae(ruta: str, cab: dict) -> tuple[int, dict]:
             return r.status, dict(r.headers)
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers)
+
+
+def rechazos(eventos: list[dict], base: str) -> list[str]:
+    """(S) Los 5xx de las rutas DEL SUJETO (la pagina, sus marcos, sus estaticos y su API), con cuantas veces cada uno. Un
+    5xx es una respuesta suya, no un canal caido: el 503 del limite de nginx dejaba dos marcos en blanco y salia NO MEDIDO."""
+    suyo = urllib.parse.urlsplit(base).netloc
+    vistos: Counter = Counter()
+    for e in eventos:
+        if e.get("method") != "Network.responseReceived":
+            continue
+        r = e["params"]["response"]
+        u = urllib.parse.urlsplit(r["url"])
+        if u.netloc == suyo and r["status"] >= 500:
+            vistos[f"{r['status']:.0f} en {u.path}"] += 1
+    return [f"{que} (veces: {n})" for que, n in sorted(vistos.items())]
 
 
 class Juez:
@@ -288,6 +304,8 @@ async def recorrido(K, T, url: str, cab: dict, J: Juez, out: dict) -> None:  # n
                 for e in v.excepciones():
                     J.mal("P", f"excepcion {e[:200]}")
             finally:
+                for r in rechazos(s.eventos, url):
+                    J.mal("S", f"la pagina recibio un {r}")
                 await s.cierra()
 
 
@@ -323,6 +341,8 @@ def juzga() -> int:  # noqa: C901 - los NO MEDIDO van uno a uno
             hd = {k.lower(): x for k, x in hd.items()}
             csp, xfo = hd.get("content-security-policy", ""), hd.get("x-frame-options", "")
             vistos.append(f"{r} {st}")
+            if st >= 500:
+                J.mal("S", f"{r} contesto {st}")
             quiere = (ABIERTA, "SAMEORIGIN") if abierta else (CERRADA, "DENY")
             if quiere[0] not in csp or xfo != quiere[1] or (ABIERTA if not abierta else CERRADA) in csp:
                 J.mal("C", f"{r} ({st}) da «{(re.search(r'frame-ancestors [^;]*', csp) or [''])[0]}» + X-Frame-Options "
@@ -331,18 +351,24 @@ def juzga() -> int:  # noqa: C901 - los NO MEDIDO van uno a uno
         print(f"NO MEDIDO (CANAL): no se pudo preguntar por las paginas · sujeto: {sujeto} · {str(exc)[:160]}")
         return 2
     out = {"momentos": []}
+    cortado = ""  # por que no acabo el recorrido: con un 5xx del sujeto a la vista se condena el 5xx, y esto se dice
     try:
         asyncio.run(asyncio.wait_for(recorrido(K, T, raiz() + ruta, cab, J, out), 400))
     except NoMedido as exc:
-        msg = str(exc)
+        msg = cortado = str(exc)
         pre = "NO MEDIDO: FALTA DESPLEGAR" if msg.startswith("FALTA DESPLEGAR") else "NO MEDIDO"
-        print(f"{pre} · {msg.removeprefix('FALTA DESPLEGAR · ')[:300]} · sujeto: {sujeto} · {declara}")
-        return 2
+        if not any(b == "S" for b, _ in J.mal_):
+            print(f"{pre} · {msg.removeprefix('FALTA DESPLEGAR · ')[:300]} · sujeto: {sujeto} · {declara}")
+            return 2
     except (K.SystemExit2, T.Canal, OSError, TimeoutError) as exc:
-        print(f"NO MEDIDO (CANAL): {type(exc).__name__}: {str(exc)[:200]} · sujeto: {sujeto}")
-        return 2
+        cortado = f"{type(exc).__name__}: {exc}"
+        if not any(b == "S" for b, _ in J.mal_):
+            print(f"NO MEDIDO (CANAL): {type(exc).__name__}: {str(exc)[:200]} · sujeto: {sujeto}")
+            return 2
     hu = hashlib.sha256(json.dumps([J.mal_, out.get("finales")], sort_keys=True).encode()).hexdigest()[:12]
     cola = f"huella {hu} · sujeto: {sujeto} · {declara} · cabeceras de {', '.join(vistos)} · momentos: {'; '.join(out['momentos'])}"
+    if cortado:
+        cola += f" · el recorrido no acabo: {cortado[:200]}"
     if J.mal_:
         brazos = sorted({b for b, _ in J.mal_})
         print(f"ROJO  K123 · el espacio de varios graficos · {len(J.mal_)} hallazgo(s) en {','.join(brazos)} · {cola}")
@@ -354,7 +380,7 @@ def juzga() -> int:  # noqa: C901 - los NO MEDIDO van uno a uno
         return 1
     print(f"VERDE  K123 · el espacio de varios graficos: 4 marcos sin barras, arrastre/rueda/Fin solo en su marco, foco con "
           f"borde, hash en {PLAZO:.0f} s, un nivel entre los BTC y no en ETH, el borrado no vuelve, la recarga devuelve "
-          f"las 4 vistas, cabeceras por ruta · {cola}")
+          f"las 4 vistas, cabeceras por ruta, ni un 5xx suyo · {cola}")
     return 0
 
 

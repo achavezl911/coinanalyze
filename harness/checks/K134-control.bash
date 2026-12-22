@@ -43,7 +43,19 @@ nuevo; { printf '\n\n\n'; cat "$ORIG/app/wyckoff.py"; } > "$T/app/wyckoff.py"; c
 nuevo; mv "$T/app/wyckoff.py" "$T/app/wyckoff2.py";                 caso "un fichero renombrado" 0 "AVISO: app/wyckoff.py ahora es app/wyckoff2.py"
 nuevo; rm "$T/app/wyckoff.py";                                      caso "una linea que ya no corresponde a nada" 1 "ya no esta (0 de 1)"
 
+# el tope de «por revisar»: uno mas entra en la lista con su linea y aun asi es ROJO; uno menos avisa de bajarlo
+lista() { cp "$AQUI"/K134-ausentes.* "$CHECK" "$DIR/"; }
+planta app/zz.py 'def f(x):\n    return x or 0\n'; lista; printf 'app/zz.py\tf\tx or 0\t1\tpor revisar\tno se\n' >> "$DIR/K134-ausentes.tsv"
+caso "un «por revisar» de mas" 1 "solo puede bajar" "$DIR/$(basename "$CHECK")"
+lista; printf 'app/zz.py\tf\tx or 0\t1\t0 es verdad\tcuenta\n' >> "$DIR/K134-ausentes.tsv"
+caso "uno nuevo que es verdad no toca el tope" 0 "VERDE" "$DIR/$(basename "$CHECK")"
+nuevo; lista; sed -i '0,/\tpor revisar\t/s//\t0 es verdad\t/' "$DIR/K134-ausentes.tsv"
+caso "uno juzgado: baja el tope" 0 "baja TOPE_POR_REVISAR a" "$DIR/$(basename "$CHECK")"
+rm -f "$DIR"/K134-ausentes.*
+
 nuevo; printf 'tests/test_x.py\tmotivo\t2020-01-01\n' >> "$T/tests/saltadas-permitidas.tsv"; caso "salto caducado" 1 "caducada el 2020-01-01"
+                                                                    caso "salto caducado: el fichero y que hacer" 1 "Que hacer con tests/saltadas-permitidas.tsv"
+                                                                    caso "salto caducado: se renueva, no se quita" 1 "renueva la fecha a proposito"
 nuevo; rm "$T/tests/saltadas-permitidas.tsv";                       caso "sin lista de saltos" 1 "falta tests/saltadas-permitidas.tsv"
 nuevo; rm -rf "$T/app"; mkdir "$T/app";                             caso "sin sujeto" 2 "NO MEDIDO"
 nuevo; cp "$AQUI"/K134-ausentes.py "$CHECK" "$DIR/";                caso "sin lista congelada" 2 "NO MEDIDO: no encuentro K134-ausentes.tsv" "$DIR/$(basename "$CHECK")"

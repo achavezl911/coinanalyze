@@ -53,7 +53,7 @@ function pintaCinta() {
   const est = vaciar(document.getElementById('cinta-estado'));
   let texto;
   if (CINTA.fallo) {
-    est.appendChild(noSe('error', 'HTTP ' + CINTA.fallo.http + ' · ' + (CINTA.fallo.motivo || '')));
+    est.appendChild(noSe('error', (CINTA.fallo.http === 503 ? sinDato(CINTA.fallo) + ' · ' : '') + 'HTTP ' + CINTA.fallo.http + ' · ' + (CINTA.fallo.motivo || '')));
     texto = null;
   } else if (e.hasta) {
     texto = 'ventana fija: la hora anterior a ' + e.hasta.slice(11, 16) + 'Z (la cinta se guarda 48 h)';
@@ -113,7 +113,7 @@ async function cargaCinta(e, alPedir) {
     q.hasta = e.hasta;
     q.desde = isoZ(Date.parse(e.hasta) - 3600000);
   }
-  const sobre = await pedir(RUTA_ORDENES, q);
+  const sobre = await pedirFirme(RUTA_ORDENES, q, () => mia === CINTA.pide);
   if (alPedir) alPedir(sobre);
   if (mia !== CINTA.pide) return;
   aplicaCinta(sobre);

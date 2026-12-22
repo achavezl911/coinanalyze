@@ -189,7 +189,7 @@ async def test_con_el_venue_desconectado_lo_declara_su_reconexion(base, estado, 
     assert await tramos(base) == fila(c), "la vuelta siguiente lo vuelve a mirar"
 
 
-async def test_un_cubo_mudo_no_tapa_su_hora(base) -> None:
+async def test_un_cubo_mudo_no_tapa_su_hora(base, reloj) -> None:
     """El cubo avisa a los 10 min; si la hora entera fue muda, al cerrar se declara entera, como siempre."""
     c = _c()
     hora = _hora_actual() - timedelta(hours=1)

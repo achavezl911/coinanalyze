@@ -61,7 +61,7 @@ Llamadas directas del handler:
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:81`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:93`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:71`
-- `app.orderflow.nivel_de` — `app/orderflow.py:607`
+- `app.orderflow.nivel_de` — `app/orderflow.py:609`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
 - `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:100`
 - `app.orderflow_lectura.texto` — `app/orderflow_lectura.py:53`
@@ -95,7 +95,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K110-control.bash:178`, `harness/checks/K110-control.bash:182` | `harness/checks/K110-libro.py:561`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
 | **herramientas** | `tools/compara_rutas.py:122` | — |
-| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:745` _(+2)_ | `tests/test_t19_convenio_simbolo.py:70` |
+| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:801` _(+2)_ | `tests/test_t19_convenio_simbolo.py:70` |
 
 **No la llama el panel**, pero si 9 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

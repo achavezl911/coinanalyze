@@ -21,7 +21,14 @@ from test_l32_revision_minuto import V, _Pool, esquema  # noqa: F401 -- la fixtu
 from app import orderflow as of
 from app.datos import data_gap as DG
 
-INICIO = int(datetime.now(UTC).timestamp()) // 60 * 60 - 1200
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global INICIO
+    INICIO = int(datetime.now(UTC).timestamp()) // 60 * 60 - 1200
+
+
 FOTO = {
     "huecos": "SELECT exchange, symbol, evidence_type, start_ts, end_ts, status FROM data_gap WHERE feed='orderflow' "
               "ORDER BY 1, 2, 3, 4, 5",

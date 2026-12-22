@@ -1,0 +1,171 @@
+"""Las consultas de puerta72 contra el esquema de verdad: dan las filas que suponen los dobles de tests/puerta72_banco.py,
+su cuenta cuadra, no leen lo de fuera de la ventana y van por un indice de tiempo. Todo en una transaccion que se deshace."""
+
+import json
+import os
+import re
+from datetime import UTC, datetime, timedelta
+
+import asyncpg
+import pytest
+
+from tests.puerta72_banco import NADA, TODAS, Banco, p72
+
+B = datetime(2031, 3, 5, 16, tzinfo=UTC)
+A = B - timedelta(hours=72)
+MIN = timedelta(minutes=1)
+b, a = int(B.timestamp()), int(A.timestamp())
+
+
+@pytest.fixture
+async def base():
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    c = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
+    tr = c.transaction()
+    await tr.start()
+    try:
+        await c.execute(f"CREATE TABLE p72_minuto PARTITION OF orderflow_minuto FOR VALUES FROM ('{A - 2 * MIN}') TO ('{B + MIN}')")
+        # tambien un minuto antes y uno despues de la ventana, incompletos: no tienen que salir
+        for t in ("libro_cobertura", "orderflow_cobertura"):
+            extra, valor = ("fotos", "240") if t == "libro_cobertura" else ("operaciones", "3")
+            await c.execute(f"INSERT INTO {t}(ts, venue, symbol, segundos, {extra}) SELECT ts, v, s, "
+                            f"CASE WHEN ts < $1 OR ts >= $2 THEN 7 ELSE 60 END, {valor} FROM generate_series($1::timestamptz - interval "
+                            "'1 minute', $2::timestamptz, interval '1 minute') ts, unnest($3::text[]) v, unnest($4::text[]) s",
+                            A, B, list(p72.VENUES), list(p72.ACTIVOS))
+        await c.execute("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) "
+                        "SELECT ts, s, '1min', 100, 100, 100, 100, 10, 5, 2, 1 FROM generate_series($1::timestamptz - interval '1 minute', "
+                        "$2::timestamptz, interval '1 minute') ts, unnest($3::text[]) s", A, B, list(p72.VELA))
+        # data_gap llega mas atras que la ventana, como en 140: sin una fila anterior no se puede contestar
+        await _hueco(c, "libro", "okx_spot", "BTC", A - 900 * MIN, A - 890 * MIN, "disconnect", "de antes")
+        await c.execute("ANALYZE libro_cobertura; ANALYZE orderflow_cobertura; ANALYZE ohlcv")
+        yield c
+    finally:
+        await tr.rollback()
+        await c.close()
+
+
+class Sin(p72.Canal):
+    """Recoge las consultas y las contesta con lo que dio la base; el journal, sin nada pero que llega, y todo activo."""
+
+    def __init__(self, textos=None):
+        super().__init__()
+        self.textos, self.consultas = textos, {}
+
+    def _corre(self, que, mando):
+        if len(mando) > 2:
+            return "active\n" * len(p72.UNIDADES) if "is-active" in mando else "1000000000.5 systemd[1]: algo\n" if "-n" in mando else NADA
+        self.consultas[que] = mando[1]
+        if self.textos is None:
+            raise p72.SinRespuesta("aun no")
+        return self.textos[que]
+
+
+async def _pregunta(c, tmp_path):
+    def corre(canal):
+        return p72.puerta(b, canal, tmp_path, tmp_path / "no", tmp_path / "no.tsv")
+    canal = Sin()
+    corre(canal)
+    textos = {}
+    for que, q in canal.consultas.items():
+        await c.execute(q.split("; ", 1)[0].replace("SET ", "SET LOCAL "))
+        textos[que] = "".join(f"{f[0]}\n" for f in await c.fetch(q.split("; ", 1)[1]))
+    return corre(Sin(textos)), textos, canal.consultas
+
+
+async def _hueco(c, feed, venue, activo, desde, hasta, prueba, motivo):
+    await c.execute("INSERT INTO data_gap(feed, feed_class, exchange, market, symbol, granularity, start_ts, end_ts, evidence_type, "
+                    "detection_reason, detection_source, status, resolved_at) VALUES ($1, 'event_stream', $2, 'perp', $3, 'event', $4, $5, "
+                    "$6, $7, 'p', 'unrecoverable', now())", feed, venue, activo, desde, hasta, prueba, motivo)
+
+
+async def test_sano_y_con_huecos(base, tmp_path):
+    p, textos, _ = await _pregunta(base, tmp_path)
+    assert [c.veredicto for c in p.condiciones[:3]] == ["si"] * 3 and not any(p.medida.segundos.values()) and p.proveedor == 0
+    filas = [json.loads(x) for x in textos["libro_cobertura"].splitlines()]
+    fin = filas.pop()
+    assert fin["fin"] == 54 and fin["desde"] <= a - 60 and set(fin) == {"fin", "desde"}
+    banco = Banco(tmp_path)
+    assert {k for f in filas for k in f} == set(banco._cobertura("libro")[0]) and len(filas) == 54
+    assert {(f["t"], f["ant"], f["sig"], f["entero"], f["s"]) for f in filas} == {(a, None, a + 60, a, 60), (b - 60, b - 120, None, a, 60)}
+    assert sum(p.medida.base.values()) == 60 * 9 * 3 * 4320 * 1000
+
+    t = A + 600 * MIN
+    # cuatro minutos seguidos: uno a medias, dos sin fila, uno entero sin libro
+    await base.execute("UPDATE libro_cobertura SET segundos = 10 WHERE ts = $1 AND venue = 'okx_spot' AND symbol = 'BTC'", t)
+    await base.execute("DELETE FROM libro_cobertura WHERE ts IN ($1, $2) AND venue = 'okx_spot' AND symbol = 'BTC'", t + MIN, t + 2 * MIN)
+    await base.execute("UPDATE libro_cobertura SET segundos = 0 WHERE ts = $1 AND venue = 'okx_spot' AND symbol = 'BTC'", t + 3 * MIN)
+    # el perpetuo de Binance: 56 s de 60 y un 40 % del volumen de su vela
+    await base.execute("UPDATE orderflow_cobertura SET segundos = 56 WHERE ts = $1 AND venue = 'binance_usdm' AND symbol = 'ETH'", t)
+    await base.execute("INSERT INTO orderflow_minuto VALUES ($1, 'binance_usdm', 'ETH', 300, 100, 3, 1, 1, 1, 0, 0, 0, 0, NULL)", t)
+    await _hueco(base, "orderflow", "binance_usdm", "ETH", t, t + MIN, "disconnect", "orderflow: minuto con 56 s de 60 cubiertos ...")
+    # una fila de cinta de tres minutos: su cuenta es la del primero, y la cola las 3 + 3 operaciones de los otros dos
+    await _hueco(base, "orderflow", "bybit_spot", "SOL", t, t + 3 * MIN, "queue_full", "orderflow: 2 operaciones sin cinta o grande (x)")
+    await _hueco(base, "libro", "okx_spot", "SOL", A - 5 * MIN, A, "disconnect", "acaba al empezar la ventana: no entra")
+    p, textos, _ = await _pregunta(base, tmp_path)
+    assert [(h.desde, h.s, h.series) for h in p72.huecos_largos(p.medida.nuestros, 60)] == [(int(t.timestamp()), 230, ("okx_spot BTC",))]
+    assert p.condiciones[0].veredicto == "no" and p.medida.segundos[("orderflow", 0, "nuestro")] == 4
+    assert p.medida.volumen[("orderflow", 0, "nuestro")] == 36_000  # 60 % de 60 s x 1000 USD, no 4 s
+    huecos = [json.loads(x) for x in textos["data_gap"].splitlines()][:-1]
+    assert sorted((h["prueba"], h["cola"]) for h in huecos) == [("disconnect", None), ("queue_full", 6)]
+
+
+async def test_los_completos_podados_no_faltan(base, tmp_path):
+    """El DELETE de verdad de app/libro.py: borra los completos de mas de 3 dias, diez minutos dentro de la ventana."""
+    await base.execute("DELETE FROM libro_cobertura WHERE segundos = 60 AND ts < $1", A + 10 * MIN)
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert [c.veredicto for c in p.condiciones[:3]] == ["si"] * 3 and not any(p.medida.segundos.values())
+    await base.execute("DELETE FROM libro_cobertura WHERE ts = $1", A + 60 * MIN)
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert {k: x for k, x in p.medida.segundos.items() if x} == {("libro", 0, "nuestro"): 27 * 60}
+    await base.execute("DELETE FROM data_gap WHERE start_ts < $1", A)
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert [c.veredicto for c in p.condiciones[:3]] == [p72.NC] * 3
+
+
+async def test_f1_lo_que_no_tiene_ni_una_fila_no_se_podo(base, tmp_path):
+    """Un venue, el feed entero y una moneda sin cinta, con las consultas de verdad."""
+    await base.execute("DELETE FROM libro_cobertura WHERE venue = 'okx_spot' AND ts >= $1", A)
+    await base.execute("UPDATE orderflow_cobertura SET operaciones = 0 WHERE venue = 'deribit_perp' AND symbol = 'SOL'")
+    p, textos, _ = await _pregunta(base, tmp_path)
+    assert [c.veredicto for c in p.condiciones[:3]] == ["no"] * 3
+    libro, cinta = "libro_cobertura: nada en la ventana de okx_spot", "operaciones: nada en la ventana de deribit_perp SOL"
+    assert [c.peor for c in p.condiciones[:3]] == [libro, libro, f"{libro}; {cinta}"]
+    ops = [json.loads(x) for x in textos["operaciones"].splitlines()][:-1]
+    assert {(f["venue"], f["symbol"]) for f in ops if f["t"] is None} == set(TODAS) and len(ops) == 4320 + 27
+    assert sum(f["n"] for f in ops if f["t"] is None) == sum(f["n"] for f in ops if f["t"]) == 26 * 3 * 4320
+    await base.execute("DELETE FROM libro_cobertura")
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert p.condiciones[0].veredicto == "no" and p.condiciones[0].datos["segundos"] == 72 * 3600
+
+
+async def test_la_noche_y_el_proveedor(base, tmp_path):
+    await base.execute("INSERT INTO orderflow_tamano_hecha(dia, symbol, filas, perdida) SELECT d::date, s, CASE WHEN s = 'SOL' THEN NULL ELSE 5 END, "
+                       "s = 'SOL' FROM generate_series(timestamptz '2031-03-01', '2031-03-04', '1 day') d, unnest($1::text[]) s", list(p72.ACTIVOS))
+    await base.execute("INSERT INTO orderflow_minuto_hecha(ts, symbol, filas) SELECT h, s, 5 FROM generate_series($1::timestamptz, $2, "
+                       "interval '1 hour') h, unnest($3::text[]) s", A, B - 2 * timedelta(hours=1), list(p72.ACTIVOS))
+    await base.execute("INSERT INTO daily_session_agg(session_date, symbol, cvd_spot_usd, cvd_fut_usd) SELECT d::date, s, "
+                       "CASE WHEN s LIKE 'BTC%' THEN NULL ELSE 1 END, 0 FROM generate_series(timestamptz '2031-03-02', '2031-03-05', '1 day') d, "
+                       "unnest($1::text[]) s", list(p72.VELA))
+    await base.execute("INSERT INTO data_gap(feed, feed_class, exchange, market, symbol, granularity, start_ts, end_ts, expected_cadence, "
+                       "evidence_type, detection_reason, detection_source) VALUES ('long_short_ratio', 'cadence', 'binance', 'perp', 'x', '5min', "
+                       "$1, $2, interval '5 minutes', 'missing_interval', 'x', 'p')", A - 10 * MIN, A + 20 * MIN)
+    p, _, _ = await _pregunta(base, tmp_path)
+    c = p.condiciones[5]
+    assert c.veredicto == "no" and p.proveedor == 4  # de los 30 min, los 20 de dentro
+    faltan = c.datos["faltan"]
+    assert len(faltan) == 5 and sum("perdido (tamaños)" in x for x in faltan) == 3 and sum("sin flujo medido" in x for x in faltan) == 2
+
+
+async def test_todas_van_por_un_indice_de_tiempo(base, tmp_path):
+    _, _, consultas = await _pregunta(base, tmp_path)
+    assert len(consultas) == 10
+    await base.execute("SET LOCAL enable_seqscan = off")
+    for que, q in consultas.items():
+        plan = "\n".join(f[0] for f in await base.fetch("EXPLAIN " + q.split("; ", 1)[1]))
+        assert "Seq Scan" not in plan, (que, plan)
+        tope = {"data_gap": "end_ts", "data_gap_otros": "start_ts", "orderflow_tamano_hecha": "dia",
+                "daily_session_agg": "session_date"}.get(que, "ts")
+        assert re.search(rf"Index Cond: .*\b{tope}\b [<>]", plan), (que, plan)
+    assert len(TODAS) == 27

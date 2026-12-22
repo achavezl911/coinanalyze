@@ -1,0 +1,8 @@
+# puerta72, condicion 9 · controles rojos que ya tienen su tarea. check<TAB>tarea<TAB>hasta (AAAA-MM-DD)<TAB>razon.
+# check: el nombre entero que da verify. hasta: la ultima noche (fecha UTC de la tabla) que explica; pasada, la linea no
+# explica nada. Una linea sin los cuatro campos o con otra fecha tampoco. La lleva el operador, a mano y con su PR.
+K126-la-copia-fuera-del-nodo	L72	2026-12-25	el destino no responde desde el 12-16 y la ultima copia fuera es del 12-14T01:45Z (MED-5)
+K04-huecos	L76	2026-12-27	1.245 queue_full con el metodo de otra tabla y 794 huecos de mas de 24 h que nadie archiva (MED-6)
+K105-el-registro-antes-del-resultado	L76	2026-12-29	20 filas SOMBRA sin el motivo de objetivos, la ultima del 12-22T12:15Z; salen de la ventana de 7 d (MED-6)
+K114-el-raton-del-libro	L76	2026-12-26	la rueda tras el doble clic recentra: libro-mapa.js no consume V.ya (MED-6)
+K37-tasa-de-perdida	L76	2026-12-29	cortes de luz del 12-19 (181 min) y del 12-22 (126 y 11 min); salen de la ventana de 7 d (MED-6)

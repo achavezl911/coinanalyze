@@ -14,6 +14,9 @@ la cambia; un fichero renombrado entero es un AVISO. No adivina si el 0 es verda
 Brazo 2 (L18). tests/saltadas-permitidas.tsv se lee bien y no tiene lineas caducadas. Que sobre o falte una linea lo
 juzga la CI, que es donde se corre pytest (tests/saltadas.py).
 
+El tope. Un sitio nuevo puede entrar en la lista como «por revisar» y ponerse en verde: TOPE_POR_REVISAR no deja que esos
+crezcan. Por encima es ROJO; por debajo, un AVISO de bajarlo, que su prueba no deja pasar (tests/test_k134_ausentes.py).
+
 rc 0 VERDE, 1 ROJO, 2 NO MEDIDO. --halla: imprime fichero:linea, funcion y expresion de todo lo que encuentra."""
 
 import ast
@@ -28,6 +31,9 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 LISTA = AQUI / "K134-ausentes.tsv"
 JUICIOS = ("0 es verdad", "por revisar")
+# SOLO BAJA. Los «por revisar» que habia el 2026-12-22 en limpieza/tren8 (5379d5a3), contando las veces de cada linea: son
+# deuda conocida, cada una puede votar, sumar o verse como 0. Al arreglar o juzgar uno, se baja aqui en el mismo cambio.
+TOPE_POR_REVISAR = 74
 QUE_HACER = (
     "Que hacer: si el valor puede faltar, deja None (o NULL) y que quien lo usa lo trate como «sin dato»; si 0 es la "
     f"verdad (una cuenta, una suma de lo que hay), anade su linea a harness/checks/{LISTA.name} con «0 es verdad» y la "
@@ -374,6 +380,12 @@ def brazo_ausentes(raiz):
         if hallado[clave] < antes:
             f, funcion, expresion = clave
             rojos.append(f"ya no esta ({hallado[clave]} de {antes}), quitalo de la lista: {f} en {funcion}: {expresion}")
+    revisar = juicios["por revisar"]
+    if revisar > TOPE_POR_REVISAR:
+        rojos.append(f"{revisar} «por revisar» en {LISTA.name} y el tope es {TOPE_POR_REVISAR}: solo puede bajar. Arregla uno "
+                     "(None en vez de 0) o, si su 0 es verdad, dilo con su razon")
+    elif revisar < TOPE_POR_REVISAR:
+        avisos.append(f"AVISO: quedan {revisar} «por revisar»: baja TOPE_POR_REVISAR a {revisar} en {Path(__file__).name}")
     resumen = f"{sum(hallado.values())} sitios donde lo ausente pasa a 0, " + ", ".join(f"{juicios[j]} «{j}»" for j in JUICIOS)
     return rojos, avisos, resumen
 
@@ -382,23 +394,25 @@ def brazo_saltadas(raiz, hoy):
     regla, lista = raiz / "tests" / "saltadas_lista.py", raiz / "tests" / "saltadas-permitidas.tsv"
     if not regla.is_file() or not lista.is_file():
         # ROJO y no NO MEDIDO: el arbol no tiene la regla, y eso es un hecho del arbol
-        return [f"falta tests/{(regla if not regla.is_file() else lista).name}: la CI no vigila las pruebas saltadas"], "sin lista"
+        return [f"falta tests/{(regla if not regla.is_file() else lista).name}: la CI no vigila las pruebas saltadas"], "sin lista", ""
     spec = importlib.util.spec_from_file_location("saltadas_lista", regla)
     modulo = importlib.util.module_from_spec(spec)
     sys.modules["saltadas_lista"] = modulo  # dataclass mira sys.modules
     sys.dont_write_bytecode = True
     spec.loader.exec_module(modulo)
     lineas, errores = modulo.lee(lista.read_text(encoding="utf-8"))
-    return errores + modulo.caducadas(lineas, hoy), f"{len(lineas)} linea(s) de pruebas saltadas en la CI"
+    # el gate de K15 mide tambien el arbol de main, cuya regla puede no traer el texto
+    return (errores + modulo.caducadas(lineas, hoy), f"{len(lineas)} linea(s) de pruebas saltadas en la CI",
+            getattr(modulo, "QUE_HACER", f"Que hacer: mira la cabecera de tests/{lista.name}"))
 
 
 def comprueba(raiz, hoy):
     rojos, avisos, resumen = brazo_ausentes(raiz)
-    rojos_s, resumen_s = brazo_saltadas(raiz, hoy)
+    rojos_s, resumen_s, que_hacer_s = brazo_saltadas(raiz, hoy)
     if rojos or rojos_s:
         todos = rojos + rojos_s
         print(f"ROJO: {len(todos)} fallo(s): {todos[0]}")
-        print("\n".join(todos[1:] + avisos + ([QUE_HACER] if rojos else [])))
+        print("\n".join(todos[1:] + avisos + [QUE_HACER] * bool(rojos) + [que_hacer_s] * bool(rojos_s and que_hacer_s)))
         print(f"{resumen}; {resumen_s}")
         return 1
     print(f"VERDE: {resumen}; {resumen_s}")

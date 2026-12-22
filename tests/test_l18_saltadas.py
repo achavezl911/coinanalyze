@@ -104,6 +104,7 @@ def test_linea_que_sobra_y_linea_caducada(proyecto, modo):
     assert f"FALLO: caducada el {ayer}: tests/test_x.py::test_a (viejo)" in salida, salida
     for sobra in ("tests/test_ok.py::test_ok", "tests/test_borrado.py"):
         assert f"FALLO: sobra en la lista, no corresponde a ningun salto: {sobra}" in salida, salida
+    assert "renueva la fecha a proposito, con su razon" in salida and "o caduco se quita" not in salida, salida
 
 
 @pytest.mark.parametrize(("lista", "frase"), [

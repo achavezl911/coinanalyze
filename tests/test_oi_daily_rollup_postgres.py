@@ -36,7 +36,7 @@ def _dsn() -> str:
 
 
 @pytest.fixture
-async def conn():
+async def conn(reloj):
     schema = f"oi_daily_{uuid.uuid4().hex}"
     connection = await asyncpg.connect(_dsn())
     await connection.execute(f'CREATE SCHEMA "{schema}"')
@@ -50,6 +50,8 @@ async def conn():
         "INSERT INTO symbols(symbol,base_asset) VALUES($1,'BTC') ON CONFLICT DO NOTHING",
         SYMBOL,
     )
+    # el «hoy» de la siembra y el del resumen, el mismo aunque el dia cambie entre medias
+    await reloj.en(connection)
     try:
         yield connection
     finally:

@@ -7,15 +7,25 @@ que la base rechaza (CHECK 0..60), y con ellos todos los volcados siguientes. Co
 from __future__ import annotations
 
 import random
+from datetime import UTC, datetime
 from decimal import Decimal as D
 
 import pytest
+import test_l53r_volcado as volcado
 from test_l32_revision_minuto import V, _Pool, esquema  # noqa: F401 -- la fixture
-from test_l53r_volcado import INICIO, _op
 
 from app import orderflow as of
 
 FIN = 1200
+_op = volcado._op
+
+
+@pytest.fixture(autouse=True)
+def _inicio_de_la_prueba(monkeypatch) -> None:
+    """El mismo instante para las dos partes: `_op` cuenta desde el INICIO de su modulo, que alli lo pone su accesorio."""
+    global INICIO
+    INICIO = int(datetime.now(UTC).timestamp()) // 60 * 60 - 1200
+    monkeypatch.setattr(volcado, "INICIO", INICIO, raising=False)
 
 
 def _reloj(atras: int, callado: tuple[int, int], suena_al_volver: bool) -> tuple[of.Almacen, set[int]]:

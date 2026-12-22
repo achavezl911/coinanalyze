@@ -24,6 +24,14 @@ const ESPACIO_DEFECTO = { disp: '1', vistas: [''] };
 const VISTA_BUENA = /^[A-Za-z0-9/=.:,_+-]*$/;
 const VIGILA_MS = 250;
 
+/* L76-A · LOS MARCOS SE ABREN DE UNO EN UNO. Cada /flujo son una pagina, una hoja, diez guiones y sus datos: los cuatro a
+ * la vez pasaban del limite de nginx (30 por segundo y 30 de golpe, que tambien cuenta los estaticos mientras no se cambie
+ * a mano) y un guion rechazado dejaba su marco en blanco. ESPERA_MARCO_MS es lo que nginx tarda en olvidar un marco. Si
+ * aun asi a un marco le falta una pieza, se recarga REINTENTO_MARCO_MS y, si sigue sin ella, lo dice. */
+const ESPERA_MARCO_MS = 750;
+const REINTENTO_MARCO_MS = [1000, 2000, 4000];
+const MARCO_SIN_DATO = 'sin dato: el servidor rechazó la petición';
+
 const defecto = () => ({ disp: ESPACIO_DEFECTO.disp, vistas: ESPACIO_DEFECTO.vistas.slice() });
 
 /* `#d=..&v=..` -> {disp, vistas} con tantas vistas como marcos; lo que no se entiende, el defecto. */
@@ -68,7 +76,8 @@ const srcMarco = (vista) => '/flujo' + (vista ? '#' + vista : '');
 /* ------------------------------------------------------------ la pagina */
 // e: lo que dice el hash; todas: la vista de los cuatro marcos (al pasar de 4 a 2 y volver, los de abajo no se
 // pierden en esta pagina); foco: el indice del marco con el foco
-const ESP = { e: null, todas: ['', '', '', ''], marcos: [], foco: 0 };
+// cola: los marcos que aun no se han abierto; turno: la espera hasta el siguiente
+const ESP = { e: null, todas: ['', '', '', ''], marcos: [], foco: 0, cola: [], turno: null };
 
 function vistaDeMarco(f) {
   try {
@@ -112,20 +121,73 @@ function tomaFoco(f) {
   } catch (e) { /* un marco de otro origen no es nuestro */ }
 }
 
+/* Le falta algo: la pagina misma (la de error de nginx no tiene FLUJO_HITOS) o un guion o la hoja, rechazados. */
+function marcoRoto(f) {
+  try {
+    const w = f.contentWindow;
+    return !w.FLUJO_HITOS || w.performance.getEntriesByType('resource')
+      .some((r) => (r.initiatorType === 'script' || r.initiatorType === 'link') && r.responseStatus >= 400);
+  } catch (e) {
+    return true; // la pagina de error del navegador es de otro origen
+  }
+}
+
+function repasaMarco(f) {
+  if (!ESP.marcos.includes(f)) return;
+  if (!marcoRoto(f)) {
+    f.dataset.recargas = '0';
+    return;
+  }
+  const n = Number(f.dataset.recargas);
+  if (n < REINTENTO_MARCO_MS.length) {
+    f.dataset.recargas = String(n + 1);
+    setTimeout(() => {
+      if (!ESP.marcos.includes(f)) return;
+      try {
+        f.contentWindow.location.reload();
+      } catch (e) {
+        f.src = srcMarco(ESP.todas[ESP.marcos.indexOf(f)]);
+      }
+    }, REINTENTO_MARCO_MS[n]);
+    return;
+  }
+  try {
+    f.contentDocument.body.textContent = MARCO_SIN_DATO;
+  } catch (e) { /* se queda la pagina de error del navegador, que ya lo dice */ }
+}
+
+/* Abre el primero de la cola y espera antes del siguiente; la vista es la que el hash dice en ese momento. */
+function abreSiguiente() {
+  if (ESP.turno !== null) return;
+  const f = ESP.cola.shift();
+  if (!f) return;
+  ESP.turno = setTimeout(() => {
+    ESP.turno = null;
+    abreSiguiente();
+  }, ESPERA_MARCO_MS);
+  f.addEventListener('load', () => {
+    tomaFoco(f);
+    repasaMarco(f);
+  });
+  f.src = srcMarco(ESP.todas[ESP.marcos.indexOf(f)]);
+}
+
 function montaMarcos() {
   const caja = document.getElementById('marcos');
   const n = DISPOSICIONES[ESP.e.disp];
   caja.className = 'd-' + ESP.e.disp;
   while (ESP.marcos.length > n) ESP.marcos.pop().remove();
+  ESP.cola = ESP.cola.filter((f) => ESP.marcos.includes(f));
   for (let i = ESP.marcos.length; i < n; i++) {
     const f = document.createElement('iframe');
     f.className = 'marco';
     f.title = 'Grafico ' + (i + 1);
     f.dataset.marco = String(i);
-    f.src = srcMarco(ESP.todas[i]);
-    f.addEventListener('load', () => tomaFoco(f));
-    caja.appendChild(f);
+    f.dataset.recargas = '0';
     ESP.marcos.push(f);
+    ESP.cola.push(f);
+    abreSiguiente();
+    caja.appendChild(f);
   }
   if (ESP.foco >= n) ESP.foco = 0;
   pintaFoco();
@@ -183,5 +245,6 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { DISPOSICIONES, ESPACIO_DEFECTO, VIGILA_MS, leeHashEspacio, escribeHashEspacio, srcMarco };
+  module.exports = { DISPOSICIONES, ESPACIO_DEFECTO, VIGILA_MS, leeHashEspacio, escribeHashEspacio, srcMarco,
+                     ESPERA_MARCO_MS, REINTENTO_MARCO_MS, MARCO_SIN_DATO };
 }

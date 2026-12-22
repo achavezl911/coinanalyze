@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import os
+import re
 import runpy
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import saltadas_lista as K_LISTA
 
 RAIZ = Path(__file__).resolve().parents[1]
 CHECKS = RAIZ / "harness" / "checks"
@@ -187,11 +189,62 @@ def test_un_py_que_no_se_lee_es_no_medido(banco):
 
 
 @pytest.mark.parametrize(("dias", "rc_esperado"), [(-1, 1), (0, 0), (1, 0)])
-def test_la_lista_de_saltos_caduca_tambien_en_verify(banco, dias, rc_esperado):
+def test_la_lista_de_saltos_caduca_tambien_en_verify(banco, capsys, dias, rc_esperado):
+    hoy = datetime.now(UTC).date()
+    dia = (hoy + timedelta(days=dias)).isoformat()
+    (banco.raiz / "tests" / "saltadas-permitidas.tsv").write_text(f"tests/test_x.py\tm\t{dia}\n")
+    banco({"a.py": UNA}, LINEA)
+    # en este proceso y con ese `hoy`: el del guion es el del reloj, y a medianoche ya no seria el mismo dia
+    copia = runpy.run_path(str(banco.raiz / "harness" / "checks" / PY), run_name="k134")
+    rc, salida = copia["comprueba"](banco.raiz, hoy), capsys.readouterr().out
+    assert rc == rc_esperado and (f"caducada el {dia}: tests/test_x.py (m)" in salida) == (rc == 1), salida
+    assert (K_LISTA.QUE_HACER in salida) == (rc == 1), salida
+
+
+@pytest.mark.parametrize(("dias", "rc_esperado"), [(-2, 1), (2, 0)])
+def test_el_guion_juzga_la_lista_de_saltos_con_su_propio_hoy(banco, dias, rc_esperado):
+    """El caso de arriba le da el `hoy`; aqui lo pone el guion, que es como corre en verify y en la CI. Dos dias a cada lado:
+    ni pasar la medianoche entre estas lineas y el guion cambia lo que tiene que decir."""
     dia = (datetime.now(UTC).date() + timedelta(days=dias)).isoformat()
     (banco.raiz / "tests" / "saltadas-permitidas.tsv").write_text(f"tests/test_x.py\tm\t{dia}\n")
     rc, salida = banco({"a.py": UNA}, LINEA)
     assert rc == rc_esperado and (f"caducada el {dia}: tests/test_x.py (m)" in salida) == (rc == 1), salida
+
+
+def test_lo_que_hay_que_hacer_con_una_caducada_es_renovarla_no_quitarla():
+    texto = K_LISTA.QUE_HACER
+    assert "tests/saltadas-permitidas.tsv" in texto and "renueva la fecha a proposito, con su razon" in texto
+    assert not re.search(r"caduc\w+[^;]*se quita", texto)
+
+
+def test_cada_lista_da_solo_su_que_hacer(banco):
+    suyo, otro = "Que hacer: si el valor puede faltar", "Que hacer con tests/saltadas-permitidas.tsv"
+    rc, salida = banco({"a.py": UNA}, LINEA.replace("a.py", "z.py").replace("\tf\t", "\tg\t"))
+    assert rc == 1 and suyo in salida and otro not in salida, salida
+    (banco.raiz / "tests" / "saltadas-permitidas.tsv").write_text("tests/test_x.py\tm\n")  # mal escrita
+    rc, salida = banco({"a.py": UNA}, LINEA)
+    assert rc == 1 and "saltadas-permitidas.tsv:1: se espera" in salida and suyo not in salida and otro in salida, salida
+    rc, salida = banco({"a.py": UNA + UNA}, LINEA)
+    assert rc == 1 and suyo in salida and otro in salida, salida
+
+
+# ------------------------------------------------------------------ el tope de «por revisar»
+@pytest.mark.parametrize(("de_mas", "rc_esperado", "frase"), [
+    (1, 1, "«por revisar» en K134-ausentes.tsv y el tope es {tope}: solo puede bajar"),
+    (0, 0, None), (-1, 0, "AVISO: quedan {n} «por revisar»: baja TOPE_POR_REVISAR a {n} en K134-ausentes.py")])
+def test_el_tope_de_por_revisar_uno_a_cada_lado(banco, de_mas, rc_esperado, frase):
+    """Cuenta las veces, no las lineas: un sitio repetido en la misma funcion tambien suma."""
+    tope = K["TOPE_POR_REVISAR"]
+    n = tope + de_mas
+    rc, salida = banco({"a.py": "def f(x):\n" + "    x or 0\n" * n}, f"app/a.py\tf\tx or 0\t{n}\tpor revisar\tno se\n")
+    assert rc == rc_esperado and f"{n} «por revisar»" in salida, salida
+    assert (frase.format(tope=tope, n=n) in salida) if frase else ("AVISO" not in salida and "tope" not in salida), salida
+
+
+def test_los_que_son_verdad_no_cuentan_para_el_tope(banco):
+    n = K["TOPE_POR_REVISAR"] + 5
+    rc, salida = banco({"a.py": "def f(x):\n" + "    x or 0\n" * n}, f"app/a.py\tf\tx or 0\t{n}\t0 es verdad\tcuenta\n")
+    assert rc == 0 and "solo puede bajar" not in salida, salida
 
 
 def test_sin_la_lista_de_saltos_es_rojo_y_no_no_medido(banco):

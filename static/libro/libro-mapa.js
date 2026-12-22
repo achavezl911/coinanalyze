@@ -106,10 +106,12 @@ function encuadreDe(V, datos, r, cy, kb, kRef) {
   if (V.modo === 'manual') hi = Math.round(V.c + (filas - 1) / 2);
   else if (!V.filas && span <= cy) {
     V.visto = kRef;
+    V.ya = false; // L76-A: con todo a la vista no hay adonde saltar; pendiente, lo hacia la rueda siguiente
     return datos.slice();
   } else if (span <= filas) {
     hi = Math.round((datos[0] + datos[1]) / 2 + (filas - 1) / 2);
     V.visto = kRef;
+    V.ya = false;
   } else {
     if (V.ancla === null || V.ancla === undefined) {
       V.ancla = kb;

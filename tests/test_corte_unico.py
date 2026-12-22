@@ -5,7 +5,8 @@ CADA lectora publica de app/scalp_logic.py con `as_of`:
   1. se siembra lo conocido en T, en todas las tablas (tests/corte_unico_siembra.py), y se pregunta con corte T;
   2. se siembra lo que solo existe despues de T, en todas las tablas que la respuesta leyo (se mira en pg_locks, no en
      una lista a mano: una tabla leida sin siembra cae);
-  3. se vuelve a preguntar lo mismo: el cuerpo tiene que ser IDENTICO, salvo los campos de RELOJ, uno a uno y con motivo.
+  3. se vuelve a preguntar lo mismo, con el mismo instante (tests/reloj_fijo.py): el cuerpo tiene que ser IDENTICO.
+     Con el reloj vivo, un escalon entre las dos preguntas -`dias_que_le_quedan` cambia cada 864 s- salia en rojo.
 Que la prueba muerde: con un corte posterior la respuesta SI cambia, y una fuga plantada sale.
 
 CONOCIDOS_*: lo que hoy falla y no se arregla aqui, con sus cortes, sus campos y su causa. Solo puede encoger: un campo
@@ -33,6 +34,7 @@ from conftest import _borra, _con_base, _copia
 from corte_unico_siembra import ACTIVO, PERP, PISADAS, SEMBRADAS, siembra
 from fastapi import FastAPI
 from fastapi.encoders import jsonable_encoder
+from reloj_fijo import RelojFijo, calienta
 
 from app import api, scalp_logic
 
@@ -127,10 +129,11 @@ LECTORAS: dict[str, dict[str, Any]] = {
 }
 
 # ------------------------------------------------------------------------------- lo que puede cambiar, y lo que falla
-# campo (nombre de la hoja) -> por que lo mueve el reloj de la maquina y no el dato
+# hojas que siguen al corte pedido o al reloj aunque no se lea ningun dato: que cambien no prueba que la respuesta mire nada.
+# Solo para «ni con otro corte cambia»; en la comparacion con el MISMO corte entran como las demas
 RELOJ = {
-    "as_of": "el instante en que se contesto (sella_respuesta, _orderflow, estructura_de_rango, entradas)",
-    "edad_s": "ahora menos el ultimo dato de la ventana",
+    "as_of": "el corte pedido, o el instante en que se contesto",
+    "edad_s": "el corte menos el ultimo dato de la ventana: crece sola",
     "generated_at": "el instante en que se armo la vista de calidad (feed_quality)",
 }
 ECO = {"desde", "hasta", "parametros", "ventana_servida", "ventana"}  # repiten lo pedido: que cambien no prueba nada
@@ -149,7 +152,7 @@ CONOCIDOS_RUTAS: Fallos = {
                    "app/entradas/ruta.py: el rango acota la ventana, sus resultados y el barrido; vivos, cuentas, latidos, "
                    "reglamento y papel son el estado de AHORA")],
     "orderflow/grandes-capa": [
-        F(A_MINUTO - {"cierre"}, "fuentes[] ultimo_dato",
+        F(A_MINUTO - {"cierre"}, "fuentes[] ultimo_dato edad_s",
           "app/orderflow_lectura.py _fuentes: la hora abierta en T sale de la cinta y, cuando se marca despues, de "
           "orderflow_orden; mismas celdas, otra procedencia")],
     "orderflow/indicadores": [
@@ -162,9 +165,10 @@ CONOCIDOS_LECTORAS: Fallos = {
         "market_feed_health guarda una sola fila por feed, que se pisa: el estado del socket en T no se conserva")],
 }
 # (corte, campo) conocidos por nombre. SOLO BAJA: al arreglar uno se quita de arriba y se baja aqui; subirla es anadir
-# una mirada al futuro.
+# una mirada al futuro. (LR4: grandes-capa de 6 a 9 no son fugas nuevas: `edad_s` sale de su `ultimo_dato`, ya conocido, y
+# quedaba fuera de la comparacion por el reloj, que ahora esta parado.)
 TOPE = {
-    "entradas": 40, "orderflow/grandes-capa": 6,
+    "entradas": 40, "orderflow/grandes-capa": 9,
     "orderflow/indicadores": 4,
     "scalp_context": 48,
 }
@@ -247,6 +251,7 @@ async def cliente(pool: PoolEspia, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://localhost",
                                  headers={"X-Internal-Token": "t"}, timeout=120) as c:
+        await calienta(c)
         yield c
 
 
@@ -265,23 +270,24 @@ async def pregunta(c: httpx.AsyncClient, pool: PoolEspia, ruta: str, p: SimpleNa
 
 
 async def mide_rutas(corte: str, monkeypatch: pytest.MonkeyPatch) -> dict[str, set[str]]:
-    """Por ruta, los campos del cuerpo (sin los de reloj) que cambian al llegar lo posterior al corte."""
+    """Por ruta, los campos del cuerpo que cambian al llegar lo posterior al corte."""
     t = CORTES[corte]()
     cambian: dict[str, set[str]] = {}
     async with banco(t) as conn:
         pool = PoolEspia(conn)
         async with cliente(pool, monkeypatch) as c:
+            await RelojFijo(monkeypatch).en(conn)
             casos = [(r, i, p) for r, ps in PETICIONES.items() for i, p in enumerate(ps)]
             antes = {(r, i): await pregunta(c, pool, r, p, t) for r, i, p in casos}
-            for r, i, p in casos:  # sin sembrar nada, solo se mueve el reloj
+            for r, i, p in casos:  # sin sembrar nada: el mismo cuerpo, tambien los as_of y las edades
                 otra, _ = await pregunta(c, pool, r, p, t)
-                assert not sin_reloj(difieren(antes[r, i][0], otra)), r
+                assert not difieren(antes[r, i][0], otra), r
             await siembra_despues(conn, t)
             for r, i, p in casos:
                 despues, tablas = await pregunta(c, pool, r, p, t)
                 sin_siembra = (tablas | antes[r, i][1]) - SEMBRADAS - set(SIN_INSTANTE)
                 assert not sin_siembra, f"{r} lee {sorted(sin_siembra)}, que no tiene siembra"
-                cambian.setdefault(r, set()).update(sin_reloj(difieren(antes[r, i][0], despues)))
+                cambian.setdefault(r, set()).update(difieren(antes[r, i][0], despues))
                 if corte == "cierre" and p.estado == 200:  # la prueba muerde: con el corte 4 h mas tarde, otra cosa
                     assert tablas, r
                     luego, _ = await pregunta(c, pool, r, p, t + timedelta(hours=4),
@@ -291,7 +297,7 @@ async def mide_rutas(corte: str, monkeypatch: pytest.MonkeyPatch) -> dict[str, s
     return cambian
 
 
-async def mide_lectoras(corte: str) -> dict[str, set[str]]:
+async def mide_lectoras(corte: str, monkeypatch: pytest.MonkeyPatch) -> dict[str, set[str]]:
     """Lo mismo para las lectoras de app/scalp_logic.py, que no tienen ruta con corte."""
     t = CORTES[corte]()
 
@@ -304,13 +310,14 @@ async def mide_lectoras(corte: str) -> dict[str, set[str]]:
     cambian = {}
     async with banco(t) as conn:
         pool = PoolEspia(conn)
+        await RelojFijo(monkeypatch).en(conn)
         antes = {n: await lee(n, t) for n in LECTORAS}
         await siembra_despues(conn, t)
         for n in LECTORAS:
             despues, tablas = await lee(n, t)
             sin_siembra = (tablas | antes[n][1]) - SEMBRADAS - set(SIN_INSTANTE)
             assert not sin_siembra, f"{n} lee {sorted(sin_siembra)}, que no tiene siembra"
-            cambian[n] = sin_reloj(difieren(antes[n][0], despues))
+            cambian[n] = difieren(antes[n][0], despues)
             if corte == "cierre":
                 luego, _ = await lee(n, t + timedelta(hours=26))
                 assert sin_reloj(difieren(antes[n][0], luego)), f"{n}: ni con otro corte cambia: no mide nada"
@@ -372,8 +379,8 @@ def test_c_ninguna_ruta_ve_lo_posterior_a_su_corte(corte, monkeypatch):
 
 
 @pytest.mark.parametrize("corte", CORTES)
-def test_d_ninguna_lectora_ve_lo_posterior_a_su_corte(corte):
-    dice = juzga(corte, asyncio.run(mide_lectoras(corte)), CONOCIDOS_LECTORAS)
+def test_d_ninguna_lectora_ve_lo_posterior_a_su_corte(corte, monkeypatch):
+    dice = juzga(corte, asyncio.run(mide_lectoras(corte, monkeypatch)), CONOCIDOS_LECTORAS)
     assert not dice, "\n".join(dice)
 
 
@@ -390,6 +397,7 @@ def test_e_una_fuga_plantada_sale(monkeypatch):
         async with banco(t) as conn:
             pool = PoolEspia(conn)
             async with cliente(pool, monkeypatch) as c:
+                await RelojFijo(monkeypatch).en(conn)
                 vistos = []
                 p = PETICIONES["delta-profile"][0]
                 antes, _ = await pregunta(c, pool, "delta-profile", p, t)
@@ -429,3 +437,37 @@ def test_h_la_lista_de_conocidos_solo_encoge():
                 cuenta[nombre] = cuenta.get(nombre, 0) + len(cortes) * len(campos)
     assert cuenta == TOPE, "solo puede bajar"
     assert all(len(motivo) > 10 for motivo in (*RELOJ.values(), *SIN_INSTANTE.values()))
+
+
+def _eco(corte: datetime) -> dict[str, Any]:
+    """Los tres campos de RELOJ, arriba y dentro de una lista, sacados del corte y de nada mas."""
+    hojas = {"as_of": corte.isoformat(), "edad_s": corte.timestamp(), "generated_at": corte.isoformat()}
+    return {**hojas, "filas": [hojas], "valor": 1}
+
+
+def test_i_una_lectora_que_solo_repite_su_corte_no_mide_nada(monkeypatch):
+    async def eco(conn, symbol, as_of):
+        return _eco(as_of)
+
+    monkeypatch.setattr(scalp_logic, "cross_asset", eco)
+    monkeypatch.setattr(sys.modules[__name__], "LECTORAS", {"cross_asset": {}})
+    with pytest.raises(AssertionError, match="cross_asset: ni con otro corte cambia"):
+        asyncio.run(mide_lectoras("cierre", monkeypatch))
+
+
+@pytest.mark.parametrize("dato", [False, True])
+def test_j_una_ruta_que_solo_repite_su_corte_no_mide_nada(monkeypatch, dato):
+    """Lee la base y tira lo que lee. Con una sola hoja que si sigue al dato, pasa: lo que cuenta es ella, no su eco."""
+    from app.rutas import estructura
+
+    async def eco(conn, symbol, interval, days, price, a, b):
+        n = await conn.fetchval("SELECT count(*) FROM ohlcv WHERE ts < $1", b)
+        return _eco(b) | ({"n": n} if dato else {})
+
+    monkeypatch.setattr(estructura, "delta_profile", eco)
+    monkeypatch.setattr(sys.modules[__name__], "PETICIONES", {"delta-profile": PETICIONES["delta-profile"]})
+    if dato:
+        assert asyncio.run(mide_rutas("cierre", monkeypatch)) == {"delta-profile": set()}
+    else:
+        with pytest.raises(AssertionError, match="delta-profile: ni con otro corte cambia"):
+            asyncio.run(mide_rutas("cierre", monkeypatch))

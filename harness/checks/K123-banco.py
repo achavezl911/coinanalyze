@@ -14,9 +14,10 @@ enmarcar, y solo por el mismo origen (`frame-ancestors 'self'` + `X-Frame-Option
     /flujo /espacio /mesa /libro   static/<ruta>.html del arbol (--sobre DIR gana, como en K112-banco)
     /static/*                      static/ del arbol (--sobre DIR gana)
     /api/orderflow/*               las RUTAS de K112-banco
-    cualquier otra                 503 «banco»
+    cualquier otra                 404 «banco» (un 5xx es (S) para K123: aqui solo salen los plantados)
 --plantado F se relee en cada peticion: `enmarca_mesa` (/mesa tambien con 'self' + SAMEORIGIN: un banco que deja
-enmarcar lo que produccion no) o `sin_espacio` (/espacio 404: el sujeto sin desplegar). No juzga nada: sirve.
+enmarcar lo que produccion no) `sin_espacio` (/espacio 404: el sujeto sin desplegar),
+`rechaza_guion` (503 a flujo-cinta.js) o `rechaza_dato` (503 al footprint). No juzga nada: sirve.
 Lo usa K123-control.bash.
 """
 
@@ -31,6 +32,8 @@ from urllib.parse import parse_qs, urlparse
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parents[1]
 PAGINAS = {"/flujo": "flujo.html", "/espacio": "espacio.html", "/mesa": "mesa.html", "/libro": "libro.html"}
+
+RECHAZA = {"rechaza_guion": "/static/flujo/flujo-cinta.js", "rechaza_dato": "/api/orderflow/footprint"}
 
 
 def _k112():
@@ -84,6 +87,8 @@ def main() -> int:
         def do_GET(self):  # noqa: N802
             u = urlparse(self.path)
             no = (b'{"detail":"Not Found"}', K.TIPOS[".json"])
+            if RECHAZA.get(plantado()) == u.path:  # como el limite de nginx: 503 con su pagina de error
+                return self.manda(u.path, 503, b"<html><body>503 Service Temporarily Unavailable</body></html>", "text/html")
             if u.path in PAGINAS or u.path.startswith("/static/"):
                 rel = PAGINAS.get(u.path) or u.path[len("/static/"):]
                 if u.path == "/espacio" and plantado() == "sin_espacio":
@@ -96,7 +101,7 @@ def main() -> int:
             if u.path in K.RUTAS:
                 estado, d = K._sirve_ruta(a.db, u.path, {k: v[0] for k, v in parse_qs(u.query).items()})
                 return self.manda(u.path, estado, json.dumps(d).encode(), K.TIPOS[".json"])
-            return self.manda(u.path, 503, b'{"detail":"banco: aqui no se sirve esta ruta"}', K.TIPOS[".json"])
+            return self.manda(u.path, 404, b'{"detail":"banco: aqui no se sirve esta ruta"}', K.TIPOS[".json"])
 
     ThreadingHTTPServer(("127.0.0.1", a.puerto), H).serve_forever()
     return 0

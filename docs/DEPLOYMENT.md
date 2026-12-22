@@ -68,6 +68,27 @@ El workflow (en el runner self-hosted) hace:
 10. Si el smoke pasa: escribe `deployment.json`, conserva los últimos 5 releases (nunca borra
     `legacy-*`). Si falla: **rollback automático** al release anterior.
 
+Una unidad que un rollback retiró y este despliegue trae otra vez vuelve como estaba, habilitada y en marcha si lo estaba, antes
+del smoke. Una que ningún release tenía se instala sin habilitar ni arrancar.
+
+## Reinstalar el wrapper: paso a mano del dueño
+
+Un despliegue no cambia el wrapper que lo ejecuta. Si el cambio toca `deploy/140/deploy-coinalyze`, el orden es este:
+
+1. **Merge** a `main`.
+2. **Alinear 143**: su copia del repo, en ese commit. Desde aquí K100 está en ROJO; es lo esperado.
+3. **DESPLEGAR**. Lo hace todavía el wrapper que ya estaba instalado.
+4. **`coin-op desplegador-instala`**, como root en 140.
+5. **K100 en VERDE**: el instalado y el del repo coinciden byte a byte.
+
+`coin-op desplegador-instala` copia el wrapper del release **activo** (`/opt/coinalyze/current/deploy/140/`), no el de `main`:
+antes del paso 3 volvería a instalar el viejo. Con un despliegue en marcha contesta `Despliegue en curso` (rc 1) y no toca nada.
+
+**La trampa:** tras volver a un release anterior a L24, reinstalar trae de vuelta el wrapper viejo, por lo mismo. No hace falta
+reinstalar para que el rollback valga: el nuevo sabe llevar releases viejos. Si aun así hay que poner el viejo, antes
+`sed -i 's/ .*//' /var/lib/coinalyze/unidades-cambiadas.txt`: la lista lleva ahora un estado detrás de cada nombre, y sin
+quitarlo el viejo no encuentra las unidades y su rollback dice `ROLLBACK_OK` con las unidades equivocadas.
+
 ## nginx: paso a mano del dueño
 
 Las unidades systemd las instala el despliegue (paso 7). La configuración de nginx no: si un cambio toca

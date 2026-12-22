@@ -58,8 +58,9 @@ def test_a_k130_un_solo_escritor(tmp_path):
     p = _k130(RAIZ)
     assert p.returncode == 0, p.stdout + p.stderr
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines()]
-    # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4); 22: los dos de deshace (LR2)
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "22"]]
+    # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4); 22: los dos de deshace (LR2);
+    # 23: SIN_EVENTOS_SQL (L76-A)
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "23"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
@@ -117,6 +118,8 @@ async def test_c_textos_de_5c3a4305():
     for (metodo, sql, a), (_, args, nombre, de_antes) in zip(conn.vistas, llamadas, strict=True):
         assert (colapsa(sql) == colapsa(getattr(F, nombre))) == (nombre not in CAMBIADOS), nombre
         args = args[1:] if nombre.startswith("HUECO_") else args  # el feed elige el texto, no viaja
+        if nombre == "HUECO_ORDERFLOW_SQL":
+            args = (*args, "orderflow_sin_cobertura")  # L76-A: viaja el metodo, y sin decirlo es el de siempre
         assert (metodo, a) == (de_antes, args), nombre
 
 

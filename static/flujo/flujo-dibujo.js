@@ -300,6 +300,14 @@ function creaLienzo(canvas, op) {
     if (!m || !m.velas.length) {
       window.FLUJO_PINTADO = reg;
       if (typeof pintaIndicadores === 'function') pintaIndicadores(null, null, 0, -1); // OF-5a: sin velas, sin paneles
+      if (m && m.sin_dato) { // L76-A: una carga que fallo se dice en el grafico, no se deja en blanco
+        reg.sin_dato = m.sin_dato;
+        ctx.fillStyle = COLOR.texto;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(m.sin_dato, L.W / 2, L.H / 2);
+      }
       dibujaCruz();
       return;
     }
