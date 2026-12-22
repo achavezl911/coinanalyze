@@ -145,7 +145,9 @@ def test_d_cierre_de_imports(tmp_path):
         l61 = {"app/relevo.py"} if modulo == "app.scalp_collector" else set()
         # LR3: app/liq_escucha.py entra con app.scalp_logic, que el colector ya importaba; solo lee
         lr3 = {"app/liq_escucha.py"} if modulo == "app.scalp_collector" else set()
-        ganados = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61 | lr3
+        # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
+        l39 = {"app/datos/ohlcv.py"} if modulo == "app.scalp_collector" else set()
+        ganados = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61 | lr3 | l39
         # LG1 (K132): Cobertura salio de app/orderflow.py a app/orderflow_cobertura.py; el libro la importa por aquel
         # K132: tambien la poda de la cinta y el juicio de los tamanos
         lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()

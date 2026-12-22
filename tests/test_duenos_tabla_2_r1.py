@@ -88,7 +88,8 @@ def _rutas(tablas: list[str]) -> list[str]:
 
 
 def _donde_viven(arbol: Path) -> tuple[dict, list]:
-    """Clave de main -> clave donde vive hoy; una app.api.X movida (lote 5) vive en UN app.rutas.<modulo>.X."""
+    """Clave de main -> clave donde vive hoy; una app.api.X movida (lote 5) vive en UN app.rutas.<modulo>.X, y una
+    app.orderflow.X movida (LG1, tren 7) en UN app.orderflow_<cobertura|juicio|poda>.X."""
     mods = A.carga_modulos(arbol, ["app"])
     A.resuelve_imports(mods)
     funcs = set(A.indexa_funciones(mods))
@@ -103,6 +104,9 @@ def _donde_viven(arbol: Path) -> tuple[dict, list]:
         if not cand and clave.startswith("app.api."):
             cand = [f for f in funcs if f.startswith("app.rutas.")
                     and f.split(".", 3)[3:] == [clave.removeprefix("app.api.")]]
+        if not cand and clave.startswith("app.orderflow."):  # K132: salieron de app/orderflow.py tal cual
+            cand = [f for f in funcs if f in {f"app.orderflow_{m}.{clave.removeprefix('app.orderflow.')}"
+                                              for m in ("cobertura", "juicio", "poda")}]
         if len(cand) == 1:
             donde[clave] = cand[0]
         else:
