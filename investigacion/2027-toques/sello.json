@@ -1,0 +1,60 @@
+{
+ "tabla": {
+  "version": "toques-2",
+  "sha256": "81da948218069e46d1e84bab8d3aa66ceb023c0912545c8b51e044bfaab3fe69"
+ },
+ "codigo": {
+  "scripts/toques_nota.py": "a8baf81f4fd98b54b359cac88da2cf3558082beb34dba185c19029a54c047139",
+  "scripts/toques_tabla.py": "9c2f1994266377574c56b7d4715bda0aa9cda35400cac83abfe13f9131a33beb",
+  "app/toques.py: vecinos, sin_solape": "1ec65a2704560925fbf3e2d798afacf13497c051b879baddbff410c9481c3aa2"
+ },
+ "sigma": {
+  "version": "har-1",
+  "coeficientes_sha256": "0b6651b2e03fec6e3a7dec3c28d6c820a70de568cf6af32141d3e231f3724d77",
+  "prueba": [
+   0.0215684322,
+   0.03923859213,
+   0.06957510642,
+   0.01316958028,
+   286.0,
+   -4.322876964
+  ]
+ },
+ "regla": {
+  "desde": "2027-01-01T00:00:00+00:00",
+  "primera_lectura": "2028-01-01T00:00:00+00:00",
+  "limite": "2030-01-01T00:00:00+00:00",
+  "ventanas_minimas_por_moneda": {
+   "4": 2000,
+   "8": 1000,
+   "24": 330,
+   "72": 240,
+   "216": 100
+  },
+  "meses_minimos": 12,
+  "fase_utc": 0,
+  "monedas": [
+   "BTC",
+   "ETH",
+   "SOL"
+  ],
+  "lados": [
+   "largo",
+   "corto"
+  ],
+  "ratios": [
+   1,
+   2
+  ],
+  "barrera_fija": 0.02,
+  "nivel": 0.99,
+  "sigma": "har-1",
+  "dia_malo": {
+   "minutos_sin_precio": 1,
+   "desvio_volumen_perpetuo_spot": 1.8,
+   "mediana_dias": 30,
+   "mediana_minimo": 15
+  }
+ },
+ "regla_sha256": "ef72bea91991a0aa30a51b43ff8ff14d7fbdd2419f0be3513feddeaa1db171d9"
+}

@@ -1,0 +1,437 @@
+"""M2: la nota preregistrada que decide, plazo a plazo, si la tabla deja de estar SIN CALIBRAR (scripts/toques_nota.py).
+
+Nada de aqui es de 2027: casos y cintas plantadas. Lo que distingue la nota con anos simulados lo mide scripts/toques_simula.py."""
+import json
+import math
+import re
+import sys
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import toques_nota as N  # noqa: E402
+
+G, T = N.G, N.T
+DIA = G.DIA
+UN = timedelta(microseconds=1)
+LADOS = tuple(T.LADOS)
+BUENA = {(lado, 1): (.4, .4, .2) for lado in LADOS} | {(lado, 2): (.2, .5, .3) for lado in LADOS}
+REF = {("largo", 1): (.6, .2, .2), ("corto", 1): (.2, .6, .2), ("largo", 2): (.5, .3, .2), ("corto", 2): (.0, .6, .4)}
+
+
+def _casos(tabla=BUENA, dias=365, h=24, por_moneda=None):
+    """Una ventana al dia y moneda; de cada diez salen justo las que anuncia BUENA, repartidas para que cada mes las tenga."""
+    sale = []
+    for q, m in enumerate(G.MONEDAS):
+        for k in range(dias):
+            t = N.DESDE + timedelta(days=k)
+            for (lado, ratio), (a, b, _) in BUENA.items():
+                r = ((k * 7 + q) % 10 + .5) / 10
+                p = (por_moneda or {}).get(m, tabla)[lado, ratio]
+                sale.append({"moneda": m, "lado": lado, "ratio": ratio, "horizonte_h": h, "entrada_ts": t, "conocido_ts": t + timedelta(hours=h),
+                             "tabla": p, "referencia": REF[lado, ratio], "salio": 0 if r < a else 1 if r < a + b else 2})
+    return sale
+
+
+def _mueve(puntos, **cuales):
+    """BUENA con esos puntos pasados del stop al objetivo en los lados que se dicen: largo=1, corto=-1; ratios=(2,) limita."""
+    ratios = cuales.pop("ratios", (1, 2))
+    return {(lado, r): (p[0] + cuales.get(lado, 0) * puntos / 100, p[1] - cuales.get(lado, 0) * puntos / 100, p[2]) if r in ratios else p
+            for (lado, r), p in BUENA.items()}
+
+
+def _nota(casos, hasta=N.PRIMERA, h=24):
+    return N.puntua(N.filtra(casos, hasta)[0], h, hasta)
+
+
+def _reparos(nota):
+    return {(x["lado"], x["ratio"]): x["reparos"] for x in nota["partes"]}
+
+
+# ---------------------------------------------------------------- que pasa y que no
+def test_la_tabla_que_acierta_pasa_y_cada_parte_se_ensena():
+    r = _nota(_casos())
+    assert r["cumple"] is True and [(x["lado"], x["ratio"]) for x in r["partes"]] == [(lado, x) for lado in LADOS for x in (1, 2)]
+    for x in r["partes"]:
+        assert x["pasa"] and x["n"] == 3 * 365 and x["meses"] == 12 and set(x["monedas"]) == set(G.MONEDAS)
+        assert x["diferencia"]["valor"] == pytest.approx(x["brier_tabla"] - x["brier_sin_sigma"], abs=2e-5) and x["diferencia"]["ic99"][1] < 0
+        assert x["salidas"]["objetivo"]["anunciada"] == BUENA[x["lado"], x["ratio"]][0]
+    json.dumps(r)
+
+
+def test_ocho_puntos_al_reves_en_largos_y_cortos_ya_no_pasan():
+    casos = _casos(_mueve(8, largo=1, corto=-1))
+    y, p = np.eye(3)[[c["salio"] for c in casos]], np.array([c["tabla"] for c in casos])
+    assert np.abs((y - p).mean(0)).max() < 2e-3                          # juntos, como en la nota anterior, no se veria nada
+    r = _nota(casos)
+    assert r["cumple"] is False and all(not x["pasa"] for x in r["partes"])
+    assert all({"objetivo: lo anunciado no cabe en lo observado", "stop: lo anunciado no cabe en lo observado"} <= set(v) for v in _reparos(r).values())
+    assert r["partes"][0]["inclinacion"]["valor"] == pytest.approx(-.08, abs=2e-3)      # paso menos de lo que anunciaba
+
+
+@pytest.mark.parametrize("cuales,mal", [({"largo": 1}, {("largo", 1), ("largo", 2)}), ({"corto": 1}, {("corto", 1), ("corto", 2)}),
+                                        ({"largo": 1, "ratios": (2,)}, {("largo", 2)}), ({"corto": -1, "ratios": (1,)}, {("corto", 1)})])
+def test_basta_con_que_falle_un_lado_o_un_ratio(cuales, mal):
+    r = _nota(_casos(_mueve(8, **cuales)))
+    assert r["cumple"] is False and {k for k, v in _reparos(r).items() if v} == mal
+
+
+def test_una_moneda_que_contradice_tumba_el_plazo_aunque_otra_la_compense():
+    r = _nota(_casos(por_moneda={"BTC": _mueve(6, largo=1), "ETH": _mueve(-6, largo=1)}))
+    malos = _reparos(r)["largo", 1]
+    assert r["cumple"] is False and malos and all(re.fullmatch(r"(BTC|ETH) contradice en (objetivo|stop)", x) for x in malos), malos
+    assert {x[:3] for x in malos} == {"BTC", "ETH"} and not _reparos(r)["corto", 1]
+
+
+def test_sin_ganar_a_la_frecuencia_sin_sigma_no_pasa():
+    casos = [c | {"tabla": c["referencia"]} for c in _casos()]
+    assert all("la tabla no se equivoca menos que la frecuencia sin σ" in v for v in _reparos(_nota(casos)).values())
+
+
+def _m():
+    li, ls = np.full((4, 5), -.01), np.full((4, 5), .01)
+    li[:, 0], ls[:, 0] = -.05, -.02
+    return {"li": li, "ls": ls}
+
+
+@pytest.mark.parametrize("fila,cifra,extremo,valor,reparo", [
+    (0, 0, "ls", -1e-9, ""), (0, 0, "ls", 0.0, "no se equivoca menos"), (0, 0, "ls", .01, "no se equivoca menos"),
+    (0, 1, "li", 0.0, ""), (0, 1, "li", 1e-9, "objetivo: lo anunciado"), (0, 2, "ls", 0.0, ""), (0, 2, "ls", -1e-9, "stop: lo anunciado"),
+    (0, 3, "li", 1e-9, "ninguno: lo anunciado"), (0, 4, "ls", -.5, ""),                     # la inclinacion informa
+    (1, 1, "li", 1e-9, "BTC contradice en objetivo"), (3, 3, "ls", -1e-9, "SOL contradice en ninguno"), (2, 0, "ls", .5, ""),
+])
+def test_cada_condicion_en_su_borde(fila, cifra, extremo, valor, reparo):
+    m = _m()
+    assert N.reparos(m) == []
+    m[extremo][fila, cifra] = valor
+    sale = N.reparos(m)
+    assert (len(sale) == 1 and reparo in sale[0]) if reparo else sale == [], sale
+
+
+def test_el_margen_es_del_99_por_meses_y_ensanchado():
+    """La misma cuenta escrita aparte, en total y para una moneda."""
+    g = np.random.default_rng(5)
+    n = 1200
+    mes, moneda, salio = np.sort(g.integers(0, 12, n)), g.integers(0, 3, n), g.integers(0, 3, n)
+    p, ref = g.dirichlet((4, 4, 2), n), g.dirichlet((3, 3, 3), n)
+    m = N.medidas(mes, moneda, p, ref, salio)
+    y = np.eye(3)[salio]
+    cifras = {0: ((p - y) ** 2 - (ref - y) ** 2).sum(1), 2: y[:, 1] - p[:, 1], 4: ((y - p)[:, 0] - (y - p)[:, 1]) / 2}
+    w = np.random.default_rng(32052).multinomial(12, [1 / 12] * 12, 10000)
+    f = math.sqrt(12 / 11) * 3.105806516 / 2.576
+    for fila, s in ((0, np.ones(n, bool)), (2, moneda == 1)):
+        for k, x in cifras.items():
+            medias = (w @ np.bincount(mes[s], x[s], 12)) / (w @ np.bincount(mes[s], minlength=12))
+            q, c = np.quantile(medias, [.005, .995]), x[s].mean()
+            assert (m["li"][fila, k], m["ls"][fila, k]) == pytest.approx(tuple(c + (q - c) * f)), (fila, k)
+
+
+# ---------------------------------------------------------------- ausentes, tardios, repetidos, en desorden
+def test_los_casos_malos_se_cuentan_aparte_y_no_mueven_la_nota():
+    casos = _casos()
+    limpio = _nota(casos)
+    assert _nota(casos[::-1]) == limpio
+    uno = casos[0]
+    otra = {"entrada_ts": uno["entrada_ts"] + timedelta(hours=1), "conocido_ts": uno["conocido_ts"] + timedelta(hours=1)}
+    malos = [uno, uno | {"entrada_ts": N.DESDE - UN}, uno | otra | {"conocido_ts": N.PRIMERA + UN}, uno | otra | {"tabla": None},
+             uno | otra | {"conocido_ts": uno["conocido_ts"]}, uno | otra | {"tabla": (.9, .3, .1)}, uno | otra | {"ratio": 3}]
+    valen, fuera = N.filtra(casos + malos, N.PRIMERA)
+    assert fuera == {"anterior_al_preregistro": 1, "posterior_a_la_lectura": 1, "repetido": 1, "sin_dato": 1, "imposible": 3}
+    assert N.puntua(valen, 24, N.PRIMERA) == limpio and len(valen) == len(casos)
+
+
+# ---------------------------------------------------------------- cuando se lee
+def test_se_prorroga_mes_a_mes_hasta_el_minimo_contando_sin_mirar_que_salio():
+    todos = _casos(dias=365 + 70)
+    def quita(cuantos):                                                  # a ETH, en un solo ratio, repartidos en varios meses
+        fuera = {N.DESDE + timedelta(days=9 * k) for k in range(cuantos)}
+        return [c for c in todos if c["moneda"] != "ETH" or c["ratio"] != 2 or c["entrada_ts"] not in fuera]
+    justo, falta = 365 - N.MINIMOS[24], 366 - N.MINIMOS[24]
+    lejos = N.PRIMERA + timedelta(days=65)
+    def corte(casos, ahora=lejos):
+        return N.corte(N.filtra(casos, ahora)[0], 24, ahora)
+    assert corte(quita(justo)) == N.PRIMERA and corte(quita(falta)) == datetime(2028, 2, 1, tzinfo=UTC)
+    assert corte(quita(falta), datetime(2028, 2, 1, tzinfo=UTC) - UN) is None and corte(todos, N.PRIMERA - UN) is None
+    assert corte([c | {"salio": 2} for c in quita(falta)]) == datetime(2028, 2, 1, tzinfo=UTC)        # el resultado no la mueve
+    sin_junio = [c for c in todos if c["entrada_ts"].month != 6]          # bastan ventanas (335), pero son 11 meses
+    assert corte(sin_junio) == datetime(2028, 2, 1, tzinfo=UTC)
+    assert N.fines_de_mes()[-1] == N.LIMITE and len(N.fines_de_mes()) == 25
+
+
+def test_leer_tarde_da_lo_mismo_que_leer_a_tiempo_y_no_hay_segunda_lectura(tmp_path):
+    por_sigma = {N.SIGMA_SERVIDA: _casos(dias=365 + 70), "estudio": _casos(_mueve(8, corto=1), dias=365 + 70)}
+    dos = []
+    for k, ahora in enumerate((N.PRIMERA, N.PRIMERA + timedelta(days=66))):
+        carpeta = tmp_path / str(k)
+        carpeta.mkdir()
+        dice = N.lee(por_sigma, carpeta, ahora, {"cinta": "c"})
+        assert "24 h: leída, cumple" in dice and sum("se prorroga" in x for x in dice) == 4 and [f.name for f in carpeta.iterdir()] == ["lectura-24h.json"]
+        dos.append(json.loads((carpeta / "lectura-24h.json").read_text(encoding="utf-8")))
+    assert {k: v for k, v in dos[0].items() if k not in ("momento", "fuera")} == {k: v for k, v in dos[1].items() if k not in ("momento", "fuera")}
+    a = dos[0]
+    assert a["cumple"] is True and a["hasta"] == N.PRIMERA.isoformat() and a["n_por_moneda"] == {"BTC": 365, "ETH": 365, "SOL": 365}
+    assert a["con_la_sigma_del_estudio"]["cumple"] is False and a["con_la_sigma_del_estudio"]["decide"] is False       # informa y no decide
+    antes = (carpeta / "lectura-24h.json").read_bytes()
+    assert "24 h: ya leída; no hay segunda lectura (lectura-24h.json)" in N.lee({k: [] for k in por_sigma}, carpeta, ahora, {})
+    assert (carpeta / "lectura-24h.json").read_bytes() == antes
+
+
+def test_una_lectura_empezada_y_sin_acabar_tambien_impide_la_segunda(tmp_path, monkeypatch):
+    def rompe(*_):
+        raise RuntimeError("a medias")
+    monkeypatch.setattr(N, "puntua", rompe)
+    por_sigma = {N.SIGMA_SERVIDA: _casos(), "estudio": []}
+    with pytest.raises(RuntimeError):
+        N.lee(por_sigma, tmp_path, N.PRIMERA, {})
+    assert "empezada y sin acabar" in (tmp_path / "lectura-24h.json").read_text(encoding="utf-8")
+    monkeypatch.undo()
+    assert "24 h: ya leída" in " ".join(N.lee(por_sigma, tmp_path, N.PRIMERA, {}))
+    with pytest.raises(FileExistsError):
+        N.reserva(tmp_path, 24, N.PRIMERA)
+
+
+def test_en_el_limite_lo_que_no_llego_se_queda_sin_calibrar_para_siempre(tmp_path):
+    casos = {N.SIGMA_SERVIDA: _casos(dias=100), "estudio": []}
+    assert all("se prorroga" in x for x in N.lee(casos, tmp_path, N.LIMITE - UN, {})) and not list(tmp_path.iterdir())
+    dice = N.lee(casos, tmp_path, N.LIMITE, {})
+    assert len(dice) == 5 and all("para siempre" in x for x in dice)
+    x = json.loads((tmp_path / "lectura-24h.json").read_text(encoding="utf-8"))
+    assert x["cumple"] is None and x["estado"] == "SIN CALIBRAR para siempre" and "brier" not in json.dumps(x)
+    assert all("ya leída" in x for x in N.lee({N.SIGMA_SERVIDA: _casos(), "estudio": []}, tmp_path, N.LIMITE + timedelta(days=900), {}))
+
+
+# ---------------------------------------------------------------- los dias que no cuentan
+def test_un_dia_no_cuenta_por_su_volumen_o_por_un_minuto_sin_precio():
+    n = 60
+    minutos, perpetuo, spot = np.full(n, 1440.0), np.full(n, 500.0), np.full(n, 100.0)
+    assert np.flatnonzero(N.dias_malos(minutos, perpetuo, spot)).tolist() == list(range(15))          # sin 15 dias detras no hay con que comparar
+    def malos(cambia):
+        x = [minutos.copy(), perpetuo.copy(), spot.copy()]
+        cambia(*x)
+        return set(np.flatnonzero(N.dias_malos(*x)).tolist()) - set(range(15))
+    assert malos(lambda m, p, s: m.__setitem__(40, 1439)) == {40}
+    for veces, mal in ((1.8, False), (1.8 + 1e-6, True), (1 / 1.8 + 1e-9, False), (1 / 1.8 - 1e-6, True), (2, True), (4, True), (0, True)):
+        assert malos(lambda m, p, s, v=veces: p.__setitem__(40, 500 * v)) == ({40} if mal else set()), veces
+    assert malos(lambda m, p, s: s.__setitem__(40, 0)) == {40}            # sin spot no se puede comprobar
+    def dia_grande(m, p, s):
+        p[40], s[40] = 3000, 600                                          # seis veces mas negocio en los dos: es un dia normal
+    assert malos(dia_grande) == set()
+
+
+def test_la_regla_de_dias_malos_no_mira_adelante():
+    g = np.random.default_rng(3)
+    x = [np.where(g.random(300) < .05, 1400.0, 1440.0), 500 * np.exp(g.normal(0, .4, 300)), np.full(300, 100.0)]
+    todo = N.dias_malos(*x)
+    assert 20 < todo.sum() < 200
+    np.testing.assert_array_equal(N.dias_malos(*(a[:200] for a in x)), todo[:200])
+    np.testing.assert_array_equal(N.dias_malos(*(np.r_[a[:200], a[200:] * 9] for a in x))[:200], todo[:200])
+
+
+# ---------------------------------------------------------------- la sigma que se sirve
+def _varianza_dia(cierres, dia):
+    t = datetime(dia.year, dia.month, dia.day, tzinfo=UTC)
+    x = [cierres.get(t + k * timedelta(minutes=5)) for k in range(-1, 288)]
+    r = [math.log(b / a) ** 2 for a, b in zip(x, x[1:], strict=False) if a and b and math.isfinite(a) and math.isfinite(b)]
+    return (math.fsum(r), len(r)) if r else (None, 0)
+
+
+def _camino(logs, w, regla):
+    if logs[-1] is None or sum(v is not None for v in logs) < 27:
+        return None
+    x = list(logs)
+    def media(k):
+        hay = [v for v in x[-k:] if v is not None]
+        return sum(hay) / len(hay)
+    for _ in range(9):
+        x.append(w[0] + w[1] * x[-1] + w[2] * media(7) + w[3] * media(30))
+    return [math.exp(v) for v in x[-9:]]
+
+
+W = (-.6, .4, .4, .12)
+DOBLE = SimpleNamespace(                                                  # la interfaz de app/volatilidad.py que usa la nota
+    HISTORIA=30, RETORNOS_DIA=288, PASO=timedelta(minutes=5), REGLA=None, varianza_dia=_varianza_dia, camino=_camino,
+    log_usable=lambda v, n, regla: math.log(v * 288 / n) if n >= 276 else None, sigma=lambda f, d: math.sqrt(sum(f[:d])),
+    coeficientes=lambda: {"activos": {m: {"w": W} for m in G.MONEDAS}})
+
+
+@pytest.fixture(scope="module")
+def cinta():
+    g = np.random.default_rng(7)
+    c = 100 * np.exp(np.cumsum(g.normal(0, 5e-4, 470 * DIA)))
+    o = np.r_[100.0, c[:-1]]
+    return {"o": o, "h": np.maximum(o, c) * (1 + 1e-4), "l": np.minimum(o, c) * (1 - 1e-4), "c": c}
+
+
+def test_la_sigma_de_la_nota_es_la_del_modulo_que_se_sirve_con_los_30_dias_de_antes(cinta):
+    y = G.dias(G.varianza_5m(cinta["c"]), 0)
+    z = np.log(y)
+    sale = N.prevista_servida(DOBLE, cinta["c"], "BTC", 440)
+    assert np.isnan(sale[:440]).all() and np.isfinite(sale[440:]).all() and len(sale) == 470
+    for i in (440, 455, 469):
+        np.testing.assert_allclose(sale[i], G.camino(z[i - 30:i], np.array(W)), rtol=1e-9)
+    corta = cinta["c"][:455 * DIA + 77]                                   # lo de despues de T no mueve lo de antes, ni la de hoy
+    np.testing.assert_array_equal(N.prevista_servida(DOBLE, corta, "BTC", 440)[:456], sale[:456])
+    rota = cinta["c"].copy()
+    rota[450 * DIA:450 * DIA + 300] = np.nan                              # cinco horas sin precio: ese dia no existe
+    con = N.prevista_servida(DOBLE, rota, "BTC", 440)
+    assert np.isnan(con[451]).all() and np.isfinite(con[452:]).all() and (con[452] != sale[452]).all()
+
+
+def test_sin_el_modulo_de_la_sigma_se_dice_y_con_el_es_la_sellada():
+    V, s = N.volatilidad_servida()
+    guardada = json.loads((N.CARPETA / "sello.json").read_text(encoding="utf-8"))["sigma"]
+    assert guardada["version"] == "har-1" and len(guardada["coeficientes_sha256"]) == 64 and len(guardada["prueba"]) == 6
+    if V is None:                                                         # la rama de la sigma aun no se ha juntado
+        assert "app/volatilidad.py" in s["motivo"]
+    else:
+        assert s == guardada
+
+
+# ---------------------------------------------------------------- los casos
+@pytest.fixture(scope="module")
+def tabla():
+    return json.loads(T.RUTA.read_bytes())
+
+
+def _saca(cinta, tabla, malos=(), dia=440):
+    prevista = G.modelo(G.dias(G.varianza_5m(cinta["c"]), 0), 0)
+    return N.casos(cinta, "ETH", prevista, malos, tabla, G.ORIGEN + timedelta(days=dia)), prevista
+
+
+def test_los_casos_llevan_lo_que_dice_la_tabla_la_referencia_de_su_lado_y_lo_que_salio(cinta, tabla):
+    casos, prevista = _saca(cinta, tabla)
+    assert {(c["horizonte_h"], c["lado"], c["ratio"]) for c in casos} == {(h, lado, r) for h in G.HORIZONTES for lado in LADOS for r in (1, 2)}
+    refs = {}
+    for m, lado, h, ratio, _, *n in tabla["sin_sigma"]["filas"]:
+        refs[m, lado, h, ratio] = refs.get((m, lado, h, ratio), 0) + np.array(n)
+    lista = T.prepara(tabla) | {"disponible": True}
+    salieron = set()
+    for c in [c for c in casos if c["entrada_ts"].day % 7 == 0]:
+        h, signo, t = c["horizonte_h"], T.LADOS[c["lado"]], c["entrada_ts"]
+        fija, i = .02 * math.sqrt(h / 24), int((t - G.ORIGEN) / timedelta(minutes=1))
+        obj, stop, salio = signo * c["ratio"] * fija, -signo * fija, 2
+        for alto, bajo in zip(np.log(cinta["h"][i:i + h * 60] / cinta["o"][i]), np.log(cinta["l"][i:i + h * 60] / cinta["o"][i]), strict=True):
+            if (bajo <= stop) if signo > 0 else (alto >= stop):
+                salio = 1
+                break
+            if (alto >= obj) if signo > 0 else (bajo <= obj):
+                salio = 0
+                break
+        salieron.add(salio)
+        n, tp, sl = refs["ETH", c["lado"], h, c["ratio"]]
+        assert c["salio"] == salio and c["referencia"] == pytest.approx((tp / n, sl / n, 1 - (tp + sl) / n)) and c["conocido_ts"] == t + timedelta(hours=h)
+        s = math.sqrt(prevista[i // DIA][{72: 1, 216: 2}.get(h, 0)] * (h / 24 if h < 24 else 1))
+        r = T.mide("ETH", c["lado"], 1.0, math.exp(obj), math.exp(stop), h, {"valor": s, "horizonte_h": h, "version": "x", "hora": t}, t, tabla=lista)
+        n = [p["n"] for p in r["periodos"]]
+        servida = [sum(p["frecuencias"][k]["valor"] * m for p, m in zip(r["periodos"], n, strict=True)) / sum(n) for k in T.SALIDAS]
+        assert c["tabla"] == pytest.approx(servida, abs=1e-4)             # lo mismo que se sirve, con los dos periodos por su n
+    assert salieron == {0, 1, 2}
+
+
+def test_la_referencia_de_un_lado_no_es_la_del_otro(cinta, tabla):
+    filas = [[*f[:5], 100, 50 if f[1] == "largo" else 10, 20] for f in tabla["sin_sigma"]["filas"]]
+    casos, _ = _saca(cinta, tabla | {"sin_sigma": tabla["sin_sigma"] | {"filas": filas}})
+    assert {(c["lado"], round(c["referencia"][0], 6)) for c in casos} == {("largo", .5), ("corto", .1)}
+
+
+def test_la_ventana_que_pisa_un_dia_malo_no_entra_y_ninguna_otra_sale(cinta, tabla):
+    todos, _ = _saca(cinta, tabla)
+    sin, _ = _saca(cinta, tabla, malos=[445])
+    malo = G.ORIGEN + timedelta(days=445)
+    pisan = [c for c in todos if c["entrada_ts"] < malo + timedelta(days=1) and c["conocido_ts"] > malo]
+    assert {c["horizonte_h"] for c in pisan} == set(G.HORIZONTES) and sin == [c for c in todos if c not in pisan]
+
+
+@pytest.mark.parametrize("dia", [455, 456, 447])                         # cualquiera, recien reajustado y 9 dias antes
+def test_los_casos_ya_conocidos_en_T_no_cambian_con_lo_que_viene_despues(cinta, tabla, dia):
+    corte = dia * DIA + 547
+    todos, _ = _saca(cinta, tabla, dia=420)
+    cortada = {k: x[:corte] for k, x in cinta.items()}
+    cambiada = {k: np.r_[x[:corte], x[corte:] * 1.7] for k, x in cinta.items()}
+    t = G.ORIGEN + timedelta(minutes=corte)
+    antes = [c for c in todos if c["conocido_ts"] <= t]
+    assert len(antes) > 100
+    for otra in (cortada, cambiada):
+        assert [c for c in _saca(otra, tabla, dia=420)[0] if c["conocido_ts"] <= t] == antes
+
+
+# ---------------------------------------------------------------- el sello
+def test_el_sello_guardado_es_el_de_este_arbol():
+    """Si cae: has tocado la tabla, un programa sellado o la regla. Antes del 2027-01-01, `toques_nota.py --sella`; despues no
+    se vuelve a sellar: el cambio va en otro fichero, porque la nota se lee con lo sellado."""
+    guardada = json.loads((N.CARPETA / "sello.json").read_text(encoding="utf-8"))
+    assert N.comprueba_sello(N.CARPETA, guardada["sigma"]) is None
+    assert guardada["tabla"] == {"version": T.VERSION, "sha256": T.SHA256} and guardada["regla"] == json.loads(json.dumps(N.REGLA))
+
+
+@pytest.mark.parametrize("donde", ["tabla", "codigo", "sigma", "regla", "regla_sha256"])
+def test_un_sello_que_no_casa_dice_que_ha_cambiado(tmp_path, donde):
+    sigma = {"version": "har-1"}
+    s = N.sello(sigma)
+    (tmp_path / "sello.json").write_text(json.dumps(s | {donde: "otra"}), encoding="utf-8")
+    assert f"({donde})" in N.comprueba_sello(tmp_path, sigma)
+    (tmp_path / "sello.json").write_text("{", encoding="utf-8")
+    assert "no hay sello" in N.comprueba_sello(tmp_path, sigma) and "no hay sello" in N.comprueba_sello(tmp_path / "nada", sigma)
+
+
+def test_el_sello_ve_las_funciones_que_usa_de_la_lectura_y_no_su_texto(tmp_path):
+    crudo, f = Path(T.__file__).read_text(encoding="utf-8"), tmp_path / "toques.py"
+    de = ("vecinos", "sin_solape")
+    f.write_text(crudo.replace("Es lo que pasó, no un pronóstico.", "Otra frase."), encoding="utf-8")
+    assert N.huella_funciones(f, de) == N.huella_funciones(Path(T.__file__), de)
+    f.write_text(crudo.replace("return [(i - 1, 1.0 - peso), (i, peso)]", "return [(i - 1, peso), (i, 1.0 - peso)]"), encoding="utf-8")
+    assert N.huella_funciones(f, de) != N.huella_funciones(Path(T.__file__), de)
+
+
+# ---------------------------------------------------------------- el programa
+def test_no_se_lee_antes_de_su_fecha_ni_sin_sigma_ni_sin_sello_ni_se_sella_con_datos(tmp_path, capsys, monkeypatch):
+    def rc(que, ahora, carpeta=tmp_path):
+        return N.main([que], ahora=ahora, carpeta=carpeta), capsys.readouterr().out
+    assert rc("--puntua", N.PRIMERA - UN) == (2, "NO MEDIDO: cada plazo se lee una sola vez, desde el 2028-01-01\n")
+    assert rc("--sella", N.DESDE)[0] == 2 and not list(tmp_path.iterdir())
+    monkeypatch.setattr(N, "volatilidad_servida", lambda: (None, {"motivo": "no está la σ"}))
+    assert rc("--puntua", N.PRIMERA) == (2, "NO MEDIDO: no está la σ\n")
+    monkeypatch.setattr(N, "volatilidad_servida", lambda: (DOBLE, {"version": "har-9"}))
+    assert rc("--puntua", N.PRIMERA)[0] == 2 and "sigma" in rc("--puntua", N.PRIMERA, N.CARPETA)[1]
+    assert N.main(["--sella"], ahora=N.DESDE - UN, carpeta=tmp_path) == 0 and N.comprueba_sello(tmp_path, {"version": "har-9"}) is None
+
+
+def test_de_punta_a_punta_con_fechas_de_ensayo_lee_una_vez_y_se_niega_a_la_segunda(tmp_path, capsys, monkeypatch, cinta):
+    """El programa entero sobre una cinta plantada de 2021: fechas y minimos de ensayo, la cinta y los volumenes, falsos."""
+    dia = G.ORIGEN + timedelta(days=420)
+    regla = {"DESDE": dia, "PRIMERA": datetime(2021, 4, 1, tzinfo=UTC), "LIMITE": datetime(2021, 5, 1, tzinfo=UTC), "MINIMOS": {24: 30, 72: 99}, "MESES_MINIMOS": 2}
+    for k, v in regla.items():
+        monkeypatch.setattr(N, k, v)
+    monkeypatch.setattr(N, "volatilidad_servida", lambda: (DOBLE, {"version": "har-1"}))
+    monkeypatch.setattr(G, "lee_cinta", lambda raiz, m, fin: {k: x[:int((fin - G.ORIGEN) / timedelta(minutes=1))] for k, x in cinta.items()})
+    def dias(raiz, m, fin):
+        n = (fin - G.ORIGEN).days
+        perpetuo = np.full(n, 5.0)
+        perpetuo[430] = 10                                                # el volumen de ese dia, repetido
+        return np.full(n, 1440.0), perpetuo, np.ones(n)
+    monkeypatch.setattr(N, "lee_dias", dias)
+    ahora = datetime(2021, 4, 9, tzinfo=UTC)
+    assert N.main(["--sella"], ahora=dia - UN, carpeta=tmp_path) == 0
+    assert N.main(["--puntua"], ahora=ahora, carpeta=tmp_path) == 0
+    dice = capsys.readouterr().out
+    assert "24 h: leída" in dice and "72 h: sin dato" in dice and "se prorroga" in dice
+    x = json.loads((tmp_path / "lectura-24h.json").read_text(encoding="utf-8"))
+    assert x["n_por_moneda"] == {"BTC": 35, "ETH": 35, "SOL": 35} and x["dias_sin_contar"]["BTC"] == [date(2021, 3, 6).isoformat()]
+    assert x["hasta"].startswith("2021-04-01") and len(x["partes"]) == 4 and x["con_la_sigma_del_estudio"]["decide"] is False
+    antes = (tmp_path / "lectura-24h.json").read_bytes()
+    assert N.main(["--puntua"], ahora=ahora, carpeta=tmp_path) == 0 and "ya leída" in capsys.readouterr().out
+    assert (tmp_path / "lectura-24h.json").read_bytes() == antes
+    monkeypatch.setattr(G, "lee_cinta", lambda raiz, m, fin: {k: v[:400 * DIA] for k, v in cinta.items()})
+    assert N.main(["--puntua"], ahora=ahora, carpeta=tmp_path) == 2 and "la cinta de BTC no llega al 2021-04-01" in capsys.readouterr().out
+
+
+def test_ningun_texto_de_la_nota_recomienda_nada():
+    prohibido = re.compile(r"\b(compr|vend|entra\b|entrar|cierr|cerrar|muev|mover|recomend|conviene|buen[ao]?\b)", re.I)
+    r = _nota(_casos(_mueve(8, largo=1, corto=-1)))
+    textos = [x for p in r["partes"] for x in p["reparos"]]
+    assert len(textos) > 8 and not [x for x in textos if prohibido.search(x)]

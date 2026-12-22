@@ -1,6 +1,7 @@
-"""LO QUE CUBRE EL MARGEN de la tabla de objetivo antes que stop, medido con un paseo sin deriva.
+"""LO QUE CUBRE EL MARGEN de la tabla de objetivo antes que stop, y LO QUE DISTINGUE SU NOTA, medidos con un paseo sin deriva.
 
     <python con duckdb y numpy> scripts/toques_simula.py --cobertura --historias 600 --carpeta <dir> [--procesos 4]
+    <python con duckdb y numpy> scripts/toques_simula.py --potencia --historias 400 --carpeta <dir>   # despues de la otra
 
 EL PASEO tiene la volatilidad de la cinta y ninguna direccion. De cada moneda se ajusta el HAR del logaritmo de la varianza
 diaria con todos sus dias; cada historia lo recorre con sus residuos sorteados, reparte la varianza del dia con el perfil
@@ -10,6 +11,10 @@ funciones que la tabla; la sigma es la prevision del HAR con lo que esa historia
 
 LA COBERTURA: 45 meses por historia, y dentro dos tramos de 16. La verdad de cada celda es la media de todas las historias
 de su moneda. Se guarda, por celda, la cuenta y el margen, y se resume segun CASOS_MINIMOS de app/toques.py.
+
+LA POTENCIA: anos de las tres monedas a la vez (mismos dias sorteados y retornos correlados como en la cinta), puntuados con
+scripts/toques_nota.py: una tabla buena (las frecuencias del propio paseo) y la misma con 8 puntos movidos del stop al
+objetivo en los largos y al reves en los cortos.
 
 No decide nada ni lee precios posteriores al 2026-11-12.
 """
@@ -26,10 +31,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import toques_nota as N  # noqa: E402
 import toques_tabla as G  # noqa: E402
 
 T = G.T
 SEMILLA = 20261224
+ERROR_PLANTADO = 0.08                            # lo que se tuerce la tabla mala: 8 puntos del stop al objetivo, o al reves
 ENTRADA = 31                                     # el primer dia con ventanas: 1 de febrero, con 30 dias detras
 MESES_LARGO, MESES_CORTO = 45, 16
 REMUESTREOS = 2000                               # en vez de 10.000: el extremo baila 0,06 desviaciones, nada que se note
@@ -172,6 +179,88 @@ def cobertura(carpeta: Path) -> dict:
                      "contienen la frecuencia verdadera; peor_celda, el de la peor distancia", "historias": len(d["moneda"]), "medidas": medidas}
 
 
+# ---------------------------------------------------------------- la potencia de la nota
+def un_porvenir(arg: tuple) -> str:
+    """Tres anos de las tres monedas a la vez: por plazo, mes, sigma y que toco cada barrera fija, en las ventanas de la nota."""
+    carpeta, k, leyes, raiz = arg
+    sale = Path(carpeta) / f"p{k:04d}.npz"
+    if not sale.exists():
+        g = np.random.default_rng([SEMILLA, 2, k])
+        datos = {}
+        for q, (cinta, x) in enumerate(zip(pasea(leyes, dia_del_mes(36), g, raiz), leyes, strict=True)):
+            pre, rv = prevista(cinta["c"], 0, x["w"])
+            for h in G.HORIZONTES:
+                fija = G.BARRERA_FIJA * math.sqrt(h / 24)
+                v = G.ventanas(cinta, G.MONEDAS[q], h, 0, pre, rv, np.array([]), np.array([r * fija for r in N.RATIOS]), malos=set())
+                s = (v["motivo"] == "") & (v["inicio"] >= ENTRADA * G.DIA)
+                datos[f"{h}_{q}"] = np.column_stack([v["inicio"][s], v["sigma"][s] * 1e9, v["sube"][s], v["baja"][s]]).astype(np.int64)
+        np.savez_compressed(sale, **datos)
+    return sale.name
+
+
+def tablas(d: dict) -> tuple[dict, dict]:
+    """La tabla buena -las cuentas de todas las historias de la cobertura- y la referencia, por moneda, lado y plazo."""
+    buena, ref = {}, {}
+    for q, m in enumerate(G.MONEDAS):
+        s = d["moneda"] == m
+        for a, h in enumerate(G.HORIZONTES):
+            n = int(d["n"][s, a, 0, 0].sum())
+            for b, lado in enumerate(T.LADOS):
+                c = d["cuentas"][s, 2 * a + b].sum(0).reshape(2, len(G.PASOS), len(G.PASOS_STOP))
+                buena[q, lado, h] = [{"n": n, "celdas": c.transpose(1, 2, 0).tolist()}]
+                ref[q, lado, h] = [np.array([x[0], x[1], n - x[0] - x[1]]) / n for x in d["fijas"][s, 2 * a + b].sum(0).T]
+    return buena, ref
+
+
+def nota_simulada(arg: tuple) -> list[tuple]:
+    """(plazo, meses, tabla, combinacion, reparos por clase, anchura de la inclinacion) de un porvenir. Clases: Brier, salida y moneda."""
+    fichero, buena, ref, cortes = arg
+    datos, ejes, filas = np.load(fichero), {"objetivo": list(G.PASOS), "stop": list(G.PASOS_STOP)}, []
+    for h in G.HORIZONTES:
+        fija = G.BARRERA_FIJA * math.sqrt(h / 24)
+        for lado in T.LADOS:
+            for r, ratio in enumerate(N.RATIOS):
+                partes = []
+                for q in range(3):
+                    x = datos[f"{h}_{q}"]
+                    s, sube, baja = x[:, 1] / 1e9, x[:, 2:4], x[:, 4:6]
+                    fav, adv = (sube, baja) if lado == "largo" else (baja, sube)
+                    gana, pierde, _ = G.compara(fav[:, r], adv[:, 0], h * 60)
+                    p = [N.pronostica(buena[q, lado, h], ejes, ratio * fija / y, fija / y) or (np.nan,) * 3 for y in s]
+                    fin = (x[:, 0] + h * 60) // G.DIA
+                    partes.append((G.meses(x[:, 0]), np.full(len(x), q), np.array(p), np.tile(ref[q, lado, h][r], (len(x), 1)),
+                                   np.where(gana, 0, np.where(pierde, 1, 2)), fin))
+                mes, moneda, p, base, salio, fin = (np.concatenate(z) for z in zip(*partes, strict=True))
+                de = 0 if lado == "corto" else 1                         # de donde salen los 8 puntos de la tabla torcida
+                torcida = p.copy()
+                mueve = np.minimum(ERROR_PLANTADO, p[:, de])
+                torcida[:, de] -= mueve
+                torcida[:, 1 - de] += mueve
+                for corte in cortes:
+                    vale = np.isfinite(p[:, 0]) & (mes < 601 + corte) & (fin <= dia_del_mes(corte))    # 601 = febrero de 2020
+                    for nombre, tabla in (("buena", p), ("torcida", torcida)):
+                        m = N.medidas(mes[vale], moneda[vale], tabla[vale], base[vale], salio[vale])
+                        pegas = N.reparos(m)
+                        filas.append((h, corte, nombre, f"{lado} {ratio}:1", "no se equivoca" in " ".join(pegas), any("no cabe" in z for z in pegas),
+                                      any("contradice" in z for z in pegas), float(m["ls"][0, 4] - m["li"][0, 4]) / 2))
+    return filas
+
+
+def potencia(carpeta: Path, procesos: int, cortes: tuple = (12, 18, 24, 30, 36)) -> list[list]:
+    """Por plazo, meses de ventanas y tabla: % de porvenires que pasan y % en que falla cada condicion."""
+    buena, ref = tablas(junta_historias(carpeta))
+    with ProcessPoolExecutor(procesos) as ex:
+        porvenires = list(ex.map(nota_simulada, [(f, buena, ref, cortes) for f in sorted(carpeta.glob("p*.npz"))]))
+    sale = [["plazo_h", "meses", "tabla", "pasa_%", "falla_brier_%", "falla_salida_%", "falla_moneda_%", "medio_margen_inclinacion_puntos"]]
+    for h in G.HORIZONTES:
+        for corte in cortes:
+            for nombre in ("buena", "torcida"):
+                x = np.array([[f[4:] for f in p if f[:3] == (h, corte, nombre)] for p in porvenires], float)     # (porvenir, combinacion, 4)
+                f = x[..., :3].astype(bool)
+                sale.append([h, corte, nombre, 100 * (~f.any((1, 2))).mean(), *(100 * f[..., k].any(1).mean() for k in range(3)), 100 * x[..., 3].mean()])
+    return [[round(y, 1) if isinstance(y, float) else y for y in fila] for fila in sale]
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--cinta", type=Path, default=G.CINTA)
@@ -179,18 +268,28 @@ def main() -> int:
     p.add_argument("--historias", type=int, default=600)
     p.add_argument("--procesos", type=int, default=4)
     p.add_argument("--cobertura", action="store_true")
+    p.add_argument("--potencia", action="store_true")
     p.add_argument("--resume", action="store_true", help="solo el resumen de las historias que ya hay")
     a = p.parse_args()
     a.carpeta.mkdir(parents=True, exist_ok=True)
     if not a.resume:
-        leyes = {m: ley(G.lee_cinta(a.cinta, m)["c"]) for m in G.MONEDAS}
-        tareas = [(a.carpeta, k, leyes[m], m) for k in range(a.historias) for m in [G.MONEDAS[k % 3]]]
+        cierres = {m: G.lee_cinta(a.cinta, m)["c"] for m in G.MONEDAS}
+        leyes = {m: ley(c) for m, c in cierres.items()}
+        if a.cobertura:
+            hace, tareas = una_historia, [(a.carpeta, k, leyes[m], m) for k in range(a.historias) for m in [G.MONEDAS[k % 3]]]
+        else:
+            n = min(map(len, cierres.values()))
+            r = np.stack([np.diff(np.log(c[4:n:5])) for c in cierres.values()])
+            raiz = np.linalg.cholesky(np.corrcoef(r[:, np.isfinite(r).all(0)]))
+            hace, tareas = un_porvenir, [(a.carpeta, k, list(leyes.values()), raiz) for k in range(a.historias)]
         with ProcessPoolExecutor(a.procesos) as ex:
-            for k, _ in enumerate(ex.map(una_historia, tareas)):
+            for k, _ in enumerate(ex.map(hace, tareas)):
                 if k % 30 == 29:
                     print(k + 1, file=sys.stderr, flush=True)
     if a.cobertura:
         print(json.dumps(cobertura(a.carpeta), ensure_ascii=False, indent=1))
+    if a.potencia:
+        print("\n".join("\t".join(map(str, f)) for f in potencia(a.carpeta, a.procesos)))
     return 0
 
 

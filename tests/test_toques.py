@@ -129,6 +129,13 @@ def test_cada_periodo_dice_lo_que_cubre_su_margen_con_el_numero_de_meses_mas_par
     assert b["margen"]["cobertura_medida_pct"]["con_meses"] == 45 and b["margen"]["cobertura_medida_pct"]["stop"] == 95.5
 
 
+def test_cada_plazo_tiene_su_etiqueta(monkeypatch):
+    assert set(T.ESTADOS) == {4, 8, 24, 72, 216} and set(T.ESTADOS.values()) == {"SIN CALIBRAR"}
+    monkeypatch.setitem(T.ESTADOS, 8, "PASÓ LA NOTA")
+    assert _pide(h=8)["estado"] == "PASÓ LA NOTA" and _pide(h=8)["texto"].startswith("PASÓ LA NOTA. ")
+    assert _pide(h=24)["estado"] == "SIN CALIBRAR" and _pide(h=24)["texto"].startswith("SIN CALIBRAR. ")
+
+
 # ---------------------------------------------------------------- lo que no se puede medir
 @pytest.mark.parametrize("cambio,motivo", [
     ({"objetivo": 100.0}, "el objetivo es igual a la entrada"), ({"stop": 100.0}, "el stop es igual a la entrada"),

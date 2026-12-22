@@ -2,7 +2,8 @@
 
 De las ventanas pasadas de una moneda, un lado y un plazo, con el objetivo y el stop a la misma distancia medida en
 movimientos normales (sigma del plazo), en cuantas llego antes el objetivo, en cuantas el stop y en cuantas ninguno. Es
-una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR hasta que se compruebe con datos nuevos.
+una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR, plazo a plazo, hasta que la nota preregistrada
+(scripts/toques_nota.py) la compruebe con datos nuevos.
 
   carga     la tabla congelada config/volatilidad/toques-2.json (la hace scripts/toques_tabla.py, byte a byte). Solo vale
             la que tiene la huella SHA256 de aqui, que es con la que se probo este codigo
@@ -44,6 +45,8 @@ RUTA = Path(__file__).resolve().parents[1] / "config" / "volatilidad" / f"{VERSI
 SHA256 = "81da948218069e46d1e84bab8d3aa66ceb023c0912545c8b51e044bfaab3fe69"   # la tabla con la que se probo este codigo: cualquier otra es «sin dato»
 REINTENTO_S = 60                       # una lectura fallida se repite, como mucho, una vez por minuto
 ESTADO = "SIN CALIBRAR"
+# La etiqueta de cada plazo es suya: que uno pase la nota no levanta la de los demas. Cambiar una es otra PR, con su lectura.
+ESTADOS = {4: ESTADO, 8: ESTADO, 24: ESTADO, 72: ESTADO, 216: ESTADO}
 LADOS = {"largo": 1, "corto": -1}
 SALIDAS = ("objetivo", "stop", "ninguno")
 # Las columnas de una celda: cuentas y, en diezmilesimas, los intervalos y el saldo: la media del resultado de todas sus
@@ -235,7 +238,8 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
     tabla); hora = el cierre del ultimo dato que usa. `momento` = cuando se pregunta: una sigma posterior no vale.
     `comision_pb` = ida y vuelta, en puntos basicos sobre la entrada (la del dueno son 11: app/bot/calc.py TAKER, por lado)."""
     tabla = carga() if tabla is None else tabla
-    base = {"disponible": False, "estado": ESTADO, "motivo": None, "moneda": moneda, "lado": lado, "horizonte_h": horizonte_h,
+    estado = ESTADOS.get(horizonte_h, ESTADO) if type(horizonte_h) is int else ESTADO
+    base = {"disponible": False, "estado": estado, "motivo": None, "moneda": moneda, "lado": lado, "horizonte_h": horizonte_h,
             "entrada": entrada, "objetivo": objetivo, "stop": stop, "sigma": sigma, "tabla": tabla.get("version")}
 
     def nada(motivo: str) -> dict:
@@ -320,7 +324,7 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
                   "error": copy.deepcopy(tabla["error_regla"][str(horizonte_h)][PARTES[d_obj > PARTES[0][1] * (1 + MISMO_PASO)][0]]),
                   "margen": tabla["margen"]["texto"], "margen_no_se_da": REGLA_MARGEN,
                   "margen_medido_con": tabla["margen"]["cobertura"]["paseo"]},
-        "texto": f"{ESTADO}. {' '.join(frases)} Es lo que pasó, no un pronóstico.",
+        "texto": f"{estado}. {' '.join(frases)} Es lo que pasó, no un pronóstico.",
         "fuente": tabla["fuente"]["texto"], "datos_hasta": tabla["fuente"]["hasta"]}
 
 
