@@ -285,11 +285,15 @@ function renderTrend(result) {
     td(tr, flow[0], flow[1]);
     td(tr, oi[0], oi[1]);
     td(tr, mo[0], mo[1]);
-    td(tr, (r.bias || '').toUpperCase(), bcl(r.bias));
+    td(tr, r.bias ? r.bias.toUpperCase() : 'sin dato', bcl(r.bias));
     body.append(tr);
   }
   const sub = document.getElementById('trend-sub');
-  if (sub && result.medium_term_alignment) sub.textContent = 'Mediano (4h\u00b78h\u00b71D): ' + result.medium_term_alignment.toUpperCase();
+  if (!sub || !result.timeframes) return;
+  // Con un marco sin medir la alineacion puede no saberse: se dice cuantos hay, no se da por mixta.
+  const medidos = ['4h', '8h', '1d'].filter(t => (result.timeframes[t] || {}).bias).length;
+  sub.textContent = 'Mediano (4h\u00b78h\u00b71D): ' + (result.medium_term_alignment ? result.medium_term_alignment.toUpperCase() : 'sin dato')
+    + (medidos < 3 ? ` · medidos ${medidos} de 3 marcos` : '');
 }
 
 function renderStructureLevels(sd, barriers, wyckoff) {
@@ -359,23 +363,26 @@ function renderStructureLevels(sd, barriers, wyckoff) {
 function renderSwing(result) {
   const body = $('swing-body');
   if (!body) return;
-  const bias = ['LONG', 'SHORT'].includes(result.bias) ? result.bias : 'NEUTRAL';
+  const medido = ['LONG', 'SHORT', 'NEUTRAL'].includes(result.bias);
+  const bias = medido ? result.bias : 'SIN DATO';
   const biasClass = bias === 'LONG' ? 'positive' : bias === 'SHORT' ? 'negative' : 'neutral';
-  const longShare = Math.min(100, Math.max(0, asNumber(result.long_share_pct) ?? 50));
+  const longShare = Math.min(100, Math.max(0, asNumber(result.long_share_pct) ?? 0));
   body.replaceChildren();
 
   const overview = document.createElement('div');
   overview.className = 'swing-overview';
   const gauge = document.createElement('div');
   gauge.className = 'swing-gauge';
-  gauge.style.setProperty('--long-share', `${longShare * 3.6}deg`);
+  // Sin ninguna componente medida el aro va en gris: a medias o en rojo diria un reparto que nadie midio.
+  if (medido) gauge.style.setProperty('--long-share', `${longShare * 3.6}deg`);
+  else gauge.style.background = 'var(--border)';
   const gaugeContent = document.createElement('div');
   gaugeContent.className = 'swing-gauge-content';
   const gaugeBias = document.createElement('strong');
   gaugeBias.className = biasClass;
   gaugeBias.textContent = bias;
   const gaugeScore = document.createElement('span');
-  gaugeScore.textContent = `score ${number(result.score, 0)}`;
+  gaugeScore.textContent = medido ? `score ${number(result.score, 0)}` : 'score sin dato';
   gaugeContent.append(gaugeBias, gaugeScore);
   gauge.append(gaugeContent);
 
@@ -386,14 +393,14 @@ function renderSwing(result) {
   // long_share salia de lp/(lp+sp) y con un solo componente activo pintaba "100% long".
   const shortShare = asNumber(result.short_share_pct);
   const neutralShare = asNumber(result.neutral_share_pct);
-  balance.textContent = (shortShare === null || neutralShare === null)
+  balance.textContent = !medido ? 'sin dato' : (shortShare === null || neutralShare === null)
     ? `${Math.round(longShare)}% long · ${Math.round(100 - longShare)}% short`
     : `${Math.round(longShare)}% long · ${Math.round(shortShare)}% short · ${Math.round(neutralShare)}% sin señal`;
   const conviction = document.createElement('div');
   conviction.className = 'swing-conviction';
   const convictionValue = document.createElement('strong');
   convictionValue.className = biasClass;
-  convictionValue.textContent = result.conviction || 'sin convicción';
+  convictionValue.textContent = medido ? result.conviction || 'sin convicción' : 'sin dato';
   conviction.append('Convicción: ', convictionValue);
   if (result.horizon) conviction.append(` · ${result.horizon}`);
   reading.append(balance, conviction);
