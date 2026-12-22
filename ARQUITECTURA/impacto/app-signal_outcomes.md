@@ -8,20 +8,20 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`materialize_due_signal_outcomes`](#materialize-due-signal-outcomes) | 289 | 0 | **0** | 25 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 57 | 0 | **0** | 11 ↑ | **0** |
-| [`_defer_missing_path`](#-defer-missing-path) | 217 | 0 | **3** | 11 ↑ | **3** |
-| [`_finalize_evaluated`](#-finalize-evaluated) | 241 | 0 | **3** | 11 ↑ | **3** |
-| [`_finalize_not_evaluable`](#-finalize-not-evaluable) | 189 | 0 | **3** | 11 ↑ | **3** |
-| [`_finite_positive`](#-finite-positive) | 63 | 0 | **0** | 11 ↑ | **0** |
-| [`compute_path_metrics`](#compute-path-metrics) | 96 | 0 | **0** | 11 ↑ | **0** |
-| [`expected_bar_timestamps`](#expected-bar-timestamps) | 89 | 0 | **0** | 11 ↑ | **0** |
-| [`schedule_signal_outcomes`](#schedule-signal-outcomes) | 155 | 0 | **3** | 11 ↑ | **3** |
-| [`outcome_window`](#outcome-window) | 73 | 0 | **0** | 7 ↑ | **0** |
+| [`materialize_due_signal_outcomes`](#materialize-due-signal-outcomes) | 304 | 0 | **0** | 25 ↑ | **0** |
+| [`_aware_utc`](#-aware-utc) | 64 | 0 | **0** | 11 ↑ | **0** |
+| [`_defer_missing_path`](#-defer-missing-path) | 232 | 0 | **3** | 11 ↑ | **3** |
+| [`_finalize_evaluated`](#-finalize-evaluated) | 256 | 0 | **3** | 11 ↑ | **3** |
+| [`_finalize_not_evaluable`](#-finalize-not-evaluable) | 204 | 0 | **3** | 11 ↑ | **3** |
+| [`_finite_positive`](#-finite-positive) | 70 | 0 | **0** | 11 ↑ | **0** |
+| [`compute_path_metrics`](#compute-path-metrics) | 111 | 0 | **0** | 11 ↑ | **0** |
+| [`expected_bar_timestamps`](#expected-bar-timestamps) | 104 | 0 | **0** | 11 ↑ | **0** |
+| [`schedule_signal_outcomes`](#schedule-signal-outcomes) | 170 | 0 | **3** | 11 ↑ | **3** |
+| [`outcome_window`](#outcome-window) | 80 | 0 | **0** | 7 ↑ | **0** |
 
 ## materialize_due_signal_outcomes
 
-`app/signal_outcomes.py:289` · clave completa `app.signal_outcomes.materialize_due_signal_outcomes`
+`app/signal_outcomes.py:304` · clave completa `app.signal_outcomes.materialize_due_signal_outcomes`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 25** (mas ancha)
 
@@ -112,7 +112,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _aware_utc
 
-`app/signal_outcomes.py:57` · clave completa `app.signal_outcomes._aware_utc`
+`app/signal_outcomes.py:64` · clave completa `app.signal_outcomes._aware_utc`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -172,7 +172,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _defer_missing_path
 
-`app/signal_outcomes.py:217` · clave completa `app.signal_outcomes._defer_missing_path`
+`app/signal_outcomes.py:232` · clave completa `app.signal_outcomes._defer_missing_path`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -237,7 +237,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _finalize_evaluated
 
-`app/signal_outcomes.py:241` · clave completa `app.signal_outcomes._finalize_evaluated`
+`app/signal_outcomes.py:256` · clave completa `app.signal_outcomes._finalize_evaluated`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -302,7 +302,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _finalize_not_evaluable
 
-`app/signal_outcomes.py:189` · clave completa `app.signal_outcomes._finalize_not_evaluable`
+`app/signal_outcomes.py:204` · clave completa `app.signal_outcomes._finalize_not_evaluable`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -367,7 +367,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _finite_positive
 
-`app/signal_outcomes.py:63` · clave completa `app.signal_outcomes._finite_positive`
+`app/signal_outcomes.py:70` · clave completa `app.signal_outcomes._finite_positive`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -427,7 +427,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## compute_path_metrics
 
-`app/signal_outcomes.py:96` · clave completa `app.signal_outcomes.compute_path_metrics`
+`app/signal_outcomes.py:111` · clave completa `app.signal_outcomes.compute_path_metrics`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -487,7 +487,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## expected_bar_timestamps
 
-`app/signal_outcomes.py:89` · clave completa `app.signal_outcomes.expected_bar_timestamps`
+`app/signal_outcomes.py:104` · clave completa `app.signal_outcomes.expected_bar_timestamps`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -547,7 +547,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## schedule_signal_outcomes
 
-`app/signal_outcomes.py:155` · clave completa `app.signal_outcomes.schedule_signal_outcomes`
+`app/signal_outcomes.py:170` · clave completa `app.signal_outcomes.schedule_signal_outcomes`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 11** (mas ancha)
 
@@ -614,7 +614,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## outcome_window
 
-`app/signal_outcomes.py:73` · clave completa `app.signal_outcomes.outcome_window`
+`app/signal_outcomes.py:80` · clave completa `app.signal_outcomes.outcome_window`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 7** (mas ancha)
 

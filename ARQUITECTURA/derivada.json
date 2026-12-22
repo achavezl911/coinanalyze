@@ -38515,8 +38515,11 @@
           "app.signal_execution._compact_walk",
           "app.signal_execution._cost_curve",
           "app.signal_execution._decode_depth_levels",
+          "app.signal_execution.cross_market_difference_bps",
           "app.signal_execution.execution_snapshot_record",
-          "app.signal_replay.replay_summary_for_logic"
+          "app.signal_replay.replay_summary_for_logic",
+          "app.signal_walk_forward._build_execution_views",
+          "app.signal_walk_forward._build_execution_views.period_groups"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -41320,7 +41323,7 @@
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:127",
+        "sitio": "app/signal_execution.py:135",
         "solo_por_tabla": [
           "/api/signals/execution"
         ],
@@ -41352,7 +41355,7 @@
           "/api/signals/visibility"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:139",
+        "sitio": "app/signal_execution.py:147",
         "solo_por_tabla": [
           "/api/dashboard/state",
           "/api/mesa/decide",
@@ -41391,7 +41394,7 @@
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:245",
+        "sitio": "app/signal_execution.py:253",
         "solo_por_tabla": [
           "/api/signals/execution"
         ],
@@ -41415,7 +41418,7 @@
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:168",
+        "sitio": "app/signal_execution.py:176",
         "solo_por_tabla": [
           "/api/signals/execution"
         ],
@@ -41439,7 +41442,7 @@
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:150",
+        "sitio": "app/signal_execution.py:158",
         "solo_por_tabla": [
           "/api/signals/execution"
         ],
@@ -41463,7 +41466,7 @@
           "/api/signals/execution"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:189",
+        "sitio": "app/signal_execution.py:197",
         "solo_por_tabla": [
           "/api/signals/execution"
         ],
@@ -41493,7 +41496,7 @@
           "/api/signals/visibility"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:263",
+        "sitio": "app/signal_execution.py:271",
         "solo_por_tabla": [
           "/api/dashboard/state",
           "/api/mesa/decide",
@@ -41543,7 +41546,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_execution.py:410",
+        "sitio": "app/signal_execution.py:437",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -41601,7 +41604,7 @@
         "por_tabla_k0": [
           "/api/signals/execution"
         ],
-        "sitio": "app/signal_execution.py:429",
+        "sitio": "app/signal_execution.py:456",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42099,7 +42102,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:57",
+        "sitio": "app/signal_outcomes.py:64",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42156,7 +42159,7 @@
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
-        "sitio": "app/signal_outcomes.py:217",
+        "sitio": "app/signal_outcomes.py:232",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42214,7 +42217,7 @@
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
-        "sitio": "app/signal_outcomes.py:241",
+        "sitio": "app/signal_outcomes.py:256",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42272,7 +42275,7 @@
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
-        "sitio": "app/signal_outcomes.py:189",
+        "sitio": "app/signal_outcomes.py:204",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42327,7 +42330,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:63",
+        "sitio": "app/signal_outcomes.py:70",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42379,7 +42382,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:96",
+        "sitio": "app/signal_outcomes.py:111",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42431,7 +42434,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:89",
+        "sitio": "app/signal_outcomes.py:104",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42497,7 +42500,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:289",
+        "sitio": "app/signal_outcomes.py:304",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -42570,7 +42573,7 @@
           "/api/signals/visibility"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_outcomes.py:73",
+        "sitio": "app/signal_outcomes.py:80",
         "solo_por_tabla": [
           "/api/dashboard/state",
           "/api/mesa/decide",
@@ -42623,7 +42626,7 @@
           "/api/signals/outcomes",
           "/api/signals/visibility"
         ],
-        "sitio": "app/signal_outcomes.py:155",
+        "sitio": "app/signal_outcomes.py:170",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -64715,7 +64718,7 @@
         {
           "funcion": "app.signal_outcomes.materialize_due_signal_outcomes",
           "origen": "literal",
-          "sitio": "app/signal_outcomes.py:363"
+          "sitio": "app/signal_outcomes.py:378"
         }
       ],
       "leida_por": [
@@ -64907,7 +64910,7 @@
         {
           "funcion": "app.signal_execution.load_signal_execution_inputs",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:417"
+          "sitio": "app/signal_execution.py:444"
         }
       ],
       "leida_por": [
@@ -65212,7 +65215,7 @@
         {
           "funcion": "app.signal_execution.persist_signal_execution_snapshots",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:452",
+          "sitio": "app/signal_execution.py:479",
           "verbo": "INSERT"
         }
       ],
@@ -65225,32 +65228,32 @@
         {
           "funcion": "app.signal_execution._compatible_observations_cte",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:509"
+          "sitio": "app/signal_execution.py:536"
         },
         {
           "funcion": "app.signal_execution._fetch_corpus_summary",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:568"
+          "sitio": "app/signal_execution.py:595"
         },
         {
           "funcion": "app.signal_execution._fetch_snapshot_status",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:715"
+          "sitio": "app/signal_execution.py:742"
         },
         {
           "funcion": "app.signal_execution._fetch_snapshot_cost_distribution",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:769"
+          "sitio": "app/signal_execution.py:796"
         },
         {
           "funcion": "app.signal_execution._execution_outcome_query",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/signal_execution.py:870"
+          "sitio": "app/signal_execution.py:897"
         },
         {
           "funcion": "app.signal_execution._execution_outcome_query",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:870"
+          "sitio": "app/signal_execution.py:897"
         },
         {
           "funcion": "app.signal_visibility._certify_research_bundles_once",
@@ -65260,17 +65263,17 @@
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1293"
+          "sitio": "app/signal_walk_forward.py:1301"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1474"
+          "sitio": "app/signal_walk_forward.py:1482"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_snapshots",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:2215"
+          "sitio": "app/signal_walk_forward.py:2230"
         }
       ],
       "leida_por": [
@@ -65376,7 +65379,7 @@
         {
           "funcion": "app.signal_execution._compatible_observations_cte",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:509"
+          "sitio": "app/signal_execution.py:536"
         },
         {
           "funcion": "app.signal_ledger.persist_signal_observations",
@@ -65386,7 +65389,7 @@
         {
           "funcion": "app.signal_outcomes.materialize_due_signal_outcomes",
           "origen": "literal",
-          "sitio": "app/signal_outcomes.py:315"
+          "sitio": "app/signal_outcomes.py:330"
         },
         {
           "funcion": "app.signal_regime._fetch_outcome_summary",
@@ -65451,27 +65454,27 @@
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1111"
+          "sitio": "app/signal_walk_forward.py:1122"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1293"
+          "sitio": "app/signal_walk_forward.py:1301"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1474"
+          "sitio": "app/signal_walk_forward.py:1482"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_discovery_start",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:523"
+          "sitio": "app/signal_walk_forward.py:528"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:953"
+          "sitio": "app/signal_walk_forward.py:964"
         }
       ],
       "leida_por": [
@@ -65490,25 +65493,25 @@
         {
           "funcion": "app.signal_outcomes.schedule_signal_outcomes",
           "origen": "literal",
-          "sitio": "app/signal_outcomes.py:169",
+          "sitio": "app/signal_outcomes.py:184",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.signal_outcomes._finalize_not_evaluable",
           "origen": "literal",
-          "sitio": "app/signal_outcomes.py:199",
+          "sitio": "app/signal_outcomes.py:214",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.signal_outcomes._defer_missing_path",
           "origen": "literal",
-          "sitio": "app/signal_outcomes.py:226",
+          "sitio": "app/signal_outcomes.py:241",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.signal_outcomes._finalize_evaluated",
           "origen": "literal",
-          "sitio": "app/signal_outcomes.py:252",
+          "sitio": "app/signal_outcomes.py:267",
           "verbo": "UPDATE"
         }
       ],
@@ -65556,22 +65559,22 @@
         {
           "funcion": "app.signal_execution._fetch_outcome_summary",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:671"
+          "sitio": "app/signal_execution.py:698"
         },
         {
           "funcion": "app.signal_execution._execution_outcome_query",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/signal_execution.py:870"
+          "sitio": "app/signal_execution.py:897"
         },
         {
           "funcion": "app.signal_execution._execution_outcome_query",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:870"
+          "sitio": "app/signal_execution.py:897"
         },
         {
           "funcion": "app.signal_outcomes.materialize_due_signal_outcomes",
           "origen": "literal",
-          "sitio": "app/signal_outcomes.py:315"
+          "sitio": "app/signal_outcomes.py:330"
         },
         {
           "funcion": "app.signal_regime._fetch_outcome_summary",
@@ -65611,12 +65614,12 @@
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1111"
+          "sitio": "app/signal_walk_forward.py:1122"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:953"
+          "sitio": "app/signal_walk_forward.py:964"
         }
       ],
       "leida_por": [
@@ -65649,7 +65652,7 @@
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1111"
+          "sitio": "app/signal_walk_forward.py:1122"
         }
       ],
       "leida_por": [
@@ -65710,7 +65713,7 @@
         {
           "funcion": "app.signal_execution._compatible_observations_cte",
           "origen": "literal",
-          "sitio": "app/signal_execution.py:509"
+          "sitio": "app/signal_execution.py:536"
         },
         {
           "funcion": "app.signal_regime._fetch_outcome_summary",
@@ -65765,27 +65768,27 @@
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1111"
+          "sitio": "app/signal_walk_forward.py:1122"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1293"
+          "sitio": "app/signal_walk_forward.py:1301"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1474"
+          "sitio": "app/signal_walk_forward.py:1482"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_discovery_start",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:523"
+          "sitio": "app/signal_walk_forward.py:528"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:953"
+          "sitio": "app/signal_walk_forward.py:964"
         }
       ],
       "leida_por": [
@@ -67041,12 +67044,12 @@
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1111"
+          "sitio": "app/signal_walk_forward.py:1122"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity_v2",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:1474"
+          "sitio": "app/signal_walk_forward.py:1482"
         }
       ]
     },
@@ -67055,7 +67058,7 @@
         {
           "funcion": "app.signal_walk_forward.freeze_walk_forward_manifest",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:596",
+          "sitio": "app/signal_walk_forward.py:601",
           "verbo": "INSERT"
         }
       ],
@@ -67068,17 +67071,17 @@
         {
           "funcion": "app.signal_walk_forward.freeze_walk_forward_manifest",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:566"
+          "sitio": "app/signal_walk_forward.py:571"
         },
         {
           "funcion": "app.signal_walk_forward.freeze_walk_forward_manifest",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:618"
+          "sitio": "app/signal_walk_forward.py:623"
         },
         {
           "funcion": "app.signal_walk_forward.load_walk_forward_manifest",
           "origen": "literal",
-          "sitio": "app/signal_walk_forward.py:814"
+          "sitio": "app/signal_walk_forward.py:819"
         }
       ]
     },

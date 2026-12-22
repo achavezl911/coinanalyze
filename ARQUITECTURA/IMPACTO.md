@@ -288,10 +288,10 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.predicted_funding_rate.upsert`](impacto/app-datos-predicted_funding_rate.md) | `app/datos/predicted_funding_rate.py:29` | 0 | **3** | 33 ↑ | **3** |
 | [`app.external_macro.refresh_external_macro`](impacto/app-external_macro.md) | `app/external_macro.py:526` | 0 | **3** | 33 ↑ | **3** |
 | [`app.ingest.upsert_long_short`](impacto/app-ingest.md) | `app/ingest.py:258` | 0 | **3** | 33 ↑ | **3** |
-| [`app.signal_outcomes._defer_missing_path`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:217` | 0 | **3** | 11 ↑ | **3** |
-| [`app.signal_outcomes._finalize_evaluated`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:241` | 0 | **3** | 11 ↑ | **3** |
-| [`app.signal_outcomes._finalize_not_evaluable`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:189` | 0 | **3** | 11 ↑ | **3** |
-| [`app.signal_outcomes.schedule_signal_outcomes`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:155` | 0 | **3** | 11 ↑ | **3** |
+| [`app.signal_outcomes._defer_missing_path`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:232` | 0 | **3** | 11 ↑ | **3** |
+| [`app.signal_outcomes._finalize_evaluated`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:256` | 0 | **3** | 11 ↑ | **3** |
+| [`app.signal_outcomes._finalize_not_evaluable`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:204` | 0 | **3** | 11 ↑ | **3** |
+| [`app.signal_outcomes.schedule_signal_outcomes`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:170` | 0 | **3** | 11 ↑ | **3** |
 | [`app.ai_context._corte_unico`](impacto/app-ai_context.md) | `app/ai_context.py:851` | 3 | **0** | 0 | **3** |
 | [`app.ai_context._round_number`](impacto/app-ai_context.md) | `app/ai_context.py:227` | 3 | **0** | 0 | **3** |
 | [`app.ai_context.build_operator_read`](impacto/app-ai_context.md) | `app/ai_context.py:743` | 3 | **0** | 0 | **3** |
@@ -470,7 +470,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.db.heartbeat_max_age`](impacto/app-db.md) | `app/db.py:152` | 1 | **0** | 14 ↑ | **1** |
 | [`app.rutas.operacion.health`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:300` | 1 | **0** | 14 ↑ | **1** |
 | [`app.rutas.operacion.latido_vigia`](impacto/app-rutas-operacion.md) | `app/rutas/operacion.py:285` | 1 | **0** | 14 ↑ | **1** |
-| [`app.signal_execution.persist_signal_execution_snapshots`](impacto/app-signal_execution.md) | `app/signal_execution.py:429` | 0 | **1** | 11 ↑ | **1** |
+| [`app.signal_execution.persist_signal_execution_snapshots`](impacto/app-signal_execution.md) | `app/signal_execution.py:456` | 0 | **1** | 11 ↑ | **1** |
 | [`app.signal_ledger.classify_signal_observation`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:62` | 1 | **0** | 11 ↑ | **1** |
 | [`app.signal_replay.persist_signal_replay_frame`](impacto/app-signal_replay.md) | `app/signal_replay.py:92` | 0 | **1** | 11 ↑ | **1** |
 | [`app.signal_ledger._finite`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:52` | 1 | **0** | 7 ↑ | **1** |
@@ -741,7 +741,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_collector.persist_liquidation_health_snapshot`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:611` | 0 | **0** | 27 ↑ | **0** |
 | [`app.scalp_collector.vigila_canal_mudo`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1668` | 0 | **0** | 27 ↑ | **0** |
 | [`app.scalp_collector._write_liquidation_health`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:541` | 0 | **0** | 26 ↑ | **0** |
-| [`app.signal_outcomes.materialize_due_signal_outcomes`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:289` | 0 | **0** | 25 ↑ | **0** |
+| [`app.signal_outcomes.materialize_due_signal_outcomes`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:304` | 0 | **0** | 25 ↑ | **0** |
 | [`app.signal_visibility.run_certification_cycle`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:481` | 0 | **0** | 25 ↑ | **0** |
 | [`app.daily_agg._coverage_complete`](impacto/app-daily_agg.md) | `app/daily_agg.py:88` | 0 | **0** | 22 ↑ | **0** |
 | [`app.daily_agg._expected_session_samples`](impacto/app-daily_agg.md) | `app/daily_agg.py:79` | 0 | **0** | 22 ↑ | **0** |
@@ -827,15 +827,15 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.db.mark_feed_degraded`](impacto/app-db.md) | `app/db.py:657` | 0 | **0** | 11 ↑ | **0** |
 | [`app.db.mark_feed_error`](impacto/app-db.md) | `app/db.py:667` | 0 | **0** | 11 ↑ | **0** |
 | [`app.db.mark_feed_shard_error`](impacto/app-db.md) | `app/db.py:751` | 0 | **0** | 11 ↑ | **0** |
-| [`app.signal_execution.load_signal_execution_inputs`](impacto/app-signal_execution.md) | `app/signal_execution.py:410` | 0 | **0** | 11 ↑ | **0** |
+| [`app.signal_execution.load_signal_execution_inputs`](impacto/app-signal_execution.md) | `app/signal_execution.py:437` | 0 | **0** | 11 ↑ | **0** |
 | [`app.signal_ledger._validated_required_fields`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:201` | 0 | **0** | 11 ↑ | **0** |
 | [`app.signal_ledger.decision_fingerprint`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:179` | 0 | **0** | 11 ↑ | **0** |
 | [`app.signal_ledger.select_reference_price`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:95` | 0 | **0** | 11 ↑ | **0** |
 | [`app.signal_ledger.serialize_signal_evidence`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:166` | 0 | **0** | 11 ↑ | **0** |
-| [`app.signal_outcomes._aware_utc`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:57` | 0 | **0** | 11 ↑ | **0** |
-| [`app.signal_outcomes._finite_positive`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:63` | 0 | **0** | 11 ↑ | **0** |
-| [`app.signal_outcomes.compute_path_metrics`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:96` | 0 | **0** | 11 ↑ | **0** |
-| [`app.signal_outcomes.expected_bar_timestamps`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:89` | 0 | **0** | 11 ↑ | **0** |
+| [`app.signal_outcomes._aware_utc`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:64` | 0 | **0** | 11 ↑ | **0** |
+| [`app.signal_outcomes._finite_positive`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:70` | 0 | **0** | 11 ↑ | **0** |
+| [`app.signal_outcomes.compute_path_metrics`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:111` | 0 | **0** | 11 ↑ | **0** |
+| [`app.signal_outcomes.expected_bar_timestamps`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:104` | 0 | **0** | 11 ↑ | **0** |
 | [`app.signal_replay.replay_context_as_of`](impacto/app-signal_replay.md) | `app/signal_replay.py:78` | 0 | **0** | 11 ↑ | **0** |
 | [`app.signal_visibility.certify_final_outcomes`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:462` | 0 | **0** | 11 ↑ | **0** |
 | [`app.signal_visibility.certify_research_bundles`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:440` | 0 | **0** | 11 ↑ | **0** |
@@ -844,9 +844,9 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.metrics.compute_snapshot`](impacto/app-metrics.md) | `app/metrics.py:498` | 0 | **0** | 9 ↑ | **0** |
 | [`app.metrics.normalized_cvd_imbalance`](impacto/app-metrics.md) | `app/metrics.py:179` | 0 | **0** | 9 ↑ | **0** |
 | [`app.metrics.whale_classification`](impacto/app-metrics.md) | `app/metrics.py:99` | 0 | **0** | 9 ↑ | **0** |
-| [`app.signal_execution._canonical_json`](impacto/app-signal_execution.md) | `app/signal_execution.py:139` | 0 | **0** | 7 ↑ | **0** |
-| [`app.signal_execution.execution_snapshot_record`](impacto/app-signal_execution.md) | `app/signal_execution.py:263` | 0 | **0** | 7 ↑ | **0** |
-| [`app.signal_outcomes.outcome_window`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:73` | 0 | **0** | 7 ↑ | **0** |
+| [`app.signal_execution._canonical_json`](impacto/app-signal_execution.md) | `app/signal_execution.py:147` | 0 | **0** | 7 ↑ | **0** |
+| [`app.signal_execution.execution_snapshot_record`](impacto/app-signal_execution.md) | `app/signal_execution.py:271` | 0 | **0** | 7 ↑ | **0** |
+| [`app.signal_outcomes.outcome_window`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:80` | 0 | **0** | 7 ↑ | **0** |
 | [`app.signal_replay.canonical_json_object`](impacto/app-signal_replay.md) | `app/signal_replay.py:51` | 0 | **0** | 7 ↑ | **0** |
 | [`app.external_macro._plain_html`](impacto/app-external_macro.md) | `app/external_macro.py:160` | 0 | **0** | 3 ↑ | **0** |
 | [`app.external_macro._unfold_ics`](impacto/app-external_macro.md) | `app/external_macro.py:117` | 0 | **0** | 3 ↑ | **0** |
@@ -933,11 +933,11 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.servicio._hasta`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:171` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.servicio._pendientes`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:157` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.servicio.evaluar_vela`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:178` | 0 | **0** | 2 ↑ | **0** |
-| [`app.signal_execution._aware_utc`](impacto/app-signal_execution.md) | `app/signal_execution.py:127` | 0 | **0** | 1 ↑ | **0** |
-| [`app.signal_execution._cost_curve`](impacto/app-signal_execution.md) | `app/signal_execution.py:245` | 0 | **0** | 1 ↑ | **0** |
-| [`app.signal_execution._decode_depth_levels`](impacto/app-signal_execution.md) | `app/signal_execution.py:168` | 0 | **0** | 1 ↑ | **0** |
-| [`app.signal_execution._hash_book_payload`](impacto/app-signal_execution.md) | `app/signal_execution.py:150` | 0 | **0** | 1 ↑ | **0** |
-| [`app.signal_execution._ordered_depth`](impacto/app-signal_execution.md) | `app/signal_execution.py:189` | 0 | **0** | 1 ↑ | **0** |
+| [`app.signal_execution._aware_utc`](impacto/app-signal_execution.md) | `app/signal_execution.py:135` | 0 | **0** | 1 ↑ | **0** |
+| [`app.signal_execution._cost_curve`](impacto/app-signal_execution.md) | `app/signal_execution.py:253` | 0 | **0** | 1 ↑ | **0** |
+| [`app.signal_execution._decode_depth_levels`](impacto/app-signal_execution.md) | `app/signal_execution.py:176` | 0 | **0** | 1 ↑ | **0** |
+| [`app.signal_execution._hash_book_payload`](impacto/app-signal_execution.md) | `app/signal_execution.py:158` | 0 | **0** | 1 ↑ | **0** |
+| [`app.signal_execution._ordered_depth`](impacto/app-signal_execution.md) | `app/signal_execution.py:197` | 0 | **0** | 1 ↑ | **0** |
 | [`app.signal_visibility._avanza`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:165` | 0 | **0** | 1 ↑ | **0** |
 | [`app.signal_visibility._aware_utc`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:174` | 0 | **0** | 1 ↑ | **0** |
 | [`app.signal_visibility._ultima_vieja`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:185` | 0 | **0** | 1 ↑ | **0** |

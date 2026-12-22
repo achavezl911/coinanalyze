@@ -826,7 +826,7 @@ La escriben:
 
 La escriben:
 
-- `app.signal_execution.persist_signal_execution_snapshots` — **INSERT** en `app/signal_execution.py:452`
+- `app.signal_execution.persist_signal_execution_snapshots` — **INSERT** en `app/signal_execution.py:479`
 
 **Si cambia el contenido o el esquema de `signal_execution_snapshot`, estas 1 rutas lo notan:**
 
@@ -856,10 +856,10 @@ La escriben:
 
 La escriben:
 
-- `app.signal_outcomes.schedule_signal_outcomes` — **INSERT** en `app/signal_outcomes.py:169`
-- `app.signal_outcomes._finalize_not_evaluable` — **UPDATE** en `app/signal_outcomes.py:199`
-- `app.signal_outcomes._defer_missing_path` — **UPDATE** en `app/signal_outcomes.py:226`
-- `app.signal_outcomes._finalize_evaluated` — **UPDATE** en `app/signal_outcomes.py:252`
+- `app.signal_outcomes.schedule_signal_outcomes` — **INSERT** en `app/signal_outcomes.py:184`
+- `app.signal_outcomes._finalize_not_evaluable` — **UPDATE** en `app/signal_outcomes.py:214`
+- `app.signal_outcomes._defer_missing_path` — **UPDATE** en `app/signal_outcomes.py:241`
+- `app.signal_outcomes._finalize_evaluated` — **UPDATE** en `app/signal_outcomes.py:267`
 
 **Si cambia el contenido o el esquema de `signal_outcome`, estas 3 rutas lo notan:**
 
@@ -982,6 +982,6 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:60`
 - `service_ownership` — la escriben 1: `app/db.py:340`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
-- `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
+- `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:601`
 - `symbols` — la escriben 1: `app/db.py:309`
 
