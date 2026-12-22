@@ -271,6 +271,8 @@ async def test_las_series_con_huecos_sirven_los_mismos_cubos_que_agrupando_toda_
     await l34.interes(conn, minutos)
     await conn.executemany("INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES($1,$2,'5min',$3,1)",
                            [(T + m * MIN, PERP, float(m)) for m in minutos])
+    # LR3: entre muestra y muestra no hubo liquidaciones, y lo dice un barrido que cubre la historia entera
+    await l34.barrido(conn, T, T + 60 * 24 * 41 * MIN)
     await contado(conn, minutos, compra=7.0)
     pet = peticion(conn)
     for ruta, clave, de in ((series.oi, "oi", lambda ms: 1000.0 + max(ms)), (series.liquidation_series, "long_liq", sum),

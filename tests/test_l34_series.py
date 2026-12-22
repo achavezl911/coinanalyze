@@ -495,7 +495,8 @@ async def test_divergencia_sin_filas(conn) -> None:
 
 
 # --- Z4-17 · /api/liquidations ---------------------------------------------------------------------------------------
-# Diez horas cerradas, de 12:00 a 22:00, con una liquidacion por hora salvo en las que diga cada prueba.
+# Diez horas cerradas, de 12:00 a 22:00, con sus doce puntos de 5 min salvo en las que diga cada prueba. Doce y no uno
+# (LR3): una hora con puntos sin fila que ningun barrido certifica ya no cuenta como observada.
 HORA = timedelta(hours=1)
 
 
@@ -503,7 +504,7 @@ async def liquida(conn, horas):
     await conn.executemany(
         "INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES($1,$2,'5min',1000,0)"
         " ON CONFLICT (symbol,interval,ts) DO UPDATE SET long_liq=EXCLUDED.long_liq",
-        [(T + h * HORA, PERP) for h in horas],
+        [(T + h * HORA + k * 5 * MIN, PERP) for h in horas for k in range(12)],
     )
 
 
