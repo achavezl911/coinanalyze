@@ -308,10 +308,16 @@ H306	T56 banco	-	q56_2_real	EXPLORATORIO	4	NA	NA	no decide	resultados/q56_2_real
 H307	T56 banco	-	q56_2_cotejo	EXPLORATORIO	4	NA	NA	no decide	resultados/q56_2_cotejo.tsv	Cuanto se parece la caida de OI a las liquidaciones (4 filas)
 H308	T54 estacional	-	b_sesiones	EXPLORATORIO	120	NA	NA	no decide	resultados/b_sesiones.tsv	Medias por sesion con los cortes de la ruta actual y el de Nueva York (120 filas)
 H309	T54 estacional	-	b_regimen	EXPLORATORIO	36	NA	NA	no decide	resultados/b_regimen.tsv	Perfil horario por estado del mercado (36 filas)
-H310	T56	-	C1 beta	variante descartada	NA	NA	NA	descartada	-	La beta por dia contaba como 0 los dias sin datos de SOL en 2020. Ausente no es 0: ahora queda fuera; el contraste C1 no usa la beta.
-H311	T56	-	Segundos sin operaciones	variante descartada	NA	NA	NA	descartada	-	El ultimo precio se arrastraba sin limite en los huecos de la fuente. Limite de 60 s; C2 a 1 s, C3 con retraso y Q3 rehechos.
-H312	T56 banco	-	T56-Q3 control al azar	variante descartada	NA	NA	NA	descartada	-	Excluia horas con un aviso POSTERIOR. Miraba al futuro: ahora solo excluye avisos de los 30 min anteriores.
-H313	T56 banco	-	Emparejado de Q2 y Q5 en orden de fecha	variante descartada	NA	NA	NA	descartada	-	Los primeros anos agotaban las parejas y seleccion quedaba vacia. Orden al azar con semilla y dentro del mismo tramo; mismas conclusiones.
-H314	T54 banco	-	T54-Q2 media de largos y cortos juntos	variante descartada	NA	NA	NA	descartada	-	Da 0 por construccion con barreras simetricas. No informa: se publica por lado.
-H315	T54 estacional	-	B1 con ganancia negativa	variante descartada	NA	NA	NA	descartada	-	La regla bilateral daba DESCRIPTOR a un perfil que empeora. La hipotesis es ganancia > 0: negativa = RUIDO.
-H316	T54 estacional	-	B1 en el tramo usado con el perfil de 2023	variante descartada	NA	NA	NA	descartada	-	Quedaba sin datos por el corte de anos. Se evalua con el perfil de 2024.
+H310	T56	-	c1_error	EXPLORATORIO	15	NA	NA	no decide	resultados/c1_error.tsv	Tamano del error de C1 en unidades de correlacion, y C1 con purga de 7 dias (15 filas)
+H311	todas	-	v_replica	EXPLORATORIO	39	NA	NA	no decide	resultados/v_replica.tsv	R0: cifras principales rehechas con otro codigo y con las velas de la cinta (39 filas)
+H312	todas	-	r_robustez	EXPLORATORIO	31	NA	NA	no decide	resultados/r_robustez.tsv	R2-R5: nivel a la misma distancia, misma franja horaria, dolar un dia mas tarde, control sin repetir (31 filas)
+H313	T34b	-	r_rodante	EXPLORATORIO	6	NA	NA	no decide	resultados/r_rodante.tsv	R4c: correlacion rodante de 60 dias con lo externo (6 filas)
+H314	todas	-	Intervalos secundarios con 2.000 o 4.000 replicas	variante descartada	NA	NA	NA	descartada	-	El encargo fija 10.000. 10.000 en todas partes; ninguna clase cambia.
+H315	T54	-	Columna clase de a_movimiento	variante descartada	NA	NA	NA	descartada	-	Decia DESCRIPTOR en toda fila con n >= 30, aunque su IC incluyera 0. No hay contraste ahi: dice «descriptivo, sin contraste».
+H316	T56	-	C1 beta	variante descartada	NA	NA	NA	descartada	-	La beta por dia contaba como 0 los dias sin datos de SOL en 2020. Ausente no es 0: ahora queda fuera; el contraste C1 no usa la beta.
+H317	T56	-	Segundos sin operaciones	variante descartada	NA	NA	NA	descartada	-	El ultimo precio se arrastraba sin limite en los huecos de la fuente. Limite de 60 s; C2 a 1 s, C3 con retraso y Q3 rehechos.
+H318	T56 banco	-	T56-Q3 control al azar	variante descartada	NA	NA	NA	descartada	-	Excluia horas con un aviso POSTERIOR. Miraba al futuro: ahora solo excluye avisos de los 30 min anteriores.
+H319	T56 banco	-	Emparejado de Q2 y Q5 en orden de fecha	variante descartada	NA	NA	NA	descartada	-	Los primeros anos agotaban las parejas y seleccion quedaba vacia. Orden al azar con semilla y dentro del mismo tramo; mismas conclusiones.
+H320	T54 banco	-	T54-Q2 media de largos y cortos juntos	variante descartada	NA	NA	NA	descartada	-	Da 0 por construccion con barreras simetricas. No informa: se publica por lado.
+H321	T54 estacional	-	B1 con ganancia negativa	variante descartada	NA	NA	NA	descartada	-	La regla bilateral daba DESCRIPTOR a un perfil que empeora. La hipotesis es ganancia > 0: negativa = RUIDO.
+H322	T54 estacional	-	B1 en el tramo usado con el perfil de 2023	variante descartada	NA	NA	NA	descartada	-	Quedaba sin datos por el corte de anos. Se evalua con el perfil de 2024.

@@ -1,0 +1,40 @@
+cifra	n_publicado	publicado	lo_o_cota	hi_o_cota	n_replica	replica	lectura
+A1 CPI BTC 0-15 min, ajuste	48	0.858059	0.5841	1.14856	47	0.880213	coincide
+A1 CPI BTC 0-15 min, seleccion	18	1.28005	1.10905	1.45129	18	1.28005	coincide
+A1 CPI BTC 0-60 min, ajuste	48	0.606599	0.391822	0.832764	47	0.620361	coincide
+A1 CPI BTC 0-60 min, seleccion	18	0.800757	0.662693	0.939368	18	0.800757	coincide
+A1 NFP BTC 0-15 min, ajuste	48	0.662848	0.505826	0.81982	47	0.674679	coincide
+A1 NFP BTC 0-15 min, seleccion	18	1.01361	0.837921	1.19465	18	1.01361	coincide
+A1 NFP BTC 0-60 min, ajuste	48	0.320993	0.192322	0.446134	47	0.32943	coincide
+A1 NFP BTC 0-60 min, seleccion	18	0.652896	0.503971	0.808346	18	0.652896	coincide
+A1 FOMC BTC 0-15 min, ajuste	31	1.09247	0.818771	1.3609	30	1.11676	coincide
+A1 FOMC BTC 0-15 min, seleccion	12	0.914543	0.692423	1.1133	12	0.914543	coincide
+A1 FOMC BTC 0-60 min, ajuste	31	0.927122	0.703323	1.15193	30	0.945594	coincide
+A1 FOMC BTC 0-60 min, seleccion	12	0.790672	0.633021	0.944868	12	0.790672	coincide
+Movimiento mediano a 60 min, CPI BTC (pb)	66	64.8732	64.8732	71.7048	65	65.0765	coincide
+Lo mismo en las fechas de control, CPI (pb)		28.9939	NA	NA	955	28.9939	coincide
+Fraccion que sube a 60 min, CPI BTC	66	0.5	0.484848	0.5	65	0.492308	coincide
+Movimiento mediano a 60 min, NFP BTC (pb)	66	45.0762	45.0762	45.2524	65	45.1184	coincide
+Lo mismo en las fechas de control, NFP (pb)		29.042	NA	NA	805	29.042	coincide
+Fraccion que sube a 60 min, NFP BTC	66	0.515152	0.515152	0.530303	65	0.523077	coincide
+Movimiento mediano a 60 min, FOMC BTC (pb)	43	106.468	100.873	106.468	42	103.671	coincide
+Lo mismo en las fechas de control, FOMC (pb)		28.3243	NA	NA	609	28.3243	coincide
+Fraccion que sube a 60 min, FOMC BTC	43	0.581395	0.55814	0.581395	42	0.571429	coincide
+T54-Q2 stop tocado en +-60 min de CPI, menos control	394	0.0849676	0.0384801	0.136045	380	0.0899383	coincide
+T54-Q2 stop tocado en CPI	394	0.116751	0.116751	0.152284	380	0.121053	coincide
+T54-Q5 trampas en evento menos control	65	0.0262883	-0.125852	0.180728	64	0.0155225	coincide
+T54-Q5 frecuencia de ruptura en evento	175	0.371429	NA	NA	175	0.365714	coincide
+T54-Q5 frecuencia de ruptura en control	2294	0.134699	NA	NA	2294	0.132956	coincide
+C1 BTC-ETH, ajuste	196	-0.0329852	-0.0527011	-0.0151226	185	-0.0335432	coincide
+C1 BTC-ETH, seleccion	78	-0.0439889	-0.0723106	-0.0186208	78	-0.0445724	coincide
+T56-Q1 ETH ya lo habia hecho	5245	0.459295	NA	NA	5060	0.458893	coincide
+T56-Q1 ETH completa en 60 min	2836	0.744711	NA	NA	2737	0.746438	coincide
+T56-Q1 ETH recorre lo mismo al reves	2836	0.728138	NA	NA	2737	0.72817	coincide
+T56-Q4 correlacion en rafaga menos pareja, ajuste	2942	-0.123128	-0.140409	-0.106023	4161	-0.118692	coincide
+T56-Q4 correlacion en rafaga menos pareja, seleccion	1263	-0.137474	-0.169458	-0.101373	1588	-0.13061	coincide
+T56-Q5 OI de SOL cae, juntas menos solas, ajuste	477	0.192872	0.127193	0.255319	477	0.178197	coincide
+T56-Q5 OI de SOL cae, juntas menos solas, seleccion	335	0.158209	0.0771456	0.238099	335	0.191045	coincide
+B1 volumen de BTC por hora, ajuste	1095	0.112662	0.0997284	0.124843	1087	0.112991	coincide
+C4a dolar y Nasdaq, mismo dia	538	0.49578	0.436359	0.548458	538	0.495767	coincide
+C4b dolar y Nasdaq, mismo dia	538	-0.205388	-0.332258	-0.0641046	538	-0.205388	coincide
+C4c dolar y Nasdaq, mismo dia	538	-88.3535	-148.733	-27.3894	538	-88.3535	coincide

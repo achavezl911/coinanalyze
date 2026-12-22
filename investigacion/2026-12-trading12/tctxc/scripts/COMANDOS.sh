@@ -16,6 +16,8 @@ bash py.sh q54.py             # q54_*: preguntas T54-Q1..Q5
 bash py.sh c_correl.py        # c1_* a c4_*
 bash py.sh q56.py             # q56_*: preguntas T56-Q1..Q5
 bash py.sh b_estacional.py    # b_*
+bash py.sh robustez.py        # r_*: pruebas que solo pueden avisar o bajar una cifra
+bash py.sh verifica.py        # v_*: replica con otro codigo y otra fuente (no importa nada del estudio)
 bash py.sh congela.py         # preregistro/CONGELADO.tsv
 bash py.sh hipotesis.py       # HIPOTESIS.tsv
 bash py.sh confirma.py --ensayo

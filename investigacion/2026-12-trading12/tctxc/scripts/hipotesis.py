@@ -25,8 +25,14 @@ EXPLORATORIO = (
     ("T56 banco", "q56_2_cotejo", "Cuanto se parece la caida de OI a las liquidaciones"),
     ("T54 estacional", "b_sesiones", "Medias por sesion con los cortes de la ruta actual y el de Nueva York"),
     ("T54 estacional", "b_regimen", "Perfil horario por estado del mercado"),
+    ("T56", "c1_error", "Tamano del error de C1 en unidades de correlacion, y C1 con purga de 7 dias"),
+    ("todas", "v_replica", "R0: cifras principales rehechas con otro codigo y con las velas de la cinta"),
+    ("todas", "r_robustez", "R2-R5: nivel a la misma distancia, misma franja horaria, dolar un dia mas tarde, control sin repetir"),
+    ("T34b", "r_rodante", "R4c: correlacion rodante de 60 dias con lo externo"),
 )
 DESCARTADAS = (
+    ("todas", "Intervalos secundarios con 2.000 o 4.000 replicas", "El encargo fija 10.000", "10.000 en todas partes; ninguna clase cambia"),
+    ("T54", "Columna clase de a_movimiento", "Decia DESCRIPTOR en toda fila con n >= 30, aunque su IC incluyera 0", "No hay contraste ahi: dice «descriptivo, sin contraste»"),
     ("T56", "C1 beta", "La beta por dia contaba como 0 los dias sin datos de SOL en 2020", "Ausente no es 0: ahora queda fuera; el contraste C1 no usa la beta"),
     ("T56", "Segundos sin operaciones", "El ultimo precio se arrastraba sin limite en los huecos de la fuente", "Limite de 60 s; C2 a 1 s, C3 con retraso y Q3 rehechos"),
     ("T56 banco", "T56-Q3 control al azar", "Excluia horas con un aviso POSTERIOR", "Miraba al futuro: ahora solo excluye avisos de los 30 min anteriores"),

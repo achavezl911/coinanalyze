@@ -1,0 +1,58 @@
+activo	mercado	dia	dias_minutos_o_bloques_de_5min	volumen_cinta_entre_velas
+BTC	perpetuo	todos los dias comparados	2508	1
+BTC	perpetuo	2020-04-13	1440	0.09413
+BTC	perpetuo	2020-04-14	1440	0
+BTC	perpetuo	2020-04-18	1440	0
+BTC	perpetuo	2020-05-04	1440	0
+BTC	perpetuo	2020-05-06	1440	0
+BTC	perpetuo	2020-05-08	1440	0.2603
+BTC	perpetuo	2020-05-13	1440	0
+BTC	perpetuo	2020-05-27	1440	0
+BTC	perpetuo	2020-05-29	1440	0
+BTC	perpetuo	2020-11-03	1440	0
+BTC	perpetuo	2020-11-05	1440	0
+BTC	perpetuo	2020-11-08	1440	0.2883
+BTC	perpetuo	2020-11-09	1440	0
+BTC	perpetuo	2020-11-12	1440	0
+BTC	perpetuo	2020-11-21	1440	0
+BTC	perpetuo	2020-11-25	1440	0
+BTC	perpetuo	2020-11-27	1440	0
+BTC	perpetuo	2020-11-30	1440	0
+BTC	perpetuo	2022-08-28	1440	0
+BTC	perpetuo	2022-08-29	1440	0
+BTC	perpetuo	2022-08-30	1440	0
+BTC	perpetuo	2022-09-01	1440	0
+BTC	perpetuo	2022-09-10	1440	0
+BTC	perpetuo	2022-09-12	1440	2
+BTC	perpetuo	2022-09-13	1440	2
+BTC	perpetuo	2022-10-29	1440	0
+BTC	perpetuo	2022-11-07	1440	0
+BTC	perpetuo	2022-11-14	1440	0
+BTC	spot	todos los dias comparados	2508	1
+ETH	perpetuo	todos los dias comparados	2508	1
+ETH	perpetuo	2022-08-28	1440	0
+ETH	perpetuo	2022-08-29	1440	0
+ETH	perpetuo	2022-08-30	1440	0
+ETH	perpetuo	2022-09-01	1440	0
+ETH	perpetuo	2022-09-06	1440	0.9555
+ETH	perpetuo	2022-09-11	1440	2
+ETH	perpetuo	2022-09-12	1440	4
+ETH	perpetuo	2022-09-13	1440	4
+ETH	perpetuo	2022-10-29	1440	0
+ETH	perpetuo	2022-11-07	1440	0
+ETH	perpetuo	2022-11-14	1440	0
+ETH	spot	todos los dias comparados	2508	1
+SOL	perpetuo	todos los dias comparados	2246	1
+SOL	perpetuo	2022-08-28	1440	0
+SOL	perpetuo	2022-08-29	1440	0
+SOL	perpetuo	2022-08-30	1440	0
+SOL	perpetuo	2022-09-01	1440	0
+SOL	perpetuo	2022-09-06	1440	0.962
+SOL	perpetuo	2022-09-11	1440	2
+SOL	perpetuo	2022-09-12	1440	4
+SOL	perpetuo	2022-09-13	1440	4
+SOL	perpetuo	2022-10-29	1440	0
+SOL	perpetuo	2022-11-07	1440	0
+SOL	perpetuo	2022-11-14	1440	0
+SOL	perpetuo	2025-07-16	1440	1.721
+SOL	spot	todos los dias comparados	2285	1

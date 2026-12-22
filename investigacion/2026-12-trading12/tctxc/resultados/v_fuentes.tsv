@@ -1,0 +1,88 @@
+activo	serie	minutos_comunes	solo_en_el_estudio	solo_en_la_cinta	parte_que_difiere_mas_de_1e-4	diferencia_relativa_p99.99
+BTC	1 min cierre	3574589	36562	192	5.32e-06	0
+BTC	1 min maximo	3574589	36562	192	1.01e-05	3.47e-05
+BTC	1 min minimo	3574589	36562	192	8.67e-06	3.72e-05
+BTC	1 min vol	3611151	0	369	0.0934	0.5
+BTC	1 min com	3611151	0	369	0.0574	0.5
+BTC	1 s de 2021-03 volumen	44581	0	0	0	3.11e-08
+BTC	1 s de 2021-03 cierre	44581	0	0	0	4.08e-08
+BTC	1 s de 2021-09 volumen	43200	0	0	0	3.41e-08
+BTC	1 s de 2021-09 cierre	43200	0	0	0	4.64e-08
+BTC	1 s de 2022-03 volumen	44640	0	0	0	3.64e-08
+BTC	1 s de 2022-03 cierre	44640	0	0	0	4.19e-08
+BTC	1 s de 2022-09 volumen	40315	0	0	0	3.69e-08
+BTC	1 s de 2022-09 cierre	40315	0	0	0	4.26e-08
+BTC	1 s de 2023-03 volumen	44640	0	0	0	3.58e-08
+BTC	1 s de 2023-03 cierre	44640	0	0	0	3.98e-08
+BTC	1 s de 2023-09 volumen	43181	0	0	0	4.43e-08
+BTC	1 s de 2023-09 cierre	43181	0	0	0	3.12e-08
+BTC	1 s de 2024-03 volumen	44640	0	0	0	4.17e-08
+BTC	1 s de 2024-03 cierre	44640	0	0	0	4.77e-08
+BTC	1 s de 2024-09 volumen	43200	0	0	0	3.93e-08
+BTC	1 s de 2024-09 cierre	43200	0	0	0	4.77e-08
+BTC	1 s de 2025-03 volumen	44640	0	0	0	4.13e-08
+BTC	1 s de 2025-03 cierre	44640	0	0	0	4.05e-08
+BTC	1 s de 2025-09 volumen	43200	0	0	0	4.33e-08
+BTC	1 s de 2025-09 cierre	43200	0	0	0	2.91e-08
+BTC	1 s de 2026-03 volumen	44640	0	0	0	4.12e-08
+BTC	1 s de 2026-03 cierre	44640	0	0	0	4.77e-08
+BTC	1 s de 2026-09 volumen	43200	0	0	0	4.69e-08
+BTC	1 s de 2026-09 cierre	43200	0	0	0	4.15e-08
+ETH	1 min cierre	3601050	10168	97	5.28e-06	0
+ETH	1 min maximo	3601050	10168	97	1.94e-05	4.55e-05
+ETH	1 min minimo	3601050	10168	97	2.22e-05	4.9e-05
+ETH	1 min vol	3611218	0	302	0.0776	0.75
+ETH	1 min com	3611218	0	302	0.047	0.75
+ETH	1 s de 2021-03 volumen	44581	0	0	0	3.57e-08
+ETH	1 s de 2021-03 cierre	44581	0	0	0	4.09e-08
+ETH	1 s de 2021-09 volumen	43200	0	0	0	3.62e-08
+ETH	1 s de 2021-09 cierre	43200	0	0	0	4.26e-08
+ETH	1 s de 2022-03 volumen	44640	0	0	0	4.16e-08
+ETH	1 s de 2022-03 cierre	44640	0	0	0	4.75e-08
+ETH	1 s de 2022-09 volumen	41750	0	0	0	3.37e-08
+ETH	1 s de 2022-09 cierre	41750	0	0	0	4.73e-08
+ETH	1 s de 2023-03 volumen	44640	0	0	0	3.65e-08
+ETH	1 s de 2023-03 cierre	44640	0	0	0	4.23e-08
+ETH	1 s de 2023-09 volumen	43181	0	0	0	4.72e-08
+ETH	1 s de 2023-09 cierre	43181	0	0	0	3.8e-08
+ETH	1 s de 2024-03 volumen	44640	0	0	0	3.55e-08
+ETH	1 s de 2024-03 cierre	44640	0	0	0	3.75e-08
+ETH	1 s de 2024-09 volumen	43200	0	0	0	4.11e-08
+ETH	1 s de 2024-09 cierre	43200	0	0	0	5.33e-08
+ETH	1 s de 2025-03 volumen	44640	0	0	0	4.03e-08
+ETH	1 s de 2025-03 cierre	44640	0	0	0	5.72e-08
+ETH	1 s de 2025-09 volumen	43200	0	0	0	3.94e-08
+ETH	1 s de 2025-09 cierre	43200	0	0	0	5.72e-08
+ETH	1 s de 2026-03 volumen	44640	0	0	0	3.94e-08
+ETH	1 s de 2026-03 cierre	44640	0	0	0	5.72e-08
+ETH	1 s de 2026-09 volumen	43200	0	0	0	4.11e-08
+ETH	1 s de 2026-09 cierre	43200	0	0	0	4.94e-08
+SOL	1 min cierre	3223180	10167	7297	7.14e-06	0
+SOL	1 min maximo	3223180	10167	7297	0.000113	0.000106
+SOL	1 min minimo	3223180	10167	7297	0.00011	0.000104
+SOL	1 min vol	3233347	0	26813	0.0431	0.75
+SOL	1 min com	3233347	0	26813	0.0253	0.75
+SOL	1 s de 2021-03 volumen	44580	0	0	0	3.99e-08
+SOL	1 s de 2021-03 cierre	44580	0	0	0	5.88e-08
+SOL	1 s de 2021-09 volumen	43200	0	0	0	2.96e-08
+SOL	1 s de 2021-09 cierre	43200	0	0	0	5.87e-08
+SOL	1 s de 2022-03 volumen	44640	0	0	0	3.89e-08
+SOL	1 s de 2022-03 cierre	44640	0	0	0	4.76e-08
+SOL	1 s de 2022-09 volumen	41750	0	0	0	4.25e-08
+SOL	1 s de 2022-09 cierre	41750	0	0	0	5.71e-08
+SOL	1 s de 2023-03 volumen	44640	0	0	0	3.72e-08
+SOL	1 s de 2023-03 cierre	44640	0	0	0	5.65e-08
+SOL	1 s de 2023-09 volumen	43181	0	0	0	4.48e-08
+SOL	1 s de 2023-09 cierre	43181	0	0	0	5.38e-08
+SOL	1 s de 2024-03 volumen	44640	0	0	0	3.6e-08
+SOL	1 s de 2024-03 cierre	44640	0	0	0	5.89e-08
+SOL	1 s de 2024-09 volumen	43200	0	0	0	4.02e-08
+SOL	1 s de 2024-09 cierre	43200	0	0	0	5.9e-08
+SOL	1 s de 2025-03 volumen	44640	0	0	0	4.06e-08
+SOL	1 s de 2025-03 cierre	44640	0	0	0	5.72e-08
+SOL	1 s de 2025-09 volumen	43200	0	0	0	4.03e-08
+SOL	1 s de 2025-09 cierre	43200	0	0	0	3.81e-08
+SOL	1 s de 2026-03 volumen	44640	0	0	0	4.16e-08
+SOL	1 s de 2026-03 cierre	44640	0	0	0	4.55e-08
+SOL	1 s de 2026-09 volumen	43200	0	0	0	4.42e-08
+SOL	1 s de 2026-09 cierre	43200	0	0	0	3.79e-08
