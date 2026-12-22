@@ -1,0 +1,208 @@
+"""MED-6 item 8 · K52 sabe que un venue se cae y que la luz se va.
+
+La falta que escaparia, plantada: 45 s SIN ninguna linea del journal, y un minuto de 60 s A TRAVES de un reinicio o de un
+corte de luz. Los verdes son las dos noches que acuso mal (2026-12-19 y 2026-12-22) y el corte de 10:02Z a 12:06Z.
+
+El journal lo sirve un doble con la forma de `journalctl -o short-iso --utc`, y el grep, el bucle de los arranques y los
+cortes de linea del check corren DE VERDAD en un sh: el doble solo sustituye a journalctl."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from banco_checks import arnes, corre, ejecutable
+
+K52 = "K52-el-minuto-corto.sh"
+DIA = datetime(2026, 12, 22, 6, 0, tzinfo=UTC)
+UNIDAD = "coinalyze-ws.service"
+
+PRODSQL = """#!/bin/sh
+case "$1" in
+  *information_schema*) echo 1 ;;
+  *) cat "$BANCO_DATOS" ;;
+esac
+"""
+# journalctl de mentira: con -u, el de la unidad; con -b -N, la ultima linea o el arranque N (ficheros arranque-N)
+PROD = """#!/bin/sh
+PATH="$DOBLES:$PATH"; export PATH
+exec sh -c "$1"
+"""
+JOURNALCTL = """#!/bin/sh
+b=; u=; n=
+while [ $# -gt 0 ]; do
+  case "$1" in -b) b=$2; shift ;; -u) u=$2; shift ;; -n) n=$2; shift ;; esac
+  shift
+done
+if [ -n "$u" ]; then cat "$JOURNAL_U"; exit 0; fi
+f="$DOBLES/arranque$b"
+[ -f "$f" ] || { echo "Data from the specified boot is not available" >&2; exit 1; }
+if [ -n "$n" ]; then tail -n "$n" "$f"; else cat "$f"; fi
+"""
+
+
+def _h(texto: str) -> datetime:
+    h, m, *s = texto.split(":")
+    return DIA.replace(hour=int(h), minute=int(m), second=int(s[0]) if s else 0)
+
+
+def _linea(cuando: str, texto: str) -> str:
+    t = _h(cuando)
+    return f"{t:%Y-%m-%dT%H:%M:%S+00:00} coinalyze python[812]: {t:%Y-%m-%d %H:%M:%S},101 {texto}"
+
+
+def _systemd(cuando: str, verbo: str) -> str:
+    return f"{_h(cuando):%Y-%m-%dT%H:%M:%S+00:00} coinalyze systemd[1]: {verbo} {UNIDAD} - spot trades collector."
+
+
+class Banco:
+    def __init__(self, tmp_path):
+        self.tmp = tmp_path
+        self.dobles = tmp_path / "dobles"
+        arnes(tmp_path, prodsql=PRODSQL, prod=PROD)
+        ejecutable(self.dobles / "journalctl", JOURNALCTL)
+
+    def arranques(self, *tramos: tuple[str, str]) -> None:
+        """(primera linea, ultima linea) de cada arranque de la maquina, del actual hacia atras."""
+        for i, (a, b) in enumerate(tramos):
+            nombre = f"arranque-{i}"
+            (self.dobles / nombre).write_text("\n".join(_linea(x, "algo") for x in (a, b)) + "\n", encoding="utf-8")
+
+    def corre(self, desde: str, hasta: str, journal: list[str], cortos: dict[str, int] | None = None,
+              faltan: tuple[str, str] | None = None) -> tuple[int, str]:
+        filas, t = [], _h(desde)
+        while t < _h(hasta):
+            hm = f"{t:%H:%M}"
+            if not (faltan and _h(faltan[0]) <= t < _h(faltan[1])):
+                filas += [f"{t:%Y-%m-%dT%H:%M:%SZ}|{s}|{(cortos or {}).get(hm, 60)}|900"
+                          for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")]
+            t += timedelta(minutes=1)
+        (self.tmp / "datos").write_text("\n".join(filas) + "\n", encoding="utf-8")
+        (self.tmp / "journal").write_text("".join(f"{x}\n" for x in journal), encoding="utf-8")
+        return corre(self.tmp, K52, BANCO_DATOS=str(self.tmp / "datos"), JOURNAL_U=str(self.tmp / "journal"),
+                     DOBLES=str(self.dobles))
+
+
+@pytest.fixture
+def banco(tmp_path):
+    return Banco(tmp_path)
+
+
+REINICIO = [_systemd("08:10:20", "Stopping"), _systemd("08:10:25", "Stopped"), _systemd("08:10:26", "Started"),
+            _linea("08:10:28", "INFO binance_connected"), _linea("08:10:29", "INFO bybit_connected")]
+
+
+# --- los verdes que acusaba
+@pytest.mark.parametrize(("venue", "cayo", "volvio", "minuto", "segundos"), [
+    ("binance", "07:24:54", "07:24:56", "07:24", 37),  # la noche del 2026-12-19, a su hora 04:24:54Z
+    ("bybit", "06:35:06", "06:35:08", "06:35", 49),  # la del 2026-12-22
+])
+def test_la_caida_de_un_venue_explica_su_minuto_corto(banco, venue, cayo, volvio, minuto, segundos):
+    rc, sale = banco.corre("06:01", "12:00", [_linea(cayo, f"WARNING {venue}_disconnected retry=1.0s"),
+                                              _linea(volvio, f"INFO {venue}_connected")], {minuto: segundos})
+    assert rc == 0 and "3 buckets cortos por la caida de un venue" in sale, sale
+
+
+def test_el_corte_de_luz_no_acusa_a_los_minutos_sanos_de_antes(banco):
+    """10:02Z a 12:06Z del 2026-12-22: 126 minutos sin fila, y 543 buckets sanos de antes que salian acusados."""
+    banco.arranques(("12:05:40", "12:30:00"), ("06:00:00", "10:02:11"))
+    rc, sale = banco.corre("07:00", "12:30", [_systemd("12:06:01", "Started"), _linea("12:06:03", "INFO binance_connected")],
+                           {"12:06": 55}, faltan=("10:02", "12:06"))
+    assert rc == 0 and "3 buckets que solapan un reinicio llevan marca" in sale, sale
+
+
+# --- los rojos plantados
+def test_un_corto_sin_ninguna_linea_del_journal_es_rojo(banco):
+    rc, sale = banco.corre("06:01", "12:00", [], {"09:15": 45})
+    assert rc == 1 and "CONTROL POSITIVO ROTO: 3 buckets" in sale and "09:15/BTCUSDT marcado 45s SIN reinicio" in sale, sale
+
+
+def test_sesenta_segundos_a_traves_de_un_reinicio_es_rojo(banco):
+    rc, sale = banco.corre("06:01", "12:00", REINICIO)
+    assert rc == 1 and "3 buckets que solapan un reinicio pasan por completos" in sale, sale
+
+
+def test_sesenta_segundos_a_traves_de_un_corte_de_luz_es_rojo(banco):
+    """El dato no es su propio testigo: las filas llegan hasta el Started y la maquina murio a las 10:02."""
+    banco.arranques(("12:05:40", "12:30:00"), ("06:00:00", "10:02:11"))
+    rc, sale = banco.corre("07:00", "12:30", [_systemd("12:06:01", "Started")], {"12:06": 55})
+    assert rc == 1 and "pasan por completos" in sale and "10:08/BTCUSDT dice 60s" in sale, sale
+    assert "10:07/" not in sale, sale
+
+
+def test_una_caida_de_venue_no_tapa_el_reinicio(banco):
+    """La caida EXPLICA cortos; un minuto de 60 s a traves de un reinicio sigue siendo rojo aunque caiga un venue."""
+    rc, sale = banco.corre("06:01", "12:00", [_linea("08:09:50", "WARNING binance_disconnected retry=1.0s"), *REINICIO])
+    assert rc == 1 and "pasan por completos" in sale, sale
+
+
+# --- el borde: 60 s antes de la linea, y 1 s despues de reconectar
+@pytest.mark.parametrize(("minuto", "rc_debido"), [("08:58", 1), ("08:59", 0), ("09:00", 0), ("09:02", 0), ("09:03", 1)])
+def test_el_borde_de_la_caida(banco, minuto, rc_debido):
+    """Cae a las 09:00:30 (su ultimo mensaje, como pronto, 08:59:30) y vuelve a las 09:02:59 (+1 s: 09:03:00)."""
+    rc, sale = banco.corre("06:01", "12:00", [_linea("09:00:30", "WARNING binance_disconnected retry=1.0s"),
+                                              _linea("09:02:59", "INFO binance_connected")], {minuto: 45})
+    assert rc == rc_debido, sale
+
+
+def test_reintentos_repetidos_y_lineas_fuera_de_orden(banco):
+    """Cada reintento escribe otra linea: la caida empieza en la primera. Y el journal desordenado da lo mismo."""
+    lineas = [_linea(f"09:0{m}:10", "WARNING bybit_disconnected retry=32.0s") for m in range(1, 6)]
+    lineas.append(_linea("09:06:10", "INFO bybit_connected"))
+    for orden in (lineas, lineas[::-1]):
+        rc, sale = banco.corre("06:01", "12:00", orden, dict.fromkeys(("09:01", "09:03", "09:06"), 20))
+        assert rc == 0 and "9 buckets cortos por la caida" in sale, sale
+    rc, sale = banco.corre("06:01", "12:00", lineas, {"09:08": 20})
+    assert rc == 1, sale
+
+
+def test_un_venue_que_no_vuelve_y_uno_que_ya_venia_caido(banco):
+    rc, sale = banco.corre("06:01", "12:00", [_linea("11:00:10", "ERROR binance_consumer_failed retry=1.0s")],
+                           {"11:30": 0, "11:58": 0})
+    assert rc == 0, sale
+    vuelve = [_linea("06:04:15", "INFO bybit_connected")]  # su caida es de antes de las 6 h
+    assert banco.corre("06:01", "12:00", vuelve, {"06:02": 10, "06:04": 50})[0] == 0
+    assert banco.corre("06:01", "12:00", vuelve, {"06:01": 10})[0] == 1  # mas de 130 s antes de volver: sin explicar
+
+
+# --- los Started huerfanos
+def test_el_ultimo_bucket_corto_tambien_es_del_corte(banco):
+    banco.arranques(("12:05:40", "12:30:00"), ("06:00:00", "10:02:11"))
+    rc, sale = banco.corre("07:00", "12:30", [_systemd("12:06:01", "Started")], {"10:01": 40, "12:06": 55},
+                           faltan=("10:02", "12:06"))
+    assert rc == 0 and "6 buckets que solapan un reinicio" in sale, sale
+
+
+def test_un_corte_de_luz_tras_un_reinicio_limpio_de_la_misma_ventana(banco):
+    """El Started del corte tiene una parada ANTES, la del reinicio de las 08:10, pero ninguna SUYA."""
+    banco.arranques(("12:05:40", "12:30:00"), ("06:00:00", "10:02:11"))
+    journal = [*REINICIO, _systemd("12:06:01", "Started")]
+    cortos = {"08:10": 50, "12:06": 55}
+    rc, sale = banco.corre("07:00", "12:30", journal, cortos, faltan=("10:02", "12:06"))
+    assert rc == 0 and "sobre 2 ventanas" in sale, sale
+    rc, sale = banco.corre("07:00", "12:30", journal, cortos)
+    assert rc == 1 and "10:08/BTCUSDT dice 60s" in sale, sale
+
+
+def test_sin_saber_cuando_murio_la_maquina_es_no_medido(banco):
+    rc, sale = banco.corre("07:00", "12:30", [_systemd("12:06:01", "Started")], {"12:06": 55})
+    assert rc == 2 and "el journal no dice cuando se apago la maquina" in sale, sale
+
+
+def test_la_parada_que_cayo_antes_de_las_seis_horas(banco):
+    """Lo de siempre: el Started del borde, con su parada fuera de la ventana."""
+    rc, sale = banco.corre("06:01", "12:00", [_systemd("06:02:30", "Started")], {"06:01": 5, "06:02": 20})
+    assert rc == 0 and "6 buckets que solapan un reinicio" in sale, sale
+
+
+def test_un_dia_tranquilo_y_un_reinicio_marcado_dicen_lo_de_siempre(banco):
+    rc, sale = banco.corre("06:01", "12:00", [])
+    assert rc == 0 and "BRAZO DEL SOLAPE SIN SUJETO Y DECLARADO" in sale and "venue" not in sale, sale
+    rc, sale = banco.corre("06:01", "12:00", REINICIO, {"08:10": 50})
+    assert rc == 0 and "sobre 1 ventanas" in sale and "venue" not in sale, sale
+
+
+def test_un_canal_caido_no_es_un_dia_tranquilo(banco):
+    ejecutable(banco.tmp / "harness/bin/prod", "#!/bin/sh\nexit 255\n")
+    rc, sale = banco.corre("06:01", "12:00", [])
+    assert rc == 2 and "el canal del journal" in sale, sale
