@@ -36,6 +36,15 @@ Lo que habria que pedir por los dos cortes de diciembre de 2026, uno detras de o
   coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
 
+DE DONDE SALE deribit_perp (LR8). Su servidor normal solo guarda 24 h (API_DERIBIT); history.deribit.com, con el mismo camino, los
+mismos parametros y sin clave, lo anterior. Se decide como en binance_usdm: por la hora de lo que necesita cada hueco, entero de uno
+solo. Del historico no se escribe nada sin probar que lo dio todo: trade_seq, el numero de cada operacion dentro de su instrumento,
+sube de uno en uno desde la ultima de ANTES del hueco hasta la primera de DESPUES (hasta 6 h a cada lado). Si falta una, o no hay
+con que cerrar la cuenta, esos minutos quedan PENDIENTES. En data_gap, repone.fuente dice el servidor y repone.del_historico, los
+tramos [desde, hasta) que salieron del historico. Los mismos dos cortes, primero sin --escribe:
+  coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
+  coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue deribit_perp
+
 Que minutos: los de las filas de data_gap feed=orderflow, detection_source=app.orderflow, status=unrecoverable, y los
 de orderflow_cobertura con segundos < 60 y definitivos; nunca uno con 60, nunca uno que el servicio aun pueda
 reescribir (cerrado hace menos de REESCRIBE_S).
@@ -143,6 +152,10 @@ URL_OKX = "https://www.okx.com/api/v5/market/history-trades"
 URL_COINBASE = "https://api.exchange.coinbase.com/products/{}/trades"
 URL_BITGET = "https://api.bitget.com/api/v2/mix/market/fills-history"
 URL_DERIBIT = "https://www.deribit.com/api/v2/public/get_last_trades_by_instrument_and_time"
+URL_DERIBIT_HIST = URL_DERIBIT.replace("www.", "history.")
+# El normal contesta VACIO a lo de hace mas de 24 h (AUD-LR2R: con dato a las 24 h, nada a las 24,5), no con un error. Una hora menos,
+# para que lo que se pide al empezar una corrida no caduque a mitad.
+API_DERIBIT = timedelta(hours=23)
 URL_BYBIT = {"bybit_linear": "https://public.bybit.com/trading/{i}/{i}{d}.csv.gz",
              "bybit_spot": "https://public.bybit.com/spot/{i}/{i}_{d}.csv.gz"}
 # binance_usdm tiene dos fuentes. Su API contesta HTTP 400 a lo de hace mas de 48 h; el fichero de un dia sale al siguiente (los
@@ -154,6 +167,7 @@ FILA_USDM = re.compile(r"(\d+),(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),\d+,\d+,(\d+),(tr
 # Pausa entre peticiones, por venue, por debajo del limite publico de cada una (citado en la entrega).
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap": 0.12, "coinbase_spot": 0.15,
            "bitget_usdt": 0.12, "deribit_perp": 0.1, "bybit_spot": 0, "bybit_linear": 0}
+PAUSA_HIST_S = 0.25      # history.deribit.com no publica su limite: mas despacio que el normal
 MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
@@ -163,6 +177,7 @@ CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "
 MARGEN_MS = 60_000
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
+CIERRE_MS = 6 * 3_600_000  # hasta donde se busca, a cada lado de un hueco, la operacion que cierra la cuenta (deribit_historico)
 # Lo mas pronto que puede acabar un fichero diario de Bybit sin que su final se de por cortado. Medido en 129 ficheros
 # reales de contado: la ultima operacion cae a 24,6 s de medianoche como mucho. Vale tambien para el principio, cuando el hueco
 # empieza con el dia (LR2T-N1): en 64 dias reales la primera cae a 5,8 s como mucho.
@@ -520,6 +535,47 @@ def deribit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
         t = ultimo
 
 
+def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
+    """Lo que el servidor normal ya no guarda, de history.deribit.com: mismo camino y mismos parametros. Lo que falte de una respuesta
+    pareceria calma y se certificaria con ceros, asi que cada pagina se comprueba ANTES de dar una operacion suya: los trade_seq,
+    correlativos por instrumento, siguen uno a uno a la ultima operacion anterior a `ini`, y solo se acaba en la primera de `fin` o
+    posterior. Lo que no se puede cerrar asi es Pendiente. Una operacion repetida (mismo trade_seq) cuenta una vez."""
+    inst = OF.MERCADOS[venue].instrumentos[activo]
+
+    def pide(desde: int, hasta: int, count: int, orden: str) -> tuple[list[dict], bool]:
+        r = red.json(URL_DERIBIT_HIST, {"instrument_name": inst, "start_timestamp": desde, "end_timestamp": hasta, "count": count,
+                                        "sorting": orden}, PAUSA_HIST_S)
+        x = r.get("result") if isinstance(r, dict) else None
+        if not isinstance(x, dict) or "trades" not in x:
+            raise Pendiente(f"historico de deribit, {inst}: contesta {str(r)[:200]}")
+        if ajenas := {t["instrument_name"] for t in x["trades"]} - {inst}:
+            raise Pendiente(f"historico de deribit, {inst}: trae operaciones de {sorted(ajenas)}")
+        return x["trades"], bool(x.get("has_more"))
+
+    antes, _ = pide(ini - CIERRE_MS, ini - 1, 100, "desc")
+    if not antes:
+        raise Pendiente(f"historico de deribit, {inst}: ninguna operacion en las 6 h de antes del hueco; no se puede saber si lo da entero")
+    seq, t = max(int(x["trade_seq"]) for x in antes), ini
+    while True:
+        trades, hay_mas = pide(t, fin - 1 + CIERRE_MS, 1000, "asc")
+        por_seq = {int(x["trade_seq"]): x for x in trades}
+        nuevas = sorted((x for n, x in por_seq.items() if n > seq), key=lambda x: (int(x["timestamp"]), int(x["trade_seq"])))
+        cierra = next((i for i, x in enumerate(nuevas) if int(x["timestamp"]) >= fin), None)
+        if cierra is not None:
+            nuevas = nuevas[:cierra + 1]
+        if {int(x["trade_seq"]) for x in nuevas} != set(range(seq + 1, seq + 1 + len(nuevas))):
+            raise Pendiente(f"historico de deribit, {inst}: faltan operaciones, tras la {seq} no vienen las {len(nuevas)} siguientes")
+        for x in nuevas:
+            if int(x["timestamp"]) < fin:
+                yield from _vivo(venue, {"jsonrpc": "2.0", "method": "subscription",
+                                         "params": {"channel": f"trades.{inst}.100ms", "data": [x]}})
+        if cierra is not None:
+            return
+        if not hay_mas or not nuevas:
+            raise Pendiente(f"historico de deribit, {inst}: se acaba en la operacion {seq + len(nuevas)}, antes del final del hueco")
+        seq, t = seq + len(nuevas), int(nuevas[-1]["timestamp"])
+
+
 def _fila_bybit(venue: str, inst: str, d: str, cab: list[str], linea: str) -> tuple[int, dict]:
     """Una fila del fichero -> (ts en ms, la operacion como en el mensaje en vivo). ValueError si no se entiende."""
     c = linea.strip().split(",")
@@ -731,6 +787,8 @@ DOC = {
     "deribit_perp": URL_DERIBIT, "bybit_linear": "https://public.bybit.com/trading/",
     "bybit_spot": "https://public.bybit.com/spot/"}
 DOC_USDM = URL_USDM.split("{")[0]                         # la otra fuente de binance_usdm
+# Los venues con dos fuentes: en que clave de recovery_metadata.repone van los tramos de la segunda, y su direccion.
+OTRA = {"binance_usdm": ("del_fichero", DOC_USDM), "deribit_perp": ("del_historico", URL_DERIBIT_HIST)}
 
 
 # ------------------------------------------------------------------------------------------- lo puro: que y como
@@ -770,7 +828,7 @@ class Acum:
     ops: int = 0
     descartadas: int = 0
     grandes: list[tuple[Any, ...]] = field(default_factory=list)
-    del_fichero: bool = False                 # de binance_usdm: del fichero diario y no de la API
+    de_otra: bool = False                     # de la segunda fuente de su venue (OTRA)
 
 
 def por_minuto(ops: Iterable[OF.Op], ini: int, fin: int, paso: Decimal, umbral: Decimal,
@@ -847,30 +905,33 @@ class Grupo:
 
 async def _grupos(db: Any, venue: str, activo: str, minutos: list[datetime], n: int, ahora: datetime,
                   dias: DiasUsdm) -> list[Grupo]:
-    """En binance_usdm, cada hueco sale de la API si lo da entero, con los N minutos de su contraste, y si no del fichero de cada
-    uno de sus dias. Lo decide la hora de lo que se pide: que la API falle no lo cambia. Lo que necesita un hueco nunca es
-    anterior a lo que necesita el de antes, asi que los del fichero van siempre delante."""
+    """En binance_usdm y deribit_perp, cada hueco sale de la API si lo da entero, con los N minutos de su contraste, y si no del fichero
+    de cada uno de sus dias (binance_usdm) o del servidor historico (deribit_perp). Lo decide la hora de lo que se pide: que la API falle no lo cambia. Lo que necesita un hueco nunca es
+    anterior a lo que necesita el de antes, asi que los de la segunda fuente van siempre delante."""
     if venue in URL_BYBIT:
         return [Grupo(ms, True) for ms in _por_dias(minutos)]
-    if venue != "binance_usdm":
+    if venue not in OTRA:
         return [Grupo(minutos)]
+    guarda = API_USDM if venue == "binance_usdm" else API_DERIBIT
     api: list[datetime] = []
-    fichero: list[datetime] = []
+    otra: list[datetime] = []
     for a, b in _tramos(minutos):
         necesita = min([a, *(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, a, n))])
-        (api if necesita >= ahora - API_USDM else fichero).extend(m for m in minutos if a <= m < b)
-    return [Grupo(ms, True, dias.ops) for ms in _por_dias(fichero)] + ([Grupo(api)] if api else [])
+        (api if necesita >= ahora - guarda else otra).extend(m for m in minutos if a <= m < b)
+    viejos = [Grupo(otra, lee=deribit_historico)] * bool(otra) if venue == "deribit_perp" else \
+        [Grupo(ms, True, dias.ops) for ms in _por_dias(otra)]
+    return viejos + ([Grupo(api)] if api else [])
 
 
 def reconstruye(red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal, umbral: Decimal,
                 lee: Callable[..., Iterator[OF.Op]] | None = None) -> Iterator[tuple[datetime, Acum]]:
     """Los minutos pedidos y, si salen de ficheros diarios, tambien los de en medio: cada fichero se lee UNA vez por dia, no una
     por tramo (quien llama se queda con los suyos)."""
-    por_dia = lee is not None or venue in URL_BYBIT
+    por_dia = venue in URL_BYBIT or venue == "binance_usdm" and lee is not None
     for a, b in [(g[0], g[-1] + MINUTO) for g in _por_dias(minutos)] if por_dia else _tramos(minutos):
         ops = (lee or FUENTES[venue])(red, venue, activo, _ms(a), _ms(b))
         for m, acc in por_minuto(ops, int(a.timestamp()), int(b.timestamp()), paso, umbral, venue):
-            acc.del_fichero = lee is not None
+            acc.de_otra = lee is not None
             yield datetime.fromtimestamp(m, UTC), acc
 
 
@@ -1080,8 +1141,8 @@ async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dic
         habia, hay = antes["recovery_metadata"].get("repone", {}), _json(fila["recovery_metadata"])
         puesto = hay.pop("repone", {})
         rechazos = {**habia.get("rechazos", {}), **puesto.get("rechazos", {})}
-        k, _ = await _cuenta(db, {**fila, "recovery_metadata": {"repone": {
-            **habia, "rechazos": rechazos, "del_fichero": puesto.get("del_fichero", [])}}})
+        de_otra = {OTRA[venue][0]: puesto.get(OTRA[venue][0], [])} if venue in OTRA else {}
+        k, _ = await _cuenta(db, {**fila, "recovery_metadata": {"repone": {**habia, "rechazos": rechazos, **de_otra}}})
         if not k["repuestos"]:
             k.pop("ultimo", None)
         if k["repuestos"] or "rechazos" in k:
@@ -1231,9 +1292,10 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
                 continue
             if contraste_n:
                 grupos = {a: await _grupos(db, venue, a, ms, contraste_n, ahora, dias) for a, ms in sorted(mios.items())}
-                for activo, gs in grupos.items() if venue == "binance_usdm" else ():
-                    log(f"{venue} {activo}: {sum(len(g.minutos) for g in gs if g.fichero)} minutos salen del fichero diario y "
-                        f"{sum(len(g.minutos) for g in gs if not g.fichero)} de la API")
+                for activo, gs in grupos.items() if venue in OTRA else ():
+                    log(f"{venue} {activo}: {sum(len(g.minutos) for g in gs if g.lee)} minutos salen del "
+                        + ("fichero diario" if venue == "binance_usdm" else "servidor historico")
+                        + f" y {sum(len(g.minutos) for g in gs if not g.lee)} de la API")
                 c = await contrasta(db, red, venue, grupos, contraste_n, pasos, umbral, desde if por_horas else None)
                 for activo, ms, motivo in c["aplazados"]:
                     _aplaza(inf, log, venue, activo, ms, motivo)
@@ -1293,7 +1355,8 @@ class Tramo:
     dicho: bool = False
 
     def __str__(self) -> str:
-        fuente = (", del fichero diario" if self.fichero else ", de la API") if self.venue == "binance_usdm" else ""
+        fuente = "" if self.venue not in OTRA else ", de la API" if self.lee is None else \
+            ", del fichero diario" if self.fichero else ", del servidor historico"
         return f"{self.venue} {self.activo}: hueco {_rango(self.minutos[0], self.minutos[-1] + MINUTO)}{fuente}"
 
     def con_el_dia(self) -> bool:
@@ -1376,10 +1439,10 @@ def _casa_grandes(grandes: list[tuple], guardadas: list, umbral: Decimal) -> tup
     return faltan, None
 
 
-def _del_fichero(repone: dict) -> set[datetime]:
-    """Los minutos de una fila que salieron del fichero diario de binance_usdm. En repone.del_fichero, por tramos [desde, hasta)."""
+def _de_otra(venue: str, repone: dict) -> set[datetime]:
+    """Los minutos de una fila que salieron de la segunda fuente de su venue (OTRA). En repone, por tramos [desde, hasta)."""
     out = set()
-    for desde, hasta in repone.get("del_fichero", []):
+    for desde, hasta in repone.get(OTRA[venue][0], []) if venue in OTRA else ():
         m, fin = datetime.fromisoformat(desde), datetime.fromisoformat(hasta)
         while m < fin:
             out.add(m)
@@ -1388,11 +1451,11 @@ def _del_fichero(repone: dict) -> set[datetime]:
 
 
 def _fuente(venue: str, repone: dict) -> str:
-    """De donde sale lo repuesto de una fila de data_gap: con minutos de las dos fuentes de binance_usdm, las dos."""
-    n = len(_del_fichero(repone))
-    fichero = n > 0 or venue == "binance_usdm" and "rechazos" in repone      # solo se rechazan ficheros
-    api = repone["repuestos"] > n or not fichero
-    return " + ".join([DOC[venue]] * api + [DOC_USDM] * fichero)
+    """De donde sale lo repuesto de una fila de data_gap: con minutos de las dos fuentes de su venue, las dos."""
+    n = len(_de_otra(venue, repone))
+    otra = n > 0 or venue == "binance_usdm" and "rechazos" in repone         # solo se rechazan ficheros
+    api = repone["repuestos"] > n or not otra
+    return " + ".join([DOC[venue]] * api + ([OTRA[venue][1]] if otra else []))
 
 
 async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
@@ -1405,9 +1468,11 @@ async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
                  if f["symbol"] == g["symbol"] and f["segundos"] >= 60 and f["ts"] in minutos}
     k = {**(_json(g["recovery_metadata"]).get("repone") or {}), "minutos": len(minutos), "repuestos": len(cubiertos),
          "operaciones": sum(cubiertos.values())}
-    k["del_fichero"] = [[a.isoformat(), b.isoformat()] for a, b in _tramos(sorted(_del_fichero(k) & cubiertos.keys()))]
-    if not k["del_fichero"]:
-        del k["del_fichero"]
+    if g["venue"] in OTRA:
+        clave = OTRA[g["venue"]][0]
+        k[clave] = [[a.isoformat(), b.isoformat()] for a, b in _tramos(sorted(_de_otra(g["venue"], k) & cubiertos.keys()))]
+        if not k[clave]:
+            del k[clave]
     if cubiertos:
         k["ultimo"] = max(cubiertos).isoformat()
     # el motivo de un fichero que no valio (_rechaza) dura mientras a ese dia le falte algun minuto
@@ -1510,15 +1575,15 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
         if copia and not {g["id"] for g in filas} <= copia.huecos:
             raise Cambio
         for g in filas:
-            if acc.del_fichero:
-                k = _json(g["recovery_metadata"]).get("repone") or {}
-                suyos = [*k.get("del_fichero", []), [m.isoformat(), (m + MINUTO).isoformat()]]
-                g = {**g, "recovery_metadata": {"repone": {**k, "del_fichero": suyos}}}
+            if acc.de_otra:
+                k, clave = _json(g["recovery_metadata"]).get("repone") or {}, OTRA[venue][0]
+                suyos = [*k.get(clave, []), [m.isoformat(), (m + MINUTO).isoformat()]]
+                g = {**g, "recovery_metadata": {"repone": {**k, clave: suyos}}}
             k, completo = await _cuenta(db, g)
             await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
         if not filas:
-            meta = {"fuente": DOC_USDM if acc.del_fichero else DOC[venue], "venue": venue, "minuto": m.isoformat(), "minutos": 1, "repuestos": 1,
-                    "operaciones": acc.ops}
+            meta = {"fuente": OTRA[venue][1] if acc.de_otra else DOC[venue], "venue": venue, "minuto": m.isoformat(), "minutos": 1,
+                    "repuestos": 1, "operaciones": acc.ops}
             await DG.repone_suelto(db, venue, OF.MERCADOS[venue].mercado, activo, m,
                                    f"orderflow: minuto parcial de {venue} repuesto", FUENTE, json.dumps(meta))
         if copia:
