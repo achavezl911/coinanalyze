@@ -378,6 +378,69 @@ p14 PASA    parado         LONG           -           100 ok    "Long Pullback" 
 p14 CONDENA parado         LONG           LONG        100 ok    "Long Pullback" "P14e · LONG con el colector parado"
 echo
 
+# ------- P23 · L37 · LA EDAD NO CRUZA UN HUECO DEL COLECTOR (sobre plantado v3) -------
+# La MISMA serie en los dos: 40 LONG con 90 s sin evaluaciones antes de las 6 ultimas. La palabra es LONG
+# en las dos respuestas y solo cambia la edad, asi que lo unico que puede condenar es la regla del hueco.
+#   CONDENA   la respuesta de ANTES de L37: la edad cuenta desde el otro lado del hueco
+#   PASA      la de la ruta: cuenta desde la primera evaluacion tras el hueco
+# El banco es una copia de K102-sobre-plantado.py con la serie cambiada; la vieja es la funcion de la
+# ruta sin limite de frescura (con la ultima evaluacion a 3 s, su puerta del colector no interviene).
+echo "P23 · L37 · la edad de la palabra no cruza un hueco del colector"
+mkdir -p "$TMP/hueco"
+cat > "$TMP/hueco/prepara.py" <<'PY'
+import pathlib, sys
+origen, repo, vieja, destino = sys.argv[1:]
+t = pathlib.Path(origen).read_text(encoding="utf-8")
+ruta, principal = 'REPO = pathlib.Path("/srv/coinanalyze/repo")\n', 'if __name__ == "__main__":\n'
+assert t.count(ruta) == 1 and t.count(principal) == 1, "el banco cambio: no encuentro donde plantar"
+plantado = f"""
+_sin_hueco = serie
+
+
+def serie(patron, corte):
+    s = _sin_hueco(patron, corte)
+    antes = s[-6][0] - timedelta(seconds=90) - s[-7][0]
+    return [(t + antes, p) for t, p in s[:-6]] + s[-6:]
+
+
+import sys
+sys.path.insert(0, str(REPO))
+from app import ai_context as _A
+if {vieja == "vieja"}:
+    _A.MEMORIA_FRESCURA_S = float("inf")
+    _c = datetime.now(UTC)
+    _s = serie("sostenido-LONG", _c)
+    _m = _A.palabra_sostenida(_s, instante="LONG", motivo_instante=None, as_of=_c)
+    if datetime.fromisoformat(_m["edad"]["desde"]) >= _s[-6][0]:
+        raise SystemExit("la respuesta vieja no cruza el hueco: no hay plantado")
+
+
+"""
+t = t.replace(ruta, f"REPO = pathlib.Path({repo!r})\n").replace(principal, plantado + principal)
+pathlib.Path(destino).write_text(t, encoding="utf-8")
+PY
+p23() {  # p23 <CONDENA|PASA> <vieja|nueva> <rotulo>
+  pkill -f '[K]102-sobre-plantado.py' 2>/dev/null; sleep 1
+  local banco="$TMP/hueco/K102-sobre-plantado.py" pid=""
+  rm -f "$banco"
+  if "$PY" "$TMP/hueco/prepara.py" "$PLANTADO" "$REPO" "$2" "$banco" > "$TMP/plantado.log" 2>&1; then
+    nohup "$PY" "$banco" --puerto 8096 --lag 3 --tope 600 --memoria sostenido-LONG --bias LONG \
+      --state "Long Pullback" --balance Long --dc 100 --libro ok --cobertura 90 > "$TMP/plantado.log" 2>&1 &
+    pid=$!
+    sleep 3
+  fi
+  if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+    total=$((total + 1)); nomed=$((nomed + 1))
+    printf '  NO MEDIDO %-44s el banco no arranco: %s\n' "$3" "$(tail -1 "$TMP/plantado.log" | cut -c1-70)"
+    return
+  fi
+  K102_OBSERVA=4 espera "$1" "$3" "B10 .*hueco(s) de mas de" "http://127.0.0.1:8096"
+  pkill -f '[K]102-sobre-plantado.py' 2>/dev/null
+}
+p23 CONDENA vieja "P23 · la edad cruza 90 s sin evaluaciones"
+p23 PASA    nueva "G19 · la edad cuenta desde despues del hueco"
+echo
+
 # ------- P15 y P16 · C4 · lo que la PANTALLA pinta de la memoria (plantado en el cliente) ----------
 # Sobre el mismo banco v3 y FIEL (LONG sostenido con el instante en NO OPERAR, para que las dos
 # palabras difieran): P15 pinta la palabra del INSTANTE en el sitio de la grande y P16 pinta la edad
