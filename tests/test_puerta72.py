@@ -665,8 +665,10 @@ def test_9_los_que_no_pudieron_medir_se_dicen_y_no_son_rojos(corre, banco):
 
 
 def test_9_la_lista_del_repo_se_entiende_y_solo_trae_lo_probado():
+    """La lleva el operador a mano: aqui, su forma (una linea por control, con su tarea y su fecha) y que el control exista."""
     explicados, malas = p72.lee_explicados(p72.LISTA.read_text(encoding="utf-8"))
-    assert malas == [] and explicados == {"K126-la-copia-fuera-del-nodo": [(date(2026, 12, 25), "L72")]}
+    assert malas == [] and explicados["K126-la-copia-fuera-del-nodo"] == [(date(2026, 12, 25), "L72")]
+    assert all(len(x) == 1 and re.fullmatch(r"[A-Z]+\d+", x[0][1]) for x in explicados.values())
     assert all((ROOT / f"harness/checks/{c}.sh").is_file() for c in explicados)
 
 
