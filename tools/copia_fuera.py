@@ -56,6 +56,7 @@ PARCIAL_MAX = timedelta(days=1)
 SUMA_MAX = 4096  # bytes de un .sha256: uno mayor no es una suma y no se baja
 OK_MAX = timedelta(days=4)  # K126 (b) y la clave fuera_nodo de tools/vigia143.py: una sola definicion (P5)
 DESFASE_140_MAX = timedelta(hours=30)  # K126 (a)
+SIN_JUZGAR_MAX = timedelta(hours=48)  # K126 (c): cuatro pasadas; hasta ahi, un destino que no contesta es SIN JUZGAR
 NOMBRE = re.compile(r"^coinalyze-full-(\d{8}T\d{6}Z)\.tar\.gz\.enc(\.sha256|\.parcial)?$")
 REBAJADA = "copia rebajada con su sha256 y renombrada"  # asi empieza el motivo; lo lee probadas()
 CAMPOS = ("ts", "estado", "nombre", "sha256", "bytes", "seg_subida", "seg_verifica", "borrados", "motivo")
@@ -212,10 +213,30 @@ def dicho(malas: dict[str, str]) -> str:
     return f"; {len(malas)} sin verificar en el destino, ni cuentan ni se borran: {cuales}"
 
 
+def esperada(filas: list[dict]) -> dict | None:
+    """La ultima pasada que llego a juzgar una copia (OK, NADA o FALLO): la suya es la que tiene que estar en el destino."""
+    juzgadas = [f for f in sorted(filas, key=lambda f: f["t"]) if f["estado"] in ("OK", "NADA", "FALLO") and es_copia(f["nombre"])]
+    return juzgadas[-1] if juzgadas else None
+
+
+def sin_respuesta(ahora: datetime, filas: list[dict]) -> str | None:
+    """Las ultimas pasadas, todas SIN JUZGAR y la primera de ellas de hace mas de SIN_JUZGAR_MAX: cuantas y por que. O None."""
+    racha: list[dict] = []
+    for f in sorted(filas, key=lambda f: f["t"])[::-1]:
+        if f["estado"] != "SIN JUZGAR":
+            break
+        racha.append(f)
+    if not racha or ahora - racha[-1]["t"] <= SIN_JUZGAR_MAX:
+        return None
+    return (f"{len(racha)} pasada(s) seguidas SIN JUZGAR desde {racha[-1]['ts']}, hace "
+            f"{(ahora - racha[-1]['t']).total_seconds() / 3600:.1f} h (tope 48 h); la ultima: {racha[0]['motivo'][:120]}")
+
+
 def juzga(ahora: datetime, enc_140: list[str] | None, locales: list[str] | None, filas: list[dict],
-          listado: dict | str) -> list[tuple[str, str, str]]:
-    """K126 sin bajar nada. -> [(parte, BIEN|ROJO|SIN JUZGAR, texto)] para (a) 140 frente al archivo, (b) edad de la
-    ultima OK, (c) el destino la tiene con los bytes del registro. listado: dict, o el motivo (str) si no se pudo listar."""
+          listado: dict | str, suma: str | None = None) -> list[tuple[str, str, str]]:
+    """K126 sin bajar ninguna copia. -> [(parte, BIEN|ROJO|SIN JUZGAR, texto)] para (a) 140 frente al archivo, (b) edad de
+    la ultima OK, (c) la copia de esperada() esta VERIFICADA (duda()) y las pasadas contestan. listado: dict, o el motivo (str) si no se
+    pudo listar; suma: lo que dice en el destino el .sha256 de esperada(), None si el destino no lo da."""
     out = []
     u140, uloc = ultima(enc_140 or []), ultima(locales or [])
     if locales is None:
@@ -236,17 +257,32 @@ def juzga(ahora: datetime, enc_140: list[str] | None, locales: list[str] | None,
         out.append(("b", "ROJO", f"la ultima OK es de {ok['ts']}, hace {(ahora - ok['t']).total_seconds() / 86400:.1f} d (tope 4)"))
     else:
         out.append(("b", "BIEN", f"ultima OK {ok['ts']} {ok['nombre']}"))
-    if ok is None:
-        out.append(("c", "SIN JUZGAR", "sin una OK no hay nombre que buscar en el destino"))
+    toca, registro = esperada(filas), oks(filas)
+    n = toca and toca["nombre"]
+    rojo, resto = [], ("SIN JUZGAR", "")
+    if (mudas := sin_respuesta(ahora, filas)) is not None:
+        rojo.append(mudas)
+    if uloc is not None and not any(f["nombre"] == uloc for f in filas) and ahora - ts_de(uloc) > SIN_JUZGAR_MAX:
+        rojo.append(f"ninguna pasada ha mirado {uloc}, la ultima del archivo")
+    if n is None:
+        resto = ("SIN JUZGAR", "sin una OK no hay nombre que buscar en el destino")
+    elif n not in registro:  # lo dice el registro solo, conteste o no el destino
+        rojo.append(f"{n} no tiene una OK en el registro; su pasada de {toca['ts']}, {toca['estado']}: {toca['motivo'][:160]}")
     elif isinstance(listado, str):
-        out.append(("c", "SIN JUZGAR", f"destino: {listado}"))
+        resto = ("SIN JUZGAR", f"destino: {listado}")
     else:
-        tiene = _bytes(listado.get(ok["nombre"]))
-        if ok["bytes"].isdigit() and tiene == int(ok["bytes"]):
-            out.append(("c", "BIEN", f"el destino tiene {ok['nombre']} con {ok['bytes']} bytes"))
+        tiene, bytes_ = _bytes(listado.get(n)), registro[n]["bytes"]
+        por = duda(n, listado, registro, lambda _: suma)
+        if por is None:
+            resto = ("BIEN", f"el destino tiene {n} con {bytes_} bytes y su .sha256")
+        elif str(tiene) != bytes_:
+            rojo.append(f"el destino no tiene {n} con {bytes_} bytes" + (f" (tiene {tiene})" if tiene is not None else " (no esta)"))
         else:
-            out.append(("c", "ROJO", f"el destino no tiene {ok['nombre']} con {ok['bytes']} bytes"
-                                     + (f" (tiene {tiene})" if tiene is not None else " (no esta)")))
+            rojo.append(f"el destino tiene {n} sin verificar: {por}")
+    if rojo:
+        out.append(("c", "ROJO", "; ".join(rojo + ([resto[1]] if resto[0] == "SIN JUZGAR" and resto[1] else []))))
+    else:
+        out.append(("c", *resto))
     return out
 
 
@@ -513,9 +549,13 @@ def _lista_140(orden: str) -> list[str] | None:
 
 
 def comprueba(o, ahora: datetime, fabrica) -> int:
+    filas = lee_filas(o.reg)
     try:
         conf, usuario, clave = lee_conf(o.conf)
     except Falta as e:
+        if (mudas := sin_respuesta(ahora, filas)) is not None:
+            print(_limpio(f"(c) ROJO: {mudas} | SIN JUZGAR: {e}", _clave(o.conf)))
+            return 1
         print(f"SIN JUZGAR: {e}")
         return 2
     try:
@@ -523,7 +563,7 @@ def comprueba(o, ahora: datetime, fabrica) -> int:
     except OSError:
         locales = None
     lst: dict | str
-    impostor = False
+    toca, suma, impostor = esperada(filas), None, False
     try:
         ftp = conecta(conf, usuario, clave, fabrica)
     except Huella as e:  # alguien se hace pasar por el destino: eso no es «caido»
@@ -531,13 +571,17 @@ def comprueba(o, ahora: datetime, fabrica) -> int:
     except (Caido, ftplib.error_perm) as e:
         lst = str(e)
     else:
+        que = "MLSD"
         try:
             lst = listado(ftp)
+            if toca and _dudas(toca["nombre"], lst, oks(filas)) is None:  # un centenar de bytes, por esta misma conexion
+                que = f"RETR {toca['nombre']}.sha256"
+                suma = _suma_del_destino(ftp, toca["nombre"])
         except (OSError, EOFError, ftplib.Error) as e:
-            lst = f"MLSD fallo ({type(e).__name__})"
+            lst = f"{que} fallo ({type(e).__name__})"
         finally:
             _cierra(ftp)
-    partes = juzga(ahora, _lista_140(o.prod), locales, lee_filas(o.reg), lst)
+    partes = juzga(ahora, _lista_140(o.prod), locales, filas, lst, suma)
     if impostor:
         partes = [(p, "ROJO", t) if p == "c" else (p, e, t) for p, e, t in partes]
     orden = {"ROJO": 0, "SIN JUZGAR": 1, "BIEN": 2}
