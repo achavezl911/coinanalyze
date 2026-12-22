@@ -38,6 +38,10 @@ from app.scalp_logic import (
 
 router = APIRouter()
 
+# El mercado del coste cuando la peticion no nombra ninguno: el operador opera en Bybit y de su libro se
+# guardan 50 niveles (de Binance, 10). Lo usan esta ruta y /api/hypothesis, y sale en `inputs.exchange`.
+MERCADO_POR_OMISION = "bybit"
+
 
 @router.get("/api/scalp/summary")
 async def scalp_summary(request: Request, symbol: str) -> dict[str, Any]:
@@ -97,10 +101,11 @@ async def scalp_execution_cost(
     el mismo tamano, cada uno en su lado de la foto; que la salida cueste lo que cuesta HOY es un
     supuesto, porque el libro futuro no se conoce. El veredicto de si la operacion sale
     cara depende ademas del objetivo, del stop y de las comisiones, que el sistema no conoce:
-    si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si no se
-    pide un mercado (`exchange`), si el pedido no tiene foto fresca, si `size_usd` no esta en
-    `sizes` o si el libro no cubre TODO ese tamano en la compra y en la venta.
+    si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si el
+    mercado (`exchange`; sin nombrarlo, MERCADO_POR_OMISION) no tiene foto fresca, si `size_usd` no
+    esta en `sizes` o si el libro no cubre TODO ese tamano en la compra y en la venta.
     """
+    exchange = exchange or MERCADO_POR_OMISION
     selected = validate_symbol(symbol)
     if profile not in EXECUTION_PROFILES:
         raise HTTPException(
@@ -140,11 +145,8 @@ async def scalp_execution_cost(
 
 
 def _foto_de(base: dict[str, Any], exchange: str | None) -> dict[str, Any]:
-    """La foto fresca del mercado PEDIDO, o {} si no se pidio, no esta o no es fresca.
-
-    Sin `exchange` no se elige uno por el operador: el mas barato de cada pata puede ser de
-    mercados distintos, y una orden se ejecuta en uno solo.
-    """
+    """La foto fresca de ESE mercado, o {} si no esta o no es fresca. Nunca la de otro: una orden se
+    ejecuta en uno solo, y el mas barato de cada pata puede ser de mercados distintos."""
     for venue in base.get("venues", []):
         if exchange is not None and venue.get("exchange") == exchange and venue.get("status") == "VALID":
             return venue

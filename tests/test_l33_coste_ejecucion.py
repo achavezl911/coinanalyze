@@ -127,13 +127,15 @@ async def test_una_foto_repetida_o_mas_nueva_sustituye_a_la_anterior(bd) -> None
     assert (await coste(bd, "bybit"))["assessment"]["total_cost_bps"] == 34.0
 
 
-async def test_sin_mercado_pedido_no_se_elige_uno(bd) -> None:
-    """Antes: el spread mas estrecho de uno y el slippage mas barato del otro."""
+async def test_sin_mercado_pedido_es_bybit_y_lo_dice(bd) -> None:
+    """Antes de L33: el spread mas estrecho de uno y el slippage mas barato del otro. L33 lo dejo SIN EVALUAR;
+    L33-R (decision del operador): bybit, el mismo en las dos patas, y `inputs` dice cual se uso."""
     await pon(bd, "binance", *UN_PB)
     await pon(bd, "bybit", *TREINTA_PB)
     r = await coste(bd, None)
-    assert veredicto(r) == SIN and "mercado" in r["assessment"]["missing_inputs"]
-    assert r["assessment"]["cost_components_bps"]["spread_bps"] is None
+    assert r == await coste(bd, "bybit") and r != await coste(bd, "binance")
+    assert r["assessment"]["inputs"]["exchange"] == "bybit"
+    assert (veredicto(r), r["assessment"]["total_cost_bps"]) == (("EVALUADO", "prohibitivo"), 34.0)
 
 
 @pytest.mark.parametrize(("bids", "asks"), [([], UN_PB[1]), (UN_PB[0], []), ([], [])])
@@ -168,11 +170,12 @@ async def test_sin_tamano_el_spread_del_mercado_se_sirve_y_no_hay_veredicto(bd) 
 
 
 async def test_lo_que_pide_el_panel_no_presta_el_spread_de_nadie(bd) -> None:
-    """El panel llama sin mercado ni plan: los libros salen igual y la evaluacion dice todo lo que falta."""
+    """El panel llama sin mercado ni plan: los libros salen igual y la evaluacion dice todo lo que falta.
+    El mercado ya no falta (L33-R: es bybit); su foto, si."""
     await pon(bd, "binance", *UN_PB)
     r = await coste(bd, None, size_usd=None, target=None, stop=None, fee_bps_per_side=None)
     assert r["venues"][0]["buy"][0]["avg_price"] == 100_005
-    assert r["assessment"]["missing_inputs"] == ["objetivo", "stop", "comision", "tamaño", "mercado", FALTA_FOTO]
+    assert r["assessment"]["missing_inputs"] == ["objetivo", "stop", "comision", "tamaño", FALTA_FOTO]
     assert r["assessment"]["total_cost_bps"] is None
 
 
