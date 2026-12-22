@@ -1,7 +1,9 @@
 """Puerta de 140 en una raíz temporal. Ningún comando consulta la máquina real."""
 
+import contextlib
 import fcntl
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -97,15 +99,18 @@ class Maquina:
             doble.write_text(DOBLE)
             doble.chmod(0o755)
 
-    def llama(self, *args, rc=0, fallo="", rc_liq=0, conexion=CONEXION):
+    def llama(self, *args, rc=0, fallo="", rc_liq=0, conexion=CONEXION, entrada=None):
         env = dict(PATH=f"{self.bin}:/usr/bin:/bin", TRAZA=str(self.traza),
                    COINOP_RAIZ=str(self.raiz), FALLO=fallo, RC_LIQ=str(rc_liq))
         if conexion:
             env["SSH_CONNECTION"] = conexion
         antes = self.log.read_text().splitlines() if self.log.exists() else []
         self.traza.write_text("")
-        r = subprocess.run([DEPLOY / "coin-op", *args], env=env, capture_output=True,
-                           text=True, timeout=10)
+        with (self.bin.parent / "entrada").open("w+b") as llega:
+            llega.write(entrada or b"")
+            llega.seek(0)
+            r = subprocess.run([DEPLOY / "coin-op", *args], env=env, capture_output=True,
+                               stdin=llega, text=True, timeout=60)
         assert r.returncode == rc, (r.stdout, r.stderr)
         lineas = self.log.read_text().splitlines()
         assert lineas[:-1] == antes and len(lineas) == len(antes) + 1
@@ -121,9 +126,9 @@ class Maquina:
         self.llamadas = traza[:-1]
         return r.stdout + r.stderr
 
-    def rechaza(self, *args, rc=2):
+    def rechaza(self, *args, rc=2, entrada=None):
         antes = foto(self.raiz)
-        self.llama(*args, rc=rc)
+        self.dicho = self.llama(*args, rc=rc, entrada=entrada)
         assert foto(self.raiz) == antes
         assert self.llamadas == []
 
@@ -290,6 +295,132 @@ def test_repara_diario_pide_su_fichero_y_no_un_enlace(m):
     m.rechaza("repara-diario", "--sha256", HUELLA)
 
 
+# ----------------------------------------------------------------- --recibe
+
+CABECERA = b"tabla\tclave\tcolumna\tviejo\tnuevo\tfuente\n"
+MIB = 1024 * 1024
+
+
+def _de(n: int) -> bytes:
+    """Un fichero de n bytes con la cabecera de la herramienta."""
+    return (CABECERA + b"x" * n)[:n]
+
+
+def _suma(crudo: bytes) -> str:
+    return hashlib.sha256(crudo).hexdigest()
+
+
+def _recibe(m, crudo: bytes, **kw) -> str:
+    return m.llama("repara-diario", "--recibe", "--sha256", _suma(crudo), entrada=crudo, **kw)
+
+
+def test_recibe_deja_el_fichero_en_su_sitio_y_no_corre_nada(m):
+    (m.raiz / "var/tmp/repara-diario").mkdir(parents=True, mode=0o750)
+    (m.raiz / "var/tmp/repara-diario/.recibido.AAAAAAAA").write_text("de una recepcion muerta de golpe")
+    filas = m.raiz / "var/tmp/repara-diario/filas.tsv"
+    crudo = CABECERA + b"open_interest_daily\tx\ty\t1\t2\t\xc3\xa9\n"
+    for vez in range(2):  # el mismo dos veces: lo mismo
+        dicho = _recibe(m, crudo)
+        assert f"recibido {filas} bytes={len(crudo)} sha256={_suma(crudo)}" in dicho, vez
+        assert filas.read_bytes() == crudo and filas.stat().st_mode & 0o7777 == 0o640
+        assert [f.name for f in filas.parent.iterdir()] == ["filas.tsv"] and filas.parent.stat().st_mode & 0o7777 == 0o750
+        assert [x.split()[0] for x in m.llamadas] == ["install", "dueño", "mv"] and "dueño root:coinalyze" in m.llamadas
+    otro = crudo + b"mas\n"
+    with filas.open("rb") as leyendo:  # una muestra lo tiene abierto: acaba de leer el suyo, entero
+        _recibe(m, otro)
+        assert leyendo.read() == crudo and filas.read_bytes() == otro
+
+
+def test_la_cabecera_de_la_puerta_es_la_de_la_herramienta(m):
+    from repara_diario_siembra import rd
+
+    assert ("\t".join(rd.CABECERA) + "\n").encode() == CABECERA
+
+
+@pytest.mark.parametrize(("n", "vale"), [(0, False), (len(CABECERA) - 1, False), (len(CABECERA), True), (4 * MIB, True), (4 * MIB + 1, False)])
+def test_recibe_los_tamanos_de_borde(m, n, vale):
+    (m.raiz / "var/tmp").mkdir()
+    crudo = _de(n)
+    if vale:
+        _recibe(m, crudo)
+        assert (m.raiz / "var/tmp/repara-diario/filas.tsv").stat().st_size == n
+    else:
+        m.rechaza("repara-diario", "--recibe", "--sha256", _suma(crudo), entrada=crudo)
+        assert not (m.raiz / "var/tmp/repara-diario").exists()
+
+
+@pytest.mark.parametrize("averia", ["otra huella", "cortado", "sin cabecera", "BOM", "un byte nulo en la cabecera", "CRLF"])
+@pytest.mark.parametrize("habia", [False, True])
+def test_recibe_nada_queda_de_lo_que_no_vale(m, averia, habia):
+    (m.raiz / "var/tmp").mkdir()
+    if habia:
+        _recibe(m, CABECERA + b"el de antes\n")
+    bueno = CABECERA + b"linea\n"
+    pedido, llega = {
+        "otra huella": (HUELLA, bueno), "cortado": (_suma(bueno), bueno[:-1]), "sin cabecera": (_suma(b"#!/bin/sh\n"), b"#!/bin/sh\n"),
+        "BOM": (_suma(b"\xef\xbb\xbf" + bueno), b"\xef\xbb\xbf" + bueno), "CRLF": (_suma(bueno.replace(b"\n", b"\r\n")), bueno.replace(b"\n", b"\r\n")),
+        "un byte nulo en la cabecera": (_suma(b"ta\0" + bueno[2:]), b"ta\0" + bueno[2:])}[averia]
+    m.rechaza("repara-diario", "--recibe", "--sha256", pedido, entrada=llega)  # foto igual: tambien el de antes
+    assert ("no es el pedido" if averia in ("otra huella", "cortado") else "cabecera") in m.dicho
+
+
+def test_recibe_no_se_fia_de_una_carpeta_ajena_ni_de_un_enlace(m, tmp_path):
+    crudo, tmp = CABECERA + b"x\n", m.raiz / "var/tmp"
+    args = ("repara-diario", "--recibe", "--sha256", _suma(crudo))
+    carpeta, fuera = tmp / "repara-diario", tmp_path / "fuera"
+    fuera.mkdir(mode=0o750)
+    tmp.mkdir()
+    carpeta.symlink_to(fuera)
+    m.rechaza(*args, entrada=crudo)
+    assert list(fuera.iterdir()) == []
+    carpeta.unlink()
+    carpeta.write_text("un fichero")
+    m.rechaza(*args, entrada=crudo)
+    carpeta.unlink()
+    for modo in (0o777, 0o770, 0o752):
+        carpeta.mkdir()
+        carpeta.chmod(modo)
+        m.rechaza(*args, entrada=crudo)
+        carpeta.rmdir()
+    # otro dueño: un stat que lo dice, porque aqui no se puede crear como otro usuario
+    carpeta.mkdir(mode=0o750)
+    doble = m.bin / "stat"
+    doble.write_text('#!/bin/bash\nif [[ $2 == %u ]]; then echo 4242; else exec /usr/bin/stat "$@"; fi\n')
+    doble.chmod(0o755)
+    m.rechaza(*args, entrada=crudo)
+    doble.unlink()
+    destino = carpeta / "filas.tsv"
+    ajeno = tmp_path / "ajeno"
+    ajeno.write_text("intacto")
+    destino.symlink_to(ajeno)
+    m.rechaza(*args, entrada=crudo)
+    destino.unlink()
+    destino.mkdir()
+    m.rechaza(*args, entrada=crudo)
+    destino.rmdir()
+    assert ajeno.read_text() == "intacto"
+    m.llama(*args, entrada=crudo)
+    assert destino.read_bytes() == crudo
+
+
+def test_recibe_dos_a_la_vez_la_segunda_se_niega(m):
+    (m.raiz / "var/tmp").mkdir()
+    crudo = CABECERA + b"x\n"
+    _recibe(m, crudo)
+    with _abre(m.raiz / "var/tmp/repara-diario") as fd:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        m.rechaza("repara-diario", "--recibe", "--sha256", _suma(crudo), rc=1, entrada=crudo)
+
+
+@contextlib.contextmanager
+def _abre(carpeta: Path):
+    fd = os.open(carpeta, os.O_RDONLY)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
 @pytest.mark.parametrize("args", [
     (), ("--sha256",), ("--sha256", HUELLA[:-1]), ("--sha256", HUELLA.upper()), ("--sha256", HUELLA + " "),
     ("--sha256", HUELLA[:32] + " " + HUELLA[33:]), ("--sha256", "../" + HUELLA[3:]), ("--sha256", HUELLA + "\n"),
@@ -299,6 +430,9 @@ def test_repara_diario_pide_su_fichero_y_no_un_enlace(m):
     ("--sha256", HUELLA, "--deshace", "1"), ("--deshace",), ("--deshace", "0"), ("--deshace", "-1"), ("--deshace", "1 2"),
     ("--deshace", "../1"), ("--deshace", "1234567890"), ("--deshace", "1", "--sin-precio"), ("--deshace", "1", "--escribe", "x"),
     ("--deshace", "$(id)"), ("extrae", "--dsn", "x"),
+    ("--recibe",), ("--recibe", "--sha256"), ("--recibe", "--sha256", HUELLA[:-1]), ("--recibe", "--sha256", HUELLA.upper()),
+    ("--recibe", HUELLA, "--sha256"), ("--recibe", "--sha256", HUELLA, "--escribe"), ("--recibe", "--sha256", HUELLA, "/tmp/x"),
+    ("--recibe", "/tmp/x", "--sha256", HUELLA), ("--sha256", HUELLA, "--recibe"), ("--recibe", "--deshace", "1"),
 ])
 def test_repara_diario_rechaza_sin_efectos(m, args):
     _filas(m)
