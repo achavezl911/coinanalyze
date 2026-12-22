@@ -6328,7 +6328,8 @@
          "periodo,periodo_cambios": "texto"
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado": "texto",
@@ -6356,11 +6357,12 @@
        "cierre,extremo,recorrido_ln_pct,recorrido_pct": "num",
        "tras_hueco": "bool"
       },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"},
       "velas_desde_el_cambio": "num"
      },
-     "cerrada_hasta": "texto",
+     "cerrada_hasta,fuente": "texto",
      "edad_s": "num",
-     "velas": {"ausentes,incompletas,n": "num", "desde,fuente": "texto"}
+     "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
     "1d": {
      "D,E": {
@@ -6389,11 +6391,12 @@
        "cierre,extremo,recorrido_ln_pct,recorrido_pct": "num",
        "tras_hueco": "bool"
       },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"},
       "velas_desde_el_cambio": "num"
      },
-     "cerrada_hasta": "texto",
+     "cerrada_hasta,fuente": "texto",
      "edad_s": "num",
-     "velas": {"ausentes,incompletas,n": "num", "desde,fuente": "texto"}
+     "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
     "1h": {
      "D": {
@@ -6416,7 +6419,8 @@
          "periodo,periodo_cambios": "texto"
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado": "texto",
@@ -6444,11 +6448,12 @@
        "cierre,extremo,recorrido_ln_pct,recorrido_pct": "num",
        "tras_hueco": "bool"
       },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"},
       "velas_desde_el_cambio": "num"
      },
-     "cerrada_hasta": "texto",
+     "cerrada_hasta,fuente": "texto",
      "edad_s": "num",
-     "velas": {"ausentes,incompletas,n": "num", "desde,fuente": "texto"}
+     "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
     "3d": {
      "D": {
@@ -6471,7 +6476,8 @@
          "periodo,periodo_cambios": "texto"
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio": "texto",
@@ -6493,11 +6499,12 @@
          "periodo,periodo_cambios": "texto"
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
-     "cerrada_hasta": "texto",
+     "cerrada_hasta,fuente": "texto",
      "edad_s": "num",
-     "velas": {"ausentes,incompletas,n": "num", "desde,fuente": "texto"}
+     "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
     "4h,8h": {
      "D,E": {
@@ -6520,11 +6527,12 @@
          "periodo,periodo_cambios": "texto"
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
-     "cerrada_hasta": "texto",
+     "cerrada_hasta,fuente": "texto",
      "edad_s": "num",
-     "velas": {"ausentes,incompletas,n": "num", "desde,fuente": "texto"}
+     "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
     "9d": {
      "D": {
@@ -6560,7 +6568,8 @@
          "periodo,periodo_cambios": "texto"
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -6582,11 +6591,12 @@
          "periodo,periodo_cambios": "texto"
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
-     "cerrada_hasta": "texto",
+     "cerrada_hasta,fuente": "texto",
      "edad_s": "num",
-     "velas": {"ausentes,incompletas,n": "num", "desde,fuente": "texto"}
+     "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     }
    },
    "medido_fuente": {
@@ -6658,7 +6668,8 @@
          "velas": 42086
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -6717,10 +6728,12 @@
          "velas": 81273
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "1d": {
      "D": {
@@ -6780,7 +6793,8 @@
          "velas": 520
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -6839,10 +6853,12 @@
          "velas": 814
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "1h": {
      "D": {
@@ -6902,7 +6918,8 @@
          "velas": 11260
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -6961,10 +6978,12 @@
          "velas": 20348
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "3d": {
      "D": {
@@ -7024,7 +7043,8 @@
          "velas": 194
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -7083,10 +7103,12 @@
          "velas": 258
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "3m": {
      "D": {
@@ -7146,7 +7168,8 @@
          "velas": 205168
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -7205,10 +7228,12 @@
          "velas": 414071
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "4h": {
      "D": {
@@ -7268,7 +7293,8 @@
          "velas": 3029
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -7327,10 +7353,12 @@
          "velas": 5089
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "8h": {
      "D": {
@@ -7390,7 +7418,8 @@
          "velas": 1560
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -7449,10 +7478,12 @@
          "velas": 2366
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "9d": {
      "D": {
@@ -7510,7 +7541,8 @@
          "velas": 73
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -7569,10 +7601,12 @@
          "velas": 85
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "9m": {
      "D": {
@@ -7632,7 +7666,8 @@
          "velas": 68926
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "E": {
       "estado,falta_ultimo_cambio,ultimo_cambio,velas_desde_el_cambio": "null",
@@ -7691,10 +7726,12 @@
          "velas": 138234
         }
        }
-      }
+      },
+      "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "velas": {"ausentes,incompletas,n": 0, "desde": "null", "fuente": "texto"}
+     "fuente": "texto",
+     "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     }
    },
    "medido_fuente": {

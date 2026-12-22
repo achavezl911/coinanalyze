@@ -256,7 +256,11 @@ async def test_d2_el_90_por_ciento_justo(conn, quitan, vale):
     await conn.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", velas[-96][0], velas[-96][0] + quitan * 5 * MIN)
     r = (await pide(conn, FIN + timedelta(hours=1), "8h"))["8h"]
     assert (r["D"]["estado"] is not None) is vale and (r["E"]["estado"] is not None) is vale
-    assert r["velas"]["incompletas"] == int(vale) and r["velas"]["ausentes"] == int(not vale)
+    for cuenta in (r["ventana_leida"], r["D"]["velas_del_estado"], r["E"]["velas_del_estado"]):  # la ultima la usan las dos
+        assert cuenta["incompletas"] == int(vale) and cuenta["ausentes"] == int(not vale)
+        ultima = {"abre": "2026-12-09T00:00:00Z", "cierra": "2026-12-09T08:00:00Z", "piezas": 96 - quitan, "de": 96}
+        assert cuenta["ultima_incompleta" if vale else "ultima_ausente"] == ultima
+        assert cuenta["ultima_ausente" if vale else "ultima_incompleta"] is None
 
 
 async def test_e_una_vela_que_falta_dentro_de_la_ventana(conn):
@@ -264,18 +268,86 @@ async def test_e_una_vela_que_falta_dentro_de_la_ventana(conn):
     velas = onda(12 * 300, 5 * MIN, FIN, periodo=12 * 20)
     await planta(conn, "5min", velas)
     lleno = (await pide(conn, FIN, "1h"))["1h"]
-    assert lleno["D"]["estado"] and lleno["velas"]["ausentes"] == 0
+    assert lleno["D"]["estado"] and lleno["ventana_leida"]["ausentes"] == 0
     # la vela numero 51 contando desde la ultima (la primera que D necesita), entera
     primera = FIN - timedelta(hours=51)
     await conn.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", primera, primera + timedelta(hours=1))
     r = (await pide(conn, FIN, "1h"))["1h"]
     assert r["D"]["estado"] is None and r["D"]["ultimo_cambio"] is None
     assert "hay 0 de sus 12 velas de 5 minutos" in r["D"]["falta"] and "2026-12-09 09:00 UTC" in r["D"]["falta"]
-    assert r["E"]["estado"] is not None and r["velas"]["ausentes"] == 1
+    assert r["E"]["estado"] is not None and r["ventana_leida"]["ausentes"] == 1 == r["D"]["velas_del_estado"]["ausentes"]
     # una hora despues ese hueco queda fuera de sus 51, y D vuelve cuando dijo
     await planta(conn, "5min", [(FIN + i * 5 * MIN, 101 + i / 10, 100, 100.5 + i / 10) for i in range(12)])
     r = (await pide(conn, FIN + timedelta(hours=1), "1h"))["1h"]
     assert r["D"]["estado"] is not None and r["D"]["falta"] is None
+
+
+def horas(n, periodo=20):
+    """n velas de 1 h, cada una con sus doce de 5 min iguales: quitar una no cambia ni el maximo ni el minimo ni el cierre."""
+    return onda(n, 60 * MIN, FIN, periodo=periodo)
+
+
+async def planta_horas(conn, velas):
+    await planta(conn, "5min", [(ts + i * 5 * MIN, h, lo, c) for ts, h, lo, c in velas for i in range(12)])
+
+
+def primera_de_e(velas):
+    """Contado aparte, sin app.tendencia: la vela mas vieja que mira E, tres antes del mas viejo de sus cuatro pivotes."""
+    fuera = []
+    for signo, k in ((1, 1), (-1, 2)):
+        x = [signo * v[k] for v in velas]
+        fuera += [p for p in range(3, len(x) - 3) if all(x[p] > y for y in x[p - 3 : p]) and all(x[p] >= y for y in x[p + 1 : p + 4])][-2:]
+    assert len(fuera) == 4
+    return min(fuera) - 3
+
+
+@pytest.mark.parametrize("motor", ["D", "E"])
+@pytest.mark.parametrize("dentro", [True, False])
+async def test_e2_cada_definicion_cuenta_solo_los_huecos_de_las_velas_que_lee(conn, motor, dentro):
+    """El borde de cada una: su vela mas vieja (la 51 de D; en E, tres antes de su pivote mas viejo) y la de antes."""
+    velas = horas(300, periodo=30)
+    borde = {"D": 300 - 51, "E": primera_de_e(velas)}
+    assert borde["D"] != borde["E"]
+    await planta_horas(conn, velas)
+    lleno = (await pide(conn, FIN, "1h"))["1h"]
+    for d in "DE":
+        cuenta = lleno[d]["velas_del_estado"]
+        assert cuenta == {"desde": T._iso(velas[borde[d]][0]), "n": 300 - borde[d], "ausentes": 0, "ultima_ausente": None,
+                          "incompletas": 0, "ultima_incompleta": None}
+    ts = velas[borde[motor] - (not dentro)][0]
+    otro = "E" if motor == "D" else "D"
+    j = borde[motor] - (not dentro)
+    # una vela con 11 de sus 12 piezas: vale, y solo la cuenta quien la lee
+    await conn.execute("DELETE FROM ohlcv WHERE ts=$1", ts + 10 * MIN)
+    r = (await pide(conn, FIN, "1h"))["1h"]
+    la = {"abre": T._iso(ts), "cierra": T._iso(ts + 60 * MIN), "piezas": 11, "de": 12}
+    assert r["ventana_leida"]["incompletas"] == 1 and r["ventana_leida"]["ultima_incompleta"] == la
+    for d, cuenta in ((motor, int(dentro)), (otro, int(j >= borde[otro]))):
+        assert r[d]["velas_del_estado"]["incompletas"] == cuenta, d
+        assert r[d]["velas_del_estado"]["ultima_incompleta"] == (la if cuenta else None)
+        assert (r[d]["estado"], r[d]["ultimo_cambio"]) == (lleno[d]["estado"], lleno[d]["ultimo_cambio"])
+    # la vela entera ausente
+    await conn.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", ts, ts + 60 * MIN)
+    r = (await pide(conn, FIN, "1h"))["1h"]
+    mia = r[motor]["velas_del_estado"]
+    assert r["ventana_leida"]["ausentes"] == 1 and mia["ausentes"] == int(dentro) and mia["incompletas"] == 0
+    assert mia["ultima_ausente"] == ({**la, "piezas": 0} if dentro else None)
+    if motor == "D":
+        assert (r["D"]["estado"] is None) is dentro
+    else:  # sin esa vela el pivote no existe: E busca uno mas viejo y el hueco queda dentro de lo que lee
+        assert (mia["desde"] < T._iso(velas[borde["E"]][0])) is dentro
+    if not dentro:
+        assert r[motor]["estado"] == lleno[motor]["estado"] and mia == lleno[motor]["velas_del_estado"]
+
+
+async def test_e3_la_ultima_de_varias_y_en_cualquier_orden(conn):
+    velas = horas(300)
+    piezas = [(ts + i * 5 * MIN, h, lo, c) for j, (ts, h, lo, c) in enumerate(velas) for i in range(12) if not (j in (260, 280, 290) and i == 4)]
+    random.Random(3).shuffle(piezas)
+    await planta(conn, "5min", piezas)
+    await planta(conn, "5min", piezas[:500])  # repetidas
+    c = (await pide(conn, FIN, "1h"))["1h"]["D"]["velas_del_estado"]
+    assert c["n"] == 51 and c["incompletas"] == 3 and c["ultima_incompleta"]["abre"] == T._iso(velas[290][0])
 
 
 @pytest.mark.parametrize("n, hay", [(50, False), (51, True)])
@@ -292,7 +364,8 @@ async def test_f_sin_historia_bastante_se_dice_cuanta_hay(conn, n, hay):
 
 async def test_f2_base_vacia(conn):
     for marco, r in (await pide(conn, FIN)).items():
-        assert r["cerrada_hasta"] is None and r["edad_s"] is None and r["velas"]["n"] == 0
+        assert r["cerrada_hasta"] is None and r["edad_s"] is None and r["ventana_leida"]["n"] == 0
+        assert r["ventana_leida"] == r["D"]["velas_del_estado"] == r["E"]["velas_del_estado"] and r["ventana_leida"]["desde"] is None
         for d in "DE":
             assert r[d]["estado"] is None and r[d]["falta"] and r[d]["ultimo_cambio"] is None, marco
 
@@ -312,7 +385,7 @@ async def test_f4_un_corte_mas_largo_que_la_ventana(conn):
     viejas = onda(n * 3, MIN, FIN - timedelta(days=3), periodo=60)
     await planta(conn, "1min", [*viejas, *onda(39, MIN, FIN, periodo=60)])
     r = (await pide(conn, FIN, "3m"))["3m"]
-    assert r["E"]["estado"] is not None and r["velas"]["ausentes"] == 1440 - 13
+    assert r["E"]["estado"] is not None and r["ventana_leida"]["ausentes"] == 1440 - 13
     assert r["D"]["estado"] is None
 
 
@@ -409,9 +482,9 @@ async def test_h_el_contrato(conn, cliente):
     assert j["symbol"] == "SOL" and j["generado"] == "2026-12-09T08:00:00Z" and list(j["marcos"]) == list(T.MARCOS)
     assert set(j["definiciones"]) == {"D", "E"}
     for marco in j["marcos"].values():
-        assert list(marco) == ["cerrada_hasta", "edad_s", "velas", "D", "E"]  # dos lecturas: ningun campo las junta
+        assert list(marco) == ["cerrada_hasta", "edad_s", "fuente", "ventana_leida", "D", "E"]  # dos lecturas: ningun campo las junta
         for d in "DE":
-            assert list(marco[d]) == ["estado", "falta", "ultimo_cambio", "velas_desde_el_cambio", "falta_ultimo_cambio", "medido"]
+            assert list(marco[d]) == ["estado", "falta", "velas_del_estado", "ultimo_cambio", "velas_desde_el_cambio", "falta_ultimo_cambio", "medido"]
             assert marco[d]["estado"] in ("sube", "baja", "sin_tendencia", None)
             assert (marco[d]["estado"] is None) == (marco[d]["falta"] is not None)
     una = j["marcos"]["1h"]["D"]["ultimo_cambio"]

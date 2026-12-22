@@ -114,6 +114,7 @@ class Lectura:
     falta: str | None  # por que el ultimo estado es None
     falta_historia: bool = False  # se arregla mirando mas atras
     firme_desde: int | None = None  # desde esta vela, los cambios son los que se verian con toda la historia
+    usa_desde: int = 0  # la primera vela que lee el estado de ahora: de ahi a la ultima, un hueco le importa
 
 
 def piezas_de(marco: str) -> int:
@@ -246,6 +247,11 @@ def lee(v: Velas) -> dict[str, Lectura]:
     n = len(v.cierre)
     altos, bajos = pivotes(v.alto), pivotes(v.bajo, -1)
     ca, cb = _confirmados(altos, n), _confirmados(bajos, n)
+    primera = next((j for j, c in enumerate(v.cierre) if c is not None), n)
+    # D lee sus 51 cierres. E, desde el mas viejo de sus cuatro pivotes, con las K velas de antes que lo hacen pivote; si no
+    # tiene los cuatro, los ha buscado en todo lo que hay.
+    usa = {"D": max(n - CIERRES_D, primera),
+           "E": min(altos[ca[-1] - 2], bajos[cb[-1] - 2]) - K if n and ca[-1] >= 2 and cb[-1] >= 2 else primera}
     fuera = {}
     for d, estados in (("D", estados_d(v.cierre)), ("E", estados_e(v, altos, bajos, ca, cb))):
         falta, historia = None, False
@@ -261,7 +267,7 @@ def lee(v: Velas) -> dict[str, Lectura]:
                 falta, historia = (f"hay {ca[-1]} máximos y {cb[-1]} mínimos confirmados en {hay} velas cerradas y hacen "
                                    "falta 2 y 2"), True
         firme = next((j for j, e in enumerate(estados) if e and ca[j] and cb[j]), None)
-        fuera[d] = Lectura(estados, _cambios(v, estados, altos, bajos, ca, cb), falta, historia, firme)
+        fuera[d] = Lectura(estados, _cambios(v, estados, altos, bajos, ca, cb), falta, historia, firme, usa[d])
     return fuera
 
 
@@ -432,6 +438,27 @@ async def _ultimo_cambio(conn: asyncpg.Connection, symbol: str, d: str, v: Velas
             "extremo_ts": _iso(f["extremo_ts"]), **_recorrido(a, f["cierre"], f["extremo"]), "tras_hueco": None, "fuente": "registro"}
 
 
+def _vela(v: Velas, j: int | None) -> dict[str, Any] | None:
+    if j is None:
+        return None
+    return {"abre": _iso(v.cierra(j) - v.paso), "cierra": _iso(v.cierra(j)), "piezas": v.piezas[j], "de": piezas_de(v.marco)}
+
+
+def _cuenta(v: Velas, desde: int) -> dict[str, Any]:
+    """Las velas de `desde` a la ultima: cuantas hay, cuantas faltan, cuantas valen con piezas de menos y la ultima de cada."""
+    todas, js = piezas_de(v.marco), range(desde, len(v.cierre))
+    ausentes = [j for j in js if v.cierre[j] is None]
+    incompletas = [j for j in js if v.cierre[j] is not None and v.piezas[j] < todas]
+    return {
+        "desde": _iso(v.cierra(desde) - v.paso) if js else None,
+        "n": len(js) - len(ausentes),
+        "ausentes": len(ausentes),
+        "ultima_ausente": _vela(v, max(ausentes, default=None)),
+        "incompletas": len(incompletas),
+        "ultima_incompleta": _vela(v, max(incompletas, default=None)),
+    }
+
+
 async def _definicion(conn: asyncpg.Connection, symbol: str, d: str, m: Marco) -> dict[str, Any]:
     v, x = m.velas, m.lecturas[d]
     estado = x.estados[-1] if x.estados else None
@@ -443,6 +470,7 @@ async def _definicion(conn: asyncpg.Connection, symbol: str, d: str, m: Marco) -
     return {
         "estado": None if estado is None else NOMBRE[estado],
         "falta": x.falta,
+        "velas_del_estado": _cuenta(v, x.usa_desde),
         "ultimo_cambio": cambio,
         "velas_desde_el_cambio": None if cambio is None else
         (v.cierra(len(v.cierre) - 1) - datetime.fromisoformat(cambio["conocido_ts"])) // v.paso,
@@ -468,17 +496,12 @@ async def leer(conn: asyncpg.Connection, symbol: str, marcos: str, ahora: dateti
         ultima = next((j for j in range(len(v.cierre) - 1, -1, -1) if v.cierre[j] is not None), None)
         cerrada = None if ultima is None else v.cierra(ultima)
         primera = next((j for j, c in enumerate(v.cierre) if c is not None), len(v.cierre))
-        todas = piezas_de(marco)
         fuera[marco] = {
             "cerrada_hasta": _iso(cerrada),
             "edad_s": None if cerrada is None else int((ahora - cerrada).total_seconds()),
-            "velas": {
-                "fuente": f"ohlcv {MARCOS[marco][1]}",
-                "desde": None if ultima is None else _iso(v.cierra(primera) - v.paso),
-                "n": sum(c is not None for c in v.cierre),
-                "ausentes": sum(c is None for c in v.cierre[primera:]),
-                "incompletas": sum(c is not None and p < todas for c, p in zip(v.cierre, v.piezas, strict=True)),
-            },
+            "fuente": f"ohlcv {MARCOS[marco][1]}",
+            # Todo lo que se leyo, tambien para buscar el ultimo cambio. Lo que le importa a cada estado, en su velas_del_estado
+            "ventana_leida": _cuenta(v, primera),
             "D": await _definicion(conn, symbol, "D", m),
             "E": await _definicion(conn, symbol, "E", m),
         }
