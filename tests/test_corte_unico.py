@@ -95,7 +95,7 @@ PETICIONES: dict[str, list[SimpleNamespace]] = {
     "delta-profile": [P(2400, interval="4hour", **BTC), P(6, interval="5min", **BTC)],
     "entradas": [P(24)],
     "flow/spot-vs-perp": [P(2400, interval="4hour", **BTC), P(2400, interval="daily", **BTC)],
-    "libro/cobertura": [P(4, **BTC)],
+    "libro/cobertura": [P(4, 1, **BTC)],
     "libro/fotos": [P(1, cada=60, **BTC)],
     "libro/honda": [P(4, **BTC)],
     "libro/mapa": [P(1, 1, marco="1m", **BTC)],
@@ -155,11 +155,6 @@ CONOCIDOS_RUTAS: Fallos = {
     "entradas": [F(TODOS, "cuentas generador papel por_lado reglamento resultados",
                    "app/entradas/ruta.py: el rango solo acota la lista de la ventana; vivos, cuentas, latidos, papel y el "
                    "resultado de cada plan son el estado de AHORA")],
-    "libro/cobertura": [
-        F(SUELTOS, "venues[].filas venues[].fotos venues[].segundos",
-          "app/libro_lectura.py: la ruta admite un corte a mitad de minuto y suma entero ese minuto (ts < hasta)"),
-        F({"ny_invierno_menos_1s"}, "venues[].huecos_declarados[]",
-          "un hueco abierto en T no esta en data_gap hasta que acaba (aqui, a las 14:30:00): se declara despues")],
     "orderflow/grandes-capa": [
         F(A_MINUTO, "umbrales[].hasta", UMBRAL_HASTA),
         F(A_MINUTO - {"cierre"}, "fuentes[] ultimo_dato",
@@ -170,15 +165,8 @@ CONOCIDOS_RUTAS: Fallos = {
         F({"cierre"}, "ultima_hora", "app/orderflow_lectura.py: es la ultima hora marcada de todo el activo, no la de "
                                      "la ventana pedida")],
     "orderflow/indicadores": [
-        F({"minuto_suelto"}, " ".join(f"series.{x}.cubos[]" for x in (
-            "funding", "funding_predicho", "largos_cortos", "liquidaciones", "oi_binance", "oi_bybit")),
-          "Z4-06: el cubo de 5 min que contiene el corte se sirve entero (app/orderflow_lectura.py, inicios[-1] + cubo)"),
         F(A_MINUTO, "liquidaciones_barrido.hasta", "el latido del barrido es una sola fila que se pisa: dice hasta donde "
                                                    "certifica AHORA, no lo que certificaba en T")],
-    "rango/estructura": [
-        F(SUELTOS | {"minuto_suelto"}, "pruebas ventana",
-          "Z3-22: app/rango.py _ventana toma toda vela con ts < corte aunque cierre despues (1 min y 5 min)"),
-        F(SUELTOS, "veredicto", "Z3-22: el veredicto sale de esas mismas cifras")],
 }
 CONOCIDOS_LECTORAS: Fallos = {
     "cvd_matrix": [F(TODOS, "windows", f"{CUBO_5S}; y {MINUTO_AGG}")],
@@ -206,8 +194,8 @@ CONOCIDOS_LECTORAS: Fallos = {
 # (corte, campo) conocidos por nombre. SOLO BAJA: al arreglar uno se quita de arriba y se baja aqui; subirla es anadir
 # una mirada al futuro.
 TOPE = {
-    "entradas": 48, "libro/cobertura": 13, "orderflow/grandes-capa": 10, "orderflow/grandes-zona": 2,
-    "orderflow/indicadores": 10, "rango/estructura": 14, "cvd_matrix": 8, "delta_matrix": 90, "feed_quality_view": 12,
+    "entradas": 48, "orderflow/grandes-capa": 10, "orderflow/grandes-zona": 2,
+    "orderflow/indicadores": 4, "cvd_matrix": 8, "delta_matrix": 90, "feed_quality_view": 12,
     "futures_flow_windows": 24, "market_structure": 24, "passive_flow": 114, "scalp_absorption": 54,
     "scalp_context": 48, "spot_con_guarda": 24, "spot_flow_windows": 24, "trend_matrix": 96,
 }
