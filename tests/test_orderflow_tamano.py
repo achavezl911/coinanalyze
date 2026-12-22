@@ -85,15 +85,17 @@ async def _cinta(conn, filas) -> None:
         [(ts, v, s, D(1000), D(u) / 1000, D(u), c, f"i{k}") for k, (ts, v, s, u, c) in enumerate(filas)])
 
 
-async def _velas(conn, desde: datetime, hasta: datetime, activos=("BTC",), usd: float = 1000) -> None:
-    """Velas de 1 min del perpetuo de Binance con `usd` de volumen cada una; sustituyen a las que hubiera."""
+async def _velas(conn, desde: datetime, hasta: datetime, activos=("BTC",), usd: float = 1000,
+                 precio: float = 1000) -> None:
+    """Velas de 1 min del perpetuo de Binance con `usd` de volumen cada una a ese precio; sustituyen a las que hubiera."""
     await conn.execute("""
         INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx)
-        SELECT m, s || 'USDT_PERP.A', '1min', 1000, 1000, 1000, 1000, $4::float8 / 1000, 0, 1, 0
+        SELECT m, s || 'USDT_PERP.A', '1min', $5::float8, $5, $5, $5, $4::float8 / $5, 0, 1, 0
           FROM generate_series($1::timestamptz, $2::timestamptz - interval '1 minute', interval '1 minute') m,
                unnest($3::text[]) s
-        ON CONFLICT (symbol, interval, ts) DO UPDATE SET volume = EXCLUDED.volume
-    """, desde, hasta, list(activos), float(usd))
+        ON CONFLICT (symbol, interval, ts) DO UPDATE SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
+                                                         close = EXCLUDED.close, volume = EXCLUDED.volume
+    """, desde, hasta, list(activos), float(usd), float(precio))
 
 
 async def _suma_celdas(conn, desde: datetime, hasta: datetime, activos=("BTC",)) -> None:
