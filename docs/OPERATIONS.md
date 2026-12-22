@@ -55,7 +55,7 @@ cat /var/lib/coinalyze/deployment.json
 | Release activo | `/opt/coinalyze/current` → `releases/<sha>` |
 | Estado del deploy | `/var/lib/coinalyze/deployment.json` |
 | Log del wrapper | `/var/log/coinalyze/deploy.log` |
-| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **viven 3 días** (`PREDEPLOY_RETENTION_DAYS`, `scripts/backup.sh`) |
+| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **quedan los 2 más recientes, sin límite de edad** (los podan el wrapper y `PREDEPLOY_KEEP` de `scripts/backup.sh`) |
 | Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`); la historia larga vive en el disco del nodo |
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
 | Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
