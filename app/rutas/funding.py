@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from app.config import activo_pedido
-from app.funding_bolsas import funding_bolsas
+from app.funding_bolsas import base_trimestrales, funding_bolsas
 from app.funding_pago import ACTIVOS
 from app.rutas.comun import rechaza_parametros_desconocidos
 
@@ -24,5 +24,16 @@ async def funding_por_bolsa(request: Request, symbol: str) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=f"symbol: uno de {', '.join(ACTIVOS)}")
     async with request.app.state.pool.acquire() as conn:
         return await funding_bolsas(conn, symbol, await conn.fetchval("SELECT now()"))
+
+
+@router.get("/api/base/trimestrales")
+async def base_de_trimestrales(request: Request, symbol: str) -> dict[str, Any]:
+    """La base de cada trimestral contra su indice, en % y al ano, y al lado la del perpetuo y su funding."""
+    rechaza_parametros_desconocidos(request, ("symbol",))
+    symbol = activo_pedido(symbol)
+    if symbol not in ACTIVOS:
+        raise HTTPException(status_code=422, detail=f"symbol: uno de {', '.join(ACTIVOS)}")
+    async with request.app.state.pool.acquire() as conn:
+        return await base_trimestrales(conn, symbol, await conn.fetchval("SELECT now()"))
 
 
