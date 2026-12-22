@@ -566,6 +566,11 @@ async def verdicts(
     las de la anterior: el dia que cambia la regla la respuesta no se queda vacia. Con el parametro, una sola version.
     """
     selected = validate_symbol(symbol)
+    familia, _, ultima = DAILY_VERDICT_LOGIC_VERSION.rpartition("-v")
+    if logic_version is not None and logic_version not in {f"{familia}-v{n}" for n in range(1, int(ultima) + 1)}:
+        raise HTTPException(
+            status_code=422, detail=f"logic_version debe ser una de: {familia}-v1 a {DAILY_VERDICT_LOGIC_VERSION}"
+        )
     versiones = versiones_de_veredicto(logic_version)
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
