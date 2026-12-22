@@ -244,7 +244,8 @@ async def _delta_rows(
         seen.append(as_of)
         return None
 
-    async def fake_baselines(_conn, _symbol):
+    async def fake_baselines(_conn, _symbol, as_of=None):
+        seen.append(as_of)  # Z3-04: el umbral se lee con el mismo corte que las ventanas
         return {}
 
     async def fake_futures_windows(_conn, _symbol, requested, as_of=None):
