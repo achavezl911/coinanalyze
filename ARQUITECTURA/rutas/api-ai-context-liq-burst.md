@@ -82,7 +82,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:259`, `tests/test_bot_avliq.py:284` _(+1)_ | `tests/test_duenos_tabla_2.py:256`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
+| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:259`, `tests/test_bot_avliq.py:284` _(+1)_ | `tests/test_duenos_tabla_2.py:260`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
 
 **No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
