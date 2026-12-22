@@ -78,10 +78,11 @@ def main():
             y = x[k]
             for nombre, g, kk in (("hora", hora, 24), ("dia", dia, 7)):
                 ts, fs = [], []
-                for a in range(2021, 2026):
-                    prueba = (anio == a) if a != 2025 else (anio == a) & (m == "seleccion")
-                    # 2024 y 2025 se evaluan con el perfil de 2023: es lo preregistrado
-                    previo = anio == min(a - 1, 2023)
+                for a in range(2021, 2027):
+                    prueba = (anio == a) if a < 2025 else (m == ("seleccion" if a == 2025 else "usado")) & (anio >= 2025)
+                    # 2024 y 2025 se evaluan con el perfil de 2023: es lo preregistrado. El tramo ya usado, con el de 2024
+                    # (el ultimo ano entero anterior), y familia() solo lo publica si pasan ajuste y seleccion
+                    previo = anio == (2024 if a == 2026 else min(a - 1, 2023))
                     if np.isfinite(y[previo]).sum() < 2000:
                         continue
                     d, e = ganancia(y, g, kk, anio, previo, prueba)
@@ -137,7 +138,11 @@ def main():
                     r = boot_media(y[f], mes(i[f]), replicas=2000)
                     ses.append([s, NOMBRES[k], nombre, tipo, r["n"], round(r["n_ef"], 1), *((float(np.exp(r[j])) if k in "VS" else r[j]) for j in ("est", "lo", "hi"))])
         print(s, flush=True)
-    escribe(f"{SALIDA}/b_familia.tsv", CAB_FAMILIA, familia("B1", b1, purga=0) + familia("B2", b2, purga=0))
+    fam = familia("B1", b1, purga=0) + familia("B2", b2, purga=0)
+    for f in fam:  # la hipotesis de B1 es ganancia > 0: un perfil que EMPEORA no describe nada
+        if f[0] == "B1" and f[5] < 0:
+            f[15:] = ["RUIDO", "no mirado", np.nan, np.nan, np.nan, "NA"]
+    escribe(f"{SALIDA}/b_familia.tsv", CAB_FAMILIA, fam)
     escribe(f"{SALIDA}/b_perfil.tsv", ["activo", "variable", "perfil", "grupo", "tramo", "horas", "n_ef", "media", "lo", "hi"], tabla)
     escribe(f"{SALIDA}/b_estabilidad.tsv", ["activo", "variable", "perfil", "anos", "spearman", "cambio_mediano", "cambio_maximo"], estab)
     escribe(f"{SALIDA}/b_sesiones.tsv", ["activo", "variable", "sesion", "dias", "horas", "n_ef", "media", "lo", "hi"], ses)
