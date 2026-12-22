@@ -520,3 +520,74 @@ def test_la_unica_clave_nueva_es_el_recuento_por_version():
     cuerpo = fuente[fuente.index("async def verdicts("):fuente.index('@router.get("/api/structure")')]
     claves = re.findall(r'^        "(\w+)": ', cuerpo[cuerpo.rindex("    return {"):], flags=re.M)
     assert claves == ["symbol", "logic_version", "sessions_by_logic_version", "rows", "coverage", "note"]
+
+
+# --- la foto y el cierre firme ------------------------------------------------------------
+
+DISTINTA = "daily_verdict_foto_distinta_del_cierre"
+
+
+def _avisos(caplog) -> list[str]:
+    return [r.getMessage() for r in caplog.records if "daily_verdict_foto" in r.getMessage()]
+
+
+@pytest.mark.asyncio
+async def test_la_foto_igual_al_cierre_no_dice_nada_y_la_distinta_si(conn, monkeypatch, caplog):
+    """Tarde: la ultima hora llega despues de la foto y trae otro cierre. El ciclo lo dice y sigue hasta el final."""
+    dia = d.latest_closed_session_date()
+    inicio, fin = d.session_bounds(dia)
+    for m in MONEDAS:
+        await _velas(conn, m, inicio, fin - 60 * MIN if m == BTC else fin, 110)
+    await _pasada(conn, monkeypatch, dia)
+    assert _avisos(caplog) == []  # con el cierre provisional, foto y sesion dicen lo mismo
+    await _velas(conn, BTC, fin - 60 * MIN, fin, 90)
+    for _ in range(2):
+        caplog.clear()
+        await _pasada(conn, monkeypatch, dia)
+        assert _avisos(caplog) == [f"{DISTINTA} n=1 {BTC}/{dia}:foto=110.0,cierre=90.0"]
+        assert await conn.fetchval("SELECT status FROM pipeline_heartbeat WHERE service='daily'") == "ok"
+    # Solo mira: la foto es la primera emision y no se corrige.
+    assert await conn.fetchval("SELECT session_price_close FROM daily_verdict_snapshot WHERE symbol=$1", BTC) == 110
+
+
+@pytest.mark.asyncio
+async def test_que_sesiones_se_miran_y_que_es_distinto(conn, monkeypatch, caplog):
+    hoy = date(2026, 12, 20)
+    monkeypatch.setattr(d, "latest_closed_session_date", lambda *_a: hoy)
+    # La ultima que backfill revisa (offset 12 de 13) entra; la siguiente, no. En las dos la foto es distinta.
+    for atras in (12, 13):
+        await _sesion(conn, BTC, hoy - atras * DIA, 101)
+        await _veredicto(conn, BTC, hoy - atras * DIA, V4, 100)
+    await _veredicto(conn, BTC, hoy - DIA, V5, 100)  # sin fila de sesion no hay con que comparar
+    await _sesion(conn, BTC, hoy - 2 * DIA, 100.00000000000001)  # un ulp
+    await _veredicto(conn, BTC, hoy - 2 * DIA, V5, 100)
+    await _sesion(conn, BTC, hoy, 100)
+    await _veredicto(conn, BTC, hoy, V5, None)  # foto sin cierre: ausente no es igual
+    assert await d.fotos_distintas_del_cierre(conn, MONEDAS, 13) == 3
+    aviso, = _avisos(caplog)
+    assert aviso.startswith(f"{DISTINTA} n=3 {BTC}/{hoy - 12 * DIA}:foto=100.0,cierre=101.0 ")
+    assert f"{BTC}/{hoy}:foto=None,cierre=100.0" in aviso
+    assert await d.fotos_distintas_del_cierre(conn, MONEDAS[1:], 13) == 0
+
+
+@pytest.mark.asyncio
+async def test_si_la_comprobacion_falla_el_ciclo_sigue(conn, monkeypatch, caplog):
+    dia = d.latest_closed_session_date()
+    await _dia_nuevo(conn, dia, 200)
+    escribe = d.persist_verdicts
+
+    async def y_se_rompe(c, monedas):
+        n = await escribe(c, monedas)
+        await c.execute("ALTER TABLE daily_verdict_snapshot RENAME COLUMN session_price_close TO otra")
+        return n
+
+    async def sin_resultados(_c) -> int:
+        return 0
+
+    monkeypatch.setattr(d, "persist_verdicts", y_se_rompe)
+    monkeypatch.setattr(d, "materialize_daily_verdict_outcomes", sin_resultados)
+    await _pasada(conn, monkeypatch, dia)
+    aviso, = _avisos(caplog)
+    assert aviso.startswith("daily_verdict_foto_sin_comprobar")
+    assert await conn.fetchval("SELECT status FROM pipeline_heartbeat WHERE service='daily'") == "ok"
+    assert await conn.fetchval("SELECT count(*) FROM daily_verdict_snapshot") == 3
