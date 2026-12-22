@@ -60,7 +60,7 @@ Llamadas directas del handler:
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
 - `app.interpretation.number` — `app/interpretation.py:10`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

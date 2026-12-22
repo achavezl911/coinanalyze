@@ -62,7 +62,7 @@ Llamadas directas del handler:
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

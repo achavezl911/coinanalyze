@@ -83,7 +83,7 @@ LEE:
 
 ## Funciones que la componen
 
-79 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+81 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -92,7 +92,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (76)</summary>
+<details><summary>Alcanzables de forma indirecta (78)</summary>
 
 - `app.entradas.papel._libera` — `app/entradas/papel.py:94`
 - `app.entradas.papel._pendiente` — `app/entradas/papel.py:70`
@@ -135,14 +135,16 @@ Llamadas directas del handler:
 - `app.entradas.resolutor.iso` — `app/entradas/resolutor.py:183`
 - `app.entradas.resolutor.resolver` — `app/entradas/resolutor.py:228`
 - `app.entradas.resolutor.ventana` — `app/entradas/resolutor.py:201`
-- `app.entradas.resultados.barrido` — `app/entradas/resultados.py:138`
-- `app.entradas.resultados.de_filas` — `app/entradas/resultados.py:119`
+- `app.entradas.resultados._con_foto` — `app/entradas/resultados.py:119`
+- `app.entradas.resultados.al_corte` — `app/entradas/resultados.py:125`
+- `app.entradas.resultados.barrido` — `app/entradas/resultados.py:166`
+- `app.entradas.resultados.de_filas` — `app/entradas/resultados.py:146`
 - `app.entradas.resultados.guardar` — `app/entradas/resultados.py:104`
 - `app.entradas.resultados.resolver_fila` — `app/entradas/resultados.py:89`
-- `app.entradas.ruta._hipotesis` — `app/entradas/ruta.py:362`
-- `app.entradas.ruta._reglamento` — `app/entradas/ruta.py:384`
-- `app.entradas.ruta._resumen` — `app/entradas/ruta.py:164`
-- `app.entradas.ruta.construir` — `app/entradas/ruta.py:207`
+- `app.entradas.ruta._hipotesis` — `app/entradas/ruta.py:371`
+- `app.entradas.ruta._reglamento` — `app/entradas/ruta.py:393`
+- `app.entradas.ruta._resumen` — `app/entradas/ruta.py:166`
+- `app.entradas.ruta.construir` — `app/entradas/ruta.py:209`
 - `app.entradas.vista._ancla_no_puede` — `app/entradas/vista.py:580`
 - `app.entradas.vista._base` — `app/entradas/vista.py:335`
 - `app.entradas.vista._de` — `app/entradas/vista.py:514`
@@ -260,7 +262,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.entradas.reglamento.huella` | 2 | **0** | 2 ↑ | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.huella_bloque` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
 | `app.entradas.reglamento.huella_revision` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-entradas-reglamento.md) |
-| _… y 55 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 57 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

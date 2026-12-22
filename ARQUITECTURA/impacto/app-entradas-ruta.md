@@ -8,14 +8,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_hipotesis`](#-hipotesis) | 362 | 2 | **0** | 0 | **2** |
-| [`_reglamento`](#-reglamento) | 384 | 2 | **0** | 0 | **2** |
-| [`_resumen`](#-resumen) | 164 | 2 | **0** | 0 | **2** |
-| [`construir`](#construir) | 207 | 2 | **0** | 0 | **2** |
+| [`_hipotesis`](#-hipotesis) | 371 | 2 | **0** | 0 | **2** |
+| [`_reglamento`](#-reglamento) | 393 | 2 | **0** | 0 | **2** |
+| [`_resumen`](#-resumen) | 166 | 2 | **0** | 0 | **2** |
+| [`construir`](#construir) | 209 | 2 | **0** | 0 | **2** |
 
 ## _hipotesis
 
-`app/entradas/ruta.py:362` · clave completa `app.entradas.ruta._hipotesis`
+`app/entradas/ruta.py:371` · clave completa `app.entradas.ruta._hipotesis`
 
 **Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
@@ -39,7 +39,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _reglamento
 
-`app/entradas/ruta.py:384` · clave completa `app.entradas.ruta._reglamento`
+`app/entradas/ruta.py:393` · clave completa `app.entradas.ruta._reglamento`
 
 **Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
@@ -63,7 +63,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _resumen
 
-`app/entradas/ruta.py:164` · clave completa `app.entradas.ruta._resumen`
+`app/entradas/ruta.py:166` · clave completa `app.entradas.ruta._resumen`
 
 **Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
@@ -87,7 +87,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## construir
 
-`app/entradas/ruta.py:207` · clave completa `app.entradas.ruta.construir`
+`app/entradas/ruta.py:209` · clave completa `app.entradas.ruta.construir`
 
 **Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
 
