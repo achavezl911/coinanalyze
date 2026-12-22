@@ -87,7 +87,9 @@ async def _corre(bot, mandados, rutas, monkeypatch, dorado: list):
         await bot.tic_estructura()
         nuevos = bot.db.eventos[antes:]
         yield i, d, nuevos
-        assert bot.estructura["kv"] == d["kv"] and bot.estructura["t"] == d["t"], (i, bot.estructura, d)
+        # AV-LIQ R5: la marca del bot dice ademas el lado que calla; el activo y la hora son los de la referencia
+        t = {re.sub(r":(largos|cortos)$", "", k): v for k, v in sorted(bot.estructura["t"].items(), key=lambda x: x[1])}
+        assert bot.estructura["kv"] == d["kv"] and t == d["t"], (i, bot.estructura, d)
 
 
 async def test_enviar_da_el_mismo_texto_decision_y_anti_repeticion_que_el_bridge(monkeypatch):
@@ -126,7 +128,7 @@ async def test_apagado_no_lee_ni_registra(monkeypatch):
 def test_umbrales_de_las_variables_del_bridge():
     u, avisos = est.Umbrales.desde({})
     assert (u.modo, u.simbolos, u.bps, u.piso, u.mult, u.enfriamiento, u.intervalo) == (
-        "sombra", ["BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"], 10, 2_000_000.0, 4.0, 240.0, 300.0) and not avisos
+        "sombra", ["BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"], 10, 2_000_000.0, 4.0, 300.0, 300.0) and not avisos  # AV-LIQ R5: el silencio de serie es la ventana de la suma, no 240 s
     u, avisos = est.Umbrales.desde({"SYMBOLS": '["BTCUSDT_PERP.A"]', "LIQUIDATION_BUCKET_BPS": "25", "LIQ_BURST_FLOOR_USD": "5e6",
                                     "LIQ_BURST_MULT": "3", "MIN_SEND_INTERVAL_SECONDS": "600", "ANALYSIS_INTERVAL_SECONDS": "120",
                                     "BOT_ESTRUCTURA": "enviar"})

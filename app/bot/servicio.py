@@ -1658,15 +1658,16 @@ class Bot:
         u = self.estructura_u
         if u.modo == "apagado":
             return
+        pedido = time.time()
         generado, filas = est.paquete(await self.api(est.ruta(u)), u)
-        await self._avisa_estructura(generado, filas)
+        await self._avisa_estructura(generado, filas, pedido)
 
     async def tic_liquidaciones(self):
         """La rafaga entre dos lecturas del contexto. Un fallo deja libre el siguiente tic."""
         u = self.estructura_u
         if u.modo == "apagado":
             return
-        ruta = est.ruta_liquidaciones(u)
+        ruta, pedido = est.ruta_liquidaciones(u), time.time()
         try:
             async with asyncio.timeout(min(10, u.intervalo_liq * 0.8)):
                 carga = await self.api(ruta)
@@ -1678,44 +1679,47 @@ class Bot:
             return
         if not isinstance(carga, dict) or not isinstance(carga.get("symbols"), list):
             return
-        await self._avisa_estructura(*est.paquete(carga, u, solo_liq=True))
+        await self._avisa_estructura(*est.paquete(carga, u, solo_liq=True), pedido)
 
     @asynccontextmanager
-    async def _reserva_rafagas(self, filas, ahora):
+    async def _reserva_rafagas(self, rafagas, edad):
         """Una entrega puede incluir varios simbolos. Reservar el lote hasta registrar el resultado
         evita que otra instancia repita la rafaga antes de que el latido guarde la marca."""
         u = self.estructura_u
-        if not isinstance(self.db, (asyncpg.Pool, asyncpg.Connection)) or not est.pendientes(filas, u, self.estructura["t"], ahora):
+        if not isinstance(self.db, (asyncpg.Pool, asyncpg.Connection)) or not rafagas:
             yield self.db
             return
+        # de sobra: que marca calla y cual no, lo decide est.pendientes con su instante
+        atras = edad + 2 * max(u.enfriamiento, *(est.segundos(r["ventana"]) for r in rafagas))
         conexion = self.db.acquire() if isinstance(self.db, asyncpg.Pool) else nullcontext(self.db)
         async with conexion as db, db.transaction():
             await db.execute("SELECT pg_advisory_xact_lock(hashtextextended('bot:liqburst', 0))")
             marcas = await db.fetch(
                 "SELECT detalle->'liqburst' FROM bot_evento WHERE tipo='estructura' AND detalle ? 'liqburst'"
-                " AND ts >= now() - $1::float8 * interval '1 second'", u.enfriamiento)
+                " AND ts >= now() - $1::float8 * interval '1 second'", atras)
             t = self.estructura["t"]
             for fila in marcas:
                 for k, instante in json.loads(fila[0]).items():
                     t[k] = max(t.get(k, instante), instante)
             yield db
 
-    async def _avisa_estructura(self, generado, filas):
+    async def _avisa_estructura(self, generado, filas, pedido=None):
         # Las lecturas van en paralelo. La decision, el envio y su marca son indivisibles entre los dos tics.
         async with self.en_estructura:
             ahora = time.time()
-            async with self._reserva_rafagas(filas, ahora) as conn:
-                await self._entrega_estructura(generado, filas, ahora, conn)
+            edad = max(0.0, ahora - (ahora if pedido is None else pedido))  # la lectura mas lo que espero al otro tic
+            async with self._reserva_rafagas(est.pendientes(filas, self.estructura_u, self.estructura["t"], ahora, edad), edad) as conn:
+                await self._entrega_estructura(generado, filas, ahora, edad, conn)
 
-    async def _entrega_estructura(self, generado, filas, ahora, conn):
+    async def _entrega_estructura(self, generado, filas, ahora, edad, conn):
         s, u = self.estructura, self.estructura_u
-        texto = est.construye(generado, filas, s, u, ahora)
+        texto = est.construye(generado, filas, s, u, ahora, edad)
         if not texto:
             return est.registra(filas, s)
         enviada = await self.manda(texto) if u.modo == "enviar" else False
         detalle = {"modo": u.modo, "generated_at": generado, "texto": texto}
         # Solo se marca si se entrego o se simulo la entrega.
-        marcas = est.marca(filas, s, u, ahora) if enviada or u.modo == "sombra" else {}
+        marcas = est.marca(filas, s, u, ahora, edad) if enviada or u.modo == "sombra" else {}
         if marcas:
             detalle["liqburst"] = marcas
         s["avisos"] = [x for x in s["avisos"] if ahora - x[0] < 86400] + [[ahora, enviada]]

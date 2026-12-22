@@ -97,11 +97,12 @@ async def test_el_bundle_no_repite_la_rafaga_y_conserva_el_giro_y_el_flujo(base)
 
 
 async def test_enfriamiento_por_simbolo_compartido_en_ambos_sentidos(base, monkeypatch):  # noqa: F811
+    # R5: 120 s pedia repetir la misma suma de 5 min; el silencio no baja de su ventana (antes 119 y 120 s, ahora 299 y 300)
     bot = _bot(base, MIN_SEND_INTERVAL_SECONDS="120")
     ahora = T0
     monkeypatch.setattr(sv.time, "time", lambda: ahora)
     await bot.tic_estructura()
-    ahora += 119
+    ahora += 299
     bot.api.return_value = _carga(_fila(5_000_000), _fila(simbolo="ETHUSDT_PERP.A"))
     await bot.tic_liquidaciones()
     assert bot.manda.await_count == 2 and BTC not in bot.manda.await_args.args[0]
@@ -110,7 +111,7 @@ async def test_enfriamiento_por_simbolo_compartido_en_ambos_sentidos(base, monke
     await bot.tic_liquidaciones()
     assert bot.manda.await_count == 3 and "$5.0M" in bot.manda.await_args.args[0]
     assert "ETHUSDT_PERP.A" not in bot.manda.await_args.args[0]
-    assert bot.estructura["t"] == {f"liqburst:{BTC}": ahora, "liqburst:ETHUSDT_PERP.A": ahora - 1}
+    assert bot.estructura["t"] == {f"liqburst:{BTC}:largos": ahora, "liqburst:ETHUSDT_PERP.A:largos": ahora - 1}
 
 
 @pytest.mark.parametrize(("umbral", "base_5m"), [(2_000_000, 200_000), (3_000_000, 750_000)])
@@ -171,7 +172,7 @@ async def test_sombra_apunta_y_enfria_sin_mandar(base):  # noqa: F811
     await bot.tic_liquidaciones()
     await bot.tic_estructura()
     bot.manda.assert_not_awaited()
-    assert f"liqburst:{BTC}" in bot.estructura["t"]
+    assert f"liqburst:{BTC}:largos" in bot.estructura["t"]  # R5: la marca dice el lado
     (ev,) = await base.fetch("SELECT enviada, detalle FROM bot_evento WHERE tipo='estructura'")
     assert not ev["enviada"] and json.loads(ev["detalle"])["modo"] == "sombra"
     assert "1 en 24 h, 0 enviados" in bot.texto_estructura()
