@@ -20,9 +20,9 @@ Handler `mesa_decide` · `app/rutas/operacion.py:448` (cuerpo hasta la 483) · d
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1957 |
-| `build_started_at` | asignado en app/ai_context.py:1956 |
-| `lectura_scalp` | asignado en app/ai_context.py:1936 |
+| `build_finished_at` | asignado en app/ai_context.py:1968 |
+| `build_started_at` | asignado en app/ai_context.py:1967 |
+| `lectura_scalp` | asignado en app/ai_context.py:1947 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -35,8 +35,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
@@ -51,7 +51,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
 - `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
@@ -96,28 +96,28 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1606`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1617`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:466`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (57)</summary>
 
-- `app.ai_context._corte_unico` — `app/ai_context.py:880`
-- `app.ai_context._dura` — `app/ai_context.py:1459`
-- `app.ai_context._hora` — `app/ai_context.py:1455`
-- `app.ai_context._round_number` — `app/ai_context.py:227`
-- `app.ai_context._sin_lado` — `app/ai_context.py:1350`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:772`
-- `app.ai_context.campo_mesa` — `app/ai_context.py:1310`
-- `app.ai_context.compact_dict` — `app/ai_context.py:254`
-- `app.ai_context.compact_value` — `app/ai_context.py:238`
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:543`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1467`
-- `app.ai_context.latest_snapshot` — `app/ai_context.py:299`
-- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1241`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1448`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1474`
-- `app.ai_context.quality_score` — `app/ai_context.py:629`
+- `app.ai_context._corte_unico` — `app/ai_context.py:891`
+- `app.ai_context._dura` — `app/ai_context.py:1470`
+- `app.ai_context._hora` — `app/ai_context.py:1466`
+- `app.ai_context._round_number` — `app/ai_context.py:229`
+- `app.ai_context._sin_lado` — `app/ai_context.py:1361`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:783`
+- `app.ai_context.campo_mesa` — `app/ai_context.py:1321`
+- `app.ai_context.compact_dict` — `app/ai_context.py:256`
+- `app.ai_context.compact_value` — `app/ai_context.py:240`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:554`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1478`
+- `app.ai_context.latest_snapshot` — `app/ai_context.py:301`
+- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1252`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1459`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1485`
+- `app.ai_context.quality_score` — `app/ai_context.py:640`
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`

@@ -51,8 +51,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_flow_imbalance`](#-flow-imbalance) | 2601 | 8 | **0** | 0 | **8** |
 | [`_flow_rate`](#-flow-rate) | 2609 | 8 | **0** | 0 | **8** |
 | [`bars_incomplete_inside`](#bars-incomplete-inside) | 1302 | 8 | **0** | 0 | **8** |
-| [`futures_flow_windows`](#futures-flow-windows) | 2924 | 8 | **0** | 0 | **8** |
-| [`spot_con_guarda`](#spot-con-guarda) | 2863 | 8 | **0** | 0 | **8** |
+| [`futures_flow_windows`](#futures-flow-windows) | 2932 | 8 | **0** | 0 | **8** |
+| [`spot_con_guarda`](#spot-con-guarda) | 2873 | 8 | **0** | 0 | **8** |
 | [`_pct_rank`](#-pct-rank) | 1860 | 7 | **0** | 0 | **7** |
 | [`delta_matrix`](#delta-matrix) | 4668 | 7 | **0** | 0 | **7** |
 | [`price_barriers`](#price-barriers) | 1308 | 7 | **0** | 0 | **7** |
@@ -485,7 +485,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 34 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 35 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## compute_scalp_summary
 
@@ -2265,7 +2265,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## futures_flow_windows
 
-`app/scalp_logic.py:2924` · clave completa `app.scalp_logic.futures_flow_windows`
+`app/scalp_logic.py:2932` · clave completa `app.scalp_logic.futures_flow_windows`
 
 **Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
@@ -2295,7 +2295,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## spot_con_guarda
 
-`app/scalp_logic.py:2863` · clave completa `app.scalp_logic.spot_con_guarda`
+`app/scalp_logic.py:2873` · clave completa `app.scalp_logic.spot_con_guarda`
 
 **Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 

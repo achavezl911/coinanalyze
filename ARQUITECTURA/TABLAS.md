@@ -190,7 +190,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3910`, 3 columnas.
+`sql/schema.sql:3944`, 3 columnas.
 
 La escriben:
 
@@ -208,8 +208,8 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:241`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:916`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:267`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:978`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 22 rutas lo notan:**
 
@@ -238,11 +238,11 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2557`, 10 columnas.
+`sql/schema.sql:2589`, 10 columnas.
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:702`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:764`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -256,7 +256,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:581`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:607`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -316,7 +316,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3505`, 10 columnas.
+`sql/schema.sql:3539`, 10 columnas.
 
 La escriben:
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2965`, 8 columnas.
+`sql/schema.sql:2999`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2928`, 26 columnas.
+`sql/schema.sql:2962`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2918`, 6 columnas.
+`sql/schema.sql:2952`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3107`, 12 columnas.
+`sql/schema.sql:3141`, 12 columnas.
 
 La escriben:
 
@@ -567,7 +567,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1052`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1114`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -752,7 +752,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3189`, 2 columnas.
+`sql/schema.sql:3223`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -870,7 +870,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2739`, 8 columnas.
+`sql/schema.sql:2773`, 8 columnas.
 
 La escriben:
 
@@ -956,7 +956,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1195`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:622`, `app/daily_agg.py:920`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:648`, `app/daily_agg.py:982`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:74`, `app/coinalyze.py:93`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
 - `libro_foto` — la escriben 1: `app/libro.py:802`
@@ -966,7 +966,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 2: `app/daily_agg.py:770`, `app/daily_agg.py:770`
+- `open_interest_daily` — la escriben 2: `app/daily_agg.py:832`, `app/daily_agg.py:832`
 - `orderflow_celda` — la escriben 4: `app/orderflow.py:842`, `app/orderflow.py:845`, `app/orderflow.py:945`, `app/orderflow.py:946`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1510`
 - `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1058`, `app/orderflow.py:1468`, `app/orderflow.py:852`, `app/orderflow.py:922`

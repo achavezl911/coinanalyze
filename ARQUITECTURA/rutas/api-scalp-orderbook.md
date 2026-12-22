@@ -20,10 +20,10 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:182` (cuerpo hasta la 194) · d
 | campo | de donde sale |
 |---|---|
 | `freshness` | literal en app/rutas/scalp.py:193 |
-| `freshness.age_seconds` | literal en app/ai_context.py:700 |
-| `freshness.as_of` | literal en app/ai_context.py:699 |
-| `freshness.max_age_seconds` | literal en app/ai_context.py:701 |
-| `freshness.status` | literal en app/ai_context.py:698 |
+| `freshness.age_seconds` | literal en app/ai_context.py:711 |
+| `freshness.as_of` | literal en app/ai_context.py:710 |
+| `freshness.max_age_seconds` | literal en app/ai_context.py:712 |
+| `freshness.status` | literal en app/ai_context.py:709 |
 | `rows` | literal en app/rutas/scalp.py:192 |
 | `symbol` | literal en app/rutas/scalp.py:191 |
 
@@ -46,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:693`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:704`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
