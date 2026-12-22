@@ -11,12 +11,18 @@ from test_l32_revision_minuto import V, _Pool, esquema  # noqa: F401 -- la fixtu
 
 from app import orderflow as of
 
-M = int(datetime.now(UTC).timestamp()) // 60 * 60 - 1200
 SUMA = ("SELECT coalesce(sum(compra_base), 0) AS b, coalesce(sum(compra_usd), 0) AS u, coalesce(sum(compras), 0) AS n, "
         "coalesce(sum(ventas), 0) AS v FROM orderflow_celda WHERE venue=$1 AND symbol=$2 AND ts=$3")
 CINTA = ("SELECT coalesce(sum(base) FILTER (WHERE compra), 0) AS b, coalesce(sum(usd) FILTER (WHERE compra), 0) AS u, "
          "count(*) FILTER (WHERE compra) AS n, count(*) FILTER (WHERE NOT compra) AS v FROM orderflow_cinta "
          "WHERE venue=$1 AND symbol=$2 AND ts >= $3 AND ts < $3 + interval '1 minute'")
+
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global M
+    M = int(datetime.now(UTC).timestamp()) // 60 * 60 - 1200
 
 
 def _op(s: float, activo: str = "BTC", ident: str | None = None) -> of.Op:

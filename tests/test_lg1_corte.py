@@ -17,9 +17,15 @@ from test_orderflow import _dsn, _Pool, conn  # noqa: F401 -- la fixture con el 
 from app import libro as lb
 from app import orderflow as of
 
-# Un minuto de hoy (hay particion). El primero de su hora, para que un corte pueda cruzarla.
-M = int(datetime.now(UTC).replace(minute=0, second=0, microsecond=0).timestamp()) - 3600
-MEDIANOCHE = int(datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global M, MEDIANOCHE
+    ahora = datetime.now(UTC)
+    # Un minuto de hoy (hay particion). El primero de su hora, para que un corte pueda cruzarla.
+    M = int(ahora.replace(minute=0, second=0, microsecond=0).timestamp()) - 3600
+    MEDIANOCHE = int(ahora.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
 
 
 class BinanceOf(Venue):
@@ -217,9 +223,10 @@ async def test_una_conexion_solo_quieta_al_cambiar_el_minuto_acaba_entera(conn):
     assert await conn.fetchval("SELECT count(*) FROM data_gap WHERE exchange='binance_usdm'") == 0
 
 
-@pytest.mark.parametrize("borde", [M, MEDIANOCHE], ids=["la hora", "el dia"])
-async def test_un_corte_que_cruza_la_hora_y_el_dia_se_reparte(conn, borde):  # noqa: F811
+@pytest.mark.parametrize("cual", ["la hora", "el dia"])
+async def test_un_corte_que_cruza_la_hora_y_el_dia_se_reparte(conn, cual):  # noqa: F811
     """De -20 a +25 alrededor del borde: el minuto de antes pierde 20 s y el de despues, 25."""
+    borde = M if cual == "la hora" else MEDIANOCHE
     alm = _alm(borde - 120)
     cob = alm.coberturas["binance_usdm"]
     cob.abre(borde - 130)
@@ -240,10 +247,10 @@ def _salud() -> dict:
     return {"caidas": Counter(), "mal_formados": Counter(), "reconexiones": Counter(), "avisos": 0, "avisos_fallidos": 0}
 
 
-def _lb(monkeypatch, dura: float, guion, mudo=lambda _t: False, inicio: float = M):
+def _lb(monkeypatch, dura: float, guion, mudo=lambda _t: False, inicio: float | None = None):
     """El colector de bybit_linear con su fotografo. Devuelve (libros, almacen, salud, minutos que se podian escribir y
     cuando, segun la regla de `vuelca`)."""
-    fuera = {}
+    fuera, inicio = {}, M if inicio is None else inicio
 
     async def principal(reloj):
         venue = BybitLb(reloj, mudo)
