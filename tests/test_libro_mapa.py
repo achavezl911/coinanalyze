@@ -17,7 +17,14 @@ import app.api as api
 from app.libro import FOTO_SQL, VENUES
 from app.orderflow_lectura import iso, texto
 
-INICIO = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global INICIO
+    INICIO = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 CORTO, LARGO = list(VENUES)[:2]
 RUTA = "/api/libro/mapa"
 
@@ -194,12 +201,13 @@ async def test_muestreo(mapa, minutos, cada):
 
 
 @pytest.mark.parametrize(("cambios", "motivo"), [
-    ({"hasta": hora(334 * 60)}, "3000"), ({"hasta": hora(1501 * 60)}, "1500"),
-    ({"desde": hora(5)}, "borde"), ({"marco": "15s", "hasta": hora(50)}, "borde"),
+    ({"hasta": 334 * 60}, "3000"), ({"hasta": 1501 * 60}, "1500"),
+    ({"desde": 5}, "borde"), ({"marco": "15s", "hasta": 50}, "borde"),
     ({"paso": "15"}, "multiplo"), ({"marco": "10s"}, "marco"), ({"estadistica": "suma"}, "estadistica"),
-    ({"hasta": hora(8 * 86400), "marco": "1d"}, "7 dias"), ({"desde": ""}, "desde")])
+    ({"hasta": 8 * 86400, "marco": "1d"}, "7 dias"), ({"desde": ""}, "desde")])
 async def test_rechazos(mapa, cambios, motivo):
     _, cliente = mapa
+    cambios = {q: hora(v) if isinstance(v, int) else v for q, v in cambios.items()}  # segundos desde INICIO
     r = await cliente.get(RUTA, params={"symbol": "BTC", "desde": hora(0), "hasta": hora(60), **cambios})
     assert r.status_code == 422 and motivo in r.json()["detail"]
 

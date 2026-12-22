@@ -15,7 +15,14 @@ import app.api as api
 from app.libro import VENUES
 from app.libro_lectura import iso
 
-M = datetime.now(UTC).replace(hour=0, minute=10, second=0, microsecond=0)
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global M
+    M = datetime.now(UTC).replace(hour=0, minute=10, second=0, microsecond=0)
+
+
 LIBRO, ORDENES = ("/api/" + x + "/cobertura" for x in ("libro", "orderflow"))
 VENUE = list(VENUES)[0]
 

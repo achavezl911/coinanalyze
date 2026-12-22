@@ -31,9 +31,17 @@ GUION = ROOT / "tools/archivo/archiva.sh"
 RESTAURA = ROOT / "tools/archivo/restaura.sh"
 K115 = ROOT / "harness/checks"
 CABECERA = "tabla\thora\tfilas\tbytes\tsha256\tescrito"
+
+
 # Tres horas atras: dentro de las particiones que crea sql/schema.sql, y ella y la siguiente cerradas para el pase
 # entero (now - 10 min) a cualquier minuto.
-HORA = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global HORA
+    HORA = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
+
+
 PARES = (("okx_swap", "BTC"), ("okx_swap", "ETH"), ("okx_spot", "BTC"), ("okx_spot", "ETH"),
          ("bitget_usdt", "BTC"), ("bitget_usdt", "SOL"))
 

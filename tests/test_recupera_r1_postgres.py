@@ -32,9 +32,15 @@ SYM = "BTCUSDT_PERP.A"
 MIN = timedelta(minutes=1)
 H = timedelta(hours=1)
 IDENT = {"feed": "ohlcv_1min", "exchange": "binance", "market": "perpetual", "symbol": SYM, "granularity": "1min"}
+
+
 # Alineado a 5 min: si no, la vela de 5 min que cruza -25 h mezcla minutos de las dos partes y sale tapada (con razon).
-_T = datetime.now(UTC).replace(second=0, microsecond=0)
-AHORA = _T - timedelta(minutes=_T.minute % 5)
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global AHORA
+    t = datetime.now(UTC).replace(second=0, microsecond=0)
+    AHORA = t - timedelta(minutes=t.minute % 5)
 
 
 def _dsn() -> str:
