@@ -8,7 +8,7 @@ import familias as F
 import lib as L
 import numpy as np
 import pandas as pd
-from mide import ABIERTOS, con_desenlace, escribe, resume, semanas
+from mide import ABIERTOS, con_desenlace, escribe, resume
 
 SERIES_AZAR = 200
 CONFLUENCIAS = [("15m", "1h", "4h"), ("1h", "4h", "1d"), ("4h", "8h", "1d")]
@@ -82,7 +82,7 @@ def trabajo(x: tuple[str, str]) -> dict:
             a, z = (L.a_minuto(q) for q in L.TRAMOS[t])
             w = e[(cierre > a) & (cierre <= z)]
             w = w[w != -9]
-            rep[t] = [float((w == k).mean()) if len(w) else np.nan for k in (1, 0, -1)]
+            rep[t] = [float((w == k).mean()) if len(w) else np.nan for k in (1, 0, -1)] + [len(w) * m / 10080]
         out[d] = {"real": _persiste(e, sel), "azar": azar[d], "dur": dur, "dur_azar": {t: float(np.nanmean(dur_azar[d][t])) for t in ABIERTOS},
                   "reparto": rep, "retraso": _retraso(v, gi[cierre[gi["j"]] <= L.a_minuto(L.TRAMOS["seleccion"][1])])}
         gi["j"] += ini
@@ -188,7 +188,7 @@ def main() -> None:
                     m = L.MARCOS[k]
                     des = x[d]["retraso"]
                     desc.append({**f, "moneda": x["s"], "sube": x[d]["reparto"][t][0], "sin_tendencia": x[d]["reparto"][t][1], "baja": x[d]["reparto"][t][2],
-                                 "giros": len(w), "giros_semana": len(w) / (semanas(t) / 3), "dura_velas_p25": np.percentile(w, 25) if len(w) else np.nan,
+                                 "giros": len(w), "giros_semana": len(w) / max(x[d]["reparto"][t][3], 1e-9), "dura_velas_p25": np.percentile(w, 25) if len(w) else np.nan,
                                  "dura_velas_mediana": np.median(w) if len(w) else np.nan, "dura_velas_p75": np.percentile(w, 75) if len(w) else np.nan,
                                  "dura_horas_mediana": np.median(w) * m / 60 if len(w) else np.nan, "dura_velas_azar": x[d]["dur_azar"][t],
                                  "persiste": y["persiste"], "persiste_azar": y["persiste_azar"], "S1": y["S1"],

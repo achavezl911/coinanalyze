@@ -1,0 +1,26 @@
+dato	familia	variante	sesion	n	n_ef	liq_pb	base_pb	exceso	li	ls	p
+captura propia	F1	vol3	eeuu	45	16	50.293	51.855	-1.5619	-22.418	23.389	NA
+captura propia	F1	vol3	finde	43	19	32.906	39.639	-6.7331	-27.634	28.531	NA
+captura propia	F1	vol3	madrugada	37	22	38.241	35.616	2.6246	-11.333	18.873	NA
+captura propia	F1	vol3	resto	82	36	31.12	41.581	-10.461	-18.725	0.17896	NA
+captura propia	F1	vol3	madrugada+finde - eeuu	80	16	NA	NA	0.85679	-27.568	26.866	0.94801
+captura propia	F2	perp	eeuu	39	16	44.491	52.231	-7.7401	-23.244	7.3207	NA
+captura propia	F2	perp	finde	30	18	31.167	39.912	-8.7447	-28.174	18.742	NA
+captura propia	F2	perp	madrugada	19	12	43.947	36.03	7.9171	-10.123	29.519	NA
+captura propia	F2	perp	resto	59	34	30.064	41.644	-11.58	-19.068	-2.4962	NA
+captura propia	F2	perp	madrugada+finde - eeuu	49	16	NA	NA	6.0519	-12.671	27.418	0.54635
+captura propia	F3	oi	eeuu	54	18	42.194	52.002	-9.8079	-25.404	3.0279	NA
+captura propia	F3	oi	finde	65	27	31	39.939	-8.9391	-24.28	13.651	NA
+captura propia	F3	oi	madrugada	27	14	25.194	35.897	-10.703	-24.114	8.5497	NA
+captura propia	F3	oi	resto	99	40	36.537	41.56	-5.0235	-15.541	9.208	NA
+captura propia	F3	oi	madrugada+finde - eeuu	92	18	NA	NA	0.99444	-14.084	20.141	0.90621
+captura propia	F4	regular	eeuu	33	13	44.038	51.873	-7.835	-24.449	8.4349	NA
+captura propia	F4	regular	finde	25	14	32.267	40.009	-7.7425	-26.758	23.843	NA
+captura propia	F4	regular	madrugada	26	14	30.962	35.793	-4.8309	-19.124	11.659	NA
+captura propia	F4	regular	resto	47	28	33.47	41.76	-8.2897	-18.896	3.0441	NA
+captura propia	F4	regular	madrugada+finde - eeuu	51	13	NA	NA	1.7569	-20.096	26.118	0.88161
+dia 1 de cada mes (publico)	F2	perp	eeuu	115	58	7.5526	9.8806	-2.3281	-5	1.1068	NA
+dia 1 de cada mes (publico)	F2	perp	finde	129	66	9.2095	23.901	-14.691	-20.338	-8.5118	NA
+dia 1 de cada mes (publico)	F2	perp	madrugada	104	56	6.7122	8.1409	-1.4287	-4.2978	3.0473	NA
+dia 1 de cada mes (publico)	F2	perp	resto	140	77	7.2908	7.6055	-0.31474	-2.5609	2.3839	NA
+dia 1 de cada mes (publico)	F2	perp	madrugada+finde - eeuu	233	58	NA	NA	-6.4416	-11.538	-1.5972	0.012499

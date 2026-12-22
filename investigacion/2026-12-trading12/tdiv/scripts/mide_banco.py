@@ -15,6 +15,9 @@ from base import V2
 
 LIQ = Path("/datos/externo/libro-produccion/liq-evento")
 HUECOS = [("2026-11-16T15:30", "2026-11-18T02:06"), ("2026-12-19T19:02", "2026-12-19T22:02")]  # los declarados; los demas se buscan
+# La primera corrida tomaba por hueco 30 min de silencio de UNA bolsa; en Bybit eso es calma, no hueco, y quitaba justo los ratos tranquilos.
+# Se corrigio despues de ver el resultado (no cambia la conclusion) y se publican las dos.
+REGLAS = {"las dos bolsas calladas 45 min": (45, True), "una bolsa callada 30 min (primera corrida)": (30, False)}
 REFERENCIA = ("F2", "perp")
 TODAS = [("F1", "vol3"), ("F2", "perp"), ("F2", "spot"), ("F3", "oi"), ("F4", "regular")]
 
@@ -92,8 +95,8 @@ def q2() -> tuple[dict, pd.DataFrame]:
 
 
 # ------------------------------------------------------------------ Q3
-def liquidaciones_propias() -> tuple[dict[str, np.ndarray], np.ndarray, pd.DataFrame]:
-    """USD de largos liquidados por minuto y moneda, los minutos con hueco, y la lista de huecos (> 30 min sin NINGUN evento)."""
+def liquidaciones_propias(minimo: int, juntas: bool) -> tuple[dict[str, np.ndarray], np.ndarray, pd.DataFrame]:
+    """USD de largos liquidados por minuto y moneda, los minutos con hueco, y la lista de huecos (>= `minimo` min sin NINGUN evento)."""
     trozos = []
     for f in sorted(LIQ.glob("liq-evento-2026-*.psv.gz")):
         with gzip.open(f, "rt") as g:
@@ -104,9 +107,9 @@ def liquidaciones_propias() -> tuple[dict[str, np.ndarray], np.ndarray, pd.DataF
     n = max(n, L.a_minuto("2026-12-22"))
     malo = np.zeros(n, bool)
     filas = []
-    for venue, x in d.groupby("venue"):
+    for venue, x in d.groupby(np.where(juntas, "las dos", d["venue"])):
         i = np.unique(x["i"])
-        k = np.flatnonzero(np.diff(i) > 30)
+        k = np.flatnonzero(np.diff(i) > minimo)
         for a, z in zip(i[k], i[k + 1], strict=True):
             filas.append({"venue": venue, "desde": L.a_fecha(a + 1), "hasta": L.a_fecha(z), "minutos": int(z - a - 1)})
             malo[a + 1: z] = True
@@ -155,15 +158,17 @@ def _q3_filas(d: pd.DataFrame, cab: dict) -> tuple[list[dict], dict]:
 
 
 def q3() -> tuple[dict, pd.DataFrame, pd.DataFrame]:
-    largos, malo, huecos = liquidaciones_propias()
     ini, fin = L.a_minuto("2026-11-09T03:54"), L.a_minuto("2026-12-16")
-    filas, p = [], np.nan
-    for fam, var in (("F1", "vol3"), ("F2", "perp"), ("F3", "oi"), ("F4", "regular")):
-        d = _q3_mide(largos, dict.fromkeys(L.ACTIVOS, malo), "15m", fam, var, ini, fin, True)
-        f, r = _q3_filas(d, {"dato": "captura propia", "familia": fam, "variante": var})
-        filas += f
-        if (fam, var) == REFERENCIA:
-            p = r["p"]
+    filas, p, huecos = [], np.nan, None
+    for regla, (minimo, juntas) in REGLAS.items():
+        largos, malo, h = liquidaciones_propias(minimo, juntas)
+        huecos = h if huecos is None else huecos
+        for fam, var in (("F1", "vol3"), ("F2", "perp"), ("F3", "oi"), ("F4", "regular")):
+            d = _q3_mide(largos, dict.fromkeys(L.ACTIVOS, malo), "15m", fam, var, ini, fin, True)
+            f, r = _q3_filas(d, {"dato": "captura propia", "hueco": regla, "familia": fam, "variante": var})
+            filas += f
+            if (fam, var) == REFERENCIA and juntas:
+                p = r["p"]
     # los dias 1 de cada mes publicos (Binance y Bybit perpetuo)
     con = duckdb.connect()
     con.execute("SET memory_limit='4GB'; SET threads=6")
