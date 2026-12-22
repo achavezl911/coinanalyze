@@ -64,23 +64,6 @@ def test_backup_service_is_hardened_and_resource_limited() -> None:
         assert directive in source
 
 
-def test_fresh_install_enables_unattended_security_updates() -> None:
-    source = Path("deploy/proxmox/install.sh").read_text(encoding="utf-8")
-    apt_config = Path("deploy/apt/20auto-upgrades").read_text(encoding="utf-8")
-
-    assert "unattended-upgrades" in source
-    assert 'APT::Periodic::Unattended-Upgrade "1";' in apt_config
-    assert 'install -m 0644 "$SOURCE_DIR/deploy/apt/20auto-upgrades"' in source
-    assert "apt-daily-upgrade.timer" in source
-
-
-def test_install_builds_package_outside_live_tree() -> None:
-    install = Path("deploy/proxmox/install.sh").read_text(encoding="utf-8")
-
-    assert '--no-deps "$SOURCE_DIR"' in install
-    assert "--no-deps /opt/coinalyze" not in install
-
-
 def test_horizontal_collectors_have_compatible_template_units() -> None:
     for name, module in (("ws", "ws_collector"), ("scalp", "scalp_collector")):
         source = Path(f"deploy/systemd/coinalyze-{name}@.service").read_text(encoding="utf-8")

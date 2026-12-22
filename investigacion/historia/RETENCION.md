@@ -4,7 +4,7 @@ Leido en main 0653b3f (2026-12-16). No se cambia nada: esto es lo que hay y lo q
 
 | tabla | retencion en el codigo | archivo (tools/archivo/archiva.sh:56, lista TABLAS) | contraste con lo publico (informe C6) |
 |---|---|---|---|
-| ohlcv 1min | `HARD_DATA_RETENTION_DAYS` (app/config.py:218, 14 por omision; deploy/proxmox/install.sh:146 = 14) por app/datos/ohlcv.py:97-102, llamada en app/daily_agg.py:747. 5min y 4hour: `HTF_DATA_RETENTION_DAYS` = 1500 (app/config.py:219); daily nunca | NO | el corte trae 1min desde 2026-08-18 (119 dias): el valor efectivo en 140 no es 14 (no visible desde el UCS; app/daily_agg.py:987 dice 90) |
+| ohlcv 1min | `HARD_DATA_RETENTION_DAYS` (app/config.py:218, 14 por omision; el instalador deploy/proxmox/install.sh, retirado en L60, ponia 14) por app/datos/ohlcv.py:97-102, llamada en app/daily_agg.py:747. 5min y 4hour: `HTF_DATA_RETENTION_DAYS` = 1500 (app/config.py:219); daily nunca | NO | el corte trae 1min desde 2026-08-18 (119 dias): el valor efectivo en 140 no es 14 (no visible desde el UCS; app/daily_agg.py:987 dice 90) |
 | futures_trades_agg | 168 h: app/scalp_collector.py:1723 con `SCALP_MINUTE_RETENTION_HOURS` (app/config.py:195, tope le=168) | NO | el corte empieza el 2026-12-09 19:25Z: sin solape con lo publico |
 | orderflow_minuto (+ _hecha) | 400 dias: app/orderflow.py:1444 y :1446 con `ORDERFLOW_MINUTE_RETENTION_DAYS` (app/config.py:237) | NO | igual que lo publico salvo minutos de reconexion |
 | orderflow_cobertura | minutos completos (`segundos = 60`) a 30 dias: app/orderflow.py:1437 con `ORDERFLOW_CELL_RETENTION_DAYS` (app/config.py:231); los incompletos no se borran | SI (archiva.sh:49, carpeta celdas) | marca las reconexiones que explican el error |

@@ -1,5 +1,8 @@
 # Validación v1.2.0
 
+> Registro histórico. `deploy/proxmox/install.sh` se retiró (L60): hoy producción se despliega por releases, ver
+> [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Comandos ejecutados en entorno limpio del árbol fuente:
 
 ```bash
