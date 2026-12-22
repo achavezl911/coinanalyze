@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:293` (cuerpo hasta la 296) · decorador en la linea 292.
+Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:296` (cuerpo hasta la 299) · decorador en la linea 295.
 
 ## Parametros de entrada
 
@@ -19,25 +19,25 @@ Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:293` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3864 |
-| `atr_1h` | literal en app/scalp_logic.py:3863 |
-| `available` | literal en app/scalp_logic.py:3860 |
-| `bucket_size` | literal en app/scalp_logic.py:3868 |
-| `buckets_total` | literal en app/scalp_logic.py:3873 |
-| `cumulative_within_band` | literal en app/scalp_logic.py:3881 |
-| `current_price` | literal en app/scalp_logic.py:3862 |
-| `feed_alive` | literal en app/scalp_logic.py:3877 |
-| `feed_reason` | literal en app/scalp_logic.py:3879 |
-| `feed_status` | literal en app/scalp_logic.py:3878 |
-| `levels` | literal en app/scalp_logic.py:3880 |
-| `levels_shown` | literal en app/scalp_logic.py:3874 |
-| `note` | literal en app/scalp_logic.py:3882 |
-| `symbol` | literal en app/scalp_logic.py:3859 |
-| `type` | literal en app/scalp_logic.py:3861 |
-| `window_end` | literal en app/scalp_logic.py:3866 |
-| `window_minutes` | literal en app/scalp_logic.py:3867 |
-| `window_notional` | literal en app/scalp_logic.py:3875 |
-| `window_start` | literal en app/scalp_logic.py:3865 |
+| `as_of` | literal en app/scalp_logic.py:3872 |
+| `atr_1h` | literal en app/scalp_logic.py:3871 |
+| `available` | literal en app/scalp_logic.py:3868 |
+| `bucket_size` | literal en app/scalp_logic.py:3876 |
+| `buckets_total` | literal en app/scalp_logic.py:3881 |
+| `cumulative_within_band` | literal en app/scalp_logic.py:3889 |
+| `current_price` | literal en app/scalp_logic.py:3870 |
+| `feed_alive` | literal en app/scalp_logic.py:3885 |
+| `feed_reason` | literal en app/scalp_logic.py:3887 |
+| `feed_status` | literal en app/scalp_logic.py:3886 |
+| `levels` | literal en app/scalp_logic.py:3888 |
+| `levels_shown` | literal en app/scalp_logic.py:3882 |
+| `note` | literal en app/scalp_logic.py:3890 |
+| `symbol` | literal en app/scalp_logic.py:3867 |
+| `type` | literal en app/scalp_logic.py:3869 |
+| `window_end` | literal en app/scalp_logic.py:3874 |
+| `window_minutes` | literal en app/scalp_logic.py:3875 |
+| `window_notional` | literal en app/scalp_logic.py:3883 |
+| `window_start` | literal en app/scalp_logic.py:3873 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -74,15 +74,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3783`
+- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3791`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3248`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4201`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3237`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3257`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4209`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1248`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3246`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
@@ -110,7 +110,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:43`, `harness/checks/K42-mapa-liquidaciones-cuadra.sh:44`, `harness/checks/K43-foto-unica.sh:166`, `harness/checks/K43-foto-unica.sh:224` | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:8`, `harness/checks/K43-foto-unica.sh:81`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:31` |
-| **panel** | — | `static/js/10-contexto-y-estructura.js:498` |
+| **panel** | — | `static/js/10-contexto-y-estructura.js:499` |
 | **panel-html** | — | `static/index.html:245` |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:398` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:146` | `tests/test_liquidation_map_ventana.py:1` |

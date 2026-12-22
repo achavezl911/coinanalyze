@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/rutas/scalp.py:389` (cuerpo hasta la 446) · decorador en la linea 388.
+Handler `liquidation_levels` · `app/rutas/scalp.py:411` (cuerpo hasta la 468) · decorador en la linea 410.
 
 ## Parametros de entrada
 
@@ -22,13 +22,13 @@ Handler `liquidation_levels` · `app/rutas/scalp.py:389` (cuerpo hasta la 446) �
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:442 |
-| `bucket_bps` | literal en app/rutas/scalp.py:441 |
-| `minutes` | literal en app/rutas/scalp.py:440 |
-| `rows` | literal en app/rutas/scalp.py:445 |
-| `symbol` | literal en app/rutas/scalp.py:439 |
-| `window_end` | literal en app/rutas/scalp.py:444 |
-| `window_start` | literal en app/rutas/scalp.py:443 |
+| `as_of` | literal en app/rutas/scalp.py:464 |
+| `bucket_bps` | literal en app/rutas/scalp.py:463 |
+| `minutes` | literal en app/rutas/scalp.py:462 |
+| `rows` | literal en app/rutas/scalp.py:467 |
+| `symbol` | literal en app/rutas/scalp.py:461 |
+| `window_end` | literal en app/rutas/scalp.py:466 |
+| `window_start` | literal en app/rutas/scalp.py:465 |
 
 Forma de la respuesta segun el AST: objeto.
 

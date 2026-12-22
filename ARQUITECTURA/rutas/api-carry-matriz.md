@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `carry_matriz` · `app/rutas/contexto.py:93` (cuerpo hasta la 108) · decorador en la linea 92.
+Handler `carry_matriz` · `app/rutas/contexto.py:94` (cuerpo hasta la 109) · decorador en la linea 93.
 
 ## Parametros de entrada
 
@@ -101,7 +101,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:147`, `harness/checks/K43-foto-unica.sh:167`, `harness/checks/K43-foto-unica.sh:470` | `harness/checks/K43-control.bash:142`, `harness/checks/K43-foto-unica.sh:88`, `harness/checks/K43-foto-unica.sh:467` |
 | **herramientas** | `tools/compara_rutas.py:112`, `tools/dato_sintetico.py:64` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:314` | `static/js/10-contexto-y-estructura.js:373` |
+| **panel** | `static/js/07-decision-y-ciclos.js:314` | `static/js/10-contexto-y-estructura.js:374` |
 | **panel-html** | — | `static/index.html:243` |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:136`, `tests/test_compara_rutas.py:163`, `tests/test_contrato_rutas.py:74` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
 

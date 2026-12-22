@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:316` (cuerpo hasta la 340) · decorador en la linea 315.
+Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:325` (cuerpo hasta la 349) · decorador en la linea 324.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:316` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:311 |
+| `as_of` | asignado en app/rutas/estructura.py:320 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -56,8 +56,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.fin_servido` — `app/rutas/comun.py:388`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:299`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1437`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:308`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1452`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
@@ -96,8 +96,8 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
-| 422 | low must be below high | `app/rutas/estructura.py:332` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:334` | el propio handler |
+| 422 | low must be below high | `app/rutas/estructura.py:341` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:343` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -108,7 +108,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-control.bash:138`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:458` | `harness/checks/K43-foto-unica.sh:106` |
-| **panel** | `static/js/10-contexto-y-estructura.js:319` | — |
+| **panel** | `static/js/10-contexto-y-estructura.js:320` | — |
 | **tests** | — | `tests/test_l35_fin_de_ventana.py:4`, `tests/test_p0_data_integrity.py:130` |
 
 **La llama el panel: es superficie de producto.**

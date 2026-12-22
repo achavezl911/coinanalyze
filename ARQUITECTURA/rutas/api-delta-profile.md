@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `delta_profile_endpoint` · `app/rutas/estructura.py:262` (cuerpo hasta la 289) · decorador en la linea 261.
+Handler `delta_profile_endpoint` · `app/rutas/estructura.py:271` (cuerpo hasta la 298) · decorador en la linea 270.
 
 ## Parametros de entrada
 
@@ -94,7 +94,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:280` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:289` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

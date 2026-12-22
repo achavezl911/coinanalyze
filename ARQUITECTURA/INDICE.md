@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 187 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 188 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 189 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 190 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/context/liq-burst` | GET | 4 | 1 | 3 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
@@ -25,16 +25,16 @@
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 14 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
-| `/api/desk/state` | GET | 26 | 13 | 87 | [ficha](rutas/api-desk-state.md) |
+| `/api/desk/state` | GET | 26 | 13 | 89 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 51 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
-| `/api/external-macro` | GET | 1 | 6 | 58 | [ficha](rutas/api-external-macro.md) |
+| `/api/external-macro` | GET | 1 | 6 | 60 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 7 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
 | `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
-| `/api/hypothesis` | GET | 83 | 13 | 91 | [ficha](rutas/api-hypothesis.md) |
+| `/api/hypothesis` | GET | 83 | 13 | 94 | [ficha](rutas/api-hypothesis.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 16 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-cobertura.md) |
 | `/api/libro/fotos` | GET | 1 | 0 | 8 | [ficha](rutas/api-libro-fotos.md) |
@@ -68,11 +68,11 @@
 | `/api/orderflow/tamanos` | GET | 1 | 0 | 4 | [ficha](rutas/api-orderflow-tamanos.md) |
 | `/api/orderflow/tpo` | GET | 1 | 0 | 5 | [ficha](rutas/api-orderflow-tpo.md) |
 | `/api/orderflow/vwap` | GET | 1 | 0 | 5 | [ficha](rutas/api-orderflow-vwap.md) |
-| `/api/passive-flow` | GET | 16 | 3 | 24 | [ficha](rutas/api-passive-flow.md) |
+| `/api/passive-flow` | GET | 16 | 3 | 25 | [ficha](rutas/api-passive-flow.md) |
 | `/api/posicion` | GET | 5 | 3 | 9 | [ficha](rutas/api-posicion.md) |
 | `/api/positioning` | GET | 17 | 1 | 3 | [ficha](rutas/api-positioning.md) |
 | `/api/price-barriers` | GET | 15 | 5 | 8 | [ficha](rutas/api-price-barriers.md) |
-| `/api/profile` | GET | 14 | 5 | 33 | [ficha](rutas/api-profile.md) |
+| `/api/profile` | GET | 14 | 5 | 35 | [ficha](rutas/api-profile.md) |
 | `/api/quality/feeds` | GET | 7 | 10 | 49 | [ficha](rutas/api-quality-feeds.md) |
 | `/api/range/validate` | GET | 1 | 1 | 10 | [ficha](rutas/api-range-validate.md) |
 | `/api/rango/estructura` | GET | 51 | 5 | 10 | [ficha](rutas/api-rango-estructura.md) |
@@ -81,7 +81,7 @@
 | `/api/scalp/alerts` | GET | 2 | 8 | 27 | [ficha](rutas/api-scalp-alerts.md) |
 | `/api/scalp/basis` | GET | 1 | 2 | 4 | [ficha](rutas/api-scalp-basis.md) |
 | `/api/scalp/delta-matrix` | GET | **0 · PENDIENTE** | 3 | 23 | [ficha](rutas/api-scalp-delta-matrix.md) |
-| `/api/scalp/execution-cost` | GET | 10 | 9 | 35 | [ficha](rutas/api-scalp-execution-cost.md) |
+| `/api/scalp/execution-cost` | GET | 10 | 9 | 36 | [ficha](rutas/api-scalp-execution-cost.md) |
 | `/api/scalp/liquidation-levels` | GET | 7 | 3 | 2 | [ficha](rutas/api-scalp-liquidation-levels.md) |
 | `/api/scalp/liquidations` | GET | 3 | 1 | 2 | [ficha](rutas/api-scalp-liquidations.md) |
 | `/api/scalp/orderbook` | GET | 7 | 1 | 3 | [ficha](rutas/api-scalp-orderbook.md) |
@@ -95,11 +95,11 @@
 | `/api/signals/visibility` | GET | 10 | 3 | 4 | [ficha](rutas/api-signals-visibility.md) |
 | `/api/snapshot` | GET | 35 | 1 | 3 | [ficha](rutas/api-snapshot.md) |
 | `/api/stream` | GET | **0 · PENDIENTE** | 3 | 2 | [ficha](rutas/api-stream.md) |
-| `/api/structure` | GET | 6 | 6 | 13 | [ficha](rutas/api-structure.md) |
+| `/api/structure` | GET | 6 | 6 | 14 | [ficha](rutas/api-structure.md) |
 | `/api/structure-detail` | GET | 7 | 2 | 12 | [ficha](rutas/api-structure-detail.md) |
-| `/api/swing-score` | GET | 16 | 4 | 47 | [ficha](rutas/api-swing-score.md) |
+| `/api/swing-score` | GET | 16 | 4 | 49 | [ficha](rutas/api-swing-score.md) |
 | `/api/symbols` | GET | 2 | 0 | 0 | [ficha](rutas/api-symbols.md) |
-| `/api/trend-matrix` | GET | 8 | 4 | 24 | [ficha](rutas/api-trend-matrix.md) |
+| `/api/trend-matrix` | GET | 8 | 4 | 26 | [ficha](rutas/api-trend-matrix.md) |
 | `/api/verdicts` | GET | 13 | 2 | 9 | [ficha](rutas/api-verdicts.md) |
 | `/api/volatility` | GET | 7 | 2 | 9 | [ficha](rutas/api-volatility.md) |
 | `/api/volume-profile` | GET | 17 | 1 | 6 | [ficha](rutas/api-volume-profile.md) |

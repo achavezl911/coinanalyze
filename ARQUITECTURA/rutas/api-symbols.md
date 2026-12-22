@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `symbols` · `app/rutas/operacion.py:53` (cuerpo hasta la 54) · decorador en la linea 52.
+Handler `symbols` · `app/rutas/operacion.py:54` (cuerpo hasta la 55) · decorador en la linea 53.
 
 ## Parametros de entrada
 
@@ -16,8 +16,8 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `asset` | literal en app/rutas/operacion.py:54 |
-| `symbol` | literal en app/rutas/operacion.py:54 |
+| `asset` | literal en app/rutas/operacion.py:55 |
+| `symbol` | literal en app/rutas/operacion.py:55 |
 
 Forma de la respuesta segun el AST: lista, lista de objetos.
 

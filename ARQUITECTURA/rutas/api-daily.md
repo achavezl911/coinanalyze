@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:587` (cuerpo hasta la 676) · decorador en la linea 586.
+Handler `daily` · `app/rutas/estructura.py:601` (cuerpo hasta la 690) · decorador en la linea 600.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `daily` · `app/rutas/estructura.py:587` (cuerpo hasta la 676) · decora
 | campo | de donde sale |
 |---|---|
 | `coverage_note` | literal en app/rutas/comun.py:340 |
-| `data_gaps` | asignado en app/rutas/estructura.py:659 |
+| `data_gaps` | asignado en app/rutas/estructura.py:673 |
 | `knowledge_time_replay` | literal en app/rutas/comun.py:337 |
 | `projection_latest_session_date` | literal en app/rutas/comun.py:333 |
 | `quick_read` | literal en app/rutas/comun.py:338 |
@@ -85,8 +85,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:114`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:123`
+- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:120`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:129`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -121,7 +121,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:595` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:609` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

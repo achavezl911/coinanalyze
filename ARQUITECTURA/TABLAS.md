@@ -190,7 +190,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3945`, 3 columnas.
+`sql/schema.sql:3953`, 3 columnas.
 
 La escriben:
 
@@ -318,7 +318,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3540`, 10 columnas.
+`sql/schema.sql:3548`, 10 columnas.
 
 La escriben:
 
@@ -388,8 +388,8 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:873`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:894`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:884`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:905`
 
 **Si cambia el contenido o el esquema de `external_macro_observation`, estas 3 rutas lo notan:**
 
@@ -423,7 +423,7 @@ La escriben:
 La escriben:
 
 - `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:1002`
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1817`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1821`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -529,8 +529,8 @@ La escriben:
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:884`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:897`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:895`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:908`
 
 **Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
 
@@ -814,7 +814,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1639`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1643`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 

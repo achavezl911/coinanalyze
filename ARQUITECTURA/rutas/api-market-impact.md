@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_impact_endpoint` · `app/rutas/contexto.py:112` (cuerpo hasta la 116) · decorador en la linea 111.
+Handler `market_impact_endpoint` · `app/rutas/contexto.py:113` (cuerpo hasta la 117) · decorador en la linea 112.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `market_impact_endpoint` · `app/rutas/contexto.py:112` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5978 |
-| `definition` | literal en app/scalp_logic.py:5980 |
-| `limitations` | literal en app/scalp_logic.py:5982 |
-| `metric` | literal en app/scalp_logic.py:5979 |
-| `symbol` | literal en app/scalp_logic.py:5977 |
-| `windows` | literal en app/scalp_logic.py:5981 |
+| `as_of` | literal en app/scalp_logic.py:5986 |
+| `definition` | literal en app/scalp_logic.py:5988 |
+| `limitations` | literal en app/scalp_logic.py:5990 |
+| `metric` | literal en app/scalp_logic.py:5987 |
+| `symbol` | literal en app/scalp_logic.py:5985 |
+| `windows` | literal en app/scalp_logic.py:5989 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,15 +55,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5885`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5893`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2592`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2598`
 
 </details>
 

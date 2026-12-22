@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `price_barriers_endpoint` · `app/rutas/estructura.py:293` (cuerpo hasta la 296) · decorador en la linea 292.
+Handler `price_barriers_endpoint` · `app/rutas/estructura.py:302` (cuerpo hasta la 305) · decorador en la linea 301.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:293` (cuerpo hasta
 | `available` | literal en app/interpretation.py:1082 |
 | `current_price` | literal en app/interpretation.py:1083 |
 | `decision` | literal en app/interpretation.py:1084 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1427 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1442 |
 | `live_pressure` | literal en app/interpretation.py:1088 |
 | `long_case` | literal en app/interpretation.py:1105 |
 | `method` | literal en app/interpretation.py:1119 |
@@ -31,7 +31,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:293` (cuerpo hasta
 | `nearest_support` | literal en app/interpretation.py:1086 |
 | `reason` | literal en app/interpretation.py:970 |
 | `short_case` | literal en app/interpretation.py:1112 |
-| `symbol` | literal en app/scalp_logic.py:1426 |
+| `symbol` | literal en app/scalp_logic.py:1441 |
 | `warning` | literal en app/interpretation.py:1141 |
 | `warnings` | literal en app/interpretation.py:1132 |
 
@@ -48,7 +48,7 @@ LEE:
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1817`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1821`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
@@ -75,7 +75,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1323`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
@@ -83,7 +83,7 @@ Llamadas directas del handler:
 - `app.interpretation._barrier_zones` — `app/interpretation.py:863`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:961`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1248`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>

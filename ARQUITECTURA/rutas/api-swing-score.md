@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `swing_score_endpoint` · `app/rutas/estructura.py:438` (cuerpo hasta la 441) · decorador en la linea 437.
+Handler `swing_score_endpoint` · `app/rutas/estructura.py:447` (cuerpo hasta la 450) · decorador en la linea 446.
 
 ## Parametros de entrada
 
@@ -98,7 +98,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-47 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+49 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -106,7 +106,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6660`
 
-<details><summary>Alcanzables de forma indirecta (45)</summary>
+<details><summary>Alcanzables de forma indirecta (47)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`
@@ -114,45 +114,47 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3248`
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3632`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3646`
-- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6167`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:994`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3257`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3641`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3655`
+- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6175`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
-- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1898`
+- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1913`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2418`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2616`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2646`
-- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1888`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4463`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4427`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4640`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3619`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3888`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4560`
-- `app.scalp_logic._regime` — `app/scalp_logic.py:1869`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3611`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3237`
+- `app.scalp_logic._dsr` — `app/scalp_logic.py:2427`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4465`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2592`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2625`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2655`
+- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1903`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4471`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4435`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4447`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4648`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1875`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3628`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6327`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3896`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4568`
+- `app.scalp_logic._regime` — `app/scalp_logic.py:1884`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1248`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3620`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2385`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2371`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3246`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
-- `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:6502`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3667`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4804`
-- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1938`
-- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6200`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2426`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6328`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3925`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1317`
+- `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:6500`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3676`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4812`
+- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1953`
+- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6208`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2598`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2862`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2435`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6342`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3933`
 
 </details>
 
@@ -246,7 +248,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._complete_tail_values` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._structure_from_swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 23 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 25 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
