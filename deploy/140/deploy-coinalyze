@@ -1449,7 +1449,8 @@ cmd_deploy(){
     log "current -> $rel"
 
     install_units "$rel" full
-    start_services
+    # Si no arrancan, puede ser la que vuelve, que va con ellas: units_start la nombra (rc 18). Si no es esa, rc 1.
+    start_services || { units_start || die "unidades: $UNITS_FAIL" 18; exit 1; }
     units_start || die "unidades: $UNITS_FAIL" 18
     DEPLOY_SERVICES_QUIESCED=0
     log "restarted: ${REINICIADAS[*]} (full path: stop all, schema, start)"
