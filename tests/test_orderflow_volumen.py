@@ -48,10 +48,11 @@ async def _calla(conn, venues, desde, hasta) -> None:
                        list(venues), desde, hasta)
 
 
-async def _celdas(conn, por_venue) -> None:
-    """Las celdas del dia, sin tocar la cinta."""
+async def _celdas(conn, por_venue, ventas=0) -> None:
+    """Las celdas del dia (lo comprado por venue y, en todos esos, lo vendido), sin tocar la cinta."""
     for v, usd in por_venue.items():
-        await conn.execute("UPDATE orderflow_minuto SET compra_usd = $2 WHERE venue = $1", v, D(usd))
+        await conn.execute("UPDATE orderflow_minuto SET compra_usd = $2, venta_usd = $3 WHERE venue = $1", v, D(usd),
+                           D(ventas))
 
 
 async def _juzga(conn, caplog, ahora=PASO, avisados=None):
@@ -77,6 +78,42 @@ async def test_el_diez_por_ciento_de_un_venue_por_la_cinta(conn, caplog, celdas,
     m, lineas = await _juzga(conn, caplog)
     assert m == marca
     assert falla is None or f" falla={falla} " in lineas[0] and ",pesa=cinta)" in lineas[0].split(f" {falla}=")[1]
+
+
+@pytest.mark.parametrize(("compras", "ventas", "marca", "pct"), [
+    # La cinta de A son 1000. Si las ventas no contaran, sus celdas no pasarian nunca de ella y A saldria entero.
+    ("600", "600", PERDIDO, "16.667"),
+    ("0", "1200", PERDIDO, "16.667"),
+    ("555.55", "555.56", CUENTA, "10.000"),  # el borde de la prueba anterior, repartido entre los dos lados
+    ("555.56", "555.56", PERDIDO, "10.001"),
+])
+async def test_las_ventas_de_las_celdas_cuentan_como_las_compras(conn, caplog, compras, ventas, marca, pct):
+    await _dia(conn)
+    await _celdas(conn, {A: compras}, ventas)
+    m, lineas = await _juzga(conn, caplog)
+    assert m == marca and lineas[0].endswith(f" {A}={pct}%(segundos=0.000,cinta={pct},pesa=cinta)")
+    assert marca == CUENTA or f" falla={A} " in lineas[0]
+
+
+async def test_las_ventas_de_la_cinta_cuentan_como_las_compras(conn, caplog):
+    """La otra parte de la resta: 400 comprados y 600 vendidos en la cinta son los 1000 de las celdas."""
+    await _cinta(conn, [(DOMINGO + 12 * HORA, v, "BTC", usd, compra) for v in of.VENUES_CELDA
+                        for usd, compra in (("400", True), ("600", False))])
+    await _escucha(conn, DOMINGO, LUNES2)
+    m, lineas = await _juzga(conn, caplog)
+    assert m == (18, False) and " perp=0.000%(segundos=0.000,cinta=0.000," in lineas[0]
+
+
+@pytest.mark.parametrize(("hora", "marca", "pct"), [(6, CUENTA, "4.419"), (18, PERDIDO, "5.303")])
+async def test_cada_minuto_pesa_su_volumen_por_su_cierre(conn, caplog, hora, marca, pct):
+    """La misma cantidad de monedas todo el dia y el precio un 20 % mas alto desde las 12:00: 70 minutos perdidos despues
+    de la subida pesan mas dolares que antes. Por monedas serian 70 de 1440 (4,861 %) en los dos casos."""
+    await _dia(conn)
+    await _velas(conn, DOMINGO + 12 * HORA, LUNES2, usd=1200, precio=1200)
+    assert await conn.fetchval("SELECT count(DISTINCT volume) FROM ohlcv") == 1
+    await _calla(conn, of.VENUES_CELDA, DOMINGO + hora * HORA, DOMINGO + hora * HORA + 70 * MIN)
+    m, lineas = await _juzga(conn, caplog)
+    assert m == marca and f" perp={pct}%(segundos={pct},cinta=0.000,pesa=segundos)" in lineas[0]
 
 
 def _fila(venue, celdas, con_vela=0, sin_vela=0, volumen=1440, velas=1440):
