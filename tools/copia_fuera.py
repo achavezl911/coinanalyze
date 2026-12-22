@@ -403,7 +403,11 @@ def _lista_140(orden: str) -> list[str] | None:
         r = subprocess.run([orden, "ls -1 /var/backups/coinalyze"], capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return [ln.strip() for ln in r.stdout.splitlines()]  # prod da rc 0 siempre: lo que no es un nombre no casa
+    nombres = [ln.strip() for ln in r.stdout.splitlines()]  # lo que no es un nombre (un error de ls) no casa
+    # Media lista no dice cual es la ultima: rc != 0 es que prod no recibio la respuesta entera (Z5-23), y [CORTADO: es
+    # que prod la recorto por su tope. Y alli siempre hay copias: una lista sin ninguna es que no se pudo leer.
+    entera = r.returncode == 0 and not any(n.startswith("[CORTADO:") for n in nombres)
+    return nombres if entera and ultima(nombres) else None
 
 
 def comprueba(o, ahora: datetime, fabrica) -> int:
