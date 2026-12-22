@@ -14,7 +14,7 @@ QUE HACE, cada vez que lo lanza coinalyze-recupera.timer:
      propio hueco (nunca de una rejilla fija: ese era el defecto del repaso). Lo mas viejo, primero:
      es lo que antes se pierde. Con un tope de peticiones por corrida.
   3. Guarda lo devuelto y corre UN reconcile sobre el hueco entero, con lo que hay guardado.
-  4. Lo que la fuente no da y tenemos capturado (el OI de Binance) se rellena con lo nuestro, y la fila
+  4. Lo que la fuente no da y tenemos capturado (OI y funding previsto de Binance) se rellena con lo nuestro, y la fila
      del hueco lo dice en recovered_by (L62). Ver `rellena_con_lo_nuestro`. Las liquidaciones no: por sucesos y otros venues.
   5. Escribe un latido (hora, pedidas, pendientes y el pendiente con menos reloj) que lee la vigia.
 
