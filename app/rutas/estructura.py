@@ -36,7 +36,13 @@ from app.rutas.comun import (
     validate_symbol,
     ventana_pedida,
 )
-from app.rutas.scalp import MERCADO_POR_OMISION, _slippage_para, _spread_para, tamano_pedido
+from app.rutas.scalp import (
+    MERCADO_POR_OMISION,
+    _slippage_para,
+    _spread_para,
+    orden_con_sentido,
+    tamano_pedido,
+)
 from app.scalp_logic import (
     HYPOTHESES,
     PROFILE_WINDOWS,
@@ -241,7 +247,10 @@ async def hypothesis(
     """
     selected = validate_symbol(symbol)
     size_usd = tamano_pedido(size_usd)
+    # `exchange` no se cierra aqui: K79 pide exchange=ninguno para probar que sin su libro no hay veredicto.
     exchange = exchange or MERCADO_POR_OMISION
+    orden_con_sentido(order_type, {"entry": entry, "target": target, "stop": stop},
+                      {"fee_bps_per_side": fee_bps_per_side, "slippage_bps": slippage_bps})
     if hypothesis is not None and hypothesis not in HYPOTHESES:
         raise HTTPException(
             status_code=422, detail=f"hipotesis debe ser una de: {', '.join(HYPOTHESES)}"
