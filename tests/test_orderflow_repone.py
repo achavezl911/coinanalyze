@@ -64,6 +64,11 @@ class Base:
             venues, desde, hasta = a
             return [dict(g) for g in self.gaps if g["venue"] in venues and g["status"] == "unrecoverable"
                     and g["start_ts"] < hasta and g["end_ts"] > desde]
+        if sql is R.GAPS_BLOQUEA_SQL:
+            venue, activo, desde, hasta, tipos = a
+            return sorted((dict(g) for g in self.gaps if (g["venue"], g["symbol"]) == (venue, activo)
+                           and g["status"] == "unrecoverable" and g["start_ts"] < hasta and g["end_ts"] > desde
+                           and g["evidence_type"] in tipos), key=lambda g: (g["evidence_type"], g["start_ts"]))
         if sql is R.COB_SQL:
             venues, desde, hasta = a
             return [{"ts": k[2], "venue": k[0], "symbol": k[1], "segundos": v[0], "operaciones": v[1],

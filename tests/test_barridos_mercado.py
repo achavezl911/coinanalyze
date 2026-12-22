@@ -96,13 +96,26 @@ def parametros(t: datetime) -> dict[str, list[tuple]]:
         "metrics (prometheus)": [()],
         "snapshot": [([BTC, ETH, SOL],), ([SOL, BTC, SOL],)],
         "ohlcv (ruta)": [(BTC, timedelta(minutes=5), 288, 5), (ETH, timedelta(hours=1), 48, 60)],
-        "cvd (ruta)": [(BTC, timedelta(minutes=5), 576), (SOL, timedelta(minutes=15), 3000)],
+        # L34-C: ademas, el retraso normal del feed (s) y los minutos del cubo; el SQL de antes no los tiene (`_suyos`)
+        "cvd (ruta)": [(BTC, timedelta(minutes=5), 576, 120, 5), (SOL, timedelta(minutes=15), 3000, 120, 15)],
         "S4 rollup_5m solo faltan": [([BTC, ETH, SOL], int((t - timedelta(days=41)).timestamp()), int(t.timestamp())),
                                      ([BTC, BTC], int((t - timedelta(hours=3)).timestamp()) + 17,
                                       int(t.timestamp()) - 61)],
         "scripts/backfill_ohlcv_4h": [()],
         "scripts/calibrate_signals": [(30,)],
     }
+
+
+def _suyos(sql: str, args: tuple) -> tuple:
+    """Los parametros que usa esa sentencia: la de antes de la ruta de cvd tiene 3 de los 5."""
+    return args[:max((int(n) for n in re.findall(r"\$(\d+)", sql)), default=0)]
+
+
+def _lo_comun(antes_: list, despues_: list) -> tuple[list, list]:
+    """De la ruta de cvd, el delta de cada cubo con minutos: el acumulado ya no lo pone el SQL sino la regla de los tramos
+    (L34-C 1), y la ventana son los ultimos cubos de la rejilla y no los ultimos con filas."""
+    nuevas = [f[:2] for f in despues_ if f[1] is not None]
+    return [f[:2] for f in antes_ if nuevas and f[0] >= nuevas[0][0]], nuevas
 
 
 def test_el_sql_de_antes_es_el_de_f8dfb64e_y_cada_sentencia_cambio():
@@ -188,7 +201,8 @@ def planes(dsn: str, textos: dict[str, str]) -> dict[str, list[tuple[int, str, l
         try:
             salida = {}
             for nombre, juegos in parametros(T).items():
-                salida[nombre] = [(i, modo, await _barridos(c, textos[nombre], args, modo == "gen"))
+                salida[nombre] = [(i, modo, await _barridos(c, textos[nombre], _suyos(textos[nombre], args),
+                                                              modo == "gen"))
                                   for i, args in enumerate(juegos) for modo in ("med", "gen")]
             return salida
         finally:
@@ -258,8 +272,10 @@ def test_c_cada_sentencia_devuelve_las_mismas_filas_con_la_muestra(capsys):
                 for i, args in enumerate(juegos):
                     rollup = sentencia.startswith("S4")
                     async with c.transaction():  # now() es el mismo para las dos (healthz, metrics: lag_seconds)
-                        fa = await _filas(c, a[sentencia], args, rollup)
-                        fd = await _filas(c, d[sentencia], args, rollup)
+                        fa = await _filas(c, a[sentencia], _suyos(a[sentencia], args), rollup)
+                        fd = await _filas(c, d[sentencia], _suyos(d[sentencia], args), rollup)
+                    if sentencia.startswith("cvd"):
+                        fa, fd = _lo_comun(fa, fd)
                     salida[(sentencia, i)] = (fa == fd, len(fa))
             return salida
         finally:
@@ -373,7 +389,7 @@ def test_lote6_cvd_suma_en_orden_de_ts():
     assert _en_orden(sumandos) != _en_orden(reversed(sumandos))
 
     async def prueba(c):
-        filas = await c.fetch(despues()["cvd (ruta)"], BTC, timedelta(minutes=5), 576)
+        filas = await c.fetch(despues()["cvd (ruta)"], BTC, timedelta(minutes=5), 576, 120, 5)
         assert [(r["bucket"], r["delta_usd"]) for r in filas] == [(T0, _en_orden(sumandos))]
 
     _con_ohlcv_al_reves(prueba)

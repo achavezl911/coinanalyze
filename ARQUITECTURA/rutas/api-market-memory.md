@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_memory_endpoint` · `app/rutas/estructura.py:463` (cuerpo hasta la 466) · decorador en la linea 462.
+Handler `market_memory_endpoint` · `app/rutas/estructura.py:466` (cuerpo hasta la 469) · decorador en la linea 465.
 
 ## Parametros de entrada
 
@@ -19,19 +19,19 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:463` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `analog_summary` | literal en app/interpretation.py:510 |
-| `analogs` | literal en app/interpretation.py:509 |
-| `available` | literal en app/interpretation.py:493 |
-| `coverage` | literal en app/interpretation.py:494 |
-| `current` | literal en app/interpretation.py:502 |
-| `historical_tilt` | literal en app/interpretation.py:501 |
-| `method` | literal en app/interpretation.py:517 |
-| `phase` | literal en app/interpretation.py:500 |
-| `reason` | literal en app/interpretation.py:414 |
-| `sessions` | literal en app/interpretation.py:413 |
-| `source` | literal en app/interpretation.py:518 |
+| `analog_summary` | literal en app/interpretation.py:511 |
+| `analogs` | literal en app/interpretation.py:510 |
+| `available` | literal en app/interpretation.py:494 |
+| `coverage` | literal en app/interpretation.py:495 |
+| `current` | literal en app/interpretation.py:503 |
+| `historical_tilt` | literal en app/interpretation.py:502 |
+| `method` | literal en app/interpretation.py:518 |
+| `phase` | literal en app/interpretation.py:501 |
+| `reason` | literal en app/interpretation.py:415 |
+| `sessions` | literal en app/interpretation.py:414 |
+| `source` | literal en app/interpretation.py:519 |
 | `symbol` | literal en app/scalp_logic.py:1754 |
-| `warning` | literal en app/interpretation.py:519 |
+| `warning` | literal en app/interpretation.py:520 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -59,8 +59,8 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.interpretation._memory_features` — `app/interpretation.py:374`
-- `app.interpretation.market_memory_read` — `app/interpretation.py:402`
+- `app.interpretation._memory_features` — `app/interpretation.py:375`
+- `app.interpretation.market_memory_read` — `app/interpretation.py:403`
 - `app.interpretation.number` — `app/interpretation.py:12`
 
 </details>

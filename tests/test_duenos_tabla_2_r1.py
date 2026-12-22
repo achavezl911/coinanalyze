@@ -46,6 +46,10 @@ LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"]}
 # Retiradas a proposito despues del fixture, con quien hace ahora su trabajo. Solo valen si no escribian en ninguna tabla.
 # 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
 RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete"}
+# Movidas de modulo sin cambiarles una linea: se miden donde viven ahora, y la de antes tiene que haber desaparecido.
+# 2026-12-22 (tren 6): app/bot/servicio.py pasaba de su tope de lineas (K132).
+MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
+           "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas"}
 
 
 def _generador():
@@ -84,7 +88,9 @@ def _donde_viven(arbol: Path) -> tuple[dict, list]:
         if clave in RETIRADAS:
             assert clave not in funcs and RETIRADAS[clave] in funcs and MAIN["funciones"][clave] == [[], []], clave
             continue
-        cand = [clave] if clave in funcs else []
+        if clave in MOVIDAS:
+            assert clave not in funcs and clave in MAIN["funciones"], clave
+        cand = [f for f in (clave, MOVIDAS.get(clave)) if f in funcs]
         if not cand and clave.startswith("app.api."):
             cand = [f for f in funcs if f.startswith("app.rutas.")
                     and f.split(".", 3)[3:] == [clave.removeprefix("app.api.")]]
@@ -113,6 +119,11 @@ def test_a_cota_igual_que_en_main(rama):
                  i.get("por_tabla", []))
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora
+    # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
+    # el hueco y el latido
+    k0, cota, *_ = distintas.pop("app.sharding.symbol_shard")
+    assert (k0, sorted(set(cota) - set(MAIN["funciones"]["app.sharding.symbol_shard"][1]))) == (
+        [], ["data_gap", "market_feed_health", "market_feed_health_shard"])
     assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
     for clave, (k0, cota, rk0, rcota) in distintas.items():
         k0_main, cota_main = MAIN["funciones"][clave]

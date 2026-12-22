@@ -338,8 +338,14 @@ async def daily_data(
         "quick_read": daily_flow_read(values),
         "sources": DAILY_SOURCES,
         "coverage_note": (
-            "session_coverage_version=NULL significa legacy/unverified. En v1/v2 cada pata densa "
-            "se publica solo con >=95% de sus muestras esperadas para la duracion DST real; "
+            "session_coverage_version=NULL significa legacy/unverified. En v1/v2 cada pata se publica "
+            "solo con lo suyo medido sobre la duracion DST real. "
+            "precio, volumen y cvd_fut_usd: el 95 % de las velas de 1 min. "
+            "cvd_spot_usd e inst_delta_usd: el 95 % de los segundos de la sesion escuchados en los "
+            "dos mercados. cvd_fut_2v_usd: igual, en segundos (las sesiones escritas antes de contar "
+            "segundos, las dos por minutos con fila). OI: el 95 % de sus muestras de 5 min. "
+            "funding: el 95 % de sus muestras de 5 min. liquidaciones: no van por porcentaje, sino "
+            "por el barrido del historico que cubre la sesion entera. "
             "NULL no significa cero. liquidation_coverage_version=NULL significa que una suma "
             "de liquidaciones no es publicable como total de sesion."
         ),

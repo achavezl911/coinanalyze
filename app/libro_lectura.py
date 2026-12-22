@@ -54,6 +54,8 @@ RANGO_FOTOS = timedelta(days=7)
 # P3 (campana 144): con 3 clientes de los nueve venues (~32 avisos/s cada uno) la API gasto 12.8 % de un nucleo, ~4 %
 # por cliente con parametros distintos (los que comparten symbol, paso y niveles comparten la transformacion).
 TOPE_CLIENTES = 10
+ESPERA_BASE_S = 5.0  # un alta del libro vivo guarda su plaza este tiempo como mucho mientras espera a la base
+AVISO_IDA_S = 0.1  # y si la base tarda mas de esto, el alta escucha ademas si el cliente se va
 LATIDO_S = 15.0  # sin avisos, el websocket manda un latido: dice el estado del relevo y descubre a quien se fue
 NIVELES_VIVO = 50  # por omision, por lado
 NIVEL = "borde INFERIOR del nivel: floor(precio / paso) * paso, en aritmetica decimal exacta (como OF-1)"
@@ -601,17 +603,62 @@ async def vivo(ws: WebSocket, pool: asyncpg.Pool, dsn: str, prohibido: str | Non
         RELEVO.clientes.discard(cliente)
 
 
+class SinBase(Exception):
+    """La base no dio los pasos base en ESPERA_BASE_S. Clase propia: un TimeoutError puede venir tambien de la conexion."""
+
+
+async def _lee_bases(pool: asyncpg.Pool) -> dict[str, Decimal]:
+    async with pool.acquire() as conn:
+        return await pasos(conn)
+
+
+async def _se_va(ws: WebSocket) -> None:
+    """Vuelve cuando el cliente corta. Antes de aceptar solo pueden llegar el alta y el corte."""
+    while (await ws.receive())["type"] != "websocket.disconnect":
+        pass
+
+
+async def _bases_o_nada(ws: WebSocket, pool: asyncpg.Pool) -> dict[str, Decimal] | None:
+    """Los pasos base, o None si el cliente se fue mientras se esperaba. SinBase a los ESPERA_BASE_S: con el pool parado,
+    pool.acquire() no tiene limite. Nada de esto espera a que se cancele lo pedido: la plaza se devuelve ya."""
+    pide = asyncio.create_task(_lee_bases(pool))
+    tareas = [pide]
+    try:
+        hechas, _ = await asyncio.wait(tareas, timeout=AVISO_IDA_S)
+        if not hechas:
+            tareas.append(asyncio.create_task(_se_va(ws)))
+            hechas, _ = await asyncio.wait(tareas, timeout=ESPERA_BASE_S - AVISO_IDA_S,
+                                           return_when=asyncio.FIRST_COMPLETED)
+        if pide in hechas:
+            return pide.result()
+        if hechas:
+            tareas[1].result()  # si escuchar fallo, que se vea: no es un cliente que se fue
+            return None
+        raise SinBase
+    finally:
+        for tarea in tareas:
+            tarea.cancel()
+
+
 async def _atiende(ws: WebSocket, pool: asyncpg.Pool, dsn: str, cliente: Cliente | None) -> None:
     """vivo() con la plaza ya decidida. `cliente` None: no quedaba; unos parametros malos se siguen diciendo antes."""
-    async with pool.acquire() as conn:
-        bases = await pasos(conn)
+    sin_plaza = f"ya hay {TOPE_CLIENTES} clientes del libro vivo"
+    try:
+        bases = await _bases_o_nada(ws, pool)
+    except SinBase:
+        RELEVO.clientes.discard(cliente)  # antes de contestar: escribir el rechazo tambien puede tardar
+        await rechaza(ws, 503, sin_plaza if cliente is None else
+                      f"la base no contesto en {ESPERA_BASE_S:g} s: el libro vivo no se pudo abrir")
+        return
+    if bases is None:
+        return
     try:
         activo, vs, paso, niveles = parametros(dict(ws.query_params), bases)
     except Peticion as exc:
         await rechaza(ws, 422, str(exc))
         return
     if cliente is None:
-        await rechaza(ws, 503, f"ya hay {TOPE_CLIENTES} clientes del libro vivo")
+        await rechaza(ws, 503, sin_plaza)
         return
     await ws.accept()
     RELEVO.arranca(dsn)

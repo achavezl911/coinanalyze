@@ -41,6 +41,7 @@ from app.bot import estructura as est
 from app.bot import seguimiento as seg
 from app.bot import sesgo as ses
 from app.bot import sombra as sb
+from app.bot.bybit import aperturas, posiciones_publicas
 from app.datos import bot as B
 
 log = logging.getLogger("app.bot")
@@ -54,6 +55,11 @@ UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegr
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
 RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
 CLAVE_VALE_S = 7200  # sin una lectura buena de query-api en 2 h, «solo lectura» deja de valer (BOT-SEGURIDAD B4)
+INTENTOS_PAGINA = 3  # veces seguidas que se pide una pagina de closed-pnl que vuelve sin lista; luego, desde la primera (L10-R)
+ESPERA_PAGINA_S = 15  # s entre dos de esas veces: las dos esperas de un tic (30 s) caben en su minuto
+# paginas de una pasada entera de closed-pnl (L10-R): sin startTime Bybit da 7 dias, a 100 ordenes por pagina; 50 son 5000
+# ordenes, una cada 2 min los 7 dias, lejos de lo que opera una persona. Mas que eso es una cadena de cursores sin fin
+TOPE_PAGINAS_CIERRES = 50
 MARGEN_CADA = 600  # s que vale la lectura buena de account/info (el modo de margen, MARGEN R1): cambia a mano, rara vez
 RUTAS = {"escala": "low", "pregunta": "medium", "evalua": "high"}  # de partida (Alejandro, 2026-10-24); se cambia por entorno
 
@@ -278,37 +284,6 @@ def ahora_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-PUBLICOS = ("symbol", "cantidad", "entrada", "marca", "liquidacion", "stop", "objetivo", "apalancamiento", "pnl_abierto")
-
-
-def aperturas(pos: dict) -> dict:
-    """clave -> la apertura (ms) de la VIDA que el bot asigna a cada posicion presente y no en suspenso: va en su id,
-    «<symbol>:<side>:<ms>» (vidas.py, nueva). Un id que no se entiende, sin apertura."""
-    out = {}
-    for i, p in pos.items():
-        c, _, ms = str(i).rpartition(":")
-        if c == p.get("clave") and ms.isdigit():
-            out[c] = int(ms)
-    return out
-
-
-def posiciones_publicas(lista: list | None, leida: str | None, clave: bool, abiertas: dict | None = None) -> dict:
-    """Las posiciones ABIERTAS que el bot publica en bot_estado (legible por el rol de lectura, F1 X2): la ultima lista
-    BUENA de position/list con la hora de su lectura, que envejece si las siguientes fallan. Solo estos campos: ni
-    cartera, ni margen, ni ids, ni la clave; el historial y el PnL realizado siguen en las tablas privadas. «abierta»
-    (F2 PR 10): la apertura de su vida (aperturas), null si aun no tiene (primera lectura o en suspenso)."""
-    if not clave:
-        return {"leida": None, "lista": [], "motivo": "sin clave de Bybit"}
-    out = []
-    for p in lista or []:
-        a, ap = p.get("actualizada"), (abiertas or {}).get(p.get("clave"))
-        out.append({k: p.get(k) for k in PUBLICOS} | {
-            "lado": "largo" if p.get("lado") == 1 else "corto",
-            "actualizada": datetime.fromtimestamp(a / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if a else None,
-            "abierta": datetime.fromtimestamp(ap / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if ap else None})
-    return {"leida": leida if lista is not None else None, "lista": out}
-
-
 def semana_iso(t: datetime) -> str:
     a, s, _ = t.isocalendar()
     return f"{a}-W{s:02d}"
@@ -341,6 +316,19 @@ def errores_vigentes(errores: dict, ahora: datetime) -> str:
             continue
         out.append(f"{k} ({x['ultima'][11:16]}Z: {x['texto'][:60]}{f', {nota} {r[11:16]}Z' if r else ''})")
     return ", ".join(out) or "ninguno"
+
+
+def cierres_abiertos(guardado) -> dict:
+    """Los errores de closed-pnl sin resolver de un estado guardado (L10-R): siguen abiertos hasta que una pasada llegue al
+    final. Un estado de antes de «errores_cierres» los lleva en «errores»; lo que no se entiende se descarta."""
+    if isinstance(guardado, str):
+        try:
+            guardado = json.loads(guardado)
+        except ValueError:
+            return {}
+    errores = guardado.get("errores_cierres", guardado.get("errores")) if isinstance(guardado, dict) else None
+    return {k: x for k, x in errores.items() if isinstance(x, dict) and x.get("op") == "closed-pnl" and not x.get("resuelto")
+            and isinstance(x.get("texto"), str) and isinstance(x.get("ultima"), str)} if isinstance(errores, dict) else {}
 
 
 def duracion(s: float) -> str:
@@ -443,6 +431,8 @@ class Bot:
         self.turno = None  # la tarea de la ultima respuesta: la siguiente sale despues (en orden)
         self.clave_proxima = self.ops_leidas = 0.0
         self.cursor_cierres: str | None = None  # pagina aun por registrar, incluso tras un reinicio
+        self.paginas_pasada = 0  # las registradas desde la primera; un reinicio cuenta de cero, con el tope otra vez entero
+        self.paginas_malas = 0  # veces seguidas que la pagina de ese cursor vino sin lista (L10-R)
         self.clave_espera, self.clave_juzgada, self.tg_espera = 30.0, False, 0.0
         self.bybit_aviso: dict | None = None  # (R1 H1) el ACTIVO/APAGADO que Telegram aun no entrego
         self.sin_registrar: dict = {}  # dia -> USD pagados que la base no apunto: cuentan igual para el tope
@@ -605,14 +595,10 @@ class Bot:
             self.anota("ESTADO", a, "carga")
         cursor = guardado.get("cursor_cierres") if isinstance(guardado, dict) else None
         self.cursor_cierres = cursor if isinstance(cursor, str) and cursor else None
-        if self.cursor_cierres:
+        abiertos = cierres_abiertos(guardado)
+        self.estado["errores"] |= abiertos
+        if self.cursor_cierres or abiertos:
             self.libro.sin_cierres = True
-        if self.libro.sin_cierres and isinstance(guardado, dict):
-            errores = guardado.get("errores_cierres", guardado.get("errores"))
-            for k, x in errores.items() if isinstance(errores, dict) else ():
-                if (isinstance(x, dict) and x.get("op") == "closed-pnl" and not x.get("resuelto")
-                        and isinstance(x.get("texto"), str) and isinstance(x.get("ultima"), str)):
-                    self.estado["errores"][k] = x
         pend = guardado.get("cierres_pendientes") if isinstance(guardado, dict) else None
         self.cierres_pendientes = {i: x for i, x in pend.items() if i in self.evaluadas and isinstance(x, dict) and "pnl" in x
                                    and "ordenes" in x and "nota" in x} if isinstance(pend, dict) else {}
@@ -663,7 +649,11 @@ class Bot:
         # (remate 9) sin cargar, lo que el bot lleva en memoria esta VACIO: el latido sale igual (su hora y sus errores, que
         # el vigia y K117 leen) y lo guardado se queda como estaba, para que la carga lo recupere identico. Si lo guardado no
         # es un objeto, entero: lo que no se entiende tampoco se pisa
-        # Un latido sin cargar publica sus propios errores. Los de la pasada viajan protegidos con su cursor.
+        # Un latido sin cargar publica sus propios errores y (L10-R) los de closed-pnl que la base tiene abiertos: antes el
+        # primero los borraba de «errores», y no volvian hasta la carga
+        if not self.cargado:
+            f = await self.db.fetchrow("SELECT estado FROM bot_estado WHERE clave = 'bot'")
+            self.estado["errores"] = (cierres_abiertos(f["estado"]) if f else {}) | self.estado["errores"]
         pendientes = {k: x for k, x in self.estado["errores"].items() if x.get("op") == "closed-pnl" and not x.get("resuelto")}
         propio = {"libro": self.libro.estado(), "cursor_cierres": self.cursor_cierres, "errores_cierres": pendientes,
                   "cierres_pendientes": self.cierres_pendientes,
@@ -1130,14 +1120,17 @@ class Bot:
     async def operaciones(self) -> set:
         """Una pasada de closed-pnl, sin startTime (7 dias). Solo la pagina sin cursor la termina.
         El cursor avanza DESPUES de registrar la pagina entera: si se interrumpe, repetirla es seguro.
-        El tope de diez paginas es por tic. Devuelve los simbolos con operaciones nuevas."""
-        nuevas, vistos = set(), set()
+        Una pagina que vuelve sin lista tras un cursor se pide INTENTOS_PAGINA veces; luego la pasada vuelve a la primera.
+        El tope de diez paginas es por tic; el de la pasada entera, TOPE_PAGINAS_CIERRES. Devuelve los simbolos con operaciones nuevas."""
+        nuevas, vistos, esperas = set(), set(), 0
         reanuda = self.libro.sin_cierres
         self.libro.sin_cierres = True  # conserva la ventana de tardias mientras falten paginas
         for pagina in range(10):
             if pagina:
                 await self.latido()  # cursor y libro juntos antes de pedir la siguiente
-            cursor = self.cursor_cierres
+            cursor, filas = self.cursor_cierres, None
+            if not cursor:
+                self.paginas_malas = self.paginas_pasada = 0
             try:
                 d = bb.objeto(await self.bybit.get("/v5/position/closed-pnl", category="linear", limit=100,
                                                    **({"cursor": cursor} if cursor else {})))
@@ -1152,9 +1145,20 @@ class Bot:
                 siguiente = res.get("nextPageCursor")
                 if siguiente is not None and not isinstance(siguiente, str):
                     raise ValueError("cursor ilegible")
-                await self._registra_cierres(res["list"], nuevas)
+                filas, self.paginas_malas = res["list"], 0
+                await self._registra_cierres(filas, nuevas)
             except (ValueError, TypeError, OverflowError):
-                self.anota("BYBIT", "closed-pnl: pagina ilegible", "closed-pnl")
+                self.anota("BYBIT", "closed-pnl: pagina ilegible", "closed-pnl", al_journal=not self.paginas_malas)
+                if cursor and filas is None:  # (L10-R) ese cursor puede no volver a dar lista nunca
+                    self.paginas_malas += 1
+                    if self.paginas_malas >= INTENTOS_PAGINA:
+                        self.cursor_cierres = None
+                        log.warning("CAUSA=BYBIT closed-pnl: pagina sin lista %d veces seguidas, la pasada vuelve a la primera",
+                                    INTENTOS_PAGINA)
+                    elif esperas < INTENTOS_PAGINA - 1:  # por tic: esta espera retrasa la siguiente lectura de position/list
+                        esperas += 1
+                        await asyncio.sleep(ESPERA_PAGINA_S)
+                        continue
                 break
             except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError, httpx.HTTPError) as e:
                 self.anota(causa(e), f"closed-pnl: {type(e).__name__}", "closed-pnl")
@@ -1168,6 +1172,11 @@ class Bot:
                 self.libro.sin_cierres = False
                 self.ops_leidas = time.time()
                 self.bien("closed-pnl")
+                break
+            self.paginas_pasada += 1
+            if self.paginas_pasada >= TOPE_PAGINAS_CIERRES:
+                self.cursor_cierres = None
+                self.anota("BYBIT", f"closed-pnl: {TOPE_PAGINAS_CIERRES} paginas sin llegar a la ultima", "closed-pnl")
                 break
             vistos.add(siguiente)
         if reanuda or vistos or self.libro.sin_cierres:

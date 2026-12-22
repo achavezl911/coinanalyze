@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/rutas/estructura.py:668` (cuerpo hasta la 679) · decorador en la linea 667.
+Handler `setup` · `app/rutas/estructura.py:680` (cuerpo hasta la 691) · decorador en la linea 679.
 
 ## Parametros de entrada
 
@@ -24,8 +24,8 @@ Handler `setup` · `app/rutas/estructura.py:668` (cuerpo hasta la 679) · decora
 | `daily_streak` | literal en app/interpretation.py:201 |
 | `primary` | literal en app/interpretation.py:204 |
 | `setups` | literal en app/interpretation.py:205 |
-| `snapshot_ts` | literal en app/rutas/estructura.py:677 |
-| `symbol` | literal en app/rutas/estructura.py:676 |
+| `snapshot_ts` | literal en app/rutas/estructura.py:689 |
+| `symbol` | literal en app/rutas/estructura.py:688 |
 | `warning` | literal en app/interpretation.py:206 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -78,7 +78,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 404 | No data | `app/rutas/estructura.py:673` | el propio handler |
+| 404 | No data | `app/rutas/estructura.py:685` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

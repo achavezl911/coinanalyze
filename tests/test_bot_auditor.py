@@ -67,7 +67,10 @@ def montado(db, opus=OPUS_BIEN, sobre_cae: bool = False):
         ctx = {"generated_at": iso,
                "orderbook": {"bybit": {"ts": iso, "spread_bps": 0.5, "ask_notional_l1": 500_000.0, "bid_notional_l1": 500_000.0}},
                "external_macro_context": {"event_risk": {"upcoming": [
-                   {"title": "CPI", "event_at": (ya + timedelta(hours=30)).isoformat(), "importance": 3}]}}}
+                   {"title": "CPI", "event_at": (ya + timedelta(hours=30)).isoformat(), "importance": 3,
+                    "source": "BLS calendar"},
+                   {"title": "FOMC", "event_at": (ya + timedelta(days=40)).isoformat(), "importance": 3,
+                    "source": "Federal Reserve"}]}}}
         return ctx, {"generated_at": iso, "age": {"snapshot_lag_seconds": {"value": 40.0}},
                      "decide": {"bias": {"value": "LONG"}, "evaluable": {"value": True}}}
 

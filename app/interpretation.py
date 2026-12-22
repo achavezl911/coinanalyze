@@ -329,6 +329,7 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
         invalidation = "Venta conjunta con caída confirmaría que la demanda falló."
 
     confluence = "alta" if evidence >= 3 else "media" if evidence == 2 else "baja"
+    oi_change = number(latest.get("oi_chg_usd"))
     return {
         "available": True,
         "as_of": str(latest.get("session_date") or ""),
@@ -345,7 +346,7 @@ def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
             "cvd_spot_percentile": percentile,
             "cvd_fut_usd": futures,
             "price_chg_pct": price,
-            "oi_chg_usd": number(latest.get("oi_chg_usd"), 0.0),
+            "oi_chg_usd": oi_change if math.isfinite(oi_change) else None,  # sin medir no es «no cambio»
         },
         "method": "Cuartiles históricos de CVD spot + dirección de futuros + respuesta del precio + secuencia de hasta 4 sesiones.",
         "warning": "La confluencia mide acuerdo entre evidencias, no probabilidad de ganancia ni una orden de entrada.",
@@ -609,6 +610,44 @@ def _cvd_side(score: float) -> str:
     return "ESPERAR"
 
 
+def _cvd_missing(ordered: list[dict[str, Any]]) -> str:
+    """Que falta en las filas que usa la lectura de hoy (la base de 90 y la de hoy), y desde cuando."""
+    window = ordered[-(CVD_LOOKBACK_SESSIONS + 1) :]
+    missing: list[str] = []
+    for key, name in (
+        ("cvd_spot_usd", "el CVD spot"),
+        ("cvd_fut_usd", "el CVD de futuros"),
+        ("price_close", "el cierre"),
+    ):
+        days = [
+            str(row.get("session_date") or "sin fecha")[:10]
+            for row in window
+            if not math.isfinite(value := number(row.get(key))) or (key == "price_close" and value <= 0)
+        ]
+        missing += _since(name, days)
+    present = set()
+    for row in window:
+        try:
+            present.add(date.fromisoformat(str(row.get("session_date") or "")[:10]))
+        except ValueError:
+            continue
+    if present:
+        first, last = min(present), max(present)
+        calendar = (first + timedelta(days=i) for i in range((last - first).days))
+        missing += _since("la fila", [str(day) for day in calendar if day not in present])
+    if not missing:
+        return "La ventana contiene datos incompletos."
+    return f"La ventana contiene datos incompletos: falta {'; '.join(missing)}."
+
+
+def _since(name: str, days: list[str]) -> list[str]:
+    if not days:
+        return []
+    if len(days) == 1:
+        return [f"{name} de la sesión {days[0]}"]
+    return [f"{name} de {len(days)} sesiones, desde la {days[0]} hasta la {days[-1]}"]
+
+
 def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Interpreta CVD spot frente a precio para una operación de dos sesiones.
 
@@ -625,14 +664,15 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     if len(ordered) < minimum:
         return {
             "available": False,
-            "reason": f"Se necesitan al menos {minimum} sesiones completas.",
+            "reason": f"Se necesitan al menos {minimum} sesiones completas y hay {len(ordered)}"
+            + (f", desde la {str(ordered[0].get('session_date'))[:10]}." if ordered else "."),
             "sessions": len(ordered),
         }
     days = _session_days(ordered)
     run = _consecutive_run(days)
     latest = _cvd_observation(ordered, len(ordered) - 1, run)
     if latest is None:
-        return {"available": False, "reason": "La ventana contiene datos incompletos."}
+        return {"available": False, "reason": _cvd_missing(ordered)}
 
     signed_returns: list[float] = []
     longs = shorts = 0

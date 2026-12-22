@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `verdicts` · `app/rutas/estructura.py:470` (cuerpo hasta la 573) · decorador en la linea 469.
+Handler `verdicts` · `app/rutas/estructura.py:473` (cuerpo hasta la 576) · decorador en la linea 472.
 
 ## Parametros de entrada
 
@@ -21,19 +21,19 @@ Handler `verdicts` · `app/rutas/estructura.py:470` (cuerpo hasta la 573) · dec
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/estructura.py:571 |
-| `coverage.served_window` | literal en app/rutas/estructura.py:571 |
+| `coverage` | literal en app/rutas/estructura.py:574 |
+| `coverage.served_window` | literal en app/rutas/estructura.py:574 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
-| `logic_version` | literal en app/rutas/estructura.py:568 |
-| `note` | literal en app/rutas/estructura.py:572 |
-| `rows` | literal en app/rutas/estructura.py:570 |
-| `sessions_by_logic_version` | literal en app/rutas/estructura.py:569 |
-| `symbol` | literal en app/rutas/estructura.py:567 |
+| `logic_version` | literal en app/rutas/estructura.py:571 |
+| `note` | literal en app/rutas/estructura.py:575 |
+| `rows` | literal en app/rutas/estructura.py:573 |
+| `sessions_by_logic_version` | literal en app/rutas/estructura.py:572 |
+| `symbol` | literal en app/rutas/estructura.py:570 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -60,7 +60,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:120`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:123`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
@@ -102,8 +102,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:161` | — |
-| **herramientas** | `tools/dato_sintetico.py:65`, `tools/dato_sintetico.py:66` | `tools/dato_sintetico.py:282` |
-| **panel** | `static/js/07-decision-y-ciclos.js:432` | — |
+| **herramientas** | `tools/dato_sintetico.py:65`, `tools/dato_sintetico.py:66` | `tools/dato_sintetico.py:283` |
+| **panel** | `static/js/07-decision-y-ciclos.js:507` | — |
 | **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:120`, `tests/test_compara_rutas.py:164`, `tests/test_compara_rutas.py:176` _(+1)_ | `tests/test_pr21_point_in_time.py:15`, `tests/test_rutas_estructura.py:93` |
 
 **La llama el panel: es superficie de producto.**

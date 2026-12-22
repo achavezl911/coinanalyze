@@ -130,6 +130,14 @@ class Banco:
     def sube(self, d: Destino, ahora: datetime = AHORA) -> int:
         return cf.main(self.argv("sube"), ahora, d.fabrica)
 
+    def registra(self, ficheros: dict) -> None:
+        """Una fila OK por cada copia de <ficheros>, como la que dejo la pasada que la verifico."""
+        with open(self.reg, "a", encoding="utf-8") as f:
+            for n, (b, t) in ficheros.items():
+                if cf.es_copia(n):
+                    f.write("\t".join([f"{t:%Y-%m-%dT%H:%M:%SZ}", "OK", n, hashlib.sha256(b).hexdigest(), str(len(b)),
+                                       "1.0", "1.0", "borrados=0", "m"]) + "\n")
+
     def filas(self) -> list[dict]:
         return cf.lee_registro(self.reg.read_text().splitlines())
 
@@ -145,7 +153,7 @@ def verificadas(dias: int, hasta: datetime = AHORA - timedelta(days=1)) -> dict:
     for i in range(dias):
         n = nombre(hasta - timedelta(days=i))
         out[n] = (b"x" * (100 + i), hasta - timedelta(days=i))
-        out[f"{n}.sha256"] = (b"h" * 64, hasta - timedelta(days=i))
+        out[f"{n}.sha256"] = (f"{hashlib.sha256(out[n][0]).hexdigest()}  {n}\n".encode(), hasta - timedelta(days=i))
     return out
 
 
@@ -158,6 +166,7 @@ AJENOS = {"notas.txt": (b"del operador", AHORA - timedelta(days=90)),
 def test_a_ocho_verificadas_borra_la_mas_vieja_y_nada_ajeno(banco):
     d = Destino({**verificadas(7), **AJENOS})
     d.dirs.add(nombre(AHORA - timedelta(days=400)))  # un DIRECTORIO con nombre de copia: no se toca
+    banco.registra(verificadas(7))  # Z5-22: verificada es la que tiene su OK, no la que esta en el listado
     assert banco.sube(d) == 0
     vieja = nombre(AHORA - timedelta(days=7))
     assert [o for o in d.ordenes if o.startswith("DELE")] == [f"DELE {vieja}", f"DELE {vieja}.sha256"]
@@ -201,14 +210,18 @@ def test_a_ya_verificada_nada_y_no_sube(banco):
     assert banco.sube(d) == 0
     d.ordenes.clear()
     assert banco.sube(d, AHORA + timedelta(hours=12)) == 0
-    assert banco.filas()[-1]["estado"] == "NADA" and not [o for o in d.ordenes if o.startswith(("STOR", "RETR"))]
+    # Z5-22: lee su .sha256 del destino (un centenar de bytes) para contarla; la copia, ni subirla ni bajarla
+    assert banco.filas()[-1]["estado"] == "NADA"
+    assert [o for o in d.ordenes if o.startswith(("STOR", "RETR"))] == [f"RETR {HOY}.sha256"]
 
 
 def test_a_retencion_pura_nada_si_hoy_no_esta():
     lst = {n: {"type": "file", "size": str(len(b)), "modify": f"{t:%Y%m%d%H%M%S}"} for n, (b, t) in verificadas(9).items()}
-    assert cf.retencion(lst, HOY, AHORA) == []
+    buenas = {n for n in lst if cf.es_copia(n)}  # Z5-22: solo cuentan, y solo se borran, las que se dan por verificadas
+    assert cf.retencion(lst, HOY, AHORA, buenas) == []
     hoy = nombre(AHORA - timedelta(days=1))
-    assert len(cf.retencion(lst, hoy, AHORA)) == 4  # 9 verificadas: sobran 2, con su .sha256
+    assert len(cf.retencion(lst, hoy, AHORA, buenas)) == 4  # 9 verificadas: sobran 2, con su .sha256
+    assert cf.retencion(lst, hoy, AHORA) == []  # sin saber cuales lo estan, ninguna
 
 
 # ---- (b) (c) (d) lo que falla, y que no hace ----

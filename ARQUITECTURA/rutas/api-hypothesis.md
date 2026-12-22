@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/rutas/estructura.py:140` (cuerpo hasta la 228) · decorador en la linea 139.
+Handler `hypothesis` · `app/rutas/estructura.py:143` (cuerpo hasta la 231) · decorador en la linea 142.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:140` (cuerpo hasta la 228) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:202 |
+| `as_of` | literal en app/rutas/estructura.py:205 |
 | `context` | literal en app/scalp_logic.py:5237 |
 | `counts` | literal en app/scalp_logic.py:5246 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5239 |
@@ -113,7 +113,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:140` (cuerpo hasta la 228) · d
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5252 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5251 |
 | `spread_bps` | literal en app/scalp_logic.py:5244 |
-| `symbol` | literal en app/rutas/estructura.py:201 |
+| `symbol` | literal en app/rutas/estructura.py:204 |
 | `timing` | literal en app/scalp_logic.py:5238 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -133,25 +133,25 @@ LEE:
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
   - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:147`
   - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:157`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:172`
-  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:190`
-  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:209`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:217`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:226`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:177`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:202`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:221`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:229`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:238`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1817`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
@@ -171,17 +171,17 @@ LEE:
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_depth` — `sql/schema.sql:430`, 6 columnas
-  - la llena `app.scalp_collector._write_ladders` (INSERT) — `app/scalp_collector.py:1062`
+  - la llena `app.scalp_collector._write_ladders` (INSERT) — `app/scalp_collector.py:1078`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -231,10 +231,10 @@ Llamadas directas del handler:
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:768`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:863`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:961`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -322,10 +322,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:171` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:175` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:179` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:183` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:174` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:178` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:182` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:186` | el propio handler |
 | 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:156` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

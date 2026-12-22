@@ -1,0 +1,51 @@
+# L18 · Las unicas pruebas que se pueden saltar en la CI: prueba (o fichero)<TAB>motivo<TAB>caduca (AAAA-MM-DD, ese dia aun vale).
+# Medidas el 2026-12-22 con la suite corrida como en ci.yml. Solo encoge: una linea caducada o que ya no corresponde a ningun
+# salto hace fallar la CI (tests/saltadas.py). Al caducar: que la prueba corra, se borre, o se renueve la fecha a proposito.
+tests/test_barridos_mercado.py::test_a_el_comparador_la_base_contra_la_rama_con_todas_las_urls	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_barridos_mercado.py::test_c_cada_sentencia_devuelve_las_mismas_filas_con_la_muestra	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_compara_rutas.py::test_con_la_muestra_de_mercado	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_datos_data_gap.py::test_d_cierre_de_imports	compara con un commit que no viene en el clon de profundidad 1	2027-03-31
+tests/test_diario.py::test_paridad_banco	compara con la rama claude/fable-be, que la CI no trae	2027-03-31
+tests/test_diario.py::test_paridad_copia_literal_y_sintetica	compara con la rama claude/fable-be, que la CI no trae	2027-03-31
+tests/test_duenos_tabla_2.py::test_d_cierre_de_imports	compara con un commit que no viene en el clon de profundidad 1	2027-03-31
+tests/test_duenos_tabla_3.py::test_a_el_arbol_de_la_base_tiene_las_10	compara con un commit que no viene en el clon de profundidad 1	2027-03-31
+tests/test_duenos_tabla_3.py::test_d_cierre_de_imports	compara con un commit que no viene en el clon de profundidad 1	2027-03-31
+tests/test_duenos_tabla_3.py::test_e_restaura_liq_como_en_140	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_estructura_cerrada.py::test_r2d_coste_con_la_muestra	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_estructura_r2_esquema_postgres.py::test_main_es_b460c4c	compara con un commit que no viene en el clon de profundidad 1	2027-03-31
+tests/test_k01b_archivo.py::test_corrida_buena_ok_con_origen_y_tiempos	pide root y un psql superusuario: se corre en 143	2027-03-31
+tests/test_k01b_archivo.py::test_enc_truncado_falla_y_no_deja_base	pide root y un psql superusuario: se corre en 143	2027-03-31
+tests/test_k01b_archivo.py::test_particion_grande_que_no_cuadra_falla	pide root y un psql superusuario: se corre en 143	2027-03-31
+tests/test_k01b_archivo.py::test_sha_de_140_distinto_falla_sin_descifrar	pide root y un psql superusuario: se corre en 143	2027-03-31
+tests/test_k01b_archivo.py::test_sha_distinto_falla_sin_descifrar	pide root y un psql superusuario: se corre en 143	2027-03-31
+tests/test_k01b_archivo.py::test_tablespace_sin_espacio_falla_y_no_deja_base	pide root y un psql superusuario: se corre en 143	2027-03-31
+tests/test_k20_barrido.py::test_a_barrido_entero_de_la_rama[muestra]	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_k52b_pendiente.py::test_el_MISMO_payload_con_un_numero_da_la_vuelta_al_veredicto	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
+tests/test_k52b_pendiente.py::test_el_campo_AUSENTE_no_es_excusa_y_sigue_condenando	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
+tests/test_k52b_pendiente.py::test_el_mensaje_dice_el_VALOR_y_no_una_palabra_fija	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
+tests/test_k52b_pendiente.py::test_un_cubo_que_aun_no_puede_contestar_NO_es_un_rojo	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
+tests/test_k52b_pendiente.py::test_un_pendiente_no_envenena_a_los_demas_y_se_DECLARA	K52b carga /srv/coinanalyze/harness/env: se corre en 143	2027-03-31
+tests/test_l26v_veredicto_postgres.py::test_volver_al_codigo_de_main_sobre_la_base_nueva[fuente]	compara con un commit que no viene en el clon de profundidad 1	2027-03-31
+tests/test_l42_flujos_postgres.py::test_diferencial_solo_cambia_el_null_que_tapaba_un_parcial	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
+tests/test_l42_papel_comision.py::test_diferencial_identico_a_la_base_si_la_base_no_gasto_de_mas	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
+tests/test_l42_papel_comision.py::test_diferencial_una_secuencia_sin_solapes_acaba_con_el_saldo_de_la_base	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
+tests/test_l42_papel_salidas.py::test_diferencial_sin_entrada_en_el_minuto_de_una_salida_inferida_es_identico_a_la_base	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
+tests/test_l42_vivos_postgres.py::test_diferencial_identico_a_la_base_si_ningun_acabado_ocupa_plaza	diferencial contra el arbol de la base de L42 (L42_BASE): la CI no lo tiene	2027-03-31
+tests/test_lote5.py::test_a_el_contrato_es_el_de_la_base	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_lote5.py::test_b_el_comparador_la_base_contra_el_lote_con_todas_las_urls_y_una_planta_por_modulo	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_mapa_medida.py::test_la_muestra_se_reproduce_con_biblioteca_estandar	pide /srv/coinanalyze/historia-bot, fuera de git	2027-03-31
+tests/test_pg_ajuste.py::test_d_minuto_a_minuto_con_la_muestra_de_140	pide la muestra de mercado de 140 (MUESTRA_MERCADO): no se copia al repo	2027-03-31
+tests/test_rol_lectura.py::test_a_es_frontera_no_freno	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
+tests/test_rol_lectura.py::test_b_particion_posterior_legible	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
+tests/test_rol_lectura.py::test_c_lo_privado_no_es_legible	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
+tests/test_rol_lectura.py::test_d_aplicar_dos_veces_no_cambia_los_privilegios	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
+tests/test_rol_lectura.py::test_e2_las_posiciones_abiertas_si_y_bot_crudo_no	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
+tests/test_rol_lectura.py::test_e_sin_el_rol_el_bloque_no_hace_nada	pide un rol de Postgres que cree roles; el de la CI solo crea bases	2027-03-31
+tests/test_rutas_contexto.py::test_el_comparador_la_base_contra_este_arbol_y_una_diferencia_plantada	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_rutas_estructura.py::test_el_comparador_la_base_contra_este_arbol_y_una_diferencia_plantada	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_rutas_marcadas.py::test_a_igual_que_main_mas_la_cabecera	compara con el padre de un commit que no viene en el clon de profundidad 1	2027-03-31
+tests/test_rutas_mercado.py::test_el_comparador_la_base_contra_este_arbol_con_la_muestra	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_rutas_mercado.py::test_k31_cubos_da_lo_mismo_sobre_la_base_y_sobre_este_arbol	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_rutas_operacion.py::test_el_comparador_la_base_contra_este_arbol_y_una_diferencia_plantada	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_rutas_senales.py::test_el_comparador_la_base_contra_este_arbol_y_una_diferencia_plantada	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31
+tests/test_t19_convenio_simbolo.py::test_b_la_base_contra_este_arbol_con_el_canonico	diferencial contra el arbol de su base (RUTAS_BASE): la CI no lo tiene	2027-03-31

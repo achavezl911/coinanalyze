@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trading_profile` · `app/rutas/estructura.py:232` (cuerpo hasta la 248) · decorador en la linea 231.
+Handler `trading_profile` · `app/rutas/estructura.py:235` (cuerpo hasta la 251) · decorador en la linea 234.
 
 ## Parametros de entrada
 
@@ -20,7 +20,7 @@ Handler `trading_profile` · `app/rutas/estructura.py:232` (cuerpo hasta la 248)
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:246 |
+| `as_of` | literal en app/rutas/estructura.py:249 |
 | `bias` | literal en app/scalp_logic.py:5038 |
 | `confidence` | literal en app/scalp_logic.py:5040 |
 | `contradictions` | literal en app/scalp_logic.py:5044 |
@@ -32,7 +32,7 @@ Handler `trading_profile` · `app/rutas/estructura.py:232` (cuerpo hasta la 248)
 | `profile` | literal en app/scalp_logic.py:5036 |
 | `profile_label` | literal en app/scalp_logic.py:5037 |
 | `reference_only` | literal en app/scalp_logic.py:5043 |
-| `symbol` | literal en app/rutas/estructura.py:245 |
+| `symbol` | literal en app/rutas/estructura.py:248 |
 | `weights_note` | literal en app/scalp_logic.py:5046 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -52,16 +52,16 @@ LEE:
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
   - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:147`
   - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:157`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:172`
-  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:190`
-  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:209`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:217`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:226`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:177`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:202`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:221`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:229`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:238`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
@@ -157,7 +157,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:236` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:239` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

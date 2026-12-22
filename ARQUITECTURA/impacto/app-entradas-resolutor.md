@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_cero`](#-cero) | 504 | 2 | **0** | 0 | **2** |
-| [`_cobros`](#-cobros) | 489 | 2 | **0** | 0 | **2** |
+| [`_cero`](#-cero) | 505 | 2 | **0** | 0 | **2** |
+| [`_cobros`](#-cobros) | 490 | 2 | **0** | 0 | **2** |
 | [`_minuto`](#-minuto) | 187 | 2 | **0** | 0 | **2** |
 | [`_pata`](#-pata) | 217 | 2 | **0** | 0 | **2** |
 | [`_t`](#-t) | 175 | 2 | **0** | 2 ↑ | **2** |
-| [`_t23`](#-t23) | 482 | 2 | **0** | 0 | **2** |
+| [`_t23`](#-t23) | 483 | 2 | **0** | 0 | **2** |
 | [`cobros_funding`](#cobros-funding) | 207 | 2 | **0** | 2 ↑ | **2** |
 | [`entrada_t`](#entrada-t) | 196 | 2 | **0** | 2 ↑ | **2** |
 | [`foto_de`](#foto-de) | 191 | 2 | **0** | 0 | **2** |
@@ -23,7 +23,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 ## _cero
 
-`app/entradas/resolutor.py:504` · clave completa `app.entradas.resolutor._cero`
+`app/entradas/resolutor.py:505` · clave completa `app.entradas.resolutor._cero`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -47,7 +47,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _cobros
 
-`app/entradas/resolutor.py:489` · clave completa `app.entradas.resolutor._cobros`
+`app/entradas/resolutor.py:490` · clave completa `app.entradas.resolutor._cobros`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -154,7 +154,7 @@ Y esas tablas las leen:
 
 ## _t23
 
-`app/entradas/resolutor.py:482` · clave completa `app.entradas.resolutor._t23`
+`app/entradas/resolutor.py:483` · clave completa `app.entradas.resolutor._t23`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 

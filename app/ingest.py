@@ -42,7 +42,7 @@ from app.db import (
     wait_for_stop_or_lock_loss,
 )
 from app.entradas import servicio as entradas_servicio
-from app.external_macro import refresh_external_macro
+from app.external_macro import con_fin_del_calendario, refresh_external_macro
 from app.guardian import ERRORES_DE_BASE, Guardian
 from app.logging_setup import configure_logging
 from app.metrics import certified_metrics_cutoff, compute_and_store_all
@@ -934,6 +934,8 @@ async def ingest_metrics_cycle(
             price_cutoff=price_cutoff.exclusive_boundary,
             metrics_cutoff=cutoff.exclusive_boundary,
         )
+        if settings.EXTERNAL_MACRO_ENABLED:
+            metrics_detail = await con_fin_del_calendario(conn, metrics_detail, now_utc)
         await heartbeat_component(
             conn,
             "ingest",

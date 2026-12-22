@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:584` (cuerpo hasta la 664) · decorador en la linea 583.
+Handler `daily` · `app/rutas/estructura.py:587` (cuerpo hasta la 676) · decorador en la linea 586.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `daily` · `app/rutas/estructura.py:584` (cuerpo hasta la 664) · decora
 | campo | de donde sale |
 |---|---|
 | `coverage_note` | literal en app/rutas/comun.py:340 |
-| `data_gaps` | asignado en app/rutas/estructura.py:647 |
+| `data_gaps` | asignado en app/rutas/estructura.py:659 |
 | `knowledge_time_replay` | literal en app/rutas/comun.py:337 |
 | `projection_latest_session_date` | literal en app/rutas/comun.py:333 |
 | `quick_read` | literal en app/rutas/comun.py:338 |
@@ -52,16 +52,16 @@ LEE:
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
   - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:147`
   - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:157`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:172`
-  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:190`
-  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:209`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:217`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:226`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:177`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:202`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:221`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:229`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:238`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
@@ -83,8 +83,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:111`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:120`
+- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:114`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:123`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -119,7 +119,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:592` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:595` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -131,9 +131,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
-| **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:87` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:233`, `static/js/07-decision-y-ciclos.js:335`, `static/js/07-decision-y-ciclos.js:445` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_rutas_estructura.py:202`, `tests/test_rutas_estructura.py:203` |
+| **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:308`, `static/js/07-decision-y-ciclos.js:410`, `static/js/07-decision-y-ciclos.js:520` | — |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1`, `tests/test_l35m_texto_cobertura.py:1` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -177,8 +177,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
-| `app.data_gaps.declared_gap_windows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-data_gaps.md) |
-| `app.rutas.comun.mask_gapped_series_rows` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.data_gaps.declared_gap_windows` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-data_gaps.md) |
+| `app.rutas.comun.mask_gapped_series_rows` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.estructura._session_window` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-rutas-estructura.md) |

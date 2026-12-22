@@ -72,7 +72,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K109-banco.py:87`, `harness/checks/K112-banco.py:158` | — |
-| **herramientas** | `tools/compara_rutas.py:93`, `tools/dato_sintetico.py:89` | — |
+| **herramientas** | `tools/compara_rutas.py:93`, `tools/dato_sintetico.py:90` | — |
 | **tests** | `tests/test_compara_rutas.py:58`, `tests/test_compara_rutas.py:61` | — |
 
 **No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.

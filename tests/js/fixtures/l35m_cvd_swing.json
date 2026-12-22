@@ -1,0 +1,140 @@
+{
+ "entera": {
+  "available": true,
+  "as_of": "2026-12-11",
+  "signal": "ESPERAR",
+  "score": 24.7,
+  "strength": "sin ventaja",
+  "horizon": "2 sesiones",
+  "thesis": "Precio y CVD spot no están lo bastante separados frente a su historia; no hay ventaja CVD clara.",
+  "invalidation": "Esperar a que la separación alcance ±30 puntos y la estructura de 4h/8h confirme.",
+  "evidence": {
+   "cvd_spot_3s_usd": 0.0,
+   "cvd_futures_3s_usd": -3.0,
+   "price_change_3s_pct": -0.199,
+   "cvd_spot_percentile_90s": 53.4,
+   "cvd_futures_percentile_90s": 30.7,
+   "price_percentile_90s": 28.7,
+   "spot_vs_price_points": 24.7,
+   "spot_vs_futures_points": 22.7
+  },
+  "reference_levels": {
+   "last_close": 100.3,
+   "confirm_above": 100.5,
+   "confirm_below": 100.3
+  },
+  "backtest": {
+   "method": "walk-forward 90 sesiones; retorno firmado a 2 sesiones",
+   "trades": 12,
+   "longs": 7,
+   "shorts": 5,
+   "win_rate_pct": 58.3,
+   "mean_return_pct": 0.108,
+   "median_return_pct": 0.1,
+   "sample_status": "insuficiente"
+  },
+  "method": {
+   "lookback_sessions": 90,
+   "signal_window_sessions": 3,
+   "signal_threshold_points": 30.0,
+   "spot_venues": "Binance+Bybit",
+   "futures_venues": "Binance; solo contexto, no entra en la señal"
+  },
+  "warning": "Backtest con señales solapadas, sin comisiones ni slippage; no es probabilidad ni recomendación financiera."
+ },
+ "largo": {
+  "available": true,
+  "as_of": "2026-12-11",
+  "signal": "LONG",
+  "score": 71.3,
+  "strength": "alta",
+  "horizon": "2 sesiones",
+  "thesis": "El CVD spot supera a la respuesta del precio: hay demanda que el precio todavía no refleja por completo.",
+  "invalidation": "Cancelar si el score baja de +15 o el CVD spot de 3 sesiones gira vendedor.",
+  "evidence": {
+   "cvd_spot_3s_usd": 150.0,
+   "cvd_futures_3s_usd": -3.0,
+   "price_change_3s_pct": -0.199,
+   "cvd_spot_percentile_90s": 100.0,
+   "cvd_futures_percentile_90s": 30.7,
+   "price_percentile_90s": 28.7,
+   "spot_vs_price_points": 71.3,
+   "spot_vs_futures_points": 69.3
+  },
+  "reference_levels": {
+   "last_close": 100.3,
+   "confirm_above": 100.5,
+   "confirm_below": 100.3
+  },
+  "backtest": {
+   "method": "walk-forward 90 sesiones; retorno firmado a 2 sesiones",
+   "trades": 12,
+   "longs": 7,
+   "shorts": 5,
+   "win_rate_pct": 58.3,
+   "mean_return_pct": 0.108,
+   "median_return_pct": 0.1,
+   "sample_status": "insuficiente"
+  },
+  "method": {
+   "lookback_sessions": 90,
+   "signal_window_sessions": 3,
+   "signal_threshold_points": 30.0,
+   "spot_venues": "Binance+Bybit",
+   "futures_venues": "Binance; solo contexto, no entra en la señal"
+  },
+  "warning": "Backtest con señales solapadas, sin comisiones ni slippage; no es probabilidad ni recomendación financiera."
+ },
+ "corto": {
+  "available": true,
+  "as_of": "2026-12-11",
+  "signal": "SHORT",
+  "score": -98.9,
+  "strength": "alta",
+  "horizon": "2 sesiones",
+  "thesis": "El precio supera al CVD spot: el avance no tiene confirmación equivalente de demanda spot.",
+  "invalidation": "Cancelar si el score sube de -15 o el CVD spot de 3 sesiones gira comprador.",
+  "evidence": {
+   "cvd_spot_3s_usd": -150.0,
+   "cvd_futures_3s_usd": -3.0,
+   "price_change_3s_pct": 2.488,
+   "cvd_spot_percentile_90s": 0.0,
+   "cvd_futures_percentile_90s": 30.7,
+   "price_percentile_90s": 98.9,
+   "spot_vs_price_points": -98.9,
+   "spot_vs_futures_points": -30.7
+  },
+  "reference_levels": {
+   "last_close": 103.0,
+   "confirm_above": 103.0,
+   "confirm_below": 100.5
+  },
+  "backtest": {
+   "method": "walk-forward 90 sesiones; retorno firmado a 2 sesiones",
+   "trades": 12,
+   "longs": 6,
+   "shorts": 6,
+   "win_rate_pct": 58.3,
+   "mean_return_pct": 0.108,
+   "median_return_pct": 0.1,
+   "sample_status": "insuficiente"
+  },
+  "method": {
+   "lookback_sessions": 90,
+   "signal_window_sessions": 3,
+   "signal_threshold_points": 30.0,
+   "spot_venues": "Binance+Bybit",
+   "futures_venues": "Binance; solo contexto, no entra en la señal"
+  },
+  "warning": "Backtest con señales solapadas, sin comisiones ni slippage; no es probabilidad ni recomendación financiera."
+ },
+ "sin_una_sesion": {
+  "available": false,
+  "reason": "La ventana contiene datos incompletos: falta el CVD spot de la sesión 2026-12-03."
+ },
+ "historia_corta": {
+  "available": false,
+  "reason": "Se necesitan al menos 93 sesiones completas y hay 20, desde la 2026-11-22.",
+  "sessions": 20
+ }
+}

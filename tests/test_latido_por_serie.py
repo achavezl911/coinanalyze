@@ -156,7 +156,7 @@ class _Pool:
         return _Conexion()
 
 
-async def _ciclo_de_metricas(monkeypatch, cuerpo_de):
+async def _ciclo_de_metricas(monkeypatch, cuerpo_de, **ajustes):
     """ingest_metrics_cycle entero con el cliente real sobre un transporte falso; devuelve los dos latidos."""
     latidos: dict[str, tuple[str, str]] = {}
 
@@ -195,7 +195,7 @@ async def _ciclo_de_metricas(monkeypatch, cuerpo_de):
     cliente = CoinalyzeClient.__new__(CoinalyzeClient)
     cliente._limiter = SimpleNamespace(acquire=adquirir)
     cliente._client = SimpleNamespace(get=respuesta)
-    await ingest.ingest_metrics_cycle(_Pool(), cliente, Settings(SYMBOLS=(BTC,)), now_utc=T)
+    await ingest.ingest_metrics_cycle(_Pool(), cliente, Settings(SYMBOLS=(BTC,), **ajustes), now_utc=T)
     return latidos
 
 
@@ -210,6 +210,33 @@ async def test_ciclo_sano_certifica_y_el_latido_sale_ok(monkeypatch):
     latidos = await _ciclo_de_metricas(monkeypatch, _cuerpo(None))
     assert latidos["metrics_5m"][0] == "ok", latidos
     assert latidos[ingest.LIQUIDATION_HISTORY_HEARTBEAT][0] == "ok", latidos
+
+
+async def test_el_latido_del_ciclo_nombra_el_calendario_que_se_acaba_y_sigue_ok(monkeypatch):
+    """L43-R: el calendario macro no tiene latido propio; lo refresca este ciclo y este lo dice. Solo el texto."""
+    async def fetch(_self, _consulta, fuentes):
+        return [{"source": f, "event_at": T + timedelta(days=5 if f.startswith("BLS") else 300)} for f in fuentes]
+
+    monkeypatch.setattr(_Conexion, "fetch", fetch, raising=False)
+    latidos = await _ciclo_de_metricas(monkeypatch, _cuerpo(None))
+    estado, detalle = latidos["metrics_5m"]
+    assert estado == "ok" and ",fin_cal=BLS,coverage=" in detalle, detalle
+
+
+async def test_con_el_macro_externo_apagado_el_latido_no_pregunta_por_el_calendario(monkeypatch):
+    """Apagado nadie lo refresca: una tabla vacia o vieja no es una fuente que se acaba, y no se lee."""
+    leidas = []
+
+    async def fetch(_self, _consulta, fuentes):
+        leidas.append(fuentes)
+        return []
+
+    monkeypatch.setattr(_Conexion, "fetch", fetch, raising=False)
+    encendido = await _ciclo_de_metricas(monkeypatch, _cuerpo(None), EXTERNAL_MACRO_ENABLED=True)
+    assert len(leidas) == 1 and "fin_cal=BLS+FOMC," in encendido["metrics_5m"][1]
+    apagado = await _ciclo_de_metricas(monkeypatch, _cuerpo(None), EXTERNAL_MACRO_ENABLED=False)
+    assert len(leidas) == 1 and apagado["metrics_5m"] == (
+        encendido["metrics_5m"][0], encendido["metrics_5m"][1].replace("fin_cal=BLS+FOMC,", ""))
 
 
 async def test_ciclo_con_una_fila_nula_en_financiacion_no_certifica(monkeypatch):

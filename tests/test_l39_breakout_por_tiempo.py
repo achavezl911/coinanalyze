@@ -166,14 +166,15 @@ def test_en_vivo_hacen_falta_las_dos_ultimas_velas_cerradas(arriba):
 def test_sin_as_of_manda_el_reloj():
     """Quien llama hoy (level_breakout) no pasa el instante: la ultima cerrada se mide contra ahora."""
     paso = BAR_STEP.total_seconds()
-    ahora = datetime.now(UTC)
-    cerrada = datetime.fromtimestamp(ahora.timestamp() // paso * paso, UTC) - BAR_STEP
-    frescas = [{**_vela(0, 101), "ts": cerrada - BAR_STEP * k} for k in range(5, -1, -1)]
-    viejas = [{**b, "ts": b["ts"] - 3 * BAR_STEP} for b in frescas]
-    if (datetime.now(UTC).timestamp() // paso) != (ahora.timestamp() // paso):
-        pytest.skip("cambio de vela de 4 h en mitad de la prueba")
-    assert _sostenimiento(frescas, None)["met"] is True
-    assert _sostenimiento(viejas, None)["met"] is False
+    while True:  # si la vela de 4 h cambia entre medias, se repite con la nueva (L18: no se salta)
+        vela = datetime.now(UTC).timestamp() // paso
+        cerrada = datetime.fromtimestamp(vela * paso, UTC) - BAR_STEP
+        frescas = [{**_vela(0, 101), "ts": cerrada - BAR_STEP * k} for k in range(5, -1, -1)]
+        viejas = [{**b, "ts": b["ts"] - 3 * BAR_STEP} for b in frescas]
+        leidas = _sostenimiento(frescas, None)["met"], _sostenimiento(viejas, None)["met"]
+        if datetime.now(UTC).timestamp() // paso == vela:
+            break
+    assert leidas == (True, False)
 
 
 # ----------------------------------------------------------------- serie completa: igual que antes

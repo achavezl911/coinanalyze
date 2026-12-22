@@ -182,13 +182,15 @@ jobs:
       # --dist worksteal Y NO el reparto por defecto: el 71 % del tiempo son las 91 pruebas de
       # CPU de tests/test_bot_simulador.py (de 44 a 167 s cada una) y, repartidas por lotes, un
       # proceso se quedo 25 min con la cola mientras los otros tres estaban parados.
+      # -rs Y NINGUNA SALTADA EN SILENCIO (L18): con GITHUB_ACTIONS=true, tests/saltadas.py hace fallar la corrida si
+      # una prueba se salta sin estar en tests/saltadas-permitidas.tsv, y si una linea de la lista caduco o ya sobra.
       - name: Pytest
         if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
         env:
           TEST_DATABASE_URL: "postgresql:///${{ steps.testdb.outputs.db }}?host=/var/run/postgresql"
         run: |
           . .venv/bin/activate
-          pytest -q -n "$(nproc)" --dist worksteal
+          pytest -q -rs -n "$(nproc)" --dist worksteal
 
       - name: Drop disposable test database
         if: always() && steps.testdb.outputs.db != ''
@@ -251,7 +253,9 @@ jobs:
           # K31 tampoco entra, por lo que ya decia el comentario de arriba: su sonda
           # necesita los payloads de produccion y el runner no puede leer el netrc.
           # K132 (T16e, trinquete de lineas de app/) es estatico y su sujeto es el arbol: entra.
-          CHECKS="harness/checks/K02-cobertura-hueco.sh harness/checks/K88-la-arquitectura-que-miente.sh harness/checks/K132-el-fichero-que-crece.sh"
+          # K134 (L71, lo ausente no es 0) tambien. Su lista es la del PR para los dos arboles, asi que un PR que la
+          # cambia deja a main en ROJO y aqui no se notaria: lo caza su prueba (tests/test_k134_ausentes.py) en Pytest.
+          CHECKS="harness/checks/K02-cobertura-hueco.sh harness/checks/K88-la-arquitectura-que-miente.sh harness/checks/K132-el-fichero-que-crece.sh harness/checks/K134-lo-ausente-no-es-cero.sh"
           VENV="$GITHUB_WORKSPACE/.venv/bin/python"
 
           # GUARDIA 1 · el instrumento tiene que existir ANTES de contar. Un check

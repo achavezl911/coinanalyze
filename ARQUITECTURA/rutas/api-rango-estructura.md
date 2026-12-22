@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `rango_estructura` · `app/rutas/estructura.py:401` (cuerpo hasta la 424) · decorador en la linea 400.
+Handler `rango_estructura` · `app/rutas/estructura.py:404` (cuerpo hasta la 427) · decorador en la linea 403.
 
 ## Parametros de entrada
 
@@ -21,57 +21,57 @@ Handler `rango_estructura` · `app/rutas/estructura.py:401` (cuerpo hasta la 424
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rango.py:298 |
-| `control` | literal en app/rango.py:294 |
-| `control.ballena_spot_usd` | literal en app/rango.py:95 |
-| `control.cvd_spot_usd` | literal en app/rango.py:94 |
-| `control.desde` | literal en app/rango.py:88 |
-| `control.funding_medio_pct_8h` | literal en app/rango.py:104 |
-| `control.hasta` | literal en app/rango.py:89 |
-| `control.horas` | literal en app/rango.py:90 |
-| `control.liq_cortos_usd` | literal en app/rango.py:106 |
-| `control.liq_largos_usd` | literal en app/rango.py:106 |
-| `control.minutos_spot` | literal en app/rango.py:94 |
-| `control.muestras_funding` | literal en app/rango.py:105 |
-| `control.muestras_liq` | literal en app/rango.py:107 |
-| `control.muestras_oi` | literal en app/rango.py:98 |
-| `control.oi_fin` | literal en app/rango.py:96 |
-| `control.oi_inicio` | literal en app/rango.py:96 |
-| `control.oi_pct` | literal en app/rango.py:97 |
-| `control.precio_fin` | literal en app/rango.py:92 |
-| `control.precio_inicio` | literal en app/rango.py:92 |
-| `control.precio_pct` | literal en app/rango.py:93 |
-| `control.velas_1min` | literal en app/rango.py:91 |
-| `fin_abierto` | literal en app/rango.py:295 |
-| `pruebas` | literal en app/rango.py:296 |
-| `symbol` | literal en app/rango.py:292 |
-| `ventana` | literal en app/rango.py:293 |
-| `ventana.ballena_spot_usd` | literal en app/rango.py:95 |
-| `ventana.cvd_spot_usd` | literal en app/rango.py:94 |
-| `ventana.desde` | literal en app/rango.py:88 |
-| `ventana.funding_medio_pct_8h` | literal en app/rango.py:104 |
-| `ventana.hasta` | literal en app/rango.py:89 |
-| `ventana.horas` | literal en app/rango.py:90 |
-| `ventana.liq_cortos_usd` | literal en app/rango.py:106 |
-| `ventana.liq_largos_usd` | literal en app/rango.py:106 |
-| `ventana.minutos_spot` | literal en app/rango.py:94 |
-| `ventana.muestras_funding` | literal en app/rango.py:105 |
-| `ventana.muestras_liq` | literal en app/rango.py:107 |
-| `ventana.muestras_oi` | literal en app/rango.py:98 |
-| `ventana.oi_fin` | literal en app/rango.py:96 |
-| `ventana.oi_inicio` | literal en app/rango.py:96 |
-| `ventana.oi_pct` | literal en app/rango.py:97 |
-| `ventana.precio_fin` | literal en app/rango.py:92 |
-| `ventana.precio_inicio` | literal en app/rango.py:92 |
-| `ventana.precio_pct` | literal en app/rango.py:93 |
-| `ventana.velas_1min` | literal en app/rango.py:91 |
-| `veredicto` | literal en app/rango.py:297 |
-| `veredicto.estructura` | literal en app/rango.py:267 |
-| `veredicto.no_es_prediccion` | literal en app/rango.py:274 |
-| `veredicto.porque` | literal en app/rango.py:268 |
-| `veredicto.pruebas_que_votan` | literal en app/rango.py:269 |
-| `veredicto.pruebas_totales` | literal en app/rango.py:270 |
-| `veredicto.reparto` | literal en app/rango.py:271 |
+| `as_of` | literal en app/rango.py:343 |
+| `control` | literal en app/rango.py:339 |
+| `control.ballena_spot_usd` | literal en app/rango.py:108 |
+| `control.cvd_spot_usd` | literal en app/rango.py:107 |
+| `control.desde` | literal en app/rango.py:101 |
+| `control.funding_medio_pct_8h` | literal en app/rango.py:117 |
+| `control.hasta` | literal en app/rango.py:102 |
+| `control.horas` | literal en app/rango.py:103 |
+| `control.liq_cortos_usd` | literal en app/rango.py:119 |
+| `control.liq_largos_usd` | literal en app/rango.py:119 |
+| `control.minutos_spot` | literal en app/rango.py:107 |
+| `control.muestras_funding` | literal en app/rango.py:118 |
+| `control.muestras_liq` | literal en app/rango.py:120 |
+| `control.muestras_oi` | literal en app/rango.py:111 |
+| `control.oi_fin` | literal en app/rango.py:109 |
+| `control.oi_inicio` | literal en app/rango.py:109 |
+| `control.oi_pct` | literal en app/rango.py:110 |
+| `control.precio_fin` | literal en app/rango.py:105 |
+| `control.precio_inicio` | literal en app/rango.py:105 |
+| `control.precio_pct` | literal en app/rango.py:106 |
+| `control.velas_1min` | literal en app/rango.py:104 |
+| `fin_abierto` | literal en app/rango.py:340 |
+| `pruebas` | literal en app/rango.py:341 |
+| `symbol` | literal en app/rango.py:337 |
+| `ventana` | literal en app/rango.py:338 |
+| `ventana.ballena_spot_usd` | literal en app/rango.py:108 |
+| `ventana.cvd_spot_usd` | literal en app/rango.py:107 |
+| `ventana.desde` | literal en app/rango.py:101 |
+| `ventana.funding_medio_pct_8h` | literal en app/rango.py:117 |
+| `ventana.hasta` | literal en app/rango.py:102 |
+| `ventana.horas` | literal en app/rango.py:103 |
+| `ventana.liq_cortos_usd` | literal en app/rango.py:119 |
+| `ventana.liq_largos_usd` | literal en app/rango.py:119 |
+| `ventana.minutos_spot` | literal en app/rango.py:107 |
+| `ventana.muestras_funding` | literal en app/rango.py:118 |
+| `ventana.muestras_liq` | literal en app/rango.py:120 |
+| `ventana.muestras_oi` | literal en app/rango.py:111 |
+| `ventana.oi_fin` | literal en app/rango.py:109 |
+| `ventana.oi_inicio` | literal en app/rango.py:109 |
+| `ventana.oi_pct` | literal en app/rango.py:110 |
+| `ventana.precio_fin` | literal en app/rango.py:105 |
+| `ventana.precio_inicio` | literal en app/rango.py:105 |
+| `ventana.precio_pct` | literal en app/rango.py:106 |
+| `ventana.velas_1min` | literal en app/rango.py:104 |
+| `veredicto` | literal en app/rango.py:342 |
+| `veredicto.estructura` | literal en app/rango.py:312 |
+| `veredicto.no_es_prediccion` | literal en app/rango.py:319 |
+| `veredicto.porque` | literal en app/rango.py:313 |
+| `veredicto.pruebas_que_votan` | literal en app/rango.py:314 |
+| `veredicto.pruebas_totales` | literal en app/rango.py:315 |
+| `veredicto.reparto` | literal en app/rango.py:316 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -102,23 +102,24 @@ LEE:
 
 ## Funciones que la componen
 
-9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rango.estructura_de_rango` — `app/rango.py:279`
+- `app.rango.estructura_de_rango` — `app/rango.py:324`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:349`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
 
-<details><summary>Alcanzables de forma indirecta (5)</summary>
+<details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.rango._hechos` — `app/rango.py:215`
-- `app.rango._prueba` — `app/rango.py:111`
-- `app.rango._pruebas` — `app/rango.py:115`
-- `app.rango._ventana` — `app/rango.py:51`
-- `app.rango._veredicto` — `app/rango.py:230`
+- `app.rango._hechos` — `app/rango.py:257`
+- `app.rango._prueba` — `app/rango.py:124`
+- `app.rango._pruebas` — `app/rango.py:128`
+- `app.rango._redondea` — `app/rango.py:52`
+- `app.rango._ventana` — `app/rango.py:64`
+- `app.rango._veredicto` — `app/rango.py:276`
 
 </details>
 
@@ -138,11 +139,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:366` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:369` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:374` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:376` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:378` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -153,7 +154,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K20-control.bash:70`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
-| **panel** | `static/js/07-decision-y-ciclos.js:240`, `static/js/10-contexto-y-estructura.js:714` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:315`, `static/js/10-contexto-y-estructura.js:714` | — |
 | **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:153`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**
@@ -197,6 +198,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rango._hechos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._prueba` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._pruebas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
+| `app.rango._redondea` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._ventana` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango._veredicto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |
 | `app.rango.estructura_de_rango` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rango.md) |

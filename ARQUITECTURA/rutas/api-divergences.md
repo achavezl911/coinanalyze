@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `divergences_endpoint` · `app/rutas/estructura.py:456` (cuerpo hasta la 459) · decorador en la linea 455.
+Handler `divergences_endpoint` · `app/rutas/estructura.py:459` (cuerpo hasta la 462) · decorador en la linea 458.
 
 ## Parametros de entrada
 
@@ -104,7 +104,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:208` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:448` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:523` | — |
 
 **La llama el panel: es superficie de producto.**
 

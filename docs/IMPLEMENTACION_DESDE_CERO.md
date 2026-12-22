@@ -88,7 +88,7 @@ Disk: 30 GB thin/thick según política
 NIC: VMXNET3 en port group de gestión
 ```
 
-Configura IP estática en Debian mediante `systemd-networkd`, NetworkManager o `/etc/network/interfaces`, según la plantilla usada. El instalador de aplicación no fuerza la configuración de red dentro de ESXi.
+Configura IP estática en Debian mediante `systemd-networkd`, NetworkManager o `/etc/network/interfaces`, según la plantilla usada. El despliegue de la aplicación no toca la configuración de red.
 
 Validación previa:
 
@@ -99,38 +99,29 @@ ping -c 3 1.1.1.1
 curl -fsS https://api.coinalyze.net/v1/ || true
 ```
 
-## 6. Instalación limpia del Dashboard
+## 6. Puesta en marcha del Dashboard
 
-Copiar el paquete al servidor Debian/LXC/VM y ejecutar como root:
+No hay instalador. Producción (LXC 140) se despliega por releases, desde GitHub Actions y con el cambio
+mergeado a `main` y la CI verde:
 
 ```bash
-cd /tmp
-tar -xzf coinalyze-operator-dashboard-v1.2.5-final.tar.gz
-cd coinalyze-operator-dashboard-v1.2.5
-
-sudo env \
-  COINALYZE_API_KEY='API_KEY_COINALYZE' \
-  DASHBOARD_USER='operator' \
-  DASHBOARD_PASSWORD='PASSWORD_DASHBOARD' \
-  NGINX_ALLOWED_CIDRS='["127.0.0.1/32","::1/128","<CIDR_GESTION>"]' \
-  ./deploy/proxmox/install.sh
+gh workflow run "Deploy production" -f action=deploy -f confirm="deploy production" --ref main
+gh run watch
 ```
 
-El instalador realiza:
+El wrapper de 140 (`deploy/140/deploy-coinalyze`) baja ese commit a `/opt/coinalyze/releases/<sha>`, crea
+su `.venv`, aplica `sql/schema.sql`, instala las unidades de `deploy/140/unidades.txt`, cambia el enlace
+`/opt/coinalyze/current`, reinicia y comprueba el servicio; si la comprobación falla, vuelve al release
+anterior. El detalle, en [DEPLOYMENT.md](DEPLOYMENT.md), y la vuelta atrás, en [ROLLBACK.md](ROLLBACK.md).
 
-- instalación de Python, PostgreSQL, Nginx y utilidades;
-- creación de usuario/grupo systemd `coinalyze`;
-- despliegue en `/opt/coinalyze`;
-- creación de venv Python;
-- instalación de dependencias bloqueadas;
-- creación/ajuste de base `coinalyze` y rol PostgreSQL;
-- carga idempotente de `sql/schema.sql`;
-- escritura de `/etc/coinalyze/coinalyze.env`;
-- instalación de units systemd;
-- generación de certificado TLS autofirmado;
-- configuración de Nginx en `8443/tcp`;
-- escritura de `/etc/nginx/snippets/coinalyze-allowlist.conf`;
-- smoke test local contra FastAPI.
+Lo que el despliegue da por hecho en la máquina y no crea:
+
+- Python, PostgreSQL y Nginx;
+- el usuario y grupo `coinalyze`, y la base y el rol PostgreSQL `coinalyze`;
+- `/etc/coinalyze/coinalyze.env` (sección 7) y la clave de respaldo `/etc/coinalyze/backup.key`;
+- el certificado TLS, la contraseña Basic Auth, la allowlist y el sitio de Nginx (paso a mano del dueño,
+  en [DEPLOYMENT.md](DEPLOYMENT.md));
+- el wrapper en `/usr/local/sbin/deploy-coinalyze`.
 
 ## 7. Variables críticas del Dashboard
 
@@ -308,7 +299,7 @@ sudo tail -n 100 /var/log/nginx/access.log
 
 ## 15. Criterio de cierre
 
-La instalación se considera funcional cuando:
+La puesta en marcha se considera funcional cuando:
 
 - `coinalyze-api`, `coinalyze-ingest`, `coinalyze-ws`, `coinalyze-scalp`, `coinalyze-daily` están activos;
 - `nginx -t` pasa;

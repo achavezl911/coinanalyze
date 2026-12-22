@@ -80,6 +80,29 @@ Es lo que hace `mask_gapped_series_rows` (`app/api.py:679-689`), y el codigo lo 
 **P0.9** —*"si el proveedor esta caido, ¿me entero o veo el ultimo valor congelado?"*— y la
 diferencia entre `null` y un numero rancio es la diferencia entre saberlo y no saberlo.
 
+**Excepcion con su marca (L64 y L64-R, 2026-12-22): la vela de 4 h que publica el proveedor.** Con `interval=4hour`, una
+vela cerrada que el hueco declarado deja nula, o que no tiene ningun minuto nuestro, puede salir con el OHLC de la nativa
+guardada en `ohlcv`: la fila lleva `fuente: "nativa"` y su inicio va en la lista `nativas`, al lado de `rows`
+(`sirve_velas_nativas`, `app/rutas/series.py`).
+
+- **Se dibuja por precio no nulo, no por `is_complete` ni por cobertura.** Lo que sale de los minutos no cambia:
+  `volume_usd` es nulo, `sample_count` y `coverage_pct` son cero, `is_complete` es falso, y `coverage` y `data_gaps` siguen
+  diciendo que esos minutos faltan. Quien filtre por completa o por cobertura no ve ninguna nativa.
+- **`nativas` esta AUSENTE, no vacia, cuando no hay ninguna.** Entonces tampoco hay `fuente` en ninguna fila.
+- **Cuando se rechaza una nativa.** Siempre que no exista la vela nativa siguiente: la tabla no dice cuando se escribio una
+  fila, y sin la siguiente puede ser una foto a medias. Ademas, segun los minutos nuestros que haya:
+  - *algunos, no todos*: si su volumen base no es mayor que la suma de los nuestros, en milesimas. Al proveedor le pueden
+    faltar los mismos minutos (11 de 26 en produccion, 2026-08-18 a 12-21) y entonces es nuestra misma vela a medias;
+  - *los 240* (el hueco es viejo): si no es igual a ellos en OHLC y volumen;
+  - *ninguno*: si falta la nativa anterior, si abre a mas de 3 pb de su cierre, o si cierra a mas de 3 pb de la apertura de
+    la siguiente.
+
+  La rechazada queda como sin ella: nula si tenia minutos, sin fila si no tenia ninguno.
+
+La vela sin minutos se busca desde nuestra primera fila hasta la ultima cerrada, y la respuesta no pasa de `limit` filas:
+salen las mas viejas. `coverage.served_window` se cuenta con nuestras filas antes de anadirla: puede empezar antes que
+`rows[0]` y, con la captura parada, acabar antes que la ultima.
+
 ### Lo propio de esta ruta
 
 **PROMESA · cada vela dice si esta COMPLETA y si esta CERRADA, y son dos cosas distintas.**

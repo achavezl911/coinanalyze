@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `price_barriers_endpoint` · `app/rutas/estructura.py:290` (cuerpo hasta la 293) · decorador en la linea 289.
+Handler `price_barriers_endpoint` · `app/rutas/estructura.py:293` (cuerpo hasta la 296) · decorador en la linea 292.
 
 ## Parametros de entrada
 
@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:290` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1045 |
-| `available` | literal en app/interpretation.py:1042 |
-| `current_price` | literal en app/interpretation.py:1043 |
-| `decision` | literal en app/interpretation.py:1044 |
+| `active_zone` | literal en app/interpretation.py:1085 |
+| `available` | literal en app/interpretation.py:1082 |
+| `current_price` | literal en app/interpretation.py:1083 |
+| `decision` | literal en app/interpretation.py:1084 |
 | `intraday_source_interval` | literal en app/scalp_logic.py:1427 |
-| `live_pressure` | literal en app/interpretation.py:1048 |
-| `long_case` | literal en app/interpretation.py:1065 |
-| `method` | literal en app/interpretation.py:1079 |
-| `nearest_resistance` | literal en app/interpretation.py:1047 |
-| `nearest_support` | literal en app/interpretation.py:1046 |
-| `reason` | literal en app/interpretation.py:930 |
-| `short_case` | literal en app/interpretation.py:1072 |
+| `live_pressure` | literal en app/interpretation.py:1088 |
+| `long_case` | literal en app/interpretation.py:1105 |
+| `method` | literal en app/interpretation.py:1119 |
+| `nearest_resistance` | literal en app/interpretation.py:1087 |
+| `nearest_support` | literal en app/interpretation.py:1086 |
+| `reason` | literal en app/interpretation.py:970 |
+| `short_case` | literal en app/interpretation.py:1112 |
 | `symbol` | literal en app/scalp_logic.py:1426 |
-| `warning` | literal en app/interpretation.py:1101 |
-| `warnings` | literal en app/interpretation.py:1092 |
+| `warning` | literal en app/interpretation.py:1141 |
+| `warnings` | literal en app/interpretation.py:1132 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,16 +47,16 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1817`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
@@ -79,10 +79,10 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:768`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:863`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:961`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 

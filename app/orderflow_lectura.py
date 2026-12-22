@@ -1000,6 +1000,10 @@ REGLA_EJECUCION = (
     "en tiempo de las de usd >= la mitad de la liquidacion, y si no hay, la mas cercana (empate: usd mas parecido); "
     "si tampoco, sin_dato. precio es la p de la orden (limite / quiebra), no donde se negocio."
 )
+# L41-R: la ventana es [desde, hasta) tambien para la impresion; la regla lo dice cuando el corte toca a alguna liquidacion.
+REGLA_EJECUCION_CORTE = (
+    " hasta queda a 1 s o menos de alguna de estas liquidaciones: su impresion se busca solo antes de hasta."
+)
 SUELTAS_SQL = """
 SELECT l.ts, l.exchange, l.side, l.notional_usd, l.price, l.qty, l.avg_price,
        c.ts AS c_ts, c.venue AS c_venue, c.compra AS c_compra, c.precio AS c_precio, c.usd AS c_usd
@@ -1011,7 +1015,7 @@ SELECT l.ts, l.exchange, l.side, l.notional_usd, l.price, l.qty, l.avg_price,
          WHERE l.avg_price IS NULL AND k.symbol = $5 AND k.venue IN ('binance_usdm', 'bybit_linear')
            AND k.venue = (CASE l.exchange WHEN 'binance' THEN $6 ELSE $7 END)
            AND k.compra = (l.side = 'short')
-           AND k.ts >= l.ts - $8::interval AND k.ts <= l.ts + $8::interval
+           AND k.ts >= l.ts - $8::interval AND k.ts <= l.ts + $8::interval AND k.ts < $3
          ORDER BY (k.usd >= l.mitad) DESC, greatest(k.ts - l.ts, l.ts - k.ts), abs(k.usd - l.n), k.id
          LIMIT 1) c ON true
  ORDER BY l.ts, l.exchange, l.event_id
@@ -1135,6 +1139,8 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
             """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
                 WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
                 ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
+    eventos = sueltas[-TOPE_SUELTAS:]
+    cortadas = any(f["avg_price"] is None and f["ts"] + VENTANA_EJECUCION >= b for f in eventos)
     return {
         "que": "los indicadores de la ventana del footprint: las series de 5 min de Coinalyze y las liquidaciones "
                "sueltas", "symbol": activo, "simbolo_coinalyze": simbolo, "desde": iso(a), "hasta": iso(b),
@@ -1147,8 +1153,8 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
         "sueltas": {
             "fuente": FUENTE_SUELTAS, "retencion_h": retencion // timedelta(hours=1),
             "desde_dato": iso(min(borde, b)), "truncada": len(sueltas) > TOPE_SUELTAS,
-            "regla_ejecucion": REGLA_EJECUCION,
-            "eventos": [_evento(f) for f in sueltas[-TOPE_SUELTAS:]],
+            "regla_ejecucion": REGLA_EJECUCION + (REGLA_EJECUCION_CORTE if cortadas else ""),
+            "eventos": [_evento(f) for f in eventos],
             "huecos": [{"exchange": f["exchange"], "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]),
                         "evidencia": f["evidence_type"], "estado": f["status"]} for f in huecos[:TOPE_HUECOS]],
             "cascada": {"n": CASCADA_N, "s": CASCADA_S, "regla": REGLA_CASCADA},
@@ -1281,17 +1287,20 @@ SELECT count(*) FILTER (WHERE c.usd >= g.usd)::int AS ng, sum(c.usd) FILTER (WHE
 ULTIMO_CINTA_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = $1 AND ts < $2::timestamptz + interval '1 millisecond'"
 # L41 (Z4-05): solo las horas con marca (no perdida). Al retirar una marca (RESUMA_ORDEN_SQL de app/orderflow.py) las filas
 # de su hora siguen ahi, sumadas con el suelo viejo, hasta que se rehace: esa hora sale en horas_sin_dato y no se suma.
+# L41-R: las marcas van en UN valor (h: los tramos de horas con marca; sin ninguna, null y no se suma nada), no en un JOIN.
+# Con el plan generico, desde la 6a llamada de una conexion, el JOIN volvia a leer las ordenes de toda la ventana por cada
+# hora marcada. El CASE deja la pregunta de la hora para las ordenes que ya pasan su U, ~1 de cada 12 en BTC.
 ZONA_SQL = f"""
 SELECT floor(o.precio_medio / $4) * $4 AS n, o.compra, count(*)::int AS ops, sum(o.usd) AS usd,
        count(*) FILTER (WHERE o.venue <> ALL($5::text[]))::int AS n_perp,
        sum(o.usd) FILTER (WHERE o.venue <> ALL($5::text[])) AS usd_perp,
        count(*) FILTER (WHERE o.venue = ANY($5::text[]))::int AS n_spot,
        sum(o.usd) FILTER (WHERE o.venue = ANY($5::text[])) AS usd_spot
-  FROM orderflow_orden o
-  JOIN orderflow_orden_hecha d ON d.symbol = $1 AND NOT d.perdida AND d.ts >= $2 AND d.ts < $3
-       AND d.ts = date_bin(interval '1 hour', o.ts, '{ORIGEN.isoformat()}'::timestamptz),
-       LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
- WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
+  FROM orderflow_orden o, LATERAL umbral_vigente(o.symbol, o.tipo, 'grande', o.ts) u
+ WHERE o.symbol = $1 AND o.ts >= $2 AND o.ts < $3
+   AND CASE WHEN o.usd >= u.usd THEN o.ts <@ (
+       SELECT range_agg(tstzrange(h.ts, h.ts + interval '1 hour')) FROM orderflow_orden_hecha h
+        WHERE h.symbol = $1 AND NOT h.perdida AND h.ts >= $2 AND h.ts < $3) END
  GROUP BY 1, 2 ORDER BY 1, 2
  LIMIT {2 * TOPE_NIVELES + 1}
 """

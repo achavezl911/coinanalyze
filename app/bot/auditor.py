@@ -52,6 +52,11 @@ def _carga_umbrales() -> dict[str, Any]:
     except Exception:  # noqa: BLE001
         pass
     try:
+        from app.external_macro import FUENTES_CALENDARIO
+        u["fuentes_calendario"] = dict(FUENTES_CALENDARIO)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
         from app.entradas import reglamento as R
         v = R.version_activa(R.cargar_valido())
         comun, cal = R.valores(v["bloques"]["comun"]), R.valores(v["bloques"]["calendario"])
@@ -346,20 +351,26 @@ def a8_costes(c: _Caso) -> Compuerta:
 def a9_calendario(c: _Caso) -> Compuerta:
     ahora = c.reloj()
     imp_min, ventana = umbral(c.u, "importancia_minima"), umbral(c.u, "ventana_min_intradia")
+    fuentes = umbral(c.u, "fuentes_calendario")  # {source: la fuente que lo publica}; BLS tiene dos `source`
     eventos = _dato(c.sobre, "sobre.external_macro_context.event_risk.upcoming")
     if not isinstance(eventos, list):
         raise DatoFaltante(f"sobre.external_macro_context.event_risk.upcoming (no es una lista: {eventos!r})")
-    limite, cubierto = ahora + timedelta(minutes=ventana), False
+    # Un evento mas alla de la ventana dice que SU fuente la cubre, y solo la suya (L43-R): con el calendario de BLS
+    # acabado el 2026-12-15, el FOMC de enero bastaba para un OK «sin eventos». Que falte una mientras otra cubre es AVISO y
+    # no NO_EVALUABLE: dura semanas (hasta que la fuente publique el ano siguiente) y no puede tapar la FALLA de otra
+    # compuerta. Si no cubre ninguna no hay calendario que mirar, y sigue siendo NO_EVALUABLE.
+    limite, cubren = ahora + timedelta(minutes=ventana), set()
     for i, ev in enumerate(eventos):
         t = _instante(_dato(ev, "ev.event_at"), f"upcoming[{i}].event_at")
         if t > limite:
-            cubierto = True
+            cubren.add(fuentes.get(ev.get("source")))
         elif _num(_dato(ev, "ev.importance"), f"upcoming[{i}].importance") >= imp_min:
             minutos = (t - ahora).total_seconds() / 60
             return Compuerta("A9", AVISO, f"evento de importancia {ev['importance']} en {minutos:.0f} min:"
                                           f" {str(ev.get('title') or '?')[:60]}", minutos, [imp_min, ventana])
-    if not cubierto:
-        return Compuerta("A9", NO_EVALUABLE, f"calendario sin cubrir: ningun evento mas alla de {ventana:g} min",
+    if faltan := [nombre for nombre in dict.fromkeys(fuentes.values()) if nombre not in cubren]:
+        return Compuerta("A9", AVISO if len(faltan) < len(set(fuentes.values())) else NO_EVALUABLE,
+                         f"calendario sin cubrir: sin dato de {' ni de '.join(faltan)} mas alla de {ventana:g} min",
                          umbral=[imp_min, ventana])
     return Compuerta("A9", OK, f"sin eventos de importancia >= {imp_min} en {ventana:g} min",
                      umbral=[imp_min, ventana])

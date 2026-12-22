@@ -1,5 +1,6 @@
 """L20 (hallazgo Z1-13): la vela de 1 min que cruza T1 puede ser tambien la ultima de una vela del perfil que cierra en
-contra. El lote sale en T1 igual, pero el plan acaba con esa vela: un T2 o un T3 posterior ya no es suyo.
+contra. El lote sale en T1 igual, pero el plan acaba con esa vela: un T2 o un T3 posterior ya no es suyo. L20-R: lo
+mismo si esa vela, tras abrir mas alla de T1, toca el stop.
 
 Mismo plan y mismas velas de prueba que test_entradas_resolutor.py: referencia 100, stop 99, T1 102 / T2 103 / T3 104,
 nivel 99.5, tolerancia 1.5 bps. El corto es el largo reflejado alrededor de 100, con precios positivos.
@@ -124,8 +125,9 @@ def test_t2_cruzado_dentro_de_la_vela_de_t1_que_invalida_se_queda(lado):
 
 
 @pytest.mark.parametrize("lado", LADOS)
-def test_resolver_dos_veces_da_lo_mismo(lado):
-    f, vs = _caso(lado, "intradia", {"2026-10-12T20:29": T1_EN_CONTRA, "2026-10-12T21:00": T2_Y_T3})
+@pytest.mark.parametrize("vela_t1", [T1_EN_CONTRA, (102.3, 102.5, 98.9, 100.0)])
+def test_resolver_dos_veces_da_lo_mismo(lado, vela_t1):
+    f, vs = _caso(lado, "intradia", {"2026-10-12T20:29": vela_t1, "2026-10-12T21:00": T2_Y_T3})
     f0, vs0 = copy.deepcopy(f), copy.deepcopy(vs)
     una = RES.resolver(f, vs, tarde(f))
     assert RES.resolver(f, vs, tarde(f)) == una
@@ -135,10 +137,11 @@ def test_resolver_dos_veces_da_lo_mismo(lado):
 
 
 @pytest.mark.parametrize("lado", LADOS)
-def test_la_vela_de_t1_que_toca_el_stop_sigue_como_estaba(lado):
-    """La convencion «misma_vela», que L20 no mueve. Si la apertura no decide, cuenta el STOP, aunque ademas cierre en
-    contra. Si la vela ABRE mas alla de T1, T1 fue primero y es OBJETIVO; su stop, posterior y dentro de esa misma
-    vela, no corta el seguimiento de T2 y T3. Da lo mismo antes y despues de L20."""
+def test_la_vela_de_t1_que_toca_el_stop_acaba_el_plan(lado):
+    """La convencion «misma_vela» no se mueve: si la apertura no decide, cuenta el STOP, aunque ademas cierre en contra;
+    si la vela ABRE mas alla de T1, T1 fue primero y es OBJETIVO. Pero ese stop, posterior y dentro de la misma vela,
+    acaba el plan: hasta L20-R esta prueba esperaba T2 y T3 cruzados media hora despues, y la convencion «t2_t3» dice
+    que se informan «hasta el fin del plan -su stop...». Una vela posterior que toca el stop ya lo acababa."""
     luego = {"2026-10-12T21:00": T2_Y_T3}
     r = _resuelve(lado, "intradia", {"2026-10-12T20:29": (100.0, 102.5, 98.9, 99.3), **luego})
     assert (r["salida"], r["instante"]) == (RES.MISMA_VELA, "2026-10-12T20:29:00Z")
@@ -146,7 +149,54 @@ def test_la_vela_de_t1_que_toca_el_stop_sigue_como_estaba(lado):
     assert _cruces(r) == [NADA, NADA]
     abre_en_t1 = _resuelve(lado, "intradia", {"2026-10-12T20:29": (102.3, 102.5, 98.9, 100.0), **luego})
     assert abre_en_t1["salida"] == RES.OBJETIVO
-    assert _cruces(abre_en_t1) == [(True, "2026-10-12T21:00:00Z")] * 2
+    assert _cruces(abre_en_t1) == [NADA, NADA]
+    # asienta con esa vela, no con la de las 21:00; la salida y su P&L son los de la vela que no vuelve al stop
+    assert abre_en_t1["asentado_en"] == "2026-10-12T21:12:00Z"
+    sin_stop = _resuelve(lado, "intradia", {"2026-10-12T20:29": (102.3, 102.5, 99.6, 100.0), **luego})
+    assert _cruces(sin_stop) == [(True, "2026-10-12T21:00:00Z")] * 2
+    for k in ("salida", "instante", "precio", "entrada", "pnl", "excursion", "a_favor", "funding", "estado"):
+        assert abre_en_t1[k] == sin_stop[k], k
+
+
+@pytest.mark.parametrize("lado", LADOS)
+@pytest.mark.parametrize("minimo, sigue", [
+    pytest.param(98.9, False, id="lo-cruza"),
+    pytest.param(99.0148, False, id="lo-toca-dentro-de-la-tolerancia"),    # 99 x (1 + 1.5 bps) = 99.01485
+    pytest.param(99.0149, True, id="se-queda-fuera-de-la-tolerancia"),
+])
+def test_el_borde_del_stop_en_la_vela_de_t1(lado, minimo, sigue):
+    r = _resuelve(lado, "intradia", {"2026-10-12T20:29": (102.3, 102.5, minimo, 100.0), "2026-10-12T21:00": T2_Y_T3})
+    # el corto es el largo reflejado alrededor de 100 mas 200: su stop es 101 y su tolerancia, un poco mayor
+    if lado == "largo":
+        assert _cruces(r) == [(True, "2026-10-12T21:00:00Z") if sigue else NADA] * 2
+    assert r["salida"] == RES.OBJETIVO
+
+
+@pytest.mark.parametrize("lado", LADOS)
+@pytest.mark.parametrize("vela_t1, cruces", [
+    pytest.param((103.3, 103.5, 98.9, 100.0), [(True, "2026-10-12T20:29:00Z"), NADA], id="abre-mas-alla-de-t2"),
+    pytest.param((104.3, 104.5, 98.9, 100.0), [(True, "2026-10-12T20:29:00Z")] * 2, id="abre-mas-alla-de-t3"),
+    pytest.param((102.3, 104.5, 98.9, 100.0), [(True, "2026-10-12T20:29:00Z")] * 2, id="t3-y-stop-en-la-vela-de-t1"),
+])
+def test_lo_cruzado_dentro_de_la_vela_de_t1_que_toca_el_stop_se_queda(lado, vela_t1, cruces):
+    """La convencion «t2_t3» cuenta la vela de T1. Lo posterior no: el plan acabo con ella."""
+    r = _resuelve(lado, "intradia", {"2026-10-12T20:29": vela_t1, "2026-10-12T21:00": T2_Y_T3})
+    assert r["salida"] == RES.OBJETIVO and _cruces(r) == cruces
+    assert r["asentado_en"] == "2026-10-12T21:12:00Z"
+
+
+@pytest.mark.parametrize("lado", LADOS)
+@pytest.mark.parametrize("vela, cruces", [
+    pytest.param((98.5, 98.9, 98.4, 98.8), [NADA, NADA], id="abre-ya-mas-alla-del-stop"),
+    pytest.param((101.0, 104.5, 98.9, 100.0), [(True, "2026-10-12T20:40:00Z")] * 2, id="t3-y-stop-en-la-misma-vela"),
+    pytest.param((101.0, 103.5, 98.9, 100.0), [(True, "2026-10-12T20:40:00Z"), NADA], id="t2-y-stop-en-la-misma-vela"),
+])
+def test_una_vela_posterior_a_t1_que_toca_el_stop_acaba_el_plan(lado, vela, cruces):
+    """Sin cambios: la acaba y, por la convencion escrita, «cuenta tambien la vela que toca el stop»."""
+    r = _resuelve(lado, "intradia", {"2026-10-12T20:29": T1_A_FAVOR, "2026-10-12T20:40": vela, "2026-10-12T21:00": T2_Y_T3})
+    assert (r["salida"], r["instante"]) == (RES.OBJETIVO, "2026-10-12T20:29:00Z")
+    assert _cruces(r) == cruces
+    assert r["asentado_en"] == "2026-10-12T21:23:00Z"
 
 
 @pytest.mark.parametrize("lado", LADOS)

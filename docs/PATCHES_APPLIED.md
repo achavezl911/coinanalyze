@@ -1,5 +1,8 @@
 # Patches aplicados — v1.1.1
 
+> Registro histórico. `deploy/proxmox/install.sh` se retiró (L60): hoy producción se despliega por releases, ver
+> [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Versión de respaldo funcional basada en la instalación validada en LXC Proxmox.
 
 ## Cambios funcionales

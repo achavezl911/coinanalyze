@@ -11,17 +11,22 @@ CONTRATO (P1)
   En el destino (su raiz) SOLO se tocan nombres que casan NOMBRE: <n>.parcial (subiendo), <n> (verificada), <n>.sha256.
     Cualquier otro fichero no se borra nunca. Retencion: las CONSERVA verificadas mas nuevas; borra solo tras verificar
     la de hoy (o verla ya verificada), nada si la de hoy fallo; un .parcial de mas de PARCIAL_MAX se borra.
+    VERIFICADA (Z5-22) = tiene bytes, los de su ultima OK del registro, y su .sha256 del destino, leido, dice el sha256 de
+    esa OK. La que no lo cumple ni cuenta para las CONSERVA ni se borra: se dice en el motivo de la pasada.
   Registro: /srv/coinanalyze/harness/estado/copia-fuera.tsv (644: lo lee el vigia de 143 con usuario dinamico), una
     linea por pasada, CAMPOS separados por tabulador: ts OK|FALLO|SIN JUZGAR|NADA nombre sha256 bytes seg_subida
     seg_verifica borrados=N motivo. OK = subida, rebajada con el mismo sha256, renombrada y con su .sha256 en el
     destino; NADA = ya estaba verificada (no cuenta como OK). SIN JUZGAR = falta un paso del operador o el destino no
     responde: la pasada siguiente reintenta. rc: 0 OK/NADA, 1 FALLO, 2 SIN JUZGAR.
+    Ni OK ni NADA sin haber LEIDO en el destino el .sha256 de la copia de hoy (L52-R). Si solo falla ese .sha256, se envia
+    y se lee otra vez, sin volver a mover la copia; si sigue mal, FALLO. Una pasada que rebajo la copia y no llego a ver su
+    .sha256 lo deja dicho al principio del motivo (REBAJADA): la siguiente se ocupa solo del .sha256.
   Seguridad del canal: FTPS explicito (AUTH TLS) y la huella del certificado comparada ANTES de mandar USER; sin ella no
     hay login. FTP en claro, nunca. El canal de datos REANUDA la sesion TLS del de control (FileZilla lo exige): solo el
     servidor que tiene esa sesion, el de la huella, puede aceptarla.
 
-Nucleo puro (P7): decide(), retencion(), juzga(), lee_registro(), ultima_ok(); el reloj, el disco y la red los trae quien
-llama. Biblioteca estandar y nada mas (P8): corre con el python del sistema desde /opt/coinalyze-143/current.
+Nucleo puro (P7): decide(), duda(), verificadas(), retencion(), juzga(), lee_registro(), ultima_ok(); el reloj, el disco y
+la red los trae quien llama. Biblioteca estandar y nada mas (P8): corre con el python del sistema desde /opt/coinalyze-143/current.
 Uso: python3 -I tools/copia_fuera.py sube|comprueba [--conf D] [--origen D] [--reg F] [--lock F] [--prod ORDEN]
 """
 
@@ -48,9 +53,12 @@ PROD = "/srv/coinanalyze/harness/bin/prod"
 LOCK = pathlib.Path("/run/lock/coinalyze-copia-fuera.lock")
 CONSERVA = 7
 PARCIAL_MAX = timedelta(days=1)
+SUMA_MAX = 4096  # bytes de un .sha256: uno mayor no es una suma y no se baja
 OK_MAX = timedelta(days=4)  # K126 (b) y la clave fuera_nodo de tools/vigia143.py: una sola definicion (P5)
 DESFASE_140_MAX = timedelta(hours=30)  # K126 (a)
+SIN_JUZGAR_MAX = timedelta(hours=48)  # K126 (c): cuatro pasadas; hasta ahi, un destino que no contesta es SIN JUZGAR
 NOMBRE = re.compile(r"^coinalyze-full-(\d{8}T\d{6}Z)\.tar\.gz\.enc(\.sha256|\.parcial)?$")
+REBAJADA = "copia rebajada con su sha256 y renombrada"  # asi empieza el motivo; lo lee probadas()
 CAMPOS = ("ts", "estado", "nombre", "sha256", "bytes", "seg_subida", "seg_verifica", "borrados", "motivo")
 TIMEOUT = 60
 BLOQUE = 1 << 20
@@ -102,12 +110,11 @@ def _bytes(facts: dict | None) -> int | None:
 
 
 def decide(local: dict, filas: list[dict], listado: dict) -> str:
-    """-> 'nada' si <local> ya esta verificada (una OK del registro con su nombre y sha256, y el destino la tiene con sus
-    bytes y su .sha256); si no, 'subir'."""
-    n = local["nombre"]
-    ok = any(f["estado"] == "OK" and f["nombre"] == n and f["sha256"] == local["sha256"] for f in filas)
-    en_destino = _bytes(listado.get(n)) == local["bytes"] and (n + ".sha256") in listado
-    return "nada" if ok and en_destino else "subir"
+    """-> 'nada' si la copia <local> no hay que moverla: la ultima vez que se rebajo entera era esta (sha256 y bytes) y el
+    destino la tiene con esos bytes; si no, 'subir'. Que quede VERIFICADA depende ademas de su .sha256: duda()."""
+    f = probadas(filas).get(local["nombre"])
+    esta = f is not None and (f["sha256"], f["bytes"]) == (local["sha256"], str(local["bytes"]))
+    return "nada" if esta and _bytes(listado.get(local["nombre"])) == local["bytes"] else "subir"
 
 
 def _modify(facts: dict) -> datetime | None:
@@ -117,34 +124,119 @@ def _modify(facts: dict) -> datetime | None:
         return None
 
 
-def retencion(listado: dict, hoy: str, ahora: datetime) -> list[str]:
-    """Que borrar del destino DESPUES de verificar <hoy>. Solo nombres que casan NOMBRE; si <hoy> no esta en el listado
-    como copia, nada. Se conservan las CONSERVA copias mas nuevas (y <hoy> siempre); de las demas, el .enc y su .sha256.
-    Un .parcial con fecha de mas de PARCIAL_MAX se borra; sin fecha legible, se deja."""
-    if not es_copia(hoy) or _bytes(listado.get(hoy)) is None:
-        return []
-    copias = sorted((n for n in listado if es_copia(n) and _bytes(listado[n]) is not None), key=ts_de, reverse=True)
-    quedan = set(copias[:CONSERVA]) | {hoy}
-    corte = min(ts_de(n) for n in quedan)
-    borra = []
+def oks(filas: list[dict]) -> dict[str, dict]:
+    """La ultima OK de cada nombre: con que sha256 y bytes quedo verificada."""
+    return {f["nombre"]: f for f in sorted(filas, key=lambda f: f["t"]) if f["estado"] == "OK"}
+
+
+def probadas(filas: list[dict]) -> dict[str, dict]:
+    """La ultima fila de cada nombre cuya copia se rebajo entera con su sha256: una OK, o una que lo logro y no llego a ver
+    bien su .sha256 (REBAJADA). Esta segunda no verifica nada: solo evita mover otra vez la copia."""
+    return {f["nombre"]: f for f in sorted(filas, key=lambda f: f["t"])
+            if f["estado"] == "OK" or f["motivo"].startswith(REBAJADA)}
+
+
+def _dudas(n: str, listado: dict, registro: dict[str, dict]) -> str | None:
+    """Lo que ya dice el listado: por que la copia <n> no puede darse por verificada, o None si falta leer su .sha256."""
+    if n not in listado:
+        return "no esta"
+    tiene, ok = _bytes(listado[n]), registro.get(n)
+    if tiene is None or tiene <= 0:
+        return "0 bytes" if tiene == 0 else "sin tamano"
+    if ok is None:
+        return "sin OK en el registro"
+    if ok["bytes"] != str(tiene):
+        return "bytes distintos de los del registro"
+    suma = _bytes(listado.get(n + ".sha256"))
+    if suma is None:
+        return "sin .sha256"
+    return None if 0 < suma <= SUMA_MAX else ".sha256 vacio" if suma == 0 else ".sha256 ilegible"
+
+
+def duda(n: str, listado: dict, registro: dict[str, dict], lee_suma) -> str | None:
+    """La definicion de VERIFICADA, una sola para la subida, la retencion y K126: None si <n> lo esta; si no, por que."""
+    por = _dudas(n, listado, registro)
+    if por is None:
+        suma = lee_suma(n)
+        por = ".sha256 ilegible" if suma is None else None if suma == registro[n]["sha256"] else "su .sha256 no es el del registro"
+    return por
+
+
+def verificadas(listado: dict, registro: dict[str, dict], lee_suma) -> tuple[set[str], dict[str, str]]:
+    """-> (las copias verificadas del destino, {la que no lo esta: por que}). lee_suma(nombre) da el sha256 que dice su
+    .sha256 del destino, o None si no lo da. Un .sha256 sin su copia tampoco esta verificado: ni cuenta ni se borra."""
+    buenas, malas = set(), {}
     for n, facts in listado.items():
         m = NOMBRE.match(n)
         if not m or facts.get("type", "file") != "file":
             continue
-        base = n[: len(n) - len(m.group(2) or "")]
-        if m.group(2) == ".parcial":
+        if m.group(2) == ".sha256" and n[: -len(".sha256")] not in listado:
+            malas[n] = "sin su copia"
+        elif m.group(2) is None:
+            por = duda(n, listado, registro, lee_suma)
+            if por is None:
+                buenas.add(n)
+            else:
+                malas[n] = por
+    return buenas, malas
+
+
+def retencion(listado: dict, hoy: str, ahora: datetime, buenas=frozenset()) -> list[str]:
+    """Que borrar del destino DESPUES de verificar <hoy>. Solo nombres que casan NOMBRE; si <hoy> no esta en el listado
+    como copia, nada. buenas: las verificadas (verificadas()); solo ellas cuentan y solo ellas se borran. Se conservan las
+    CONSERVA mas nuevas (y <hoy> siempre); de las demas, el .enc y su .sha256. Con CONSERVA o menos, ninguna; tampoco si
+    <hoy> no es una de ellas. Un .parcial con fecha de mas de PARCIAL_MAX se borra; sin fecha legible, se deja."""
+    if not es_copia(hoy) or _bytes(listado.get(hoy)) is None:
+        return []
+    borra = []
+    if hoy in buenas:
+        copias = sorted((n for n in buenas if es_copia(n) and n in listado), key=ts_de, reverse=True)
+        quedan = set(copias[:CONSERVA]) | {hoy}
+        corte = min(ts_de(n) for n in quedan)
+        for n in copias:
+            if n not in quedan and ts_de(n) < corte:
+                borra += [n, n + ".sha256"]
+    for n, facts in listado.items():
+        m = NOMBRE.match(n)
+        if m and m.group(2) == ".parcial" and facts.get("type", "file") == "file":
             t = _modify(facts)
             if t is not None and ahora - t > PARCIAL_MAX:
                 borra.append(n)
-        elif base not in quedan and ts_de(n) < corte:
-            borra.append(n)
     return sorted(borra)
 
 
+def dicho(malas: dict[str, str]) -> str:
+    """Las copias del destino sin verificar, para el motivo de la pasada: cuantas y, por su <ts>, cuales y por que."""
+    if not malas:
+        return ""
+    cuales = ", ".join(f"{ts_de(n):%Y%m%dT%H%M%SZ} ({malas[n]})" for n in sorted(malas))
+    return f"; {len(malas)} sin verificar en el destino, ni cuentan ni se borran: {cuales}"
+
+
+def esperada(filas: list[dict]) -> dict | None:
+    """La ultima pasada que llego a juzgar una copia (OK, NADA o FALLO): la suya es la que tiene que estar en el destino."""
+    juzgadas = [f for f in sorted(filas, key=lambda f: f["t"]) if f["estado"] in ("OK", "NADA", "FALLO") and es_copia(f["nombre"])]
+    return juzgadas[-1] if juzgadas else None
+
+
+def sin_respuesta(ahora: datetime, filas: list[dict]) -> str | None:
+    """Las ultimas pasadas, todas SIN JUZGAR y la primera de ellas de hace mas de SIN_JUZGAR_MAX: cuantas y por que. O None."""
+    racha: list[dict] = []
+    for f in sorted(filas, key=lambda f: f["t"])[::-1]:
+        if f["estado"] != "SIN JUZGAR":
+            break
+        racha.append(f)
+    if not racha or ahora - racha[-1]["t"] <= SIN_JUZGAR_MAX:
+        return None
+    return (f"{len(racha)} pasada(s) seguidas SIN JUZGAR desde {racha[-1]['ts']}, hace "
+            f"{(ahora - racha[-1]['t']).total_seconds() / 3600:.1f} h (tope 48 h); la ultima: {racha[0]['motivo'][:120]}")
+
+
 def juzga(ahora: datetime, enc_140: list[str] | None, locales: list[str] | None, filas: list[dict],
-          listado: dict | str) -> list[tuple[str, str, str]]:
-    """K126 sin bajar nada. -> [(parte, BIEN|ROJO|SIN JUZGAR, texto)] para (a) 140 frente al archivo, (b) edad de la
-    ultima OK, (c) el destino la tiene con los bytes del registro. listado: dict, o el motivo (str) si no se pudo listar."""
+          listado: dict | str, suma: str | None = None) -> list[tuple[str, str, str]]:
+    """K126 sin bajar ninguna copia. -> [(parte, BIEN|ROJO|SIN JUZGAR, texto)] para (a) 140 frente al archivo, (b) edad de
+    la ultima OK, (c) la copia de esperada() esta VERIFICADA (duda()) y las pasadas contestan. listado: dict, o el motivo (str) si no se
+    pudo listar; suma: lo que dice en el destino el .sha256 de esperada(), None si el destino no lo da."""
     out = []
     u140, uloc = ultima(enc_140 or []), ultima(locales or [])
     if locales is None:
@@ -165,17 +257,32 @@ def juzga(ahora: datetime, enc_140: list[str] | None, locales: list[str] | None,
         out.append(("b", "ROJO", f"la ultima OK es de {ok['ts']}, hace {(ahora - ok['t']).total_seconds() / 86400:.1f} d (tope 4)"))
     else:
         out.append(("b", "BIEN", f"ultima OK {ok['ts']} {ok['nombre']}"))
-    if ok is None:
-        out.append(("c", "SIN JUZGAR", "sin una OK no hay nombre que buscar en el destino"))
+    toca, registro = esperada(filas), oks(filas)
+    n = toca and toca["nombre"]
+    rojo, resto = [], ("SIN JUZGAR", "")
+    if (mudas := sin_respuesta(ahora, filas)) is not None:
+        rojo.append(mudas)
+    if uloc is not None and not any(f["nombre"] == uloc for f in filas) and ahora - ts_de(uloc) > SIN_JUZGAR_MAX:
+        rojo.append(f"ninguna pasada ha mirado {uloc}, la ultima del archivo")
+    if n is None:
+        resto = ("SIN JUZGAR", "sin una OK no hay nombre que buscar en el destino")
+    elif n not in registro:  # lo dice el registro solo, conteste o no el destino
+        rojo.append(f"{n} no tiene una OK en el registro; su pasada de {toca['ts']}, {toca['estado']}: {toca['motivo'][:160]}")
     elif isinstance(listado, str):
-        out.append(("c", "SIN JUZGAR", f"destino: {listado}"))
+        resto = ("SIN JUZGAR", f"destino: {listado}")
     else:
-        tiene = _bytes(listado.get(ok["nombre"]))
-        if ok["bytes"].isdigit() and tiene == int(ok["bytes"]):
-            out.append(("c", "BIEN", f"el destino tiene {ok['nombre']} con {ok['bytes']} bytes"))
+        tiene, bytes_ = _bytes(listado.get(n)), registro[n]["bytes"]
+        por = duda(n, listado, registro, lambda _: suma)
+        if por is None:
+            resto = ("BIEN", f"el destino tiene {n} con {bytes_} bytes y su .sha256")
+        elif str(tiene) != bytes_:
+            rojo.append(f"el destino no tiene {n} con {bytes_} bytes" + (f" (tiene {tiene})" if tiene is not None else " (no esta)"))
         else:
-            out.append(("c", "ROJO", f"el destino no tiene {ok['nombre']} con {ok['bytes']} bytes"
-                                     + (f" (tiene {tiene})" if tiene is not None else " (no esta)")))
+            rojo.append(f"el destino tiene {n} sin verificar: {por}")
+    if rojo:
+        out.append(("c", "ROJO", "; ".join(rojo + ([resto[1]] if resto[0] == "SIN JUZGAR" and resto[1] else []))))
+    else:
+        out.append(("c", *resto))
     return out
 
 
@@ -262,6 +369,16 @@ def listado(ftp) -> dict:
     return {n: f for n, f in ftp.mlsd(facts=["type", "size", "modify"]) if n not in (".", "..")}
 
 
+def _suma_del_destino(ftp, n: str) -> str | None:
+    """El sha256 que dice <n>.sha256 en el destino; None si el destino no lo da (si se corta la conexion, la excepcion sube)."""
+    trozos: list[bytes] = []
+    try:
+        ftp.retrbinary(f"RETR {n}.sha256", trozos.append, blocksize=BLOQUE)
+    except ftplib.error_perm:
+        return None
+    return (b"".join(trozos).decode("ascii", "replace").split() or [""])[0].lower()
+
+
 def _sha_fichero(f) -> str:
     h = hashlib.sha256()
     while b := f.read(BLOQUE):
@@ -297,7 +414,8 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
         return acaba("SIN JUZGAR", f"no hay ninguna coinalyze-full-*.tar.gz.enc en {origen}")
     fila["nombre"] = nombre
     try:
-        esperado = (origen / (nombre + ".sha256")).read_text(encoding="ascii").split()[0].lower()
+        suma = (origen / (nombre + ".sha256")).read_bytes()  # lo que se contrasta es lo que se envia
+        esperado = suma.decode("ascii").split()[0].lower()
     except (OSError, ValueError, IndexError) as e:
         return acaba("FALLO", f"{nombre}.sha256 ilegible o ausente ({type(e).__name__}): no subo sin poder contrastar")
     try:
@@ -306,6 +424,8 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
         return acaba("SIN JUZGAR", f"no puedo abrir {nombre} ({type(e).__name__})")
     with f:
         fila["bytes"] = str(os.fstat(f.fileno()).st_size)
+        if fila["bytes"] == "0":
+            return acaba("FALLO", f"{nombre} tiene 0 bytes: no es una copia, no conecto")
         fila["sha256"] = sha = _sha_fichero(f)
         if sha != esperado:
             return acaba("FALLO", f"el sha256 de {nombre} no es el de su .sha256: no conecto")
@@ -316,9 +436,12 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
         except (Huella, ftplib.error_perm) as e:
             return acaba("FALLO", str(e))
         parcial = nombre + ".parcial"
+        nota = ""  # lo ya hecho, delante del motivo si la pasada no acaba bien
         try:
             lst = listado(ftp)
-            if decide({"nombre": nombre, "sha256": sha, "bytes": int(fila["bytes"])}, filas, lst) == "subir":
+            previa = probadas(filas).get(nombre)
+            subida = decide({"nombre": nombre, "sha256": sha, "bytes": int(fila["bytes"])}, filas, lst) == "subir"
+            if subida:
                 f.seek(0)
                 t0 = time.monotonic()
                 ftp.storbinary(f"STOR {parcial}", f, blocksize=BLOQUE)
@@ -332,21 +455,40 @@ def pasada(ahora: datetime, conf_dir: pathlib.Path, origen: pathlib.Path, filas:
                 if nombre in lst:
                     ftp.delete(nombre)  # una anterior sin verificar con el mismo nombre (NOMBRE: es nuestra)
                 ftp.rename(parcial, nombre)
-                ftp.storbinary(f"STOR {nombre}.sha256", io.BytesIO((origen / (nombre + ".sha256")).read_bytes()))
+                nota = REBAJADA + "; "
+                ftp.storbinary(f"STOR {nombre}.sha256", io.BytesIO(suma))
                 lst = listado(ftp)
-                if _bytes(lst.get(nombre)) != int(fila["bytes"]) or nombre + ".sha256" not in lst:
-                    return acaba("FALLO", f"tras renombrar, el destino no lista {nombre} con sus bytes y su .sha256")
-                estado = "OK"
+                if _bytes(lst.get(nombre)) != int(fila["bytes"]):
+                    return acaba("FALLO", f"tras renombrar, el destino no lista {nombre} con sus bytes")
+            registro = oks(filas) | {nombre: {"sha256": sha, "bytes": fila["bytes"]}}  # la de hoy: sus bytes ya estan probados
+            antes = por = duda(nombre, lst, registro, lambda n: _suma_del_destino(ftp, n))
+            if por:  # solo el .sha256: enviarlo y leerlo otra vez, sin mover la copia
+                nota += f"su .sha256 no valia ({antes}) y se envia otra vez; "
+                ftp.storbinary(f"STOR {nombre}.sha256", io.BytesIO(suma))
+                lst = listado(ftp)
+                por = duda(nombre, lst, registro, lambda n: _suma_del_destino(ftp, n))
+                if por:
+                    return acaba("FALLO", f"{nota}{nombre} sigue sin verificar: {por}")
+            if subida:
+                estado, motivo = "OK", "verificada leyendo el destino"
+            elif previa["estado"] == "OK":
+                estado, motivo = "NADA", "ya estaba verificada"
             else:
-                estado = "NADA"
-            for i, n in enumerate(retencion(lst, nombre, ahora), 1):
+                estado, motivo = "OK", f"verificada: rebajada en la pasada de {previa['ts']}, y ahora con su .sha256"
+            if antes:
+                motivo += f"; su .sha256 no valia ({antes}): enviado otra vez y leido"
+            try:  # la de hoy ya esta leida
+                buenas, malas = verificadas(lst, registro, lambda n: sha if n == nombre else _suma_del_destino(ftp, n))
+            except (OSError, EOFError, ftplib.Error) as e:  # la de hoy ya esta verificada: eso no se pierde
+                return acaba(estado, f"{motivo}; no pude leer los .sha256 del destino ({type(e).__name__}): no borro nada")
+            for i, n in enumerate(retencion(lst, nombre, ahora, buenas), 1):
                 ftp.delete(n)
                 fila["borrados"] = f"borrados={i}"
-            return acaba(estado, "verificada leyendo el destino" if estado == "OK" else "ya estaba verificada")
+            return acaba(estado, motivo + dicho(malas))
         except ftplib.error_perm as e:
-            return acaba("FALLO", f"el destino rechazo una orden ({str(e)[:3]})")
+            return acaba("FALLO", f"{nota}el destino rechazo una orden ({str(e)[:3]})")
         except (OSError, EOFError, ftplib.Error) as e:
-            return acaba("SIN JUZGAR", f"destino se corto a mitad ({type(e).__name__})")
+            return acaba("SIN JUZGAR", f"{nota}destino se corto a mitad ({type(e).__name__})")
         finally:
             _cierra(ftp)
 
@@ -403,13 +545,21 @@ def _lista_140(orden: str) -> list[str] | None:
         r = subprocess.run([orden, "ls -1 /var/backups/coinalyze"], capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return [ln.strip() for ln in r.stdout.splitlines()]  # prod da rc 0 siempre: lo que no es un nombre no casa
+    nombres = [ln.strip() for ln in r.stdout.splitlines()]  # lo que no es un nombre (un error de ls) no casa
+    # Media lista no dice cual es la ultima: rc != 0 es que prod no recibio la respuesta entera (Z5-23), y [CORTADO: es
+    # que prod la recorto por su tope. Y alli siempre hay copias: una lista sin ninguna es que no se pudo leer.
+    entera = r.returncode == 0 and not any(n.startswith("[CORTADO:") for n in nombres)
+    return nombres if entera and ultima(nombres) else None
 
 
 def comprueba(o, ahora: datetime, fabrica) -> int:
+    filas = lee_filas(o.reg)
     try:
         conf, usuario, clave = lee_conf(o.conf)
     except Falta as e:
+        if (mudas := sin_respuesta(ahora, filas)) is not None:
+            print(_limpio(f"(c) ROJO: {mudas} | SIN JUZGAR: {e}", _clave(o.conf)))
+            return 1
         print(f"SIN JUZGAR: {e}")
         return 2
     try:
@@ -417,7 +567,7 @@ def comprueba(o, ahora: datetime, fabrica) -> int:
     except OSError:
         locales = None
     lst: dict | str
-    impostor = False
+    toca, suma, impostor = esperada(filas), None, False
     try:
         ftp = conecta(conf, usuario, clave, fabrica)
     except Huella as e:  # alguien se hace pasar por el destino: eso no es «caido»
@@ -425,13 +575,17 @@ def comprueba(o, ahora: datetime, fabrica) -> int:
     except (Caido, ftplib.error_perm) as e:
         lst = str(e)
     else:
+        que = "MLSD"
         try:
             lst = listado(ftp)
+            if toca and _dudas(toca["nombre"], lst, oks(filas)) is None:  # un centenar de bytes, por esta misma conexion
+                que = f"RETR {toca['nombre']}.sha256"
+                suma = _suma_del_destino(ftp, toca["nombre"])
         except (OSError, EOFError, ftplib.Error) as e:
-            lst = f"MLSD fallo ({type(e).__name__})"
+            lst = f"{que} fallo ({type(e).__name__})"
         finally:
             _cierra(ftp)
-    partes = juzga(ahora, _lista_140(o.prod), locales, lee_filas(o.reg), lst)
+    partes = juzga(ahora, _lista_140(o.prod), locales, filas, lst, suma)
     if impostor:
         partes = [(p, "ROJO", t) if p == "c" else (p, e, t) for p, e, t in partes]
     orden = {"ROJO": 0, "SIN JUZGAR": 1, "BIEN": 2}

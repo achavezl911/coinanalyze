@@ -311,7 +311,7 @@ function horizonCard({ name, time, action, side, thesis, trigger, invalidation, 
   head.append(title, actionNode);
   const thesisNode = document.createElement('p');
   thesisNode.className = 'horizon-thesis';
-  thesisNode.textContent = thesis || 'Sin una ventaja confirmada en este horizonte.';
+  thesisNode.textContent = thesis || 'Sin dato: la lectura de este horizonte no llegó.';
   const plan = document.createElement('dl');
   plan.className = 'horizon-plan';
   // 'Tasa base' va DESPUES de 'Evidencia' y solo si hay cifra. Un renglon fijo que a veces

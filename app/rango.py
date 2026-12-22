@@ -43,6 +43,19 @@ BALLENA_NO_MEDIBLE = (
 )
 
 
+# EL CERO MEDIDO NO ES UN LADO, y tampoco es un hueco (L38-R). `vota` es None en los dos casos -asi el recuento de
+# votantes y el del panel cuentan solo a las que votaron- y el motivo los separa: el de un cero medido empieza por
+# este texto, y la prueba conserva su cifra; la que no se pudo medir lleva «N/D».
+CERO_MEDIDO = "se midio y es cero exacto: "
+
+
+def _redondea(x: float, decimales: int) -> float:
+    """Un valor que no es cero no se publica como cero: 81 000.1 -> 81 000.2 es +0.000123 %, y con tres decimales
+    era un 0.0 que votaba «el precio baja». Con doce, el ruido de sumar en coma flotante (1e-17) si es cero.
+    El `+ 0.0` quita el signo al -0.0."""
+    return (round(x, decimales) or round(x, 12)) + 0.0
+
+
 async def _escalar(conn: asyncpg.Connection, sql: str, *args) -> float | None:
     v = await conn.fetchval(sql, *args)
     return float(v) if v is not None else None
@@ -81,7 +94,7 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
     d = dict(fila) if fila else {}
     def f(k):
         v = d.get(k)
-        return float(v) if v is not None else None
+        return float(v) + 0.0 if v is not None else None  # -0.0 -> 0.0
     px_i, px_f = f("px_ini"), f("px_fin")
     oi_i, oi_f = f("oi_ini"), f("oi_fin")
     return {
@@ -90,18 +103,18 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         "horas": round((b - a).total_seconds() / 3600.0, 2),
         "velas_1min": int(d.get("velas") or 0),
         "precio_inicio": px_i, "precio_fin": px_f,
-        "precio_pct": None if not (px_i and px_f) else round(100.0 * (px_f / px_i - 1.0), 3),
+        "precio_pct": None if not (px_i and px_f) else _redondea(100.0 * (px_f / px_i - 1.0), 3),
         "cvd_spot_usd": f("cvd_spot"), "minutos_spot": int(d.get("n_spot") or 0),
         "ballena_spot_usd": f("ballena"),
         "oi_inicio": oi_i, "oi_fin": oi_f,
-        "oi_pct": None if not (oi_i and oi_f) else round(100.0 * (oi_f / oi_i - 1.0), 3),
+        "oi_pct": None if not (oi_i and oi_f) else _redondea(100.0 * (oi_f / oi_i - 1.0), 3),
         "muestras_oi": int(d.get("n_oi") or 0),
         # SIN *100: `fr_close` YA es un porcentaje por periodo de 8 h. Multiplicarlo daba
         # 0.276 % por 8 h = 302 % anual. La casa ya lo tenia bien en scalp_logic.py:3447,
         # que anualiza con `cur * 3 * 365` sobre el valor crudo.
         # Y el campo cambia de nombre A PROPOSITO: `_pct` a secas no dice el PERIODO, y por
         # eso se leia como «falta pasarlo a porcentaje». Ahora lo dice.
-        "funding_medio_pct_8h": None if f("funding") is None else round(f("funding"), 6),
+        "funding_medio_pct_8h": None if f("funding") is None else _redondea(f("funding"), 6),
         "muestras_funding": int(d.get("n_fund") or 0),
         "liq_largos_usd": f("liq_long"), "liq_cortos_usd": f("liq_short"),
         "muestras_liq": int(d.get("n_liq") or 0),
@@ -113,8 +126,9 @@ def _prueba(clave: str, dice: str, lado: str | None, cifra: str, motivo: str = "
 
 
 def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
-    """Cada prueba con su lado y su cifra. `vota=None` significa NO SE PUDO MEDIR: no cuenta ni a
-    favor ni en contra, y dice por que."""
+    """Cada prueba con su lado y su cifra. `vota=None` no cuenta ni a favor ni en contra, y dice por que: o no se
+    pudo medir (cifra «N/D») o se midio un cero exacto (CERO_MEDIDO, con su cifra). Un signo solo sale de un numero
+    mayor o menor que cero; el cero no cae nunca en la rama de «lo demas»."""
     out: list[dict[str, Any]] = []
 
     # 1 · PROGRESO DEL PRECIO. Es el hecho, no una opinion.
@@ -122,10 +136,14 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         out.append(_prueba("progreso_precio", "sin velas en la ventana", None, "N/D",
                            "no hay ohlcv 1min en el rango pedido"))
     else:
-        out.append(_prueba("progreso_precio",
-                           "el precio sube" if v["precio_pct"] > 0 else "el precio baja",
-                           "alcista" if v["precio_pct"] > 0 else "bajista",
-                           f'{v["precio_pct"]:+.2f}% sobre {v["velas_1min"]} velas'))
+        cifra = f'{v["precio_pct"]:+.2f}% sobre {v["velas_1min"]} velas'
+        if v["precio_pct"] == 0:
+            out.append(_prueba("progreso_precio", "el precio acaba donde empezo", None, cifra,
+                               CERO_MEDIDO + "el ultimo cierre es la primera apertura"))
+        else:
+            out.append(_prueba("progreso_precio",
+                               "el precio sube" if v["precio_pct"] > 0 else "el precio baja",
+                               "alcista" if v["precio_pct"] > 0 else "bajista", cifra))
 
     # 2 · CVD DE SPOT, CONTRA SU CONTROL. La leccion del README: no se clasifica por el
     # diferencial, se mira la pata de spot POR SI MISMA. Y el control importa: spot vendiendo no
@@ -134,26 +152,43 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         out.append(_prueba("cvd_spot", "sin minutos de spot en la ventana", None, "N/D",
                            "spot_trades_agg no tiene filas en el rango"))
     else:
-        giro = (c.get("cvd_spot_usd") is not None
-                and (c["cvd_spot_usd"] > 0) != (v["cvd_spot_usd"] > 0))
+        # Hay giro si los dos tramos tienen lado y es el contrario. Un control de 0, o sin dato, no «vendia».
+        antes = c.get("cvd_spot_usd")
+        giro = bool(antes) and (antes > 0) != (v["cvd_spot_usd"] > 0)
         cifra = f'{v["cvd_spot_usd"]/1e6:+.1f} M sobre {v["minutos_spot"]} minutos'
         if c.get("cvd_spot_usd") is not None:
             cifra += f' · control {c["cvd_spot_usd"]/1e6:+.1f} M'
-        out.append(_prueba("cvd_spot",
-                           ("el spot vende, y en el tramo anterior compraba" if giro and v["cvd_spot_usd"] < 0
-                            else "el spot compra, y en el tramo anterior vendia" if giro
-                            else "el spot vende" if v["cvd_spot_usd"] < 0 else "el spot compra"),
-                           "bajista" if v["cvd_spot_usd"] < 0 else "alcista", cifra))
+        if v["cvd_spot_usd"] == 0:
+            out.append(_prueba("cvd_spot", "el spot compra y vende lo mismo", None, cifra,
+                               CERO_MEDIDO + "las compras y las ventas de los minutos guardados suman lo mismo"))
+        else:
+            out.append(_prueba("cvd_spot",
+                               ("el spot vende, y en el tramo anterior compraba" if giro and v["cvd_spot_usd"] < 0
+                                else "el spot compra, y en el tramo anterior vendia" if giro
+                                else "el spot vende" if v["cvd_spot_usd"] < 0 else "el spot compra"),
+                               "bajista" if v["cvd_spot_usd"] < 0 else "alcista", cifra))
 
     # 3 · INTERES ABIERTO. Es la prueba que distingue traspaso de cierre, y por eso su lado no es
     # alcista ni bajista: es «cambia de manos» o «se cierra».
     if v["oi_pct"] is None:
-        out.append(_prueba("interes_abierto", "sin muestras de OI", None, "N/D",
-                           "open_interest no tiene filas de 5min en el rango"))
+        # Un interes abierto de 0 en un extremo no da porcentaje, pero filas SI hay: no se dice lo contrario.
+        out.append(_prueba("interes_abierto",
+                           "sin porcentaje de OI" if v["muestras_oi"] else "sin muestras de OI", None, "N/D",
+                           "hay filas de 5min, pero el interes abierto de un extremo es 0" if v["muestras_oi"]
+                           else "open_interest no tiene filas de 5min en el rango"))
+    elif v["muestras_oi"] == 1:
+        # La primera y la ultima son la MISMA fila: su 0 % no es un interes abierto quieto, es una resta sin segundo
+        # termino. Antes votaba «el papel cambia de manos» en toda ventana de menos de 10 minutos.
+        out.append(_prueba("interes_abierto", "una sola muestra de OI", None, "N/D",
+                           "hacen falta dos muestras de 5min para saber si cambio, y en el rango hay una"))
+    elif v["oi_pct"] == 0:
+        out.append(_prueba("interes_abierto", "el interes abierto acaba igual que empezo", None,
+                           f'{v["oi_pct"]:+.2f}% sobre {v["muestras_oi"]} muestras',
+                           CERO_MEDIDO + "la primera muestra y la ultima dicen lo mismo"))
     else:
         out.append(_prueba("interes_abierto",
                            "el interes abierto cae: se cierran posiciones" if v["oi_pct"] < 0
-                           else "el interes abierto aguanta o sube: el papel cambia de manos",
+                           else "el interes abierto sube: el papel cambia de manos",
                            "cierre" if v["oi_pct"] < 0 else "traspaso",
                            f'{v["oi_pct"]:+.2f}% sobre {v["muestras_oi"]} muestras'))
 
@@ -164,16 +199,18 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
                            "liquidations no tiene filas de 5min en el rango"))
     else:
         # EL EMPATE SE MIDIO Y NO TIENE LADO (Z3-21): con 0 = 0 decia «se rompen los cortos» y votaba
-        # alcista. Vota `empate` y no None: None es «no se pudo medir», y asi lo pinta el panel.
+        # alcista. L38 lo dejo en un voto `empate`, que el panel sumaba entre los votantes (L38-R): ya no vota.
+        motivo = ""
         if ll > ls:
             dice, lado = "se rompen los largos", "bajista"
         elif ls > ll:
             dice, lado = "se rompen los cortos", "alcista"
         else:
             dice = "no hay liquidaciones en ningun lado" if ll == 0 else "se liquida lo mismo en largos y en cortos"
-            lado = "empate"
+            lado, motivo = None, CERO_MEDIDO + "la diferencia entre largos y cortos"
         out.append(_prueba("liquidaciones", dice, lado,
-                           f'{ll/1e6:.1f} M largos contra {ls/1e6:.1f} M cortos sobre {v["muestras_liq"]} muestras'))
+                           f'{ll/1e6:.1f} M largos contra {ls/1e6:.1f} M cortos sobre {v["muestras_liq"]} muestras',
+                           motivo))
 
     # 5 · FUNDING. Dice quien PAGA, que es posicionamiento y no direccion. Vota «posicionamiento»
     # y no alcista/bajista a proposito: un funding positivo con el precio cayendo significa que
@@ -186,13 +223,18 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
                  f'{v["muestras_funding"]} muestras')
         if c.get("funding_medio_pct_8h") is not None:
             cifra += f' · control {c["funding_medio_pct_8h"]:+.5f}%'
-        out.append(_prueba("funding",
-                           "pagan los largos" if v["funding_medio_pct_8h"] > 0 else "pagan los cortos",
-                           "posicionamiento", cifra))
+        if v["funding_medio_pct_8h"] == 0:
+            out.append(_prueba("funding", "no paga ningun lado", None, cifra, CERO_MEDIDO + "la media del tramo"))
+        else:
+            out.append(_prueba("funding",
+                               "pagan los largos" if v["funding_medio_pct_8h"] > 0 else "pagan los cortos",
+                               "posicionamiento", cifra))
 
     # 6 · BALLENA DE SPOT. NO VOTA, y se dice por que. El cero esta MEDIDO como no medible.
+    # Sin minutos de spot la suma es NULL, y es «N/D»: antes salia «0.0 M en 0 minutos».
+    ballena = v.get("ballena_spot_usd")
     out.append(_prueba("ballena_spot", "no se puede medir", None,
-                       f'{(v.get("ballena_spot_usd") or 0.0)/1e6:.1f} M en {v["minutos_spot"]} minutos',
+                       "N/D" if ballena is None else f'{ballena/1e6:.1f} M en {v["minutos_spot"]} minutos',
                        BALLENA_NO_MEDIBLE))
     return out
 
@@ -208,18 +250,22 @@ _PATAS = (
     ("liquidaciones", "la prueba de liquidaciones",
      {"bajista": "se rompen los largos", "alcista": "se rompen los cortos"}),
     ("interes_abierto", "el interes abierto",
-     {"cierre": "el interes abierto cae", "traspaso": "el interes abierto aguanta"}),
+     {"cierre": "el interes abierto cae", "traspaso": "el interes abierto sube"}),
 )
 
 
-def _hechos(lado: dict[str, str | None], esperado: dict[str, str]) -> str:
+def _hechos(pruebas: list[dict[str, Any]], esperado: dict[str, str]) -> str:
     """Una frase por prueba, en orden fijo: el hecho si voto el lado esperado, «no voto» si no se
-    pudo medir y «no acompana (vota X)» si voto el otro."""
+    pudo medir, «no toma lado (cero exacto)» si se midio un cero y «no acompana (vota X)» si voto el otro."""
+    hecha = {p["prueba"]: p for p in pruebas}
     partes = []
     for prueba, sujeto, frases in _PATAS:
-        v = lado.get(prueba)
+        p = hecha.get(prueba, {})
+        v = p.get("vota")
         if v == esperado[prueba]:
             partes.append(frases[v])
+        elif v is None and p.get("no_vota_porque", "").startswith(CERO_MEDIDO):
+            partes.append(f"{sujeto} no toma lado (cero exacto)")
         elif v is None:
             partes.append(f"{sujeto} no voto")
         else:
@@ -242,23 +288,22 @@ def _veredicto(pruebas: list[dict[str, Any]]) -> dict[str, Any]:
     spot = next((p for p in pruebas if p["prueba"] == "cvd_spot"), None)
     spot_lado = spot["vota"] if spot else None
     # El «porque» se COMPONE con los votos que hubo; la regla que elige el nombre no cambia.
-    lado = {p["prueba"]: p["vota"] for p in pruebas}
     bajista = {"progreso_precio": "bajista", "cvd_spot": "bajista", "liquidaciones": "bajista"}
     alcista = {"progreso_precio": "alcista", "cvd_spot": "alcista", "liquidaciones": "alcista"}
 
     if cierre and baja >= 2:
         nombre = "desapalancamiento"
-        porque = (_hechos(lado, {**bajista, "interes_abierto": "cierre"})
+        porque = (_hechos(pruebas, {**bajista, "interes_abierto": "cierre"})
                   + ". No es distribucion: en una distribucion alguien compra lo que otro vende y "
                   "el OI aguanta. Aqui las posiciones se CIERRAN. Esta casa no tenia nombre para "
                   "esto -su vocabulario era acumulacion, distribucion o equilibrio- y forzarlo a "
                   "uno de los tres seria el mismo error que el README ya cuenta.")
     elif traspaso and baja >= 2 and spot_lado == "bajista":
         nombre = "compatible_con_distribucion"
-        porque = _hechos(lado, {**bajista, "interes_abierto": "traspaso"}) + ": el papel cambia de manos."
+        porque = _hechos(pruebas, {**bajista, "interes_abierto": "traspaso"}) + ": el papel cambia de manos."
     elif traspaso and alta >= 2 and spot_lado == "alcista":
         nombre = "compatible_con_acumulacion"
-        porque = _hechos(lado, {**alcista, "interes_abierto": "traspaso"}) + "."
+        porque = _hechos(pruebas, {**alcista, "interes_abierto": "traspaso"}) + "."
     else:
         nombre = "ninguna"
         porque = ("las pruebas no apuntan a la misma estructura. Un veredicto que siempre elige "

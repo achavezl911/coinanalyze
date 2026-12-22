@@ -13,6 +13,7 @@ import asyncpg
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
+from app import relevo
 from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import spot_trades_agg
 from app.db import (
@@ -673,6 +674,10 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
         ),
         ownership=service_lock,
     )
+    # Z2-11: si estos simbolos los tenia otro reparto, lo que nadie escucho se declara antes de abrir ningun websocket.
+    pendientes = await relevo.declara(
+        pool, service_lock, relevo.SPOT, {symbol: WS_SYMBOL_MAP[symbol] for symbol in symbols}
+    )
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -708,6 +713,15 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                 asyncio.create_task(bybit_consumer(symbols), name="bybit"),
             )
         )
+    # Aparte de las criticas: termina sola en cuanto los dos venues se oyen, y sin relevo ni se crea.
+    cierre = [
+        asyncio.create_task(
+            relevo.cierra(
+                pool, service_lock, relevo.SPOT, pendientes, lambda venue: LAST_EVENT_MONOTONIC[venue] > 0
+            ),
+            name="relevo",
+        )
+    ] if pendientes else []
     try:
         await wait_for_stop_or_lock_loss(
             stop,
@@ -720,10 +734,10 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
         # -o dentro del drenaje- regalaria al minuto los segundos del desmontaje, que es
         # justo la cobertura que no hubo.
         parando = time.time()
-        for task in tasks:
+        for task in (*tasks, *cierre):
             task.cancel()
         lock_monitor.cancel()
-        await asyncio.gather(*tasks, lock_monitor, return_exceptions=True)
+        await asyncio.gather(*tasks, *cierre, lock_monitor, return_exceptions=True)
         # ANTES de cerrar el pool: lo que quede en memoria muere con el proceso.
         try:
             salvados = await drain_closed_minutes(pool, service_lock, fin=parando)

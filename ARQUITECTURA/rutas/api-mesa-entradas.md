@@ -46,16 +46,16 @@ LEE:
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
   - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:147`
   - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:157`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:172`
-  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:190`
-  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:209`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:217`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:226`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:272`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:177`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:202`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:221`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:229`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:238`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:284`
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:305`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
@@ -123,12 +123,12 @@ Llamadas directas del handler:
 - `app.entradas.reglamento.version` — `app/entradas/reglamento.py:405`
 - `app.entradas.reglamento.version_activa` — `app/entradas/reglamento.py:400`
 - `app.entradas.reglamento.versiones_en_curso` — `app/entradas/reglamento.py:395`
-- `app.entradas.resolutor._cero` — `app/entradas/resolutor.py:504`
-- `app.entradas.resolutor._cobros` — `app/entradas/resolutor.py:489`
+- `app.entradas.resolutor._cero` — `app/entradas/resolutor.py:505`
+- `app.entradas.resolutor._cobros` — `app/entradas/resolutor.py:490`
 - `app.entradas.resolutor._minuto` — `app/entradas/resolutor.py:187`
 - `app.entradas.resolutor._pata` — `app/entradas/resolutor.py:217`
 - `app.entradas.resolutor._t` — `app/entradas/resolutor.py:175`
-- `app.entradas.resolutor._t23` — `app/entradas/resolutor.py:482`
+- `app.entradas.resolutor._t23` — `app/entradas/resolutor.py:483`
 - `app.entradas.resolutor.cobros_funding` — `app/entradas/resolutor.py:207`
 - `app.entradas.resolutor.entrada_t` — `app/entradas/resolutor.py:196`
 - `app.entradas.resolutor.foto_de` — `app/entradas/resolutor.py:191`

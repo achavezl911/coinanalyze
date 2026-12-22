@@ -8,17 +8,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`venues_de`](#venues-de) | 69 | 2 | **0** | 0 | **2** |
-| [`_escalera`](#-escalera) | 538 | 1 | **0** | 0 | **1** |
-| [`mensaje`](#mensaje) | 555 | 1 | **0** | 0 | **1** |
-| [`parametros`](#parametros) | 566 | 1 | **0** | 0 | **1** |
-| [`paso_de`](#paso-de) | 79 | 1 | **0** | 0 | **1** |
-| [`reagrega`](#reagrega) | 91 | 1 | **0** | 0 | **1** |
-| [`ultimo`](#ultimo) | 654 | 1 | **0** | 0 | **1** |
+| [`venues_de`](#venues-de) | 71 | 2 | **0** | 0 | **2** |
+| [`_escalera`](#-escalera) | 540 | 1 | **0** | 0 | **1** |
+| [`mensaje`](#mensaje) | 557 | 1 | **0** | 0 | **1** |
+| [`parametros`](#parametros) | 568 | 1 | **0** | 0 | **1** |
+| [`paso_de`](#paso-de) | 81 | 1 | **0** | 0 | **1** |
+| [`reagrega`](#reagrega) | 93 | 1 | **0** | 0 | **1** |
+| [`ultimo`](#ultimo) | 701 | 1 | **0** | 0 | **1** |
 
 ## venues_de
 
-`app/libro_lectura.py:69` · clave completa `app.libro_lectura.venues_de`
+`app/libro_lectura.py:71` · clave completa `app.libro_lectura.venues_de`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -42,7 +42,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _escalera
 
-`app/libro_lectura.py:538` · clave completa `app.libro_lectura._escalera`
+`app/libro_lectura.py:540` · clave completa `app.libro_lectura._escalera`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -65,7 +65,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## mensaje
 
-`app/libro_lectura.py:555` · clave completa `app.libro_lectura.mensaje`
+`app/libro_lectura.py:557` · clave completa `app.libro_lectura.mensaje`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -88,7 +88,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## parametros
 
-`app/libro_lectura.py:566` · clave completa `app.libro_lectura.parametros`
+`app/libro_lectura.py:568` · clave completa `app.libro_lectura.parametros`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -111,7 +111,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## paso_de
 
-`app/libro_lectura.py:79` · clave completa `app.libro_lectura.paso_de`
+`app/libro_lectura.py:81` · clave completa `app.libro_lectura.paso_de`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -134,7 +134,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## reagrega
 
-`app/libro_lectura.py:91` · clave completa `app.libro_lectura.reagrega`
+`app/libro_lectura.py:93` · clave completa `app.libro_lectura.reagrega`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -157,7 +157,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## ultimo
 
-`app/libro_lectura.py:654` · clave completa `app.libro_lectura.ultimo`
+`app/libro_lectura.py:701` · clave completa `app.libro_lectura.ultimo`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

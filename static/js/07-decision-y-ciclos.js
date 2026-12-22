@@ -23,6 +23,65 @@ function lecturaTasaBase(tasaBase) {
   const motivo = codigo === 'sin_dato' ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '') : '';
   return `Sin dato${motivo ? ` (${motivo})` : ''}: esta cifra no dice si hay ventaja.`;
 }
+// SIN DATO NO ES ESPERAR (L37-P). «ESPERAR» afirma que se midio todo lo que decide y no hay ventaja; si una
+// entrada que decide no se midio, la tarjeta dice SIN DATO, cual falta y desde cuando. Cada funcion devuelve lo
+// que falta de UNA entrada, o nada. El momento se copia de quien lo declara; si nadie lo dice, se dice eso.
+const SIN_FECHA = 'no consta desde cuándo';
+const sinPunto = texto => String(texto).replace(/\.$/, '');
+function faltaCalidad(quality) {
+  return quality.status ? [] : [`la calidad de los datos (no servida, ${SIN_FECHA})`];
+}
+function faltaCvd(cvd) {
+  if (cvd.available === true && ['LONG', 'SHORT', 'ESPERAR'].includes(cvd.signal)) return [];
+  return [`el CVD de 90 sesiones (${cvd.reason ? sinPunto(cvd.reason) : `no servido, ${SIN_FECHA}`})`];
+}
+// «mixto» es tambien lo que sale con un marco sin medir: su sesgo «neutral» es entonces de relleno.
+function faltaTendencia(trend) {
+  const alineacion = trend.medium_term_alignment;
+  if (['alcista', 'bajista'].includes(alineacion)) return [];
+  const marcos = trend.timeframes || {};
+  const medido = m => Boolean(m) && [m.structure, m.flow_state, m.momentum_pct]
+    .some(v => v !== null && v !== undefined && v !== 'sin_datos');
+  const sinMedir = ['4h', '8h', '1d'].filter(t => !medido(marcos[t]));
+  if (alineacion && !sinMedir.length) return [];
+  return [`la tendencia de ${(sinMedir.length ? sinMedir : ['4h', '8h', '1d']).join(', ')} (sin medir, ${SIN_FECHA})`];
+}
+function faltaMacro(externalMacro) {
+  const falta = [];
+  if (!(externalMacro.event_risk || {}).level) falta.push(`el calendario macro (no servido, ${SIN_FECHA})`);
+  if (!externalMacro.regime || externalMacro.regime === 'sin_datos') {
+    // las limitaciones del macro dicen que series faltan y los dias que llevan sin renovarse
+    const series = safeArray(externalMacro.limitations).filter(t => /^Series núcleo/.test(t)).map(sinPunto).join('; ');
+    falta.push(`el régimen macro externo (${series || `no servido, ${SIN_FECHA}`})`);
+  }
+  return falta;
+}
+function faltaScalp(scalp) {
+  if (!scalp.state) return [`la lectura intradía (no servida, ${SIN_FECHA})`];
+  const sinLibro = Boolean(scalp.book_status) && scalp.book_status !== 'ok';
+  if (scalp.state !== 'Sin datos suficientes' && !sinLibro) return [];
+  const edad = asNumber(scalp.book_lag_seconds);
+  const desde = sinLibro && edad !== null ? `último libro hace ${number(edad, 0)} s` : SIN_FECHA;
+  return [`la lectura intradía (${scalp.reason ? sinPunto(scalp.reason) : 'sin evidencia suficiente'}; ${desde})`];
+}
+function faltaBarreras(barriers) {
+  if (barriers.available !== false && barriers.decision) return [];
+  return [`las barreras (${barriers.reason ? sinPunto(barriers.reason) : 'no servidas'}, ${SIN_FECHA})`];
+}
+function faltaSwing(swing) {
+  if (['LONG', 'SHORT', 'NEUTRAL'].includes(swing.bias)) return [];
+  return [`el balance de fondo (${swing.bias ? 'ningún componente medido' : 'no servido'}, ${SIN_FECHA})`];
+}
+// Lo que cambia en una tarjeta a la que le falta algo que decide; nada si no falta nada. `decidida` es la palabra que
+// ya fijo otra entrada MEDIDA sin mirar a la que falta (datos degradados, evento macro a la vista): esa se queda. En
+// los dos casos se dice lo que falta y no se pinta lado, color ni nivel.
+function sinDato(faltan, decidida) {
+  if (!faltan.length) return {};
+  return {
+    action: decidida || 'SIN DATO', side: 'WAIT', thesis: `Falta: ${faltan.join('; ')}.`,
+    trigger: 'Sin dato: no hay lectura que confirmar', invalidation: 'Sin dato',
+  };
+}
 function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidence, externalMacro = {}) {
   const body = $('decision-horizons');
   if (!body) return;
@@ -171,6 +230,15 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
     : `El balance de evidencia favorece ${longSide}; la memoria de 2 años clasifica el entorno como ${memory.phase || 'aún sin datos'}.`;
   if (externalAlignment.reading) longThesis += ` ${externalAlignment.reading}`;
 
+  // Los datos degradados y el evento a la vista son medidas y deciden solos, falte lo que falte.
+  const degradado = Boolean(quality.status) && !qualityOk;
+  const eventoCerca = qualityOk && ['alto', 'elevado'].includes(eventRisk.level);
+  const [scalpFalta, cvdFalta, tendenciaFalta, swingFalta] = [faltaScalp(scalp), faltaCvd(cvd), faltaTendencia(trend), faltaSwing(swing)];
+  const faltanCorto = [...faltaCalidad(quality), ...scalpFalta, ...faltaBarreras(barriers)];
+  const faltanMedio = [...faltaCalidad(quality), ...cvdFalta, ...tendenciaFalta, ...faltaMacro(externalMacro)];
+  const faltanLargo = [...faltaCalidad(quality), ...swingFalta, ...faltaMacro(externalMacro)];
+  const macroTexto = externalRegime === 'sin_datos' ? 'sin dato' : externalRegime;
+
   body.replaceChildren(
     horizonCard({
       name: 'Corto plazo', time: shortHorizon, action: shortAction, side: shortAction.includes(shortSide) ? shortSide : 'WAIT',
@@ -180,39 +248,46 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
       // con las dos por encima -o por debajo- de su mediana. «62 L / 38 S» se leia como si dos
       // mediciones hubieran votado; lo que hay es un solo numero dicho dos veces. Se publica
       // como lo que es: un sesgo de 0 a 100, con su complemento entre parentesis.
-      metric: `Sesgo scalp ${number(scalp.long_score, 0)}/100 hacia largo (el 'short' es su complemento, no una segunda lectura) · barrera ${barriers.decision || 'sin lectura'}`,
+      metric: `Sesgo scalp ${scalpFalta.length ? 'sin dato' : `${number(scalp.long_score, 0)}/100 hacia largo (el 'short' es su complemento, no una segunda lectura)`} · barrera ${barriers.decision || 'sin dato'}`,
       baseRate: shortBaseRate,
       link: '#liquidez', linkText: 'Ver liquidez y barreras',
+      ...sinDato(faltanCorto, degradado && shortAction),
     }),
     horizonCard({
       name: 'Mediano plazo', time: '2 sesiones', action: mediumAction, side: mediumAction.includes(mediumSignal) ? mediumSignal : 'WAIT',
       thesis: [cvd.thesis, externalAlignment.reading].filter(Boolean).join(' '), trigger: mediumTrigger, invalidation: cvd.invalidation,
       // C4 · «tendencia» aquí es medium_term_alignment de trend_matrix (4h+8h+1d de ESA
       // matriz), no la alineación de capas de «Estructura por capa» ni la de los niveles.
-      metric: `CVD90 ${number(cvd.score, 1)}/100 · tendencia 4h·8h·1D ${trend.medium_term_alignment || 'sin definir'} (trend_matrix) · macro ext ${externalRegime}`,
+      metric: `CVD90 ${cvdFalta.length ? 'sin dato' : `${number(cvd.score, 1)}/100`} · tendencia 4h·8h·1D ${tendenciaFalta.length ? 'sin dato' : trend.medium_term_alignment} (trend_matrix) · macro ext ${macroTexto}`,
       link: '#contexto', linkText: 'Ver CVD 90 sesiones',
+      ...sinDato(faltanMedio, (degradado || eventoCerca) && mediumAction),
     }),
     horizonCard({
       name: 'Largo plazo', time: 'Días–semanas', action: longAction, side: longAction.includes(longSide) ? longSide : 'WAIT',
       thesis: longThesis,
       trigger: longTrigger, invalidation: longInvalidation,
-      metric: `${number(swing.score, 0)}/100 · ${swing.conviction || 'sin convicción'} · macro ext ${externalRegime} · análogos +20d ${pct(analogSummary.median_return_20d_pct, 1)}${directionalComponents ? ` · ${directionalComponents}` : ''}`,
+      metric: `${swingFalta.length ? 'balance de fondo sin dato' : `${number(swing.score, 0)}/100 · ${swing.conviction || 'sin convicción'}`} · macro ext ${macroTexto} · análogos +20d ${pct(analogSummary.median_return_20d_pct, 1)}${!swingFalta.length && directionalComponents ? ` · ${directionalComponents}` : ''}`,
       link: '#estructura', linkText: 'Ver estructura y swing',
+      ...sinDato(faltanLargo, (degradado || eventoCerca) && longAction),
     }),
   );
 
   const alignment = $('decision-alignment');
-  const sides = [shortSide, mediumSignal, longSide].filter(side => side !== 'WAIT');
+  // Un horizonte sin medir no es uno sin sesgo: no vota y se nombra.
+  const horizontes = [['corto plazo', shortSide, faltanCorto], ['mediano plazo', mediumSignal, faltanMedio], ['largo plazo', longSide, faltanLargo]];
+  const sides = horizontes.filter(([, side, faltan]) => side !== 'WAIT' && !faltan.length).map(([, side]) => side);
+  const sinMedir = horizontes.filter(([, , faltan]) => faltan.length).map(([nombre]) => nombre).join(', ');
   const hasLong = sides.includes('LONG');
   const hasShort = sides.includes('SHORT');
   let text = 'Sin ventaja operativa';
   let cls = 'neutral';
-  if (!qualityOk) text = 'Datos degradados · no operar';
-  else if (['alto', 'elevado'].includes(eventRisk.level)) text = 'Evento macro próximo · esperar';
+  if (degradado) text = 'Datos degradados · no operar';
+  else if (eventoCerca) text = 'Evento macro próximo · esperar';
   else if (externalAlignment.state === 'conflicto') text = 'Macro e impulso en conflicto · posición táctica';
   else if (hasLong && hasShort) text = 'Horizontes mixtos · reducir riesgo';
   else if (sides.length >= 2) { text = `Sesgo ${sides[0]} ${sides.length}/3 · confirmar entrada`; cls = sides[0] === 'LONG' ? 'positive' : 'negative'; }
   else if (sides.length === 1) { text = `Sesgo parcial ${sides[0]} · esperar`; cls = sides[0] === 'LONG' ? 'positive' : 'negative'; }
+  if (sinMedir && !degradado && !eventoCerca) text = sides.length ? `${text} · sin dato en ${sinMedir}` : `Sin dato en ${sinMedir}`;
   alignment.textContent = text;
   alignment.className = `decision-alignment ${cls}`;
 }
@@ -341,7 +416,7 @@ async function loadSection(id, force = false) {
       pedirSobre(q).then(() => delSobre('absorption', [])),
     ]);
     if (symbol !== state.symbol) return;
-    renderFlowCharts(filasDe(cvd), null, filasDe(whale));
+    renderFlowCharts(cvd, null, filasDe(whale));  // el sobre entero: el pie lee sus `tramos`
     renderDailyBars(daily);
     renderDeltaMatrix(delta);
     renderAbsorption(absorption);

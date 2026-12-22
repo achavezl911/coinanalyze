@@ -3,8 +3,11 @@ from __future__ import annotations
 import asyncio
 import hmac
 import logging
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+import signal
+import threading
+import time
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from ipaddress import ip_address, ip_network
 
 import asyncpg
@@ -54,6 +57,53 @@ async def _asienta_resultados(pool: asyncpg.Pool) -> None:
         await asyncio.sleep(entradas_resultados.RESULTADOS_CADA_S)
 
 
+# LA PARADA ENTERA, CONTADA DESDE LA SENAL (L35-P): a los PARADA_S se corta lo que quede, y el proceso acaba antes de 12 s.
+# De ahi salen hasta 10 s que uvicorn da a las peticiones en vuelo (--timeout-graceful-shutdown 10) y, con lo que sobre, el
+# ultimo volcado y el cierre de las conexiones. Sin tope, con una base que no contesta systemd lo mataba a los 20 s.
+PARADA_S = 11.0
+
+
+def _anota_la_senal(vistas: list[float]) -> Callable[[], None]:
+    """Apunta en ``vistas`` cuando llega cada SIGTERM o SIGINT y se la pasa al manejador que hubiera (el de uvicorn), que
+    es quien para. El cierre del lifespan empieza despues de esperar a las peticiones y no sabe cuanto espero. Devuelve
+    como dejarlo todo como estaba. Fuera del hilo principal (las pruebas) no hay senales que mirar."""
+    puestos = []
+    if threading.current_thread() is threading.main_thread():
+        for senal in (signal.SIGTERM, signal.SIGINT):
+            anterior = signal.getsignal(senal)
+            if not callable(anterior):
+                continue
+
+            def anota(numero, marco, anterior=anterior):
+                vistas.append(time.monotonic())
+                anterior(numero, marco)
+
+            signal.signal(senal, anota)
+            puestos.append((senal, anota, anterior))
+
+    def repone() -> None:
+        for senal, puesto, anterior in puestos:
+            if signal.getsignal(senal) is puesto:
+                signal.signal(senal, anterior)
+
+    return repone
+
+
+async def _para(tareas: tuple[asyncio.Task, ...], pool: asyncpg.Pool, hasta: float) -> None:
+    """Cancela las tareas, espera a que acaben (la de las rutas marcadas hace su ultimo volcado) y cierra las conexiones,
+    todo antes de ``hasta`` (reloj monotonico). Lo que no haya acabado entonces se corta, y se apunta."""
+    for tarea in tareas:
+        tarea.cancel()
+    _, colgadas = await asyncio.wait(tareas, timeout=max(0.0, hasta - time.monotonic()))
+    try:
+        await asyncio.wait_for(pool.close(), max(0.0, hasta - time.monotonic()))
+    except TimeoutError:
+        for tarea in colgadas:
+            tarea.cancel()
+        pool.terminate()
+        LOGGER.warning("parada: la base no contesto a tiempo; se cortan sus conexiones (%d tareas sin acabar)", len(colgadas))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     pool = await create_pool(SETTINGS, application_name="coinalyze-api")
@@ -62,14 +112,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await heartbeat(conn, "api")
     asienta = asyncio.create_task(_asienta_resultados(pool))
     marcadas = asyncio.create_task(rutas_marcadas.vigila(pool))  # T20: el uso de las rutas marcadas
+    senales: list[float] = []
+    repone = _anota_la_senal(senales)
     try:
         yield
     finally:
-        for tarea in (asienta, marcadas):
-            tarea.cancel()
-            with suppress(asyncio.CancelledError):
-                await tarea
-        await pool.close()
+        repone()
+        await _para((asienta, marcadas), pool, (senales[0] if senales else time.monotonic()) + PARADA_S)
 
 
 app = FastAPI(

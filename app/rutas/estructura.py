@@ -96,16 +96,19 @@ FUENTES_DIARIO: dict[str, tuple[str, ...]] = {
     "cvd_diff_2v_usd": ("spot_trades", "futures_trades"),
     "flow_direction": ("spot_trades", "ohlcv_1min"),
     "price_response": ("spot_trades", "ohlcv_1min"),
-    # /api/daily no pregunta por los huecos de estas tres fuentes: sus cifras salen como estan en la tabla
     "oi_open": ("open_interest_5min",),
     "oi_close": ("open_interest_5min",),
     "oi_chg_usd": ("open_interest_5min",),
     "fr_avg": ("funding_rate",),
+    # Los huecos «liquidations» de data_gap son del canal en directo (liquidations_realtime), no de esta tabla, que
+    # llena el historico de 5 min: no la anulan. Su propia prueba es liquidation_coverage_version: sin ella ya es null
     "long_liq_usd": ("liquidations",),
     "short_liq_usd": ("liquidations",),
 }
 # Acumulan desde la primera sesion servida: un hueco anula la suya y todas las siguientes.
 ACUMULADOS_DIARIO = ("cumulative_diff", "cumulative_spot")
+# los agregados de dos mercados se cuentan en 'combined': un hueco de cualquiera de los tres los invalida
+DOS_MERCADOS = ("binance", "bybit", "combined")
 
 
 def _campos_diarios(feed: str) -> dict[str, tuple[str, ...]]:
@@ -612,14 +615,22 @@ async def daily(
                 conn, filas, feed="ohlcv_1min", exchanges=("binance",), market="perpetual",
                 symbol=selected, **_campos_diarios("ohlcv_1min"), **comun,
             )
-            # los agregados de dos mercados se cuentan en 'combined': un hueco de cualquiera de los tres los invalida
             await mask_gapped_series_rows(
-                conn, filas, feed="futures_trades", exchanges=("binance", "bybit", "combined"), market="perpetual",
+                conn, filas, feed="futures_trades", exchanges=DOS_MERCADOS, market="perpetual",
                 symbol=selected, **_campos_diarios("futures_trades"), **comun,
             )
             await mask_gapped_series_rows(
-                conn, filas, feed="spot_trades", exchanges=("binance", "bybit", "combined"), market="spot",
+                conn, filas, feed="spot_trades", exchanges=DOS_MERCADOS, market="spot",
                 symbol=WS_SYMBOL_MAP[selected], **_campos_diarios("spot_trades"), **comun,
+            )
+            # open_interest y funding_rate son de binance; el OI de bybit va a su tabla y esta ruta no lo sirve
+            await mask_gapped_series_rows(
+                conn, filas, feed="open_interest_5min", exchanges=("binance",), market="perpetual",
+                symbol=selected, **_campos_diarios("open_interest_5min"), **comun,
+            )
+            await mask_gapped_series_rows(
+                conn, filas, feed="funding_rate", exchanges=("binance",), market="perpetual",
+                symbol=selected, **_campos_diarios("funding_rate"), **comun,
             )
 
         result = await daily_data(conn, selected, days, through_session_date, enmascara)
@@ -631,19 +642,20 @@ async def daily(
         ventanas = [v for v in (_session_window(row) for row in result["rows"]) if v]
         inicio = min((v[0] for v in ventanas), default=None)
         fin = max((v[1] for v in ventanas), default=None)
-        declarados = (
-            await declared_gap_windows(
-                conn,
-                feed="ohlcv_1min",
-                exchanges=("binance",),
-                market="perpetual",
-                symbol=selected,
-                start=inicio,
-                end=fin,
-            )
-            if inicio and fin
-            else []
-        )
+        # Todo lo que anula una cifra sale en `declared`, cada ventana con su feed, su desde, su hasta y su estado. Los
+        # campos del bloque (feed, exchanges, market, symbol) siguen siendo los de las velas.
+        declarados: list[dict[str, Any]] = []
+        if inicio and fin:
+            for feed, bolsas, mercado, simbolo in (
+                ("ohlcv_1min", ("binance",), "perpetual", selected),
+                ("futures_trades", DOS_MERCADOS, "perpetual", selected),
+                ("spot_trades", DOS_MERCADOS, "spot", WS_SYMBOL_MAP[selected]),
+                ("open_interest_5min", ("binance",), "perpetual", selected),
+                ("funding_rate", ("binance",), "perpetual", selected),
+            ):
+                declarados += await declared_gap_windows(
+                    conn, feed=feed, exchanges=bolsas, market=mercado, symbol=simbolo, start=inicio, end=fin,
+                )
         result["data_gaps"] = {
             "feed": "ohlcv_1min",
             "exchanges": ["binance"],

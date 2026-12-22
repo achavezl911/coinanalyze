@@ -522,7 +522,7 @@ async def test_un_fichero_que_no_vale_tampoco_toca_un_hueco_de_otro_tipo(bd, tip
     gid = await hueco(bd, V, DIA, DIA + MIN, tipo=tipo)
     suyo = await hueco(bd, V, DIA, DIA + 2 * MIN)
     antes = await entera(bd, gid)
-    red = Ficheros({"2026-10-09": [CAB[V], fila(V, 1, ms(DIA, -3_600_000), 100000, 1)], "2026-10-10": ["no esta"]})
+    red = Ficheros({"2026-10-09": [CAB[V], fila(V, 1, ms(DIA, -61_000), 100000, 1)], "2026-10-10": ["no esta"]})
     inf, _ = await corre(bd, red, V, DIA, DIA + 2 * MIN)
     assert len(inf["invalidos"]) == 1 and R.codigo(inf) == 1 and await entera(bd, gid) == antes
     meta = json.loads(await bd.fetchval("SELECT recovery_metadata FROM data_gap WHERE id = $1", suyo))
@@ -647,7 +647,8 @@ async def test_un_fichero_valido_certifica_el_cero_y_sus_bordes(bd, v):
 
 
 @pytest.mark.parametrize("cual", [0, 1, 2], ids=["el primero", "el de en medio", "el ultimo"])
-async def test_un_dia_sin_publicar_deja_los_anteriores_enteros(bd, cual):
+async def test_un_dia_sin_publicar_deja_los_demas_enteros(bd, cual):
+    """L53-P: tambien los de despues; antes la corrida dejaba ahi ese activo."""
     huecos = await tres_dias(bd, V)
     dia = DIAS[1 + cual]
     red = Ficheros({x.date().isoformat(): bueno(V, x) for x in DIAS if x != dia})
@@ -655,7 +656,7 @@ async def test_un_dia_sin_publicar_deja_los_anteriores_enteros(bd, cual):
     assert R.codigo(inf) == 2 and inf["invalidos"] == [] and len(inf["pendientes"]) == 1
     todos = {m for a, b in huecos for m in (a, b - MIN)}
     assert {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])} == {
-        m for m in todos if m < dia}
+        m for m in todos if m.date() != dia.date()}
 
 
 @pytest.mark.parametrize("escribe", [False, True])

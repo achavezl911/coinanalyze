@@ -1,7 +1,7 @@
 """L68 · los futuros trimestrales en derivados_vivo (app/derivados.py, clase Trimestrales).
 
-Las respuestas de los venues estan CONSTRUIDAS aqui a mano con los campos que se leen: no son una grabacion (desde el
-UCS no se pudo preguntar a los venues; la orden para grabarlas esta en la entrega de L68).
+Las respuestas REALES de los venues (tests/fixtures/trimestrales_20261222.json, grabadas por el operador el 2026-12-22
+01:53Z) pasan enteras por el colector en la seccion 5; las demas estan construidas aqui a mano con los campos que se leen.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import asyncio
 import json
 import os
 import re
+import signal
 import subprocess
 import uuid
 from contextlib import asynccontextmanager, nullcontext
@@ -26,6 +27,7 @@ from app import derivados as d
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
+REAL = json.loads((ROOT / "tests/fixtures/trimestrales_20261222.json").read_text(encoding="utf-8"))
 
 
 def ms(texto: str) -> int:
@@ -60,6 +62,20 @@ def info(*contratos) -> dict:
 def instrumentos(*contratos) -> dict:
     return {"retCode": 0, "retMsg": "OK", "time": 1, "result": {"category": "linear", "nextPageCursor": "",
                                                                 "list": [PERPETUO_Y, *contratos]}}
+
+
+def vencimientos(ahora: float) -> tuple[int, int]:
+    """Los dos primeros vencimientos trimestrales (ultimo viernes, 08:00Z) a mas de un dia de `ahora`. Para las pruebas que
+    corren con el reloj de verdad, de la base o de la maquina: con una fecha fija caducarian ese dia."""
+    dia, fechas = datetime.fromtimestamp(ahora, UTC), []
+    for i in range(4):
+        trimestre = (dia.month - 1) // 3 + i
+        siguiente = datetime(dia.year + (trimestre + 1) // 4, (trimestre + 1) % 4 * 3 + 1, 1, 8, tzinfo=UTC)
+        ultimo = siguiente - timedelta(days=1)
+        viernes = ultimo - timedelta(days=(ultimo.weekday() - 4) % 7)
+        if viernes.timestamp() > ahora + 86400:
+            fechas.append(int(viernes.timestamp() * 1000))
+    return fechas[0], fechas[1]
 
 
 def nombres(resultado) -> list[str]:
@@ -122,6 +138,17 @@ def test_lista_de_bybit_rota(resp):
         d.lista_bybit(resp, BL)
 
 
+def test_los_vencimientos_contados_desde_el_reloj():
+    """Los de las pruebas con reloj de verdad, dia a dia durante 500: por venir, y trimestrales para el lector de Bybit."""
+    for dia in range(500):
+        ahora = VENCE - 86400 * 4 + dia * 86400
+        vigente, siguiente = vencimientos(ahora)
+        assert ahora + 86400 < vigente / 1000 < siguiente / 1000 < ahora + 200 * 86400
+        lista = d.lista_bybit(instrumentos(y("BTCUSDT-A", vigente), y("BTCUSDT-B", siguiente)), BL)
+        assert (nombres(lista), lista[1]) == (["BTCUSDT-A", "BTCUSDT-B"], [])
+    assert vencimientos(VENCE - 86401) == (V1, V2) and vencimientos(VENCE - 86400) == (V2, V3)  # el borde del dia
+
+
 # --------------------------------------------------------------------------------------------- 2 · la muestra
 OI = {"symbol": C2, "openInterest": "1234.5", "time": V2 - 5000}
 PRIMA = {"symbol": C2, "markPrice": "48000.10", "indexPrice": "47000.20", "lastFundingRate": "", "interestRate": "",
@@ -176,11 +203,13 @@ def test_borde_del_vencimiento_en_la_hora_del_dato():
 class Venue:
     """Binance y Bybit de mentira. `trata` recibe la peticion antes que nadie y puede contestar o reventar."""
 
-    def __init__(self, ahora: float) -> None:
+    def __init__(self, ahora: float, vencen: tuple[int, int] = (V1, V2)) -> None:
         self.ahora = ahora
-        self.binance = [b(C1, V1), b(C2, V2, "NEXT_QUARTER")]
-        self.bybit = {"linear": [y("BTCUSDT-25DEC26", V1), y("BTCUSDT-26MAR27", V2)],
-                      "inverse": [y("BTCUSDZ26", V1, "InverseFutures", "BTC"), y("BTCUSDH27", V2, "InverseFutures", "BTC")]}
+        self.vigente, siguiente = vencen
+        self.binance = [b(C1, self.vigente), b(C2, siguiente, "NEXT_QUARTER")]
+        self.bybit = {"linear": [y("BTCUSDT-25DEC26", self.vigente), y("BTCUSDT-26MAR27", siguiente)],
+                      "inverse": [y("BTCUSDZ26", self.vigente, "InverseFutures", "BTC"),
+                                  y("BTCUSDH27", siguiente, "InverseFutures", "BTC")]}
         self.pedidas: list[tuple[str, str]] = []
         self.trata = lambda ruta, simbolo: None
         self.congelado = False
@@ -207,15 +236,15 @@ class Venue:
         if ruta.endswith("openInterest"):
             return httpx.Response(200, json={"symbol": simbolo, "openInterest": str(100 + k), "time": hora - 500})
         if ruta.endswith("premiumIndex"):
-            f = {"lastFundingRate": "0.0001", "nextFundingTime": V1} if "_" not in simbolo else {}
+            f = {"lastFundingRate": "0.0001", "nextFundingTime": self.vigente} if "_" not in simbolo else {}
             return httpx.Response(200, json={**PRIMA, "symbol": simbolo, "markPrice": str(48000 + k), "time": hora, **f})
-        f = {"fundingRate": "0.0001", "nextFundingTime": str(V1)} if simbolo.endswith("USDT") else {}
+        f = {"fundingRate": "0.0001", "nextFundingTime": str(self.vigente)} if simbolo.endswith("USDT") else {}
         return httpx.Response(200, json=tick(simbolo, hora, markPrice=str(48000 + k), **f))
 
 
 @asynccontextmanager
-async def banco(ahora: float):
-    v = Venue(ahora)
+async def banco(ahora: float, vencen: tuple[int, int] = (V1, V2)):
+    v = Venue(ahora, vencen)
     async with httpx.AsyncClient(transport=httpx.MockTransport(v)) as uno, \
             httpx.AsyncClient(transport=httpx.MockTransport(v)) as otro:
         perp = d.Colector(uno, ahora)
@@ -454,6 +483,26 @@ async def test_los_perpetuos_dan_lo_mismo_con_y_sin_los_trimestrales(trata):
     assert repr(juntos) == repr(solo) and len(solo[0]) == 6 * 40
 
 
+@pytest.mark.parametrize(("venue", "simbolo", "de_la_otra"), [
+    (BI, C1, "BTCUSDT-26MAR27"), (BL, "BTCUSDT-25DEC26", C2), (BV, "BTCUSDZ26", C2)])
+async def test_un_429_de_un_solo_contrato_no_frena_a_los_perpetuos(venue, simbolo, de_la_otra):
+    """Las listas y los demas contestan; solo el dato de UN contrato da 429 (_429 rechaza tambien las listas y con el no se
+    llega a pedir ningun contrato)."""
+    async with banco(VENCE - 86400) as (v, perp, _):
+        solo = await corre_perpetuos(v, perp, None)
+    async with banco(VENCE - 86400) as (v, perp, tri):
+        v.trata = lambda ruta, s: httpx.Response(429, headers={"Retry-After": "600"}) if s == simbolo else None
+        juntos = await corre_perpetuos(v, perp, tri)  # tres vueltas de los trimestrales
+        assert repr(juntos) == repr(solo) and perp.frena == dict.fromkeys(d.VENUES, 0.0)
+        # el 429 llego (se pidio una vez, y no mas) y frena a los trimestrales de esa casa, no a los de la otra
+        veces = [s for _, s in v.pedidas].count
+        assert len(tri.leidas) == len(d.Trimestrales.FUENTES) and veces(simbolo) == (2 if venue == BI else 1)
+        filas = [f[3] for f in tri.filas].count
+        assert (filas(simbolo), filas(de_la_otra)) == (0, 3)
+        hasta = VENCE - 86400 + 31 + 600
+        assert tri.frena[venue] == hasta and tri.frenado(venue, hasta - 0.001) and not tri.frenado(venue, hasta)
+
+
 async def test_un_freno_de_los_perpetuos_para_tambien_a_los_trimestrales():
     async with banco(VENCE - 7200) as (v, perp, tri):
         perp.frena[BL] = v.ahora + 90
@@ -462,6 +511,70 @@ async def test_un_freno_de_los_perpetuos_para_tambien_a_los_trimestrales():
         assert "lista de bybit_inverse BTC: sin leer" in d.estado_trimestrales(tri, v.ahora)[1]
         await minutos(v, tri, v.ahora + 60, 1)
         assert len(tri.series) == 6
+
+
+# ------------------------------------------------------------------------------- 5 · las respuestas reales grabadas
+def _grabada(req: httpx.Request) -> httpx.Response:
+    fin, q = req.url.path.rsplit("/", 1)[1], req.url.params
+    if fin == "exchangeInfo":
+        return httpx.Response(200, json=REAL["binance"][fin])
+    if fin == "instruments-info":
+        return httpx.Response(200, json=REAL["bybit"]["instruments"][q["baseCoin"]])
+    r = REAL["bybit"]["tickers"] if fin == "tickers" else REAL["binance"][fin]
+    return httpx.Response(200, json=r[q["symbol"]]) if q["symbol"] in r else httpx.Response(404)  # no se grabaron todos
+
+
+async def una_vuelta_real(venue: str) -> tuple[list[str], dict[str, tuple]]:
+    """Los contratos que el colector adopta de ese venue y sus filas, a la hora de la grabacion."""
+    async with httpx.AsyncClient(transport=httpx.MockTransport(_grabada)) as cliente:
+        ahora = REAL["hora_ms"] / 1000 + 1
+        tri = d.Trimestrales(cliente, ahora, d.Colector(cliente, ahora))
+        await tri.vuelta(lambda: ahora)
+        assert len(tri.series) == 13 and not tri.lista_mal and not any(tri.ilegibles.values())
+        filas = {f[3]: f for f in tri.filas if f[2] == venue}
+        assert all(f[8:] == (None, None) for f in filas.values())
+        return sorted(s for v, s in tri.series if v == venue), filas
+
+
+def no_trimestrales(tipo: str) -> set[str]:
+    """Los futuros de ese tipo que Bybit daba en negociacion y que el lector deja fuera."""
+    venue, todos, buenos = {"LinearFutures": BL, "InverseFutures": BV}[tipo], set(), set()
+    for lista in REAL["bybit"]["instruments"].values():
+        todos |= {x["symbol"] for x in lista["result"]["list"] if (x["contractType"], x["status"]) == (tipo, "Trading")}
+        buenos |= set(nombres(d.lista_bybit(lista, venue)))
+    return todos - buenos
+
+
+async def test_lo_que_binance_contesto_de_verdad():
+    contratos, filas = await una_vuelta_real(BI)
+    assert contratos == [C1, C2, "ETHUSDT_261225", "ETHUSDT_270326"] == sorted(filas)
+    for s, f in filas.items():
+        oi, prima = REAL["binance"]["openInterest"][s], REAL["binance"]["premiumIndex"][s]
+        assert prima["lastFundingRate"] == "0.00000000"  # el venue manda un cero, no un vacio: ni se lee ni se escribe
+        assert (f[4], f[6], f[7]) == tuple(map(Decimal, (oi["openInterest"], prima["markPrice"], prima["indexPrice"])))
+        assert f[0] == datetime.fromtimestamp(prima["time"] / 1000, UTC) and oi["time"] < prima["time"]
+
+
+async def test_lo_que_bybit_lineal_contesto_de_verdad():
+    contratos, filas = await una_vuelta_real(BL)
+    assert contratos == ["BTCUSDT-25DEC26", "BTCUSDT-26MAR27", "ETHUSDT-25DEC26", "ETHUSDT-26MAR27", "SOLUSDT-25DEC26"]
+    # semanales y mensuales fuera; los de junio y septiembre son trimestrales y esperan su turno
+    assert no_trimestrales("LinearFutures") == {f"{a}USDT-{f}" for a in d.ACTIVOS for f in ("01JAN27", "08JAN27", "29JAN27")} | {
+        "BTCUSDT-26FEB27", "ETHUSDT-26FEB27"}
+    assert sorted(filas) == ["BTCUSDT-25DEC26", "BTCUSDT-26MAR27", "ETHUSDT-25DEC26", "SOLUSDT-25DEC26"]
+    for s, f in filas.items():
+        x, = REAL["bybit"]["tickers"][s]["result"]["list"]
+        assert (f[4], f[5]) == (Decimal(x["openInterest"]), Decimal(x["openInterestValue"]))  # su propia cifra en USD
+
+
+async def test_lo_que_bybit_inverso_contesto_de_verdad():
+    contratos, filas = await una_vuelta_real(BV)
+    assert contratos == ["BTCUSDH27", "BTCUSDZ26", "ETHUSDH27", "ETHUSDZ26"] and no_trimestrales("InverseFutures") == set()
+    assert sorted(filas) == ["BTCUSDH27", "BTCUSDZ26", "ETHUSDZ26"]
+    for s, f in filas.items():
+        x, = REAL["bybit"]["tickers"][s]["result"]["list"]
+        assert (f[4].quantize(d.CENTIMO), f[5]) == (Decimal(x["openInterestValue"]), Decimal(x["openInterest"]))
+    assert filas["BTCUSDZ26"][4].quantize(d.CENTIMO) == Decimal("411.21")  # en monedas, la del venue
 
 
 # ------------------------------------------------------------------------------------------------ con base
@@ -547,8 +660,11 @@ async def test_lectores_byte_a_byte_iguales_con_y_sin_las_filas_nuevas(base, mon
 
 async def test_el_funding_sigue_siendo_obligatorio_en_un_perpetuo_y_prohibido_en_un_trimestral(base):
     ahora = await reloj_base(base)
-    for mala in (fila(BI, "BTC", ahora), fila(BI, C1, ahora, True), fila(BI, "XRPUSDT_261225", ahora),
-                 fila("okx_swap", C1, ahora), (*fila(BI, "BTC", ahora, True)[:9], None), fila(BI, "BTC USDT", ahora)):
+    proximo = fila(BI, "BTC", ahora, True)[9]
+    a_medias = [(*fila(BI, s, ahora)[:8], *funding) for s in ("BTC", C1)
+                for funding in ((Decimal("0.0001"), None), (None, proximo))]
+    for mala in (*a_medias, fila(BI, "BTC", ahora), fila(BI, C1, ahora, True), fila(BI, "XRPUSDT_261225", ahora),
+                 fila("okx_swap", C1, ahora), fila(BI, "BTC USDT", ahora)):
         with pytest.raises(asyncpg.CheckViolationError):
             await base.execute(d.FILA_SQL, *mala)
     await base.execute(d.FILA_SQL, *fila(BI, "BTC", ahora, True))
@@ -609,8 +725,7 @@ async def test_guarda_filas_huecos_y_la_parada_antes_de_la_primera_fila(base):
     ahora = await reloj_base(base)
     await base.execute(d.FILA_SQL, *fila(BI, C1, ahora - 1000))
     await base.execute(d.FILA_SQL, *fila(BI, C2, ahora - 149))  # por debajo del umbral: no es una parada
-    async with banco(ahora) as (v, _, tri):
-        v.binance = [b(C1, V1 + 10 * 86400000), b(C2, V2 + 86400000, "NEXT_QUARTER")]
+    async with banco(ahora, vencimientos(ahora)) as (v, _, tri):
         await minutos(v, tri, ahora, 1, escribe=False)
         await d.guarda_trimestrales(Pool(base), None, tri)
         assert not tri.filas and not tri.sin_declarar
@@ -625,6 +740,40 @@ async def test_guarda_filas_huecos_y_la_parada_antes_de_la_primera_fila(base):
     assert huecos == [("derivados", BI, "trimestral", C1, "1min", "collector_outage", "unrecoverable", 1000),
                       ("derivados", BI, "trimestral", C2, "1min", "source_failure", "unrecoverable", 300)]
     assert await base.fetchval("SELECT count(*) FROM derivados_vivo WHERE symbol = $1", C1) == 7
+
+
+async def test_los_huecos_que_declara_una_parada_los_reconoce_k04(base, tmp_path):
+    """Los 13 contratos y las 6 series de los perpetuos, declarados por el codigo y juzgados por K04 contra la tabla. A la
+    hora de la grabacion, no a la de hoy: de ahi la particion por defecto."""
+    ahora = REAL["hora_ms"] / 1000
+    contratos = [(v, s) for v in d.VENUES_TRIM for s in (await una_vuelta_real(v))[0]]
+    await base.execute("CREATE TABLE l68_resto PARTITION OF derivados_vivo DEFAULT")
+    await base.executemany(d.FILA_SQL, [fila(v, s, ahora) for v, s in contratos]
+                           + [fila(v, a, ahora, True) for v in d.VENUES for a in d.ACTIVOS])
+    prodsql = tmp_path / "bin/prodsql"
+    prodsql.parent.mkdir()
+    prodsql.write_text('#!/bin/sh\nexec psql -X -q -At -v ON_ERROR_STOP=1 -d "$TEST_DATABASE_URL" -c "$1"\n')
+    prodsql.chmod(0o755)
+    esq = await base.fetchval("SELECT current_schema()")
+
+    def k04() -> tuple[int, str]:
+        p = subprocess.run(["bash", str(ROOT / "harness/checks/K04-huecos.sh")], capture_output=True, text=True, env={
+            **os.environ, "K04_HARNESS": str(tmp_path), "PGOPTIONS": f"-c search_path={esq},public -c timezone=UTC"})
+        return p.returncode, p.stdout + p.stderr
+
+    assert await d.declara_parada_anterior(Pool(base), None, ahora + 150, contratos, d.Trimestrales) == 0
+    assert await d.declara_parada_anterior(Pool(base), None, ahora + 150.1, contratos, d.Trimestrales) == 13
+    assert await d.declara_parada_anterior(Pool(base), None, ahora + 150.1) == 6
+    rc, texto = k04()
+    assert (rc, texto.split(":")[0]) == (0, "VERDE sobre 19 fila(s) de data_gap"), texto
+    await base.execute(d.FILA_SQL, *fila(BI, C1, ahora + 60))  # alguien si leyo ese contrato: su hueco es falso
+    assert k04() == (1, "sobre 19 fila(s) de data_gap: 1 archivados cuya prueba no se sostiene al re-derivarla\n")
+
+
+def test_el_control_de_k04():
+    p = subprocess.run(["bash", str(ROOT / "harness/checks/K04-control.bash")], capture_output=True, text=True,
+                       env={**os.environ, "K04_CTL_DSN": _dsn()})
+    assert p.returncode == 0 and "FALLA" not in p.stdout and p.stdout.count("  PASA  ") == 31, p.stdout + p.stderr
 
 
 async def test_una_base_que_no_acepta_no_pierde_filas_hasta_el_tope(base):
@@ -682,11 +831,13 @@ async def test_el_archivo_y_la_poda_los_tratan_como_al_resto(base):
     assert await base.fetch("SELECT * FROM derivados_vivo ORDER BY symbol, venue") == antes
 
 
-async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
-    """_corre de verdad: escribe los perpetuos y late por los dos lados aunque la vuelta de los trimestrales reviente."""
+@asynccontextmanager
+async def servicio(monkeypatch):
+    """_corre de verdad, con los venues de mentira: (conexion, tarea, latidos). Al salir no deja filas."""
     dsn = _dsn()
     conn = await asyncpg.connect(dsn)
-    v = Venue(datetime.now(UTC).timestamp())
+    ahora = datetime.now(UTC).timestamp()
+    v = Venue(ahora, vencimientos(ahora))
     real = httpx.AsyncClient
 
     class Reloj:
@@ -696,10 +847,6 @@ async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
 
     monkeypatch.setattr(d.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(Reloj()), **k))
 
-    async def revienta(self, reloj=None):
-        raise RuntimeError("vuelta rota")
-
-    monkeypatch.setattr(d.Trimestrales, "vuelta", revienta)
     latidos: list[tuple] = []
 
     async def late(conn, own, servicio, *, status, detail):
@@ -711,18 +858,61 @@ async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
     try:
         await conn.execute("DELETE FROM derivados_vivo")
         tarea = asyncio.create_task(d._corre(ajustes, guardia))
-        async with asyncio.timeout(30):
-            while await conn.fetchval("SELECT count(DISTINCT (venue, symbol)) FROM derivados_vivo") < 6:
-                assert not tarea.done(), tarea
-                await asyncio.sleep(0.2)
-        assert {x[:2] for x in latidos} == {(d.SERVICIO_TRIM, "degraded")}  # dos si pasa por el segundo 31
-        tarea.cancel()
-        await asyncio.gather(tarea, return_exceptions=True)
+        try:
+            yield conn, tarea, latidos
+        finally:
+            tarea.cancel()
+            await asyncio.gather(tarea, return_exceptions=True)
     finally:
         await conn.execute("DELETE FROM derivados_vivo")
         await conn.execute("DELETE FROM data_gap WHERE feed = 'derivados'")
         await conn.execute("DELETE FROM service_ownership WHERE service = 'derivados'")
         await conn.close()
+
+
+async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
+    """Escribe los perpetuos y late por los dos lados aunque la vuelta de los trimestrales reviente."""
+    async def revienta(self, reloj=None):
+        raise RuntimeError("vuelta rota")
+
+    monkeypatch.setattr(d.Trimestrales, "vuelta", revienta)
+    async with servicio(monkeypatch) as (conn, tarea, latidos), asyncio.timeout(30):
+        while await conn.fetchval("SELECT count(DISTINCT (venue, symbol)) FROM derivados_vivo") < 6:
+            assert not tarea.done(), tarea
+            await asyncio.sleep(0.2)
+        assert {x[:2] for x in latidos} == {(d.SERVICIO_TRIM, "degraded")}  # dos si pasa por el segundo 31
+
+
+@pytest.mark.parametrize("entro", [False, True])
+async def test_al_parar_se_escribe_lo_que_ya_se_habia_leido_de_los_trimestrales(monkeypatch, entro):
+    """La escritura de la vuelta falla y llega el SIGTERM: la ultima escritura guarda las seis filas pendientes. Con `entro`,
+    la base las habia aceptado y solo se perdio la respuesta: no se duplican."""
+    guarda, pendientes = d.guarda_trimestrales, []
+
+    async def falla(pool, own, tri):
+        if pendientes:
+            return await guarda(pool, own, tri)
+        filas = tri.filas[:]
+        if entro:
+            await guarda(pool, own, tri)
+            tri.filas[:] = filas
+        pendientes.extend(filas)
+        raise OSError("base caida")
+
+    monkeypatch.setattr(d, "guarda_trimestrales", falla)
+    monkeypatch.setattr(d, "SONDEO_TRIM_S", 3600.0)  # sin segunda vuelta: lo que haya lo escribio la parada
+    leidas = "SELECT symbol, ts, recibido, oi_base FROM derivados_vivo WHERE symbol NOT IN ('BTC','ETH','SOL')"
+    async with servicio(monkeypatch) as (conn, tarea, latidos), asyncio.timeout(30):
+        while not latidos:  # el latido va detras de la escritura
+            assert not tarea.done(), tarea
+            await asyncio.sleep(0.05)
+        assert len(pendientes) == 6 and len(await conn.fetch(leidas)) == (6 if entro else 0)
+        assert "pendientes=6" in latidos[0][2]
+        assert signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL  # el servicio ya lo atiende
+        os.kill(os.getpid(), signal.SIGTERM)
+        await tarea
+        assert sorted(tuple(f) for f in await conn.fetch(leidas)) == sorted((f[3], f[0], f[1], f[4]) for f in pendientes)
+        assert not await conn.fetchval("SELECT count(*) FROM data_gap WHERE feed = 'derivados'")
 
 
 def test_el_latido_propio_es_informativo_en_healthz():
