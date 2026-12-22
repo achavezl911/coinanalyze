@@ -2,33 +2,35 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-17 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+19 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_get`](#-get) | 520 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_bls_calendar`](#parse-bls-calendar) | 127 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_coinglass_etf`](#parse-coinglass-etf) | 102 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_fomc_calendar`](#parse-fomc-calendar) | 164 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_fred_csv`](#parse-fred-csv) | 72 | 0 | **0** | 33 ↑ | **0** |
-| [`parse_stablecoin_history`](#parse-stablecoin-history) | 88 | 0 | **0** | 33 ↑ | **0** |
-| [`refresh_external_macro`](#refresh-external-macro) | 526 | 0 | **3** | 33 ↑ | **3** |
-| [`_direction`](#-direction) | 204 | 3 | **0** | 0 | **3** |
-| [`_metric`](#-metric) | 219 | 3 | **0** | 0 | **3** |
-| [`_pct_change`](#-pct-change) | 198 | 3 | **0** | 0 | **3** |
-| [`_pillar`](#-pillar) | 266 | 3 | **0** | 0 | **3** |
-| [`_plain_html`](#-plain-html) | 160 | 0 | **0** | 3 ↑ | **0** |
-| [`_state`](#-state) | 211 | 3 | **0** | 0 | **3** |
-| [`_unfold_ics`](#-unfold-ics) | 117 | 0 | **0** | 3 ↑ | **0** |
-| [`align_with_internal`](#align-with-internal) | 463 | 3 | **0** | 0 | **3** |
-| [`build_external_macro_context`](#build-external-macro-context) | 271 | 3 | **0** | 0 | **3** |
-| [`external_macro_context`](#external-macro-context) | 485 | 3 | **0** | 0 | **3** |
+| [`_get`](#-get) | 578 | 0 | **0** | 33 ↑ | **0** |
+| [`parse_bls_calendar`](#parse-bls-calendar) | 150 | 0 | **0** | 33 ↑ | **0** |
+| [`parse_coinglass_etf`](#parse-coinglass-etf) | 105 | 0 | **0** | 33 ↑ | **0** |
+| [`parse_fomc_calendar`](#parse-fomc-calendar) | 191 | 0 | **0** | 33 ↑ | **0** |
+| [`parse_fred_csv`](#parse-fred-csv) | 75 | 0 | **0** | 33 ↑ | **0** |
+| [`parse_stablecoin_history`](#parse-stablecoin-history) | 91 | 0 | **0** | 33 ↑ | **0** |
+| [`refresh_external_macro`](#refresh-external-macro) | 584 | 0 | **3** | 33 ↑ | **3** |
+| [`_btc_return_5d`](#-btc-return-5d) | 231 | 3 | **0** | 0 | **3** |
+| [`_direction`](#-direction) | 245 | 3 | **0** | 0 | **3** |
+| [`_instante_ics`](#-instante-ics) | 134 | 0 | **0** | 3 ↑ | **0** |
+| [`_metric`](#-metric) | 260 | 3 | **0** | 0 | **3** |
+| [`_pct_change`](#-pct-change) | 225 | 3 | **0** | 0 | **3** |
+| [`_pillar`](#-pillar) | 307 | 3 | **0** | 0 | **3** |
+| [`_plain_html`](#-plain-html) | 187 | 0 | **0** | 3 ↑ | **0** |
+| [`_state`](#-state) | 252 | 3 | **0** | 0 | **3** |
+| [`_unfold_ics`](#-unfold-ics) | 120 | 0 | **0** | 3 ↑ | **0** |
+| [`align_with_internal`](#align-with-internal) | 521 | 3 | **0** | 0 | **3** |
+| [`build_external_macro_context`](#build-external-macro-context) | 312 | 3 | **0** | 0 | **3** |
+| [`external_macro_context`](#external-macro-context) | 543 | 3 | **0** | 0 | **3** |
 
 ## _get
 
-`app/external_macro.py:520` · clave completa `app.external_macro._get`
+`app/external_macro.py:578` · clave completa `app.external_macro._get`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 33** (mas ancha)
 
@@ -138,7 +140,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## parse_bls_calendar
 
-`app/external_macro.py:127` · clave completa `app.external_macro.parse_bls_calendar`
+`app/external_macro.py:150` · clave completa `app.external_macro.parse_bls_calendar`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 33** (mas ancha)
 
@@ -248,7 +250,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## parse_coinglass_etf
 
-`app/external_macro.py:102` · clave completa `app.external_macro.parse_coinglass_etf`
+`app/external_macro.py:105` · clave completa `app.external_macro.parse_coinglass_etf`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 33** (mas ancha)
 
@@ -358,7 +360,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## parse_fomc_calendar
 
-`app/external_macro.py:164` · clave completa `app.external_macro.parse_fomc_calendar`
+`app/external_macro.py:191` · clave completa `app.external_macro.parse_fomc_calendar`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 33** (mas ancha)
 
@@ -468,7 +470,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## parse_fred_csv
 
-`app/external_macro.py:72` · clave completa `app.external_macro.parse_fred_csv`
+`app/external_macro.py:75` · clave completa `app.external_macro.parse_fred_csv`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 33** (mas ancha)
 
@@ -578,7 +580,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## parse_stablecoin_history
 
-`app/external_macro.py:88` · clave completa `app.external_macro.parse_stablecoin_history`
+`app/external_macro.py:91` · clave completa `app.external_macro.parse_stablecoin_history`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 33** (mas ancha)
 
@@ -688,7 +690,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## refresh_external_macro
 
-`app/external_macro.py:526` · clave completa `app.external_macro.refresh_external_macro`
+`app/external_macro.py:584` · clave completa `app.external_macro.refresh_external_macro`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 33** (mas ancha)
 
@@ -802,9 +804,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## _direction
+## _btc_return_5d
 
-`app/external_macro.py:204` · clave completa `app.external_macro._direction`
+`app/external_macro.py:231` · clave completa `app.external_macro._btc_return_5d`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -827,9 +829,77 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _direction
+
+`app/external_macro.py:245` · clave completa `app.external_macro._direction`
+
+**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _instante_ics
+
+`app/external_macro.py:134` · clave completa `app.external_macro._instante_ics`
+
+**Radio exacto: 0 rutas** de 104 · **cota superior: 3** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 3 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (3 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
+- `macro_event` — la escribe `app.external_macro.refresh_external_macro`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+**3 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## _metric
 
-`app/external_macro.py:219` · clave completa `app.external_macro._metric`
+`app/external_macro.py:260` · clave completa `app.external_macro._metric`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -854,7 +924,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pct_change
 
-`app/external_macro.py:198` · clave completa `app.external_macro._pct_change`
+`app/external_macro.py:225` · clave completa `app.external_macro._pct_change`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -879,7 +949,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pillar
 
-`app/external_macro.py:266` · clave completa `app.external_macro._pillar`
+`app/external_macro.py:307` · clave completa `app.external_macro._pillar`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -904,7 +974,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _plain_html
 
-`app/external_macro.py:160` · clave completa `app.external_macro._plain_html`
+`app/external_macro.py:187` · clave completa `app.external_macro._plain_html`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 3** (mas ancha)
 
@@ -947,7 +1017,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _state
 
-`app/external_macro.py:211` · clave completa `app.external_macro._state`
+`app/external_macro.py:252` · clave completa `app.external_macro._state`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -972,7 +1042,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _unfold_ics
 
-`app/external_macro.py:117` · clave completa `app.external_macro._unfold_ics`
+`app/external_macro.py:120` · clave completa `app.external_macro._unfold_ics`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 3** (mas ancha)
 
@@ -1015,7 +1085,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## align_with_internal
 
-`app/external_macro.py:463` · clave completa `app.external_macro.align_with_internal`
+`app/external_macro.py:521` · clave completa `app.external_macro.align_with_internal`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -1040,7 +1110,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## build_external_macro_context
 
-`app/external_macro.py:271` · clave completa `app.external_macro.build_external_macro_context`
+`app/external_macro.py:312` · clave completa `app.external_macro.build_external_macro_context`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 
@@ -1065,7 +1135,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## external_macro_context
 
-`app/external_macro.py:485` · clave completa `app.external_macro.external_macro_context`
+`app/external_macro.py:543` · clave completa `app.external_macro.external_macro_context`
 
 **Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
 

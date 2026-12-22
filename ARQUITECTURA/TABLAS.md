@@ -320,7 +320,7 @@ La escriben:
 
 La escriben:
 
-- `app.derivados.escribe` — **INSERT** en `app/derivados.py:308`
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:317`
 
 **Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
 
@@ -386,8 +386,8 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:601`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:622`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:659`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:680`
 
 **Si cambia el contenido o el esquema de `external_macro_observation`, estas 3 rutas lo notan:**
 
@@ -526,8 +526,8 @@ La escriben:
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:612`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:625`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:670`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:683`
 
 **Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
 

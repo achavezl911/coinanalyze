@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`compute_and_store_all`](#compute-and-store-all) | 764 | 0 | **0** | 54 ↑ | **0** |
+| [`compute_and_store_all`](#compute-and-store-all) | 767 | 0 | **0** | 54 ↑ | **0** |
 | [`session_bounds`](#session-bounds) | 64 | 2 | **0** | 54 ↑ | **2** |
 | [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 368 | 0 | **0** | 52 ↑ | **0** |
 | [`current_nyse_start`](#current-nyse-start) | 53 | 16 | **0** | 15 ↑ | **16** |
@@ -17,14 +17,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`optional_finite`](#optional-finite) | 83 | 12 | **0** | 9 ↑ | **12** |
 | [`_liquidation_history_observed`](#-liquidation-history-observed) | 348 | 0 | **0** | 9 ↑ | **0** |
 | [`compute_regime`](#compute-regime) | 199 | 0 | **0** | 9 ↑ | **0** |
-| [`compute_snapshot`](#compute-snapshot) | 498 | 0 | **0** | 9 ↑ | **0** |
-| [`insert_snapshot`](#insert-snapshot) | 745 | 0 | **9** | 9 | **9** |
+| [`compute_snapshot`](#compute-snapshot) | 501 | 0 | **0** | 9 ↑ | **0** |
+| [`insert_snapshot`](#insert-snapshot) | 748 | 0 | **9** | 9 | **9** |
 | [`normalized_cvd_imbalance`](#normalized-cvd-imbalance) | 179 | 0 | **0** | 9 ↑ | **0** |
 | [`whale_classification`](#whale-classification) | 99 | 0 | **0** | 9 ↑ | **0** |
 
 ## compute_and_store_all
 
-`app/metrics.py:764` · clave completa `app.metrics.compute_and_store_all`
+`app/metrics.py:767` · clave completa `app.metrics.compute_and_store_all`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
 
@@ -869,7 +869,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## compute_snapshot
 
-`app/metrics.py:498` · clave completa `app.metrics.compute_snapshot`
+`app/metrics.py:501` · clave completa `app.metrics.compute_snapshot`
 
 **Radio exacto: 0 rutas** de 104 · **cota superior: 9** (mas ancha)
 
@@ -923,7 +923,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## insert_snapshot
 
-`app/metrics.py:745` · clave completa `app.metrics.insert_snapshot`
+`app/metrics.py:748` · clave completa `app.metrics.insert_snapshot`
 
 **Radio exacto: 9 rutas** de 104 · **cota superior: 9** (igual al exacto)
 
