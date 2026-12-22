@@ -104,7 +104,7 @@ async def scalp_execution_cost(
     cara depende ademas del objetivo, del stop y de las comisiones, que el sistema no conoce:
     si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si el
     mercado (`exchange`; sin nombrarlo, MERCADO_POR_OMISION) no tiene foto fresca, si `size_usd` no
-    esta en `sizes` o si el libro no cubre TODO ese tamano en la compra y en la venta.
+    esta en `sizes` o si los niveles guardados no cubren TODO ese tamano en la compra y en la venta.
     """
     exchange = exchange or MERCADO_POR_OMISION
     selected = validate_symbol(symbol)

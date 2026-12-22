@@ -314,3 +314,52 @@ async def test_desk_state_no_recorre_ningun_libro_ni_da_veredicto(bd) -> None:
     peticion = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(pool=charca(bd))))
     a = (await desk_state(peticion, "BTC"))["components"]["hypothesis"]["execution"]  # type: ignore[arg-type]
     assert sin_veredicto(a) and a["inputs"]["exchange"] is None and a["cost_components_bps"]["slippage_bps"] is None
+
+
+# ---------------- los textos dicen lo que se sabe ----------------
+
+SUPUESTO = "La salida se mide sobre el libro de HOY: es un supuesto"
+NO_RECORRE = "En esta evaluacion no entra ningun recorrido del libro"
+LIMITE = "Que no quepa en ellos no dice que el mercado no tenga esa profundidad."
+
+
+async def test_la_nota_es_verdad_en_las_tres_rutas(bd) -> None:
+    await pon(bd, "bybit", *UN_PB)
+    peticion = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(pool=charca(bd))))
+    mesa = (await desk_state(peticion, "BTC"))["components"]["hypothesis"]["execution"]["note"]  # type: ignore[arg-type]
+    con, ruta = (await ejecucion(bd))["note"], (await coste(bd))["note"]
+    assert con == ruta and SUPUESTO in con and NO_RECORRE not in con and "mercado mas estrecho" not in con
+    # La Mesa no recorre ningun libro y su spread es el del resumen: ni supuesto de salida ni mercado.
+    assert NO_RECORRE in mesa and "queda sin dato" in mesa and SUPUESTO not in mesa and "mercado mas estrecho" in mesa
+    for nota in (mesa, con, (await ejecucion(bd, size_usd=None))["note"], (await coste(bd, size_usd=None))["note"]):
+        assert LIMITE in nota and "SIN EVALUAR" in nota
+    # Sin tamaño tampoco entra ningun recorrido, aunque la ruta haya leido el libro.
+    assert NO_RECORRE in (await ejecucion(bd, size_usd=None))["note"]
+
+
+async def test_la_nota_dice_que_se_hizo_con_el_slippage_escrito(bd) -> None:
+    sin_libro = (await ejecucion(bd, slippage_bps=7.5))["note"]
+    assert "el slippage es el declarado (7.5 pb por lado) y no prueba que la orden quepa" in sin_libro
+    await pon(bd, "bybit", *UN_PB)
+    con_libro = (await ejecucion(bd, slippage_bps=7.5))["note"]
+    assert "El slippage declarado (7.5 pb por lado) no entra en la cuenta" in con_libro and SUPUESTO in con_libro
+    assert "declarado" not in (await ejecucion(bd))["note"]
+
+
+@pytest.mark.parametrize("niveles", [1, 10, 50])
+async def test_la_profundidad_que_falta_dice_cuantos_niveles_se_miraron(bd, niveles) -> None:
+    lados = [[[100_000 + s * (n + 1), 0.001] for n in range(niveles)] for s in (-1, 1)]
+    lados[0][-1] = [0, 5]  # un nivel guardado que no vale cuenta como guardado
+    await pon(bd, "bybit", *lados)
+    for a in (await ejecucion(bd), await coste(bd)):
+        assert sin_veredicto(a) and a["missing_inputs"][-2:] == [
+            f"profundidad de {lado} para todo el tamaño (no cabe en los niveles guardados del libro: {niveles})"
+            for lado in ("compra", "venta")]
+
+
+async def test_sin_recorrido_no_se_habla_de_niveles(bd) -> None:
+    """Con la foto vieja no se ha mirado ningun nivel: falta la profundidad, y no se dice que no quepa."""
+    await pon(bd, "bybit", *UN_PB, edad=31)
+    for a in (await ejecucion(bd), await coste(bd)):
+        assert a["missing_inputs"] == [FALTA_FOTO, "profundidad de compra para todo el tamaño",
+                                       "profundidad de venta para todo el tamaño"]
