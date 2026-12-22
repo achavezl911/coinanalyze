@@ -44,6 +44,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import asyncpg
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -473,6 +474,7 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
 # cambia el estado del hueco, y 'unrecoverable' tapa su tramo igual que 'unresolved' (BLOQUEA_SQL).
 MAX_ARCHIVO = 300
 TOPE_ARCHIVO_S = 480.0  # la unidad da 20 min a toda la corrida (TimeoutStartSec)
+TOPE_GRUPO_S = 240.0  # y un grupo no pasa de aqui: cada 429 puede esperar 60 s y cada hueco suelto es otra peticion
 PASADA_CADA = timedelta(hours=24)
 RITMO_S = 3.2  # entre dos peticiones: caben 19 en un minuto, por debajo de las 20 del operador
 ARCHIVO_PROOF = "recupera_huecos.archiva_lo_agotado"
@@ -649,7 +651,8 @@ async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter) -> list[
 
 
 async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previo: dict | None = None,
-                             maximo: int = MAX_ARCHIVO, tope_s: float = TOPE_ARCHIVO_S) -> dict:
+                             maximo: int = MAX_ARCHIVO, tope_s: float = TOPE_ARCHIVO_S,
+                             tope_grupo_s: float = TOPE_GRUPO_S) -> dict:
     """La pasada (o su siguiente trozo). Devuelve lo que va al latido: cursor (0 = acabada), pasada y las cuentas."""
     t0 = time.monotonic()
     cursor = int((previo or {}).get("cursor") or 0)
@@ -677,13 +680,16 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
                 listados = await _archiva_liquidaciones(conn, [f["id"] for f in suyos], cuenta)
             else:
                 cerrados = sum(total[k] for k in ("horizonte", "ausencia", "sin_eventos"))
-                control = await _archiva_serie(conn, client, planes[(feed, exchange, granularity)]["plan"],
-                                               [DataGap.from_record(f) for f in suyos], cuenta, maximo - cerrados)
+                async with asyncio.timeout(tope_grupo_s):
+                    control = await _archiva_serie(conn, client, planes[(feed, exchange, granularity)]["plan"],
+                                                   [DataGap.from_record(f) for f in suyos], cuenta, maximo - cerrados)
                 seguidas = 0 if control != "sin pedir" else seguidas
-        except (CoinalyzeError, ValueError, KeyError) as exc:  # lo ya cerrado en el grupo tenia su prueba entera; lo demas, abierto
+        except (CoinalyzeError, httpx.HTTPError, TimeoutError, ValueError, KeyError) as exc:
+            # lo ya cerrado en el grupo tenia su prueba entera; lo demas, abierto. httpx.HTTPError: una conexion que el
+            # proveedor corta a medias no pasa por CoinalyzeError, y sin esto tiraba la corrida y su latido.
             seguidas += 1
             cuenta["error"] += 1
-            control = f"error: {str(exc)[:160]}"
+            control = f"error: {str(exc)[:160] or type(exc).__name__}"
         total["mirados"] += len(suyos)
         total.update(cuenta)
         discrepan += listados
