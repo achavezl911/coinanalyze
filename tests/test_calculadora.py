@@ -399,6 +399,9 @@ def test_f_el_tamano_que_ya_hay_se_mide_y_no_cambia_lo_demas():
         k: v for k, v in sin.items() if k not in ("tamano_actual", "pedido")}
     assert sin["tamano_actual"] is None
     ya = r["tamano_actual"]
+    assert ya["dice"] == ("Se supone que el tamaño que ya hay es largo, el lado pedido, y se mide solo. Si es corto, no se suma con este plan y estas"
+                          " cifras no son las suyas.")
+    assert "es corto, el lado pedido, y se mide solo. Si es largo," in cuenta("SOL", "corto", "100", "102", tamano="4")["tamano_actual"]["dice"]
     assert ya["perdida_al_stop"]["total_usd"] == D("8.4956") and ya["veces_el_riesgo"] == D("1.69912") and ya["aviso"] is None
     ya = cuenta("SOL", "largo", "100", "95", x="20", tamano="4")["tamano_actual"]
     assert "Cuenta hecha con el tamaño que ya hay, 4 SOL." in ya["aviso"]["texto"]

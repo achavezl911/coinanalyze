@@ -420,7 +420,10 @@ def calcula(
         avisos.append({"tipo": "no_cabe", "texto": motivo})
     propio = c.plan(ya) if ya is not None else None
     if propio is not None:
-        propio |= {"veces_el_riesgo": ya * por_unidad / r,
+        nombre, otro = ("largo", "corto") if signo > 0 else ("corto", "largo")
+        propio |= {"dice": f"Se supone que el tamaño que ya hay es {nombre}, el lado pedido, y se mide solo. Si es {otro}, no se suma con"
+                           " este plan y estas cifras no son las suyas.",
+                   "veces_el_riesgo": ya * por_unidad / r,
                    "aviso": _aviso_liquidacion(propio["liquidacion"], propio["perdida_al_stop"], pasada, signo,
                                               f" Cuenta hecha con el tamaño que ya hay, {_es(ya, -1)} {moneda}.")}
     llega = plan["liquidacion"]["llega"]
