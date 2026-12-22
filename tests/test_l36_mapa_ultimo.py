@@ -16,7 +16,15 @@ from app.libro_lectura import _niveles_mapa, mapa
 from app.orderflow_lectura import iso
 
 D = Decimal
-INICIO = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global INICIO
+    INICIO = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 NUEVE = list(VENUES)
 A, B = NUEVE[:2]
 FINO = 10

@@ -22,8 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / "harness/checks/K67-oi-diario-recalculado.sh"
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
 SIMBOLO = "BTCUSDT_PERP.A"
-AHORA = datetime.now(UTC)  # el de la prueba, el del resumen y el del check: con uno vivo, a medianoche el dia 0 se cierra
-HOY = datetime.combine(AHORA.date(), time(), UTC)
 
 
 def dia(n: int) -> datetime:
@@ -43,7 +41,11 @@ async def banco(tmp_path, monkeypatch):
     await conn.execute(SCHEMA_SQL)
     await conn.execute("INSERT INTO market_assets(base_asset) VALUES('BTC') ON CONFLICT DO NOTHING")
     await conn.execute("INSERT INTO symbols(symbol,base_asset) VALUES($1,'BTC') ON CONFLICT DO NOTHING", SIMBOLO)
-    await RelojFijo(monkeypatch, AHORA).en(conn)
+    # el de la prueba, el del resumen y el del check: con uno vivo, a medianoche el dia 0 se cierra
+    global HOY
+    ahora = datetime.now(UTC)
+    HOY = datetime.combine(ahora.date(), time(), UTC)
+    await RelojFijo(monkeypatch, ahora).en(conn)
     b = tmp_path / "harness"
     (b / "bin").mkdir(parents=True)
     (b / "env").write_text("")

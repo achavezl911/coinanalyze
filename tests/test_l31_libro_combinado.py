@@ -508,7 +508,11 @@ async def test_la_retencion_corta_por_ts_como_siempre(base) -> None:  # noqa: F8
     assert [tuple(r) for r in quedan] == filas[1:]
 
 
-HORA = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global HORA
+    HORA = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
 
 
 async def _hora(conn: asyncpg.Connection) -> list[str]:

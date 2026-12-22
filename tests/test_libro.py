@@ -388,7 +388,13 @@ class _Pool:
 
 
 # Un minuto UTC de hoy (el esquema crea particiones de ayer a pasado manana).
-M = int(datetime.now(UTC).replace(second=0, microsecond=0).timestamp()) - 3600
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global M
+    M = int(datetime.now(UTC).replace(second=0, microsecond=0).timestamp()) - 3600
+
+
 SALUD = {"caidas": {}, "mal_formados": {}, "reconexiones": {}, "avisos": 0, "avisos_fallidos": 0}
 
 
