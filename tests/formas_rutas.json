@@ -272,7 +272,7 @@
     "history_avg_pct": {"24h,7d,8h": "num"},
     "next_funding_time_utc,note,regime,symbol": "texto"
    },
-   "liq_burst": {"baseline_5m,events,long_liq,short_liq,total": "num", "window": "texto"},
+   "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "num", "reason": "null", "window": "texto"},
    "liquidation_levels": {"[]": {"cluster_type": "texto", "events,long_liq,price_bucket,short_liq,total_notional": "num"}},
    "liquidation_map": {
     "as_of,feed_status,note,symbol,type,window_end,window_start": "texto",
@@ -999,7 +999,7 @@
     "history_avg_pct": {"24h,7d,8h": "null"},
     "next_funding_time_utc,note,regime,symbol": "texto"
    },
-   "liq_burst": {"baseline_5m,long_liq,short_liq,total": 0.0, "events": 0, "window": "texto"},
+   "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "null", "reason,window": "texto"},
    "liquidation_levels,recent_signals": "[]",
    "liquidation_map": {"available": "bool", "symbol": "texto"},
    "local_alerts": {
@@ -1144,7 +1144,7 @@
      }
     }
    },
-   "rough_token_estimate": 23590,
+   "rough_token_estimate": 23611,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1523,7 +1523,7 @@
       "history_avg_pct": {"24h,7d,8h": "null|num"},
       "next_funding_time_utc,note,regime,symbol": "texto"
      },
-     "liq_burst": {"baseline_5m,events,long_liq,short_liq,total": "num", "window": "texto"},
+     "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "num", "reason": "null", "window": "texto"},
      "liquidation_levels": {"(o)": "[]", "[]": {"cluster_type": "texto", "events,long_liq,price_bucket,short_liq,total_notional": "num"}},
      "liquidation_map": {
       "as_of,feed_status,note,symbol,type,window_end,window_start": "texto",
@@ -1899,7 +1899,7 @@
      }
     }
    },
-   "rough_token_estimate": 40944,
+   "rough_token_estimate": 40986,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2283,7 +2283,7 @@
       "history_avg_pct": {"24h,7d,8h": "null"},
       "next_funding_time_utc,note,regime,symbol": "texto"
      },
-     "liq_burst": {"baseline_5m,long_liq,short_liq,total": 0.0, "events": 0, "window": "texto"},
+     "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "null", "reason,window": "texto"},
      "liquidation_levels,recent_signals": "[]",
      "liquidation_map": {"available": "bool", "symbol": "texto"},
      "local_alerts": {
@@ -2428,7 +2428,7 @@
        }
       }
      },
-     "rough_token_estimate": 23590,
+     "rough_token_estimate": 23611,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},
@@ -2519,12 +2519,20 @@
  "ai/context/liq-burst": {
   "con_dato": {
    "generated_at": "texto",
-   "symbols": {"[]": {"liq_burst": {"baseline_5m,events,long_liq,short_liq,total": "num", "window": "texto"}, "symbol": "texto"}}
+   "symbols": {
+    "[]": {
+     "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "num", "reason": "null", "window": "texto"},
+     "symbol": "texto"
+    }
+   }
   },
   "vacia": {
    "generated_at": "texto",
    "symbols": {
-    "[]": {"liq_burst": {"baseline_5m,long_liq,short_liq,total": 0.0, "events": 0, "window": "texto"}, "symbol": "texto"}
+    "[]": {
+     "liq_burst": {"available": "bool", "baseline_5m,events,long_liq,short_liq,total": "null", "reason,window": "texto"},
+     "symbol": "texto"
+    }
    }
   }
  },
@@ -4447,37 +4455,19 @@
     "served_window": {
      "complete": "bool",
      "expected_buckets,observed_buckets": "num",
-     "sources": {"liquidations": {"expected_buckets,observed_buckets": "num"}},
+     "sources": {"liquidations_history": {"expected_buckets,observed_buckets": "num"}},
      "unit,window_end,window_start": "texto"
     }
    },
    "data_gaps": {
     "age_seconds,undeclared_buckets": "num",
     "as_of,feed,market,status,symbol,window_end,window_start": "texto",
-    "declared": {
-     "[]": {
-      "declarations": "num",
-      "detection_sources": {"[]": "texto"},
-      "end,exchange,feed,granularity,market,start,status,symbol": "texto",
-      "reason": "null"
-     }
-    },
+    "declared": "[]",
     "exchanges": {"[]": "texto"},
-    "requested_window": {
-     "declared": {
-      "[]": {
-       "declarations": "num",
-       "detection_sources": {"[]": "texto"},
-       "end,exchange,feed,granularity,market,start,status,symbol": "texto",
-       "reason": "null"
-      }
-     },
-     "limit,undeclared_buckets": "num",
-     "window_end,window_start": "texto"
-    }
+    "requested_window": {"declared": "[]", "limit,undeclared_buckets": "num", "window_end,window_start": "texto"}
    },
    "interval,symbol": "texto",
-   "rows": {"[]": {"bucket": "texto", "long_liq,short_liq": "null|num"}}
+   "rows": {"[]": {"bucket": "texto", "long_liq,short_liq": "num"}}
   },
   "vacia": {
    "coverage": {"served_window": "null", "unit": "texto"},

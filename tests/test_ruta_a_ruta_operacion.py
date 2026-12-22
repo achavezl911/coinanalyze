@@ -11,7 +11,6 @@ from rutas_sin_medir import (
       MACRO_EXTERNO,
       MARCOS,
       PASIVO,
-      RAFAGA,
       SCALP,
       SWING,
       bajo,
@@ -19,8 +18,7 @@ from rutas_sin_medir import (
 
 BTC = {"symbol": "BTC"}
 IA = {**bajo("external_macro_context.", MACRO_EXTERNO), **bajo("funding_context.", FUNDING), **bajo("market_structure.", CAPAS),
-      **bajo("passive_flow.", PASIVO), **bajo("swing_score.", SWING), **bajo("trend_matrix.", MARCOS), **bajo("scalp.", SCALP),
-      **RAFAGA}
+      **bajo("passive_flow.", PASIVO), **bajo("swing_score.", SWING), **bajo("trend_matrix.", MARCOS), **bajo("scalp.", SCALP)}
 CASOS = {
     "symbols": Caso(no_lee_dato="el catalogo de app/config.py"),
     "entradas": Caso(malo={"lado": "arriba"}),
@@ -31,7 +29,7 @@ CASOS = {
         "decide.edge.value": "app/ai_context.py: la ventaja es la resta de dos puntuaciones sin medir"}),
     "ai/context": Caso(BTC, malo={"bucket_bps": 0}, sin_medir=IA),
     "ai/context/bundle": Caso({"symbols": "BTC,ETH"}, malo={"profile": "nada"}, sin_medir=bajo("symbols[].", IA)),
-    "ai/context/liq-burst": Caso(malo={"symbols": "NADA"}, estado_malo=404, sin_medir=bajo("symbols[].", RAFAGA)),
+    "ai/context/liq-burst": Caso(malo={"symbols": "NADA"}, estado_malo=404),
     "ai/profiles": Caso(no_lee_dato="los perfiles de app/ai_profiles.py"),
     "/metrics": Caso(),
     "posicion": Caso(),

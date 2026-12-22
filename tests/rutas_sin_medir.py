@@ -41,8 +41,5 @@ HIPOTESIS = {"context": _HIPOTESIS, "counts.en_contra": _HIPOTESIS, "profile_cov
 _SWING = "app/scalp_logic.py swing_score: lo no medido se reparte como neutral"
 SWING = {"components[].direction": _SWING, "components[].contribution": _SWING, "score": _SWING, "neutral_share_pct": _SWING}
 
-_RAFAGA = "app/scalp_logic.py liquidation_burst: `or 0.0` sobre una suma sin filas, sin mirar si el canal se escucho"
-RAFAGA = {f"liq_burst.{x}": _RAFAGA for x in ("long_liq", "short_liq", "total", "events", "baseline_5m")}
-
 _SCALP = "app/scalp_logic.py compute_scalp_summary: 0 puntos con peso medido 0"
 SCALP = {"long_score": _SCALP, "short_score": _SCALP}
