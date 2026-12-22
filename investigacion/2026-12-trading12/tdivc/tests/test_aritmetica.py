@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import base as B  # noqa: E402
 import familias as F  # noqa: E402
 import lib as L  # noqa: E402
 import perfil as P  # noqa: E402
@@ -25,6 +26,17 @@ def test_velas_cierran_en_su_marco_y_el_hueco_no_se_rellena():
     assert list(v["o"]) == [1, 16] and list(v["c"]) == [15, 30] and list(v["h"]) == [15, 30] and list(v["v"]) == [15, 15]
     b["c"][15:18] = np.nan  # 3 de 15 minutos sin precio: menos del 90 %
     assert np.isnan(L.velas(b, 15)["c"][1])
+
+
+def test_el_oi_publicado_a_cero_es_un_hueco():
+    """SOL, 2024-08-12: 4935510, 0, 4948278. El 0 no es OI; a la vela le vale la lectura de 5 min antes, y si son diez minutos, ninguna."""
+    x = B.sin_ceros(np.array([5.0, 0.0, np.nan, 7.0]))
+    assert x[0] == 5 and np.isnan(x[1]) and np.isnan(x[2]) and x[3] == 7
+    b = _minutos(np.ones(30))
+    b["oi"] = np.full(30, np.nan)
+    b["oi"][[9, 14, 19, 24, 29]] = [100, 0, 0, 0, 0]
+    b["oi"] = B.sin_ceros(b["oi"])
+    assert list(L.velas(b, 15)["oi"][:1]) == [100] and np.isnan(L.velas(b, 15)["oi"][1])
 
 
 def test_pivote_y_su_hora():

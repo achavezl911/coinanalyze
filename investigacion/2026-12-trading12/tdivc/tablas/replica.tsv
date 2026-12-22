@@ -1,0 +1,51 @@
+cifra	tramo	publicada	replica	diferencia	vale
+F1 vol3 1h avisos	ajuste	1987	1987	0	True
+F1 vol3 1h DIR sobre la base (sigmas)	ajuste	0.0073841	0.00738411	1.3726e-08	True
+F1 vol3 1h neto 1:1 (pb)	ajuste	-11.045	-11.0446	0.000414131	True
+F2 perp 1h avisos	ajuste	1578	1578	0	True
+F2 perp 1h DIR sobre la base (sigmas)	ajuste	0.05113	0.05113	4.20416e-08	True
+F2 perp 1h neto 1:1 (pb)	ajuste	-11.005	-11.0049	5.30823e-05	True
+F3 oi 1h avisos	ajuste	2777	2777	0	True
+F3 oi 1h DIR sobre la base (sigmas)	ajuste	-0.01038	-0.0103796	4.29084e-07	True
+F3 oi 1h neto 1:1 (pb)	ajuste	-15.853	-15.8528	0.000167597	True
+Q2 solo futuros 1h avisos	ajuste	837	837	0	True
+Q2 solo futuros 1h neto 1:1 (pb)	ajuste	-11.535	-11.5348	0.000154508	True
+F6 POC del dia toques	ajuste	1379	1379	0	True
+F6 POC del dia neto 1:1 (pb)	ajuste	-2.8281	-2.82812	-2.49171e-05	True
+F7 E 15m misma etiqueta 10 velas despues	ajuste	0.38412	0.384119	-6.2883e-07	True
+F7 E 15m giros	ajuste	10002	10002	0	True
+F7 E 1h misma etiqueta 10 velas despues	ajuste	0.38818	0.388182	2.06427e-06	True
+F7 E 1h giros	ajuste	2409	2409	0	True
+F7 D 15m misma etiqueta 10 velas despues	ajuste	0.38881	0.388807	-3.12973e-06	True
+F7 D 15m giros	ajuste	4461	4461	0	True
+F7 D 1h misma etiqueta 10 velas despues	ajuste	0.41386	0.41386	2.36355e-07	True
+F7 D 1h giros	ajuste	1125	1125	0	True
+Q5 subidas con OI baja	ajuste	702	702	0	True
+Q5 mediana en horas, OI baja	ajuste	4.3167	4.31667	-3.33333e-05	True
+Q5 subidas con OI sube	ajuste	666	666	0	True
+Q5 mediana en horas, OI sube	ajuste	4.9083	4.90833	3.33333e-05	True
+F1 vol3 1h avisos	seleccion	1232	1232	0	True
+F1 vol3 1h DIR sobre la base (sigmas)	seleccion	-0.014929	-0.0149288	1.84231e-07	True
+F1 vol3 1h neto 1:1 (pb)	seleccion	-5.182	-5.18201	-1.24377e-05	True
+F2 perp 1h avisos	seleccion	1094	1094	0	True
+F2 perp 1h DIR sobre la base (sigmas)	seleccion	0.024535	0.0245345	-4.88364e-07	True
+F2 perp 1h neto 1:1 (pb)	seleccion	-8.8894	-8.88944	-4.3403e-05	True
+F3 oi 1h avisos	seleccion	1688	1688	0	True
+F3 oi 1h DIR sobre la base (sigmas)	seleccion	0.049406	0.0494059	-7.91617e-08	True
+F3 oi 1h neto 1:1 (pb)	seleccion	-12.601	-12.6011	-8.91063e-05	True
+Q2 solo futuros 1h avisos	seleccion	598	598	0	True
+Q2 solo futuros 1h neto 1:1 (pb)	seleccion	4.29	4.29001	6.6518e-06	True
+F6 POC del dia toques	seleccion	762	762	0	True
+F6 POC del dia neto 1:1 (pb)	seleccion	-2.5753	-2.57526	3.75758e-05	True
+F7 E 15m misma etiqueta 10 velas despues	seleccion	0.3992	0.399198	-2.23444e-06	True
+F7 E 15m giros	seleccion	5445	5445	0	True
+F7 E 1h misma etiqueta 10 velas despues	seleccion	0.39257	0.392569	-7.0572e-07	True
+F7 E 1h giros	seleccion	1384	1384	0	True
+F7 D 15m misma etiqueta 10 velas despues	seleccion	0.37877	0.378772	2.03821e-06	True
+F7 D 15m giros	seleccion	2655	2655	0	True
+F7 D 1h misma etiqueta 10 velas despues	seleccion	0.40302	0.40302	-4.61812e-07	True
+F7 D 1h giros	seleccion	663	663	0	True
+Q5 subidas con OI baja	seleccion	486	487	1	False
+Q5 mediana en horas, OI baja	seleccion	4.225	4.21667	-0.00833333	False
+Q5 subidas con OI sube	seleccion	504	504	0	True
+Q5 mediana en horas, OI sube	seleccion	5.0833	5.08333	3.33333e-05	True

@@ -5,7 +5,7 @@ Fuentes (solo lectura):
 - Contado de Binance y las otras bolsas: derivados v2 (hasta 2026-11-12).
 - OI de Binance y Bybit en monedas: derivados v2; de Binance, ademas, los ficheros diarios de metricas hasta 12-15.
 - Funding de Binance: derivados v2 y ficheros mensuales publicos.
-Un dato ausente es NaN; nunca 0. El valor de OI del minuto i es el que ya se conocia al CIERRE de ese minuto.
+Un dato ausente es NaN; nunca 0: la fuente publica OI = 0 cuando falla (481 lecturas en BTC, 215 en ETH, 201 en SOL) y aqui es un hueco. El valor de OI del minuto i es el que ya se conocia al CIERRE de ese minuto.
 """
 from __future__ import annotations
 
@@ -72,6 +72,11 @@ def _pon(df: pd.DataFrame, col: str) -> np.ndarray:
     return a
 
 
+def sin_ceros(x: np.ndarray) -> np.ndarray:
+    """OI: un 0 publicado es una averia de la fuente, no que no haya posiciones."""
+    return np.where(x > 0, x, np.nan)
+
+
 def construye(s: str) -> dict:
     con = duckdb.connect()
     con.execute(f"SET memory_limit='5GB'; SET threads=6; SET temp_directory='{SALIDA}/tmp'; SET TimeZone='UTC'")
@@ -93,6 +98,7 @@ def construye(s: str) -> dict:
         ok = (i >= fin_v2) & (i < N)
         b["oi"][i[ok]] = d["sum_open_interest"].to_numpy(dtype=float)[ok]
     b["oi_bybit"] = _pon(_lee_v2(con, s, "bybit", "perpetuo", "oi_base"), "oi_base")
+    b["oi"], b["oi_bybit"] = sin_ceros(b["oi"]), sin_ceros(b["oi_bybit"])
     # funding en el minuto del pago
     b["fund"] = np.zeros(N)
     pagos = {}

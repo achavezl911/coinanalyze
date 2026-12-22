@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import familias as F  # noqa: E402
 import lib as L  # noqa: E402
+import mide_banco as B  # noqa: E402
 import perfil as P  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (L.SALIDA / "base" / "SOL_vspot3.npy").exists(), reason="falta la base de 1 min")
@@ -95,6 +96,24 @@ def test_m1_y_f6():
             np.testing.assert_array_equal(np.where(ta < t, ta, -1), tz)
             vistos += int((tz >= 0).sum())
     assert vistos > 1000
+
+
+def test_banco_companeras_y_subidas():
+    """Q1: la companera de una divergencia de BTC se sabe al cierre de la vela siguiente. Q5: la subida, a la hora en que se mira."""
+    vistos = {"Q1": 0, "Q5": 0}
+    a = {s: F.avisos("F2", "perp", _velas(s, "1h"), "1h") for s in L.ACTIVOS}
+    btc = a["BTC"].assign(va=B.acompanadas(a["BTC"], a))
+    sub = {s: B.subidas(s) for s in L.ACTIVOS}
+    for t, s, _ in _cortes(8):
+        c = {k: F.avisos("F2", "perp", _velas(k, "1h", t), "1h") for k in L.ACTIVOS}
+        x = c["BTC"].assign(va=B.acompanadas(c["BTC"], c))
+        antes, luego = btc[(btc["j"] + 2) * 60 <= t].reset_index(drop=True), x[(x["j"] + 2) * 60 <= t].reset_index(drop=True)
+        pd.testing.assert_frame_equal(antes, luego, check_exact=True)
+        vistos["Q1"] += len(luego)
+        y = B.subidas(s, t)
+        pd.testing.assert_frame_equal(sub[s][sub[s]["e"] <= t].reset_index(drop=True), y, check_exact=True)
+        vistos["Q5"] += len(y)
+    assert min(vistos.values()) > 1000
 
 
 def test_la_prueba_sabe_suspender():

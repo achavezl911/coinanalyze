@@ -41,6 +41,16 @@ def _velas(s: str, marco: str) -> dict:
 
 
 # ------------------------------------------------------------------ Q1
+def acompanadas(btc: pd.DataFrame, a: dict[str, pd.DataFrame]) -> np.ndarray:
+    """Para cada suceso (j, lado) de BTC: si ETH o SOL dan una divergencia del mismo lado a +-1 vela. Se sabe al cierre de j + 1."""
+    va = np.zeros(len(btc), bool)
+    for s in ("ETH", "SOL"):
+        x = a[s][a[s]["div"]]
+        hay = {(j + k) * 2 + (y > 0) for j, y in zip(x["j"], x["lado"], strict=True) for k in (-1, 0, 1)}
+        va |= np.fromiter(((j * 2 + (y > 0)) in hay for j, y in zip(btc["j"], btc["lado"], strict=True)), bool, len(btc))
+    return va
+
+
 def q1() -> tuple[dict, pd.DataFrame]:
     filas, prueba = [], {}
     for marco in ("15m", "1h", "4h", "1d"):
@@ -48,11 +58,7 @@ def q1() -> tuple[dict, pd.DataFrame]:
         for fam, var in TODAS:
             a = {s: F.avisos(fam, var, v[s], marco) for s in L.ACTIVOS}
             btc = a["BTC"]
-            va = np.zeros(len(btc), bool)
-            for s in ("ETH", "SOL"):
-                x = a[s][a[s]["div"]]
-                hay = {(j + k) * 2 + (y > 0) for j, y in zip(x["j"], x["lado"], strict=True) for k in (-1, 0, 1)}
-                va |= np.fromiter(((j * 2 + (y > 0)) in hay for j, y in zip(btc["j"], btc["lado"], strict=True)), bool, len(btc))
+            va = acompanadas(btc, a)
             d = M.con_desenlace("BTC", marco, btc.assign(junta=va.astype(float), j0=btc["j"], j=btc["j"] + 1))
             for t in M.ABIERTOS:
                 q = d[d["tramo"] == t]
