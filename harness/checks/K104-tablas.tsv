@@ -35,9 +35,10 @@ orderbook_snapshot_unpartitioned_backup	ts	sin_poda	resto de la migracion a part
 scalp_signal_snapshot_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release
 spot_trades_realtime_unpartitioned_backup	ts	sin_poda	resto de la migracion a particiones: sin DELETE en el release
 scalp_signal_snapshot	ts	horas:SCALP_SIGNAL_RETENTION_HOURS	app/scalp_collector.py:1698
+derivados_vivo	ts	dias:DERIVADOS_RETENTION_DAYS	app/derivados.py:773-779 (ts es la clave de la particion y el escritor solo inserta: app/derivados.py FILA_SQL)
 futures_trades_agg	ts	horas:SCALP_MINUTE_RETENTION_HOURS	app/scalp_collector.py:1683
 futures_trades_realtime	ts	horas:SCALP_TRADE_RETENTION_HOURS	app/scalp_collector.py:1675
-liquidations_realtime	ts	dias:LIQ_REALTIME_RETENTION_DAYS	app/scalp_collector.py:1693
+liquidations_realtime	ts	dias:LIQ_REALTIME_RETENTION_DAYS@2026-11-09	app/scalp_collector.py:1693 · SUELO 2026-11-09: hasta el #337 (desplegado el 2026-12-13T05:14Z) se podo a 30 dias y hoy son 400; la poda del 2026-12-09T03:54Z ya se habia llevado el 11-08 entero y el 11-09 hasta las 03:53:58Z, y la copia restaurada el 12-13 empieza justo ahi (hechos.tsv:3150-3151 y :3214; MED-6). Lo de antes no puede volver: no es perdida. El 11-10 se juzga entero
 orderbook_snapshot	ts	horas:SCALP_ORDERBOOK_RETENTION_HOURS	app/scalp_collector.py:1688
 spot_trades_realtime	ts	horas:REALTIME_RETENTION_HOURS	app/daily_agg.py:695
 ohlcv	ts	dias:HARD_DATA_RETENTION_DAYS@2026-08-18	app/daily_agg.py:655 · el MAS RESTRICTIVO de sus tres intervalos (1min hard, 5min y 4hour htf, daily sin poda): asi no condena lo que la poda del 1min se llevo · SUELO 2026-08-18: hasta ese dia se podo con HARD_DATA_RETENTION_DAYS=90 (hechos.tsv:274 y :873); el env de 140 se reescribio el 2026-11-16T00:14:30Z (stat) y hoy dice 365; 11-16T00:14Z - 90 d = 08-18T00:14Z y min(ts) de 140 el 2026-11-27 = 08-18 00:01..00:30Z (spot_trades_agg, predicted_funding_rate, funding_rate, liquidations, ohlcv 1min). Lo de antes no puede volver: no es perdida
