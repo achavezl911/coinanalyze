@@ -118,7 +118,7 @@ Llamadas directas del handler:
 - `app.ai_context.palabra_registrada` — `app/ai_context.py:1459`
 - `app.ai_context.palabra_sostenida` — `app/ai_context.py:1485`
 - `app.ai_context.quality_score` — `app/ai_context.py:640`
-- `app.config.realtime_leg_fresh` — `app/config.py:195`
+- `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`

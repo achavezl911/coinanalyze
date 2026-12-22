@@ -273,7 +273,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (44)</summary>
 
-- `app.config.realtime_leg_fresh` — `app/config.py:195`
+- `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:768`
