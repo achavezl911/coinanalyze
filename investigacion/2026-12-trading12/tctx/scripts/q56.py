@@ -76,9 +76,13 @@ def q1(v, ny):
     i, z = mueve15(b)
     q = (i > 1440 * 60) & (i + 60 <= b.n)
     i, z = i[q], z[q]
-    ocupado = np.zeros(b.n + 1, bool)
+    # preregistrado: control sin aviso en +-2 h. Lo de DESPUES condiciona al futuro (elige horas que acabaron tranquilas) y sube la
+    # ventaja; por eso se publica al lado la misma cuenta sin avisos solo en las 2 h ANTERIORES (EXPLORATORIO)
+    ocupado, previo = np.zeros(b.n + 1, bool), np.zeros(b.n + 1, bool)
     for x in i:
         ocupado[max(0, x - 120):x + 120] = True
+        previo[x:x + 120] = True
+    sens = []
     celdas, tabla = {}, []
     for s in ("ETH", "SOL"):
         y = v[s]
@@ -90,20 +94,28 @@ def q1(v, ny):
         ok = vale & ~ya
         ex, esp = alcanza(y, i, g, lado), alcanza(y, i, g, -lado)
         gs = g / np.sqrt(60 * y.var24[i])
-        ctrl = np.full(i.size, np.nan)
+        ctrl, ctrl2 = np.full(i.size, np.nan), np.full(i.size, np.nan)
         for k in np.flatnonzero(ok):
             loc = idx_a_ny(i[k])
             c = np.array([ny_a_idx(loc.date() + dt.timedelta(days=7 * w), loc.hour, loc.minute) for w in range(-8, 9) if w])
             c = c[(c > 1441) & (c + 60 <= b.n)]
-            c = c[~ocupado[c]]
+            c = c[~previo[c]]
             if c.size >= 4:
                 e = alcanza(y, c, gs[k] * np.sqrt(60 * y.var24[c]), np.full(c.size, lado[k]))
+                if np.isfinite(e).sum() >= 4:
+                    ctrl2[k] = np.nanmean(e)
+                e = e[~ocupado[c]]
                 if np.isfinite(e).sum() >= 4:
                     ctrl[k] = np.nanmean(e)
         d, de = np.where(ok, ex - ctrl, np.nan), np.where(ok, ex - esp, np.nan)
         celdas[f"T56-Q1|{s}"] = (i, d)
         celdas[f"T56-Q1 espejo|{s}"] = (i, de)
         se = sesion(i, ny)
+        for tramo in AMBAS:
+            q = muestra(i) == tramo
+            for nombre, x in (("sin aviso en 2 h antes ni despues (preregistrado)", ctrl), ("sin aviso en las 2 h anteriores", ctrl2)):
+                r = boot_media(np.where(ok, ex - x, np.nan)[q], mes(i[q]))
+                sens.append([s, tramo, nombre, r["n"], float(np.nanmean(x[q & ok])), r["est"], r["lo"], r["hi"]])
         m = np.isin(muestra(i), AMBAS)
         for nombre in ("todas", "Asia", "Europa", "EE. UU.", "noche", "fin de semana", "entre semana"):
             q = m & vale & ((se == nombre) | (nombre == "todas") | ((nombre == "entre semana") & (se != "fin de semana")))
@@ -113,13 +125,20 @@ def q1(v, ny):
                           float(np.nanmean(esp[o])), r1["est"], r1["lo"], r1["hi"], r2["est"], r2["lo"], r2["hi"], float(np.median(g[o]) * 1e4)])
     escribe(f"{SALIDA}/q56_1_completa.tsv", ["activo", "sesion", "avisos", "ya_lo_hizo", "con_hueco", "completa_60min", "dias_al_azar", "espejo",
             "dif_azar", "lo", "hi", "dif_espejo", "lo_e", "hi_e", "hueco_mediano_pb"], tabla)
+    escribe(f"{SALIDA}/q56_1_control.tsv", ["activo", "tramo", "control", "n", "completa_control", "dif", "lo", "hi"], sens)
     return celdas
 
 
 def empareja(xa, ga, xb, gb, tol):
-    """Uno a uno sin reemplazo: el mas parecido en x dentro del mismo grupo. Devuelve pares (a, b)."""
+    """Uno a uno sin reemplazo: el mas parecido en x dentro del mismo grupo. Devuelve pares (a, b).
+
+    Se recorre en orden al azar (semilla fija): en orden de tiempo los primeros anos agotaban las parejas. Quien llama mete el
+    tramo de la muestra en el grupo, para no emparejar un tramo con otro.
+    """
+    if xa.size > xb.size:
+        return empareja(xb, gb, xa, ga, tol)[:, ::-1]
     libre, pares = np.ones(xb.size, bool), []
-    for k in range(xa.size):
+    for k in np.random.default_rng(32052).permutation(xa.size):
         q = np.flatnonzero(libre & (gb == ga[k]) & (np.abs(xb - xa[k]) <= tol))
         if q.size:
             j = q[np.argmin(np.abs(xb[q] - xa[k]))]
@@ -128,7 +147,51 @@ def empareja(xa, ga, xb, gb, tol):
     return np.array(pares, dtype=int).reshape(-1, 2)
 
 
+def tramo_num(i):
+    """0, 1 o 2 segun la muestra; -1 en la purga."""
+    m = muestra(i, 0)
+    return np.select([m == "ajuste", m == "seleccion", m == "usado"], [0, 1, 2], -1)
+
+
+def q2_real(v):
+    """EXPLORATORIO: las mismas caidas de BTC, partidas por liquidacion de largos de verdad sobre el volumen (donde la hay)."""
+    b = v["BTC"]
+    z1 = carga("BTC", "liqd1_binance_largos", "liqd1_bybit_largos", "liq5_largos", "pv")
+    i, z = mueve15(b, solo=-1)
+    vol = suma(acumula(z1["pv"].astype(float)), i - 15, i)
+    y5 = z1["liq5_largos"].astype(float)
+    w = np.flatnonzero(np.isfinite(y5))
+    y5 = np.nan_to_num(y5)
+    y5[:w[0]], y5[w[-1] + 5:] = np.nan, np.nan
+    a5 = i // 5 * 5
+    fuentes = {"publica dia 1 (Binance)": suma(acumula(z1["liqd1_binance_largos"].astype(float)), i - 15, i),
+               "agregada 5 min (desde 2026-08-18)": suma(acumula(y5), a5 - 15, a5)}
+    filas = []
+    for nombre, liq in fuentes.items():
+        x = liq / vol
+        q = np.isfinite(x)
+        if q.sum() < 20:
+            continue
+        alto = x >= np.median(x[q])
+        for s in ("ETH", "SOL"):
+            y = v[s]
+            r = np.full(i.size, np.nan)
+            for k in np.flatnonzero(q & (i + 60 <= y.n)):
+                h, m = y.lh[i[k]:i[k] + 60], y.ll[i[k]:i[k] + 60]
+                if np.isfinite(h).sum() >= 54:
+                    r[k] = np.nanmax(h) - np.nanmin(m)
+            ok = q & np.isfinite(r) & np.isfinite(y.var24[i])
+            e = np.log(r / np.sqrt(60 * y.var24[i]))
+            d = boot_fun(np.stack([e[ok], alto[ok].astype(float)], 1), i[ok] // 1440, dif_medias, replicas=4000)
+            filas.append([nombre, s, int((ok & alto).sum()), int((ok & ~alto).sum()), float(np.median(np.abs(z[ok & alto]))),
+                          float(np.median(np.abs(z[ok & ~alto]))), float(np.median(r[ok & alto]) * 1e4), float(np.median(r[ok & ~alto]) * 1e4),
+                          float(np.exp(d["est"])), float(np.exp(d["lo"])), float(np.exp(d["hi"])), "EXPLORATORIO"])
+    escribe(f"{SALIDA}/q56_2_real.tsv", ["fuente", "activo", "caidas_mucha_liquidacion", "caidas_poca", "z_btc_mucha", "z_btc_poca",
+            "recorrido60_mucha_pb", "recorrido60_poca_pb", "razon_recorrido_sigmas", "lo", "hi", "clase"], filas)
+
+
 def q2(v, ter):
+    q2_real(v)
     b = v["BTC"]
     i, z = mueve15(b, solo=-1)
     e, dx, p10 = cascada(b, i)
@@ -137,7 +200,8 @@ def q2(v, ter):
     con, sin = dx <= p10, dx >= 0
     g = ter[np.minimum(i, b.n)]
     celdas, tabla = {}, []
-    pares = empareja(np.abs(z[con]), g[con], np.abs(z[sin]), g[sin], 0.5)
+    gm = g + 10 * tramo_num(i)
+    pares = empareja(np.abs(z[con]), gm[con], np.abs(z[sin]), gm[sin], 0.5)
     ic, js = np.flatnonzero(con)[pares[:, 0]], np.flatnonzero(sin)[pares[:, 1]]
     for s in SIMBOLOS:
         y = v[s]
@@ -199,12 +263,12 @@ def q3():
         t0 = idx(mm + "-01T00:00")
         q = i + 3600 < p.size
         i, fut = i[q], fut[q]
-        # control al azar: misma hora UTC, otro dia del mes, lejos de un aviso
+        # control al azar: misma hora UTC, otro dia del mes, sin aviso en los 30 min ANTERIORES (exigirlo despues miraria al futuro)
         az = []
         for x in i[fut]:
             for _ in range(20):
                 k = x % 86400 + 86400 * rng.integers(0, p.size // 86400)
-                if 3700 < k < p.size - 3700 and np.abs(i - k).min() > 1800:
+                if 3700 < k < p.size - 3700 and not ((k - i >= 0) & (k - i <= 1800)).any():
                     az.append(k)
                     break
         grupos = (("fut", i[fut]), ("no", i[~fut]), ("azar", np.array(az, dtype=int)))
@@ -212,6 +276,8 @@ def q3():
             y = np.log(lleno(z[f"futuros_{a}"]["p"]))
             for g, xs in grupos:
                 for x in xs:
+                    if not np.isfinite(y[x - 31:x + 3600]).all():
+                        continue  # hueco de la fuente dentro de la ventana
                     ini, tramo = y[x - 31], y[x - 1:x + 900]
                     mini = tramo.min()
                     total = ini - mini
@@ -225,11 +291,11 @@ def q3():
                     filas[g].append((t0 + x // 60, a == "SOL", total * 1e4, mitad, *queda, *hondo, hora, (ini - y[x - 1]) * 1e4))
         dias.append((mm, int(fut.sum()), int((~fut).sum())))
         print(mm, int(fut.sum()), int((~fut).sum()), flush=True)
-        if fut.sum():
+        if fut.sum() and mm not in MESES["usado"]:
             for a in ("BTC", "ETH", "SOL"):
                 y = np.log(lleno(z[f"futuros_{a}"]["p"]))
                 for seg in (-60, -30, -20, -10, -5, 0, 1, 2, 5, 10, 20, 30, 60, 120, 300, 900):
-                    curva.append((mm, a, seg, float(np.mean(y[i[fut] + seg - 1] - y[i[fut] - 61]) * 1e4), int(fut.sum())))
+                    curva.append((mm, a, seg, float(np.nanmean(y[i[fut] + seg - 1] - y[i[fut] - 61]) * 1e4), int(fut.sum())))
     celdas = {}
     for a, nombre in ((0, "ETH"), (1, "SOL")):
         for g, x in filas.items():
@@ -316,7 +382,8 @@ def q5(v):
         q = np.isfinite(da)
         i, z, junta, da, fs, fp = (x[q] for x in (i, z, junta, da, fs, fp))
         a, c = np.flatnonzero(junta), np.flatnonzero(~junta)
-        par = empareja(z[a], np.zeros(a.size), z[c], np.zeros(c.size), 0.25)
+        gm = tramo_num(i)
+        par = empareja(z[a], gm[a], z[c], gm[c], 0.25)
         ia, ic = a[par[:, 0]], c[par[:, 1]]
         celdas[f"T56-Q5|{s}"] = (i[ia], (da[ia] < 0).astype(float) - (da[ic] < 0))
         base = np.arange(1, y.n // 60) * 60

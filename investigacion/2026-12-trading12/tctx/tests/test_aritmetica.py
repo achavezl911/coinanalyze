@@ -104,6 +104,7 @@ def test_correlacion_y_adelanto():
 
 def test_lleno():
     assert np.array_equal(lleno(np.array([np.nan, 2.0, np.nan, 3.0])), [np.nan, 2, 2, 3], equal_nan=True)
+    assert np.isnan(lleno(np.array([5.0] + [np.nan] * 5), 3)).tolist() == [False] * 4 + [True] * 2
 
 
 def test_dolar_publicado():
@@ -125,7 +126,7 @@ def test_calendario():
 def test_separa_y_empareja():
     assert list(separa([1, 5, 40, 69, 70], 30)) == [1, 40, 70]
     pares = empareja(np.array([1.0, 2.0]), np.zeros(2), np.array([1.1, 1.9, 2.05]), np.array([0, 1, 0]), 0.2)
-    assert pares.tolist() == [[0, 0], [1, 2]]  # el 1,9 es de otro grupo
+    assert sorted(pares.tolist()) == [[0, 0], [1, 2]]  # el 1,9 es de otro grupo
 
 
 def test_vista_no_usa_el_minuto_actual():

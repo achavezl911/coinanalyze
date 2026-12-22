@@ -81,6 +81,7 @@ def c1(v):
         print(a, b, "error medio 30 d", np.mean(e30s), "historia", np.mean(e0s))
     escribe(f"{SALIDA}/c1_correlacion.tsv", ["par", "grupo", "dias", "n_ef", "corr", "lo", "hi", "corr_p5_diaria", "beta_mediana"], tabla)
     escribe(f"{SALIDA}/c1_familia.tsv", CAB_FAMILIA, familia("C1", celdas))
+    return celdas
 
 
 def etbtc(v):
@@ -132,11 +133,11 @@ def segundos_mes(mm, serie):
         return {k: z[k] for k in z.files}
 
 
-def lleno(p):
-    """Ultimo precio conocido por segundo (NaN hasta el primero)."""
+def lleno(p, tope=60):
+    """Ultimo precio conocido por segundo; pasados `tope` segundos sin operaciones es un hueco (NaN), no un precio quieto."""
     j = np.where(np.isfinite(p), np.arange(p.size), -1)
     j = np.maximum.accumulate(j)
-    return np.where(j >= 0, p[np.maximum(j, 0)], np.nan).astype(np.float64)
+    return np.where((j >= 0) & (np.arange(p.size) - j <= tope), p[np.maximum(j, 0)], np.nan).astype(np.float64)
 
 
 def c2(v):
@@ -172,7 +173,9 @@ def c2(v):
                 grupos = [(str(k), anio == k) for k in range(2020, 2027)]
                 grupos += [(n, ter[:d.size] == k) for k, n in enumerate(("calma", "medio", "movido"))]
                 grupos += [("fin de semana", (np.arange(d.size) + 2) % 7 >= 5)]
-                for g, q in grupos:
+                sin_usado = np.isin(muestra(t, 0), ("ajuste", "seleccion"))
+                for g, q in grupos:  # el tramo ya usado no se mira: ningun adelanto paso ajuste y seleccion
+                    q = q & sin_usado
                     e = boot_media(d[q], mes(t[q]))
                     if e["n"] >= 30:
                         reg.append([f"{x}->{y}", "1m", g, e["n"], e["est"], e["lo"], e["hi"]])
@@ -191,6 +194,9 @@ def c2(v):
         for x, y in PARES:
             seg[(x, y)][0].append(t)
             seg[(x, y)][1].append(asimetria(r[x], r[y], 80000))
+            if mm not in MESES["usado"]:
+                e = boot_media(seg[(x, y)][1][-1], np.arange(len(t)))  # un mes: bloques de dia
+                reg.append([f"{x}->{y}", "1s", mm, e["n"], e["est"], e["lo"], e["hi"]])
             for k in (-30, -10, -5, -3, -2, -1, 0, 1, 2, 3, 5, 10, 30):
                 e = corr_filas(r[x][:, max(0, -k):86400 - max(0, k)], r[y][:, max(0, k):86400 - max(0, -k)], 80000)
                 acum.setdefault((x, y, k), []).append((mm, float(np.nanmean(e))))
@@ -295,12 +301,14 @@ def dif2(f):
     return f[q, 0].mean() - f[~q, 0].mean() if q.any() and not q.all() else np.nan
 
 
-def c4(v):
-    ex = externas()
-    c = v["BTC"].c
+def precio_log(c, i):
+    return float(np.log(precio_antes(c, i)[0])) if 5 < i <= c.size else np.nan
 
+
+def filas_c4(c, ex):
+    """Una fila por dia: (dia, Nasdaq, dolar, BTC de cierre a cierre, BTC de mediodia a mediodia, BTC 24 h despues, 00:00 UTC de d + 1)."""
     def lp(i):
-        return float(np.log(precio_antes(c, i)[0])) if 5 < i <= c.size else np.nan
+        return precio_log(c, i)
 
     nq = {b: (a, r) for a, b, r in pareja(ex, "nasdaq")}
     us = {b: (a, r) for a, b, r in pareja(ex, "usd_broad")}
@@ -312,7 +320,17 @@ def c4(v):
         man = idx((d + dt.timedelta(days=1)).isoformat() + "T00:00")
         sig = lp(man + 1440) - lp(man)
         filas.append((d.toordinal(), rn, ru, cierre, medio, sig, man))
-    x = np.array(filas)
+    return np.array(filas)
+
+
+def c4(v):
+    ex = externas()
+    c = v["BTC"].c
+    x = filas_c4(c, ex)
+
+    def lp(i):
+        return precio_log(c, i)
+
     # semana del dolar: cambio entre el ultimo valor de cada semana y el de la anterior, conocido el martes siguiente
     sem = {}
     for d, val in sorted(ex["usd_broad"].items()):

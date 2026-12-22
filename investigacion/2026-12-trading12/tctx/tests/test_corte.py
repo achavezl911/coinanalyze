@@ -72,6 +72,22 @@ def test_corte_identico(z, familia):
     assert vistos > 100
 
 
+def test_la_prueba_caza_una_fuga(z):
+    """Un detector que mira 15 min adelante tiene que caer en esta misma prueba; si no, la prueba no vale."""
+    def tramposo(q):
+        i, zz = mueve15(Vista(q["BTC"]))
+        c = q["BTC"]["c"]
+        fin = np.minimum(i + 15, c.size - 1)
+        return i, np.stack([zz, np.log(c[fin] / c[i - 1])], 1)
+
+    i, x = tramposo(z)
+    distintos = 0
+    for t in [int(k) + 5 for k in i[1000:1020]]:  # cortes 5 min despues de un aviso
+        j, y = tramposo({s: corta(q, t) for s, q in z.items()})
+        distintos += not np.array_equal(x[i <= t], y[j <= t], equal_nan=True)
+    assert distintos == 20
+
+
 def test_corte_eventos(z):
     """Lectura a los 15 min, referencia de los eventos anteriores y ruptura del nivel previo."""
     from eventos_lib import EV, lectura_evento
