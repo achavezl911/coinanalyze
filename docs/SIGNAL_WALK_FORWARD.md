@@ -161,9 +161,16 @@ ready_by_clock            now >= test_maturity_at, no blocker
 outcome_recovery_pending  clock-mature, but PR5 rows in the test window
                           are still status='pending'
 integrity_blocked         reserved for a data-integrity blocker
+outcome_rule_changed      the fold holds outcomes stored under another
+                          outcome version than the one the manifest froze
+ready_with_outside_cutoff_excess
+                          clock-mature, but more than 10 % of the outcomes
+                          due at the cutoff were not known then
 ```
 
-`evaluation_ready=true` only when the final state is `ready_by_clock`. A
+`evaluation_ready=true` only when the final state is `ready_by_clock` or
+`ready_with_outside_cutoff_excess`; the second one carries its warning into
+every verdict label (`..._with_outside_cutoff_excess`). A
 fold stuck on `outcome_recovery_pending` never silently reports as if it
 were mature.
 
@@ -282,7 +289,8 @@ PR11 does **not** approximate execution-adjusted return as:
 PR5 gross return - 2 × cost_vs_mid
 ```
 
-because PR5 gross return starts from immutable PR4 `reference_price`, while
+because PR5 gross return starts from the price of its outcome version (v1:
+immutable PR4 `reference_price`; v2: Binance's frozen mid), while
 the executable venue fill can differ from that reference before book walking
 is considered.
 
@@ -401,7 +409,8 @@ Pre-PR10 rows without snapshots remain expected. Once the execution era starts,
 a periodic observation that does not have exactly one compatible Binance row
 and one compatible Bybit row blocks a mature OOS fold.
 
-A mature fold is `integrity_blocked` and `evaluation_ready=false` when required
+Rows of another *known* outcome version are not an integrity failure: see
+"Outcome version 2" below. A mature fold is `integrity_blocked` and `evaluation_ready=false` when required
 outcome-version/directional-metric integrity fails or when a blocking PR10
 execution integrity counter is nonzero. No positive OOS gate can pass while a
 fold is integrity-blocked.
@@ -545,3 +554,50 @@ production manifest is created by this PR. See
 `docs/PR26_CONFIRMATORY_WALK_FORWARD.md` for the full contract field
 reference, the exact baseline/bootstrap/decision-policy algorithms, and the
 CLI flags needed to freeze one in the future.
+
+## Outcome version 2 and spec v4
+
+Outcome version 1 starts at `signal_observation.reference_price`, the last
+trade of *either* market. Outcome version 2 starts at Binance's own mid frozen
+with the same observation (`signal_execution_snapshot.mid_px`); end, high and
+low are the same Binance one-minute bars in both. Without a valid Binance book
+a version 2 outcome is `not_evaluable`, with its reason, and no other price
+replaces it.
+
+Specs v1, v2 and v3 keep outcome version 1: their tuples are frozen and are not
+edited. A walk-forward reads stored rows of the frozen version only. It never
+uses the version 2 results that the descriptive reports compute at read time
+over version 1 rows (`outcome_rows_sql`): a certificate proves when a *stored*
+result was visible, and a computed one has none.
+
+Spec v4 is spec v2 (exploratory, certificate-gated, every version flag
+explicit) with the tuple in force since the change:
+
+```text
+logic_version               scalp-summary-v2
+evidence_version            7
+sampling_version            1
+context_version             1
+outcome_version             2
+execution_snapshot_version  1
+research_visibility_version 3
+```
+
+It has no confirmatory contract. Spec v3's decision turns inconclusive as soon
+as one primary row is not evaluable, and version 2 always has some (about 0.7 %
+have no valid Binance book), so a confirmatory spec for version 2 needs its own
+missing-data rule, decided before freezing it.
+
+### A manifest that spans the change
+
+A manifest frozen with outcome version 1 whose folds reach past the deployment
+finds version 2 rows in its later periods. They are neither mixed nor
+recomputed:
+
+- a fold whose rows are all of the frozen version is evaluated as always;
+- a fold with rows of another version is `outcome_rule_changed`, with
+  `evaluation_ready=false`; `not_evaluable_reason` says in words how many rows
+  are stored with which version and that what follows the change is studied
+  with a new manifest (spec v4). Its verdict cells carry the same label;
+- `integrity_blocked` keeps meaning a real integrity failure, and wins when
+  both apply.
