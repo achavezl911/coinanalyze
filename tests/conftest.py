@@ -12,6 +12,8 @@ dos procesos sobre la misma se pisarian. La copia se borra al acabar el proceso.
 
 La base de origen no puede tener a NADIE conectado mientras se copia (Postgres lo exige): por eso la
 copia se hace aqui, antes de la primera prueba, y el proceso coordinador no abre ninguna conexion.
+
+Tambien activa, solo en la CI, la cuenta de pruebas saltadas (tests/saltadas.py, L18).
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 from borra_base import borra_base
+from saltadas import activa as cuenta_saltadas
 
 _CLONADA: dict[str, str] = {}
 
@@ -63,6 +66,7 @@ async def _borra(dsn: str, base: str) -> None:
 
 
 def pytest_configure(config: pytest.Config) -> None:
+    cuenta_saltadas(config, os.environ)  # L18: en la CI, saltar sin estar en la lista es fallo
     proceso = os.environ.get("PYTEST_XDIST_WORKER")
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not proceso or not dsn:
