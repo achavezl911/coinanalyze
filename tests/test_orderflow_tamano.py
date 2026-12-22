@@ -321,10 +321,13 @@ async def test_c_semana_umbral_cierra_y_abre(conn) -> None:
     cerradas = await conn.fetch("SELECT * FROM orderflow_umbral WHERE symbol='BTC' AND hasta IS NOT NULL")
     assert len(cerradas) == 4 and all(r["origen"] == "arranque" and r["hasta"] == LUNES2 for r in cerradas)
     assert (await _vigentes(conn, "ETH"))["perp", "grande"][3] == "arranque"
-    # La funcion de PR-3: el de arranque hasta el lunes, el semanal desde el lunes, nada antes del arranque.
+    # La funcion de PR-3: el de arranque hasta que el semanal se conoce (L75, Z2-10: `creada`, no el lunes 00:00Z), el
+    # semanal desde entonces, nada antes del arranque.
     vig = "SELECT escalon FROM umbral_vigente('BTC', 'perp', 'grande', $1)"
+    await conn.execute("UPDATE orderflow_umbral SET creada = $1 WHERE origen = 'semanal'", AHORA2)
     assert await conn.fetchval(vig, LUNES2 - US) == 41
-    assert await conn.fetchval(vig, LUNES2) == 44
+    assert await conn.fetchval(vig, AHORA2 - US) == 41
+    assert await conn.fetchval(vig, AHORA2) == 44
     assert await conn.fetchval(vig, datetime(2026, 12, 10, tzinfo=UTC)) is None
     # Dos veces la misma semana (otra vuelta, otra hora del lunes o del martes): igual.
     todo = await conn.fetch("SELECT * FROM orderflow_umbral ORDER BY 1, 2, 3, 6")

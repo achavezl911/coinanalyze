@@ -169,8 +169,8 @@ async def _umbral(c, t: datetime, despues: bool) -> None:
         await c.execute("UPDATE orderflow_umbral SET hasta = $1 WHERE hasta IS NULL", t + timedelta(hours=1))
     sube, desde = (4, t + timedelta(hours=1)) if despues else (0, t - timedelta(days=30))
     await c.executemany(
-        "INSERT INTO orderflow_umbral (symbol, tipo, nivel, usd, escalon, desde, origen, dias, calibrada)"
-        " VALUES ($1, $2, $3, round(power(2::float8, $4::int / 2.0))::numeric, $4, $5, 'semanal', 7, true)",
+        "INSERT INTO orderflow_umbral (symbol, tipo, nivel, usd, escalon, desde, origen, dias, calibrada, creada)"
+        " VALUES ($1, $2, $3, round(power(2::float8, $4::int / 2.0))::numeric, $4, $5, 'semanal', 7, true, $5)",
         [(ACTIVO, tipo, nivel, k + sube, desde) for tipo in ("perp", "spot") for nivel, k in (("grande", 32), ("muy_grande", 40))])
 
 
