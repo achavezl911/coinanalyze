@@ -6550,15 +6550,17 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "Maximos/minimos ascendentes (HH/HL)=alcista; descendentes (LH/LL)=bajista",
         status,
     )
-    al = tm.get("medium_term_alignment")
+    al, tf = tm.get("medium_term_alignment"), tm.get("timeframes") or {}
+    # «mixto» y «neutral» son tambien lo que sale SIN NADA medido: solo pesan si algun marco midio estructura, flujo o
+    # momentum, y si alguna ventana pasiva midio flujo y precio (una absorcion sin area de valor no se pudo leer).
+    al_medida = any((tf.get(t) or {}).get(c) not in (None, "sin_datos") for t in ("4h", "8h", "1d") for c in ("structure", "flow_state", "momentum_pct"))
     add(
         "Alineacion 4h/8h/1d",
         1 if al == "alcista" else (-1 if al == "bajista" else 0),
         15,
         "Marcos de mediano plazo apuntando al mismo lado",
-        "unavailable" if al is None else ("conflict" if al == "mixto" else "signal"),
+        "unavailable" if al is None or (al == "mixto" and not al_medida) else ("conflict" if al == "mixto" else "signal"),
     )
-    tf = tm.get("timeframes") or {}
 
     def cs(lab):
         entry = tf.get(lab)
@@ -6576,12 +6578,17 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         status,
     )
     ps = pf.get("summary")
+    ps_medida = any(
+        None not in (h.get("fut_delta_usd"), h.get("spot_delta_usd"), h.get("price_move_pct"))
+        and (h.get("absorption") == "ninguna" or pf.get("location") != "s/d")
+        for h in (pf.get("horizons") or {}).values()
+    )
     add(
         "Manos silenciosas",
         1 if ps == "reacumulacion_silenciosa" else (-1 if ps == "redistribucion_silenciosa" else 0),
         10,
         "Absorcion de ventas en zona baja=reacumulacion; de compras en zona alta=redistribucion",
-        "unavailable" if ps is None else ("neutral" if ps == "neutral" else "signal"),
+        "unavailable" if ps is None or (ps == "neutral" and not ps_medida) else ("neutral" if ps == "neutral" else "signal"),
     )
     fp = (metrics.get("fr_avg") or {}).get("percentile")
     add(
