@@ -1,0 +1,9 @@
+pieza	datos	segundos_cpu_por_moneda
+tendencias	120 dias de velas de 1 min	0.184
+divergencias	120 dias de velas de 1 min	0.2
+pasivos	120 dias de velas de 1 min	0.532
+rafaga	120 dias de velas de 1 min	0.227
+salto_oi	120 dias de velas de 1 min	0.114
+empuja	120 dias de velas de 1 min	0.195
+volatilidad prevista (una vez al dia)	2008 dias	0.026
+una probabilidad de cola	35.000 recorridos ordenados	2.2e-06

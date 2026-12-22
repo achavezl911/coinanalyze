@@ -1,6 +1,6 @@
 """T53 · la cuenta de la calculadora de tamano. Pura: ni base ni red. ENSENA tamano, distancia en sigmas y perdida al stop con costes; no decide.
 
-Amplia `app/bot/calc.py` (perdida_al_stop y calcula, lineas 51-124), que solo resta la comision: aqui entran ademas el diferencial, el
+Amplia `app/bot/calc.py` (perdida_al_stop, linea 39, y calcula, linea 45), que solo resta la comision: aqui entran ademas el diferencial, el
 deslizamiento y el funding que se espera pagar. Con esos tres a cero da lo mismo que `calc.perdida_al_stop` (tests/test_aritmetica.py).
 No cambia el tamano por la volatilidad: ese cambio automatico esta rechazado (T46). La sigma solo sirve para LEER el stop.
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from math import sqrt
 
-TAKER = 0.00055  # por lado, el de app/bot/calc.py:22
+TAKER = 0.00055  # por lado, el de app/bot/calc.py:20
 FUERA = 1.5e-4  # diferencial (1 pb) y deslizamiento (0,5 pb por 200 USD) de ida y vuelta
 HORAS = (1, 4, 24)
 

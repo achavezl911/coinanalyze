@@ -1,0 +1,10 @@
+tramo	h	X	modelo	tercil	n	n_ef	dicho	visto	visto-dicho	li	ls	calibrada
+usado	1h	0.01	sigma_hora	tranquilo	16968	7584	0.1173	0.1113	-0.005985	-0.0148	0.005738	si
+usado	1h	0.01	sigma_hora	medio	11736	6936	0.2122	0.1911	-0.02111	-0.03901	-0.001422	no
+usado	1h	0.01	sigma_hora	movido	9672	4752	0.3179	0.3167	-0.001206	-0.02688	0.01817	si
+usado	4h	0.02	sigma_hora	tranquilo	4242	1896	0.1219	0.1256	0.003703	-0.01214	0.02316	si
+usado	4h	0.02	sigma_hora	medio	2934	1734	0.2273	0.2014	-0.02585	-0.04921	-0.001189	no
+usado	4h	0.02	sigma_hora	movido	2418	1188	0.3436	0.323	-0.02065	-0.04081	-0.004399	no
+usado	1d	0.05	sigma	tranquilo	707	316	0.1153	0.1202	0.004914	-0.03213	0.04851	si
+usado	1d	0.05	sigma	medio	489	289	0.2268	0.2372	0.01037	-0.03883	0.05391	si
+usado	1d	0.05	sigma	movido	403	198	0.3692	0.3449	-0.02424	-0.05071	-0.0001199	no
