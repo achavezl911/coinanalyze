@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FICHERO = ROOT / "harness" / "checks" / "K105-registro.py"
 AHORA = "2027-01-04T12:00:00Z"  # con cal-4 vigente: el tramo acaba el 2027-01-07T12:00:00Z
 CUBRE = "2027-03-31T23:59:59Z"
+VERIFY = 70  # los caracteres de la primera linea que deja harness/bin/verify
 
 
 @pytest.fixture
@@ -81,9 +82,9 @@ def _de_f(lineas: list[str]) -> list[str]:
 def test_sin_bls_despues_del_tramo_f_no_se_mide_y_dice_las_dos_fechas(k105, tmp_path, monkeypatch, capsys):
     """Lo que tenia produccion el 2026-12-22: nada de BLS despues del 12-15."""
     rc, lineas = _corre(k105, tmp_path, monkeypatch, capsys, bls={"hasta": "2026-12-15T13:30:00Z"})
-    dice = (f"el calendario manual cubre hasta {CUBRE}, pero macro_event solo tiene BLS hasta "
-            "2026-12-15T13:30:00Z")
+    dice = f"BLS solo hasta 2026-12-15T13:30:00Z en macro_event, y el calendario manual dice cubrir hasta {CUBRE}"
     assert rc == 2
+    assert lineas[0][:VERIFY] == "NO MEDIDO: K105 f (calendario): BLS solo hasta 2026-12-15T13:30:00Z en"
     assert lineas[0] == f"NO MEDIDO: K105 f (calendario): {dice} (juzgado: local:prueba)"
     assert _de_f(lineas) == ["  f calendario   NO MEDIDO · 0 fallo(s)", f"      {dice}"]
 
@@ -109,8 +110,8 @@ def test_si_cubre_hasta_llega_antes_a_bls_solo_se_le_pide_llegar_ahi(
     assert rc == 1 and lineas[0].startswith("ROJO  K105 f (calendario): el calendario vigente (cal-4)")
     assert de_f[0].startswith("  f calendario   ROJO · 1 fallo(s) · ")
     assert [x for x in de_f[1:] if "macro_event" in x] == ([] if medido else [
-        f"      el calendario manual cubre hasta {CUBRE}, pero macro_event solo tiene BLS hasta "
-        f"{_mas(CUBRE, seconds=sobra_s)}"])
+        f"      BLS solo hasta {_mas(CUBRE, seconds=sobra_s)} en macro_event, y el calendario manual dice "
+        f"cubrir hasta {CUBRE}"])
 
 
 @pytest.mark.parametrize("ahora, rojo", [("2027-03-28T23:59:59Z", False), ("2027-03-29T00:00:00Z", True)])
@@ -120,14 +121,20 @@ def test_con_cal4_la_cobertura_aguanta_hasta_el_28_de_marzo(k105, ahora, rojo):
     assert not rojo or "el calendario vigente (cal-4) cubre hasta 2027-03-31T23:59:59Z" in errores[0]
 
 
-@pytest.mark.parametrize("bls, dice", [
-    ({"hasta": None}, f"el calendario manual cubre hasta {CUBRE}, pero macro_event no tiene ningun evento de BLS"),
-    (None, "no se pudo leer macro_event: no se sabe hasta donde hay BLS"),
+@pytest.mark.parametrize("bls, dice, se_ve", [
+    ({"hasta": None}, f"BLS: ningun evento en macro_event, y el calendario manual dice cubrir hasta {CUBRE}",
+     "BLS: ningun evento en macro_event"),
+    (None, "BLS: no se pudo leer macro_event; no se sabe hasta donde llega", "BLS: no se pudo leer macro_event"),
 ])
 def test_sin_ningun_bls_o_sin_poder_leerlo_no_hay_fecha_que_decir(
-        k105, tmp_path, monkeypatch, capsys, bls, dice):
+        k105, tmp_path, monkeypatch, capsys, bls, dice, se_ve):
     rc, lineas = _corre(k105, tmp_path, monkeypatch, capsys, bls=bls)
     assert rc == 2 and lineas[0] == f"NO MEDIDO: K105 f (calendario): {dice} (juzgado: local:prueba)"
+    assert se_ve in lineas[0][:VERIFY]
+
+
+def test_verify_corta_donde_dice_esta_prueba():
+    assert f"head -1 | cut -c1-{VERIFY})" in (ROOT / "harness" / "bin" / "verify").read_text(encoding="utf-8")
 
 
 def test_un_rojo_de_otro_brazo_manda_sobre_lo_que_falta_de_bls(k105, tmp_path, monkeypatch, capsys):

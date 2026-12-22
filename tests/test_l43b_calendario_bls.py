@@ -1,7 +1,7 @@
 """L43-B: el calendario de BLS no acaba en diciembre: el año en curso y el siguiente salen tambien de su pagina anual.
 
 fixtures/bls_anual_2027.html es un corte de https://www.bls.gov/schedule/2027/home.htm (leida el 2026-12-22): los doce
-meses, las filas de los cuatro nombres y las de los que se les parecen. El refresco se prueba entero, contra Postgres y
+meses, las filas de los cuatro nombres, las de los que se les parecen y su final. El refresco se prueba entero, contra Postgres y
 con el cliente HTTP de verdad sobre un transporte de mentira que apunta cada peticion.
 """
 
@@ -55,6 +55,37 @@ def de_otro_anio(anio: int) -> str:
         return f"<p>{d:%A, %B %d, %Y}</p>"
     cuerpo = re.sub(r"<p>\w+, (\w+ \d+, 2027)</p>", fecha, PAGINA)
     return re.sub(r"(\w+) 2027</h1>", rf"\1 {anio}</h1>", cuerpo)
+
+
+# La pagina de la Fed leida el 2026-12-22: los dos años que tienen algo por venir, con la forma de sus encabezados y filas.
+FOMC_2026 = "January 27-28|March 17-18*|April 28-29|June 16-17*|July 28-29|September 15-16*|October 27-28|December 8-9*"
+FOMC_2027 = "January 26-27|March 16-17*|April 27-28|June 8-9*|July 27-28|September 14-15*|October 26-27|November 16-17*"
+
+
+def pagina_fomc(final: str = "</body>\n</html>", **anios: str) -> str:
+    cuerpo = "".join(
+        f'<div class="panel-heading"><h4><a id="1">{anio.lstrip("_")} FOMC Meetings</a></h4></div>\n' + "".join(
+            f'<div class="row fomc-meeting" ">\n<div class="fomc-meeting__month col-xs-5"><strong>{fila.partition(" ")[0]}</strong></div>\n'
+            f'<div class="fomc-meeting__date col-xs-4">{fila.partition(" ")[2]}</div></div>\n' for fila in filas.split("|") if fila)
+        for anio, filas in anios.items())
+    return f"<html><body>{cuerpo}{final}"
+
+
+FOMC = pagina_fomc(_2026=FOMC_2026, _2027=FOMC_2027)
+
+
+def sin_filas(*meses: str, pagina: str = PAGINA) -> str:
+    """El mes sigue con su encabezado y su tabla, y sin ninguna fila."""
+    for mes in meses:
+        pagina, n = re.subn(rf"({mes} 2027</h1>\s*<table[^>]*><tbody>).*?(</tbody>)", r"\1\n\2", pagina, count=1, flags=re.S)
+        assert n == 1, mes
+    return pagina
+
+
+def cortada(tras: str, final: bool = False) -> str:
+    """La pagina hasta justo despues de `tras`; con `final`, cerrada como si estuviera entera."""
+    assert PAGINA.count(tras) == 1, tras
+    return PAGINA.partition(tras)[0] + tras + ("</body>\n\n</html>" if final else "")
 
 
 def ics(*eventos: tuple[str, datetime]) -> str:
@@ -125,6 +156,12 @@ def test_sin_ningun_evento_leido_es_un_fallo_y_no_una_lista_vacia(pagina, anio):
     (mueve_cpi("TBD"), "1 eventos sin dia u hora legibles"),
     (PAGINA.replace("<strong>Producer Price Index</strong>", "<strong>Producer Prices</strong>"), f"sin {PPI}"),
     (PAGINA.replace("<p><strong>New Year's Day", "<p><b>New Year's Day"), "filas con otra forma"),
+    (sin_filas("May"), "sin eventos en may 2027"),
+    (sin_filas("May", "June"), "sin eventos en may 2027, sin eventos en june 2027"),
+    (sin_filas("May").replace("May 2027</h1>", "</h1>"), "sin may 2027"),  # ni mes ni filas: se dice una vez
+    (PAGINA.replace("</html>", ""), "cortada antes de su final"),
+    (cortada("December 2027</h1>"), "sin eventos en december 2027, cortada antes de su final"),
+    (cortada("December 2027</h1>", final=True), "sin eventos en december 2027"),
 ], ids=corto)
 def test_una_pagina_a_medias_da_lo_que_se_lee_y_dice_lo_que_le_falta(pagina, falta):
     eventos, dicho = em.parse_bls_pagina(pagina, 2027)
@@ -152,9 +189,9 @@ class Banco:
 
     def _responde(self, pet: httpx.Request) -> httpx.Response:
         self.pedidas.append(pet)
-        if pet.url.host != "www.bls.gov":
+        if pet.url.host != "www.bls.gov" and "fomc" not in pet.url.path:
             return httpx.Response(500)
-        r = self.web.get(pet.url.path.split("/")[2] if pet.url.path.endswith("home.htm") else pet.url.path.split("/")[-1], 404)
+        r = self.web.get("fomc", 500) if "fomc" in pet.url.path else self.web.get(pet.url.path.split("/")[2] if pet.url.path.endswith("home.htm") else pet.url.path.split("/")[-1], 404)
         if isinstance(r, Exception):
             raise r
         return httpx.Response(r) if isinstance(r, int) else httpx.Response(200, text=r)
@@ -217,12 +254,11 @@ async def test_el_refresco_lee_una_vez_cada_pagina_y_el_calendario_pasa_de_dicie
 
 async def test_todas_las_fuentes_bien_es_ok_y_la_pagina_que_no_esta_es_partial(banco, monkeypatch):
     responde = banco._responde
-    fomc = '<h4>2027 FOMC Meetings</h4><p class="fomc-meeting__month">January</div><p class="fomc-meeting__date">26-27</div>'
 
     def todo(pet: httpx.Request) -> httpx.Response:
         if pet.url.host == "www.bls.gov":
             return responde(pet)
-        return httpx.Response(200, text="[]" if "llama" in pet.url.host else fomc if "fomc" in pet.url.path else "DATE,X\n")
+        return httpx.Response(200, text="[]" if "llama" in pet.url.host else FOMC if "fomc" in pet.url.path else "DATE,X\n")
     monkeypatch.setattr(em.httpx, "AsyncClient",
                         functools.partial(httpx.AsyncClient.func, transport=httpx.MockTransport(todo)))
     r = await banco.refresca()
@@ -243,6 +279,39 @@ async def test_si_la_pagina_falla_lo_guardado_se_queda_y_se_dice_cual(banco, cap
     assert r["bls"] == [dice] and r["status"] == "partial" and dice in caplog.text
     assert await banco.conn.fetch("SELECT * FROM macro_event WHERE event_at >= '2027-01-01' ORDER BY 1, 2") == antes
     assert sum("/2027/" in p.url.path for p in banco.pedidas) == 1  # sin reintento
+
+
+@pytest.mark.parametrize(("pagina", "dice"), [
+    (sin_filas("May"), "sin eventos en may 2027"),
+    (sin_filas("December"), "sin eventos en december 2027"),
+    (cortada("December 2027</h1>"), "sin eventos en december 2027, cortada antes de su final"),
+    (cortada("<p>Friday, December 03, 2027</p>"), "cortada antes de su final"),
+    (PAGINA[:PAGINA.index("Wednesday, December 15, 2027")].rpartition("<tr")[0], "cortada antes de su final"),
+    (sin_filas("May", pagina=mueve_cpi("Friday, January 15, 2027")), "sin eventos en may 2027"),
+    (sin_filas(*[m.capitalize() for m in list(em.MONTHS)[1:]]), "sin eventos en february 2027"),
+], ids=corto)
+async def test_una_pagina_a_medias_no_cambia_nada_guardado_y_dice_el_mes(banco, pagina, dice):
+    """LR1-R: un mes con su encabezado y sin filas, o la pagina cortada, borraba publicaciones buenas con estado `ok`."""
+    todo = "SELECT * FROM macro_event ORDER BY 1, 2"
+    await banco.refresca()
+    assert len(await banco.conn.fetch(todo)) == 96  # 48 de cada año
+    # el reloj de fetched_at no avanza dentro de una transaccion: se atrasa a mano para ver quien lo toca
+    await banco.conn.execute("UPDATE macro_event SET fetched_at = '2026-12-01'")
+    antes = [f for f in await banco.conn.fetch(todo) if f["event_at"].year == 2027]
+    r = await banco.refresca(_2027=pagina)
+    assert r["status"] == "partial" and [e.startswith(f"bls_pagina_2027: incompleta, {dice}") for e in r["bls"]] == [True]
+    assert [f for f in await banco.conn.fetch(todo) if f["event_at"].year == 2027] == antes and len(antes) == 48
+    await banco.refresca(_2027=PAGINA)
+    assert len(await banco.conn.fetch(todo)) == 96
+
+
+async def test_un_año_nuevo_a_medias_no_se_guarda_y_el_calendario_no_dice_que_llega(banco):
+    """Con el ultimo evento en diciembre, el hueco de mayo se leeria como «sin eventos» en vez de «sin dato»."""
+    r = await banco.refresca(_2027=sin_filas("May"))
+    assert r["bls"] == ["bls_pagina_2027: incompleta, sin eventos en may 2027"] and await banco.filas() == []
+    filas = [dict(f) for f in await banco.conn.fetch("SELECT * FROM macro_event")]
+    riesgo = em.build_external_macro_context([], filas, [], now=utc(2027, 5, 11))["event_risk"]
+    assert riesgo["level"] == "sin dato" and "BLS no tiene eventos publicados después del 2026-12-" in riesgo["narrative"]
 
 
 async def test_repetido_no_duplica_y_el_ics_que_llega_despues_se_queda_con_la_fila(banco):
@@ -306,6 +375,25 @@ async def test_borde_de_la_misma_publicacion_sin_pagina_que_lo_diga(banco, dias,
     assert [f for f, _ in await banco.filas()] == ([nueva] if quedan == 1 else [vieja, nueva])
 
 
+async def test_la_fecha_del_ics_sustituye_a_la_mas_cercana_de_la_pagina(banco):
+    """La pagina da el 13 y el 30 de enero; el .ics, el 18. Es la del 13 movida (5 dias), no la del 30 (12)."""
+    dos = PAGINA.replace("</tbody></table>\n", FILA.format("Saturday, January 30, 2027", "08:30 AM", "Consumer Price Index")
+                         + "</tbody></table>\n", 1)
+    await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 18, 13, 30))), _2027=dos)
+    assert (await banco.filas())[:2] == [(utc(2027, 1, 18, 13, 30), "BLS calendar"), (utc(2027, 1, 30, 13, 30), "BLS schedule")]
+
+
+@pytest.mark.parametrize("dias", [1, 14, 15])
+async def test_dos_fechas_que_ya_estaban_guardadas_no_son_una_movida(banco, dias):
+    """Solo una fecha NUEVA mueve a otra. Las paginas no contestan y el .ics confirma la segunda: la primera se queda."""
+    una, otra = utc(2027, 2, 2, 13, 30), utc(2027, 2, 2, 13, 30) + timedelta(days=dias)
+    pone = "INSERT INTO macro_event(event_key, event_at, title, importance, source) VALUES($1,$2,$3,3,$4)"
+    await banco.conn.execute(pone, f"bls-cpi-{una:%Y%m%d%H%M}", una, CPI, "BLS schedule")
+    await banco.conn.execute(pone, f"bls-cpi-{otra:%Y%m%d%H%M}", otra, CPI, "BLS calendar")
+    await banco.refresca(ics=ics(("Consumer Price Index", otra)), _2026=403, _2027=403)
+    assert await banco.filas() == [(una, "BLS schedule"), (otra, "BLS calendar")]
+
+
 async def test_si_difieren_vale_la_del_ics_y_se_dice(banco, caplog):
     await banco.refresca()
     r = await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 14, 13, 30))))
@@ -356,4 +444,8 @@ async def test_el_contexto_que_se_sirve_solo_gana_eventos(banco, monkeypatch):
     assert con.keys() == sin.keys() and con["event_risk"].keys() == sin["event_risk"].keys()
     assert con["event_risk"]["next_event"] == {
         "title": JOLTS, "event_at": "2027-01-05T15:00:00+00:00", "hours": 339.0, "importance": 3, "source": "BLS schedule"}
-    assert {k: v for k, v in con.items() if k != "event_risk"} == {k: v for k, v in sin.items() if k != "event_risk"}
+    # `limitations` dice hasta donde llega el calendario de BLS: con la pagina deja de decirlo, y es lo unico que cambia ahi
+    assert set(sin["limitations"]) - set(con["limitations"]) == {"Calendario de BLS: su último evento publicado es del 2026-12-15."}
+    assert set(con["limitations"]) <= set(sin["limitations"])
+    otras = con.keys() - {"event_risk", "limitations"}
+    assert {k: con[k] for k in otras} == {k: sin[k] for k in otras}
