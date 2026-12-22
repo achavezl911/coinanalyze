@@ -67,14 +67,18 @@ Network: bridge/VLAN de gestión
 IP: estática
 ```
 
-Si quieres configurar IP desde el host Proxmox usando el script incluido:
+Fijar la IP no está automatizado: el repositorio no trae ningún script que lo haga. Se hace a mano, en el host
+Proxmox y no dentro del contenedor (ver `deploy/proxmox/README_STATIC_NETWORK.md`):
 
 ```bash
-sudo deploy/proxmox/set_lxc_static_ip.sh <CTID> vmbr0 <GATEWAY> <IP_INTERNA>/<PREFIJO>
-pct restart <CTID>
+pct config <CTID> | grep ^net0    # apunta la línea entera: hwaddr, tag y firewall incluidos
+pct set <CTID> -net0 name=eth0,bridge=vmbr0,hwaddr=<MAC>,gw=<GATEWAY>,ip=<IP_INTERNA>/<PREFIJO>
+pct reboot <CTID>
+pct exec <CTID> -- ip -4 addr show eth0
 ```
 
-Ajusta `vmbr0`, gateway e IP al bridge/VLAN real.
+`pct set -net0` sustituye la línea entera: lo que tuviera y no se repita (`hwaddr`, `tag`, `firewall`) se pierde. Ajusta
+`vmbr0`, gateway e IP al bridge/VLAN real, y si cambia la red revisa `API_INTERNAL_ALLOWED_CIDRS`.
 
 ## 5. Preparación en ESXi Debian VM
 
