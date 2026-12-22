@@ -22,6 +22,7 @@ from typing import Any
 import asyncpg
 import pytest
 import pytest_asyncio
+from fastapi import HTTPException
 
 from app.rutas.scalp import scalp_execution_cost
 from app.scalp_logic import execution_assessment
@@ -373,3 +374,28 @@ def test_un_slippage_declarado_sigue_siendo_por_lado_y_solo_diagnostico() -> Non
     out = execution_assessment(**PLAN, slippage_bps=0.5)
     assert out["cost_components_bps"]["slippage_bps"] == 1.0 and out["total_cost_bps"] == 6.0
     assert (out["status"], out["verdict"]) == SIN
+
+
+# ---------------- L33-R · el tamaño de la peticion ----------------
+
+NO_ES_UN_TAMANO = [0, -1, -0.01, "0", "abc", "", "nan", "inf", "-inf", float("nan"), float("inf"), 5_000_000.01, "1e400"]
+
+
+@pytest.mark.parametrize("malo", NO_ES_UN_TAMANO)
+async def test_lo_que_no_es_un_tamano_es_un_422_que_lo_dice(bd, malo) -> None:
+    await pon(bd, "bybit", *UN_PB)
+    with pytest.raises(HTTPException) as e:
+        await coste(bd, "bybit", size_usd=malo)
+    assert (e.value.status_code, e.value.detail) == (
+        422, "size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000")
+
+
+async def test_los_bordes_del_tamano_y_el_texto_de_la_url(bd) -> None:
+    await pon(bd, "bybit", *UN_PB)  # 10 millones por lado
+    for usd in (0.01, 5_000_000):
+        r = await coste(bd, "bybit", sizes=str(usd), size_usd=str(usd))
+        assert veredicto(r) == ("EVALUADO", "aceptable") and r["assessment"]["inputs"]["size_usd"] == float(usd)
+    # La misma regla en la lista: un nan pasaba las dos comparaciones y el libro se recorria con el.
+    with pytest.raises(HTTPException) as e:
+        await coste(bd, "bybit", sizes="1000,nan", size_usd=1_000)
+    assert e.value.status_code == 422
