@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app import anatomia
 from app import toques as T
 
 AHORA = datetime(2026, 12, 22, 15, tzinfo=UTC)
@@ -129,6 +130,40 @@ def test_a_8_h_la_sigma_de_un_dia_se_lleva_con_la_raiz_y_la_de_8_h_se_usa_tal_cu
     assert not _pide(1.0, 1.0, h=24, sigma=SIGMA | {"horizonte_h": 8})["disponible"]      # al reves, no
 
 
+# ---------------------------------------------------------------- el coste
+def test_la_frecuencia_de_empate_deja_la_media_en_cero_y_la_diferencia_lleva_su_margen():
+    r = T.mide("BTC", "largo", 100.0, 102.0, 98.0, 24, SIGMA, AHORA, 11, tabla=TABLA)
+    for k, p in enumerate(r["periodos"]):
+        c, f = p["coste"], {n: x["valor"] for n, x in p["frecuencias"].items()}
+        dif = c["diferencia"]["valor"]
+        neta = f["objetivo"] * 200 - f["stop"] * 200 - 11                    # las que vencen salieron a cero en esta tabla
+        assert dif == pytest.approx(neta / 400, abs=2e-3) and c["frecuencia_empate"] == pytest.approx(f["objetivo"] - dif, abs=2e-4)
+        en_empate = (c["frecuencia_empate"] - (1 - f["ninguno"] - c["frecuencia_empate"])) * 200 - 11
+        assert en_empate == pytest.approx(0, abs=1)
+        assert c["diferencia"]["ic95"] == pytest.approx([dif - 0.01, dif + 0.01], abs=1.1e-4)
+        assert c["medida"] == p["frecuencias"]["objetivo"] and (c["n"], c["n_efectivo"]) == (100, 25) and k < 2
+
+
+def test_si_ninguna_venciera_es_la_de_anatomia_con_la_comision_del_dueno():
+    from app.bot.calc import TAKER
+    assert pytest.approx(11) == 2 * 1e4 * TAKER
+    tp, sl = anatomia.ESQUEMAS["E1"]
+    r = T.mide("BTC", "largo", 100.0, 100 * (1 + tp), 100 * (1 - sl), 24, SIGMA | {"valor": 0.01}, AHORA, 2 * 1e4 * TAKER, tabla=TABLA)
+    assert r["periodos"][0]["coste"]["si_ninguna_venciera"] == pytest.approx(anatomia.empate("E1"), abs=1e-4)
+
+
+def test_el_coste_sin_comision_es_sin_dato_y_con_cero_es_cero():
+    for mala in (None, -1, math.nan, "x"):
+        r = _pide(comision_pb=mala)
+        c = r["periodos"][0]["coste"]
+        assert r["disponible"] and "sin dato" in c["motivo"]
+        assert all(c[k] is None for k in ("comision_pb", "frecuencia_empate", "medida", "diferencia", "si_ninguna_venciera"))
+    c = T.mide("BTC", "largo", 100, 102, 98, 24, SIGMA, AHORA, 0, tabla=TABLA)["periodos"][0]["coste"]
+    assert c["si_ninguna_venciera"] == 0.5 and c["motivo"] is None and c["comision_pb"] == 0
+    c = _pide(1.0, 1.0, comision_pb=500)["periodos"][0]["coste"]
+    assert c["frecuencia_empate"] > 1 and "fuera de 0 a 1" in c["motivo"]
+
+
 # ---------------------------------------------------------------- la tabla de verdad
 def _cambia(f):
     t = _cruda()
@@ -158,7 +193,7 @@ def test_sin_tabla_es_sin_dato(tmp_path):
 def test_la_tabla_del_release_responde_y_dice_de_donde_sale():
     t = T.carga()
     assert t["disponible"], t["motivo"]
-    r = T.mide("BTC", "largo", 100000, 102300, 98900, 24, SIGMA | {"valor": 0.023}, AHORA)
+    r = T.mide("BTC", "largo", 100000, 102300, 98900, 24, SIGMA | {"valor": 0.023}, AHORA, 11)
     assert r["tabla"] == "toques-1" and r["datos_hasta"] == "2026-11-13T00:00Z" and "Binance" in r["fuente"]
     assert [p["n"] for p in r["periodos"]] == [4561, 1805] and all(p["n_efectivo"] < p["n"] / 3 for p in r["periodos"])
     assert r["texto"].startswith("SIN CALIBRAR. De 4561 ventanas pasadas entre el 2021-10-16 y el ") and "no un pronóstico" in r["texto"]

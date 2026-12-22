@@ -14,6 +14,11 @@ LA DISTANCIA es |ln(precio / entrada)| / sigma del plazo. La tabla tiene unos pa
 se reparte entre los dos vecinos segun su logaritmo (hasta cuatro celdas: dos del objetivo por dos del stop). Todas las
 celdas de un bloque cuentan las MISMAS ventanas, asi que el reparto no mezcla muestras. Lo que se equivoca esa regla se
 midio recalculando 500 casos al azar y va en cada respuesta (regla.error).
+
+EL COSTE compara la frecuencia de objetivo medida con la que habria dejado la media en cero tras la comision. Las ventanas
+que vencen sin tocar nada cuentan, a su cierre: dejarlas fuera castiga al objetivo mas lejano que el stop, porque las que
+vencen son las que aun iban de camino. Si ninguna venciera seria (stop + comision) / (objetivo + stop), la de
+app/anatomia.py empate(), que se da al lado.
 """
 
 from __future__ import annotations
@@ -115,6 +120,27 @@ def _mezcla(celdas: list[tuple[float, list]], n: int) -> dict:
     return sale
 
 
+def _coste(comision_pb, objetivo_pb: float, stop_pb: float, celdas: list[tuple[float, list]], b: dict, objetivo: dict) -> dict:
+    """La frecuencia de objetivo que habria dejado en cero la media de esas ventanas, y lo que la medida se aparta de ella.
+    Con x, y, z las tres frecuencias, T y S las distancias, m la media del cierre de las que vencen y c la comision, la
+    media neta es x T - y S + z m - c. Con z como fue, se anula en x* = ((1 - z) S - z m + c) / (T + S), y x - x* es
+    esa media neta entre T + S: por eso la tabla guarda el `saldo` ya dividido. Si ninguna venciera, x* = (S + c) / (T + S)."""
+    c = _numero(comision_pb)
+    base = {"comision_pb": c, "objetivo_pb": round(objetivo_pb, 2), "stop_pb": round(stop_pb, 2), "frecuencia_empate": None,
+            "medida": None, "diferencia": None, "si_ninguna_venciera": None, "motivo": None, "n": b["n"], "n_efectivo": b["n_efectivo"],
+            "regla": "frecuencia de objetivo con la que la media de esas ventanas queda en cero tras la comisión; las que no "
+                     "tocan nada se valoran al último precio del plazo. Solo comisión, sin diferencial, deslizamiento ni funding"}
+    if c is None or c < 0:
+        return base | {"comision_pb": None, "motivo": "sin dato: falta la comisión de ida y vuelta en puntos básicos"}
+    pesa = c / (objetivo_pb + stop_pb)
+    saldo, li, ls = (sum(p * cel[k] for p, cel in celdas) / 1e4 - pesa for k in (9, 10, 11))
+    empate = sum(p * cel[0] for p, cel in celdas) / b["n"] - saldo
+    return base | {
+        "frecuencia_empate": round(empate, 4), "medida": objetivo, "diferencia": {"valor": round(saldo, 4), "ic95": [round(li, 4), round(ls, 4)]},
+        "si_ninguna_venciera": round((stop_pb + c) / (objetivo_pb + stop_pb), 4),
+        "motivo": None if 0 <= empate <= 1 else "la frecuencia de empate cae fuera de 0 a 1: ninguna deja la media en cero"}
+
+
 def _pct(x: float) -> str:
     return f"{100 * x:.1f}".replace(".", ",")
 
@@ -125,10 +151,11 @@ def _sigmas(x: float) -> str:
 
 # ---------------------------------------------------------------- la respuesta
 def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigma: dict | None, momento: datetime,
-         tabla: dict | None = None) -> dict:
+         comision_pb=None, tabla: dict | None = None) -> dict:
     """Las frecuencias pasadas de esas distancias. `sigma` = {"valor", "horizonte_h", "hora", "version"}: valor en tanto por
     uno (0.023 = 2,3 %), del mismo plazo o de 1 dia si el plazo es de 4 u 8 h (se lleva con la raiz del tiempo, como en la
-    tabla); hora = el cierre del ultimo dato que usa. `momento` = cuando se pregunta: una sigma posterior no vale."""
+    tabla); hora = el cierre del ultimo dato que usa. `momento` = cuando se pregunta: una sigma posterior no vale.
+    `comision_pb` = ida y vuelta, en puntos basicos sobre la entrada (la del dueno son 11: app/bot/calc.py TAKER, por lado)."""
     tabla = carga() if tabla is None else tabla
     base = {"disponible": False, "estado": ESTADO, "motivo": None, "moneda": moneda, "lado": lado, "horizonte_h": horizonte_h,
             "entrada": entrada, "objetivo": objetivo, "stop": stop, "sigma": sigma, "tabla": tabla.get("version")}
@@ -197,7 +224,8 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
             "frecuencias": frec,
             "celdas": [{"objetivo_sigma": pasos[i], "stop_sigma": pasos[j], "peso": round(peso, 4), "objetivo": c[0],
                         "stop": c[1], "mismo_minuto": c[2], "ninguno": b["n"] - c[0] - c[1]}
-                       for (peso, i, j), (_, c) in zip(usadas, celdas, strict=True)]})
+                       for (peso, i, j), (_, c) in zip(usadas, celdas, strict=True)],
+            "coste": _coste(comision_pb, abs(o / e - 1) * 1e4, abs(s / e - 1) * 1e4, celdas, b, frec["objetivo"])})
         frases.append(
             f"De {b['n']} ventanas pasadas entre el {b['primera'][:10]} y el {b['ultima'][:10]} ({b['n_efectivo']} sin "
             f"solaparse), con el objetivo a "
