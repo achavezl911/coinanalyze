@@ -3076,11 +3076,11 @@ async def cvd_matrix(
         spliced = (fut_flows.get(lab) or {}).get("combined") or {}
         if spliced.get("complete"):
             return spliced.get("end_gap_seconds"), spliced.get("source"), None
-        return None, None, (
-            "data_gap"
-            if spliced.get("gap_reason") == "data_gap"
-            else "insufficient_retention"
-        )
+        # L76-A (MED-6): la razon es la que midio _flow_coverage_reason, no una fija. Con la
+        # retencion de sobra y 96,67 % de los segundos cubiertos, esta ruta decia
+        # insufficient_retention y mandaba a mirar la retencion. Esa palabra queda para cuando
+        # no hay ni ventana que medir.
+        return None, None, spliced.get("coverage_reason") or "insufficient_retention"
 
     def get(ex, lab, spliced):
         if spliced:
@@ -3217,7 +3217,7 @@ async def cvd_matrix(
             "futures_realtime_retention_hours": get_settings().SCALP_TRADE_RETENTION_HOURS,
             "futures_agg_retention_hours": get_settings().SCALP_MINUTE_RETENTION_HOURS,
             "freshness_rule": "end_gap<=90s fresh, <=180 degraded, >180 stale",
-            "null_reasons": "insufficient_retention, missing_recent_bucket, data_gap o internal_gap -hueco entre buckets por encima de gap_threshold_seconds-; null != flujo balanceado",
+            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap o internal_gap -hueco entre buckets por encima de gap_threshold_seconds-; null != flujo balanceado",
             "as_of_semantics": "cutoff de tiempo de evento compartido; no implica un snapshot MVCC entre statements",
         },
     }
